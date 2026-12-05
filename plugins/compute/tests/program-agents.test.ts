@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { tempDir, test } from "../../../testing/mod.ts";
-import { HOOKS } from "../computers/program/agents/engines.ts";
+import { HOOKS, LEAD } from "../computers/program/agents/engines.ts";
 import { createMcp } from "../computers/program/agents/mcp.ts";
 import { alive } from "../computers/program/workloads/processes.ts";
 import type { AgentsOptions } from "../computers/program/workloads/agents.ts";
@@ -597,8 +597,13 @@ posix(
     const out = last(await step(agy("rules")));
     assertEquals(out.type === "failed" && out.code, "signed_out");
     signIn("antigravity");
+    // Its rules: which tools are its, first, then the agent's instructions.
     const rules = await step(agy("rules"));
-    assertEquals(said(rules), base.instructions);
+    assertEquals(said(rules), `${LEAD}\n\n${base.instructions}`);
+    assertEquals(
+      LEAD,
+      "Your tools are the ones named mcp_pairz_…; your built-in file, command and web tools are off.",
+    );
     assertEquals(last(rules), {
       i: last(rules).i,
       type: "done",

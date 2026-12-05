@@ -128,6 +128,8 @@ export type Engine = {
   version?: string[];
   /** Whether its instructions go as rules in the session's folder (`AGENTS.md`): no prompt of its own to replace. */
   rules?: boolean;
+  /** A line its rules start with, before the agent's instructions. */
+  lead?: string;
   /** Its CLI's arguments for signing in. */
   login: string[];
   /**

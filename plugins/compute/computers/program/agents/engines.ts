@@ -10,10 +10,11 @@
  *   config dir (`CLAUDE_CONFIG_DIR`, whose sign-in is its own);
  * - `codex`: Codex, through our adapter (codex.ts), its home `CODEX_HOME`;
  * - `antigravity`: `agy acp`, a native ACP agent, its home its `HOME` (it
- *   has no other): its hooks there deny every tool of its own and approve
- *   the agent's (`HOOKS`), and its settings say the same (`SETTINGS`), for
- *   when it reads them over ACP. Its sign-in may be the system keyring's,
- *   shared with the person's own.
+ *   has no other): its hooks there deny every tool of its own, telling its
+ *   model which to use instead (`OFF`), and approve the agent's (`HOOKS`),
+ *   and its settings say the same (`SETTINGS`), for when it reads them over
+ *   ACP. Its rules start by saying which tools are its (`LEAD`). Its
+ *   sign-in may be the system keyring's, shared with the person's own.
  * - `grok`: Grok Build, through our adapter (grok.ts), its home its `HOME`
  *   (with `GROK_HOME` in it: Grok reads the person's Claude Code and Cursor
  *   settings from their home too). It signs in with a device code.
@@ -24,8 +25,8 @@
  *
  * A session works in a folder of its own under its engine's home, named by
  * its instructions (so a session loaded later is in the same one), and kept
- * empty: but for a native agent's rules (`AGENTS.md`, its instructions),
- * which it has no prompt of its own to replace with.
+ * empty: but for a native agent's rules (`AGENTS.md`, its instructions,
+ * after its `lead`), which it has no prompt of its own to replace with.
  *
  * Its status says whether each is signed in, as whom, and the models its
  * plan runs, where it lists them: Antigravity's in the session it starts,
@@ -115,8 +116,24 @@ export const SETTINGS = {
   },
 };
 
-/** What a hook tells Antigravity's model when it denies one of its own tools. */
-export const OFF = "off in Pairz: the agent's own tools only";
+/**
+ * What a hook tells Antigravity's model when it denies one of its own tools:
+ * what to use instead, by name. Told only that it was off, a model with
+ * many tools and a task in plain words gave up ("the system blocked it").
+ * Plain ASCII, so any shell prints it as it is.
+ */
+export const OFF = "Your built-in tools are off here. Use the tools whose names start with " +
+  `${ANTIGRAVITY_PREFIX} instead: ${ANTIGRAVITY_PREFIX}terminal to run commands; ` +
+  `${ANTIGRAVITY_PREFIX}read_file, ${ANTIGRAVITY_PREFIX}write_file, ` +
+  `${ANTIGRAVITY_PREFIX}edit_file and ${ANTIGRAVITY_PREFIX}list_files for files.`;
+
+/**
+ * What Antigravity's rules say first, before the agent's instructions: its
+ * own tools are still offered to its model (only its hooks deny them), so
+ * it's told up front which are its.
+ */
+export const LEAD = `Your tools are the ones named ${ANTIGRAVITY_PREFIX}…; ` +
+  "your built-in file, command and web tools are off.";
 
 /** `text`, as a regex reads it literally. */
 const literal = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
@@ -155,13 +172,13 @@ export function answering(answer: Record<string, string>): string {
  * https://antigravity.google/docs/hooks), which it runs over ACP, where it
  * loads no rules from its settings: before each tool (`PreToolUse`; its
  * `matcher` is a regex on the tool's name), one that isn't the agent's
- * (`mcp_pairz_<tool>`, permission.ts) is denied, its model told why; the
- * agent's are approved (`auto_approve`: `allow` only hands a call on to the
- * next check). A deny is reported to hold over ACP (issue #1785 above);
- * `auto_approve` over ACP is untested, and where it doesn't hold Antigravity
- * asks, and the program answers (permission.ts), as it does for anything
- * else that asks: which of the agent's tools a session has is its to check,
- * since these hooks are the same for every session.
+ * (`mcp_pairz_<tool>`, permission.ts) is denied, its model told what to
+ * use instead (`OFF`); the agent's are approved (`auto_approve`: `allow`
+ * only hands a call on to the next check). A deny is reported to hold over
+ * ACP (issue #1785 above); `auto_approve` over ACP is untested, and where it
+ * doesn't hold Antigravity asks, and the program answers (permission.ts), as
+ * it does for anything else that asks: which of the agent's tools a session
+ * has is its to check, since these hooks are the same for every session.
  */
 export const HOOKS = {
   "pairz-own-tools-off": {
@@ -263,6 +280,7 @@ export const ENGINES: Record<string, Engine> = {
     // A process per session: needed for MCP servers the client gives over HTTP.
     args: ["acp", "--process-per-session"],
     rules: true,
+    lead: LEAD,
     prepare: prepareAntigravity,
     login: ["acp", "--login"],
   },
@@ -482,7 +500,10 @@ export function createEngines(options: EnginesOptions): Engines {
     const key = createHash("sha256").update(instructions).digest("hex").slice(0, 32);
     const dir = join(found.home, "work", key);
     await mkdir(dir, { recursive: true });
-    if (found.engine.rules) await writeWhole(join(dir, "AGENTS.md"), instructions);
+    if (found.engine.rules) {
+      const lead = found.engine.lead ? `${found.engine.lead}\n\n` : "";
+      await writeWhole(join(dir, "AGENTS.md"), lead + instructions);
+    }
     return dir;
   };
 

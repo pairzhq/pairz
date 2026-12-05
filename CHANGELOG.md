@@ -1,5 +1,18 @@
 ## Unreleased
 
+### Fixed
+
+- **Antigravity uses the agent's tools, not its own.** On a Gemini plan, asked in plain words to
+  clone a repository and start a preview, Antigravity reached for its built-in tools, was denied by
+  its hook ("off in Pairz: the agent's own tools only") and gave up ("the system blocked it")
+  instead of using `mcp_pairz_terminal`. Its own tools are still offered to its model over ACP, so
+  now it's told which to use: the session's rules start with "Your tools are the ones named
+  mcp_pairz_…; your built-in file, command and web tools are off.", and the hook's reason says what
+  to use instead ("Your built-in tools are off here. Use the tools whose names start with mcp_pairz_
+  instead: mcp_pairz_terminal to run commands; mcp_pairz_read_file, … for files."). Claude Code,
+  Codex, Grok Build and Cursor need no such line: their own tools are removed before their model
+  sees them.
+
 ### Changed
 
 - **Your AI is the person's AI subscriptions, a row each.** It showed mechanics per plan ("Running

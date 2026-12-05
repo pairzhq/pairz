@@ -420,6 +420,13 @@ hook isn't documented. Over ACP it loads no permission rules from its settings, 
 [#1785](https://github.com/google-antigravity/antigravity-cli/issues/1785)). Its settings still say
 the same (`"allow": ["mcp(pairz/*)"]`, `command(*)` and the rest denied), for when it does.
 
+Antigravity's own tools are still offered to its model, so it's told which to use. The session's
+rules start with "Your tools are the ones named mcp_pairz_…; your built-in file, command and web
+tools are off.", and a denied call's reason says what to use instead: "Your built-in tools are off
+here. Use the tools whose names start with mcp_pairz_ instead: mcp_pairz_terminal to run commands;
+mcp_pairz_read_file, mcp_pairz_write_file, mcp_pairz_edit_file and mcp_pairz_list_files for files."
+The other CLIs' own tools are gone before their model sees them, so they're told nothing.
+
 What a CLI asks anyway is answered by whose tool it is, never by what it says the tool does. One
 named as the agent's, with its server, in the CLI's own field is allowed: Claude Code's `tool_name`
 `mcp__pairz__terminal`; Antigravity's `name`, exactly `mcp_pairz_<tool>` for one of the session's
