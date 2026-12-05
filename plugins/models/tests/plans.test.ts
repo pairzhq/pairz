@@ -7,8 +7,9 @@
  * runs (`served`) runs one by its list: by the API's name, or with the
  * entry's effort; one without a list, by its `serves` map. An entry naming a
  * plan stands for its model, on plans only; a list left empty is tried as
- * written. `models.check` answers what a list would try, in order, and
- * `models.offered` with `plans` which plans run each model.
+ * written. `models.check` answers what a list would try, in order,
+ * `models.offered` with `plans` which plans run each model (and where the
+ * asker's runs), and `models.plans` what each plan pays for.
  */
 import { assertEquals, assertRejects } from "@std/assert";
 import { createRuntime, defineAction, definePlugin } from "../../../runtime/mod.ts";
@@ -17,6 +18,7 @@ import models, {
   type ModelRef,
   type OfferedModel,
   type OfferedProvider,
+  type PlanPays,
   type Provider,
 } from "../mod.ts";
 import { loadCatalog, resolve } from "../shared/choice.ts";
@@ -479,6 +481,81 @@ test("models.offered with plans: each model says the plans that run it, and the 
     const plain = await rt.call<Listing>("models.offered", {}, as("ana"));
     assertEquals(plain.providers.map((p) => p.id).includes("claude-plan"), true);
     assertEquals(plain.providers.some((p) => p.plans), false);
+  } finally {
+    await rt.close();
+  }
+});
+
+test("where the asker's plan runs (`yoursOn`), as its source says; and what each plan pays for (`models.plans`)", async () => {
+  const cursor = plan(
+    60,
+    {
+      "anthropic/*": "*",
+      "openai/*": "*",
+      "google/gemini-3.1-pro-preview": "gemini-3.1-pro",
+      "zai/glm-5.3": "glm-5p3",
+      "cursor-plan/composer-2.5": "composer-2.5",
+    },
+    "Cursor",
+    false,
+  );
+  // Ana's Claude runs on a cloud computer, Bob's on his own, Cy's ChatGPT on the server; Dee's
+  // source says nothing of where.
+  const connected: Record<string, unknown[]> = {
+    ana: [{ plan: "claude-plan", on: "cloud" }],
+    bob: [{ plan: "claude-plan", on: "own" }],
+    cy: [{ plan: "chatgpt", on: "server" }],
+    dee: ["claude-plan"],
+  };
+  const rt = await createRuntime({
+    store: memoryStore(),
+    plugins: [
+      models,
+      definePlugin({
+        name: "app",
+        actions: {
+          "test.plans": defineAction({
+            record: false,
+            run: (ctx) => connected[ctx.actor?.id ?? ""] ?? [],
+          }),
+        },
+        resources: {
+          provider: {
+            anthropic: { apiKey: "a" },
+            openai: { apiKey: "o" },
+            "claude-plan": provider["claude-plan"],
+            chatgpt: provider.chatgpt,
+            "cursor-plan": cursor,
+          },
+          connectedPlans: { test: { action: "test.plans" } },
+        },
+      }),
+    ],
+  });
+  const as = (id: string) => ({ actor: { kind: "person" as const, id } });
+  const shown = async (id: string, model: string) =>
+    (await rt.call<{ model: OfferedModel }>("models.offered", { model, plans: true }, as(id)))
+      .model;
+  try {
+    const opus = "anthropic/claude-opus-5-5";
+    assertEquals(
+      [(await shown("ana", opus)).yours, (await shown("ana", opus)).yoursOn],
+      ["Claude", "cloud"],
+    );
+    assertEquals((await shown("bob", opus)).yoursOn, "own");
+    assertEquals((await shown("dee", opus)).yoursOn, undefined);
+    const sol = await shown("cy", "openai/gpt-6.2-sol");
+    assertEquals([sol.yours, sol.yoursOn], ["ChatGPT", "server"]);
+    // What each plan pays for, as people call those models, in the plans' order.
+    assertEquals(await rt.call<PlanPays[]>("models.plans", {}, as("ana")), [
+      { id: "claude-plan", plan: "Claude", pays: ["Claude"] },
+      { id: "chatgpt", plan: "ChatGPT", pays: ["GPT"] },
+      {
+        id: "cursor-plan",
+        plan: "Cursor",
+        pays: ["Claude", "GPT", "Gemini", "GLM", "Composer"],
+      },
+    ]);
   } finally {
     await rt.close();
   }

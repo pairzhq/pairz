@@ -164,7 +164,7 @@ It also reads `computerWake`, `customHostnames`, `directory`, `downloads`, `host
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.86`.
+It ships with `pairz@1.0.0-rc.87`.
 
 ## What it does on its own
 

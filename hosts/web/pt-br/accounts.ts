@@ -5,8 +5,7 @@
 import type { Words } from "../words.ts";
 
 export const accounts: Words = {
-  "accounts.about":
-    "Os planos de IA que você paga, onde rodam, e suas próprias chaves de API. Os " +
+  "accounts.about": "Os planos de IA que você paga, e suas próprias chaves de API. Os " +
     "agentes que trabalham para você os usam; mais ninguém pode: nem as pessoas com quem você " +
     "compartilha espaços, nem os agentes delas.",
   "accounts.cancel": "Cancelar",

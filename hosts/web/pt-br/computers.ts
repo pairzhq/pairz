@@ -37,6 +37,8 @@ export const computers: Words = {
   },
   "computers.costMonth": "Este mês: {awake} acordado · {price} · disco {disk}",
   "computers.costMonthNoDisk": "Este mês: {awake} acordado · {price}",
+  "computers.costPlan":
+    "Funciona pelo seu computador na nuvem: cerca de {price} por hora enquanto trabalha",
   "computers.cursorCli": "Cursor",
   "computers.cursorTitle": "Plano do Cursor",
   "computers.done": "Pronto",
@@ -84,9 +86,6 @@ export const computers: Words = {
   "computers.plansAbout":
     "Seus agentes rodam nos planos de IA que você já paga, em vez dos modelos do app. " +
     "Conecte cada um uma vez, e ele vale em todas as conversas e espaços daqui.",
-  "computers.plansCloud":
-    "Um computador na nuvem que você usa para ele é cobrado enquanto está acordado.",
-  "computers.plansPaid": "Seu plano paga pela IA.",
   "computers.plansPrivate":
     "Os logins ficam nos seus computadores, ou lacrados no servidor: ninguém mais os vê.",
   "computers.plansTitle": "Seus planos",
@@ -193,6 +192,8 @@ export const computers: Words = {
       "Conectado em {computers}, que estão desligados. Seus agentes usam os modelos do app até um ligar.",
   },
   "computers.cardReconnect": "O {plan} precisa que você entre de novo.",
+  "computers.planPays": "Paga os modelos {models}",
+  "computers.planAway": "Precisa de um dos seus computadores ligado",
   "computers.cardOff": "Não conectado: seus agentes usam os modelos do app.",
   "computers.cardLimited":
     "No limite desde {time}: seus agentes usam seu próximo plano, ou os modelos do app, até ele voltar.",

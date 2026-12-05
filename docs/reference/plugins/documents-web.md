@@ -40,7 +40,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`web-shell`](web-shell.md): add it too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.86`, for `pairz` `1.0.0-rc.86`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.87`, for `pairz` `1.0.0-rc.87`: install it
 beside `pairz`.
 
 ## Listing

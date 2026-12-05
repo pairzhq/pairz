@@ -128,12 +128,14 @@ export type Engine = {
   version?: string[];
   /** Whether its instructions go as rules in the session's folder (`AGENTS.md`): no prompt of its own to replace. */
   rules?: boolean;
+  /** A line its rules start with, before the agent's instructions. */
+  lead?: string;
   /** Its CLI's arguments for signing in. */
   login: string[];
   /**
-   * Its CLI's arguments for signing out, run in its home: its sign-in is
-   * kept there, so when they fail its home goes instead. Without them, it
-   * can't be signed out from here (its sign-in may be the system keyring's).
+   * Its CLI's arguments for signing out, run in its home with its
+   * environment: where they fail or leave it signed in, or it has none, its
+   * home goes instead (`Engines.logout`).
    */
   logout?: string[];
   /**

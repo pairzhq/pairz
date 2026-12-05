@@ -207,6 +207,7 @@ const team = {
   priceOwnKey: "No credits used: your key, at {price}",
   // How a model is paid for, where turns run on people's plans first
   paidYours: "Your {plan} · $0",
+  paidYoursComputer: "Your {plan} · computer time only",
   paidCredits: "Credits · {price}",
   credits: "Credits",
   paidFallBack: "Members without {plans} fall back to the next model",

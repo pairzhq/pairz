@@ -138,21 +138,31 @@ export function withPlans(
 export type ConnectedPlans = { action: string };
 
 /**
- * What a `connectedPlans` Action answers: each plan by its provider's name
- * (`"chatgpt"`), or, when it said which models it runs, with them, by its
- * own names (`{ plan: "gemini-plan", models: ["gemini-4-hydrogen-high"] }`:
- * a model list's `served`).
+ * Where a connected plan runs for its person: on a computer of their own
+ * (`own`), on one the app keeps for them (`cloud`: its time awake is
+ * charged), or on the server (`server`: an account, no computer).
  */
-export type PlansConnected = (string | { plan: string; models: string[] })[];
+export type PlanOn = "own" | "cloud" | "server";
+
+/**
+ * What a `connectedPlans` Action answers: each plan by its provider's name
+ * (`"chatgpt"`), or with what it said: the models it runs, by its own names
+ * (`{ plan: "gemini-plan", models: ["gemini-4-hydrogen-high"] }`: a model
+ * list's `served`), and where it runs (`on`).
+ */
+export type PlansConnected = (string | { plan: string; models?: string[]; on?: PlanOn })[];
+
+/** A plan the person has connected: the models it said it runs, and where it runs, when said. */
+export type PlanConnected = { models?: string[]; on?: PlanOn };
 
 /**
  * The plans the person a call is for has connected now, as each
  * `connectedPlans` source says (asked as them, never kept), each with the
- * models it said it runs, when it said.
+ * models it said it runs and where it runs, when it said.
  */
-export async function connectedOf(
+export async function plansConnectedOf(
   ctx: Pick<ReadContext, "resources" | "call">,
-): Promise<Map<string, string[] | undefined>> {
+): Promise<Map<string, PlanConnected>> {
   const sources = Object.values(
     (ctx.resources.connectedPlans ?? {}) as Record<string, ConnectedPlans | null>,
   ).filter((source): source is ConnectedPlans => !!source?.action);
@@ -162,10 +172,24 @@ export async function connectedOf(
     ),
   );
   return new Map(
-    said.flat().map((plan) =>
-      typeof plan === "string" ? [plan, undefined] : [plan.plan, plan.models]
+    said.flat().map((plan): [string, PlanConnected] =>
+      typeof plan === "string" ? [plan, {}] : [plan.plan, {
+        ...(plan.models ? { models: plan.models } : {}),
+        ...(plan.on ? { on: plan.on } : {}),
+      }]
     ),
   );
+}
+
+/**
+ * The plans the person a call is for has connected now, each with the
+ * models it said it runs, when it said (`plansConnectedOf`, without where).
+ */
+export async function connectedOf(
+  ctx: Pick<ReadContext, "resources" | "call">,
+): Promise<Map<string, string[] | undefined>> {
+  const connected = await plansConnectedOf(ctx);
+  return new Map([...connected].map(([plan, { models }]) => [plan, models]));
 }
 
 /** The app's plans (providers with `harness`), by name, in their order: lowest `order` first. */

@@ -386,7 +386,11 @@ export type LoginInput = {
   install?: string;
 };
 
-/** `computer.agents.logout`: signs an engine out, deleting its home (its sign-in, its sessions). */
+/**
+ * `computer.agents.logout`: signs an engine out, by its CLI's own sign-out,
+ * its sessions closed first; where that doesn't, its home goes (a sign-in
+ * kept there, its sessions). Still signed in after, it fails `unsupported`.
+ */
 export type LogoutInput = { engine: string };
 
 export type LoginState = {

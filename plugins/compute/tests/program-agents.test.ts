@@ -4,16 +4,17 @@
  * step and waits, held, for the next one to answer it; sessions go on in
  * the same process, are loaded again when they're gone, and are fixed to
  * what they were made with. Signing in installs a missing CLI first, with
- * the installer it's given; signing out is each CLI's own, in its home. With fake CLIs: Claude Code's stream-json
+ * the installer it's given; signing out is each CLI's own, in its home,
+ * checked after. With fake CLIs: Claude Code's stream-json
  * (program-agents-claude.ts), and a native ACP agent (program-agents-acp.ts),
  * and fake installers (never the network).
  */
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { tempDir, test } from "../../../testing/mod.ts";
-import { HOOKS } from "../computers/program/agents/engines.ts";
+import { HOOKS, LEAD } from "../computers/program/agents/engines.ts";
 import { createMcp } from "../computers/program/agents/mcp.ts";
 import { alive } from "../computers/program/workloads/processes.ts";
 import type { AgentsOptions } from "../computers/program/workloads/agents.ts";
@@ -546,7 +547,7 @@ posix(
 );
 
 posix(
-  "each CLI signs out in its own home, never the person's own; Antigravity's can't be from here",
+  "each CLI signs out by its own sign-out, in its own home, never the person's own; checked after",
   async () => {
     const dir = tempDir();
     const person = join(tempDir(), "home");
@@ -567,9 +568,8 @@ posix(
         mkdirSync(home(engine), { recursive: true });
         writeFileSync(join(home(engine), "fake-auth.json"), '{"type":"chatgpt","email":"ana@x"}');
       }
-      const signed = async () =>
-        (await work<EngineStatus[]>(WORK.agentsStatus, { engines: ["claude", "codex"] }))
-          .map((s) => s.signedIn);
+      const signed = async (engines = ["claude", "codex"]) =>
+        (await work<EngineStatus[]>(WORK.agentsStatus, { engines })).map((s) => s.signedIn);
       assertEquals(await signed(), [true, true]);
       for (const engine of ["claude", "codex"]) {
         assertEquals(await work(WORK.agentsLogout, { engine }), { ok: true });
@@ -579,12 +579,43 @@ posix(
       for (const own of [".claude", ".codex"]) {
         assert(existsSync(join(person, own, "fake-auth.json")), `the person's own ${own} stays`);
       }
-      // Antigravity has no sign-out of its own: it says so, and what to do.
-      const agy = await work<{ error: { code: string; message: string } }>(WORK.agentsLogout, {
+
+      // Antigravity has no sign-out to run: its sign-in is a file in its home, which goes. The
+      // person's own (in their ~/.gemini) stays.
+      const own = join(person, ".gemini", "antigravity-cli", "antigravity-oauth-token");
+      mkdirSync(join(own, ".."), { recursive: true });
+      writeFileSync(own, "theirs");
+      mkdirSync(home("antigravity"), { recursive: true });
+      writeFileSync(join(home("antigravity"), ".fake-signed-in"), "yes");
+      assertEquals(await signed(["antigravity"]), [true]);
+      assertEquals(await work(WORK.agentsLogout, { engine: "antigravity" }), { ok: true });
+      assert(!existsSync(join(home("antigravity"), ".fake-signed-in")), "its home's sign-in went");
+      assertEquals(await signed(["antigravity"]), [false]);
+      assert(existsSync(own), "the person's own agy sign-in stays");
+      // Its CLI only started its sessions and said its version: nothing ran to sign it out.
+      const agy = readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
+        .filter((l) => /engines\/antigravity$/.test(l.home ?? ""));
+      assert(agy.length && agy.every((l) => ["acp", "--version"].includes(l.args[0])));
+      // Signed in where nothing here reaches: it says so, and what to do.
+      const keyring = join(dir, "fake-keyring");
+      writeFileSync(keyring, "yes");
+      const still = await work<{ error: { code: string; message: string } }>(WORK.agentsLogout, {
         engine: "antigravity",
       });
-      assertEquals(agy.error.code, "unsupported");
-      assertMatch(agy.error.message, /keyring.*Sign out in agy on the computer itself/s);
+      assertEquals(still.error, {
+        code: "unsupported",
+        message: "agy is still signed in on this computer: its sign-in is kept outside the " +
+          "folder Pairz keeps for it. Sign out in agy on the computer itself.",
+      });
+      rmSync(keyring);
+      // Signed out, it connects again.
+      const login = (input: Record<string, unknown>) =>
+        work<LoginState>(WORK.agentsLogin, { engine: "antigravity", ...input });
+      let state = await login({});
+      while (!state.url) state = await login({});
+      state = await login({ input: "good-code" });
+      while (state.state === "running") state = await login({});
+      assertEquals([state.state, state.signedIn], ["done", true]);
     }, { home: person, agents: { commands } });
   },
 );
@@ -597,8 +628,13 @@ posix(
     const out = last(await step(agy("rules")));
     assertEquals(out.type === "failed" && out.code, "signed_out");
     signIn("antigravity");
+    // Its rules: which tools are its, first, then the agent's instructions.
     const rules = await step(agy("rules"));
-    assertEquals(said(rules), base.instructions);
+    assertEquals(said(rules), `${LEAD}\n\n${base.instructions}`);
+    assertEquals(
+      LEAD,
+      "Your tools are the ones named mcp_pairz_…; your built-in file, command and web tools are off.",
+    );
     assertEquals(last(rules), {
       i: last(rules).i,
       type: "done",

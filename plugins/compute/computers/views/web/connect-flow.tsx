@@ -1,6 +1,6 @@
 /**
  * "Connect your plans", in a dialog: the one flow, for the plans a door
- * picked (a card's Connect or Fix on Your AI, the address
+ * picked (a row's Connect or Fix on Your AI, the address
  * `/accounts?connect=<plan or provider>`, the welcome's step). Where they
  * run is asked only when a plan runs through an app on a computer and the
  * person has none that can: in the cloud, made in a click, or on this

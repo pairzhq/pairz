@@ -9,15 +9,18 @@
  * again (shared/engines.ts). Whose: the person acting, or the person an agent
  * works for. For trusted code only, and unrecorded.
  *
- * A plan whose CLI listed the models it runs (Antigravity, Grok Build,
- * Cursor) is `{ plan, models }`, with those it listed on any of those
- * computers; the others are their provider's name.
+ * Each is `{ plan, on }`: where its calls would run first (`servingOrder`),
+ * a computer of the person's own (`own`) or one the app keeps (`cloud`, its
+ * time awake charged); and, where its CLI listed the models it runs
+ * (Antigravity, Grok Build, Cursor), `models`: those it listed on any of
+ * those computers.
  */
 import { defineAction, personOf } from "../../../../runtime/mod.ts";
 import { originOf } from "../../../agents/chat/contract.ts";
 import type { PlansConnected, Provider } from "../../../models/contract.ts";
 import type { Computer } from "../collections/computer.ts";
-import type { EngineSeen } from "../shared/engines.ts";
+import type { EngineName, EngineSeen } from "../shared/engines.ts";
+import { servingOrder } from "../shared/serving.ts";
 
 export const connectedAction = defineAction({
   description:
@@ -26,11 +29,12 @@ export const connectedAction = defineAction({
   run: async (ctx): Promise<PlansConnected> => {
     const person = personOf(ctx.actor);
     if (!person || originOf(ctx.actor)) return [];
-    const computers = await ctx.as().db.collection<Computer>("computer")
-      .find({ owner: person }, { projection: { online: 1, status: 1, engines: 1 } });
+    const computers = (await ctx.as().db.collection<Computer>("computer")
+      .find({ owner: person }, { projection: { online: 1, status: 1, engines: 1, seen: 1 } }))
+      .filter((c) => c.online || c.status);
     // Each engine signed in there, with the models it listed on any of them.
     const signed = new Map<string, string[]>();
-    for (const computer of computers.filter((c) => c.online || c.status)) {
+    for (const computer of computers) {
       for (
         const [engine, seen] of Object.entries(
           (computer.engines ?? {}) as Record<string, EngineSeen>,
@@ -43,9 +47,16 @@ export const connectedAction = defineAction({
     }
     return Object.entries((ctx.resources.provider ?? {}) as Record<string, Provider | null>)
       .filter(([, p]) => p?.adapter === "engine" && signed.has(String(p.options?.engine)))
-      .map(([name, p]) => {
-        const models = signed.get(String(p!.options?.engine))!;
-        return models.length ? { plan: name, models } : name;
+      .map(([name, p]): PlansConnected[number] => {
+        const engine = String(p!.options?.engine);
+        const models = signed.get(engine)!;
+        // Where its calls would run first: a cloud computer's time awake is charged.
+        const first = servingOrder(computers, engine as EngineName)[0];
+        return {
+          plan: name,
+          ...(models.length ? { models } : {}),
+          on: first.status ? "cloud" : "own",
+        };
       });
   },
 });

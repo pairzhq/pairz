@@ -9,9 +9,11 @@
  * Asked to (`install`), it first runs the CLI's official installer there
  * when the CLI is missing (macOS and Linux; `INSTALL`, never a command from
  * the caller): the person's click is the consent. Signing out
- * (`computer.engine.logout`) runs the CLI's own sign-out there, each its own
- * way (see program/agents/engines.ts): a cloud computer signed in to a plan
- * isn't shared with others' agents.
+ * (`computer.engine.logout`) runs the CLI's own sign-out there, for every
+ * plan's CLI, and checks it (see program/agents/engines.ts); then what the
+ * computer says of it is kept, so the plan shows signed out and Connect
+ * works again. A cloud computer signed in to a plan isn't shared with
+ * others' agents.
  *
  * Only the person themselves, on their own computers. A computer that
  * sleeps isn't woken to be asked: it shows what it last said. Signing in or

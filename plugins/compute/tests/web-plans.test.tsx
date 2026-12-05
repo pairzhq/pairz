@@ -1,10 +1,13 @@
 /**
  * A person's plans on the web: Your plans (drawn as the server would, through React's own
  * renderer), every plan the app has or those its tiers list, grouped and in the plans' order;
- * a plan's card in each state, in English and Portuguese; the connect flow in a page, the
+ * a plan's row in each state, in a page: what it pays for, and how it runs only where that
+ * matters; signing out of each place a plan is signed in, from its menu; a plan's sentence (the palette's) in each state, in English and Portuguese; the
+ * connect flow in a page, the
  * founder's test end to end (an asleep cloud computer on an old program, its CLI missing: no
  * command shown), an installer that fails (its command only then, with its output and the
- * terminal), and where the plans run when there's no computer; Your computers; the welcome's
+ * terminal), and where the plans run when there's no computer; Your computers, on a page of
+ * their own, a row on Your AI going there; the welcome's
  * step; how a sign-in is asked again until it's done; what a CLI says, as it's shown; the
  * palette; and words: nothing English left once the app gives its own.
  */
@@ -22,7 +25,13 @@ import type { Desk } from "../computers/collections/desk.ts";
 import type { Prepared } from "../computers/actions/prepare.ts";
 import { INSTALL } from "../computers/shared/install.ts";
 import { plansView } from "../computers/views/web/plans.tsx";
-import { yoursView } from "../computers/views/web/yours.tsx";
+import { computersView, yoursLinkView, yoursView } from "../computers/views/web/yours.tsx";
+import { computerCostView } from "../computers/views/web/cost.tsx";
+import { planItem } from "../computers/views/web/plan-card.tsx";
+import type { ComputerCost } from "../computers/shared/cost.ts";
+import type { PlanPays } from "../../models/contract.ts";
+import { session } from "../../../hosts/web/session.ts";
+import { ListGroup } from "../../../hosts/web/mod.ts";
 import { plansWelcomeView } from "../computers/views/web/welcome.tsx";
 import { plansPaletteView } from "../computers/views/web/plans-palette.ts";
 import { ConnectFlow } from "../computers/views/web/connect-flow.tsx";
@@ -202,7 +211,7 @@ const machine = (computer: Computer, shared: Machine["shared"] = []): Machine =>
   ...(computer.status ? { kind: { view: "cloud.computer", icon: "server" } } : {}),
 });
 
-test("without tiers: every plan the app has, each on its own card, not connected, each to Connect", () => {
+test("without tiers: every plan the app has, a row each, not connected, each to Connect", () => {
   const shown = text(draw(plansView({}, ctxOf({ ...READS, "computer.mine": [] }))));
   assertStringIncludes(shown, "Your plans");
   for (
@@ -214,28 +223,14 @@ test("without tiers: every plan the app has, each on its own card, not connected
       "Grok plan",
     ]
   ) {
-    assertStringIncludes(shown, `${plan} Not connected: your agents use the app's models. Connect`);
+    assertStringIncludes(shown, `${plan} Connect`);
   }
-  assertStringIncludes(shown, "Your plan pays for the AI.");
+  assertStringIncludes(shown, "Sign-ins stay on your computers, or sealed on the server");
   // Loading, nothing yet.
   assertStringIncludes(draw(plansView({}, ctxOf({}))), 'aria-busy="true"');
 });
 
-test("what pays: their plan for the AI; a cloud computer, where the app has them, while it's awake", () => {
-  assertStringIncludes(
-    text(draw(plansView({}, ctxOf(READS)))),
-    "Your plan pays for the AI. Sign-ins stay on your computers, or sealed on the server",
-  );
-  assertStringIncludes(
-    text(
-      draw(plansView({}, ctxOf({ ...READS, "cloudComputer.mine": [{ _id: "cloud" }] }, {}, CLOUD))),
-    ),
-    "Your plan pays for the AI. A cloud computer you use for it is charged while it's awake. " +
-      "Sign-ins stay on your computers",
-  );
-});
-
-test("with tiers: the plans they list, ways of a plan as one card, in the plans' order; none to change", () => {
+test("with tiers: the plans they list, ways of a plan as one row, in the plans' order; none to change", () => {
   const plans = plansOf(LISTED, [CHATGPT]);
   assertEquals(plans.map((p) => [p.plan, p.ways.map((w) => w.provider)]), [
     ["Claude plan", ["claude-plan"]],
@@ -263,19 +258,269 @@ test("with tiers: the plans they list, ways of a plan as one card, in the plans'
       { ...TIERS, ...CLOUD },
     ),
   )));
-  assertStringIncludes(
-    shown,
-    "Claude plan Connected Running on MacBook (online), with Cloud computer ready as backup.",
-  );
-  assertStringIncludes(
-    shown,
-    "ChatGPT plan Connected Connected as ana@example.com (Plus), on the server: always ready.",
-  );
+  assertStringIncludes(shown, "Claude plan Connected");
+  assertStringIncludes(shown, "ChatGPT plan Connected");
+  assertStringIncludes(shown, "Cursor plan Connect");
+  // What pays and how it stands, not how it runs: a computer on, a backup, the server.
+  for (const mechanics of ["Running on", "backup", "always ready", "MacBook (online)"]) {
+    assertEquals(shown.includes(mechanics), false, mechanics);
+  }
   // A plan pays for every model it runs: there's no order of them to keep.
   assertEquals(shown.includes("in this order"), false);
 });
 
-test("a plan's card, in each state, in English and Portuguese", () => {
+/** What `models.plans` answers: each plan, and what it pays for. */
+const PAYS: PlanPays[] = [
+  { id: "claude-plan", plan: "Claude", pays: ["Claude"] },
+  { id: "chatgpt", plan: "ChatGPT", pays: ["GPT"] },
+  { id: "codex-plan", plan: "ChatGPT", pays: ["GPT"] },
+  { id: "grok-plan", plan: "Grok", pays: ["Grok"] },
+  { id: "gemini-plan", plan: "Google AI", pays: ["Gemini"] },
+  { id: "cursor-plan", plan: "Cursor", pays: ["Claude", "GPT", "Gemini", "Grok", "Composer"] },
+];
+/** Every plan, as the app's tiers would list them. */
+const ALL = [
+  { name: "claude-plan", title: "Claude plan", plan: "Claude" },
+  { name: "chatgpt", title: "ChatGPT", plan: "ChatGPT" },
+  { name: "codex-plan", title: "ChatGPT plan, through Codex", plan: "ChatGPT" },
+  { name: "grok-plan", title: "Grok plan", plan: "Grok" },
+  { name: "gemini-plan", title: "Google AI plan", plan: "Google AI" },
+  { name: "cursor-plan", title: "Cursor plan", plan: "Cursor" },
+];
+/** What a cloud computer costs, as the app says it. */
+const COST: ComputerCost = { hour: 0.16, warmMinutes: 10, diskMonth: 2 };
+
+/**
+ * Your plans in a page, with `models.plans` answered (`answer` answers the rest), and the page's
+ * connection showing what a cloud computer costs (`computer.cost`, as `LazyView` observes it):
+ * each row's name, its lines, its state (Connected, or the button) and its menu.
+ */
+async function rowsOf(
+  render: (node: ReactNode) => Promise<void>,
+  reads: Record<string, unknown>,
+  answer: (action: string, input: unknown) => Promise<unknown> = () => Promise.resolve({}),
+) {
+  const asked: string[] = [];
+  const ctx = ctxOf(
+    {
+      ...READS,
+      "modelChoice.harnesses": ALL,
+      "cloudComputer.mine": [],
+      ...reads,
+    },
+    {},
+    {
+      ...TIERS,
+      ...CLOUD,
+    },
+  );
+  (ctx as { call: unknown }).call = (action: string, input: unknown) => {
+    asked.push(action);
+    return action === "models.plans" ? Promise.resolve(PAYS) : answer(action, input);
+  };
+  session.client = {
+    observe: (kind: string, item: { computer?: string }, options: { hints: object }) => {
+      const value = kind === "computer.cost"
+        ? computerCostView(
+          item,
+          {
+            db: { collection: () => ({ query: () => ({ status: "ready", value: COST }) }) },
+            hints: options.hints,
+          } as unknown as ViewContext<ReactNode>,
+        )
+        : null;
+      const output = { status: "ready", value };
+      return {
+        ready: Promise.resolve(),
+        close: () => {},
+        subscribe: () => () => {},
+        get: () => output,
+      };
+    },
+  } as unknown as typeof session.client;
+  await render(<>{plansView({}, ctx)}</>);
+  await settle(30);
+  assertEquals(asked.filter((a) => a === "models.plans").length, 1, "asked once");
+  return [...document.querySelectorAll(".plans-list > li")].map((li) => ({
+    name: li.querySelector(".pairz-list-group-label")?.textContent,
+    lines: [...li.querySelectorAll(".plan-line")].map((l) => l.textContent ?? "").filter(Boolean),
+    state: li.querySelector(".pairz-badge")?.textContent ??
+      li.querySelector(".pairz-list-group-end button:not([aria-haspopup])")?.textContent,
+    menu: li.querySelector("[aria-haspopup]")?.getAttribute("aria-label") ?? undefined,
+  }));
+}
+
+test("Your plans, a row each: what it pays for; how it runs only where it matters; at its limit", () =>
+  page(async (render) => {
+    try {
+      const until = new Date(Date.now() + 3_600_000).toISOString();
+      const laptop = computerOf({
+        _id: "mac",
+        name: "MacBook",
+        engines: {
+          claude: signed("ana@example.com"),
+          cursor: { ...signed(), limits: [{ model: "composer-2.5", until }] },
+        },
+      });
+      // Grok signed in only on her cloud computer, asleep: it wakes.
+      const cloudy = computerOf({ ...cloud, engines: { grok: signed() } });
+      const rows = await rowsOf(render, {
+        "computer.mine": [laptop, cloudy],
+        "desk.of.mac": [deskOf("mac", "p")],
+        "desk.of.cloud": [deskOf("cloud", "p")],
+        "account.find": [plus],
+        "cloudComputer.mine": [{ _id: "cloud" }],
+      });
+      const limit = rows.find((r) => r.name === "Cursor")!.lines[1];
+      assertEquals(rows, [
+        // On her own computer: nothing more to say.
+        {
+          name: "Claude",
+          lines: ["Pays for Claude models"],
+          state: "Connected",
+          menu: "More for Claude",
+        },
+        // On the server, an account: nothing more either; its two ways, one line.
+        {
+          name: "ChatGPT",
+          lines: ["Pays for GPT models"],
+          state: "Connected",
+          menu: "More for ChatGPT",
+        },
+        // Through a cloud computer: what its time costs, while it works.
+        {
+          name: "Grok",
+          lines: [
+            "Pays for Grok models",
+            "Works through your cloud computer: about 16¢ an hour while it works",
+          ],
+          state: "Connected",
+          menu: "More for Grok",
+        },
+        // Not connected: what it would pay for, and Connect.
+        {
+          name: "Google AI",
+          lines: ["Pays for Gemini models"],
+          state: "Connect",
+          menu: undefined,
+        },
+        // At its limit: until when.
+        {
+          name: "Cursor",
+          lines: ["Pays for Claude, GPT, Gemini, Grok and Composer models", limit],
+          state: "Connected",
+          menu: "More for Cursor",
+        },
+      ]);
+      assert(limit.startsWith("composer-2.5 is at its limit until "), limit);
+      // Their computers aren't on it: a page of their own.
+      for (const name of ["MacBook", "Cloud computer", "Terminal"]) {
+        assert(!document.querySelector(".plans-list")!.textContent!.includes(`${name} ·`), name);
+      }
+      assertEquals(document.querySelector(".yours-list"), null);
+    } finally {
+      delete session.client;
+    }
+  }));
+
+test("every plan signed in somewhere signs out there from its menu: each plan's CLI, and the server's account", () =>
+  page(async (render) => {
+    try {
+      const laptop = computerOf({
+        _id: "mac",
+        name: "MacBook",
+        engines: {
+          claude: signed(),
+          codex: signed(),
+          grok: signed(),
+          antigravity: signed(),
+          cursor: signed(),
+        },
+      });
+      const calls: [string, unknown][] = [];
+      let still = false;
+      await rowsOf(render, {
+        "computer.mine": [laptop],
+        "desk.of.mac": [deskOf("mac", "p")],
+        "account.find": [plus],
+      }, (action, input) => {
+        if (action === "computer.engines") return Promise.resolve([]);
+        calls.push([action, input]);
+        return still
+          ? Promise.reject(new Error("agy is still signed in on this computer"))
+          : Promise.resolve({});
+      });
+      // The page's DOM has no popovers: a menu closes as nothing.
+      for (const menu of document.querySelectorAll<HTMLElement>('[role="menu"]')) {
+        menu.hidePopover = () => {};
+      }
+      const items =
+        () => [...document.querySelectorAll<HTMLElement>(".plans-list .pairz-menu-item")];
+      assertEquals(items().map((item) => item.textContent), [
+        "Sign out on MacBook",
+        "Disconnect ChatGPT",
+        "Sign out on MacBook",
+        "Sign out on MacBook",
+        "Sign out on MacBook",
+        "Sign out on MacBook",
+      ]);
+      for (const item of items()) await act(() => item.click());
+      await settle();
+      const out = (engine: string): [string, unknown] => [
+        "computer.engine.logout",
+        { computer: "mac", engine },
+      ];
+      assertEquals(calls, [
+        out("claude"),
+        ["account.disconnect", { provider: "chatgpt" }],
+        out("codex"),
+        out("grok"),
+        out("antigravity"),
+        out("cursor"),
+      ]);
+      assertEquals(document.querySelector("[role=alert]"), null);
+      // One that's still signed in there says so.
+      still = true;
+      await act(() => items()[4].click());
+      await settle();
+      assertEquals(
+        document.querySelector("[role=alert]")?.textContent,
+        "Couldn't sign out of MacBook: agy is still signed in on this computer",
+      );
+    } finally {
+      delete session.client;
+    }
+  }));
+
+test("a plan that needs the person: one of their computers on; its account signed in again", () =>
+  page(async (render) => {
+    try {
+      const rows = await rowsOf(render, {
+        // Claude signed in only on her laptop, off.
+        "computer.mine": [{ ...mac, online: false }],
+        "desk.of.mac": [deskOf("mac", "p")],
+        "account.find": [{ ...plus, status: "needs_reconnect" }],
+      });
+      assertEquals(rows.slice(0, 2), [
+        {
+          name: "Claude",
+          lines: ["Pays for Claude models", "Needs one of your computers on"],
+          state: "Fix",
+          menu: "More for Claude",
+        },
+        {
+          name: "ChatGPT",
+          lines: ["Pays for GPT models", "ChatGPT needs you to sign in again."],
+          state: "Fix",
+          menu: "More for ChatGPT",
+        },
+      ]);
+    } finally {
+      delete session.client;
+    }
+  }));
+
+test("a plan's sentence (the palette's), in each state, in English and Portuguese", () => {
   const [claude, chatgpt] = plansOf(LISTED, [CHATGPT]);
   const google: PlanShown = plansOf(undefined, [])[2];
   const cards = (machines: Machine[], accounts: Account[] = []) => ({
@@ -697,17 +942,30 @@ test("the welcome's step: the app's plans and None; picking offers to connect th
   assertStringIncludes(shown, "You can connect them later, in Your AI.");
 });
 
-test("your computers: each one's state, the plans it runs, its terminal; one shared says so", () => {
-  const markup = draw(yoursView({}, ctxOf(READS)));
-  const shown = text(markup);
-  assertStringIncludes(shown, "Your computers");
-  assertStringIncludes(shown, "MacBook Online · Runs Claude plan Terminal");
-  assertStringIncludes(shown, "Cloud computer");
-  assertStringIncludes(
-    shown,
-    "Studio PC Online · Studio PC is shared with others' agents, so plans can't run on it.",
-  );
-  assertStringIncludes(markup, 'href="/computer/mac"');
+test("your computers, on their page: each one's state, the plans it runs, its terminal; one shared says so", () => {
+  for (const view of [computersView, yoursView]) {
+    const markup = draw(view({}, ctxOf(READS)));
+    const shown = text(markup);
+    assertStringIncludes(shown, "Your computers");
+    assertStringIncludes(shown, "MacBook Online · Runs Claude plan Terminal");
+    assertStringIncludes(shown, "Cloud computer");
+    assertStringIncludes(
+      shown,
+      "Studio PC Online · Studio PC is shared with others' agents, so plans can't run on it.",
+    );
+    assertStringIncludes(markup, 'href="/computer/mac"');
+  }
+  // Their page goes back to Your AI, where the app has it.
+  const back = draw(computersView(
+    {},
+    ctxOf(READS, {}, { userMenu: { accounts: { label: "Your AI", href: "/accounts" } } }),
+  ));
+  assertStringIncludes(back, 'href="/accounts"');
+  assertStringIncludes(text(back), "Your AI");
+  // On Your AI, a row that goes there.
+  const link = draw(yoursLinkView());
+  assertStringIncludes(link, 'href="/computers"');
+  assertStringIncludes(text(link), "Your computers");
 });
 
 test("a computer signed in to a plan isn't shared with others' agents until it's signed out: in English and Portuguese", () => {
@@ -834,17 +1092,24 @@ test("the palette: each plan to connect, or how it stands", () => {
   assertEquals(plansPaletteView({}, ctxOf({})), null);
 });
 
-test("the front end adds Your plans (the plans among the accounts) and Your computers to Your AI, its slots and its commands", () => {
+test("the front end adds Your plans (the plans among the accounts) and a row to Your computers to Your AI, their page, its slots and its commands", () => {
   assertEquals(computersWeb.resources?.accountSections, {
     plans: { view: "computer.plans", order: 10, plans: true },
-    computers: { view: "computer.yours", order: 20 },
+    computers: { view: "computer.yours.link", order: 20 },
   });
   assertEquals(
     (computersWeb.resources?.palette as Record<string, unknown>).plans,
     { view: "computer.plans.palette", order: 91 },
   );
   for (
-    const view of ["computer.plans", "computer.yours", "computer.plans.welcome", "computer.cost"]
+    const view of [
+      "computer.plans",
+      "computer.yours",
+      "computer.yours.link",
+      "computers",
+      "computer.plans.welcome",
+      "computer.cost",
+    ]
   ) {
     assert(computersWeb.views?.[view], view);
   }
@@ -863,6 +1128,21 @@ test("its words are the app's: nothing English left once they're all given", () 
       draw(plansView({}, tiers)),
       draw(plansView({}, ctxOf({ ...READS, "computer.mine": [] }))),
       draw(yoursView({}, ctxOf(READS))),
+      draw(computersView({}, ctxOf(READS))),
+      draw(yoursLinkView()),
+      // A row's lines: what it pays for; a computer of theirs to turn on.
+      draw(
+        <ListGroup
+          items={[planItem({
+            plan: plansOf(LISTED, [CHATGPT])[0],
+            pays: ["Claude"],
+            machines: [machine({ ...mac, online: false })],
+            accounts: [],
+            connect: () => {},
+            signOut: () => {},
+          })]}
+        />,
+      ),
       draw(plansWelcomeView({}, ctxOf(READS))),
       draw(
         <ConnectFlow

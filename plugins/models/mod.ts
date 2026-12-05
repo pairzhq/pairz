@@ -31,8 +31,9 @@
  *
  * Other plugins' startup checks ask `models.check` about the models they're
  * configured with; the usage ledger asks `models.price` what the catalog says
- * a model costs. `models.offered` lists what an agent can be given, and
- * `models.efforts` the efforts a model takes.
+ * a model costs. `models.offered` lists what an agent can be given,
+ * `models.efforts` the efforts a model takes, and `models.plans` the app's
+ * plans, each with the models it pays for.
  *
  * Where another plugin keeps orgs' own keys (the `modelKeys` resource), any
  * provider in the catalog with an address of its own and a protocol we speak
@@ -59,7 +60,7 @@ import { check, efforts } from "./actions/check.ts";
 import { embed } from "./actions/embed.ts";
 import { generate } from "./actions/generate.ts";
 import { generateImage } from "./actions/image.ts";
-import { keyableAction, offered } from "./actions/offered.ts";
+import { keyableAction, offered, plansAction } from "./actions/offered.ts";
 import { price } from "./actions/price.ts";
 import { stream } from "./actions/stream.ts";
 import { test } from "./actions/test.ts";
@@ -101,6 +102,7 @@ export const models: Plugin = definePlugin({
     "models.price": price,
     "models.offered": offered,
     "models.keyable": keyableAction,
+    "models.plans": plansAction,
   },
   collections: { image },
   resources: { provider: providers },

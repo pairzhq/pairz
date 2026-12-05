@@ -320,13 +320,14 @@ test("someone with no plan signed in goes straight to the next model, and no com
   });
 });
 
-test("which plans someone has connected: signed in on a computer of theirs that's on or wakes", async () => {
+test("which plans someone has connected: signed in on a computer of theirs that's on or wakes, and which kind", async () => {
   await setup(async (s) => {
-    const plans = (actor: Actor) => s.rt.call<string[]>("test.connected", { actor });
+    const plans = (actor: Actor) => s.rt.call<PlansConnected>("test.connected", { actor });
     const north = (person: Actor): Actor => ({ kind: "agent", id: "north", for: person });
-    // As her, or an agent working for her; never anyone else's.
-    assertEquals(await plans(ana), ["claude-plan"]);
-    assertEquals(await plans(north(ana)), ["claude-plan"]);
+    // As her, or an agent working for her; never anyone else's. On her own computer.
+    const own: PlansConnected = [{ plan: "claude-plan", on: "own" }];
+    assertEquals(await plans(ana), own);
+    assertEquals(await plans(north(ana)), own);
     assertEquals(await plans(north(cy)), []);
     // A routine's turn, with nobody there: a plan's CLI doesn't run then.
     const routine = { kind: "routine", id: "r1", name: "Morning news", rev: 1 };
@@ -339,7 +340,8 @@ test("which plans someone has connected: signed in on a computer of theirs that'
       computer: mine.computer,
       status: { kind: "cloud", state: "asleep" },
     });
-    assertEquals(await plans(north(ana)), ["claude-plan"]);
+    // On a computer the app keeps: its time awake is charged.
+    assertEquals(await plans(north(ana)), [{ plan: "claude-plan", on: "cloud" }]);
     // Each plan serves its maker's models, by their own names.
     const plansOnly = ["claude-plan/claude-haiku-5-5", "codex-plan/gpt-6-luna"];
     assertEquals(
@@ -665,8 +667,8 @@ test("a plan that lists its models runs one only when its list has it: the next 
     assertEquals([seen.antigravity.models, seen.cursor.models], [agy.models, cursor.models]);
     const plans = () => rt.call<PlansConnected>("test.connected", { actor: ana });
     assertEquals(await plans(), [
-      { plan: "gemini-plan", models: agy.models! },
-      { plan: "cursor-plan", models: cursor.models! },
+      { plan: "gemini-plan", models: agy.models!, on: "own" },
+      { plan: "cursor-plan", models: cursor.models!, on: "own" },
     ]);
 
     // Antigravity comes first among her plans, but has no Gemini 4 Neon: Cursor answers.
@@ -683,7 +685,10 @@ test("a plan that lists its models runs one only when its list has it: the next 
     // Said without its list (a program older than rc.68), it's kept without one: a name again.
     delete agy.models;
     await engines();
-    assertEquals(await plans(), ["gemini-plan", { plan: "cursor-plan", models: cursor.models! }]);
+    assertEquals(await plans(), [
+      { plan: "gemini-plan", on: "own" },
+      { plan: "cursor-plan", models: cursor.models!, on: "own" },
+    ]);
   } finally {
     for (const computer of started) await computer.worker.stop();
     await rt.close();

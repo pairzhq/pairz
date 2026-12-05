@@ -54,6 +54,9 @@ test("the agent's tools never ask: each engine's settings allow its server, and 
     assert(SETTINGS.permissions.deny.includes(own), own);
   }
   assertEquals(Object.keys(HOOKS), ["pairz-own-tools-off", "pairz-agent-tools"]);
+  // Its own tools are still offered to its model: its rules say up front which are its. The
+  // others' own tools are gone before the model sees them, so they're told nothing.
+  assertEquals(Object.values(ENGINES).filter((e) => e.lead).map((e) => e.name), ["antigravity"]);
   // Grok Build: only its tools that reach MCP servers, and every call without asking.
   assertEquals(flag(GROK_FLAGS, "--tools"), "search_tool,use_tool");
   assert(GROK_FLAGS.includes("--always-approve"));
@@ -308,7 +311,14 @@ test({
     for (const answer of answers(own.hooks[0].command)) {
       assertEquals(answer, { decision: "deny", reason: OFF });
     }
-    assertEquals(OFF, "off in Pairz: the agent's own tools only");
+    // The model is told what to use instead, by name: not only that its own tool is off.
+    assertEquals(
+      OFF,
+      "Your built-in tools are off here. Use the tools whose names start with mcp_pairz_ " +
+        "instead: mcp_pairz_terminal to run commands; mcp_pairz_read_file, mcp_pairz_write_file, " +
+        "mcp_pairz_edit_file and mcp_pairz_list_files for files.",
+    );
+    assert(/^[\x20-\x7e]+$/.test(OFF), "plain ASCII, as any shell prints it");
     for (const answer of answers(agents.hooks[0].command)) {
       assertEquals(answer, { decision: "auto_approve" });
     }

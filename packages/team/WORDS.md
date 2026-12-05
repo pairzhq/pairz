@@ -163,6 +163,7 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.paidCredits` | Credits · {price} |
 | `team.paidFallBack` | Members without {plans} fall back to the next model |
 | `team.paidYours` | Your {plan} · $0 |
+| `team.paidYoursComputer` | Your {plan} · computer time only |
 | `team.paletteAgents` | Agents |
 | `team.paletteCreate` | Create |
 | `team.paletteThisAgent` | This agent |

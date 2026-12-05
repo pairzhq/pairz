@@ -3,11 +3,14 @@
  * computers: connecting one, adding one of yours, which one agents use, who
  * answers what they ask; then the terminal, jobs and files in the space's
  * folder), on its page and in the panel beside a chat; a computer's own page
- * at `/computer/<id>`, for its owner; Your AI's plans and computers (the
- * accounts plugin's `accountSections`: a card per plan the app uses, the
- * person's order of them, and the connect flow, which readies a computer,
- * installs and signs in each plan's CLI, and tests it; then their computers,
- * a Terminal a click away), with the palette's commands to connect each, and
+ * at `/computer/<id>`, for its owner; Your AI's plans (the accounts
+ * plugin's `accountSections`: a row per plan the app uses, saying what it
+ * pays for and how it stands, and how it runs only where that matters, and
+ * the connect flow, which readies a computer, installs and signs in each
+ * plan's CLI, and tests it; then a row to Your computers); the person's
+ * computers' page, `/computers` (`computers`: each one's state, the plans it
+ * runs, its month and its Terminal; `computer.yours`, the same as a section
+ * of an app's own page), with the palette's commands to connect each, and
  * a step for the app's welcome (`computer.plans.welcome`); a slot for what a
  * computer costs (`computer.cost`, filled by the app's cost display); in chats, what an agent asks to do on
  * one (the command, what a write will write, an app it would publish: chat's
@@ -51,7 +54,7 @@ import { routinePanelView } from "./views/web/routine-panel.tsx";
 import { plansView } from "./views/web/plans.tsx";
 import { computerCostView } from "./views/web/cost.tsx";
 import { plansPaletteView } from "./views/web/plans-palette.ts";
-import { yoursView } from "./views/web/yours.tsx";
+import { computersView, yoursLinkView, yoursView } from "./views/web/yours.tsx";
 import { plansWelcomeView } from "./views/web/welcome.tsx";
 
 /** The computer tools (resources/tools.ts), by name: the browser loads front-end code only. */
@@ -85,6 +88,9 @@ export const computersWeb: Plugin = definePlugin({
     "computer.plans.palette": plansPaletteView,
     "computer.plans.welcome": plansWelcomeView,
     "computer.yours": yoursView,
+    "computer.yours.link": yoursLinkView,
+    // Their computers' page, at /computers.
+    computers: computersView,
     "computer.cost": computerCostView,
     "env.space": envSpaceView,
   },
@@ -112,10 +118,11 @@ export const computersWeb: Plugin = definePlugin({
       computers: { view: "computer.palette", order: 30 },
       plans: { view: "computer.plans.palette", order: 91 },
     },
-    // Your AI: the person's plans (the accounts that pay for models among them), then their computers.
+    // Your AI: the person's plans (the accounts that pay for models among them), then a row
+    // that goes to their computers' page.
     accountSections: {
       plans: { view: "computer.plans", order: 10, plans: true },
-      computers: { view: "computer.yours", order: 20 },
+      computers: { view: "computer.yours.link", order: 20 },
     },
     // What a routine's agent may do on its own (routines' page).
     routinePanels: { computers: { view: "computer.routine", order: 10 } },

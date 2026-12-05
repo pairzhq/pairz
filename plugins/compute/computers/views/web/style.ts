@@ -3,9 +3,9 @@
  * connecting one, a space's computers (its tab), a computer's page (its
  * header, the space and tabs, the terminal, jobs and files, and uploading to
  * them), what an agent asks to do on one (inside chat's card for it), their
- * calls there, and Your AI's plans and computers (a card per plan, their
- * order, the connect flow's checklist, the welcome's step). Only layout: the
- * pieces are the toolkit's.
+ * calls there, Your AI's plans (a row each, the connect flow's checklist,
+ * the welcome's step) and the person's computers. Only layout: the pieces
+ * are the toolkit's.
  */
 export const STYLE = `
 /* A computer's mark */
@@ -580,32 +580,20 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plans-titles h2 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 650; letter-spacing: -.01em;
   line-height: 1.3; }
 .plans-titles p { max-width: 74ch; margin: 4px 0 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
-.plans-list { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; }
+.plans-list .pairz-list-group-end { flex-wrap: wrap; justify-content: flex-end; }
 .plans-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; margin: 2px 2px 0;
   color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
 .plans-foot > .pairz-icon { flex: none; margin-top: 2px; }
 .plans-foot > span { flex: 1 1 300px; }
 
-.plan { overflow: hidden; }
-.plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px;
-  padding: 18px 18px 16px; }
-.plan-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--radius-lg);
-  background: var(--primary-soft); color: var(--primary-text); }
-.plan-titles { min-width: 0; }
-.plan-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0;
-  font-family: var(--font-display); font-size: 16.5px; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; }
-.plan-about { margin: 3px 0 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
-.plan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.plan-actions:empty { display: none; }
+/* A plan's row: a line each for what it pays for, and how it runs where that matters */
+.plan-line { display: block; }
+.plan-line[data-tone=warning] { color: var(--warning-text); }
 .plan-install { grid-column: 2 / -1; display: grid; gap: 8px; margin: 6px 0 4px; }
 .plan-install > p { margin: 0; color: var(--secondary-foreground); font-size: 13.5px; }
 .plan-install-command .pairz-code-body { padding-block: 9px; font-size: 13px; }
 .plan-install-then { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
   color: var(--muted-foreground); font-size: 13px; }
-@container pairz-page (max-width: 560px) {
-  .plan-head { grid-template-columns: auto minmax(0, 1fr); padding: 16px 16px 14px; }
-  .plan-actions { grid-column: 1 / -1; justify-content: flex-start; margin-top: 10px; }
-}
 
 /* Signing a plan in */
 
@@ -623,9 +611,8 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plan-output > summary:hover { color: var(--foreground); }
 .plan-output > .plan-output-code { margin: 0 10px 10px; }
 .plan-output-code .pairz-code-body { font-size: 12px; }
-/* Your plans: a card's state; Your computers; the connect flow */
-.plan-about[data-tone=success] { color: var(--success-text); }
-.plan-about[data-tone=warning] { color: var(--warning-text); }
+/* Your computers (their row on Your AI, their page); the connect flow */
+.yours-link { margin-top: 14px; }
 .yours-list { list-style: none; display: grid; margin: 0; padding: 0; border: 1px solid var(--border);
   border-radius: var(--radius-xl); background: var(--card); }
 .yours-computer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;

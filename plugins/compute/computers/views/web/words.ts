@@ -1,6 +1,6 @@
 /**
  * The words of computers' web front end, in English: so far, a person's
- * plans (Your plans and Your computers on Your AI, the connect flow, the
+ * plans (Your plans on Your AI, Your computers, the connect flow, the
  * welcome's step, and the palette's), a computer's Files tab (its folders, uploading to
  * them, why an upload didn't go), an agent's calls that move a file
  * between a chat and a computer, and publishing a preview (its name, its
@@ -29,8 +29,6 @@ export const say = defineWords("computers", {
   plansTitle: "Your plans",
   plansAbout: "Your agents run on AI plans you already pay for, instead of the app's models. " +
     "Connect each one once, and it works in every conversation and space here.",
-  plansPaid: "Your plan pays for the AI.",
-  plansCloud: "A cloud computer you use for it is charged while it's awake.",
   plansPrivate: "Sign-ins stay on your computers, or sealed on the server: nobody else sees them.",
   checkFailed: "Couldn't check your computers: {why}",
   connect: "Connect",
@@ -50,13 +48,16 @@ export const say = defineWords("computers", {
       "Signed in on {computers}, which are off. Your agents use the app's models until one is on.",
   },
   cardReconnect: "{plan} needs you to sign in again.",
+  // A plan's row: what it pays for; that it needs a computer of theirs on
+  planPays: "Pays for {models} models",
+  planAway: "Needs one of your computers on",
   cardOff: "Not connected: your agents use the app's models.",
   cardLimited:
     "At its limit since {time}: your agents use your next plan, or the app's models, until it resets.",
   cardLimitedUntil:
     "{model} is at its limit until {time}: your agents use your next plan, or the app's models, for it until then.",
 
-  // Your computers
+  // Your computers (their page, and its link on Your AI)
   yoursTitle: "Your computers",
   yoursAbout: "Where your plans run, and your agents' work.",
   yoursServes: "Runs {plans}",
@@ -260,6 +261,7 @@ export const say = defineWords("computers", {
   },
   costMonth: "This month: {awake} awake · {price} · disk {disk}",
   costMonthNoDisk: "This month: {awake} awake · {price}",
+  costPlan: "Works through your cloud computer: about {price} an hour while it works",
   awakeHours: "{hours}h {minutes}m",
   awakeMinutes: "{minutes}m",
 

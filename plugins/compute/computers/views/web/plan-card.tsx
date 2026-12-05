@@ -1,20 +1,25 @@
 /**
- * One plan on Your AI: its name, how it stands in a sentence (`cardOf`:
- * running on the server, or on a computer, with its backup; signed in only
- * on computers that are off; needing the person; not connected), its limit
- * when it's at it (each model's, until it resets), a cloud computer's cost
- * line (the `computer.cost` View), and its one action: Connect or Fix (the
- * connect flow, for this plan), or, ready, a menu to sign out of each place
- * it's signed in.
+ * One plan on Your AI, as a row of its list (`planItem`): its name; what it
+ * pays for ("Pays for Claude models", from `models.plans`); how it stands,
+ * at its end (Connected, or Connect, or Fix when it needs the person), with
+ * a menu to sign out of each place it's signed in; and how it runs, only
+ * where that matters, a line each: that it needs one of their computers on,
+ * that its account needs them to sign in again, a model at its limit until
+ * it resets, and what a cloud computer it works through costs an hour (the
+ * `computer.cost` View, in `plan` mode). On the server or a computer of
+ * their own, nothing more.
+ *
+ * `sentence` says how a plan stands in a line, where it runs and its backup
+ * included: the palette's.
  */
 import type { ReactNode } from "react";
 import {
   Badge,
   Button,
-  Card,
   formatDateTime,
   Icon,
   LazyView,
+  type ListGroupItem,
   Menu,
   sayText,
   Time,
@@ -34,19 +39,20 @@ import { say } from "./words.ts";
 /** A place it's signed in, to sign out of: a computer, or the server (an account). */
 export type SignedIn = { way: Way; computer?: string; account?: string };
 
-/** One plan's card: see the module's doc. */
-export function PlanCard(
-  { plan, machines, accounts, connect, signOut }: {
+/** One plan's row: see the module's doc. */
+export function planItem(
+  { plan, pays, machines, accounts, connect, signOut }: {
     plan: PlanShown;
+    /** What it pays for, as people call those models ("Claude"): its ways' (`models.plans`). */
+    pays: string[];
     machines: Machine[];
     accounts: Account[];
     /** Opens the connect flow for this plan, or one of its ways. */
     connect(provider?: string): void;
     signOut(where: SignedIn): void;
   },
-): ReactNode {
+): ListGroupItem {
   const card = cardOf(plan, machines, accounts);
-  const titleId = `plan-${plan.ways[0].provider}`;
   const places: SignedIn[] = plan.ways.flatMap((way): SignedIn[] =>
     way.engine
       ? servingOn(machines, way.engine).map((m) => ({ way, computer: m.computer._id }))
@@ -56,72 +62,84 @@ export function PlanCard(
   );
   const nameOf = (id: string) => machines.find((m) => m.computer._id === id)?.name ?? id;
   const ready = card.state === "ready" ? card : undefined;
-  return (
-    <Card as="li" padding="none" className="plan" data-state={card.state} aria-labelledby={titleId}>
-      <div className="plan-head">
-        <span className="plan-mark" aria-hidden="true">
-          <Icon name="sparkles" size={20} />
-        </span>
-        <div className="plan-titles">
-          <h3 className="plan-title" id={titleId}>
-            {sayText(plan.plan)}
-            {ready ? <Badge tone="success">{say("flowConnected")}</Badge> : null}
-          </h3>
-          <p className="plan-about" data-tone={toneOf(card)}>{sentence(card)}</p>
-          {ready?.resets
-            ? ready.resets.map((limit) => (
-              <p key={limit.model} className="plan-about" data-tone="warning">
-                {say("cardLimitedUntil", {
-                  model: limit.model,
-                  time: formatDateTime(new Date(limit.until)),
-                })}
-              </p>
-            ))
-            : ready?.limited
-            ? (
-              <p className="plan-about" data-tone="warning">
-                {say.nodes("cardLimited", { time: <Time at={ready.limited} /> })}
-              </p>
-            )
-            : null}
-          {ready?.on?.kind
-            ? (
-              <LazyView
-                kind="computer.cost"
-                item={{ computer: ready.on.computer._id }}
-                hints={{ mode: "cost" }}
-                fallback={null}
-              />
-            )
-            : null}
-        </div>
-        <div className="plan-actions">
-          {ready ? null : (
+  const line = (key: string, said: ReactNode, tone?: "warning") => (
+    <span key={key} className="plan-line" data-tone={tone}>{said}</span>
+  );
+  const lines = [
+    ...(pays.length ? [line("pays", say("planPays", { models: listed(pays) }))] : []),
+    ...(card.state === "away" ? [line("away", say("planAway"), "warning")] : []),
+    ...(card.state === "reconnect"
+      ? [line("reconnect", say("cardReconnect", { plan: sayText(card.way.title) }), "warning")]
+      : []),
+    ...(ready?.resets
+      ? ready.resets.map((limit) =>
+        line(
+          `limit-${limit.model}`,
+          say("cardLimitedUntil", {
+            model: limit.model,
+            time: formatDateTime(new Date(limit.until)),
+          }),
+          "warning",
+        )
+      )
+      : ready?.limited
+      ? [line("limit", say.nodes("cardLimited", { time: <Time at={ready.limited} /> }), "warning")]
+      : []),
+    // Through a cloud computer: what its time costs, while it works (nothing, unpriced).
+    ...(ready?.on?.kind
+      ? [line(
+        "cost",
+        <LazyView
+          kind="computer.cost"
+          item={{ computer: ready.on.computer._id }}
+          hints={{ mode: "plan" }}
+          fallback={null}
+        />,
+      )]
+      : []),
+  ];
+  return {
+    key: plan.plan,
+    label: sayText(plan.plan),
+    ...(lines.length ? { description: <>{lines}</> } : {}),
+    end: (
+      <>
+        {ready
+          ? (
+            <Badge tone="success">
+              <Icon name="check" size={12} />
+              {say("flowConnected")}
+            </Badge>
+          )
+          : (
             <Button
+              size="sm"
               variant="primary"
               onClick={() => connect(card.state === "off" ? undefined : card.way.provider)}
             >
               {card.state === "off" ? say("connect") : say("fix")}
             </Button>
           )}
-          {places.length
-            ? (
-              <Menu
-                label={say("moreFor", { plan: sayText(plan.plan) })}
-                items={places.map((p) => ({
-                  label: p.computer
-                    ? say("signOutOn", { computer: nameOf(p.computer) })
-                    : say("signOutServer", { plan: sayText(p.way.title) }),
-                  icon: "signout" as const,
-                  onSelect: () => signOut(p),
-                }))}
-              />
-            )
-            : null}
-        </div>
-      </div>
-    </Card>
-  );
+        {places.length
+          ? (
+            <Menu
+              label={say("moreFor", { plan: sayText(plan.plan) })}
+              variant="ghost"
+              size="sm"
+              align="end"
+              items={places.map((p) => ({
+                label: p.computer
+                  ? say("signOutOn", { computer: nameOf(p.computer) })
+                  : say("signOutServer", { plan: sayText(p.way.title) }),
+                icon: "signout" as const,
+                onSelect: () => signOut(p),
+              }))}
+            />
+          )
+          : null}
+      </>
+    ),
+  };
 }
 
 /** Who an account is, with its plan: "ana@example.com (Plus)". */
@@ -154,6 +172,3 @@ export function sentence(card: Standing): string {
 
 /** A computer that serves a plan now: online, or asleep (it wakes). */
 const stateOf = (m: Machine) => m.computer.online ? say("cardOnline") : say("cardAsleep");
-
-const toneOf = (card: Standing) =>
-  card.state === "ready" ? "success" : card.state === "off" ? undefined : "warning";

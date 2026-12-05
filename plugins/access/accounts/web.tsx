@@ -13,7 +13,8 @@
  * `accountSections` resource: `{ <key>: { view, order, plans? } }`, its View
  * given item `{}` and hints `{ query, mode }` (contract.ts's
  * `AccountSection`). Computers' front end adds the person's plans (`plans:
- * true`: ChatGPT is one of them, not a card of its own) and computers.
+ * true`: ChatGPT is one of them, not a card of its own) and a row to their
+ * computers' page.
  *
  * For the shell's account menu, it names its page in `userMenu` (the menu
  * by the person's name, when the shell has one). Add it beside the web shell

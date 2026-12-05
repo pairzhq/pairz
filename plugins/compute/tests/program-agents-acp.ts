@@ -10,11 +10,13 @@
  * - `shell`: asks to run a command, and says what it was told;
  * - `fs`: asks the client for a file, and says what it was told.
  *
- * Signed in is a file in its home (`.fake-signed-in`): `acp --login` writes
- * it when given the code `good-code`. It can't load sessions.
+ * Signed in is a file in its home (`.fake-signed-in`), as agy keeps it:
+ * `acp --login` writes it when given the code `good-code`; or one kept
+ * outside its home (`fake-keyring`, beside `FAKE_LOG`), which nothing here
+ * removes. It has no sign-out of its own, and can't load sessions.
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
 
@@ -24,6 +26,8 @@ type Json = any;
 const args = process.argv.slice(2);
 const home = process.env.HOME ?? "";
 const signed = join(home, ".fake-signed-in");
+const keyring = process.env.FAKE_LOG ? join(dirname(process.env.FAKE_LOG), "fake-keyring") : "";
+const signedIn = () => existsSync(signed) || (keyring !== "" && existsSync(keyring));
 if (process.env.FAKE_LOG) {
   appendFileSync(
     process.env.FAKE_LOG,
@@ -87,7 +91,7 @@ function agent() {
           authMethods: [{ id: "terminal-login", name: "Sign in" }],
         };
       case "session/new": {
-        if (!existsSync(signed)) throw { code: -32000, message: "Authentication required" };
+        if (!signedIn()) throw { code: -32000, message: "Authentication required" };
         const sessionId = `agy-${process.pid}-${++made}`;
         const mcp = params.mcpServers.find((s: Json) => s.type === "http");
         sessions.set(sessionId, { cwd: params.cwd, mcp, model: "gemini-3-pro" });

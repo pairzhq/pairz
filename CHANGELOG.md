@@ -1,3 +1,53 @@
+## 1.0.0-rc.87 — 2026-12-05
+
+### Fixed
+
+- **Antigravity uses the agent's tools, not its own.** On a Gemini plan, asked in plain words to
+  clone a repository and start a preview, Antigravity reached for its built-in tools, was denied by
+  its hook ("off in Pairz: the agent's own tools only") and gave up ("the system blocked it")
+  instead of using `mcp_pairz_terminal`. Its own tools are still offered to its model over ACP, so
+  now it's told which to use: the session's rules start with "Your tools are the ones named
+  mcp_pairz_…; your built-in file, command and web tools are off.", and the hook's reason says what
+  to use instead ("Your built-in tools are off here. Use the tools whose names start with mcp_pairz_
+  instead: mcp_pairz_terminal to run commands; mcp_pairz_read_file, … for files."). Claude Code,
+  Codex, Grok Build and Cursor need no such line: their own tools are removed before their model
+  sees them.
+- **Signing out works for every plan's CLI.** Your AI's "Sign out" on a Gemini plan always failed
+  (`unsupported`: "agy can't be signed out from here…"). Antigravity's sign-in is a file in the
+  folder the program keeps for it (`~/.gemini/antigravity-cli/antigravity-oauth-token` there), apart
+  from the person's own `agy`, and it has no sign-out it runs headless: signing out removes that
+  folder. Every other CLI's own sign-out is now checked after: where it failed or left the CLI
+  signed in, its folder goes too, and a sign-in kept there with it. Only one still signed in after
+  that fails (`unsupported`), saying to sign out in that CLI on the computer itself. The plan shows
+  signed out, and Connect signs it in again.
+
+### Changed
+
+- **Your AI is the person's AI subscriptions, a row each.** It showed mechanics per plan ("Running
+  on My cloud computer (online). About 16¢ per hour of work, and it sleeps 10 minutes after.",
+  "Connected as … on the server: always ready") and their computers in the same page. Now each plan
+  the app has is one row of one list, in the plans' order: its name, what it pays for ("Pays for
+  Claude models", "Pays for GPT models"; Cursor's "Claude, GPT, Gemini, Grok, GLM and Composer"),
+  and how it stands (Connected, or Connect, or Fix), with its `···` menu to sign out as before. How
+  it runs shows only where it matters, a line each: "Needs one of your computers on", its account to
+  sign in again, a model at its limit until it resets, and, through a cloud computer, "Works through
+  your cloud computer: about 16¢ an hour while it works" (the `computer.cost` View's new `plan`
+  mode). On the server or the person's own computer, nothing more. The connect flow is as it was.
+  What each plan pays for is `models.plans` (new), from each plan's `serves` map and the catalog's
+  model names: the same for everyone.
+- **Your computers has a page of its own, `/computers`.** The person's computers (each one's state,
+  the plans it runs, its month and its Terminal) moved off Your AI to the `computers` View, with a
+  link back; Your AI keeps a row that goes there ("Your computers", `computer.yours.link`, in
+  `accountSections.computers`). An app with a page of computers of its own shows the same list as a
+  section: `computer.yours`, as before.
+- **The model picker says when a subscription runs through a cloud computer.** Where the person's
+  plan that would run a model runs on a cloud computer of theirs, it reads "Your Claude · computer
+  time only" (team's `paidYoursComputer`) instead of "$0"; on their own computer or the server,
+  "$0" as before. `models.offered` with `plans` says where the asker's plan runs
+  (`OfferedModel.yoursOn`: `own`, `cloud` or `server`), as its `connectedPlans` source says it
+  (`PlansConnected`'s `on`): `computer.connected` answers `{ plan, models?, on }` for each plan,
+  where its calls would run first, and `account.connected` `{ plan, on: "server" }`.
+
 ## 1.0.0-rc.86 — 2026-12-05
 
 ### Added
