@@ -362,6 +362,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.cardAsleep` | asleep: it wakes when your agents need it |
 | `computers.cardAway` | one: Signed in on {computers}, which is off. Your agents use the app's models until it's on. / other: Signed in on {computers}, which are off. Your agents use the app's models until one is on. |
 | `computers.cardLimited` | At its limit since {time}: your agents use your next plan, or the app's models, until it resets. |
+| `computers.cardLimitedUntil` | {model} is at its limit until {time}: your agents use your next plan, or the app's models, for it until then. |
 | `computers.cardOff` | Not connected: your agents use the app's models. |
 | `computers.cardOnline` | online |
 | `computers.cardReady` | Running on {computer} ({state}). |

@@ -328,9 +328,12 @@ cards say which serves a plan now, and which is its backup, by the same order.
 
 ## A plan at its limit
 
-A call that fails because the plan reached its limit keeps when, on that computer (its
-`engines.<engine>.limited`); the next call there that answers clears it. Meanwhile the model list
-moves on, and Your AI says since when.
+A call that fails because the plan reached its limit keeps, on that computer, since when (its
+`engines.<engine>.limited`; the next call there that answers clears it) and, for that model, until
+when (`engines.<engine>.limits`): the time its CLI says it resets ("resets Dec 6, 11am (UTC)", or in
+a time zone it names), else 15 minutes on. Until then, a call for that model on that plan goes
+straight to the list's next option, without asking or waking the computer, and Your AI says until
+when. Another model on the same plan isn't held back.
 
 ## What a cloud computer keeps
 
@@ -494,7 +497,8 @@ it is charged while it's awake."
 - Cursor's status asks Cursor's servers for its models, for up to 10 s.
 - With one plan, a tier's checker can run on the same maker's models as its builder: plans come
   first, whatever the vendor.
-- A plan at its limit is tried first on each call until it resets: it fails in seconds.
+- A plan's limit is kept by model: a limit for every model of a plan is found once for each. One
+  whose CLI doesn't say when it resets is tried again every 15 minutes.
 - Plans run at their CLI's own effort, whatever the chain says, but for a model a plan names with
   its effort: a call that ran out of room thinking is told to answer in its session, and asked a
   second time at the same effort.

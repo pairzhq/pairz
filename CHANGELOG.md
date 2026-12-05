@@ -17,6 +17,13 @@
   `out_of_room` (for good), and the list's next model answers. An agent whose models all run out of
   room says so in its chat ("South failed: it ran out of room while thinking…"), and an answer its
   model wrote nothing in is a failed answer too: an agent's answer is never empty.
+- **A plan at its limit is remembered until it resets.** Every call to a model on a plan at its
+  limit went to the person's computer and failed in about 1.5 s ("You've hit your Fable limit ·
+  resets Dec 6, 11am (UTC)") before the next option answered. Now the limit is kept on the computer,
+  by model (`engines.<engine>.limits`), until the time its CLI says it resets (a date and a time, or
+  a time, in UTC or a zone it names), else for 15 minutes; until then a call for that model goes
+  straight to the next option, without asking or waking the computer. Another model on the plan
+  isn't held back. Your AI's plan card says until when ("claude-fable-5-2 is at its limit until …").
 
 ## 1.0.0-rc.85 — 2026-12-05
 

@@ -2,15 +2,17 @@
  * One plan on Your AI: its name, how it stands in a sentence (`cardOf`:
  * running on the server, or on a computer, with its backup; signed in only
  * on computers that are off; needing the person; not connected), its limit
- * when it's at it, a cloud computer's cost line (the `computer.cost` View),
- * and its one action: Connect or Fix (the connect flow, for this plan), or,
- * ready, a menu to sign out of each place it's signed in.
+ * when it's at it (each model's, until it resets), a cloud computer's cost
+ * line (the `computer.cost` View), and its one action: Connect or Fix (the
+ * connect flow, for this plan), or, ready, a menu to sign out of each place
+ * it's signed in.
  */
 import type { ReactNode } from "react";
 import {
   Badge,
   Button,
   Card,
+  formatDateTime,
   Icon,
   LazyView,
   Menu,
@@ -66,7 +68,16 @@ export function PlanCard(
             {ready ? <Badge tone="success">{say("flowConnected")}</Badge> : null}
           </h3>
           <p className="plan-about" data-tone={toneOf(card)}>{sentence(card)}</p>
-          {ready?.limited
+          {ready?.resets
+            ? ready.resets.map((limit) => (
+              <p key={limit.model} className="plan-about" data-tone="warning">
+                {say("cardLimitedUntil", {
+                  model: limit.model,
+                  time: formatDateTime(new Date(limit.until)),
+                })}
+              </p>
+            ))
+            : ready?.limited
             ? (
               <p className="plan-about" data-tone="warning">
                 {say.nodes("cardLimited", { time: <Time at={ready.limited} /> })}

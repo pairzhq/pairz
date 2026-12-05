@@ -39,6 +39,7 @@ import { host, tempDir, test } from "../../../testing/mod.ts";
 import { fakeCli } from "./fake-cli.ts";
 import { fakeComputer } from "./fake-computer.ts";
 import { servingOrder } from "../computers/shared/serving.ts";
+import { LIMIT_FOR, resetOf } from "../computers/shared/engines.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const cy: Actor = { kind: "person", id: "cy" };
@@ -718,4 +719,42 @@ test("which computer a plan runs on: online, then one the app keeps (it wakes), 
   assertEquals(ids(servingOrder([desk, old], "claude", "old")), ["old", "desk"]);
   assertEquals(ids(servingOrder([desk, cloud], "claude", "cloud")), ["desk", "cloud"]);
   assertEquals(servingOrder([desk], "codex"), []);
+});
+
+test("when a plan's limit resets, as its CLI says it: a date and time, or a time, in UTC or a zone", () => {
+  const now = Date.parse("2026-12-05T20:00:00Z");
+  const at = (said: string, from = now) => {
+    const reset = resetOf(said, from);
+    return reset === undefined ? undefined : new Date(reset).toISOString();
+  };
+  assertEquals(
+    at("You've hit your Fable limit · resets Dec 6, 11am (UTC)"),
+    "2026-12-06T11:00:00.000Z",
+  );
+  assertEquals(at("resets December 6 at 11:30pm (UTC)"), "2026-12-06T23:30:00.000Z");
+  // A time alone is the next one: today's, or, gone by, tomorrow's.
+  assertEquals(at("You've hit your limit · resets 11pm (UTC)"), "2026-12-05T23:00:00.000Z");
+  assertEquals(at("You've hit your limit · resets 3pm (UTC)"), "2026-12-06T15:00:00.000Z");
+  assertEquals(at("resets 07:15 (UTC)"), "2026-12-06T07:15:00.000Z");
+  // A date gone by is next year's.
+  assertEquals(
+    at("resets Jan 2, 9am (UTC)", Date.parse("2026-12-30T12:00:00Z")),
+    "2027-01-02T09:00:00.000Z",
+  );
+  // A zone by name: São Paulo is three hours behind.
+  assertEquals(at("resets 9pm (America/Sao_Paulo)"), "2026-12-06T00:00:00.000Z");
+  assertEquals(at("resets Dec 6, 9am (America/Sao_Paulo)"), "2026-12-06T12:00:00.000Z");
+  // Nothing it can tell: kept for a while instead (LIMIT_FOR).
+  for (
+    const said of [
+      "You've hit your usage limit",
+      "resets soon",
+      "resets 11am",
+      "resets 11am (Mars/Base)",
+      "resets Smarch 3, 11am (UTC)",
+      "resets 25:00 (UTC)",
+      "resets 13pm (UTC)",
+    ]
+  ) assertEquals(at(said), undefined, said);
+  assertEquals(LIMIT_FOR, 15 * 60_000);
 });

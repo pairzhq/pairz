@@ -193,6 +193,8 @@ export type Card =
     backup?: Machine;
     /** When it reached its limit there, if it's at it. */
     limited?: string;
+    /** The models at its limit there, each until it resets (none past). */
+    resets?: { model: string; until: string }[];
   }
   /** Signed in only on computers of theirs that are off. */
   | { state: "away"; way: Way; on: Machine[] }
@@ -228,13 +230,15 @@ export function cardOf(plan: PlanShown, machines: Machine[], accounts: Account[]
         if (on.length) later ??= { state: "away", way, on };
         continue;
       }
-      const limited = seenOf(now.computer, way.engine)?.limited;
+      const seen = seenOf(now.computer, way.engine);
+      const resets = (seen?.limits ?? []).filter((l) => Date.parse(l.until) > Date.now());
       return {
         state: "ready",
         way,
         on: now,
         ...(backup ? { backup } : {}),
-        ...(limited ? { limited } : {}),
+        ...(seen?.limited ? { limited: seen.limited } : {}),
+        ...(resets.length ? { resets } : {}),
       };
     }
   }
