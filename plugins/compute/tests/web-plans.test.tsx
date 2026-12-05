@@ -2,7 +2,7 @@
  * A person's plans on the web: Your plans (drawn as the server would, through React's own
  * renderer), every plan the app has or those its tiers list, grouped and in the plans' order;
  * a plan's row in each state, in a page: what it pays for, and how it runs only where that
- * matters; a plan's sentence (the palette's) in each state, in English and Portuguese; the
+ * matters; signing out of each place a plan is signed in, from its menu; a plan's sentence (the palette's) in each state, in English and Portuguese; the
  * connect flow in a page, the
  * founder's test end to end (an asleep cloud computer on an old program, its CLI missing: no
  * command shown), an installer that fails (its command only then, with its output and the
@@ -291,13 +291,14 @@ const ALL = [
 const COST: ComputerCost = { hour: 0.16, warmMinutes: 10, diskMonth: 2 };
 
 /**
- * Your plans in a page, with `models.plans` answered, and the page's connection showing what a
- * cloud computer costs (`computer.cost`, as `LazyView` observes it): each row's name, its lines,
- * its state (Connected, or the button) and its menu.
+ * Your plans in a page, with `models.plans` answered (`answer` answers the rest), and the page's
+ * connection showing what a cloud computer costs (`computer.cost`, as `LazyView` observes it):
+ * each row's name, its lines, its state (Connected, or the button) and its menu.
  */
 async function rowsOf(
   render: (node: ReactNode) => Promise<void>,
   reads: Record<string, unknown>,
+  answer: (action: string, input: unknown) => Promise<unknown> = () => Promise.resolve({}),
 ) {
   const asked: string[] = [];
   const ctx = ctxOf(
@@ -313,9 +314,9 @@ async function rowsOf(
       ...CLOUD,
     },
   );
-  (ctx as { call: unknown }).call = (action: string) => {
+  (ctx as { call: unknown }).call = (action: string, input: unknown) => {
     asked.push(action);
-    return Promise.resolve(action === "models.plans" ? PAYS : {});
+    return action === "models.plans" ? Promise.resolve(PAYS) : answer(action, input);
   };
   session.client = {
     observe: (kind: string, item: { computer?: string }, options: { hints: object }) => {
@@ -417,6 +418,75 @@ test("Your plans, a row each: what it pays for; how it runs only where it matter
         assert(!document.querySelector(".plans-list")!.textContent!.includes(`${name} ·`), name);
       }
       assertEquals(document.querySelector(".yours-list"), null);
+    } finally {
+      delete session.client;
+    }
+  }));
+
+test("every plan signed in somewhere signs out there from its menu: each plan's CLI, and the server's account", () =>
+  page(async (render) => {
+    try {
+      const laptop = computerOf({
+        _id: "mac",
+        name: "MacBook",
+        engines: {
+          claude: signed(),
+          codex: signed(),
+          grok: signed(),
+          antigravity: signed(),
+          cursor: signed(),
+        },
+      });
+      const calls: [string, unknown][] = [];
+      let still = false;
+      await rowsOf(render, {
+        "computer.mine": [laptop],
+        "desk.of.mac": [deskOf("mac", "p")],
+        "account.find": [plus],
+      }, (action, input) => {
+        if (action === "computer.engines") return Promise.resolve([]);
+        calls.push([action, input]);
+        return still
+          ? Promise.reject(new Error("agy is still signed in on this computer"))
+          : Promise.resolve({});
+      });
+      // The page's DOM has no popovers: a menu closes as nothing.
+      for (const menu of document.querySelectorAll<HTMLElement>('[role="menu"]')) {
+        menu.hidePopover = () => {};
+      }
+      const items =
+        () => [...document.querySelectorAll<HTMLElement>(".plans-list .pairz-menu-item")];
+      assertEquals(items().map((item) => item.textContent), [
+        "Sign out on MacBook",
+        "Disconnect ChatGPT",
+        "Sign out on MacBook",
+        "Sign out on MacBook",
+        "Sign out on MacBook",
+        "Sign out on MacBook",
+      ]);
+      for (const item of items()) await act(() => item.click());
+      await settle();
+      const out = (engine: string): [string, unknown] => [
+        "computer.engine.logout",
+        { computer: "mac", engine },
+      ];
+      assertEquals(calls, [
+        out("claude"),
+        ["account.disconnect", { provider: "chatgpt" }],
+        out("codex"),
+        out("grok"),
+        out("antigravity"),
+        out("cursor"),
+      ]);
+      assertEquals(document.querySelector("[role=alert]"), null);
+      // One that's still signed in there says so.
+      still = true;
+      await act(() => items()[4].click());
+      await settle();
+      assertEquals(
+        document.querySelector("[role=alert]")?.textContent,
+        "Couldn't sign out of MacBook: agy is still signed in on this computer",
+      );
     } finally {
       delete session.client;
     }
