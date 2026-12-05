@@ -156,9 +156,6 @@ export async function shareable(
   );
 }
 
-/** How long a plan's limit is kept when its CLI didn't say when it resets. */
-export const LIMIT_FOR = 15 * 60_000;
-
 const DAY = 86_400_000;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -219,8 +216,9 @@ export function resetOf(said: string, now = Date.now()): number | undefined {
 /**
  * Keeps that `engine`'s plan reached its limit on `computer` for `model`,
  * as its CLI `said`: since when (`limited`, from the first time), and until
- * it resets (`limits`: as it said, else for `LIMIT_FOR`), dropping limits
- * past.
+ * it resets (`limits`), dropping limits past. Only a limit that says when it
+ * resets is kept until then: a brief one ("too many requests", a 429) isn't,
+ * so the next call tries the plan again.
  */
 export async function limitOf(
   ctx: Context,
@@ -231,10 +229,10 @@ export async function limitOf(
 ) {
   const now = Date.now();
   const seen = (computer.engines as Partial<Record<EngineName, EngineSeen>> | undefined)?.[engine];
-  const until = new Date(resetOf(said, now) ?? now + LIMIT_FOR).toISOString();
+  const reset = resetOf(said, now);
   const limits = [
     ...(seen?.limits ?? []).filter((l) => l.model !== model && Date.parse(l.until) > now),
-    { model, until },
+    ...(reset === undefined ? [] : [{ model, until: new Date(reset).toISOString() }]),
   ];
   await ctx.as().db.collection<Computer>("computer").updateOne({ _id: computer._id }, {
     $set: {

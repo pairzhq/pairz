@@ -482,21 +482,21 @@ test("a plan at its limit is kept until it resets, as it says: calls go straight
   });
 });
 
-test("a plan's limit is kept 15 minutes when it doesn't say when it resets", async () => {
+test("a plan's limit that doesn't say when it resets isn't kept: the next call tries it again", async () => {
   await setup(async (s) => {
     const signed = { claude: { installed: true, signedIn: true } };
     const desk = await s.machine({ cloud: false, versions: [RELEASE], clis: signed }, "Desk");
     await s.prepare(desk.id);
     const { space } = await s.rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    // A brief limit ("too many requests"): said, but nothing to wait for.
     desk.limit = "You've hit your usage limit";
-    const before = Date.now();
     await s.rt.call("chat.send", { text: "hello", in: space }, { actor: ana });
     await s.rt.idle();
-    const [limit] = ((await s.record(desk.id))!.engines as Record<
+    const seen = ((await s.record(desk.id))!.engines as Record<
       string,
-      { limits: { model: string; until: string }[] }
-    >).claude.limits;
-    const left = Date.parse(limit.until) - before;
-    assert(left >= 15 * 60_000 && left < 16 * 60_000, `${left} ms`);
+      { limited?: string; limits?: { model: string; until: string }[] }
+    >).claude;
+    assert(seen.limited, "it says it was at its limit");
+    assertEquals(seen.limits ?? [], []);
   });
 });

@@ -339,6 +339,8 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           ...(step === first ? { told } : {}),
           ...(state ? { state } : {}),
           ...(current.at ? { knew: current.at } : {}),
+          // Steps before this one called tools: done through them, an empty answer isn't a failure.
+          ...(step > 0 ? { acted: true } : {}),
         },
         current,
         await chatHere(),

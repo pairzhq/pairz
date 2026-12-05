@@ -403,6 +403,9 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
       } catch (error) {
         call.end(error);
         if (ctx.signal.aborted) throw error;
+        // A final failure (out of room) is what's told if the rest fail too: a later failure that
+        // isn't final mustn't make the turn be delivered again, running this model's ladder anew.
+        if ((error as { final?: boolean }).final) stopped ??= error;
         // With another model to hand over to, and nothing written, it hands over instead.
         const pause = backoff(attempt + 1);
         const alone = i === choices.length - 1 || wrote;

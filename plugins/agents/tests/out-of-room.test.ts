@@ -7,14 +7,17 @@ import { assertEquals } from "@std/assert";
 import { type Actor, createRuntime, definePlugin } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmChunk } from "../../models/mod.ts";
-import { chat, type Message } from "../chat/mod.ts";
+import { chat, type Message, tool } from "../chat/mod.ts";
 import { access } from "../../access/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 
-/** A conversation with `south`, whose model answers each call as `reply` says, by its model. */
-async function talk(reply: (model: string) => LlmChunk[], text = "A hard one.") {
+/**
+ * A conversation with `south`, whose model answers each call as `reply` says, by its model (and
+ * with a tool, `note`, when `noting`).
+ */
+async function talk(reply: (model: string) => LlmChunk[], text = "A hard one.", noting = false) {
   const asked: string[] = [];
   const model: LlmAdapter = {
     async *generate({ connection }) {
@@ -26,7 +29,17 @@ async function talk(reply: (model: string) => LlmChunk[], text = "A hard one.") 
     name: "app",
     resources: {
       provider: { m: { adapter: "m", catalog: false } },
-      agents: { south: { instructions: "Think.", model: ["m/first", "m/second"], default: true } },
+      agents: {
+        south: {
+          instructions: "Think.",
+          model: ["m/first", "m/second"],
+          default: true,
+          ...(noting ? { tools: ["note"] } : {}),
+        },
+      },
+      ...(noting
+        ? { tools: { note: tool({ description: "Notes it.", run: () => "noted" }) } }
+        : {}),
     },
     adapters: { llm: { m: model } },
   });
@@ -81,4 +94,31 @@ test("an answer with nothing in it isn't posted empty: it's a failure, said", as
     answer.text,
     "south failed: its model answered with nothing, so there's no answer. Try again in a moment.",
   );
+});
+
+test("out of room, then a failure that isn't final: the turn isn't delivered again", async () => {
+  const { asked, answer } = await talk((model) => {
+    if (model === "second") throw Object.assign(new Error("bad request"), { status: 404 });
+    return OUT;
+  });
+  // The first model's ladder once, the second once: no delivery again, running it all anew.
+  assertEquals(asked, ["first", "first", "second"]);
+  assertEquals([answer.from, answer.failed], ["south", true]);
+});
+
+test("a turn that did its work through tools may end without a word: not a failure", async () => {
+  let calls = 0;
+  const { asked, answer } = await talk(
+    () =>
+      ++calls === 1
+        ? [{ type: "tool_call", call: { id: "n1", name: "note", input: {} } }, {
+          type: "stop",
+          reason: "end",
+        }]
+        : [{ type: "stop", reason: "end" }],
+    "Note it.",
+    true,
+  );
+  assertEquals(asked, ["first", "first"]);
+  assertEquals([answer.from, answer.failed ?? false], ["south", false]);
 });

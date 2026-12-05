@@ -39,7 +39,7 @@ import { host, tempDir, test } from "../../../testing/mod.ts";
 import { fakeCli } from "./fake-cli.ts";
 import { fakeComputer } from "./fake-computer.ts";
 import { servingOrder } from "../computers/shared/serving.ts";
-import { LIMIT_FOR, resetOf } from "../computers/shared/engines.ts";
+import { resetOf } from "../computers/shared/engines.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const cy: Actor = { kind: "person", id: "cy" };
@@ -744,7 +744,7 @@ test("when a plan's limit resets, as its CLI says it: a date and time, or a time
   // A zone by name: São Paulo is three hours behind.
   assertEquals(at("resets 9pm (America/Sao_Paulo)"), "2026-12-06T00:00:00.000Z");
   assertEquals(at("resets Dec 6, 9am (America/Sao_Paulo)"), "2026-12-06T12:00:00.000Z");
-  // Nothing it can tell: kept for a while instead (LIMIT_FOR).
+  // Nothing it can tell: not kept (a brief limit, a 429: the next call tries the plan again).
   for (
     const said of [
       "You've hit your usage limit",
@@ -756,5 +756,4 @@ test("when a plan's limit resets, as its CLI says it: a date and time, or a time
       "resets 13pm (UTC)",
     ]
   ) assertEquals(at(said), undefined, said);
-  assertEquals(LIMIT_FOR, 15 * 60_000);
 });

@@ -124,14 +124,20 @@ export const answer = async (
     told?: Told[];
     state?: LlmState;
     knew?: string;
+    /** Its run called tools before this answer: done through them, it may say nothing. */
+    acted?: boolean;
   } = {},
   /** The turn's thread, when it has it already. */
   known?: Pick<Thread, "in" | "about" | "parent" | "fork">,
   /** The chat the turn's thread belongs to, when the turn worked it out already (`chatOf`). */
   knownChat?: string,
 ) => {
-  // An answer says something: one with nothing in it (its model wrote nothing) is a failure, said.
-  if (!text.trim() && !how.failed && !how.stopped) {
+  // An answer says something: one with nothing in it (its model wrote nothing) is a failure,
+  // said. Not after tools: a turn that did its work through them may end without a word (a call
+  // hung up, a message sent), and calling it failed would have it tried, and its tools run, again.
+  const { acted, ...given } = how;
+  how = given;
+  if (!text.trim() && !how.failed && !how.stopped && !acted) {
     const { state: _, ...rest } = how;
     text = `${t.agent} failed: ${NOTHING}`;
     how = { ...rest, failed: true };
