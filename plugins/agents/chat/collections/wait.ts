@@ -11,7 +11,10 @@ const waitSchema = {
     /** What the agent's turn answers, so it can answer once resumed. */
     trigger: { type: "string" },
     hops: { type: "integer" },
-    /** Messages still without a reply (its own and its tools' questions). Empty: the agent resumes. */
+    /**
+     * Messages still without a reply (its own and its tools' questions; one sent to several, each
+     * one's reply: `<message>>agent`). Empty: the agent resumes.
+     */
     waitingFor: names,
     received: names,
     /** The step that asked questions: its asked calls run again once they're answered. */

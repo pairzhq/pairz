@@ -1,5 +1,15 @@
 ## Unreleased
 
+### Added
+
+- **One message to several agents.** `send_message`'s `to` takes a list of agents as well as one
+  name: one message, shown once with everyone it's for, that each of them answers, and that its
+  sender waits on until every one has (unless `waitForReply` is false). Its description says so: "To
+  tell several agents the same thing, send one message to all of them". Before, an agent telling
+  East and West the same thing sent two near-identical messages, which read as a duplicate. Several
+  at once go to agents in the space's own conversations; a person, another chat or another space
+  gets one message at a time.
+
 ### Fixed
 
 - **A model that runs out of room while thinking is told to answer, never posts an empty reply.** A

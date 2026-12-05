@@ -405,3 +405,11 @@ test("a second language fills blanks and picks plural forms", () => {
     restore();
   }
 });
+
+test("a step that messaged several at once names each of them", () => {
+  const said = renderToStaticMarkup(
+    <>{did([{ name: "send_message", input: { to: ["east", "ana"] } }], false, "ana")}</>,
+  );
+  assertStringIncludes(said, "Messaged");
+  assertStringIncludes(said, ">east, you<");
+});

@@ -219,6 +219,13 @@ function ends(as: Context, t: Turn, where?: string) {
   return { called, from };
 }
 
+/** Whom a message is for, as the agent said it: one name, or several (a list), each once. */
+const recipientsOf = (to: unknown): string[] => [
+  ...new Set(
+    (Array.isArray(to) ? to : [to]).map((name) => String(name ?? "").trim()).filter(Boolean),
+  ),
+];
+
 /** Checks a `send_message` call and builds what it writes; nothing is written yet. */
 export const prepare = async (
   ctx: Context,
@@ -234,37 +241,55 @@ export const prepare = async (
   /** Where its person said yes to this call going, beyond what this work's bound shows. */
   approved: string[] = [],
 ): Promise<Send> => {
-  // A chat that's there already, other than this one: wherever it is.
+  const asked = recipientsOf(input.to);
+  // A chat that's there already, other than this one, or another space: one agent at a time.
   const chat = typeof input.thread === "string" && input.thread.trim() ? input.thread : undefined;
-  if (chat && chat !== t.thread) return await toChat(ctx, t, id, input, chat, where, approved);
   const space = typeof input.space === "string" ? input.space : undefined;
-  if (space && space !== where) {
-    return await handOver(ctx, t, step, id, input, space, where, approved);
+  const elsewhere = (chat && chat !== t.thread) || (space && space !== where);
+  if (elsewhere && asked.length > 1) {
+    return { output: "Not sent: to another chat or space, send to one agent at a time." };
   }
-  if (space && !input.to) return { output: "Not sent: you're working in that space already." };
+  const one = { ...input, to: asked[0] };
+  if (chat && chat !== t.thread) return await toChat(ctx, t, id, one, chat, where, approved);
+  if (space && space !== where) {
+    return await handOver(ctx, t, step, id, one, space, where, approved);
+  }
+  if (space && !asked.length) return { output: "Not sent: you're working in that space already." };
   const team = await here();
-  const asked = String(input.to ?? "").trim();
-  const agents = team.open && asked && !team.agents[asked]
-    ? { ...team.agents, ...await agentsNamed(ctx, [asked]) }
+  const unknown = asked.filter((name) => !team.agents[name]);
+  const agents = team.open && unknown.length
+    ? { ...team.agents, ...await agentsNamed(ctx, unknown) }
     : team.agents;
   const text = String(input.text ?? "");
   const place = (input.in ?? "thread") as "thread" | "subthread" | "new_thread";
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
   if (!text) return fail("the message is empty.");
-  if (asked === t.agent) return fail("you can't message yourself.");
-  // A person goes by their name or their id; left out, it's the one person in this chat.
+  if (asked.includes(t.agent)) return fail("you can't message yourself.");
+  const others = Object.keys(agents).filter((n) => n !== t.agent);
   let to = asked;
-  let called = asked;
-  if (!agents[asked]) {
-    const found = await whom(ctx, [...await known()], asked);
-    if ("why" in found) {
-      const names = [...Object.keys(agents).filter((n) => n !== t.agent), ...found.names];
-      return fail(`${found.why} You can message: ${names.join(", ")}.`);
+  let called = asked.join(", ");
+  if (asked.length > 1) {
+    // Several at once: agents, as listed. A person gets a message of their own.
+    const not = asked.filter((name) => !agents[name]);
+    if (not.length) {
+      return fail(
+        `several at once go to agents only, and ${not.map((n) => `"${n}"`).join(", ")} ` +
+          `${not.length > 1 ? "aren't agents" : "isn't an agent"} here. Agents: ${
+            others.join(", ")
+          }.`,
+      );
     }
-    to = found.id;
+  } else if (!agents[asked[0] ?? ""]) {
+    // A person goes by their name or their id; left out, it's the one person in this chat.
+    const found = await whom(ctx, [...await known()], asked[0] ?? "");
+    if ("why" in found) {
+      return fail(`${found.why} You can message: ${[...others, ...found.names].join(", ")}.`);
+    }
+    to = [found.id];
     called = found.name;
   }
-  if (agents[to] && !starts(ctx, t.hops + 1)) {
+  const agent = !!agents[to[0]];
+  if (agent && !starts(ctx, t.hops + 1)) {
     return fail(
       `this conversation reached its limit of ${settingsOf(ctx).maxHops} agent messages in a row.`,
     );
@@ -273,7 +298,7 @@ export const prepare = async (
   const inSpace = where ? { in: where } : {};
   // A person in this chat answers here, when they're back: what they say starts the agent's next
   // turn, with this chat before it.
-  const inChat = !agents[to] && place === "thread";
+  const inChat = !agent && place === "thread";
   // Word to a person here goes on unless the agent asks to wait (waitForReply true): then it stops
   // until they answer, as anywhere else. Elsewhere, it waits unless told not to.
   const waiting = inChat ? waitOf(input) === true : waitOf(input) !== false;
@@ -281,13 +306,17 @@ export const prepare = async (
     _id: id,
     ...inSpace,
     from: t.agent,
-    to: [to],
+    to,
     text,
     hops: t.hops + 1,
     ...(waiting ? {} : { expectReply: false }),
     at,
   };
-  const waits = waiting ? "; you'll have the reply before you continue." : ".";
+  const waits = !waiting
+    ? "."
+    : to.length > 1
+    ? "; you'll have every reply before you continue."
+    : "; you'll have the reply before you continue.";
   if (inChat && !waiting) {
     return {
       output: `Sent to ${called}; your turn goes on. If you need their answer, ask in your ` +
@@ -306,7 +335,7 @@ export const prepare = async (
         parent: { thread: t.thread, message: id },
         fork: true,
         // With a person, the agent who asked is there: what they reply there, it answers.
-        agents: agents[to] ? [to] : [t.agent],
+        agents: agent ? to : [t.agent],
         ...inSpace,
         at,
       },
@@ -322,7 +351,7 @@ export const prepare = async (
         _id: fresh,
         title: text.slice(0, 80),
         parent: { thread: t.thread, message: step },
-        agents: agents[to] ? [to] : [],
+        agents: agent ? to : [],
         ...inSpace,
         at,
       },
@@ -394,7 +423,9 @@ export function sendTool(
   return {
     name: SEND,
     description: [
-      "Send a message to another agent or a person.",
+      "Send a message to another agent or a person. To tell several agents the same thing, " +
+      "send one message to all of them (to: a list of their names), not one each: they each " +
+      "reply, and it shows once, with everyone it's for.",
       "To a person in this chat, it's said at once and your turn goes on: for word while you " +
       "work. To ask them something and stop until they answer, set waitForReply true (or ask " +
       "in your answer, which ends your turn). To an agent, or elsewhere " +
@@ -426,9 +457,10 @@ export function sendTool(
       type: "object",
       properties: {
         to: {
-          type: "string",
-          description: "One agent or person, by name as listed (a person's id works too). " +
-            "Left out, the one person in this chat.",
+          anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
+          description: "One agent or person, by name as listed (a person's id works too), or " +
+            "several agents, as a list, for one message to all of them (in this space's " +
+            "conversations). Left out, the one person in this chat.",
         },
         text: { type: "string" },
         in: { type: "string", enum: ["thread", "subthread", "new_thread"] },
