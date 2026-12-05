@@ -24,6 +24,7 @@ import { defineAction, failure, people, personOf } from "../../../../runtime/mod
 import { originOf } from "../../../agents/chat/contract.ts";
 import type { Computer } from "../collections/computer.ts";
 import {
+  answering,
   engineComputer,
   engineFailure,
   type EngineName,
@@ -99,7 +100,7 @@ export const engineAction = defineAction({
     const engine = input.engine as EngineName;
     let computer: Computer;
     for (;;) {
-      computer = await engineComputer(ctx, person, engine, input.computer);
+      computer = await engineComputer(ctx, person, engine, input.computer, input.model);
       if (computer.online) break;
       // One the app keeps wakes, saying so; a laptop that's off isn't one to wait for.
       if (computer.status) yield { type: "waking", ...await wakeEstimate(ctx, computer._id) };
@@ -156,11 +157,12 @@ export const engineAction = defineAction({
         if (event.type === "failed" && event.code === "signed_out") {
           await signedOut(ctx, computer._id, engine);
         }
-        // At its limit, since now; answering again, no longer (written only when that changes).
-        if (event.type === "failed" && event.code === "limit" && !limited) {
-          await limitOf(ctx, computer._id, engine, new Date().toISOString());
+        // At its limit for this model, until it resets (as it says), since now if it wasn't;
+        // answering again, no longer (written only when that changes).
+        if (event.type === "failed" && event.code === "limit") {
+          await limitOf(ctx, computer, engine, input.model, event.message);
         }
-        if (event.type === "done" && limited) await limitOf(ctx, computer._id, engine);
+        if (event.type === "done" && limited) await answering(ctx, computer._id, engine);
         // A tool of its own it asked for, refused there: counted, and on the log with the request
         // as the computer kept it (redacted, short), so a change in how it asks shows (the answer
         // says it to the person).

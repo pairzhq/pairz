@@ -1,3 +1,43 @@
+## 1.0.0-rc.86 — 2026-12-05
+
+### Added
+
+- **One message to several agents.** `send_message`'s `to` takes a list of agents as well as one
+  name: one message, shown once with everyone it's for, that each of them answers, and that its
+  sender waits on until every one has (unless `waitForReply` is false). Its description says so: "To
+  tell several agents the same thing, send one message to all of them". Before, an agent telling
+  East and West the same thing sent two near-identical messages, which read as a duplicate. Several
+  at once go to agents in the space's own conversations; a person, another chat or another space
+  gets one message at a time.
+
+### Fixed
+
+- **A model that runs out of room while thinking is told to answer, never posts an empty reply.** A
+  Gemini model at a high effort could spend its whole output limit thinking (29,997 of 30,000
+  tokens), stop at `MAX_TOKENS` with nothing written, and the agent posted an empty answer, with no
+  error. Now every adapter says how a call stopped, in one set of words (a `stop` chunk: `end`,
+  `length` at its output limit, `refusal`): Anthropic's `stop_reason`, Gemini's `finishReason`,
+  OpenAI's Responses `incomplete` (whose use is now metered too) and Chat Completions'
+  `finish_reason`, and a plan's CLI where it says (`max_tokens`). It's on `llm.generate`'s answer
+  (`stop`), on the call's use (`tags.stop`, when it isn't `end`), and on the log for `length`. A
+  call stopped at its limit with nothing written is asked again on the same model and effort, with
+  what it thought (its state, as a next step sends it: Claude's signed thinking, OpenAI's reasoning,
+  a plan's session; Gemini's thought summaries, as text, when it signed nothing) and one line
+  telling it to answer; then once more an effort lower, where the catalog has one; then it fails
+  `out_of_room` (for good), and the list's next model answers. An agent whose models all run out of
+  room says so in its chat ("South failed: it ran out of room while thinking…"), and an answer its
+  model wrote nothing in, in a turn that called no tools, is a failed answer too. A turn that did
+  its work through tools may still end without a word (a call hung up, a message sent). A model out
+  of room, then another failing otherwise, ends the turn as out of room: it isn't run again.
+- **A plan at its limit is remembered until it resets.** Every call to a model on a plan at its
+  limit went to the person's computer and failed in about 1.5 s ("You've hit your Fable limit ·
+  resets Dec 6, 11am (UTC)") before the next option answered. Now the limit is kept on the computer,
+  by model (`engines.<engine>.limits`), until the time its CLI says it resets (a date and a time, or
+  a time, in UTC or a zone it names); until then a call for that model goes straight to the next
+  option, without asking or waking the computer. A limit that doesn't say when it resets (a brief
+  "too many requests") isn't kept: the next call tries the plan again. Another model on the plan
+  isn't held back. Your AI's plan card says until when ("claude-fable-5-2 is at its limit until …").
+
 ## 1.0.0-rc.85 — 2026-12-05
 
 ### Fixed

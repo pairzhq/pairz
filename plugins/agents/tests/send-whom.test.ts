@@ -6,7 +6,7 @@
  */
 import { assertEquals } from "@std/assert";
 import type { Context } from "../../../runtime/mod.ts";
-import { shownPeople, whom } from "../chat/shared/send.ts";
+import { sendTool, shownPeople, whom } from "../chat/shared/send.ts";
 import { test } from "../../../testing/mod.ts";
 
 const NAMES: Record<string, string> = {
@@ -79,4 +79,14 @@ test("two people of one name: either is found as listed, the bare name asks whic
     why: 'more than one person here is called "ana": say which, as listed.',
     names: ["Ana (google:1)", "Ana (google:2)"],
   });
+});
+
+test("send_message says how to tell several agents the same thing: one message, to all of them", () => {
+  const tool = sendTool([["east", { instructions: "", model: "m" }]], []);
+  assertEquals(
+    tool.description.includes("To tell several agents the same thing, send one message to all"),
+    true,
+  );
+  const to = (tool.input as { properties: { to: { anyOf: unknown[] } } }).properties.to;
+  assertEquals(to.anyOf, [{ type: "string" }, { type: "array", items: { type: "string" } }]);
 });

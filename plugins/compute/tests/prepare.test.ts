@@ -50,8 +50,8 @@ type Machine = {
   /** It takes the app's release, updating itself (a laptop's built program), once at a time. */
   updates?: boolean;
   updating?: boolean;
-  /** Its plan is at its limit: calls on it fail so. */
-  limit?: boolean;
+  /** Its plan is at its limit: calls on it fail so, saying this. */
+  limit?: string;
   credential: string;
   worker?: ReturnType<typeof fakeComputer>;
 };
@@ -133,6 +133,24 @@ async function setup(fn: (s: Setup) => Promise<void>) {
         input: { type: "object", properties: { computer: { type: "string" } } },
         run: () => null,
       }),
+      // Time passes: every limit kept on the computer has reset.
+      "test.reset": defineAction({
+        input: { type: "object", properties: { computer: { type: "string" } } },
+        run: async (ctx, input) => {
+          const computer = await ctx.as().db.collection<Computer>("computer")
+            .findOne({ _id: input.computer! });
+          const limits = (computer?.engines as Record<string, { limits?: { model: string }[] }>)
+            .claude.limits ?? [];
+          await ctx.as().db.collection("computer").updateOne({ _id: input.computer! }, {
+            $set: {
+              "engines.claude.limits": limits.map((l) => ({
+                ...l,
+                until: new Date(0).toISOString(),
+              })),
+            },
+          });
+        },
+      }),
     },
   });
   const rt = await createRuntime({
@@ -174,7 +192,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
       await read(input);
       prompts.push(m.id);
       const events: PromptEvent[] = m.limit
-        ? [{ i: 0, type: "failed", code: "limit", message: "You've hit your usage limit" }]
+        ? [{ i: 0, type: "failed", code: "limit", message: m.limit }]
         : [
           { i: 0, type: "session", session: "s-1" },
           {
@@ -409,7 +427,7 @@ test("a plan's call wakes the asleep cloud computer before it tries a laptop tha
   });
 });
 
-test("a plan at its limit on a computer is kept as such, since it first was, until a call there answers", async () => {
+test("a plan at its limit is kept until it resets, as it says: calls go straight on, and to it again after", async () => {
   await setup(async (s) => {
     const signed = { claude: { installed: true, signedIn: true } };
     const desk = await s.machine({ cloud: false, versions: [RELEASE], clis: signed }, "Desk");
@@ -424,23 +442,61 @@ test("a plan at its limit on a computer is kept as such, since it first was, unt
       return (await s.rt.query<Message[]>("message.history", { thread }, { actor: ana }))
         .at(-1)?.text;
     };
-    const limited = async () =>
-      ((await s.record(desk.id))!.engines as Record<string, { limited?: string }>).claude
-        .limited;
+    type Seen = { limited?: string; limits?: { model: string; until: string }[] };
+    const kept = async () => ((await s.record(desk.id))!.engines as Record<string, Seen>).claude;
 
-    desk.limit = true;
+    // Claude Code's words: the day after tomorrow, at 11 in the morning, UTC.
+    const day = new Date(Date.now() + 2 * 86_400_000);
+    const month = day.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+    desk.limit = `You've hit your Haiku limit · resets ${month} ${day.getUTCDate()}, 11am (UTC)`;
     // The next model answers meanwhile.
     assertStringIncludes(await send() ?? "", "hello");
-    const since = await limited();
-    assert(since, "kept");
-    await send();
-    assertEquals(await limited(), since, "since it first was");
+    assertEquals(s.prompts, [desk.id]);
+    const since = (await kept()).limited;
+    assert(since, "kept since when");
+    const until = new Date(Date.UTC(
+      day.getUTCFullYear(),
+      day.getUTCMonth(),
+      day.getUTCDate(),
+      11,
+    )).toISOString();
+    assertEquals((await kept()).limits, [{ model: "claude-haiku-5-5", until }]);
+
+    // Until then, its calls go straight to the next model: the computer isn't asked.
+    assertStringIncludes(await send() ?? "", "hello");
+    assertEquals(s.prompts, [desk.id]);
     // Checked again (installed, signed in), it stays at its limit.
     await s.prepare(desk.id);
-    assertEquals(await limited(), since);
+    const after = await kept();
+    assertEquals([after.limited, after.limits], [since, [{ model: "claude-haiku-5-5", until }]]);
+    // Another model on the plan isn't held back: its computer is asked.
+    desk.limit = undefined;
+    await s.rt.call("llm.test", { model: "claude-plan/claude-fable-5-2" }, { actor: ana });
+    assertEquals(s.prompts, [desk.id, desk.id]);
 
-    desk.limit = false;
+    // Once it's reset, it's asked again; and answering, it's no longer at its limit.
+    await s.rt.call("test.reset", { computer: desk.id });
     assertEquals(await send(), `On ${desk.id}.`);
-    assertEquals(await limited(), undefined);
+    assertEquals(s.prompts, [desk.id, desk.id, desk.id]);
+    assertEquals((await kept()).limited, undefined);
+  });
+});
+
+test("a plan's limit that doesn't say when it resets isn't kept: the next call tries it again", async () => {
+  await setup(async (s) => {
+    const signed = { claude: { installed: true, signedIn: true } };
+    const desk = await s.machine({ cloud: false, versions: [RELEASE], clis: signed }, "Desk");
+    await s.prepare(desk.id);
+    const { space } = await s.rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    // A brief limit ("too many requests"): said, but nothing to wait for.
+    desk.limit = "You've hit your usage limit";
+    await s.rt.call("chat.send", { text: "hello", in: space }, { actor: ana });
+    await s.rt.idle();
+    const seen = ((await s.record(desk.id))!.engines as Record<
+      string,
+      { limited?: string; limits?: { model: string; until: string }[] }
+    >).claude;
+    assert(seen.limited, "it says it was at its limit");
+    assertEquals(seen.limits ?? [], []);
   });
 });

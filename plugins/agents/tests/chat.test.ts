@@ -241,6 +241,48 @@ each("an agent waits for every reply, then resumes once with all of them", async
   await runtime.close();
 });
 
+each(
+  "one message to several agents: each replies, and its sender resumes once, with every reply",
+  async (make) => {
+    const { runtime, calls, send, history } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages, last }) =>
+          turn === 0
+            ? { send: [{ to: ["researcher", "writer", "ana"], text: "Check the plan." }] }
+            : turn === 1
+            ? {
+              text: text(last),
+              send: [{ to: ["researcher", "writer"], text: "Check the plan." }],
+            }
+            : `Done with: ${messages.slice(-2).map(text).join(" | ")}`,
+      },
+      researcher: { description: "Finds facts.", delayMs: 50, script: () => "facts" },
+      writer: { description: "Writes.", delayMs: 120, script: () => "intro" },
+    });
+    const { thread } = await send({ text: "Write me a report", from: "ana" });
+    const lead = calls.filter((c) => c.agent === "lead");
+    // A person among them isn't sent it: several at once are agents.
+    assertEquals(
+      text(lead[1].messages.at(-1)!),
+      'Not sent: several at once go to agents only, and "ana" isn\'t an agent here. Agents: ' +
+        "researcher, writer.",
+    );
+    const said = await history(thread);
+    // One message, shown with everyone it's for; each of them replied to it.
+    const asked = said.filter((m) => m.text === "Check the plan.");
+    assertEquals(asked.map((m) => [m.from, m.to]), [["lead", ["researcher", "writer"]]]);
+    assertEquals(
+      said.filter((m) => m.replyTo === asked[0]._id).map((m) => m.from).sort(),
+      ["researcher", "writer"],
+    );
+    // The lead resumed once, when the last reply came, with both.
+    assertEquals(lead.length, 3);
+    assertEquals(said.at(-1)!.text, "Done with: researcher: facts | writer: intro");
+    await runtime.close();
+  },
+);
+
 /** What an agent saw, one message per line part: `from: text`. */
 const saw = (messages: LlmMessage[]) => messages.map(text).join(" | ");
 

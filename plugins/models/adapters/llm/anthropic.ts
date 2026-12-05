@@ -6,6 +6,7 @@ import {
   type Effort,
   type LlmAdapter,
   type LlmMessage,
+  type StopReason,
   type Usage,
 } from "../../shared/types.ts";
 
@@ -136,6 +137,14 @@ function thinking(effort: Effort | undefined, info: ModelInfo | undefined, maxTo
   };
 }
 
+/** How a message stopped (its `stop_reason`), in every provider's words. */
+const stopOf = (reason: string): StopReason =>
+  reason === "max_tokens" || reason === "model_context_window_exceeded"
+    ? "length"
+    : reason === "refusal"
+    ? "refusal"
+    : "end";
+
 export const anthropic: LlmAdapter = {
   media: ["image", "pdf"],
   async *generate(
@@ -184,6 +193,7 @@ export const anthropic: LlmAdapter = {
     const thoughts = new Map<number, Block>();
     // What it used, as each event says it so far: the greatest of each count.
     const counts: Counts = {};
+    let stop: StopReason | undefined;
     const counted = (said: Counts = {}) => {
       for (const field of COUNTS) {
         if ((said[field] ?? 0) > (counts[field] ?? 0)) counts[field] = said[field];
@@ -243,9 +253,12 @@ export const anthropic: LlmAdapter = {
         }
         case "message_delta":
           counted(event.usage);
+          if (event.delta?.stop_reason) stop = stopOf(event.delta.stop_reason);
           break;
         case "message_stop":
-          // Its thinking goes back with this answer when tools continue it.
+          if (stop) yield { type: "stop", reason: stop };
+          // Its thinking goes back with this answer when tools continue it (or, cut off
+          // thinking, with the call that asks it to answer).
           if (thoughts.size) {
             const data = [...thoughts].sort(([a], [b]) => a - b).map(([, t]) => t);
             // Sent back, its thinking counts about as its text (redacted: as its data, encrypted).

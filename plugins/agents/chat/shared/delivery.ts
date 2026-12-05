@@ -26,6 +26,14 @@ import { DELEGATED, settingsOf, type Step, type Told, type Turn } from "./types.
 export const quietId = (thread: string, sender: string, agent: string) =>
   `quiet:${thread}:${sender}:${agent}`;
 
+/**
+ * What a wait waits on for a message it sent: its reply (the message's id);
+ * sent to several, each one's (`<message>>agent`), so the sender resumes
+ * once every one of them has answered.
+ */
+export const awaitedOf = (m: { _id: string; to: string[] }): string[] =>
+  m.to.length > 1 ? m.to.map((name) => `${m._id}>${name}`) : [m._id];
+
 /** Whether a message after `hops` agent messages in a row may still start a turn. */
 export const starts = (ctx: { resources: Resources }, hops: number) => {
   const { maxHops } = settingsOf(ctx);
@@ -65,16 +73,19 @@ export const delivery = async (
   for (const name of m.to) {
     // An agent doesn't start itself, where it is; handed between spaces, it's other work.
     if (!agents[name] || (name === m.from && m.via?.kind !== DELEGATED)) continue;
-    // An agent's open waits: one query per agent, which the owner keeps cached.
-    const waiting = m.replyTo
+    // An agent's open waits: one query per agent, which the owner keeps cached. A reply checks
+    // off the message it answers, or, sent to several, its own sender's reply to it.
+    const keys = m.replyTo ? [m.replyTo, `${m.replyTo}>${m.from}`] : [];
+    const waiting = keys.length
       ? (await waits.find({ agent: name, "waitingFor.0": { $exists: true } }))
-        .find((w) => w.waitingFor.includes(m.replyTo!))
+        .find((w) => keys.some((key) => w.waitingFor.includes(key)))
       : undefined;
     if (waiting) {
+      const key = keys.find((k) => waiting.waitingFor.includes(k))!;
       steps.push((tx) =>
         tx.db.collection("wait").updateOne(
-          { _id: waiting._id, waitingFor: m.replyTo },
-          { $pull: { waitingFor: m.replyTo }, $push: { received: m._id } },
+          { _id: waiting._id, waitingFor: key },
+          { $pull: { waitingFor: key }, $push: { received: m._id } },
           NO_ANSWER,
         )
       );
@@ -113,12 +124,24 @@ export const answer = async (
     told?: Told[];
     state?: LlmState;
     knew?: string;
+    /** Its run called tools before this answer: done through them, it may say nothing. */
+    acted?: boolean;
   } = {},
   /** The turn's thread, when it has it already. */
   known?: Pick<Thread, "in" | "about" | "parent" | "fork">,
   /** The chat the turn's thread belongs to, when the turn worked it out already (`chatOf`). */
   knownChat?: string,
 ) => {
+  // An answer says something: one with nothing in it (its model wrote nothing) is a failure,
+  // said. Not after tools: a turn that did its work through them may end without a word (a call
+  // hung up, a message sent), and calling it failed would have it tried, and its tools run, again.
+  const { acted, ...given } = how;
+  how = given;
+  if (!text.trim() && !how.failed && !how.stopped && !acted) {
+    const { state: _, ...rest } = how;
+    text = `${t.agent} failed: ${NOTHING}`;
+    how = { ...rest, failed: true };
+  }
   const messages = ctx.db.collection<Message>("message");
   const [trigger, thread, open] = await Promise.all([
     messages.findOne({ _id: t.trigger }),
@@ -210,6 +233,9 @@ export const answer = async (
     await deliver(tx);
   });
 };
+
+/** What anyone in the chat reads of an answer that came empty. */
+const NOTHING = "its model answered with nothing, so there's no answer. Try again in a moment.";
 
 /** An ask about an answer handed back (`approval.work`): post it where it came from, or not. */
 export const BACK = "back";

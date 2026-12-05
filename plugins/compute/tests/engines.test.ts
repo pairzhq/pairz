@@ -39,6 +39,7 @@ import { host, tempDir, test } from "../../../testing/mod.ts";
 import { fakeCli } from "./fake-cli.ts";
 import { fakeComputer } from "./fake-computer.ts";
 import { servingOrder } from "../computers/shared/serving.ts";
+import { resetOf } from "../computers/shared/engines.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const cy: Actor = { kind: "person", id: "cy" };
@@ -77,6 +78,18 @@ function cli(asked: PromptInput[]) {
         text(3, "I couldn't run that."),
         { i: 4, type: "done", stopReason: "end_turn" },
       ];
+    }
+    // Thinking to its limit, it says nothing; told to answer, it does, in the same session.
+    if (JSON.stringify(input.prompt).includes("ran out of room")) {
+      return [text(0, "Answering now."), { i: 1, type: "done", stopReason: "end_turn" }];
+    }
+    if (JSON.stringify(input.prompt).includes("think too long")) {
+      return [{ i: 0, type: "session", session: "s-3" }, {
+        i: 1,
+        type: "done",
+        stopReason: "max_tokens",
+        usage: { input: 100, output: 32000 },
+      }];
     }
     if (input.session) {
       return [text(0, "Again, from the same session."), {
@@ -253,6 +266,14 @@ test("a turn runs on its person's plan: a tool call ends a step, and the next go
     assert(!JSON.stringify(third.prompt).includes("who's on call?"), "only what's new");
     const last = (await s.history(thread, ana)).at(-1)!;
     assertEquals([last.from, last.text], ["north", "Again, from the same session."]);
+  });
+});
+
+test("a plan's CLI that stops at its output limit, nothing said, is told to answer in its session", async () => {
+  await setup(async ({ asked, history, send }) => {
+    const thread = await send("think too long", ana);
+    assertEquals((await history(thread, ana)).at(-1)?.text, "Answering now.");
+    assertEquals(asked.map((a) => a.session ?? null), [null, "s-3"]);
   });
 });
 
@@ -698,4 +719,41 @@ test("which computer a plan runs on: online, then one the app keeps (it wakes), 
   assertEquals(ids(servingOrder([desk, old], "claude", "old")), ["old", "desk"]);
   assertEquals(ids(servingOrder([desk, cloud], "claude", "cloud")), ["desk", "cloud"]);
   assertEquals(servingOrder([desk], "codex"), []);
+});
+
+test("when a plan's limit resets, as its CLI says it: a date and time, or a time, in UTC or a zone", () => {
+  const now = Date.parse("2026-12-05T20:00:00Z");
+  const at = (said: string, from = now) => {
+    const reset = resetOf(said, from);
+    return reset === undefined ? undefined : new Date(reset).toISOString();
+  };
+  assertEquals(
+    at("You've hit your Fable limit · resets Dec 6, 11am (UTC)"),
+    "2026-12-06T11:00:00.000Z",
+  );
+  assertEquals(at("resets December 6 at 11:30pm (UTC)"), "2026-12-06T23:30:00.000Z");
+  // A time alone is the next one: today's, or, gone by, tomorrow's.
+  assertEquals(at("You've hit your limit · resets 11pm (UTC)"), "2026-12-05T23:00:00.000Z");
+  assertEquals(at("You've hit your limit · resets 3pm (UTC)"), "2026-12-06T15:00:00.000Z");
+  assertEquals(at("resets 07:15 (UTC)"), "2026-12-06T07:15:00.000Z");
+  // A date gone by is next year's.
+  assertEquals(
+    at("resets Jan 2, 9am (UTC)", Date.parse("2026-12-30T12:00:00Z")),
+    "2027-01-02T09:00:00.000Z",
+  );
+  // A zone by name: São Paulo is three hours behind.
+  assertEquals(at("resets 9pm (America/Sao_Paulo)"), "2026-12-06T00:00:00.000Z");
+  assertEquals(at("resets Dec 6, 9am (America/Sao_Paulo)"), "2026-12-06T12:00:00.000Z");
+  // Nothing it can tell: not kept (a brief limit, a 429: the next call tries the plan again).
+  for (
+    const said of [
+      "You've hit your usage limit",
+      "resets soon",
+      "resets 11am",
+      "resets 11am (Mars/Base)",
+      "resets Smarch 3, 11am (UTC)",
+      "resets 25:00 (UTC)",
+      "resets 13pm (UTC)",
+    ]
+  ) assertEquals(at(said), undefined, said);
 });

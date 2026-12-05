@@ -70,10 +70,19 @@ const failed = async (system: Context, event: Event) => {
 /** What anyone in the chat reads of a failure, a customer too. */
 const FAILED = "something went wrong, so it couldn't answer. Try again in a moment.";
 
+/** What anyone in the chat reads when its models spent their whole output limit thinking. */
+const OUT_OF_ROOM =
+  "it ran out of room while thinking, so it couldn't answer. Try again, or ask for less at once.";
+
 /**
- * What went wrong, as people are told it: a missing key says who can add one;
- * anything else (a provider's refusal and its body, a network error) is for
- * whoever runs the app, and stays in the `processor.failed` event.
+ * What went wrong, as people are told it: a missing key says who can add one,
+ * models that thought to their limit say so; anything else (a provider's
+ * refusal and its body, a network error) is for whoever runs the app, and
+ * stays in the `processor.failed` event.
  */
 const toldOf = (error: { message?: string; code?: string }) =>
-  error.code === "key_missing" && error.message ? error.message : FAILED;
+  error.code === "key_missing" && error.message
+    ? error.message
+    : error.code === "out_of_room"
+    ? OUT_OF_ROOM
+    : FAILED;

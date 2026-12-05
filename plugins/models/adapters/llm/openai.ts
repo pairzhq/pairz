@@ -267,7 +267,17 @@ export const openaiResponses: LlmAdapter = {
           const { id: _, status: __, ...reasoning } = item;
           kept.push(reasoning);
         }
-      } else if (event.type === "response.completed") {
+      } else if (event.type === "response.completed" || event.type === "response.incomplete") {
+        // Incomplete: at its output limit (`max_output_tokens`), or filtered.
+        const why = event.response?.incomplete_details?.reason;
+        yield {
+          type: "stop",
+          reason: event.type === "response.completed"
+            ? "end"
+            : why === "content_filter"
+            ? "refusal"
+            : "length",
+        };
         const usage = event.response?.usage;
         // Sent back, its reasoning costs about what it took to think.
         const tokens = usage?.output_tokens_details?.reasoning_tokens;

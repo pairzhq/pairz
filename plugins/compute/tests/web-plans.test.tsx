@@ -312,6 +312,23 @@ test("a plan's card, in each state, in English and Portuguese", () => {
     machine({ ...mac, engines: { claude: { ...signed(), limited: "2026-11-19T14:20:00.000Z" } } }),
   ], []);
   assertEquals(limited.state === "ready" && limited.limited, "2026-11-19T14:20:00.000Z");
+  // And for a model, until it resets: those past aren't said.
+  const until = new Date(Date.now() + 3_600_000).toISOString();
+  const resets = cardOf(claude, [
+    machine({
+      ...mac,
+      engines: {
+        claude: {
+          ...signed(),
+          limits: [
+            { model: "claude-fable-5-2", until },
+            { model: "claude-haiku-5-5", until: "2026-11-19T14:35:00.000Z" },
+          ],
+        },
+      },
+    }),
+  ], []);
+  assertEquals(resets.state === "ready" && resets.resets, [{ model: "claude-fable-5-2", until }]);
   const restore = setWords(computersPtBR);
   try {
     assertEquals(cases(), {

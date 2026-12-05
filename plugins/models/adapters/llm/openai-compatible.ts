@@ -6,7 +6,12 @@
  * back on its answer (its state), as DeepSeek requires once tools are given.
  */
 import { alive, post, sse, usageOf } from "../../shared/provider.ts";
-import { answerable, type LlmAdapter, type LlmMessage } from "../../shared/types.ts";
+import {
+  answerable,
+  type LlmAdapter,
+  type LlmMessage,
+  type StopReason,
+} from "../../shared/types.ts";
 
 export const OPENAI = {
   name: "OpenAI",
@@ -52,6 +57,10 @@ const messagesOf = (instructions: string | undefined, messages: LlmMessage[]) =>
   }),
 ];
 
+/** How a choice finished (its `finish_reason`), in every provider's words. */
+const stopOf = (reason: string): StopReason =>
+  reason === "length" ? "length" : reason === "content_filter" ? "refusal" : "end";
+
 export const openaiCompletions: LlmAdapter = {
   // Images: what providers speaking it take alike.
   media: ["image"],
@@ -93,6 +102,7 @@ export const openaiCompletions: LlmAdapter = {
     // What it thought, in pieces too: sent back with its answer.
     let thought = "";
     let thinking: number | undefined;
+    let stopped = false;
     // A model that thinks first (DeepSeek's reasoning) sends it before it writes: alive all the same.
     const beat = alive();
     for await (const { data } of sse(response.body!)) {
@@ -104,6 +114,11 @@ export const openaiCompletions: LlmAdapter = {
       }
       for (const choice of chunk.choices ?? []) {
         const delta = choice.delta ?? {};
+        // How it finished, said once, before its usage.
+        if (choice.finish_reason && !stopped) {
+          stopped = true;
+          yield { type: "stop", reason: stopOf(choice.finish_reason) };
+        }
         if (typeof delta.reasoning_content === "string") thought += delta.reasoning_content;
         if (delta.content) yield { type: "text", text: delta.content };
         for (const part of delta.tool_calls ?? []) {

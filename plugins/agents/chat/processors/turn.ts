@@ -30,7 +30,7 @@ import {
   turnOf,
 } from "../shared/agents.ts";
 import { ask } from "../shared/asks.ts";
-import { answer, delivery } from "../shared/delivery.ts";
+import { answer, awaitedOf, delivery } from "../shared/delivery.ts";
 import { liveWriter } from "../shared/live.ts";
 import { originOf } from "../shared/origin.ts";
 import { prepare, type Send } from "../shared/send.ts";
@@ -339,6 +339,8 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           ...(step === first ? { told } : {}),
           ...(state ? { state } : {}),
           ...(current.at ? { knew: current.at } : {}),
+          // Steps before this one called tools: done through them, an empty answer isn't a failure.
+          ...(step > 0 ? { acted: true } : {}),
         },
         current,
         await chatHere(),
@@ -456,7 +458,9 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
     // The step, what it sent and asked, and what it waits for commit together, so no
     // reply can arrive before the wait it checks off.
     const waitingFor = [
-      ...sends.filter((s) => s.message!.expectReply !== false).map((s) => s.message!._id),
+      ...sends.filter((s) => s.message!.expectReply !== false).flatMap((s) =>
+        awaitedOf(s.message!)
+      ),
       ...questions.map((q) => q._id),
     ];
     // Handing work to another space is trusted code's, a grant of its own: the agent doesn't work

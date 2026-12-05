@@ -51,8 +51,10 @@ Chat describes the tool to each agent with the others in the conversation's spac
 descriptions (that's what they're for), and says how it works: unless `waitForReply` is false, the
 agent's turn pauses once that step's tools have run, and resumes when every message it sent in that
 step has a reply. Send several in one step, and they go out together; the teammates take their turns
-in parallel. A message goes in the conversation itself by default (`in: "thread"`), where you see
-it, or in a subthread or a new thread.
+in parallel. To tell several the same thing, it sends one message to all of them (`to`, a list:
+`["east", "south"]`), which shows once, with everyone it's for, and waits for each one's reply. A
+message goes in the conversation itself by default (`in: "thread"`), where you see it, or in a
+subthread or a new thread.
 
 ### When and how to ask
 

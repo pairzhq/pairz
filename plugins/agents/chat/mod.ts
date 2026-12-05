@@ -12,7 +12,8 @@
  * - An agent's final answer goes back to whoever addressed it, as a reply.
  * - An agent that sent messages expecting replies stops, leaving a `wait`
  *   document. Each reply checks itself off; the last one resumes the agent
- *   with every reply in its history. Waiting holds nothing open.
+ *   with every reply in its history. Waiting holds nothing open. One message
+ *   to several agents (send_message's `to`, a list) waits on each one's reply.
  * - Agents read other conversations (`list_conversations`, `read_conversation`)
  *   and say something in one that's there already (send_message's `thread`):
  *   in their space, or, from their person's Personal space, in any space the

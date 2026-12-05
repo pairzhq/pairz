@@ -42,10 +42,15 @@ export type EngineSeen = {
   at: string;
   /**
    * When the plan last reached its limit there (a call failed `limit`),
-   * until a call there next succeeds: calls move on meanwhile, and Your AI
-   * says since when.
+   * until a call there next succeeds: Your AI says since when.
    */
   limited?: string;
+  /**
+   * The models at its limit there, each until it resets (`limitOf`): a call
+   * for one goes straight to the next option until then, and Your AI says
+   * until when.
+   */
+  limits?: { model: string; until: string }[];
 };
 
 /** A failure an engine's call answers with: its `code` tells the model list to move on. */
@@ -66,25 +71,42 @@ export async function sharedWithOthers(ctx: Context, computer: string): Promise<
   return desks.some((desk) => !personal.has(desk.in));
 }
 
+/** Until when `engine`'s plan on `computer` is at its limit for `model`, as kept: none, past it. */
+const limitedUntil = (computer: Computer, engine: EngineName, model: string, now: number) =>
+  (computer.engines as Partial<Record<EngineName, EngineSeen>> | undefined)?.[engine]?.limits
+    ?.find((limit) => limit.model === model && Date.parse(limit.until) > now)?.until;
+
 /**
  * The computer `person`'s calls on `engine` run on: the first in
  * `servingOrder` (online, then one the app keeps, which wakes, then the
- * rest) that others' agents don't work on as them. With none it fails at
- * once, without asking any computer, so a model list moves on to its next
- * without a wait.
+ * rest) that others' agents don't work on as them, and whose plan isn't at
+ * its limit for `model` (kept, until it resets). With none it fails at
+ * once, without asking (or waking) any computer, so a model list moves on
+ * to its next without a wait.
  */
 export async function engineComputer(
   ctx: Context,
   person: string,
   engine: EngineName,
   wanted?: string,
+  model?: string,
 ): Promise<Computer> {
   const computers = await ctx.as().db.collection<Computer>("computer").find({ owner: person });
-  const ranked = servingOrder(computers, engine, wanted);
-  if (!ranked.length) {
+  const signed = servingOrder(computers, engine, wanted);
+  if (!signed.length) {
     throw engineFailure(
       "engine_signed_out",
       "Your plan isn't signed in on a computer of yours: connect it from Your AI.",
+    );
+  }
+  const now = Date.now();
+  const ranked = model ? signed.filter((c) => !limitedUntil(c, engine, model, now)) : signed;
+  if (!ranked.length) {
+    const until = signed.map((c) => limitedUntil(c, engine, model!, now)!).sort()[0];
+    throw engineFailure(
+      "engine_limit",
+      `Your plan is at its limit for ${model} until ${new Date(until).toUTCString()}: ` +
+        "it isn't asked again until then.",
     );
   }
   for (const computer of ranked) {
@@ -134,12 +156,97 @@ export async function shareable(
   );
 }
 
-/** Keeps that `engine`'s plan reached its limit on `computer` now (`at`), or no longer (none). */
-export async function limitOf(ctx: Context, computer: string, engine: EngineName, at?: string) {
-  const field = `engines.${engine}.limited`;
+const DAY = 86_400_000;
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** The wall clock in `zone` (UTC, or a time zone's name) at `at`, as if it were UTC. */
+function wallIn(zone: string, at: number): number {
+  if (/^(utc|gmt)$/i.test(zone)) return at;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    }).formatToParts(at).map((part) => [part.type, Number(part.value)]),
+  );
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+}
+
+/**
+ * When a plan's limit resets, as its CLI says it ("You've hit your Fable
+ * limit · resets Dec 6, 11am (UTC)", "resets 3:30pm (America/Sao_Paulo)"):
+ * the time it names, in the zone it names, next after `now` (a date
+ * without a year, this year's or the next). Undefined where it names none,
+ * or a zone not known here.
+ */
+export function resetOf(said: string, now = Date.now()): number | undefined {
+  const found =
+    /resets\s+(?:at\s+)?(?:([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*\(([^)]+)\)/i
+      .exec(said);
+  if (!found) return undefined;
+  const [, monthName, day, hours, minutes = "0", half, zone] = found;
+  const month = monthName ? MONTHS.indexOf(monthName.slice(0, 3).toLowerCase()) : -1;
+  const hour = Number(hours) % (half ? 12 : 24) + (half?.toLowerCase() === "pm" ? 12 : 0);
+  if ((monthName && month < 0) || Number(hours) > (half ? 12 : 23) || Number(minutes) > 59) {
+    return undefined;
+  }
+  try {
+    const today = new Date(wallIn(zone.trim(), now));
+    const year = today.getUTCFullYear();
+    const at = (y: number, m: number, d: number) => Date.UTC(y, m, d, hour, Number(minutes));
+    let wall = monthName
+      ? at(year, month, Number(day))
+      : at(year, today.getUTCMonth(), today.getUTCDate());
+    // A day gone by is next year's (or, without a date, today's hour gone by is tomorrow's).
+    if (monthName && wall < today.getTime() - DAY) wall = at(year + 1, month, Number(day));
+    if (!monthName && wall <= today.getTime()) wall += DAY;
+    // The wall time in its zone, as an instant: its zone's offset then.
+    const guess = wall - (wallIn(zone.trim(), wall) - wall);
+    return wall - (wallIn(zone.trim(), guess) - guess);
+  } catch {
+    return undefined; // A zone Intl doesn't know.
+  }
+}
+
+/**
+ * Keeps that `engine`'s plan reached its limit on `computer` for `model`,
+ * as its CLI `said`: since when (`limited`, from the first time), and until
+ * it resets (`limits`), dropping limits past. Only a limit that says when it
+ * resets is kept until then: a brief one ("too many requests", a 429) isn't,
+ * so the next call tries the plan again.
+ */
+export async function limitOf(
+  ctx: Context,
+  computer: Pick<Computer, "_id" | "engines">,
+  engine: EngineName,
+  model: string,
+  said: string,
+) {
+  const now = Date.now();
+  const seen = (computer.engines as Partial<Record<EngineName, EngineSeen>> | undefined)?.[engine];
+  const reset = resetOf(said, now);
+  const limits = [
+    ...(seen?.limits ?? []).filter((l) => l.model !== model && Date.parse(l.until) > now),
+    ...(reset === undefined ? [] : [{ model, until: new Date(reset).toISOString() }]),
+  ];
+  await ctx.as().db.collection<Computer>("computer").updateOne({ _id: computer._id }, {
+    $set: {
+      [`engines.${engine}.limits`]: limits,
+      ...(seen?.limited ? {} : { [`engines.${engine}.limited`]: new Date(now).toISOString() }),
+    },
+  });
+}
+
+/** Says `engine`'s plan on `computer` answers again: since when it was at its limit, no longer. */
+export async function answering(ctx: Context, computer: string, engine: EngineName) {
   await ctx.as().db.collection<Computer>("computer").updateOne(
     { _id: computer },
-    at ? { $set: { [field]: at } } : { $unset: { [field]: "" } },
+    { $unset: { [`engines.${engine}.limited`]: "" } },
   );
 }
 

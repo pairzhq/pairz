@@ -55,6 +55,7 @@ export type {
   LlmRequest,
   LlmState,
   LlmTool,
+  StopReason,
   ToolCall,
 } from "./shared/types.ts";
 export type { ModelCall, ModelUse, UseContext, UseListener } from "./shared/use.ts";

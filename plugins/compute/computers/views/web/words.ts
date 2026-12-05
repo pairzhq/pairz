@@ -53,6 +53,8 @@ export const say = defineWords("computers", {
   cardOff: "Not connected: your agents use the app's models.",
   cardLimited:
     "At its limit since {time}: your agents use your next plan, or the app's models, until it resets.",
+  cardLimitedUntil:
+    "{model} is at its limit until {time}: your agents use your next plan, or the app's models, for it until then.",
 
   // Your computers
   yoursTitle: "Your computers",

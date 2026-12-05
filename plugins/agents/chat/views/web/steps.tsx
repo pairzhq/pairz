@@ -12,9 +12,15 @@ import { say } from "./words.ts";
 
 type Call = { name: string; input?: Record<string, unknown> };
 
-/** Whom a call sent a message to, if it sent one. */
-const sentTo = (c: Call) =>
-  c.name === "send_message" && typeof c.input?.to === "string" ? c.input.to : undefined;
+/** Whom a call sent a message to, if it sent one: one, or several. */
+const sentTo = (c: Call): string[] | undefined => {
+  if (c.name !== "send_message") return undefined;
+  const to = c.input?.to;
+  const names = (Array.isArray(to) ? to : [to]).filter((n): n is string =>
+    typeof n === "string" && !!n
+  );
+  return names.length ? names : undefined;
+};
 
 /**
  * What calls did, in a few words: "Messaged Maya · Used clock, roll_dice";
