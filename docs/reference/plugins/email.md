@@ -76,7 +76,7 @@ It also reads `links`, resource kinds the app and other plugins fill.
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.86`.
+It ships with `pairz@1.0.0-rc.87`.
 
 ## Listing
 
