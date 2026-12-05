@@ -21,10 +21,12 @@
  * - `models.offered` { provider?, search?, model?, plans? }: what an agent can be given; with
  *   `plans`, as a tier's model: each with the plans that run it and the asker's that does
  * - `models.keyable` { provider } → boolean: whether a key can be brought for it
+ * - `models.plans` {} → PlanPays[]: the app's plans, in their order, each with the models it pays
+ *   for, as people call them ("Claude", "GPT")
  * - the `modelKeys` resource: where orgs' own keys are kept (ModelKeys)
  * - the `modelUse` resource: UseListener entries, told each call's use in the job that made it
  * - the `connectedPlans` resource: which of a person's plans they've connected (ConnectedPlans),
- *   and the models those that said so run (PlansConnected)
+ *   and the models those that said so run and where each runs (PlansConnected)
  */
 import type { Cost } from "./shared/choice.ts";
 
@@ -40,7 +42,7 @@ export type {
   Resolved,
 } from "./shared/choice.ts";
 export type { Caller } from "./shared/provider.ts";
-export type { OfferedModel, OfferedProvider } from "./actions/offered.ts";
+export type { OfferedModel, OfferedProvider, PlanPays } from "./actions/offered.ts";
 export type { Completion, Generate } from "./shared/generate.ts";
 export type { Embedding } from "./shared/embed.ts";
 export type { Transcript } from "./shared/transcribe.ts";
@@ -61,7 +63,7 @@ export type {
 export type { ModelCall, ModelUse, UseContext, UseListener } from "./shared/use.ts";
 /** Metered uses outside models (a web search) ask and tell the same listeners a model call does. */
 export { mayUse, used } from "./shared/use.ts";
-export type { ConnectedPlans, PlansConnected } from "./shared/plans.ts";
+export type { ConnectedPlans, PlanOn, PlansConnected } from "./shared/plans.ts";
 /**
  * Which plans the person a call is for has connected now (`connectedOf`, each
  * `connectedPlans` source asked as them), and the app's plans in their order

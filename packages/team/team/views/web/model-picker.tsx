@@ -10,8 +10,10 @@
  *
  * For a model people's turns run on their plans first (a tier's, `plans`),
  * it offers every model the org can run, each saying how it's paid for the
- * person looking: "Your Claude · $0" where a subscription of theirs runs it,
- * "Credits" where a key covers it, and for a model only plans run, "Members
+ * person looking: "Your Claude · $0" where a subscription of theirs runs it
+ * (on their own computer, or the server), "Your Claude · computer time only"
+ * where it runs through a cloud computer of theirs, whose time awake is
+ * charged, "Credits" where a key covers it, and for a model only plans run, "Members
  * without Claude fall back to the next model" (`members`: an org's tier, so
  * it can be chosen) or "Connect Claude to use" (`mine`: their own).
  */
@@ -53,11 +55,17 @@ const reachable = (provider: OfferedProvider, plans?: Paid): boolean =>
 
 /**
  * How a model is paid for, for the person looking, where turns run on plans
- * first: their subscription ("Your Claude · $0"), else credits, at its price,
- * else, for a model only plans run, who falls back or what to connect.
+ * first: their subscription ("Your Claude · $0"; "Your Claude · computer
+ * time only" through a cloud computer of theirs, `yoursOn: "cloud"`), else
+ * credits, at its price, else, for a model only plans run, who falls back or
+ * what to connect.
  */
 export function paidSaid(model: OfferedModel, plans: Paid): string | undefined {
-  if (model.yours) return say("paidYours", { plan: model.yours });
+  if (model.yours) {
+    return say(model.yoursOn === "cloud" ? "paidYoursComputer" : "paidYours", {
+      plan: model.yours,
+    });
+  }
   if (model.ready) {
     const cost = priced(model);
     return model.ownKey ? cost : cost ? say("paidCredits", { price: cost }) : say("credits");

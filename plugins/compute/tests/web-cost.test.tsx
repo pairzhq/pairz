@@ -1,6 +1,7 @@
 /**
  * What a computer the app keeps costs, as the web says it (`computer.cost`): a new one's hour
- * and how far the plan's credits go; one of theirs' hour; this month so far. Every number is
+ * and how far the plan's credits go; one of theirs' hour; this month so far; the hour of one a
+ * plan works through. Every number is
  * the app's; nothing shows when it isn't priced; and the words are the app's to give.
  */
 import { assertEquals } from "@std/assert";
@@ -69,6 +70,17 @@ test("one of theirs: its hour; and this month so far, awake, what it came to, an
   ]);
 });
 
+test("one a plan works through, on Your AI: its hour while it works", () => {
+  assertEquals(
+    drawn(COST, { computer: "c1" }, "plan"),
+    "Works through your cloud computer: about 16¢ an hour while it works",
+  );
+  assertEquals(costSaid({ ...COST, hour: 1.2 }, "plan"), [
+    "Works through your cloud computer: about $1.20 an hour while it works",
+  ]);
+  assertEquals(drawn(null, { computer: "laptop" }, "plan"), "");
+});
+
 test("not priced (a person's own machine, an app that prices none): nothing", () => {
   assertEquals(drawn(null, { computer: "laptop" }), "");
   assertEquals(drawn({ ...COST, month: undefined }, { computer: "c1" }, "month"), "");
@@ -77,7 +89,8 @@ test("not priced (a person's own machine, an app that prices none): nothing", ()
 test("its words are the app's: nothing English left once they're all given", () => {
   const restore = setWords(pseudoWords("computers"));
   try {
-    const read = ["price", "cost", "month"].map((mode) => drawn(COST, { computer: "c" }, mode))
+    const read = ["price", "cost", "month", "plan"]
+      .map((mode) => drawn(COST, { computer: "c" }, mode))
       .join(" ");
     assertEquals(englishLeft(read, "computers"), []);
   } finally {

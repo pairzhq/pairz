@@ -77,7 +77,7 @@ export const shortAddress = (address: string) => {
  */
 export const say = defineWords("accounts", {
   title: "Your AI",
-  about: "The AI plans you pay for, where they run, and your own API keys. Agents working for " +
+  about: "The AI plans you pay for, and your own API keys. Agents working for " +
     "you use them; nobody else can: not the people you share spaces with, nor their agents.",
   otherAccounts: "Other accounts",
   nothing: "Nothing to connect yet",

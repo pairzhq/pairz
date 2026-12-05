@@ -1,3 +1,32 @@
+## Unreleased
+
+### Changed
+
+- **Your AI is the person's AI subscriptions, a row each.** It showed mechanics per plan ("Running
+  on My cloud computer (online). About 16¢ per hour of work, and it sleeps 10 minutes after.",
+  "Connected as … on the server: always ready") and their computers in the same page. Now each plan
+  the app has is one row of one list, in the plans' order: its name, what it pays for ("Pays for
+  Claude models", "Pays for GPT models"; Cursor's "Claude, GPT, Gemini, Grok, GLM and Composer"),
+  and how it stands (Connected, or Connect, or Fix), with its `···` menu to sign out as before. How
+  it runs shows only where it matters, a line each: "Needs one of your computers on", its account to
+  sign in again, a model at its limit until it resets, and, through a cloud computer, "Works through
+  your cloud computer: about 16¢ an hour while it works" (the `computer.cost` View's new `plan`
+  mode). On the server or the person's own computer, nothing more. The connect flow is as it was.
+  What each plan pays for is `models.plans` (new), from each plan's `serves` map and the catalog's
+  model names: the same for everyone.
+- **Your computers has a page of its own, `/computers`.** The person's computers (each one's state,
+  the plans it runs, its month and its Terminal) moved off Your AI to the `computers` View, with a
+  link back; Your AI keeps a row that goes there ("Your computers", `computer.yours.link`, in
+  `accountSections.computers`). An app with a page of computers of its own shows the same list as a
+  section: `computer.yours`, as before.
+- **The model picker says when a subscription runs through a cloud computer.** Where the person's
+  plan that would run a model runs on a cloud computer of theirs, it reads "Your Claude · computer
+  time only" (team's `paidYoursComputer`) instead of "$0"; on their own computer or the server,
+  "$0" as before. `models.offered` with `plans` says where the asker's plan runs
+  (`OfferedModel.yoursOn`: `own`, `cloud` or `server`), as its `connectedPlans` source says it
+  (`PlansConnected`'s `on`): `computer.connected` answers `{ plan, models?, on }` for each plan,
+  where its calls would run first, and `account.connected` `{ plan, on: "server" }`.
+
 ## 1.0.0-rc.86 — 2026-12-05
 
 ### Added

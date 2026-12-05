@@ -1,7 +1,7 @@
 /**
  * Your AI (kind `accounts`, at `/accounts`): first the sections other
  * front ends add (`accountSections`, each shown with the address's query:
- * the person's plans and computers); then each provider the app offers, as
+ * the person's plans, and a row to their computers); then each provider the app offers, as
  * a card (`account.providers`), with the person's account there (`account`,
  * which they read directly: their own only, never its tokens), live:
  * renewed, lost or disconnected, it shows at once; then the person's own API

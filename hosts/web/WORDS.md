@@ -12,7 +12,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 
 | Key | English |
 |---|---|
-| `accounts.about` | The AI plans you pay for, where they run, and your own API keys. Agents working for you use them; nobody else can: not the people you share spaces with, nor their agents. |
+| `accounts.about` | The AI plans you pay for, and your own API keys. Agents working for you use them; nobody else can: not the people you share spaces with, nor their agents. |
 | `accounts.cancel` | Cancel |
 | `accounts.closeTab` | You can close the sign-in tab. |
 | `accounts.connect` | Connect |
@@ -387,6 +387,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.costHour` | one: About {price} per hour of work, and it sleeps {count} minute after. / other: About {price} per hour of work, and it sleeps {count} minutes after. |
 | `computers.costMonth` | This month: {awake} awake · {price} · disk {disk} |
 | `computers.costMonthNoDisk` | This month: {awake} awake · {price} |
+| `computers.costPlan` | Works through your cloud computer: about {price} an hour while it works |
 | `computers.cursorCli` | Cursor |
 | `computers.cursorTitle` | Cursor plan |
 | `computers.domainAdd` | Add |
@@ -462,9 +463,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.paletteConnect` | Connect your {plan} |
 | `computers.paletteGroup` | General |
 | `computers.paletteKeywords` | plan, subscription, sign in, computer, Claude, ChatGPT, Codex, Gemini, Google, Grok, Cursor |
+| `computers.planAway` | Needs one of your computers on |
+| `computers.planPays` | Pays for {models} models |
 | `computers.plansAbout` | Your agents run on AI plans you already pay for, instead of the app's models. Connect each one once, and it works in every conversation and space here. |
-| `computers.plansCloud` | A cloud computer you use for it is charged while it's awake. |
-| `computers.plansPaid` | Your plan pays for the AI. |
 | `computers.plansPrivate` | Sign-ins stay on your computers, or sealed on the server: nobody else sees them. |
 | `computers.plansTitle` | Your plans |
 | `computers.publishAbout` | Anyone can open it, signed in or not, at a name of its own. Its job is kept running: started again if it stops, and when its computer wakes. |

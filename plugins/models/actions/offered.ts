@@ -12,8 +12,10 @@
  * With `plans: true`, as a model people's turns run on their plans first (a
  * tier's): each maker's model says which of the app's plans run it (`plans`,
  * as people know them: "Claude", "Cursor"), and the first of the asker's
- * connected plans that does (`yours`: it costs them nothing). A plan isn't a
- * provider of its own there, since its models are their makers'; a plan's
+ * connected plans that does (`yours`: it costs them nothing), with where
+ * that plan runs for them (`yoursOn`: their own computer, a cloud computer,
+ * whose time is charged, or the server), when its source says. A plan isn't
+ * a provider of its own there, since its models are their makers'; a plan's
  * own models are (Cursor's Composer: its `serves` map's `<plan>/<name>`
  * entries, and what the asker's plan lists that's no maker's model).
  *
@@ -23,7 +25,8 @@
  *
  * Only what an agent can use is offered: it answers in text, calls tools, and
  * isn't deprecated. Nothing secret is in it. `models.keyable`: whether a key
- * can be brought for a provider.
+ * can be brought for a provider. `models.plans`: the app's plans, each with
+ * the models it pays for, as people call them ("Claude", "GPT").
  */
 import { type Context, defineAction, people } from "../../../runtime/mod.ts";
 import {
@@ -34,7 +37,13 @@ import {
   type ModelKeys,
   type Provider,
 } from "../shared/choice.ts";
-import { connectedOf, plansInOrder, servedAs } from "../shared/plans.ts";
+import {
+  type PlanConnected,
+  type PlanOn,
+  plansConnectedOf,
+  plansInOrder,
+  servedAs,
+} from "../shared/plans.ts";
 import { EFFORTS } from "../shared/types.ts";
 
 /** Most models a search answers. */
@@ -78,6 +87,12 @@ export type OfferedModel = {
   plans?: string[];
   /** With `plans`: the asker's connected plan that runs it first, at no cost to them. */
   yours?: string;
+  /**
+   * With `plans`: where `yours` runs for the asker, when its source says: their
+   * own computer, a cloud computer the app keeps (its time awake is charged),
+   * or the server.
+   */
+  yoursOn?: PlanOn;
 };
 
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -136,6 +151,8 @@ type Plans = {
   declared: Record<string, Provider>;
   /** The asker's connected plans, each with the models its list stands for (none: by its map). */
   theirs: Map<string, Set<string> | undefined>;
+  /** Where each of the asker's connected plans runs, where its source said. */
+  on: Map<string, PlanOn>;
 };
 
 /**
@@ -162,15 +179,19 @@ function standsFor(plan: string, declared: Record<string, Provider>, name: strin
 /** The app's plans, and those the asker has connected now (asked as them). */
 async function plansNow(ctx: Context, declared: Record<string, Provider>): Promise<Plans> {
   const names = plansInOrder(declared);
-  const connected = names.length ? await connectedOf(ctx) : new Map<string, string[]>();
+  const connected = names.length ? await plansConnectedOf(ctx) : new Map<string, PlanConnected>();
+  const mine = names.filter((name) => connected.has(name));
   return {
     names,
     declared,
     theirs: new Map(
-      names.filter((name) => connected.has(name)).map((name) => {
-        const list = connected.get(name);
+      mine.map((name) => {
+        const list = connected.get(name)!.models;
         return [name, list && new Set(list.map((own) => standsFor(name, declared, own)))];
       }),
+    ),
+    on: new Map(
+      mine.flatMap((name) => connected.get(name)!.on ? [[name, connected.get(name)!.on!]] : []),
     ),
   };
 }
@@ -190,11 +211,13 @@ const knownAs = (plans: Plans, names: string[]) => [
 function labelled(plans: Plans, model: OfferedModel): OfferedModel {
   const runs = plans.names.filter((plan) => runsOn(plans, plan, model.id));
   const yours = runs.find((plan) => plans.theirs.has(plan));
+  const on = yours && plans.on.get(yours);
   return runs.length
     ? {
       ...model,
       plans: knownAs(plans, runs),
       ...(yours ? { yours: knownAs(plans, [yours])[0] } : {}),
+      ...(on ? { yoursOn: on } : {}),
     }
     : model;
 }
@@ -412,6 +435,64 @@ export const offered = defineAction({
       ? await ctx.call<{ set: boolean }>(keys.may, {}).catch(() => ({ set: false }))
       : { set: false };
     return { providers, set: may.set };
+  },
+});
+
+/** One of the app's plans, as `models.plans` says it. */
+export type PlanPays = {
+  /** Its provider: `claude-plan`, `chatgpt`. */
+  id: string;
+  /** The plan, as people know it: "Claude", "ChatGPT". */
+  plan: string;
+  /** The models it pays for, as people call them, in its map's order: "Claude"; "GPT"; Cursor's several. */
+  pays: string[];
+};
+
+/** A model's name's first word, as people call its kind: "Claude Opus 5.5" is "Claude", "GPT-6.2 Sol" "GPT". */
+const firstWord = (name: string) => name.split(/[\s-]/)[0];
+
+/** What people call a maker's models: the first word most of its models' names start with. */
+function makersModels(maker: string, declared: Record<string, Provider>): string {
+  const counted = new Map<string, number>();
+  for (const [id, info] of Object.entries(listedIn(maker, declared[maker])?.models ?? {})) {
+    if (!usable(info)) continue;
+    const word = firstWord(info.name ?? id);
+    counted.set(word, (counted.get(word) ?? 0) + 1);
+  }
+  const [most] = [...counted].sort((a, b) => b[1] - a[1]);
+  return most?.[0] ?? titled(maker, declared[maker]);
+}
+
+/**
+ * What a plan pays for, from its `serves` map: a maker's every model
+ * (`anthropic/*`) by what people call its models; one model by its name's
+ * first word (the catalog's, else the plan's own name for it: Cursor's
+ * `composer-2.5` is "Composer").
+ */
+function paysFor(plan: string, declared: Record<string, Provider>): string[] {
+  const words = Object.entries(declared[plan]?.harness?.serves ?? {}).map(([model, as]) => {
+    const maker = model.slice(0, model.indexOf("/"));
+    const name = model.slice(maker.length + 1);
+    if (name === "*") return makersModels(maker, declared);
+    const info = maker === plan ? undefined : listedIn(maker, declared[maker])?.models[name];
+    return firstWord(info?.name ?? said(maker === plan ? name : as === "*" ? name : as));
+  });
+  return [...new Set(words.filter(Boolean))];
+}
+
+export const plansAction = defineAction({
+  description: "The app's plans, in their order, each with the models it pays for",
+  record: false,
+  allow: people,
+  run: async (ctx): Promise<PlanPays[]> => {
+    const declared = (ctx.resources.provider ?? {}) as Record<string, Provider>;
+    const names = plansInOrder(declared);
+    if (names.length) await loadCatalog();
+    return names.map((id) => ({
+      id,
+      plan: declared[id].harness!.plan,
+      pays: paysFor(id, declared),
+    }));
   },
 });
 

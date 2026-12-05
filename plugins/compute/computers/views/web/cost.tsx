@@ -9,6 +9,8 @@
  *   month's disk."
  * - `cost` (one of theirs, the default with `computer`): its hour line.
  * - `month` (one of theirs): "This month: 2h 40m awake · $0.43 · disk $2.00".
+ * - `plan` (one of theirs a plan works through, on Your AI): "Works through
+ *   your cloud computer: about 16¢ an hour while it works".
  *
  * Nothing when it isn't priced (`computer.cost` answers null): a person's
  * own machine, an app that prices none. Other front ends place it (Your AI,
@@ -20,7 +22,9 @@ import { formatNumber } from "../../../../../hosts/web/words.ts";
 import type { ComputerCost } from "../../shared/cost.ts";
 import { say } from "./words.ts";
 
-export type CostMode = "price" | "cost" | "month";
+export type CostMode = "price" | "cost" | "month" | "plan";
+
+const MODES: readonly string[] = ["price", "cost", "month", "plan"] satisfies CostMode[];
 
 const CENTS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
@@ -55,6 +59,7 @@ export function costSaid(cost: ComputerCost, mode: CostMode): string[] {
         : say("costMonth", { ...said, disk: dollars(cost.diskMonth, true) }),
     ];
   }
+  if (mode === "plan") return [say("costPlan", { price: hourly(cost.hour) })];
   const hour = say("costHour", { price: hourly(cost.hour), count: cost.warmMinutes });
   if (mode === "cost" || !cost.covers) return [hour];
   const { hours, amount, every } = cost.covers;
@@ -75,8 +80,8 @@ export const computerCostView = (
   ).value;
   if (!cost) return null;
   const asked = ctx.hints.mode;
-  const mode: CostMode = asked === "price" || asked === "cost" || asked === "month"
-    ? asked
+  const mode: CostMode = typeof asked === "string" && MODES.includes(asked)
+    ? asked as CostMode
     : item.computer
     ? "cost"
     : "price";

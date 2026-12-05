@@ -1,6 +1,6 @@
 ---
 title: "Agents on people's own plans"
-description: "An agent's model calls can run on the plan of the person it works for (Claude, ChatGPT, Google AI through Antigravity, Grok, Cursor), through the plan's CLI on a computer of theirs: the providers, a tier's models on people's plans (in the tier's order, or subscriptions whenever possible, with a tier's fallbacks), Cursor's names for models, choosing a tier's models by how each is paid for, connecting plans in one flow (a computer readied, a missing CLI installed, signed in, tested), Your AI, signing out, which computer a call runs on, a plan at its limit, what a cloud computer keeps, what runs where, permissions (one approval system: the CLIs never ask), waking a computer that sleeps, and what a plan costs."
+description: "An agent's model calls can run on the plan of the person it works for (Claude, ChatGPT, Google AI through Antigravity, Grok, Cursor), through the plan's CLI on a computer of theirs: the providers, a tier's models on people's plans (in the tier's order, or subscriptions whenever possible, with a tier's fallbacks), Cursor's names for models, choosing a tier's models by how each is paid for, connecting plans in one flow (a computer readied, a missing CLI installed, signed in, tested), Your AI and Your computers, signing out, which computer a call runs on, a plan at its limit, what a cloud computer keeps, what runs where, permissions (one approval system: the CLIs never ask), waking a computer that sleeps, and what a plan costs."
 section: Guides
 order: 6
 ---
@@ -166,7 +166,12 @@ The tier editor's picker (team's `model.pick`, with `plans`) offers every model 
 from `models.offered` with `plans: true`. Each says how it's paid for the person looking:
 
 - **"Your Claude · $0"**: a subscription of theirs runs it (`OfferedModel.yours`, the first of their
-  connected plans that does, by its list where it said one).
+  connected plans that does, by its list where it said one), on a computer of their own or the
+  server.
+- **"Your Claude · computer time only"**: the same, through a cloud computer of theirs, whose time
+  awake is charged (`OfferedModel.yoursOn`: `"cloud"`). Where a plan runs is what its
+  `connectedPlans` source says (`PlansConnected`'s `on`: `own`, `cloud` or `server`): computers'
+  says where its calls would run first, accounts' says the server.
 - **"Credits · $3 in · $15 out per 1M tokens"**: a key covers it, the app's or the org's (`ready`).
 - **"Members without Claude or Cursor fall back to the next model"**: only plans run it (`plans`:
   the app's plans that do, as people know them). It can be chosen for a tier: a member with one of
@@ -180,7 +185,7 @@ up to the model's place ("Try it first").
 ## Connecting plans: one flow
 
 A person connects their plans in one flow, "Connect your plans", for the plans its door picked: a
-plan's card on Your AI (Connect, or Fix), the address `/accounts?connect=<plan or provider>` (every
+plan's row on Your AI (Connect, or Fix), the address `/accounts?connect=<plan or provider>` (every
 fix-it link), or the app's welcome, which picks several at once. It never asks them to run a
 command:
 
@@ -269,21 +274,47 @@ so.
 
 ## Your AI
 
-The accounts page (`/accounts`) is Your AI: the sections other front ends add first, then the
-accounts it shows itself ("Other accounts"), then the person's own API keys. Computers' front end
-adds two sections:
+The accounts page (`/accounts`) is Your AI, the person's AI subscriptions: the sections other front
+ends add first, then the accounts it shows itself ("Other accounts"), then the person's own API
+keys. Computers' front end adds two sections:
 
 - **Your plans** (`accountSections.plans`, with `plans: true`: the accounts that pay for models,
-  such as ChatGPT, are among the plans, not cards of their own). One card per plan the app uses:
-  where it runs now and its backup ("Running on MacBook (online), with Cloud computer ready as
-  backup"), its limit, and one action: Connect, Fix or Sign out. With the app's tiers, the plans are
-  theirs to list (the `planList` resource: `{ query }`, `modelChoice.harnesses`): those a tier runs
-  on, and those the person has connected, Cursor's too when its list runs none of the tiers' models
-  (tested on the first model it lists). Without, every plan the app has shows. Either way in the
-  plans' order: there's no order to set.
-- **Your computers:** each one's state, the plans it runs, its month (the `computer.cost` View, in
-  `month` mode), and its Terminal. A card a cloud computer serves says its hour (`cost`), and "In
-  the cloud" its price (`price`).
+  such as ChatGPT, are among the plans, not cards of their own). One row per plan the app uses, in
+  one list: its name; what it pays for, in a line ("Pays for Claude models"); and how it stands, at
+  its end: Connected, or Connect, or Fix when it needs the person, with a `···` menu to sign out of
+  each place it's signed in. How it runs shows only where that matters, a line each:
+  - "Needs one of your computers on": it's signed in only on computers of theirs that are off;
+  - "ChatGPT needs you to sign in again.": its account needs them;
+  - "claude-fable-5-2 is at its limit until …": a model at its limit;
+  - "Works through your cloud computer: about 16¢ an hour while it works": it runs on a computer the
+    app keeps (the `computer.cost` View, in `plan` mode; nothing where the app prices none).
+
+  On the server (ChatGPT's account) or a computer of their own, there's nothing more to say. With
+  the app's tiers, the plans are theirs to list (the `planList` resource: `{ query }`,
+  `modelChoice.harnesses`): those a tier runs on, and those the person has connected, Cursor's too
+  when its list runs none of the tiers' models (tested on the first model it lists). Without, every
+  plan the app has shows. Either way in the plans' order: there's no order to set.
+- **A row to Your computers** (`accountSections.computers`, the `computer.yours.link` View), which
+  goes to their page.
+
+What a plan pays for is `models.plans`, from each plan's `serves` map: a maker's every model
+(`anthropic/*`) by what people call its models (the first word most of the maker's model names start
+with in the catalog: "Claude", "GPT", "Gemini", "Grok"), and a single model by its name's first word
+(Cursor's "GLM", its own "Composer"). It's the same for everyone; the page asks once.
+
+```ts
+await runtime.call("models.plans", {}, { actor: person });
+// [{ id: "claude-plan", plan: "Claude", pays: ["Claude"] }, …,
+//  { id: "cursor-plan", plan: "Cursor", pays: ["Claude", "GPT", "Gemini", "Grok", "GLM", "Composer"] }]
+```
+
+### Your computers
+
+The person's computers have a page of their own, `/computers` (the `computers` View, with a link
+back to Your AI): each one's state, the plans it runs, or that it's shared with others' agents, its
+month (the `computer.cost` View, in `month` mode), and its Terminal. The connect flow's "In the
+cloud" says a new one's price (`price`). An app with a page of computers of its own shows the same
+list there as a section, with its heading: `ctx.show("computer.yours", {})`.
 
 `computer.plans.welcome` is a step for chat's `welcome` resource: "Which AI plans do you have?",
 then the same flow.
@@ -296,7 +327,7 @@ welcome: {
 
 ### Signing out
 
-`computer.engine.logout` (Sign out on that computer, in the plan card's menu on Your AI) runs the
+`computer.engine.logout` (Sign out on that computer, in the plan's `···` menu on Your AI) runs the
 CLI's own sign-out on that computer, in the folder the program keeps for it: `claude auth logout`,
 `codex logout`, `grok logout`, and Cursor's runner's `logout`. Their sign-ins are kept there, so
 when that fails the folder goes instead. The person's own sign-in (`~/.claude`, `~/.codex`) is never
@@ -469,10 +500,10 @@ hour, the disk's GB and its price a GB-month, `warmMinutes`). Nothing is priced 
 | `price` | "About 16¢ per hour of work, and it sleeps 10 minutes after. Your $5 covers about 18 hours of work, after this month's disk." |
 | `cost`  | "About 16¢ per hour of work, and it sleeps 10 minutes after."                                                                 |
 | `month` | "This month: 2h 40m awake · $0.43 · disk $2.00"                                                                               |
+| `plan`  | "Works through your cloud computer: about 16¢ an hour while it works"                                                         |
 
 It draws nothing for a person's own machine, or where the app prices none. Your plans, on Your AI,
-says "Your plan pays for the AI.", and, where the app keeps computers, "A cloud computer you use for
-it is charged while it's awake."
+says a plan's hour in `plan` mode, where it works through a cloud computer.
 
 ## Known limits
 
@@ -494,6 +525,11 @@ it is charged while it's awake."
   on a plan (`grok-plan/grok-4.7`).
 - "Your Claude" goes by the person's list where their plan said one, else by its map: a model the
   map serves that their plan doesn't include shows as theirs until their computer says its list.
+- "Computer time only" goes by the computer a plan's calls would try first now: with their laptop on
+  and a cloud computer as its backup, it says $0, though a call made while the laptop is off runs on
+  the cloud computer.
+- What a plan pays for ("Pays for Claude models") is its `serves` map's: models a person's own list
+  has beyond it (Cursor's) aren't named there.
 - Cursor's status asks Cursor's servers for its models, for up to 10 s.
 - With one plan, a tier's checker can run on the same maker's models as its builder: plans come
   first, whatever the vendor.

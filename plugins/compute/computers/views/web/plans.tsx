@@ -1,11 +1,14 @@
 /**
  * Your plans (kind `computer.plans`, a section of Your AI: the accounts
  * plugin's `accountSections`, with `plans: true`, so the accounts that pay
- * for models show here, not as cards of their own): one card per plan the
- * app uses (plan-card.tsx), as the app's tiers list them, or every plan the
- * app has, in the plans' order (a plan pays for every model it runs, with no
- * order to keep); and the connect flow (connect-flow.tsx), from a card's
- * Connect or Fix, or the address:
+ * for models show here, not as cards of their own): the person's AI
+ * subscriptions, a row each (plan-card.tsx), for every plan the app uses,
+ * as the app's tiers list them, or every plan the app has, in the plans'
+ * order (a plan pays for every model it runs, with no order to keep): what
+ * it pays for (`models.plans`, asked once as it opens), how it stands, and
+ * how it runs only where that matters. Their computers have a page of their
+ * own (`/computers`, yours.tsx). And the connect flow (connect-flow.tsx),
+ * from a row's Connect or Fix, or the address:
  * `?connect=claude-plan,chatgpt` (plans or ways in, by name), the fix-it
  * link the palette and other pages use.
  *
@@ -15,9 +18,18 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "../../../../../runtime/mod.ts";
-import { go, Icon, message, Notice, sayText, Skeleton } from "../../../../../hosts/web/mod.ts";
+import {
+  go,
+  Icon,
+  ListGroup,
+  message,
+  Notice,
+  sayText,
+  Skeleton,
+} from "../../../../../hosts/web/mod.ts";
+import type { PlanPays } from "../../../../models/contract.ts";
 import { ConnectFlow } from "./connect-flow.tsx";
-import { PlanCard, type SignedIn } from "./plan-card.tsx";
+import { planItem, type SignedIn } from "./plan-card.tsx";
 import { type PlansData, plansData } from "./plans-data.ts";
 import { STYLE } from "./style.ts";
 import { say } from "./words.ts";
@@ -33,7 +45,7 @@ export const plansView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
       <section className="plans" aria-busy="true" aria-label={say("plansTitle")}>
         {style}
         <Skeleton height={22} width={220} />
-        <Skeleton height={96} radius="xl" />
+        <Skeleton height={180} radius="xl" />
       </section>
     );
   }
@@ -49,7 +61,7 @@ export const plansView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
   );
 };
 
-/** The flow, open: for these plans or ways, from a card or from the address. */
+/** The flow, open: for these plans or ways, from a row or from the address. */
 type Connecting = { picked: string[]; address: boolean };
 
 function Plans(
@@ -59,9 +71,17 @@ function Plans(
 ): ReactNode {
   const [connecting, setConnecting] = useState<Connecting>();
   const [problem, setProblem] = useState<string>();
+  // What each plan pays for, by its provider ("Claude"): the same for everyone, asked once.
+  const [pays, setPays] = useState<Record<string, string[]>>({});
   useEffect(() => {
     if (asked.length) setConnecting({ picked: asked, address: true });
   }, [asked.join()]);
+  useEffect(() => {
+    void call<PlanPays[]>("models.plans", {}).then(
+      (said) => setPays(Object.fromEntries(said.map((p) => [p.id, p.pays]))),
+      () => {},
+    );
+  }, []);
   // What their computers that are on say of their CLIs now, kept on them.
   const online = machines.filter((m) => m.computer.online).map((m) => m.computer._id).sort().join();
   useEffect(() => {
@@ -99,26 +119,25 @@ function Plans(
         </div>
       </header>
       {problem ? <Notice tone="warning" role="alert">{problem}</Notice> : null}
-      <ul className="plans-list">
-        {plans.map((plan) => (
-          <PlanCard
-            key={plan.plan}
-            plan={plan}
-            machines={machines}
-            accounts={accounts}
-            connect={(provider) =>
-              setConnecting({ picked: [provider ?? plan.plan], address: false })}
-            signOut={(where) => void signOut(where)}
-          />
-        ))}
-      </ul>
+      <ListGroup
+        className="plans-list"
+        label={say("plansTitle")}
+        items={plans.map((plan) =>
+          planItem({
+            plan,
+            // Its ways' (ChatGPT's, on the server and through Codex), each once.
+            pays: [...new Set(plan.ways.flatMap((way) => pays[way.provider] ?? []))],
+            machines,
+            accounts,
+            connect: (provider) =>
+              setConnecting({ picked: [provider ?? plan.plan], address: false }),
+            signOut: (where) => void signOut(where),
+          })
+        )}
+      />
       <p className="plans-foot">
         <Icon name="lock" size={14} />
-        <span>
-          {/* What pays: their plan; a computer the app keeps for it, while it's awake. */}
-          {[say("plansPaid"), ...(kinds.length ? [say("plansCloud")] : []), say("plansPrivate")]
-            .join(" ")}
-        </span>
+        <span>{say("plansPrivate")}</span>
       </p>
       {connecting
         ? (

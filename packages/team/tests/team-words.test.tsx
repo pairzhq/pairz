@@ -20,7 +20,13 @@ import { agentAddView } from "../team/views/web/agent-add.tsx";
 import { deleteStep } from "../team/views/web/agent-steps.tsx";
 import { agentView } from "../team/views/web/agent.tsx";
 import { listed } from "../team/views/web/agents.ts";
-import { ModelRow, ProviderKey, Providers, Results } from "../team/views/web/model-picker.tsx";
+import {
+  ModelRow,
+  paidSaid,
+  ProviderKey,
+  Providers,
+  Results,
+} from "../team/views/web/model-picker.tsx";
 import type { Place } from "../team/views/web/places.ts";
 import { test } from "pairz/testing";
 import { wordsDoc } from "./words.ts";
@@ -237,6 +243,8 @@ const paidModels = (plans: "members" | "mine") => (
           yours: "Claude",
           price: { input: 3, output: 15 },
         }),
+        // Through a cloud computer of theirs: its time is charged.
+        model({ id: "a/cloud", plans: ["Grok"], yours: "Grok", yoursOn: "cloud" }),
         model({ id: "a/credits", price: { input: 3, output: 15 } }),
         model({ id: "a/plans", ready: false, plans: ["Claude", "Cursor"] }),
       ],
@@ -359,4 +367,17 @@ test("in another language, blanks and plurals follow that language", () => {
 
 test("WORDS.md lists the keys as defined (deno run -A packages/team/tests/words.ts)", () => {
   assertEquals(readFileSync(new URL("../WORDS.md", import.meta.url), "utf8"), wordsDoc());
+});
+
+test("the picker says how a plan of theirs pays: $0 on their own computer or the server, computer time only through a cloud computer", () => {
+  const yours = (yoursOn?: OfferedModel["yoursOn"]) =>
+    paidSaid(
+      model({ plans: ["Claude"], yours: "Claude", ...(yoursOn ? { yoursOn } : {}) }),
+      "mine",
+    );
+  assertEquals(yours("own"), "Your Claude · $0");
+  assertEquals(yours("server"), "Your Claude · $0");
+  assertEquals(yours(), "Your Claude · $0");
+  assertEquals(yours("cloud"), "Your Claude · computer time only");
+  assertStringIncludes(html(paidModels("mine")), "Your Grok · computer time only");
 });

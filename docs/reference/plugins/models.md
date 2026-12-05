@@ -25,13 +25,14 @@ It keeps 1 collection.
 
 ## What it lets callers do
 
-Of its 11 Actions, people may call 2; agents may call 1; contacts and someone signed out may call
+Of its 12 Actions, people may call 3; agents may call 2; contacts and someone signed out may call
 none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                      |
 | ---------------- | ------ | ----- | ------- | ------ | --- | ------- | --------------------------------------------------------------------------------- |
 | `llm.test`       | yes    | no    | no      | no     | no  | no      | Tries one model your own plan pays for with a short question, to show it answers. |
 | `models.offered` | yes    | yes   | no      | no     | yes | yes     | The providers and models an agent can be given.                                   |
+| `models.plans`   | yes    | yes   | no      | no     | yes | yes     | The app's plans, in their order, each with the models it pays for.                |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.

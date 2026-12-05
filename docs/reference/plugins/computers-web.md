@@ -29,7 +29,7 @@ Its Views show on the web.
 
 - **On the web:** `computer`, `computer.ask`, `computer.cost`, `computer.palette`, `computer.plans`,
   `computer.plans.palette`, `computer.plans.welcome`, `computer.routine`, `computer.space`,
-  `computer.step`, `computer.yours`, `env.space`.
+  `computer.step`, `computer.yours`, `computer.yours.link`, `computers`, `env.space`.
 - **What it adds to resources:** `accountSections` (`computers`, `plans`), `askViews` (`destroy`,
   `jobs`, `publish`, `terminal`, `writes`), `palette` (`computers`, `plans`), `routinePanels`
   (`computers`), `spaceTabs` (`computer`, `env`), `toolViews` (`browser`, `edit_file`, `job_logs`,

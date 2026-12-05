@@ -252,16 +252,17 @@ test("agents run on the plan of whom they work for, and on the app's model witho
   }
 });
 
-test("which plans a person has connected: their ChatGPT, once it's connected and while it works", async () => {
+test("which plans a person has connected: their ChatGPT, on the server, once it's connected and while it works", async () => {
   // Its tokens due for renewal at once, so a call finds out when OpenAI has ended it.
   const s = await setup({ expiresIn: 30 });
   try {
-    const plans = (who: Actor) => s.rt.call<string[]>("peek.connected", { actor: who });
+    const plans = (who: Actor) => s.rt.call<unknown[]>("peek.connected", { actor: who });
     assertEquals(await plans(lead(ana)), []);
     await connect(s, ana);
-    // As them, or an agent working for them; never anyone else's.
-    assertEquals(await plans(ana), ["chatgpt"]);
-    assertEquals(await plans(lead(ana)), ["chatgpt"]);
+    // As them, or an agent working for them; never anyone else's. It runs on the server.
+    const chatgpt = [{ plan: "chatgpt", on: "server" }];
+    assertEquals(await plans(ana), chatgpt);
+    assertEquals(await plans(lead(ana)), chatgpt);
     assertEquals(await plans(lead(bob)), []);
     // Its models: OpenAI's, by their own names, on a person's ChatGPT plan.
     assertEquals(

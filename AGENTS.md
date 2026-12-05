@@ -178,8 +178,10 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [A missing CLI](docs/guides/agents-on-peoples-plans.md#a-missing-cli).
 - Check that a person's plan answers → `llm.test` →
   [A test, on the plan](docs/guides/agents-on-peoples-plans.md#a-test-on-the-plan).
-- Show a person's plans and computers → Your AI, `accountSections` (`plans: true`), `planList` →
-  [Your AI](docs/guides/agents-on-peoples-plans.md#your-ai).
+- Show a person's plans, what each pays for → Your AI, `accountSections` (`plans: true`),
+  `planList`, `models.plans` → [Your AI](docs/guides/agents-on-peoples-plans.md#your-ai).
+- Show a person's computers → `/computers` (`computers`), `computer.yours` →
+  [Your computers](docs/guides/agents-on-peoples-plans.md#your-computers).
 - Ask about plans in the app's welcome → `computer.plans.welcome` →
   [Your AI](docs/guides/agents-on-peoples-plans.md#your-ai).
 - Sign a plan out on one computer → `computer.engine.logout` →

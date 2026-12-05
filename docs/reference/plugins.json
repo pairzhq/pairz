@@ -8525,6 +8525,14 @@
           "place": "web"
         },
         {
+          "name": "computer.yours.link",
+          "place": "web"
+        },
+        {
+          "name": "computers",
+          "place": "web"
+        },
+        {
           "name": "env.space",
           "place": "web"
         }
@@ -8541,7 +8549,7 @@
         "provides": {
           "accountSections": {
             "computers": {
-              "view": "computer.yours"
+              "view": "computer.yours.link"
             },
             "plans": {
               "view": "computer.plans"
@@ -16974,6 +16982,27 @@
                 "type": "boolean"
               }
             },
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "models.plans",
+          "summary": "The app's plans, in their order, each with the models it pays for",
+          "input": {
+            "type": "object",
+            "properties": {},
             "additionalProperties": false
           },
           "recorded": false,
