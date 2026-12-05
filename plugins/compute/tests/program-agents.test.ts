@@ -580,32 +580,32 @@ posix(
         assert(existsSync(join(person, own, "fake-auth.json")), `the person's own ${own} stays`);
       }
 
-      // Antigravity, signed in in the system's keyring: its own /logout, headless, purges it.
-      const keyring = join(dir, "fake-keyring");
-      writeFileSync(keyring, "yes");
-      assertEquals(await signed(["antigravity"]), [true]);
-      assertEquals(await work(WORK.agentsLogout, { engine: "antigravity" }), { ok: true });
-      const ran = readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
-        .filter((l) => l.args[0] === "-p");
-      assertEquals(ran.map((l) => l.args), [["-p", "/logout"]]);
-      assertMatch(ran[0].home, /\.computer\/engines\/antigravity$/);
-      assert(!existsSync(keyring), "its keyring's sign-in is gone");
-      assertEquals(await signed(["antigravity"]), [false]);
-      // Signed in by a file in its home (no keyring there), which its /logout leaves: it goes.
+      // Antigravity has no sign-out to run: its sign-in is a file in its home, which goes. The
+      // person's own (in their ~/.gemini) stays.
+      const own = join(person, ".gemini", "antigravity-cli", "antigravity-oauth-token");
+      mkdirSync(join(own, ".."), { recursive: true });
+      writeFileSync(own, "theirs");
+      mkdirSync(home("antigravity"), { recursive: true });
       writeFileSync(join(home("antigravity"), ".fake-signed-in"), "yes");
+      assertEquals(await signed(["antigravity"]), [true]);
       assertEquals(await work(WORK.agentsLogout, { engine: "antigravity" }), { ok: true });
       assert(!existsSync(join(home("antigravity"), ".fake-signed-in")), "its home's sign-in went");
       assertEquals(await signed(["antigravity"]), [false]);
-      // Its sign-out failing, signed in where nothing here reaches: it says so, and what to do.
+      assert(existsSync(own), "the person's own agy sign-in stays");
+      // Its CLI only started its sessions and said its version: nothing ran to sign it out.
+      const agy = readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
+        .filter((l) => /engines\/antigravity$/.test(l.home ?? ""));
+      assert(agy.length && agy.every((l) => ["acp", "--version"].includes(l.args[0])));
+      // Signed in where nothing here reaches: it says so, and what to do.
+      const keyring = join(dir, "fake-keyring");
       writeFileSync(keyring, "yes");
-      writeFileSync(`${keyring}-locked`, "");
       const still = await work<{ error: { code: string; message: string } }>(WORK.agentsLogout, {
         engine: "antigravity",
       });
       assertEquals(still.error, {
         code: "unsupported",
-        message: "agy is still signed in on this computer: its sign-in is in the system's " +
-          "keyring, not in the folder Pairz keeps for it. Sign out in agy on the computer itself.",
+        message: "agy is still signed in on this computer: its sign-in is kept outside the " +
+          "folder Pairz keeps for it. Sign out in agy on the computer itself.",
       });
       rmSync(keyring);
       // Signed out, it connects again.

@@ -134,10 +134,10 @@ export type Engine = {
   login: string[];
   /**
    * Its CLI's arguments for signing out, run in its home with its
-   * environment: where they fail or leave it signed in, its home goes
-   * instead (`Engines.logout`).
+   * environment: where they fail or leave it signed in, or it has none, its
+   * home goes instead (`Engines.logout`).
    */
-  logout: string[];
+  logout?: string[];
   /**
    * Whether it's signed in, as whom, and the models its plan runs, when it
    * lists them: a native agent without this is asked for a session.

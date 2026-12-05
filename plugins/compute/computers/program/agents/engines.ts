@@ -14,8 +14,7 @@
  *   model which to use instead (`OFF`), and approve the agent's (`HOOKS`),
  *   and its settings say the same (`SETTINGS`), for when it reads them over
  *   ACP. Its rules start by saying which tools are its (`LEAD`). Its
- *   sign-in is the system keyring's, shared with the person's own, where
- *   there is one (a desktop); else a file in its home.
+ *   sign-in is a file in its home, apart from the person's own.
  * - `grok`: Grok Build, through our adapter (grok.ts), its home its `HOME`
  *   (with `GROK_HOME` in it: Grok reads the person's Claude Code and Cursor
  *   settings from their home too). It signs in with a device code.
@@ -37,13 +36,13 @@
  * Signing in is the CLI's own, polled like the terminal (`login`), and so is
  * signing out (`logout`), run with its home's environment, then checked:
  * where it failed or left it signed in, its home goes, and a sign-in kept in
- * files there with it. One still signed in after that is kept where nothing
- * here reaches (a system keyring), and it says so. Claude Code's sign-in is
+ * files there with it. Antigravity has no sign-out it runs headless, so its
+ * home goes at once. One still signed in after that is kept where nothing
+ * here reaches (a system keyring), and it says what to do. Claude Code's sign-in is
  * a file in its home or a keychain entry keyed to it, Codex's a file there
- * or a keyring's entry, Grok Build's and Cursor's files there, and
- * Antigravity's the system keyring's (a file there without one). The
- * person's own sign-in (`~/.claude`, `~/.codex`) is never touched, but for
- * Antigravity's, which is the same keyring entry. Given its official
+ * or a keyring's entry, and Grok Build's, Cursor's and Antigravity's files
+ * there. The person's own sign-in (`~/.claude`, `~/.codex`, `~/.gemini`) is
+ * never touched. Given its official
  * installer (`install`) while the CLI is missing, it runs that first, in the
  * computer's home, then the sign-in: not on Windows, where the person
  * installs it.
@@ -289,12 +288,10 @@ export const ENGINES: Record<string, Engine> = {
     lead: LEAD,
     prepare: prepareAntigravity,
     login: ["acp", "--login"],
-    // Its `/logout` ("Disconnect your profile and purge authentication tokens from the secure
-    // keyring": https://antigravity.google/docs/cli/reference), as its own headless invocation, as
-    // a slash command it answers itself runs (https://antigravity.google/docs/cli/headless).
-    // Where there's no keyring (a server), its sign-in is a file in its home, which goes after if
-    // it's still signed in (https://github.com/stablyai/orca/pull/38996: `~/.gemini/antigravity-cli/`).
-    logout: ["-p", "/logout"],
+    // No sign-out to run: its `/logout` is refused in print mode, and it has no logout command.
+    // Its sign-in is a file in its home (`.gemini/antigravity-cli/antigravity-oauth-token`, as
+    // agy 1.5.24 keeps it on macOS; on a Linux server too: https://github.com/stablyai/orca/pull/38996),
+    // so signing out removes its home, never the person's own.
   },
   grok: {
     name: "grok",
@@ -409,9 +406,9 @@ export type Engines = {
   login(input: LoginInput): Promise<LoginState>;
   /**
    * Signs it out: a sign-in under way stops, then its CLI's own sign-out
-   * runs, with its home's environment. Where that fails or leaves it signed
-   * in, its home goes (a sign-in kept there with it). Still signed in, it
-   * fails (`unsupported`), saying what to do.
+   * runs, with its home's environment. Where it has none, or that fails or
+   * leaves it signed in, its home goes (a sign-in kept there with it). Still
+   * signed in, it fails (`unsupported`), saying what to do.
    */
   logout(input: LogoutInput): Promise<void>;
   /** Stops every sign-in under way. */
@@ -723,14 +720,13 @@ export function createEngines(options: EnginesOptions): Engines {
         return found ? (await signedIn(found).catch(() => undefined))?.signedIn === true : false;
       };
       const found = await find(engine.name).catch(() => undefined);
-      const ran = found ? await run(found, engine.logout) : undefined;
+      const ran = found && engine.logout ? await run(found, engine.logout) : undefined;
       if (ran?.code === 0 && !await signed()) return;
       await rm(homeOf(engine.name), { recursive: true, force: true });
       if (await signed()) {
         fail(
-          `${engine.binary} is still signed in on this computer: its sign-in is in the system's ` +
-            `keyring, not in the folder Pairz keeps for it. Sign out in ${engine.binary} on the ` +
-            "computer itself.",
+          `${engine.binary} is still signed in on this computer: its sign-in is kept outside the ` +
+            `folder Pairz keeps for it. Sign out in ${engine.binary} on the computer itself.`,
           "unsupported",
         );
       }

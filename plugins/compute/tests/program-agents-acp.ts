@@ -10,13 +10,12 @@
  * - `shell`: asks to run a command, and says what it was told;
  * - `fs`: asks the client for a file, and says what it was told.
  *
- * Signed in is a file in its home (`.fake-signed-in`), as where there's no
- * keyring: `acp --login` writes it when given the code `good-code`; or one
- * kept outside its home, as a system keyring keeps it (`fake-keyring`,
- * beside `FAKE_LOG`). `-p /logout` purges the keyring's, and leaves its
- * home's; with `fake-keyring-locked` there, it fails. It can't load sessions.
+ * Signed in is a file in its home (`.fake-signed-in`), as agy keeps it:
+ * `acp --login` writes it when given the code `good-code`; or one kept
+ * outside its home (`fake-keyring`, beside `FAKE_LOG`), which nothing here
+ * removes. It has no sign-out of its own, and can't load sessions.
  */
-import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
@@ -46,9 +45,6 @@ if (args[0] === "--version") {
   });
 } else if (args[0] === "acp") {
   agent();
-} else if (args[0] === "-p" && args[1] === "/logout") {
-  if (keyring && existsSync(`${keyring}-locked`)) process.exit(1);
-  if (keyring) rmSync(keyring, { force: true });
 } else process.exit(2);
 
 function agent() {

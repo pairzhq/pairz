@@ -13,13 +13,13 @@
   Codex, Grok Build and Cursor need no such line: their own tools are removed before their model
   sees them.
 - **Signing out works for every plan's CLI.** Your AI's "Sign out" on a Gemini plan always failed
-  (`unsupported`: "agy can't be signed out from here…"). Now Antigravity signs out by its own
-  `/logout`, run headless (`agy -p /logout`) in its folder. And every CLI's sign-out is checked
-  after: where it failed or left the CLI signed in, the folder the program keeps for it goes, and a
-  sign-in kept there with it (Antigravity's, on a server with no keyring). Only one still signed in
-  after that fails (`unsupported`), saying to sign out in that CLI on the computer itself. The plan
-  shows signed out, and Connect signs it in again. On a Mac, Antigravity's sign-in is the
-  keychain's, the person's own `agy`'s too: signing out here signs theirs out.
+  (`unsupported`: "agy can't be signed out from here…"). Antigravity's sign-in is a file in the
+  folder the program keeps for it (`~/.gemini/antigravity-cli/antigravity-oauth-token` there), apart
+  from the person's own `agy`, and it has no sign-out it runs headless: signing out removes that
+  folder. Every other CLI's own sign-out is now checked after: where it failed or left the CLI
+  signed in, its folder goes too, and a sign-in kept there with it. Only one still signed in after
+  that fails (`unsupported`), saying to sign out in that CLI on the computer itself. The plan shows
+  signed out, and Connect signs it in again.
 
 ### Changed
 

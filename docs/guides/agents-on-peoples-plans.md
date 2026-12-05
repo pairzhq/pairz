@@ -331,21 +331,21 @@ welcome: {
 any plan's CLI there. It runs the CLI's own sign-out, with the environment of the folder the program
 keeps for it, then checks:
 
-| CLI         | Its sign-in                                                    | Its sign-out                                                                                                                            |
-| ----------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | a file in its folder, or a macOS keychain entry keyed to it    | `claude auth logout` ([its docs](https://code.claude.com/docs/en/authentication#credential-management))                                 |
-| Codex       | `auth.json` in its folder (`CODEX_HOME`), or a keyring's entry | `codex logout` ([its docs](https://developers.openai.com/codex/auth))                                                                   |
-| Antigravity | the system's keyring; a file in its folder where there's none  | `agy -p /logout` ([`/logout`](https://antigravity.google/docs/cli/reference), [headless](https://antigravity.google/docs/cli/headless)) |
-| Grok Build  | `~/.grok/auth.json` in its folder                              | `grok logout` ([its docs](https://docs.x.ai/build/cli/reference))                                                                       |
-| Cursor      | `auth.json` in its folder                                      | the runner's `logout`, the SDK's `Cursor.auth.logout` ([its docs](https://cursor.com/docs/sdk/typescript))                              |
+| CLI         | Its sign-in                                                       | Its sign-out                                                                                               |
+| ----------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Claude Code | a file in its folder, or a macOS keychain entry keyed to it       | `claude auth logout` ([its docs](https://code.claude.com/docs/en/authentication#credential-management))    |
+| Codex       | `auth.json` in its folder (`CODEX_HOME`), or a keyring's entry    | `codex logout` ([its docs](https://developers.openai.com/codex/auth))                                      |
+| Antigravity | `~/.gemini/antigravity-cli/antigravity-oauth-token` in its folder | none it runs headless (`/logout` is refused in print mode): its folder goes                                |
+| Grok Build  | `~/.grok/auth.json` in its folder                                 | `grok logout` ([its docs](https://docs.x.ai/build/cli/reference))                                          |
+| Cursor      | `auth.json` in its folder                                         | the runner's `logout`, the SDK's `Cursor.auth.logout` ([its docs](https://cursor.com/docs/sdk/typescript)) |
 
-Where the sign-out fails or leaves it signed in, the folder goes, and a sign-in kept there with it.
-Still signed in after that, it's kept where nothing here reaches, and signing out fails
-(`unsupported`), saying to sign out in that CLI on the computer itself. Then what the computer says
-of it is kept: the plan shows signed out, and Connect signs it in again. The person's own sign-in
-(`~/.claude`, `~/.codex`) is never touched, but for Antigravity's (see the known limits). A ChatGPT
-account on the server is disconnected instead (`account.disconnect`). A cloud computer wakes to sign
-out; a laptop must be on.
+Where the sign-out fails or leaves it signed in, or the CLI has none, the folder goes, and a sign-in
+kept there with it. Still signed in after that, it's kept where nothing here reaches, and signing
+out fails (`unsupported`), saying to sign out in that CLI on the computer itself. Then what the
+computer says of it is kept: the plan shows signed out, and Connect signs it in again. The person's
+own sign-in (`~/.claude`, `~/.codex`, `~/.gemini`) is never touched. A ChatGPT account on the server
+is disconnected instead (`account.disconnect`). A cloud computer wakes to sign out; a laptop must be
+on.
 
 ```ts
 await runtime.call("computer.engine.logout", { computer, engine: "claude" }, { actor: person });
@@ -528,10 +528,9 @@ says a plan's hour in `plan` mode, where it works through a cloud computer.
 
 - A shared computer is shared whole: agents in its spaces can read everything on it, sign-ins kept
   there included. Keep personal sign-ins on a computer you don't share.
-- Antigravity keeps one sign-in in the system's keyring (a Mac's keychain, a Linux desktop's Secret
-  Service), whichever folder it runs in: signed in from here, it's the person's own `agy` too, and
-  signing it out from here signs theirs out. A server with no keyring keeps it in a file in the
-  program's folder for it, apart from theirs.
+- Antigravity has no sign-out it runs headless: signing it out removes the program's folder for it,
+  its sessions too. Its sign-in is a file there (as agy 1.5.24 keeps it on macOS; on a Linux server
+  too, by others' reports), apart from the person's own `agy`.
 - A plan's name for a model that is neither the API's name nor it with an effort
   (`claude-opus-4-6-thinking`) isn't matched to the API's model: it runs there only where a chain
   names it on the plan (`gemini-plan/claude-opus-4-6-thinking`).
