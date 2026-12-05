@@ -982,6 +982,16 @@ resources: {
   `max`. A level a model doesn't take stops the runtime from starting.
 - **Checked at start:** chat checks every agent's model, history its summarizer, memory its embedder
   and extractor, so a missing provider or a wrong effort fails `createRuntime`, not a turn.
+- **How a call stopped:** every adapter says it, in one set of words (a `stop` chunk: `end`,
+  `length` at its output limit, `refusal`), on `llm.generate`'s answer (`stop`), on its use
+  (`tags.stop`, when it isn't `end`) and, for `length`, on the process's log. A model that stops at
+  its limit with nothing written, having spent it thinking, is asked again with what it thought (its
+  state, as a next step sends it; Gemini's thought summaries when it signed nothing) and one line
+  telling it to answer; still nothing, once more an effort lower (the catalog's levels: not when its
+  effort is unset, or the lowest); still nothing, it fails `out_of_room`, and the list's next model
+  answers. Each of those calls is metered as any. An agent whose models all run out of room says so
+  in its chat, as a failed answer; and an agent's answer is never empty: one its model wrote nothing
+  in is a failed answer too.
 - **People's plans first:** a provider with `harness` is a person's plan that runs other providers'
   models (`claude-plan`, `chatgpt`): `harness: { order, serves, plan }`, where `serves` maps API ids
   (`"anthropic/claude-opus-5-5"`, or every one of a provider's, `"anthropic/*"`) to its own names

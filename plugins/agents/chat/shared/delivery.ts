@@ -119,6 +119,12 @@ export const answer = async (
   /** The chat the turn's thread belongs to, when the turn worked it out already (`chatOf`). */
   knownChat?: string,
 ) => {
+  // An answer says something: one with nothing in it (its model wrote nothing) is a failure, said.
+  if (!text.trim() && !how.failed && !how.stopped) {
+    const { state: _, ...rest } = how;
+    text = `${t.agent} failed: ${NOTHING}`;
+    how = { ...rest, failed: true };
+  }
   const messages = ctx.db.collection<Message>("message");
   const [trigger, thread, open] = await Promise.all([
     messages.findOne({ _id: t.trigger }),
@@ -210,6 +216,9 @@ export const answer = async (
     await deliver(tx);
   });
 };
+
+/** What anyone in the chat reads of an answer that came empty. */
+const NOTHING = "its model answered with nothing, so there's no answer. Try again in a moment.";
 
 /** An ask about an answer handed back (`approval.work`): post it where it came from, or not. */
 export const BACK = "back";

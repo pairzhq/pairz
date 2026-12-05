@@ -1,3 +1,23 @@
+## Unreleased
+
+### Fixed
+
+- **A model that runs out of room while thinking is told to answer, never posts an empty reply.** A
+  Gemini model at a high effort could spend its whole output limit thinking (29,997 of 30,000
+  tokens), stop at `MAX_TOKENS` with nothing written, and the agent posted an empty answer, with no
+  error. Now every adapter says how a call stopped, in one set of words (a `stop` chunk: `end`,
+  `length` at its output limit, `refusal`): Anthropic's `stop_reason`, Gemini's `finishReason`,
+  OpenAI's Responses `incomplete` (whose use is now metered too) and Chat Completions'
+  `finish_reason`, and a plan's CLI where it says (`max_tokens`). It's on `llm.generate`'s answer
+  (`stop`), on the call's use (`tags.stop`, when it isn't `end`), and on the log for `length`. A
+  call stopped at its limit with nothing written is asked again on the same model and effort, with
+  what it thought (its state, as a next step sends it: Claude's signed thinking, OpenAI's reasoning,
+  a plan's session; Gemini's thought summaries, as text, when it signed nothing) and one line
+  telling it to answer; then once more an effort lower, where the catalog has one; then it fails
+  `out_of_room` (for good), and the list's next model answers. An agent whose models all run out of
+  room says so in its chat ("South failed: it ran out of room while thinking…"), and an answer its
+  model wrote nothing in is a failed answer too: an agent's answer is never empty.
+
 ## 1.0.0-rc.85 — 2026-12-05
 
 ### Fixed

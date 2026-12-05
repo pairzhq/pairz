@@ -78,6 +78,18 @@ function cli(asked: PromptInput[]) {
         { i: 4, type: "done", stopReason: "end_turn" },
       ];
     }
+    // Thinking to its limit, it says nothing; told to answer, it does, in the same session.
+    if (JSON.stringify(input.prompt).includes("ran out of room")) {
+      return [text(0, "Answering now."), { i: 1, type: "done", stopReason: "end_turn" }];
+    }
+    if (JSON.stringify(input.prompt).includes("think too long")) {
+      return [{ i: 0, type: "session", session: "s-3" }, {
+        i: 1,
+        type: "done",
+        stopReason: "max_tokens",
+        usage: { input: 100, output: 32000 },
+      }];
+    }
     if (input.session) {
       return [text(0, "Again, from the same session."), {
         i: 1,
@@ -253,6 +265,14 @@ test("a turn runs on its person's plan: a tool call ends a step, and the next go
     assert(!JSON.stringify(third.prompt).includes("who's on call?"), "only what's new");
     const last = (await s.history(thread, ana)).at(-1)!;
     assertEquals([last.from, last.text], ["north", "Again, from the same session."]);
+  });
+});
+
+test("a plan's CLI that stops at its output limit, nothing said, is told to answer in its session", async () => {
+  await setup(async ({ asked, history, send }) => {
+    const thread = await send("think too long", ana);
+    assertEquals((await history(thread, ana)).at(-1)?.text, "Answering now.");
+    assertEquals(asked.map((a) => a.session ?? null), [null, "s-3"]);
   });
 });
 

@@ -496,7 +496,11 @@ it is charged while it's awake."
   first, whatever the vendor.
 - A plan at its limit is tried first on each call until it resets: it fails in seconds.
 - Plans run at their CLI's own effort, whatever the chain says, but for a model a plan names with
-  its effort.
+  its effort: a call that ran out of room thinking is told to answer in its session, and asked a
+  second time at the same effort.
+- Codex and Cursor don't say when a step stopped at its output limit: one that wrote nothing is an
+  empty answer, a failure, without being told to answer first. Claude Code, Grok Build and
+  Antigravity (ACP's `max_tokens`) say it.
 - Cursor's SDK has no way to ask the program anything: a Cursor team whose admins limit which MCP
   tools run without approval could hold the agent's tools for a yes nobody here can give.
 - Grok Build approves every call it makes (`--always-approve`): it reaches only the agent's tools,

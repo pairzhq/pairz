@@ -529,6 +529,11 @@
           "description": "MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools."
         },
         {
+          "title": "mcpClient",
+          "slug": "reference/plugins/mcpClient",
+          "description": "MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools."
+        },
+        {
           "title": "memory",
           "slug": "reference/plugins/memory",
           "description": "Memory: what agents know across conversations."

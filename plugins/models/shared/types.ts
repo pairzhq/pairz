@@ -48,11 +48,23 @@ export const answerable = (messages: LlmMessage[]): LlmMessage[] =>
 
 export type LlmTool = { name: string; description: string; input: JSONSchema };
 
+/**
+ * How a call ended, in every provider's words: `end`, the model done (its
+ * answer, or its tool calls); `length`, at its output limit (`maxTokens`, or
+ * the provider's own) before it was done; `refusal`, it declined.
+ */
+export type StopReason = "end" | "length" | "refusal";
+
 /** `usage` names the model that answered (`"provider/model"`): with fallbacks, not always the first. */
 export type LlmChunk =
   | { type: "text"; text: string }
   | { type: "tool_call"; call: ToolCall }
   | { type: "state"; state: LlmState }
+  /**
+   * How the call ended, said before its usage (which is tagged with it).
+   * An adapter whose provider doesn't say sends none.
+   */
+  | { type: "stop"; reason: StopReason }
   | ({ type: "usage"; model?: string } & Usage)
   /**
    * The model is at work with nothing to show yet (thinking, before it

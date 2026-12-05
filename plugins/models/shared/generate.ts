@@ -1,10 +1,11 @@
 /** Calling a model: the model choice resolved, fallbacks, state, and its use told. */
 import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
-import { invalid } from "../../../runtime/mod.ts";
+import { failure, invalid } from "../../../runtime/mod.ts";
 import {
   adapterFor,
   loadCatalog,
   type Media,
+  type ModelInfo,
   type ModelRef,
   type Provider,
   resolve,
@@ -16,6 +17,7 @@ import { backoff, quietly, RETRY, SILENCE, transient, wait } from "./retry.ts";
 import { keyed, mayRun, used } from "./use.ts";
 import { measure } from "./telemetry.ts";
 import {
+  type Effort,
   EFFORTS,
   type LlmAdapter,
   type LlmChunk,
@@ -23,6 +25,7 @@ import {
   type LlmSettings,
   type LlmState,
   type LlmTool,
+  type StopReason,
   type ToolCall,
   type Usage,
 } from "./types.ts";
@@ -55,6 +58,8 @@ export type Completion = {
   /** What the call used, and which model answered. */
   usage?: Usage & { model?: string };
   state?: LlmState;
+  /** How it ended, when its adapter said. */
+  stop?: StopReason;
 };
 
 /** Throws when a model can't take its settings: an effort it has no level for. */
@@ -108,6 +113,64 @@ const stateFor = (id: string, same: "provider" | "model" | "none") => (message: 
   return rest;
 };
 
+/**
+ * The states a call's messages go with, in the order to try them: as they
+ * can go (another of the provider's models' too), then, refused, without
+ * another's, then without any.
+ */
+function samesFor(id: string, messages: LlmMessage[]) {
+  const borrowed = messages.some((message) =>
+    message.role === "assistant" && message.state?.by && message.state.by !== id &&
+    providerOf(message.state.by) === providerOf(id)
+  );
+  const stated = messages.some((message) => message.role === "assistant" && message.state);
+  return [
+    ...(borrowed ? ["provider" as const] : []),
+    "model" as const,
+    ...(stated ? ["none" as const] : []),
+  ];
+}
+
+/** What a model that ran out of room thinking is told, on its way back: answer with what it has. */
+export const OUT_OF_ROOM =
+  "You ran out of room while thinking. Answer now, briefly, from what you've worked out.";
+
+/**
+ * A model that spent its whole output limit thinking, told to answer and
+ * then a level lower: the next model's turn, or the call's failure. Trying
+ * it again won't help (`final`).
+ */
+const outOfRoom = (id: string) =>
+  Object.assign(
+    failure(
+      "out_of_room",
+      `${id} ran out of room while thinking: it spent its whole output limit before answering`,
+    ),
+    { final: true },
+  );
+
+/**
+ * The effort a level below `effort`, among those the model takes (the
+ * catalog's, in models.dev's order); none when it's the lowest, unset, or
+ * the catalog doesn't say.
+ */
+export function lowerEffort(
+  effort: Effort | undefined,
+  info: ModelInfo | undefined,
+): Effort | undefined {
+  const reasoning = info?.reasoning;
+  if (!effort || !reasoning) return undefined;
+  const takes = (level: Effort) =>
+    level === "none"
+      ? !!reasoning.toggle || !!reasoning.effort?.includes(level)
+      : reasoning.effort
+      ? reasoning.effort.includes(level)
+      : !!reasoning.budget;
+  const levels = EFFORTS.filter(takes);
+  const at = levels.indexOf(effort);
+  return at > 0 ? levels[at - 1] : undefined;
+}
+
 /** A provider refusing the request as given: worth one try without another model's state. */
 const refused = (error: unknown) => (error as { status?: number }).status === 400;
 
@@ -125,6 +188,13 @@ const stale = (error: unknown) =>
 /** The tags a log line names a call by: where and whose, never what was said. */
 const NAMED = ["thread", "agent", "turn", "space", "purpose"];
 
+/** A call, as a log line names it: ` [thread=… agent=…]`, or nothing. */
+const whereOf = (request: Generate) => {
+  const where = Object.entries(request.tags ?? {})
+    .filter(([name]) => NAMED.includes(name)).map(([name, value]) => `${name}=${value}`).join(" ");
+  return where ? ` [${where}]` : "";
+};
+
 /**
  * Says on the process's log that a model of a list didn't answer, and the
  * next will: why (its error's code and words), how long it had run and
@@ -141,13 +211,23 @@ function handedOver(
 ) {
   const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
   const words = String((error as Error)?.message ?? error).replace(/\s+/g, " ").slice(0, 300);
-  const where = Object.entries(request.tags ?? {})
-    .filter(([name]) => NAMED.includes(name)).map(([name, value]) => `${name}=${value}`).join(" ");
   console.warn(
     `models: ${from} didn't answer` +
       (ran ? ` after ${(ran.ms / 1000).toFixed(1)} s${ran.thinking ? ", thinking" : ""}` : "") +
       ` (${String(code ?? status ?? "error")}: ${words}); ${to} answers instead` +
-      (where ? ` [${where}]` : ""),
+      whereOf(request),
+  );
+}
+
+/**
+ * Says on the process's log that a call stopped at its output limit: its
+ * answer cut short, or, with nothing written, what's done next (`then`).
+ */
+function cutOff(request: Generate, id: string, maxTokens: number | undefined, then?: string) {
+  console.warn(
+    `models: ${id} stopped at its output limit (stop: length` +
+      (maxTokens ? `, maxTokens ${maxTokens}` : "") + ")" +
+      (then ? ` with nothing written; ${then}` : ", its answer cut short") + whereOf(request),
   );
 }
 
@@ -158,18 +238,28 @@ const whyOf = (error: unknown) => {
 };
 
 /**
- * Streams a model's answer: text, tool calls, state and usage, as they come.
+ * Streams a model's answer: text, tool calls, state, how it stopped and
+ * usage, as they come (its state and stop once it's done).
  * A call that breaks (the network, nothing coming for the provider's
  * `silence`, a provider timing out or busy) is tried again, longer waits
  * apart, for the provider's `retry`: a `retry` chunk says what came is void,
  * and when it tries next. With a list, a model that fails before writing
- * anything hands over to the next at once (the last one is tried again). A provider's thinking goes back to any of
- * its models; if one refuses another model's, the call is made again with
- * its own only. A model the org can't spend on hands over too, to one it can
- * (its own key, a person's plan); with none, that's what it's told. Each
- * hand-over is logged (`handedOver`), and the model that answers instead
- * says so on its usage (`fallback`: the first that didn't, `fallbackWhy`:
- * its error's code).
+ * anything hands over to the next at once (the last one is tried again). A
+ * provider's thinking goes back to any of its models; if one refuses another
+ * model's, the call is made again with its own only. A model the org can't
+ * spend on hands over too, to one it can (its own key, a person's plan);
+ * with none, that's what it's told. Each hand-over is logged
+ * (`handedOver`), and the model that answers instead says so on its usage
+ * (`fallback`: the first that didn't, `fallbackWhy`: its error's code).
+ *
+ * A model that stops at its output limit (`length`) with nothing written,
+ * having spent it all thinking, is asked again with what it thought (its
+ * state, as a next step sends it) and told to answer (`OUT_OF_ROOM`); still
+ * nothing, once more an effort lower (`lowerEffort`), when it has one; still
+ * nothing, it fails `out_of_room`, and the next model answers. Each call is
+ * metered as any, its usage tagged with how it stopped (`stop`) when that
+ * wasn't `end`. Blanks it writes first wait to be followed by more: blanks
+ * alone are nothing written.
  */
 export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<LlmChunk> {
   await loadCatalog();
@@ -191,33 +281,30 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
       continue;
     }
     const adapter = adapterFor<LlmAdapter>(ctx.adapters, "llm", m);
-    const { effort, maxTokens, temperature, options } = m.settings as LlmSettings;
+    const { maxTokens, temperature, options } = m.settings as LlmSettings;
+    let { effort } = m.settings as LlmSettings;
     // What this model reads besides text, that its adapter can send.
     const reads = (m.settings.input as Media[] | undefined) ?? m.info?.input ?? [];
     const media = reads.filter((medium) => adapter.media?.includes(medium));
-    const borrowed = request.messages.some((message) =>
-      message.role === "assistant" && message.state?.by && message.state.by !== m.id &&
-      providerOf(message.state.by) === providerOf(m.id)
-    );
     let wrote = false;
     // A broken call is tried again, waiting longer each time, until `retry` ms have gone by.
     const { silence = SILENCE, retry = RETRY } = m.endpoint as Provider;
-    const until = Date.now() + retry;
-    const stated = request.messages.some((message) =>
-      message.role === "assistant" && message.state
-    );
-    // Its state as it can go, then, refused, without another's, then without any.
-    const sames = [
-      ...(borrowed ? ["provider" as const] : []),
-      "model" as const,
-      ...(stated ? ["none" as const] : []),
-    ];
+    let until = Date.now() + retry;
+    // Out of room thinking, it's asked again: told to answer (rung 1), then an effort lower (2).
+    let rung = 0;
+    let messages = request.messages;
+    let sames = samesFor(m.id, messages);
     for (let s = 0, attempt = 0;;) {
       const same = sames[s];
       const call = measure(ctx.metrics, m, "chat");
       const quiet = new AbortController();
       const began = Date.now();
       let thinking = false;
+      // Kept until the call ends: its state and how it stopped go with an answer.
+      let state: LlmState | undefined;
+      let stop: StopReason | undefined;
+      // Blanks written first, until something follows them.
+      let blank = "";
       try {
         for await (
           const chunk of quietly(
@@ -230,7 +317,7 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
               info: m.info,
               ...(request.tags ? { tags: request.tags } : {}),
               instructions: request.instructions,
-              messages: filesFor(media, request.messages.map(stateFor(m.id, same))),
+              messages: filesFor(media, messages.map(stateFor(m.id, same))),
               tools: request.tools ?? [],
               signal: AbortSignal.any([ctx.signal, quiet.signal]),
             }),
@@ -240,23 +327,24 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
         ) {
           if (chunk.type === "state") {
             const { tokens } = chunk.state;
-            yield {
-              type: "state",
-              state: { by: m.id, data: chunk.state.data, ...(tokens ? { tokens } : {}) },
-            };
-          } else if (chunk.type === "usage") {
+            state = { by: m.id, data: chunk.state.data, ...(tokens ? { tokens } : {}) };
+          } else if (chunk.type === "stop") stop = chunk.reason;
+          else if (chunk.type === "usage") {
             const { type: _, model: __, ...quantities } = chunk;
             call.usage(quantities);
             // Every call tells who listens (the usage ledger), wherever it's made.
-            const tags = m.tags ? { ...m.tags, ...request.tags } : request.tags;
+            const tags = {
+              ...m.tags,
+              ...request.tags,
+              ...(stop && stop !== "end" ? { stop } : {}),
+              ...(fallback ? { fallback: fallback.from, fallbackWhy: fallback.why } : {}),
+            };
             await used(ctx, {
               meter: "llm",
               subject: m.id,
               catalog: m.catalog,
               quantities,
-              tags: fallback
-                ? { ...tags, fallback: fallback.from, fallbackWhy: fallback.why }
-                : tags,
+              ...(Object.keys(tags).length ? { tags } : {}),
             });
             yield { ...chunk, model: m.id };
           } else if (chunk.type === "thinking") {
@@ -266,13 +354,51 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
           } else if (chunk.type === "waking") {
             // Its computer is waking: nothing written, so failing after it still hands over.
             yield chunk;
+          } else if (chunk.type === "text" && !wrote && !chunk.text.trim()) {
+            blank += chunk.text;
           } else {
             wrote = true;
             call.first();
+            if (blank) yield { type: "text", text: blank };
+            blank = "";
             yield chunk;
           }
         }
+        if (stop === "length" && !wrote) {
+          // Thought to its limit, with nothing to show: asked again, or the next model's turn.
+          const lower = rung === 1 ? lowerEffort(effort, m.info) : undefined;
+          if (rung === 0 || lower) {
+            call.end();
+            cutOff(
+              request,
+              m.id,
+              maxTokens,
+              lower
+                ? `tried again at effort ${lower}, told to answer`
+                : "tried again, told to answer",
+            );
+            rung++;
+            if (lower) effort = lower;
+            messages = [
+              ...request.messages,
+              ...(state ? [{ role: "assistant" as const, state }] : []),
+              { role: "user", text: OUT_OF_ROOM },
+            ];
+            sames = samesFor(m.id, messages);
+            s = 0;
+            attempt = 0;
+            until = Date.now() + retry;
+            continue;
+          }
+          // A failure as any other (below): the next model, or the call fails.
+          cutOff(request, m.id, maxTokens, "it ran out of room");
+          throw outOfRoom(m.id);
+        }
         call.end();
+        if (stop === "length") cutOff(request, m.id, maxTokens);
+        if (blank) yield { type: "text", text: blank };
+        if (state) yield { type: "state", state };
+        if (stop) yield { type: "stop", reason: stop };
         return;
       } catch (error) {
         call.end(error);
@@ -322,11 +448,13 @@ export async function complete(
       onText?.(chunk.text);
     } else if (chunk.type === "tool_call") answer.toolCalls.push(chunk.call);
     else if (chunk.type === "state") answer.state = chunk.state;
+    else if (chunk.type === "stop") answer.stop = chunk.reason;
     else if (chunk.type === "retry") {
       // What came before the break is void: the answer starts over.
       answer.text = "";
       answer.toolCalls = [];
       delete answer.state;
+      delete answer.stop;
     } else if (chunk.type === "usage") {
       const { type: _, ...usage } = chunk;
       answer.usage = usage;

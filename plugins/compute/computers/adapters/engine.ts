@@ -30,6 +30,7 @@ import type {
   LlmMessage,
   LlmRequest,
   LlmTool,
+  StopReason,
   ToolCall,
 } from "../../../models/contract.ts";
 import type { EngineEvent } from "../actions/engine.ts";
@@ -265,6 +266,14 @@ const unseen = (messages: LlmMessage[]): LlmMessage[] =>
     };
   });
 
+/** How a step ended, as ACP says it, in every provider's words (cancelled: none). */
+const STOPS: Record<string, StopReason> = {
+  end_turn: "end",
+  max_turn_requests: "end",
+  max_tokens: "length",
+  refusal: "refusal",
+};
+
 export const engineAdapter: LlmAdapter = {
   // Images go to the session as ACP image blocks, to the engines that take them (READS_IMAGES).
   media: ["image"],
@@ -351,6 +360,9 @@ export const engineAdapter: LlmAdapter = {
             if (event.stopReason === "refusal" && !wrote && !calls.length) {
               throw engineFailure("engine_refusal", "The plan's model declined to answer.");
             }
+            // At its output limit (where its CLI says: Claude Code, Grok Build, ACP's), or done.
+            const stop = STOPS[event.stopReason];
+            if (stop) yield { type: "stop", reason: stop };
             if (event.usage) yield { type: "usage", ...event.usage };
           } else if (event.type === "failed") {
             // A session that can't go on (gone, given other tools, left busy elsewhere): once, afresh.

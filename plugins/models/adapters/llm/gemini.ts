@@ -2,7 +2,13 @@
 import type { JSONSchema } from "../../../../runtime/mod.ts";
 import { alive, post, sse, usageOf } from "../../shared/provider.ts";
 import type { ModelInfo } from "../../shared/choice.ts";
-import { answerable, type Effort, type LlmAdapter, type LlmMessage } from "../../shared/types.ts";
+import {
+  answerable,
+  type Effort,
+  type LlmAdapter,
+  type LlmMessage,
+  type StopReason,
+} from "../../shared/types.ts";
 
 export const GEMINI = {
   name: "Gemini",
@@ -12,8 +18,15 @@ export const GEMINI = {
 
 type Part = Record<string, unknown>;
 
-/** Thought signatures Gemini 3 needs back: by tool call id, and on its text. */
-type Signatures = { calls?: Record<string, string>; text?: string };
+/**
+ * Thought signatures Gemini 3 needs back: by tool call id, and on its text.
+ * A call cut off thinking that came with none keeps what it thought instead
+ * (`thoughts`: its summaries), for the call that asks it to answer.
+ */
+type Signatures = { calls?: Record<string, string>; text?: string; thoughts?: string };
+
+/** What a model cut off thinking is shown of its thoughts, before them. */
+const THOUGHT = "My thinking so far, cut off before I answered:\n\n";
 
 /**
  * The signature Google says to give a tool call Gemini didn't make (another
@@ -62,6 +75,7 @@ const contentsOf = (messages: LlmMessage[]) => {
       const calls = message.toolCalls ?? [];
       const unsigned = !calls.some((call) => signed.calls?.[call.id]);
       add("model", [
+        ...(signed.thoughts ? [{ text: `${THOUGHT}${signed.thoughts}` }] : []),
         ...(message.text ? [{ text: message.text, ...sign(signed.text) }] : []),
         ...calls.map((call, i) => ({
           functionCall: { name: call.name, args: call.input },
@@ -158,6 +172,16 @@ function levelOf(
   return { thinkingLevel: effort.toUpperCase() };
 }
 
+/** How a candidate finished (its `finishReason`), in every provider's words; none for the rest. */
+const stopOf = (reason: unknown): StopReason | undefined =>
+  reason === "MAX_TOKENS"
+    ? "length"
+    : reason === "STOP"
+    ? "end"
+    : ["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(String(reason))
+    ? "refusal"
+    : undefined;
+
 export const gemini: LlmAdapter = {
   media: ["image", "pdf", "audio", "video"],
   async *generate(
@@ -195,6 +219,10 @@ export const gemini: LlmAdapter = {
     );
     const signatures: Signatures = {};
     let usage: Record<string, number | undefined> | undefined;
+    let stop: StopReason | undefined;
+    // What it thought (its summaries), and whether it answered: a call cut off thinking keeps them.
+    let thoughts = "";
+    let answered = false;
     // Its thoughts come before it writes: alive all the same.
     const beat = alive();
     for await (const { data } of sse(response.body!)) {
@@ -208,8 +236,13 @@ export const gemini: LlmAdapter = {
           ? part.thoughtSignature
           : undefined;
         // A thought (its summary, `includeThoughts`) is the model at work, not what it says.
-        if (part.text && !part.thought) yield { type: "text", text: part.text };
+        if (part.text && part.thought) thoughts += part.text;
+        if (part.text && !part.thought) {
+          answered ||= !!part.text.trim();
+          yield { type: "text", text: part.text };
+        }
         if (part.functionCall) {
+          answered = true;
           const id = part.functionCall.id ?? crypto.randomUUID();
           if (signature) (signatures.calls ??= {})[id] = signature;
           yield {
@@ -218,9 +251,16 @@ export const gemini: LlmAdapter = {
           };
         } else if (signature && !part.thought) signatures.text = signature;
       }
+      stop = stopOf(chunk.candidates?.[0]?.finishReason) ?? stop;
       if (chunk.usageMetadata) usage = chunk.usageMetadata;
     }
-    if (signatures.calls || signatures.text) yield { type: "state", state: { data: signatures } };
+    const signed = !!(signatures.calls || signatures.text);
+    // Cut off thinking, unsigned: its thoughts are all it has to go on when it's asked to answer.
+    const cut = stop === "length" && !answered && !signed && thoughts.trim();
+    if (signed || cut) {
+      yield { type: "state", state: { data: cut ? { thoughts } : signatures } };
+    }
+    if (stop) yield { type: "stop", reason: stop };
     if (usage) {
       // The prompt count includes cached tokens; thoughts are output, billed as such.
       yield {

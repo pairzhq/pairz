@@ -122,6 +122,7 @@
 - [identity](docs/reference/plugins/identity.md): Identity: who people are and what proves it.
 - [maintenance](docs/reference/plugins/maintenance.md): Maintenance: HTTP endpoints for an app's operators, for when they can't reach its database themselves (a client's network that keeps their database user out).
 - [mcp](docs/reference/plugins/mcp.md): MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools.
+- [mcpClient](docs/reference/plugins/mcpClient.md): MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
 - [memory](docs/reference/plugins/memory.md): Memory: what agents know across conversations.
 - [memory-extraction](docs/reference/plugins/memory-extraction.md): Memories that arrive on their own: the extractor model reads every few messages, and what a conversation said before going quiet.
 - [memory-terminal](docs/reference/plugins/memory-terminal.md): Memory's terminal front end: how a memory looks there, and `/memories`.
