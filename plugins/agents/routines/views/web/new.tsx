@@ -11,7 +11,7 @@ import type { Team } from "../../../chat/contract.ts";
 import { localZone } from "../../shared/schedule.ts";
 import { type Pickable, RoutineForm } from "./form.tsx";
 import { type Example, picking, routinePath } from "./routines.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

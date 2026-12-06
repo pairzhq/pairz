@@ -12,7 +12,7 @@ import { fold, stageOf } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
 import { byOrder } from "../order.ts";
 
-/** How many hues labels take (see style.ts: `--board-hue-0` … `-7`). */
+/** How many hues labels take (see style.css: `--board-hue-0` … `-7`). */
 export const HUES = 8;
 
 /** A label's hue: from its letters, so it's the same wherever it shows. */

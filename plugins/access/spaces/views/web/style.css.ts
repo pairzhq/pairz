@@ -1,12 +1,5 @@
-/**
- * Spaces' layout on the web, on the theme's variables: the sidebar's tree
- * (each space, its fold, what's under it, making one, those archived) and
- * invitations to you, a space's page (its header, an archived space's note,
- * tabs, members, inviting and invitations, settings), the side panel, and
- * the org's sections (About, Members). Only layout: the pieces are the
- * toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 /* The sidebar: spaces as a tree */
 .spaces { list-style: none; display: grid; gap: 1px; margin: 0; padding: 0; }
 .spaces-item { display: grid; }

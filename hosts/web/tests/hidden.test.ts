@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { createElement, type FunctionComponent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
-import { BASE } from "../style.ts";
+import BASE from "../style.css.ts";
 import { loadTsx } from "./load-tsx.ts";
 
 const web: Record<string, unknown> = await loadTsx(() => import("../mod.ts"));

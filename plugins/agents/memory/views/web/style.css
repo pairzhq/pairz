@@ -3,7 +3,7 @@
  * (in the toolkit's `Page`), a space's Memories tab, and the same, compact,
  * in a side panel.
  */
-export const STYLE = `
+
 .mem-star { color: var(--warning); }
 .mem-tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 12px 0; background: var(--background); }
@@ -38,4 +38,3 @@ export const STYLE = `
 .mem-body-compact .mem-group h2 { font-size: 13.5px; }
 .mem-body-compact .mem-card { padding: 10px 12px 9px; font-size: 14px; }
 .mem-body-compact .mem-menu { top: 5px; right: 5px; }
-`;

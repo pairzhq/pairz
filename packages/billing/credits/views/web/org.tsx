@@ -34,7 +34,7 @@ import {
 } from "./numbers.ts";
 import { PlanCard, PlanOffers } from "./plan.tsx";
 import { StaffPanel } from "./staff.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { type Call, LEFT, type Org } from "./types.ts";
 
 /** How long apart it reads again, confirming a payment: about half a minute in all. */

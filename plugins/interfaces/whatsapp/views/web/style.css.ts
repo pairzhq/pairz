@@ -1,10 +1,5 @@
-/**
- * WhatsApp's front end, laid out on the theme's variables: a space's
- * WhatsApp tab (its number, linking your phone, where your messages go),
- * and connecting a number (what Meta gives, then its webhook). Only layout:
- * the pieces are the toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 .wa-tab { container: wa-tab / inline-size; display: grid; gap: 18px; }
 .wa-tab-compact { gap: 14px; }
 .wa-note { margin: 0; color: var(--muted-foreground); font-size: 13.5px; line-height: 1.55; }

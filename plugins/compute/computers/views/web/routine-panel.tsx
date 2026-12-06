@@ -18,7 +18,7 @@ import type { Approval, Grant } from "../../../../agents/chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { answererOf } from "../../shared/where.ts";
 import { asked } from "./asked.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Work = "terminal" | "jobs" | "writes";

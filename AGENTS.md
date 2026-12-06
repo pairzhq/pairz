@@ -939,8 +939,13 @@ Read both before the first screen.
 - **The rule is the app's.** Pairz's own plugins and product packages are where a piece the toolkit
   lacks gets built (`@pairz/work`'s board: columns side by side, cards dragged across them): their
   CSS is layout only, on the theme's variables (`testing/styles.test.ts` fails on anything else), so
-  a theme restyles them too. An app uses theirs, or composes the toolkit's (a `Grid` of `Card`s, a
-  Move to `Menu`), and reports the gap.
+  a theme restyles them too. It lives in `.css` files beside the components (a plugin package's in
+  its plugin's `lib/`), each with a generated module beside it, `x.css.ts`, whose default export is
+  its text: a component imports `./x.css.ts` and renders it with `<style href precedence>`.
+  `pairz
+  gen` writes them (Pairz's own, `scripts/describe.ts --docs`); commit them, and edit the
+  `.css`. An app uses theirs, or composes the toolkit's (a `Grid` of `Card`s, a Move to `Menu`), and
+  reports the gap.
 - **Words and formats are the app's.** The toolkit's words (`toolkit.noRows`, the date presets) are
   changed by key in the `words` resource
   ([WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md) lists them). Time zone

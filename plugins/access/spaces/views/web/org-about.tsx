@@ -27,7 +27,7 @@ import {
   runs,
   type Standing,
 } from "../../../../interfaces/web/contract.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

@@ -31,7 +31,7 @@ import type { PlanPays } from "../../../../models/contract.ts";
 import { ConnectFlow } from "./connect-flow.tsx";
 import { planItem, type SignedIn } from "./plan-card.tsx";
 import { type PlansData, plansData } from "./plans-data.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

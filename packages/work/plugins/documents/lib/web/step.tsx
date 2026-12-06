@@ -13,7 +13,7 @@ import { Button, Icon, Spinner } from "pairz/web";
 import type { Document } from "../../contract.ts";
 import { documentPath } from "../text.ts";
 import { Counts } from "./changes.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 /** What a write answered: the document, its version, and what changed. */
 type Wrote = {

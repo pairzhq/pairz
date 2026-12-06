@@ -13,7 +13,7 @@ import type { ViewContext } from "pairz";
 import { Button, IconButton, Notice } from "pairz/web";
 import { useStanding } from "pairz/plugins/interfaces/contract";
 import { type Notice as Said, noticeKey, noticeSaid } from "./numbers.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 const BILLING = "/org?tab=billing";
 

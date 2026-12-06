@@ -67,7 +67,7 @@ import { threadTitle } from "./listed.ts";
 import { Over } from "./over.tsx";
 import { plain } from "./plain.ts";
 import type { SendTo } from "./send-on.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { Transcript } from "./transcript.tsx";
 import { waitingOn } from "./waiting.ts";
 import { byAgent, names } from "./who.ts";

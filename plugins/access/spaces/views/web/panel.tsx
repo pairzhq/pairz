@@ -20,7 +20,7 @@ import {
   Tabs,
 } from "../../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
 import { chosen, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
 import { ownersOf, spaceName } from "./who.ts";

@@ -52,7 +52,7 @@ import { apple, opens, type PaletteSource, shortcutOf } from "../shared/palette.
 import { toggleLabel } from "../shared/panel.ts";
 import type { UserMenuEntry } from "../shared/menu.ts";
 import { foldKeyOf, foldKeysOf, foldLabel, folds, type ShellSettings } from "../shared/sidebar.ts";
-import { STYLE } from "../shared/style.ts";
+import STYLE from "../shared/style.css.ts";
 import { Me } from "./me.tsx";
 import { Rail, useSidebar } from "./rail.tsx";
 import { say } from "./words.ts";

@@ -16,7 +16,7 @@ import { BoardAbout, boardMenu, BoardName, DeleteBoard, NewBoard } from "./board
 import { BoardView } from "./board-view.tsx";
 import { Glyph } from "./glyphs.tsx";
 import { boardData, type Loaded, type Place, placeName, placesOf } from "./load.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

@@ -39,7 +39,7 @@ import { type Client, connect, type Known } from "../../runtime/client.ts";
 import type { Observation, Plugins, Viewer } from "../../runtime/mod.ts";
 import { Part } from "./part.tsx";
 import { session } from "./session.ts";
-import { BASE } from "./style.ts";
+import BASE from "./style.css.ts";
 import { say } from "./host-words.ts";
 import { type DisplayMode, openLink, setSurface } from "./surface.ts";
 import { ThemeContext } from "./theme/context.ts";

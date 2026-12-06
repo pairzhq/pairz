@@ -14,7 +14,7 @@ import { LazyView, Notice, Skeleton, Tabs } from "../../../../../hosts/web/mod.t
 import type { Invitation, Reached } from "../../contract.ts";
 import { InviteForm } from "./invite.tsx";
 import { Pending } from "./pending.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { type Kind, kindsOf } from "./tabs.ts";
 import { spaceName } from "./who.ts";
 import { say } from "./words.ts";

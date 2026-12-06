@@ -6,7 +6,7 @@
  * staff, and the note above where you type. Only layout and those marks: the
  * pieces are the toolkit's.
  */
-export const STYLE = `
+
 .billing { container: billing / inline-size; display: grid; gap: 16px; min-width: 0; }
 .billing-label { margin: 0; color: var(--muted-foreground); font-family: inherit; font-size: 12.5px; font-weight: 600; }
 .billing-text { margin: 0; color: var(--secondary-foreground); font-size: 13.5px; line-height: 1.5; }
@@ -187,4 +187,3 @@ export const STYLE = `
   .billing-staff-actions > .pairz-button { flex: 1 1 calc(50% - 4px); padding: 0 8px; }
   .billing-waiver { align-items: flex-start; }
 }
-`;

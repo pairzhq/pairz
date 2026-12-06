@@ -1,15 +1,5 @@
-/**
- * Usage's layout on the web, on the theme's variables: the filters in one
- * row; the headline (the amount large, the rest one sentence, the budget's
- * meter with where in the month we are); the chips the page is kept to;
- * the switch, the stacked chart (its series in the theme's chart colours,
- * the rest grey, hairline grid, its tooltip, its table) and the ranked rows
- * (each a button: its colour, face, share bar, amount); the activity list
- * and a turn's calls. Staff's cost and margin in the warning colour, as the
- * shell marks staff. Only layout and the charts' marks: the pieces are the
- * toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 .usage { --usage-other: color-mix(in oklab, var(--muted-foreground) 42%, var(--card));
   container: usage / inline-size; display: grid; gap: 16px; min-width: 0; }
 .usage[data-loading] :is(.usage-card, .usage-head) { opacity: .62; transition: opacity .2s; }

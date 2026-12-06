@@ -29,7 +29,7 @@ import type { WhatsAppCode, WhatsAppNumber, WhatsAppPhone } from "../../contract
 import { ConnectDialog, DisconnectDialog, ReplaceDialog, WebhookDialog } from "./connect.tsx";
 import { CustomerLine } from "./line.tsx";
 import { type Place, YourPhone } from "./phone.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

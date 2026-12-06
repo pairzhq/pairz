@@ -35,7 +35,7 @@ import type { EnvVar } from "../../collections/env-var.ts";
 import type { EnvChanged } from "../../contract.ts";
 import { nameProblem, oneLine, typedName } from "./environment.ts";
 import { type EnvAction, envActionsOf } from "./kinds.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

@@ -1,5 +1,16 @@
 ## Unreleased
 
+### Changed
+
+- **A plugin's CSS is `.css` files, and the compiler makes them modules.** Pairz's plugins and
+  product packages kept their layout as template strings in 20 `style.ts` files. Now each is a
+  `.css` file beside the components, and a generated `x.css.ts` beside it exports its text: the
+  components import that and render it as before (`<style href precedence>`), so every runtime, npm,
+  JSR and bundler imports plain TypeScript. `pairz gen` writes them for the `.css` files in each
+  plugin's `lib/` (as `@pairz/work`'s), and `scripts/describe.ts --docs` for Pairz's own; `--check`
+  fails when one is stale or missing. A file's opening `/** … */` comment is its documentation, left
+  out of the text. The CSS rendered is byte for byte what it was.
+
 ### Fixed
 
 - **Web sites without `links` start off, as MCP's servers do, instead of stopping the app.**

@@ -16,7 +16,7 @@ import type { ViewContext } from "../../../../../runtime/mod.ts";
 import { CodeBlock, Time } from "../../../../../hosts/web/mod.ts";
 import type { Approval } from "../../../../agents/chat/contract.ts";
 import { addressOf, asked, previewOf, publishOf } from "./asked.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 export const askView = (a: Approval, ctx: ViewContext<ReactNode>): ReactNode => {
   const agent = typeof ctx.hints.agent === "string" ? ctx.hints.agent : a.agent;

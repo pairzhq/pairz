@@ -13,7 +13,7 @@ import { nameOf, namesIn } from "../../../../access/spaces/contract.ts";
 import type { ApiKey } from "../../contract.ts";
 import { presetsOf, Revoke, roleSaid } from "./keys.tsx";
 import { summary } from "./snippet.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

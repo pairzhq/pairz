@@ -1,9 +1,5 @@
-/**
- * Connected accounts' layout, on the theme's variables: the page's list of
- * providers, each a card (who the account is, beneath), connecting in a
- * dialog of steps, and the quiet line over a chat's composer.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 .accounts { display: grid; gap: 14px; }
 .accounts-heading { margin: 18px 0 0; font-family: var(--font-display); font-size: 17px; font-weight: 650;
   letter-spacing: -.01em; }

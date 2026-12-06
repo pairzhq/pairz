@@ -26,7 +26,7 @@ import type { ApiKey, ApiPreset } from "../../contract.ts";
 import { CreateDialog, type Presets } from "./create.tsx";
 import { Reference } from "./reference.tsx";
 import { snippets, summary, VARIABLE } from "./snippet.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Space = { _id: string; name: string; kind?: string };

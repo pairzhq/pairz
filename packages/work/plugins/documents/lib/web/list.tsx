@@ -47,7 +47,7 @@ import {
   writes,
 } from "./people.tsx";
 import { hereNow, named, Present } from "./presence.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 const style = <style href="documents-web" precedence="pairz">{STYLE}</style>;
 

@@ -30,7 +30,7 @@ import { describe, localZone, soon } from "../../shared/schedule.ts";
 import { DeleteRoutine } from "./delete.tsx";
 import { NewRoutine } from "./new.tsx";
 import { type Example, EXAMPLES, routinePath, standingOf, threadPath } from "./routines.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };

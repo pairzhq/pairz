@@ -1,12 +1,5 @@
-/**
- * Agents' layout on the web, on the theme's variables: adding one to a
- * space (those someone knows, and making one), the form an agent is made
- * and changed with (its emoji, its instructions being written, its model, its tools),
- * what making one says after, and an agent's page (where it works, what
- * it's told, what it uses, changing and deleting it). Only layout: the
- * pieces are the toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 /* Choosing a model */
 .model-chosen { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px;
   padding: 8px 12px; border: 1px solid var(--input); border-radius: var(--radius-md);

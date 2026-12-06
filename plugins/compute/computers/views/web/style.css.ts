@@ -1,13 +1,5 @@
-/**
- * Computers' layout on the web, on the theme's variables: a computer's mark,
- * connecting one, a space's computers (its tab), a computer's page (its
- * header, the space and tabs, the terminal, jobs and files, and uploading to
- * them), what an agent asks to do on one (inside chat's card for it), their
- * calls there, Your AI's plans (a row each, the connect flow's checklist,
- * the welcome's step) and the person's computers. Only layout: the pieces
- * are the toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 /* A computer's mark */
 .computer-mark { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px;
   border-radius: var(--radius-sm); background: var(--muted); color: var(--secondary-foreground); }

@@ -1,10 +1,5 @@
-/**
- * Documents' layout on the web, on the theme's variables only: the space's
- * list, a document's page (its title in place, the sticky toolbar, the
- * writing surface and the preview beside it, who's here), the conflict
- * screen, History's drawer, the reader beside a chat, and agents' cards.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 .doc-page.pairz-page-fill > .pairz-page-inner { max-width: 1480px; }
 .doc-page .pairz-page-title { font-size: 32px; letter-spacing: -.03em; }
 .doc-page .pairz-page-head { align-items: start; }

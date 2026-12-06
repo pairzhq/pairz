@@ -10,7 +10,7 @@ import { Icon, Spinner } from "../../../../../hosts/web/mod.ts";
 import type { ShownCall, Thread } from "../../../chat/contract.ts";
 import type { Shown } from "../../shared/skills.ts";
 import { skillPath } from "./skills.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 export const skillStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): ReactNode => {
   const name = String(call.input?.name ?? "");

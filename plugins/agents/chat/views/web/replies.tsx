@@ -18,7 +18,7 @@ import type { Thread } from "../../collections/thread.ts";
 import { subthreadOf } from "../../shared/chat-of.ts";
 import { talk } from "./conversation.tsx";
 import { NotesLoading, pathOf } from "./notes-lane.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 const listeners = new Set<() => void>();

@@ -1,14 +1,5 @@
-/**
- * How xterm.js lays out a terminal: its own stylesheet (6.0.0's
- * `css/xterm.css`, MIT, © The xterm.js authors) as it ships, but for its
- * colours, which are the theme's (the IME's composition box, the viewport,
- * the scrollbar's inset shadows). Only the terminal's lazily loaded code
- * imports it (see `xterm.ts`), so a page that never shows a terminal never
- * fetches it; it goes in the toolkit's layer, as the toolkit's pieces do.
- */
-import { sheet } from "./sheet.tsx";
-
-export const XTERM_STYLE = `
+// xterm-style.css's text, generated from it: edit xterm-style.css.
+export default `
 .xterm { cursor: text; position: relative; user-select: none; -ms-user-select: none; -webkit-user-select: none; }
 .xterm.focus, .xterm:focus { outline: none; }
 .xterm .xterm-helpers { position: absolute; top: 0; z-index: 5; }
@@ -64,6 +55,3 @@ export const XTERM_STYLE = `
 .xterm .xterm-scrollable-element > .shadow.top.left {
   box-shadow: color-mix(in oklab, var(--foreground) 22%, transparent) 6px 0 6px -6px inset; }
 `;
-
-/** The stylesheet, for the page: hoisted once, however many terminals show. */
-export const XTERM_SHEET = sheet("xterm", XTERM_STYLE);

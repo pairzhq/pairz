@@ -7,6 +7,7 @@
  * (offline), the next terminal tries again.
  */
 import { type ReactElement, useEffect, useSyncExternalStore } from "react";
+import { sheet } from "./sheet.tsx";
 
 /** What a terminal needs of xterm.js. */
 export type Xterm = {
@@ -29,10 +30,12 @@ export function loadXterm(): Promise<void> {
   return loading ??= Promise.all([
     import("@xterm/xterm"),
     import("@xterm/addon-fit"),
-    import("./xterm-style.ts"),
+    import("./xterm-style.css.ts"),
   ]).then(
     ([xterm, fit, style]) => {
-      loaded = { Terminal: xterm.Terminal, FitAddon: fit.FitAddon, sheet: style.XTERM_SHEET };
+      // Hoisted once, however many terminals show.
+      const css = sheet("xterm", style.default);
+      loaded = { Terminal: xterm.Terminal, FitAddon: fit.FitAddon, sheet: css };
       failed = undefined;
       redraw();
     },

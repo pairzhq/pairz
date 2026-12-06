@@ -38,7 +38,7 @@ import { Agents, type Roster } from "./agents.tsx";
 import { InviteDialog } from "./invite-dialog.tsx";
 import { InviteForm } from "./invite.tsx";
 import { Pending } from "./pending.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
 import { byKind, byMember, lastManager, roleName, ROLES, type Who, whoOf } from "./who.ts";
 import { say } from "./words.ts";

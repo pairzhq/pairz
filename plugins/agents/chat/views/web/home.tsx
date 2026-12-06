@@ -38,7 +38,7 @@ import type {
 } from "../../shared/types.ts";
 import { mentionable } from "./agents.ts";
 import { Composer } from "./composer.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { greeted } from "./who.ts";
 import { Welcome } from "./welcome.tsx";
 import { say } from "./words.ts";

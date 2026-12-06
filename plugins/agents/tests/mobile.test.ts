@@ -5,8 +5,8 @@
  * agent asks scrolls in its own room, its answers always in sight.
  */
 import { assert, assertMatch, assertStringIncludes } from "@std/assert";
-import { BASE } from "../../../hosts/web/style.ts";
-import { STYLE as CHAT } from "../chat/views/web/style.ts";
+import BASE from "../../../hosts/web/style.css.ts";
+import CHAT from "../chat/views/web/style.css.ts";
 import { test } from "../../../testing/mod.ts";
 
 /** The body of the CSS rule for `selector` (its first, and outside any @media). */

@@ -34,7 +34,7 @@ import type { Shown } from "../../shared/skills.ts";
 import { DeleteSkill } from "./delete.tsx";
 import { SkillForm } from "./form.tsx";
 import { markdownish, skillPath, skillsTab } from "./skills.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { nameOf, namesIn } from "../../../../access/spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

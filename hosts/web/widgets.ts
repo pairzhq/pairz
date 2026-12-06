@@ -34,7 +34,7 @@ import { answeredAs } from "../../runtime/browsers.ts";
 import { connect, type Known } from "../../runtime/client.ts";
 import { invalid } from "../../runtime/errors.ts";
 import type { Actor, Plugins, Runtime, Viewer } from "../../runtime/mod.ts";
-import { BASE } from "./style.ts";
+import BASE from "./style.css.ts";
 import { fontsOf, preloadsOf, themeCss, themeOf } from "./theme/css.ts";
 
 /** Bundled code, as `bundle` makes it (one file, for a widget: `split: false`). */

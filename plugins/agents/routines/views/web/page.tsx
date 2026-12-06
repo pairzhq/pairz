@@ -40,7 +40,7 @@ import { RoutineForm } from "./form.tsx";
 import { useNow } from "./list.tsx";
 import { pickable } from "./new.tsx";
 import { picking, routinePath, routinesTab, standingOf, threadPath } from "./routines.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { nameOf, namesIn } from "../../../../access/spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

@@ -5,7 +5,7 @@
  * its next runs), a routine's page (what it does, and its runs), and one
  * made from a conversation. Only layout: the pieces are the toolkit's.
  */
-export const STYLE = `
+
 /* A space's routines: its tab */
 .routines { container: routines / inline-size; display: grid; gap: 18px; }
 .routines-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -193,4 +193,3 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routine-step-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .routine-step-text span { color: var(--muted-foreground); font-size: 12.5px; }
 .routine-step-plain { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 13px; }
-`;

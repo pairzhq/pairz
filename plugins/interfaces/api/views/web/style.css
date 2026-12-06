@@ -5,7 +5,7 @@
  * reference, and the space's keys among its members. Only layout: the
  * pieces are the toolkit's.
  */
-export const STYLE = `
+
 .api-tab { container: api-tab / inline-size; display: grid; gap: 22px; }
 .api-tab-compact { gap: 16px; }
 .api-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -131,4 +131,3 @@ export const STYLE = `
   color: var(--muted-foreground); font-size: 12.5px; white-space: nowrap; }
 .api-member-what .pairz-time { font-size: 12.5px; }
 .api-member-end { display: flex; align-items: center; gap: 6px; }
-`;

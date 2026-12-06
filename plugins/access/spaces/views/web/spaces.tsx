@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../../runtime/mod.ts";
 import { go, Skeleton } from "../../../../../hosts/web/mod.ts";
 import type { Member, Reached, SpaceSidebar } from "../../contract.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { spacePath } from "./tabs.ts";
 import { SpaceRail, SpaceTree } from "./tree.tsx";
 import { apart, ownersOf } from "./who.ts";

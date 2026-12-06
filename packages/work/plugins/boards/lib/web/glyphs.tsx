@@ -42,7 +42,7 @@ export function Glyph(
   );
 }
 
-/** A column's stage, as a ring that fills as work moves on; its colour is the stage's (style.ts). */
+/** A column's stage, as a ring that fills as work moves on; its colour is the stage's (style.css). */
 export function StageMark({ stage, size = 14 }: { stage: Stage; size?: number }): ReactNode {
   const ring = (dash?: string) => (
     <circle

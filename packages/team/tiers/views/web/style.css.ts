@@ -1,10 +1,5 @@
-/**
- * Tiers' layout on the web, on the theme's variables: the org's tiers as
- * cards side by side where there's room (the one in use outlined), each
- * agent's model in rows, the line a space's agents get, and the space's own
- * choice above them. Only layout: the pieces are the toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 .tiers { container: tiers / inline-size; display: grid; gap: 16px; min-width: 0; }
 .tiers-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
 .tiers-now p { margin: 0; color: var(--secondary-foreground); font-size: 14.5px; line-height: 1.5; }

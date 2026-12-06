@@ -12,7 +12,7 @@ import type { ViewContext } from "../../../../../runtime/mod.ts";
 import { Skeleton } from "../../../../../hosts/web/mod.ts";
 import { ChatRow } from "./chat-row.tsx";
 import { type Listed, matches } from "./listed.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 /** How many it lists: the latest. */

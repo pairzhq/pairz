@@ -14,7 +14,7 @@ import { Icon, Spinner } from "pairz/web";
 import { boardPath } from "../../contract.ts";
 import { heard } from "../said.ts";
 import { Glyph } from "./glyphs.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 /** What each tool says while it runs. */
 const RUNNING: Record<string, string> = {

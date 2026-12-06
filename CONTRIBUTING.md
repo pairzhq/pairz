@@ -129,7 +129,11 @@ A plugin reaches another only through the runtime, by name. A plugin that builds
 kinds, its Actions' inputs and outputs, and declaration helpers such as chat's `tool()`. Never its
 code. Plugins that would share code are one plugin, as `models` is.
 
-Plugins' CSS is only layout, on the theme's variables. `testing/styles.test.ts` fails otherwise.
+Plugins' CSS is only layout, on the theme's variables. `testing/styles.test.ts` fails otherwise. It
+lives in `.css` files beside the components, each with its generated module, `x.css.ts` (the text
+the components import): edit the `.css`, then run `deno run -A scripts/describe.ts --docs`, which
+writes them (`pairz gen` does, in `packages/work`), and commit both. `deno fmt` leaves `.css` files
+as they're written.
 
 The style is factories and plain data, with no classes.
 

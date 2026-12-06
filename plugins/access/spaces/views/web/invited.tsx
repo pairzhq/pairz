@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../../runtime/mod.ts";
 import type { Invitation } from "../../contract.ts";
 import { InvitationCard } from "./invitation.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../../shared/names.ts";
 

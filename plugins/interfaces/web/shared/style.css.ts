@@ -1,26 +1,5 @@
-/**
- * The shell's layout: a sidebar and a main column, and beside the page, its
- * side panel, when it offers one; on a phone, the sidebar in a drawer (the
- * toolkit's) and a menu button over the page, and the panel a sheet. On a
- * wide screen, the sidebar folds to a rail of icons: its column slides to
- * the rail's width (the page's base stills it for less motion), the rail laid
- * out at its own width as it does, and the whole sidebar at its own as it
- * unfolds, so neither squeezes on the way. Only
- * layout, on the theme's variables (see `hosts/web/theme/`). On a phone, a
- * View's own header keeps clear of the menu button by `--pairz-inset` (the
- * toolkit's `Page` does); a page that offers the panel, and the panel open,
- * keep their header's end clear of its button by `--pairz-inset-end`.
- * Where a front end fills the `orgs` slot, the top of the sidebar makes room
- * for its switcher beside the app's mark; and the user menu, with the dialog
- * where the person names themselves. Printed, the page is alone, all of it.
- *
- * The page spans a phone's whole screen (`viewport-fit=cover`), so the shell
- * keeps clear of what covers its edges: the status bar, where an installed
- * app draws under it, and a notch on either side (the safe-area insets; 0
- * elsewhere). A page's bottom keeps clear of the home indicator on its own,
- * as chat's composer does, so what scrolls there runs to the screen's edge.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 .pairz-shell { --pairz-sidebar-width: 280px; --pairz-rail-width: 60px; display: grid;
   grid-template-columns: var(--pairz-sidebar-width) minmax(0, 1fr); height: 100dvh; overflow: clip;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);

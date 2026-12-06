@@ -20,7 +20,7 @@ import type { Preview } from "../../collections/preview.ts";
 import { jobActionsOf, kindByComputer, kindsOf, queryOf } from "./kinds.ts";
 import { type Named, namedOf } from "./names.ts";
 import { ComputerPage, type Space } from "./page.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { namesIn } from "../../../../access/spaces/contract.ts";
 
 export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {

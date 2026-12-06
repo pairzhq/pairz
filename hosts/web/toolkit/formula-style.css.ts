@@ -1,10 +1,5 @@
-/**
- * How math is laid out: Temml's own stylesheet for its MathML (0.14.0's
- * `Temml-Local.css`, MIT), as it ships, but for three changes: its font is
- * the web host's (`/assets/pairz/`), macOS's math font is named, and
- * equations are numbered per message, not per page.
- */
-export const FORMULA_STYLE = `
+// formula-style.css's text, generated from it: edit formula-style.css.
+export default `
 @font-face {
   font-family: 'Temml';
   src: url(/assets/pairz/temml-v0140.woff2) format('woff2');

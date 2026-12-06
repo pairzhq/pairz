@@ -150,7 +150,7 @@ test("a toolbar's grow item sits between the children and the end, and takes the
 
 test("a page: header out of print unless kept, title centred on ask", async () => {
   const { Page } = await import("../toolkit/page.tsx");
-  const { BASE } = await import("../style.ts");
+  const { default: BASE } = await import("../style.css.ts");
   assertStringIncludes(BASE, ".pairz-page-head:not(.pairz-page-head-print)");
   assert(!html(<Page title="T">x</Page>).includes("pairz-page-head-print"));
   assertStringIncludes(

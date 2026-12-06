@@ -46,7 +46,7 @@ import { runs } from "pairz/plugins/interfaces/contract";
 import type { ModelPick } from "../../../team/contract.ts";
 import type { ModelShown, Shown, TierShown } from "../../contract.ts";
 import { say } from "./say.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { Team, type TeamAgent } from "./team.tsx";
 import {
   creditsGo,

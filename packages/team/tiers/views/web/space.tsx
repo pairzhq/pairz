@@ -16,7 +16,7 @@ import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Icon, message, Select } from "pairz/web";
 import type { AgentNow, Shown } from "../../contract.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./say.ts";
 import { sayText } from "pairz/web/words";
 import { bySaid, modelSaid, perReply, shownSaid, unitSaid } from "./words.ts";

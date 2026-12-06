@@ -6,7 +6,7 @@
  * beside it. Only layout, on the theme's variables; the
  * pieces (buttons, chips, notices, markdown…) are the web host's toolkit.
  */
-export const STYLE = `
+
 .chat { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--background);
   --notes-tint: color-mix(in oklab, var(--warning) 6%, var(--background));
   --notes-soft: color-mix(in oklab, var(--warning) 15%, var(--background));
@@ -569,4 +569,3 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 @media (prefers-reduced-motion: reduce) {
   .notes-lane, .notes-empty, .msg-relay, .msg-relayed, .chat-mentioned { animation: none; }
 }
-`;

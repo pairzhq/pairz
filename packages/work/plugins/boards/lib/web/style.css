@@ -7,7 +7,7 @@
  * boards (none yet, one, several), and an agent's call to a board's tool in
  * a conversation. Only layout: the pieces are the toolkit's.
  */
-export const STYLE = `
+
 .board, .board-ghost, .card-sheet, .boards, .board-step {
   --board-lane: color-mix(in oklab, var(--muted) 72%, var(--background));
   --board-hue-0: var(--chart-1);
@@ -377,4 +377,3 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-step-note { margin-left: 6px; color: var(--muted-foreground); }
 .board-step-link:hover { border-color: var(--input); background: var(--muted); }
 .board-step-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-`;

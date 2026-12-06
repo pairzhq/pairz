@@ -36,7 +36,7 @@ import { BACK } from "../../shared/delivery.ts";
 import { SHARE } from "../../shared/share.ts";
 import type { AskView } from "../../shared/types.ts";
 import { asking, choices, covering, seenOf, sentence, toContacts } from "../asked.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

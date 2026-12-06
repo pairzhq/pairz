@@ -28,7 +28,7 @@ import {
 import { ComputerMark } from "./mark.tsx";
 import { type PlansData, plansData } from "./plans-data.ts";
 import { isShared, listed, seenOf } from "./plan-states.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 /** Where Your computers' page is. */

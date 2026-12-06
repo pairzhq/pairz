@@ -29,7 +29,7 @@ import {
   queryOf,
 } from "./kinds.ts";
 import { type Named, namedOf } from "./names.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { Workspace } from "./workspace.tsx";
 import { nameOf as personName, namesIn } from "../../../../access/spaces/contract.ts";
 import type { Grant } from "../../../../agents/chat/contract.ts";

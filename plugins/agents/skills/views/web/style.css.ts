@@ -1,11 +1,5 @@
-/**
- * Skills' layout on the web, on the theme's variables: a space's Skills tab
- * (the space's and the app's, each a row), a skill's page (its files as
- * tabs, each read as a page or as code), and the form a skill is written
- * with (from a SKILL.md, or field by field, with its files). Only layout:
- * the pieces are the toolkit's.
- */
-export const STYLE = `
+// style.css's text, generated from it: edit style.css.
+export default `
 /* A space's skills: its tab */
 .skills { container: skills / inline-size; display: grid; gap: 18px; }
 .skills-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }

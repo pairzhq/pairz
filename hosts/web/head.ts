@@ -3,7 +3,7 @@
  * variables and the page's base, its icons and colour, its fonts), shared by
  * the app's page (`webPage`, server.ts) and a route's own (route-page.ts).
  */
-import { BASE } from "./style.ts";
+import BASE from "./style.css.ts";
 import { fontsOf, fromGoogle, plainColour, preloadsOf, themeCss } from "./theme/css.ts";
 import type { Theme } from "./theme/default.ts";
 import { HOST_ASSETS } from "./theme/files/mod.ts";
