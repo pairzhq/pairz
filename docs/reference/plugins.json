@@ -8358,6 +8358,12 @@
             "found": [
               "source"
             ]
+          },
+          {
+            "kind": "tools",
+            "found": [
+              "source"
+            ]
           }
         ]
       },

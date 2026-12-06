@@ -124,11 +124,10 @@ export async function whereFor(
       missing: desks.length
         ? `This space's computer, ${desks[0].name ?? "theirs"}, is offline: ${
           nameOf(desks[0].owner, names)
-        } can start it again (on it: deno task computer).`
+        } can start it again.`
         : `There's no computer in this space: ${
           nameOf(person, names)
-        } can connect one, or add one of ` +
-          "theirs, from the space (in the terminal: /computer connect or /computer share).",
+        } can connect one, or add one of theirs.`,
     };
   }
   return { ...placed(desk, person, space, who), computers: desks.length };

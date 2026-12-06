@@ -187,7 +187,7 @@ You set it in `resources.computers`, and 1 is a secret, kept out of your code.
 | `computers.publish`     | `PublishSettings`                          | no       | Where a published name answers, `<name>.<domain>` on each domain (`{ domains, reserved, cname }`). |
 
 It also reads `computerWake`, `customHostnames`, `directory`, `downloads`, `hosts`, `org`,
-`origins`, `planCredits` and `provider`, resource kinds the app and other plugins fill.
+`origins`, `planCredits`, `provider` and `tools`, resource kinds the app and other plugins fill.
 
 ## What it requires
 

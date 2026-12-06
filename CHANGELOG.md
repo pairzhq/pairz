@@ -59,6 +59,12 @@
 
 ### Fixed
 
+- **The `computer` context says only what's true for the agent.** It counted a tool by its name, so
+  an agent whose only `web_search` was webTools' was told about a computer, and every agent heard
+  that its browser and web searches ran there. Now it counts the computers plugin's own tools, as
+  resolved, says nothing to an agent without one, and names a browser or searches only where the
+  agent has them. It and the tools' answers name no command an app may lack (`/computer connect`,
+  `deno task computer`).
 - **A tool's failure tells the model only a public failure's words.** An agent's turn gave the model
   any tool error's message (a driver's, a provider's `401`, an address inside), while MCP already
   said only that it failed. Now one rule, chat's `toldOf`, serves both: a public failure's words,
