@@ -15,6 +15,8 @@ SECTIONS = ["Getting Started", "Build Compass", "Guides", "Operations", "Referen
 TRACKS = {"Getting Started": "getting-started", "Build Compass": "build-compass"}
 # Names that keep their capital at the start of a chapter's line in the list.
 NAMES = {"North", "North's", "Compass", "Compass's", "Pairz", "Pairz's", "Ana", "Bruno"}
+# Words that keep their capitals in a part's name, which comes from its folder's.
+CAPITALS = {"ai": "AI"}
 
 
 def frontmatter(path):
@@ -50,7 +52,11 @@ for path in sorted(glob.glob("docs/**/*.md", recursive=True)):
     part = re.match(r"^[^/]+/part-(\d+)-([^/]+)/", slug)
     pages[data["section"]].append(
         {
-            "part": (int(part.group(1)), part.group(2).replace("-", " ")) if part else None,
+            "part": (
+                (int(part.group(1)), " ".join(CAPITALS.get(w, w) for w in part.group(2).split("-")))
+                if part
+                else None
+            ),
             "order": int(data["order"]),
             "title": data["title"],
             "description": data.get("description", ""),

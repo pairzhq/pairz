@@ -66,7 +66,22 @@
         {
           "title": "Build Compass: a workspace for people and agents",
           "slug": "build-compass",
-          "description": "The deep track: build Compass, a workspace where people and agents share chats, a board and documents, and learn the runtime's contract by building each part of it, one primitive at a time."
+          "description": "The deep track, on Pairz 1.0: build Compass, where people and a team of AI agents share a board, chats and documents, with your coding agent. Each chapter gives the request to make, the code that should come back and why, and how to review it."
+        },
+        {
+          "title": "Ch 1: Start Compass",
+          "slug": "build-compass/part-1-one-app-for-people-and-for-ai/01-start-compass",
+          "description": "Start Compass from Pairz's template, with North, its first agent, in a plugin of Compass's own. One list of plugins runs on the web, in the terminal and in the tests, and the record says North answered Ana, for her."
+        },
+        {
+          "title": "Ch 2: The board's data, and who sees it",
+          "slug": "build-compass/part-1-one-app-for-people-and-for-ai/02-the-boards-data-and-who-sees-it",
+          "description": "The board's data: boards and cards typed in TypeScript, saved directly, and one rule at the data that filters every read and checks every write, whoever calls. Ana adds a card; Bruno, outside the space, doesn't see it."
+        },
+        {
+          "title": "Ch 3: Moving a card: an Action, a rule, a Processor",
+          "slug": "build-compass/part-1-one-app-for-people-and-for-ai/03-moving-a-card",
+          "description": "Moving a card is more than a save: an Action that places it among its neighbours in one transaction, a rule at the data that keeps every card in one of its board's columns, and a Processor that counts what's done, however a card moved."
         },
         {
           "title": "Ch 1: One agent, one message",
