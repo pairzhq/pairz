@@ -198,8 +198,8 @@ const docText = (comment: string) =>
     line.replace(/^\s*\* ?/, "")
   ).join("\n").trim();
 
-/** The doc comment right above an export, or else the file's first. */
-export function summaryIn(source: string, name?: string): string | undefined {
+/** The doc comment right above an export, or else (`top`) the file's first. */
+export function summaryIn(source: string, name?: string, top = true): string | undefined {
   if (name) {
     const at = source.search(new RegExp(`export\\s+(const|function|let)\\s+${name}\\b`));
     if (at > 0) {
@@ -209,8 +209,8 @@ export function summaryIn(source: string, name?: string): string | undefined {
       if (comment && !/\bsee above\b/i.test(comment)) return firstSentence(docText(comment));
     }
   }
-  const top = source.match(/^\s*\/\*\*[\s\S]*?\*\//)?.[0];
-  return top ? firstSentence(docText(top.trim())) : undefined;
+  const first = top ? source.match(/^\s*\/\*\*[\s\S]*?\*\//)?.[0] : undefined;
+  return first ? firstSentence(docText(first.trim())) : undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -614,11 +614,13 @@ export async function found(
   }
   // Settings types may sit where only types are imported from (a contract).
   const typed = reach(await graphOf(home), code.files, folder);
-  // Said where it's exported (a package's entry point, for one `pairz gen` assembled), or else
-  // where it's declared.
+  // Said where it's declared; for one `pairz gen` assembled, where it's exported (a package's
+  // entry point), above the export.
   const named = exportName === "default" ? undefined : exportName;
-  const summary = (at ? summaryIn(await Deno.readTextFile(pathOf(at)), named) : undefined) ??
-    summaryIn(await Deno.readTextFile(home), named);
+  const built = at && !home.startsWith(folder + "/");
+  const summary =
+    (built ? summaryIn(await Deno.readTextFile(pathOf(at)), named, false) : undefined) ??
+      summaryIn(await Deno.readTextFile(home), named);
   const under = (file: string) => toPosix(relative(root, file));
   return {
     home: under(home),
