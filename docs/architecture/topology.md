@@ -107,16 +107,20 @@ its first use 30 minutes after the loss (`idleMs`). See
 
 ## Runtimes
 
-Pairz runs on Node first, then Deno and Bun. It's built on web standards for Cloudflare Workers and
-the browser.
+Pairz runs on Node first, then Deno and Bun. It's built on web standards, for the browser too.
+Cloudflare Workers runs it with the owner in a Durable Object; a supported host for that comes after
+1.0.
 
 - **Library code uses web standards only:** fetch, streams, Web Crypto, `URL`, `AbortSignal`. What
   differs by runtime sits behind the runtime's ports: the store, blobs, and the transport.
-- **The runtime is a fetch handler itself.** `Deno.serve` serves `runtime.fetch` as it is, and so
-  does workerd. On Node and Bun, `listen` from `pairz/web/node` serves it, sockets included.
+- **The runtime is a fetch handler itself.** `Deno.serve` serves `runtime.fetch` as it is. On Node
+  and Bun, `listen` from `pairz/web/node` serves it, sockets included. On Workers, a Worker's own
+  `fetch` would start an owner in each isolate, so the owner runs in a Durable Object, the one place
+  that store is kept, and the Worker sends it the requests.
 - **Stores pick what the runtime has.** SQLite opens `node:sqlite` on Node and Deno and `bun:sqlite`
-  on Bun, or any database with the same small API, such as a Durable Object's. PostgreSQL runs on
-  Ominipg, against a server or PGlite in the process. File blobs use `node:fs`.
+  on Bun, or any database with the same small API, such as a Durable Object's (which brings its own
+  transactions, `withTransaction`). PostgreSQL runs on Ominipg, against a server or PGlite in the
+  process. File blobs use `node:fs`.
 - **Nothing reads the environment.** A host passes configuration in.
 
 One suite runs on all 3. Tests use `testing/mod.ts` for tests, temp files, a local server and child

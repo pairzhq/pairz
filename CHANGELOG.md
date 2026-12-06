@@ -13,6 +13,11 @@
 
 ### Fixed
 
+- **The docs say plainly how Cloudflare Workers runs Pairz.** They showed
+  `export default { fetch:
+  runtime.fetch }` for workerd, which would start an owner in every
+  isolate of an app that keeps data. Workers runs Pairz with the owner in a Durable Object; a
+  supported host for it comes after 1.0.
 - **The SQLite store's module says no `import … from "node:process"`, even in a string.** Its read
   apart, a child process's code, began with one, which a scan of a Workers bundle took for an import
   (the module itself loads `node:process` only when it starts a read). The child uses the global

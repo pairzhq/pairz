@@ -84,7 +84,7 @@ below follow the course repository and its hand-written plugin assembly.
 
 ## What you need
 
-- Node 24 or newer (the guide uses Node; Pairz also runs on Deno, Bun and Cloudflare Workers).
+- Node 24 or newer (the guide uses Node; Pairz also runs on Deno and Bun).
 - An OpenAI API key is optional. Without one, agents answer with Pairz's offline fake model, and
   every test in the guide runs without a key.
 - The track and its course are built on Pairz `1.0.0-rc.29`, and install that version. To move your

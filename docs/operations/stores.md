@@ -28,9 +28,10 @@ It lists exactly which parts of the MongoDB collection API they support, and how
 ## SQLite
 
 SQLite opens `node:sqlite` on Node and Deno, and `bun:sqlite` on Bun. It also takes any database
-with the same small API, through `sqliteStore({ path, open })`, such as a Durable Object's. On Deno
-it needs 2.9 or later: an older Deno's `node:sqlite` lacks what the store uses, and the store says
-so when it opens.
+with the same small API, through `sqliteStore({ path, open })`, such as a Durable Object's: one that
+refuses BEGIN and COMMIT brings its own transactions (`withTransaction(work)`). On Deno it needs 2.9
+or later: an older Deno's `node:sqlite` lacks what the store uses, and the store says so when it
+opens.
 
 The store opens 2 connections to the file, one that writes and one that reads. Each keeps a page
 cache of 2 MiB (`cacheKiB: 2048`, SQLite's own size), and nothing of the file is mapped into memory

@@ -17,8 +17,11 @@ the app gets. A host knows no plugin:
 ```ts
 Deno.serve({ port: 8080 }, runtime.fetch); // Deno
 const server = await listen(runtime.fetch, { port: 8080 }); // Node and Bun: pairz/web/node
-export default { fetch: runtime.fetch }; // workerd (Cloudflare Workers)
 ```
+
+Cloudflare Workers runs Pairz with the owner in a Durable Object. A store has one owner, and a
+Worker runs in many isolates, so `export default { fetch: runtime.fetch }` alone would start an
+owner in each. A supported host for Workers comes after 1.0.
 
 What it answers comes from the app's plugins. The same call serves a signed-in workspace, a public
 site where visitors chat with an agent, or a WhatsApp app with no page at all:
