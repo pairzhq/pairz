@@ -14,6 +14,7 @@ import { heldTold, type Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { type Tool, tool } from "../shared/types.ts";
 import { workIn } from "../shared/where.ts";
+import { readToolResult } from "./results.ts";
 import { idsIn, nameOf, namesFor, withNames } from "../../../access/spaces/contract.ts";
 
 /** A conversation as `thread.recent` answers: with what it opens and ends with. */
@@ -156,4 +157,5 @@ const readConversation = tool({
 export const chatTools: Record<string, Tool> = {
   list_conversations: listConversations,
   read_conversation: readConversation,
+  read_tool_result: readToolResult,
 };
