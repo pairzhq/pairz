@@ -30,8 +30,8 @@ Action, under the same rule, and the record names each of them. An assistant out
 it over a public MCP server, and can't change it.
 
 **Part 2: A team of agents** (7–9). North gets a charter and today's date in its prompt, then three
-teammates, East, South and West, that it can ask at the same time. The org writes a brief that every
-agent reads.
+teammates, East, South and West, that it can ask at the same time. The org's owners write a brief
+that every agent reads.
 
 **Part 3: Work that lasts** (10–13). Documents with versions, long conversations kept short for the
 model, memory across chats, and skills and routines that run on a schedule.
@@ -162,3 +162,18 @@ tags.
    developer keys and a public MCP server. A script with Ana's key finishes the card North added and
    Ana started, through the same card.move; another script watches it live; an assistant outside
    reads the board over MCP and can't write. The record names North for Ana, Ana, and her key.
+
+**Part 2: a team of agents**
+
+7. [North's charter, and today](build-compass/part-2-a-team-of-agents/07-norths-charter-and-today.md):
+   the team's charter in every agent's prompt, in the part that stays the same and stays cached, and
+   today's date after the conversation, new each turn. Two context Views, and /prompt to see exactly
+   what an agent is sent.
+8. [East, South and West](build-compass/part-2-a-team-of-agents/08-east-south-and-west.md): North
+   gets a team: production Compass's East, South and West, each with its own job and model alias.
+   North asks two of them in one step and resumes once, in the open, and an agent reads only the
+   conversations everyone where it works could read.
+9. [What the org tells its agents](build-compass/part-2-a-team-of-agents/09-what-the-org-tells-its-agents.md):
+   the org's owners and admins write a brief that every agent reads, in the cached part of its
+   prompt. Setting it is an Action, in person, owners and admins only: a member, a key, or an agent
+   working for an owner can't. Then a form, a page of its own, and a welcome.

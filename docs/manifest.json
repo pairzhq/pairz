@@ -99,6 +99,21 @@
           "description": "Developer keys and a public MCP server. A script with Ana's key finishes the card North added and Ana started, through the same card.move; another script watches it live; an assistant outside reads the board over MCP and can't write. The record names North for Ana, Ana, and her key."
         },
         {
+          "title": "Ch 7: North's charter, and today",
+          "slug": "build-compass/part-2-a-team-of-agents/07-norths-charter-and-today",
+          "description": "The team's charter in every agent's prompt, in the part that stays the same and stays cached, and today's date after the conversation, new each turn. Two context Views, and /prompt to see exactly what an agent is sent."
+        },
+        {
+          "title": "Ch 8: East, South and West",
+          "slug": "build-compass/part-2-a-team-of-agents/08-east-south-and-west",
+          "description": "North gets a team: production Compass's East, South and West, each with its own job and model alias. North asks two of them in one step and resumes once, in the open, and an agent reads only the conversations everyone where it works could read."
+        },
+        {
+          "title": "Ch 9: What the org tells its agents",
+          "slug": "build-compass/part-2-a-team-of-agents/09-what-the-org-tells-its-agents",
+          "description": "The org's owners and admins write a brief that every agent reads, in the cached part of its prompt. Setting it is an Action, in person, owners and admins only: a member, a key, or an agent working for an owner can't. Then a form, a page of its own, and a welcome."
+        },
+        {
           "title": "Ch 1: One agent, one message",
           "slug": "build-compass/part-1-an-agent-of-your-own/01-one-agent-one-message",
           "description": "Compose a runtime from two of Pairz's plugins and one of your own, send an agent a message, and read the events it leaves."
