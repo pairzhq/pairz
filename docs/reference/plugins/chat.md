@@ -220,12 +220,13 @@ What each Action takes (`plugins.json` has each whole schema):
 | `chat.unmark`      |                                      | `dryRun`, `batch`                                                                                                                    |
 | `chat.welcomed`    | nothing                              |                                                                                                                                      |
 
-Agents act through its 2 tools, as whoever they work for:
+Agents act through its 3 tools, as whoever they work for:
 
-| Tool                 | What it does                                                                                                                                                                                                        | Calls | Offered to          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- |
-| `list_conversations` | List the other conversations in this space, latest first: each one's id, how it opened, where it is now, and how many messages it has.                                                                              |       | agents that list it |
-| `read_conversation`  | Read what was said in another conversation (by its id, from list_conversations): its messages, oldest first, the latest `limit` of them, or those before `before` (a time from a previous read) to go further back. |       | agents that list it |
+| Tool                 | What it does                                                                                                                                                                                                        | Calls | Offered to                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `list_conversations` | List the other conversations in this space, latest first: each one's id, how it opened, where it is now, and how many messages it has.                                                                              |       | agents that list it                 |
+| `read_conversation`  | Read what was said in another conversation (by its id, from list_conversations): its messages, oldest first, the latest `limit` of them, or those before `before` (a time from a previous read) to go further back. |       | agents that list it                 |
+| `read_tool_result`   | Read more of one of your tool results in this conversation that was cut (it ends with "[Cut: …]"): from offset, or from where search is found.                                                                      |       | every agent, where its `offer` says |
 
 An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
@@ -243,7 +244,7 @@ Its Views show to the model and elsewhere.
 
 - **To the model:** `llm.message`, `llm.thread`.
 - **Elsewhere:** `context`, `history`, `participants`.
-- **Agents' tools:** `list_conversations`, `read_conversation`.
+- **Agents' tools:** `list_conversations`, `read_conversation`, `read_tool_result`.
 - **Front ends:** [`chat-terminal`](chat-terminal.md) and [`chat-web`](chat-web.md).
 - **What it adds to resources:** `usageNames` (`thread`).
 
