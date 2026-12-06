@@ -80,6 +80,7 @@ export const thread = defineCollection({
      * that's an agent is: for front ends (who `@` offers, how an author shows).
      */
     agents: {
+      description: "Who answers in a space's conversations, with what each is",
       allow: people,
       run: (_, params: { in?: string; names?: string[] }, ctx) =>
         teamOf(ctx, params.in, params.names ?? []),
@@ -93,6 +94,7 @@ export const thread = defineCollection({
      * asker reaches, each with its name, and how many others (`elsewhere`).
      */
     moving: {
+      description: "What moving a conversation to another space shows, before it's done",
       allow: people,
       run: async (_threads, params: { thread: string; to: string }, ctx) => {
         type Place = { _id: string; name: string; kind: string; owner?: string };
@@ -130,6 +132,7 @@ export const thread = defineCollection({
      * new, and the history goes without it, unless trusted code asks.
      */
     prompt: {
+      description: "What an agent would be sent in a thread now, as the asker reads it",
       // People, and the agent itself.
       allow: (actor, params: { agent: string }) =>
         actor.kind === "person" || (actor.kind === "agent" && actor.id === params.agent),
@@ -154,6 +157,7 @@ export const thread = defineCollection({
      * go with them, unlisted).
      */
     recent: {
+      description: "The latest conversations the asker reads, newest first, or the archived ones",
       allow: people,
       run: async (
         threads,

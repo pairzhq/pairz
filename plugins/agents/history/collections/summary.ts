@@ -30,7 +30,10 @@ export const summary = defineCollection({
   indexes: [["thread", "level", "index"]],
   queries: {
     /** A thread's summary tree, level by level. */
-    of: (summaries, params: { thread: string }) =>
-      summaries.find({ thread: params.thread }).sort({ level: 1, index: 1 }),
+    of: {
+      description: "A thread's summary tree, level by level",
+      run: (summaries, params: { thread: string }) =>
+        summaries.find({ thread: params.thread }).sort({ level: 1, index: 1 }),
+    },
   },
 });

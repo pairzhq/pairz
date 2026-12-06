@@ -58,6 +58,7 @@ export default defineCollection({
   indexes: [["document", "version"], ["in"]],
   queries: {
     history: {
+      description: "A document's versions, newest first, without their text",
       allow: people,
       run: async (versions, params: { document: string; limit?: number }) => {
         if (typeof params?.document !== "string") return [];

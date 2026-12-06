@@ -48,22 +48,25 @@ export const visitor = defineCollection({
      * spoken, the contact it is, while that's still there (erased, it's no
      * one at once). The system's alone: the web lines' `who` asks.
      */
-    actor: async (visitors, params: { secret?: unknown }, ctx): Promise<Actor | null> => {
-      const ring = keyringOf(ctx);
-      const visit = ring ? await visitOf(ring, params?.secret) : undefined;
-      const line = visit ? siteOf(ctx, visit.line) : undefined;
-      if (!visit || !line || visit.issued + line.days * 86_400_000 < Date.now()) return null;
-      const contact = await contactOf(ring!, visit);
-      const found = await visitors.findOne({ _id: contact }) as Visitor | null;
-      // In its line's space, where its chat is.
-      if (!found) {
-        return { kind: "contact", id: contact, web: line.name, from: visit.tags, in: line.in };
-      }
-      if (found.ended || found.line !== line.name) return null;
-      const there = await ctx.db.collection("contact").findOne({ _id: contact });
-      return there
-        ? { kind: "contact", id: contact, web: line.name, from: found.tags, in: line.in }
-        : null;
+    actor: {
+      description: "Who a web visitor's secret is, while it lasts and its line is still the app's",
+      run: async (visitors, params: { secret?: unknown }, ctx): Promise<Actor | null> => {
+        const ring = keyringOf(ctx);
+        const visit = ring ? await visitOf(ring, params?.secret) : undefined;
+        const line = visit ? siteOf(ctx, visit.line) : undefined;
+        if (!visit || !line || visit.issued + line.days * 86_400_000 < Date.now()) return null;
+        const contact = await contactOf(ring!, visit);
+        const found = await visitors.findOne({ _id: contact }) as Visitor | null;
+        // In its line's space, where its chat is.
+        if (!found) {
+          return { kind: "contact", id: contact, web: line.name, from: visit.tags, in: line.in };
+        }
+        if (found.ended || found.line !== line.name) return null;
+        const there = await ctx.db.collection("contact").findOne({ _id: contact });
+        return there
+          ? { kind: "contact", id: contact, web: line.name, from: found.tags, in: line.in }
+          : null;
+      },
     },
   },
 });

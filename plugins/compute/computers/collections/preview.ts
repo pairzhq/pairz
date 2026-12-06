@@ -63,6 +63,7 @@ export const preview = defineCollection({
      * each publish domain (`urls`) and its custom domains (`domains`).
      */
     here: {
+      description: "A space's previews, the newest first, each with its addresses",
       allow: people,
       run: async (previews, params: { in: string }, ctx) => {
         const settings = settingsOf(ctx);
@@ -94,11 +95,19 @@ export const preview = defineCollection({
      * A preview by its label, while its computer is still in its space (a
      * desk there): the web host's, as the system, for each request.
      */
-    label: async (previews, params: { label: string }, ctx) =>
-      await served(await previews.findOne({ _id: String(params.label ?? "") }), ctx),
+    label: {
+      description: "A preview by its label, while its computer is still in its space",
+      run: async (previews, params: { label: string }, ctx) =>
+        await served(await previews.findOne({ _id: String(params.label ?? "") }), ctx),
+    },
     /** The preview published under a name, on the same terms: the system's. */
-    named: async (previews, params: { name: string }, ctx) =>
-      params.name ? await served(await previews.findOne({ name: String(params.name) }), ctx) : null,
+    named: {
+      description: "The preview published under a name, while its computer is still in its space",
+      run: async (previews, params: { name: string }, ctx) =>
+        params.name
+          ? await served(await previews.findOne({ name: String(params.name) }), ctx)
+          : null,
+    },
   },
 });
 

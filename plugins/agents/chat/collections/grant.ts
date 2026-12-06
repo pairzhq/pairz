@@ -37,11 +37,13 @@ export const grant = defineCollection({
   queries: {
     /** What the asker has let agents do. */
     mine: {
+      description: "What the asker has let agents do",
       allow: people,
       run: (grants) => grants.find({}, { sort: { at: 1 } }),
     },
     /** What the asker lets for what they set up to run, at any version of it. */
     forOrigin: {
+      description: "What the asker lets for what they set up to run, at any version of it",
       allow: people,
       run: (grants, params: { origin: string }) => grants.find({ origin: params.origin }),
     },

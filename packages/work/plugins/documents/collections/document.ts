@@ -60,6 +60,7 @@ export default defineCollection({
   indexes: [["in"], ["in", "savedAt"], ["savedAt"]],
   queries: {
     list: {
+      description: "A space's documents, latest saved first, each with how it opens",
       allow: people,
       run: async (docs, params: { in: string }) => {
         if (typeof params?.in !== "string") return [];
@@ -68,6 +69,7 @@ export default defineCollection({
       },
     },
     recent: {
+      description: "The latest documents saved anywhere the asker reaches",
       allow: people,
       run: async (docs, params: { limit?: number } = {}) => {
         const limit = Math.min(Math.max(Number(params?.limit) || 30, 1), 100);

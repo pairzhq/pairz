@@ -24,6 +24,7 @@ export const request = defineCollection({
   queries: {
     /** Requests waiting on the actor: for spaces they manage, oldest first. */
     open: {
+      description: "Requests waiting on the asker: for spaces they manage, oldest first",
       allow: people,
       run: (requests) => requests.find({}, { sort: { at: 1 } }),
     },

@@ -79,6 +79,7 @@ export const agent = defineCollection({
   schema: agentSchema,
   queries: {
     known: {
+      description: "Every agent the asker has met: the app's, and people's in spaces they reach",
       allow: people,
       run: async (agents, _, ctx) => {
         const declared = agentsOf(ctx);
@@ -91,6 +92,7 @@ export const agent = defineCollection({
       },
     },
     team: {
+      description: "The org's team: the app's agents as the org has them, then the org's own",
       allow: people,
       run: async (agents, _, ctx) => {
         const declared = agentsOf(ctx);
@@ -125,6 +127,7 @@ export const agent = defineCollection({
       },
     },
     options: {
+      description: "What an agent can be made with: the app's tools and models",
       allow: people,
       run: async (_, __, ctx) => {
         const tools = (ctx.resources.tools ?? {}) as Record<string, Tool>;

@@ -26,11 +26,17 @@ export const credential = defineCollection({
   indexes: [["person"]],
   queries: {
     /** Who a secret proves, if anyone: a person. Identity's `who` asks it for a session cookie. */
-    actor: async (credentials, params: { secret: string }) => {
-      // A session only: a key identity made before (`kind: "key"`, unscoped) proves nobody now.
-      const found = await credentials.findOne({ _id: await hash(params.secret), kind: "session" });
-      if (!found || (found.expires && found.expires < new Date().toISOString())) return null;
-      return { kind: "person", id: found.person, ...(found.staff ? { staff: true } : {}) };
+    actor: {
+      description: "Who a session's secret proves, if anyone: a person",
+      run: async (credentials, params: { secret: string }) => {
+        // A session only: a key identity made before (`kind: "key"`, unscoped) proves nobody now.
+        const found = await credentials.findOne({
+          _id: await hash(params.secret),
+          kind: "session",
+        });
+        if (!found || (found.expires && found.expires < new Date().toISOString())) return null;
+        return { kind: "person", id: found.person, ...(found.staff ? { staff: true } : {}) };
+      },
     },
   },
 });

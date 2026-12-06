@@ -35,6 +35,7 @@ export const space = defineCollection({
      * Not those they read only because the public does: those aren't theirs.
      */
     reached: {
+      description: "The spaces the asker reaches, by name, each with what they may do there",
       allow: people,
       run: async (spaces, _, ctx) => {
         const found = await spaces.find({}, { sort: { name: 1 } });
@@ -51,6 +52,7 @@ export const space = defineCollection({
      * may write in (not someone else's Personal one), each with who answers there.
      */
     handoffs: {
+      description: "Where an agent can hand work for its person: the spaces they may write in",
       // An agent's (a person asking has none): `allow` lets in an agent and its person alike.
       allow: people,
       run: async (spaces, _, ctx) => {

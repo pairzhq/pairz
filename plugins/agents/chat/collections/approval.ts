@@ -107,6 +107,7 @@ export const approval = defineCollection({
   queries: {
     /** What agents wait on the asker for, oldest first. */
     pending: {
+      description: "What agents wait on the asker for, oldest first",
       allow: people,
       run: (approvals) => approvals.find({ status: "pending" }, { sort: { at: 1 } }),
     },

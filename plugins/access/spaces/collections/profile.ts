@@ -29,6 +29,7 @@ export const profile = defineCollection({
      * profiles only through it.
      */
     names: {
+      description: "People's names by id, as everyone in the org sees them",
       allow: people,
       run: async (profiles, params: { ids?: unknown }) => {
         const given = Array.isArray(params?.ids) ? params.ids : [];
@@ -40,6 +41,7 @@ export const profile = defineCollection({
     },
     /** Pictures by id (`{ ids }`), for faces beside those names: only those who have one. */
     pictures: {
+      description: "People's pictures by id: only those who have one",
       allow: people,
       run: async (profiles, params: { ids?: unknown }) => {
         const given = Array.isArray(params?.ids) ? params.ids : [];

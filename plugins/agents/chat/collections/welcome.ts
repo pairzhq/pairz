@@ -19,6 +19,7 @@ export const welcome = defineCollection({
   schema: welcomeSchema,
   queries: {
     seen: {
+      description: "Whether the asker has been welcomed",
       allow: people,
       run: async (welcomed, _: unknown, ctx) => {
         const person = personOf(ctx.actor);

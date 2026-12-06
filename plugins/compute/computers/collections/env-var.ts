@@ -41,6 +41,7 @@ export const envVar = defineCollection({
   queries: {
     /** A space's environment (its own, or an app's with `app`), by name. */
     here: {
+      description: "A space's environment (its own, or an app's with `app`), by name",
       allow: people,
       run: (vars, params: { in: string; app?: string }) =>
         vars.find(
@@ -50,6 +51,7 @@ export const envVar = defineCollection({
     },
     /** Every app's own in a space (`app` says whose), by name. */
     apps: {
+      description: "Every app's own environment in a space, by name",
       allow: people,
       run: (vars, params: { in: string }) =>
         vars.find({ space: params.in, app: { $exists: true } }, { sort: { name: 1 } }),

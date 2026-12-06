@@ -35,11 +35,14 @@ export const orgHost = defineCollection({
      * Whose a host is, and where its requests go: `{ org, target? }`, or
      * null. Its own claim, else its first label's name. The system's.
      */
-    resolve: async (hosts, params: { host: string }) => {
-      const host = String(params.host ?? "").toLowerCase();
-      const found = await hosts.findOne({ _id: host }) ??
-        (/^[^.*]+\.[^*]/.test(host) ? await hosts.findOne({ _id: nameOf(host) }) : null);
-      return found ? { org: found.org, ...(found.target ? { target: found.target } : {}) } : null;
+    resolve: {
+      description: "Whose a host is, and where its requests go",
+      run: async (hosts, params: { host: string }) => {
+        const host = String(params.host ?? "").toLowerCase();
+        const found = await hosts.findOne({ _id: host }) ??
+          (/^[^.*]+\.[^*]/.test(host) ? await hosts.findOne({ _id: nameOf(host) }) : null);
+        return found ? { org: found.org, ...(found.target ? { target: found.target } : {}) } : null;
+      },
     },
   },
 });

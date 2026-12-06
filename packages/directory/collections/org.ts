@@ -44,17 +44,20 @@ export const org = defineCollection({
      * whether it's suspended), or null. The system's: the directory's routes
      * ask it for every request they forward, and the app, to open an org.
      */
-    info: async (orgs, params: { org: string }) => {
-      const found = await orgs.findOne({ _id: String(params.org ?? "") });
-      return found
-        ? {
-          id: found._id,
-          name: found.name,
-          kind: found.kind,
-          placement: found.placement,
-          ...(found.suspended ? { suspended: true } : {}),
-        }
-        : null;
+    info: {
+      description: "An org as the directory opens it: its name, kind, placement, if suspended",
+      run: async (orgs, params: { org: string }) => {
+        const found = await orgs.findOne({ _id: String(params.org ?? "") });
+        return found
+          ? {
+            id: found._id,
+            name: found.name,
+            kind: found.kind,
+            placement: found.placement,
+            ...(found.suspended ? { suspended: true } : {}),
+          }
+          : null;
+      },
     },
   },
 });

@@ -24,6 +24,7 @@ export const shell = defineCollection({
   queries: {
     /** This person's state (empty until they go somewhere). */
     mine: {
+      description: "Where a person is in the terminal (empty until they go somewhere)",
       allow: (actor, params: { person: string }) =>
         actor.kind === "person" && actor.id === params.person,
       run: async (shells, params: { person: string }) =>

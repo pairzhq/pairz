@@ -49,6 +49,9 @@
 
 ### Fixed
 
+- **Every named query says what it answers.** None of the 61 named queries had a `description`, so
+  their reference pages, `describe()` and `GET /api/` listed them without one. Now each has a line,
+  and those that were bare functions are `{ description, run }`, with the same callers as before.
 - **A fresh clone passes `npm run check`.** `pairz gen --check` failed when `.pairz/build/` was
   absent (it's ignored: a fresh clone, or another tag checked out), so apps added
   `"prepare": "pairz gen"`. Now it writes that build and fails only on a stale or missing

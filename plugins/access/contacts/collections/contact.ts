@@ -41,6 +41,7 @@ export const contact = defineCollection({
      * the spaces' `names` resource asks here for ids that start so.
      */
     names: {
+      description: "Contacts' names by id (`contact:<id>`), as the asker reads them",
       allow: people,
       run: async (contacts, params: { ids?: unknown }) => {
         const given = Array.isArray(params?.ids) ? params.ids : [];

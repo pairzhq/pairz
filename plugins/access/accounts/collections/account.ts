@@ -39,6 +39,7 @@ export const account = defineCollection({
   queries: {
     /** The providers people can connect, as the page shows them: never their clients' secrets. */
     providers: {
+      description: "The providers people can connect, as the page shows them",
       allow: people,
       run: (_, __, ctx: ReadContext): ProviderShown[] =>
         Object.entries(providersOf(ctx)).map(([name, p]) => ({
