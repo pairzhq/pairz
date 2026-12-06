@@ -41,6 +41,11 @@
   Outside callers sending extra or ill-typed params to a typed query are refused now, and a param
   type the compiler can't read (`Record<string, unknown>`) asks for `input` by hand. `@pairz/work`'s
   three queries get theirs.
+- **Settings change resources, never the plugin list.** `pairz gen` reads `plugins()` with no
+  settings, so a plugin listed only when a setting is given had no checked names (`email.invite`
+  needed a cast). The rule, in AGENTS.md and the compiler guide: list every plugin always; without
+  its key it runs offline (the model on `fake/echo`, mail on the `console` adapter). Getting
+  Started's salon lists its email plugins so.
 
 ### Fixed
 

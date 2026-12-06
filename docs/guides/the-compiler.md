@@ -261,6 +261,8 @@ export function plugins() {
 The browser imports `#pairz/plugins/orders/web.ts`, the terminal
 `#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
 resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
+So settings change resources (a key, an adapter, a model), never the list: a plugin without its key
+runs offline (the model on `"fake/echo"`, mail on the `console` adapter) rather than being left out.
 Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when present. Bun
 and Deno load TSX directly.
 
@@ -272,9 +274,11 @@ after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; 
 ## Typed names
 
 Commit `pairz-env.d.ts` at the root. It augments `AppNames` in `pairz` with the Actions,
-collections, queries and Views in the merged registry, including those of installed plugins.
-Generated host Views also complete in the editor. A TypeScript app includes the file in its project.
-For `deno check`, include it in `compilerOptions.types` in `deno.json`.
+collections, queries and Views in the merged registry, including those of installed plugins: the
+registry of `plugins()` with no settings. A plugin listed only when a setting is given has no names
+there, so list it always ([Load a plugin](#load-a-plugin)). Generated host Views also complete in
+the editor. A TypeScript app includes the file in its project. For `deno check`, include it in
+`compilerOptions.types` in `deno.json`.
 
 ```ts
 import type { Runtime, ViewContext } from "pairz";

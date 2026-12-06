@@ -435,6 +435,7 @@ export function plugins(settings: { openai?: string } = {}): Plugin[] {
   const provider = settings.openai ? { openai: { apiKey: settings.openai } } : {};
   const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
   const app = definePlugin({ name: "app-settings", resources: { provider, model } });
+  // Settings change resources, never the list: `pairz gen` reads it with none.
   return [models, chat, ...access, devSignIn, orders, tasks, app];
 }
 ```
@@ -638,7 +639,10 @@ test("each plugin imports another only through its contract, and requires it", (
 - **Errors for callers are `failure(code, message, { public: true })`.** Only a public failure's
   words reach a caller outside or a model.
 - **Settings are resources, not code.** `app.ts` reads no environment: the server, the terminal or a
-  test passes settings in. Agents name a model alias that the app sets.
+  test passes settings in. They choose resources (a key, an adapter, a model), never which plugins
+  `app.ts` lists: `pairz gen` calls `plugins()` with none, so a plugin listed only with a setting
+  has no checked names. Without its key a plugin runs offline: the model on `"fake/echo"`, mail on
+  the `console` adapter. Agents name a model alias that the app sets.
 - **Writes that must agree use `transaction: true` for a whole Action or one `ctx.transaction` for
   part of it.** A refused write rolls it all back. It holds the store's writer, so keep slow work
   out. Another plugin's Action joins it with `tx.call` when that Action declares `transaction: true`

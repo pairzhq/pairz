@@ -119,9 +119,9 @@ ChatGPT, Claude and Meta need a public `https` address: `SALON_ORIGIN`. Then thr
 
 - **Dev sign-in is out.** Pairz won't start it with a public origin.
 - **Staff sign in by email.** With `SALON_STAFF` (Sam's address), `RESEND_API_KEY` and `SALON_FROM`,
-  the app adds Pairz's `email` and `emailSignIn`, sending through Resend. Nobody signs up
-  (`signUp: false`). `openDesk` invites Sam instead: a link, where he chooses a password and arrives
-  signed in as `sam`, manager of the desk.
+  Pairz's `email` and `emailSignIn` send through Resend. Nobody signs up (`signUp: false`).
+  `openDesk` invites Sam instead: a link, where he chooses a password and arrives signed in as
+  `sam`, manager of the desk.
 - **Callers are counted by the proxy's word.** Behind the platform's proxy, every request comes from
   the proxy. The `caller` setting says where the caller's own address is: the last entry the proxy
   appended to `x-forwarded-for`. The site's and MCP's limits by address count with it.
@@ -141,16 +141,17 @@ const staff = !local && env.SALON_STAFF && env.RESEND_API_KEY && env.SALON_FROM
   : { caller: { header: "x-forwarded-for", hops: Number(env.SALON_HOPS ?? 1) } }),
 ```
 
-In `app.ts`, the email setting becomes two plugins and their resources:
+In `app.ts`, `email` and `emailSignIn` join the list for good: settings change resources, not the
+list. The email setting chooses how mail goes:
 
 ```ts
-...(settings.email
-  ? {
-    email: { adapter: "resend", ...settings.email },
-    emailSignIn: { app: "The salon", signUp: false },
-  }
-  : {}),
+// Through Resend with its key; without it, to the server's log, on this machine.
+email: settings.email ? { adapter: "resend", ...settings.email } : { adapter: "console" },
+emailSignIn: { app: "The salon", signUp: false },
 ```
+
+Online, the salon needs the email setting: like dev sign-in, the `console` adapter is for this
+machine, and Pairz won't start it with a public origin.
 
 `.env.example` lists every variable, each with what happens without it.
 
