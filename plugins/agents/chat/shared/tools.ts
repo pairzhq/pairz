@@ -22,16 +22,19 @@ const made = new WeakMap<object, Record<string, Tool>>();
 /**
  * The app's tools: the `tools` resource, each entry that names an Action
  * (`{ action }`) made the tool it is, its input and description the Action's
- * (`describe()`), its run a call of the Action.
+ * (its `actions`, else `describe()`'s), its run a call of the Action. Wherever
+ * the app's tools are listed or run (a turn, a prompt, MCP, a startup check),
+ * they're these. An entry naming an Action no plugin declares throws.
  */
-export function toolsOf(ctx: { resources: Resources; describe?(): Description }): Record<
-  string,
-  Tool
-> {
-  const entries = (ctx.resources.tools ?? {}) as Record<string, Tool | ActionTool>;
+export function toolsOf(app: {
+  resources: Resources;
+  actions?: Readonly<Record<string, { description?: string; input?: unknown }>>;
+  describe?(): Description;
+}): Record<string, Tool> {
+  const entries = (app.resources.tools ?? {}) as Record<string, Tool | ActionTool>;
   const kept = made.get(entries);
   if (kept) return kept;
-  const actions = ctx.describe?.().actions ?? {};
+  const actions = app.actions ?? app.describe?.().actions ?? {};
   const tools: Record<string, Tool> = {};
   for (const [name, entry] of Object.entries(entries)) {
     if (!("action" in entry) || typeof (entry as { run?: unknown }).run === "function") {

@@ -14,9 +14,16 @@ import {
   callerOf,
   callerProblem,
   exemptProblem,
+  type Merged,
   type Resources,
 } from "../../../../runtime/mod.ts";
-import { agentsOf, SEND, type Tool, type ToolAnnotations } from "../../../agents/chat/contract.ts";
+import {
+  agentsOf,
+  SEND,
+  type Tool,
+  type ToolAnnotations,
+  toolsOf,
+} from "../../../agents/chat/contract.ts";
 
 /** Who may call an entry: the model, the app's own widget (MCP Apps' `ui.visibility`). */
 export type Visibility = "model" | "app";
@@ -312,15 +319,13 @@ export const publicOf = (line: Pick<Server, "name" | "in">): Actor => ({
 const NAME = /^[A-Za-z0-9_.-]{1,128}$/;
 
 /**
- * What's wrong with a server's settings, if anything (checked when the app starts): `actions`
- * are the app's Actions' names, which an entry's `action` must be one of.
+ * What's wrong with a server's settings, if anything (checked when the app starts, against what
+ * the app declares: an entry's `action` is one of its Actions, a tool one of its tools).
  */
 export function problemOf(
   name: string,
   line: DeclaredServer,
-  resources: Resources,
-  actions: readonly string[] = [],
-  views: readonly string[] = [],
+  { resources, actions, views }: Pick<Merged, "resources" | "actions" | "views">,
 ): string | undefined {
   if (!/^[\w-]{1,60}$/.test(name)) return "its name is letters, digits, - and _";
   if (typeof line?.in !== "string" || !line.in) return "needs its in (the space its chats live in)";
@@ -338,7 +343,7 @@ export function problemOf(
     if (!told || typeof told !== "object" || typeof told.action !== "string") {
       return "says its instructions as words, or names the Action that says them ({ action })";
     }
-    if (!actions.includes(told.action)) {
+    if (!Object.hasOwn(actions, told.action)) {
       return `names the Action "${told.action}" for its instructions, which no plugin declares`;
     }
   }
@@ -346,7 +351,7 @@ export function problemOf(
   if (open && line.handles !== undefined && line.handles !== false) {
     return "is public, so it keeps no conversation: it gives no handles (leave handles out)";
   }
-  const tools = (resources.tools ?? {}) as Record<string, Tool | null>;
+  const tools = toolsOf({ resources, actions });
   const offered = listedBy(line);
   if (!offered.length) return "offers no tool";
   let reads = false;
@@ -374,7 +379,7 @@ export function problemOf(
     }
     let own: Tool | undefined;
     if (how.action !== undefined) {
-      if (typeof how.action !== "string" || !actions.includes(how.action)) {
+      if (typeof how.action !== "string" || !Object.hasOwn(actions, how.action)) {
         return `tools.${tool}.action "${how.action}" isn't one of the app's Actions`;
       }
       if (!appOnly(how)) {
@@ -382,7 +387,7 @@ export function problemOf(
       }
       if (how.widget) return `tools.${tool} is an Action: its widget is the one that called it`;
     } else {
-      own = Object.hasOwn(tools, tool) ? tools[tool] ?? undefined : undefined;
+      own = Object.hasOwn(tools, tool) ? tools[tool] : undefined;
       if (tool === SEND) return `${SEND} is agents' own, not a tool to offer`;
       if (!own) return `offers "${tool}", which isn't one of the app's tools`;
       // What a model outside reads of a call is the app's choice, never its output as it is.

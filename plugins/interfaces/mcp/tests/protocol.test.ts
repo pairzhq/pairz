@@ -352,6 +352,42 @@ test("tools/list: a line's own hints over the tool's; no handle when the line gi
   });
 });
 
+test("tools/list: a tool that is an Action, by name, with the Action's description and input", async () => {
+  const slots = definePlugin({
+    name: "slots",
+    actions: {
+      "slot.cancel": {
+        description: "Cancels a slot",
+        input: {
+          type: "object",
+          properties: { slot: { type: "string" } },
+          required: ["slot"],
+          additionalProperties: false,
+        },
+        run: (_ctx, input: { slot: string }) => ({ cancelled: input.slot }),
+      },
+    },
+    views: { "tool:cancel_slot": (call: { output: string }) => call.output },
+    resources: { tools: { cancel_slot: { action: "slot.cancel" } } },
+  });
+  await setup(async (s) => {
+    const { tools } = (await s.legacy("tools/list")).body.result as {
+      tools: Record<string, unknown>[];
+    };
+    const cancel = tools.find((t) => t.name === "cancel_slot")!;
+    assertEquals(cancel.description, "Cancels a slot");
+    assertEquals(cancel.inputSchema, {
+      type: "object",
+      properties: {
+        slot: { type: "string" },
+        chat: (tools[0].inputSchema as { properties: { chat: unknown } }).properties.chat,
+      },
+      required: ["slot"],
+      additionalProperties: false,
+    });
+  }, { line: { tools: { search: {}, cancel_slot: {} } }, plugins: [slots] });
+});
+
 test("an offer that throws: that tool isn't offered, the others are", async () => {
   const shaky = definePlugin({
     name: "shaky",

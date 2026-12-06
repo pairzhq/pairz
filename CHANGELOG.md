@@ -44,6 +44,10 @@
 
 ### Fixed
 
+- **A tool that is an Action is listed over MCP with the Action's description and input.**
+  `tools/list` read the raw `tools` entry, so `{ action: "booking.cancel" }` went out bare and
+  ChatGPT never learned its fields. Every place that lists the app's tools now resolves them one way
+  (`toolsOf`).
 - **`RecordDialog<T>` takes an `interface`.** It required `T extends Record<string, unknown>`, which
   an interface doesn't meet, while AGENTS.md's records are interfaces. Now `T` is any object type.
 - **New developer keys start `pairz_`.** They started `cpz_`, Copilotz's prefix. Keys made before

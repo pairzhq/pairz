@@ -236,7 +236,6 @@ export const serveMcp: Route = Object.assign(
     const context: Context = {
       runtime,
       line,
-      resources,
       request,
       caller,
       scope: { line: line.name, ...(org ? { org } : {}), secrets: secretsOf(links) },
@@ -288,7 +287,6 @@ const idOf = (id: unknown): Id | undefined =>
 type Context = {
   runtime: Pick<Runtime, "call" | "cancel" | "describe" | "observe" | "query">;
   line: Server;
-  resources: Record<string, Record<string, unknown>>;
   request: Request;
   /** Who calls, as the front says (undefined without the app's `caller` settings). */
   caller?: Exclude<Caller, "refused">;
@@ -405,7 +403,7 @@ async function answered(c: Context, raw: unknown, batched: boolean): Promise<Ans
           : await offeredOf(c.runtime, c.line, Object.keys(c.line.tools));
         const template = await templateOf(c.line, c.widgets, c.origin);
         return ok({
-          tools: listed(c.line, c.resources, names, c.runtime.describe().actions, template?.uri),
+          tools: listed(c.line, c.runtime.describe(), names, template?.uri),
         }, true);
       }
       case "resources/list":
@@ -562,7 +560,8 @@ function headerProblem(
     return { code: MISMATCH, message: "Header mismatch: Mcp-Name" };
   }
   const input = isObject(params.arguments) ? params.arguments : {};
-  for (const { header: name, path } of mirrored(c.line, String(params.name), c.resources)) {
+  const headers = mirrored(c.line, String(params.name), c.runtime.describe());
+  for (const { header: name, path } of headers) {
     const value = path.reduce<unknown>((at, key) => isObject(at) ? at[key] : undefined, input);
     if (value === undefined || value === null) continue;
     const given = decoded(header(`mcp-param-${name}`));

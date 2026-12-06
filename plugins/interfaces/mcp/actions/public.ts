@@ -21,8 +21,8 @@
  * aborts, and it answers that it took too long.
  */
 import { defineAction, failure, publicCallers } from "../../../../runtime/mod.ts";
-import type { Step, Tool } from "../../../agents/chat/contract.ts";
-import { runTool } from "../../../agents/chat/contract.ts";
+import type { Step } from "../../../agents/chat/contract.ts";
+import { runTool, toolsOf } from "../../../agents/chat/contract.ts";
 import { forThePublic, serverOf } from "../shared/settings.ts";
 import { shown, toldOf } from "../shared/shown.ts";
 
@@ -51,7 +51,7 @@ export const publicAction = defineAction({
     actor.mcp === (input as { line?: unknown })?.line,
   run: async (ctx, input): Promise<PublicCalled> => {
     const line = serverOf(ctx, input.line);
-    const tools = (ctx.resources.tools ?? {}) as Record<string, Tool>;
+    const tools = toolsOf(ctx);
     const tool = Object.hasOwn(tools, input.tool) ? tools[input.tool] : undefined;
     if (!line?.public || !forThePublic(line, input.tool, tool)) {
       throw failure("not_found", "No such tool on this line.");

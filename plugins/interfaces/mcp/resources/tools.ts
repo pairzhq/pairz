@@ -33,8 +33,8 @@
  *   content (a result's `_meta` is the host's, never the model's), so
  *   that's where it must be. On a line without handles, it's refused.
  */
-import type { Actor, Caller, Runtime } from "../../../../runtime/mod.ts";
-import type { Tool } from "../../../agents/chat/contract.ts";
+import type { Actor, Caller, Description, Runtime } from "../../../../runtime/mod.ts";
+import { type Tool, toolsOf } from "../../../agents/chat/contract.ts";
 import type { Called } from "../actions/call.ts";
 import {
   addressKey,
@@ -60,15 +60,11 @@ import {
 import type { Offering } from "../views/offered.ts";
 import { busy, hold } from "./running.ts";
 
-type Resources = Record<string, Record<string, unknown>>;
-
 /** Who needs no sign-in: every tool, until a line signs people in. */
 const NOAUTH = [{ type: "noauth" }];
 
 /** What a tool's input says, as far as the route looks into it. */
 type Schema = { type?: unknown; properties?: Record<string, unknown>; [key: string]: unknown };
-
-const toolsOf = (resources: Resources) => (resources.tools ?? {}) as Record<string, Tool>;
 
 /**
  * Of `names`, those a contact is offered, before any conversation (a
@@ -80,7 +76,7 @@ export function offeredOf(
   line: Server,
   names: string[],
 ): Promise<string[]> {
-  const tools = toolsOf(runtime.describe().resources);
+  const tools = toolsOf(runtime.describe());
   const offers = (name: string) =>
     line.tools[name]?.action === undefined && typeof tools[name]?.offer === "function";
   if (!names.some(offers)) return Promise.resolve(names);
@@ -236,24 +232,25 @@ const readTool = () => ({
 });
 
 /**
- * The tools `names` (the line's), as `tools/list` answers them. With widgets (`template`: the
- * URI of the page their Views are drawn in), each says who may call it (`ui.visibility`; ChatGPT's
- * `openai/visibility` and `openai/widgetAccessible`), a tool shown through a widget says its
- * template (`ui.resourceUri`, `openai/outputTemplate`), and the widgets' read tool is listed too.
+ * The tools `names` (the line's), as `tools/list` answers them, from what the app declares
+ * (`described`): a tool that is an Action (`{ action }`) with its description and input. With
+ * widgets (`template`: the URI of the page their Views are drawn in), each says who may call it
+ * (`ui.visibility`; ChatGPT's `openai/visibility` and `openai/widgetAccessible`), a tool shown
+ * through a widget says its template (`ui.resourceUri`, `openai/outputTemplate`), and the widgets'
+ * read tool is listed too.
  */
 export function listed(
   line: Server,
-  resources: Resources,
+  described: Pick<Description, "resources" | "actions">,
   names: string[],
-  actions: Record<string, { description?: string; input?: unknown }> = {},
   template?: string,
 ) {
-  const tools = toolsOf(resources);
+  const tools = toolsOf(described);
   const widgets = !!template && hasWidgets(line);
   // Without widgets, what only they call isn't listed: nothing could call it.
   const entries = names.filter((name) => widgets || !appOnly(line.tools[name])).map((name) => {
     const how = line.tools[name];
-    const action = how.action ? actions[how.action] : undefined;
+    const action = how.action ? described.actions[how.action] : undefined;
     const tool = how.action ? undefined : tools[name];
     const title = how.title ?? tool?.title;
     const app = appOnly(how);
@@ -288,7 +285,11 @@ export function listed(
  * The input properties a tool mirrors into headers (`x-mcp-header`, MCP
  * 2026-07-28): each header's name and where its value is in the input.
  */
-export function mirrored(line: Server, name: string, resources: Resources) {
+export function mirrored(
+  line: Server,
+  name: string,
+  described: Pick<Description, "resources" | "actions">,
+) {
   const found: { header: string; path: string[] }[] = [];
   if (!Object.hasOwn(line.tools, name)) return found;
   // Only along `properties`, as MCP says: never into lists or alternatives.
@@ -301,7 +302,7 @@ export function mirrored(line: Server, name: string, resources: Resources) {
       if (property?.properties) walk(property, [...path, key]);
     }
   };
-  walk(toolsOf(resources)[name]?.input as Schema | undefined, []);
+  walk(toolsOf(described)[name]?.input as Schema | undefined, []);
   return found;
 }
 
