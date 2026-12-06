@@ -17,8 +17,8 @@
  * path, which never sees the documents, takes only those updates, so it stays
  * fast for plain `$set` and counters.
  */
-import { dereference, validate, Validator } from "@cfworker/json-schema";
-import { schemaFailure } from "./registry.ts";
+import { dereference, type OutputUnit, validate, Validator } from "@cfworker/json-schema";
+import { deepest, schemaFailure } from "./registry.ts";
 
 type Schema = Record<string, unknown> | boolean | undefined;
 
@@ -113,14 +113,11 @@ export function updateCheck(
 ): (update: Record<string, unknown>) => boolean {
   // Resolve references from the collection root, including resource ids on enclosing objects.
   const lookup = dereference(schema as never);
-  const fits = (at: Schema, value: unknown): string | undefined => {
-    if (at === undefined || at === true) return undefined;
-    if (at === false) return "not allowed";
-    const result = validate(value, at as never, "2020-12", lookup, false);
-    return result.valid ? undefined : result.errors.at(-1)?.error ?? "invalid";
-  };
-  const refuse = (path: string, why: string) => {
-    throw schemaFailure(label, why, `#/${path.replaceAll(".", "/")}`);
+  /** What's wrong with a value for a schema, as a write's check says it: none when it fits. */
+  const fits = (at: Schema, value: unknown) =>
+    deepest(validate(value, (at ?? true) as never, "2020-12", lookup, false).errors);
+  const refuse = (path: string, why: string, rule?: string) => {
+    throw schemaFailure(label, why, `#/${path.replaceAll(".", "/")}`, rule);
   };
   const required = (parent: Schema, key: string) =>
     typeof parent === "object" && Array.isArray(parent.required) && parent.required.includes(key);
@@ -143,7 +140,7 @@ export function updateCheck(
         else if ("unsure" in found) sure = false;
         else {
           const why = fits(found.schema, value);
-          if (why) refuse(path, why);
+          if (why) refuse(path, why.error, why.keyword);
           if (!found.plain) sure = false;
         }
       }
@@ -199,7 +196,7 @@ export function updateCheck(
           const items = typeof list === "object" ? list.items as Schema : undefined;
           for (const item of itemsOf(value)) {
             const why = fits(items, item);
-            if (why) refuse(path, why);
+            if (why) refuse(path, why.error, why.keyword);
           }
           // What a list must keep to as a whole, besides its type and items.
           if (
@@ -225,16 +222,11 @@ export function itemsOf(value: unknown): unknown[] {
     : [value];
 }
 
-/** What's wrong with a document, by where and which rule: none when it's valid. */
-export type Problem = { at: string; rule: string; error: string };
+/** What's wrong with a document: where (`instanceLocation`), which rule (`keyword`) and why. */
+export type Problem = OutputUnit;
 
-/** A collection's list of what's wrong with a document. */
+/** A collection's list of what's wrong with a document: none when it's valid. */
 export function problemsOf(schema: unknown): (doc: unknown) => Problem[] {
   const validator = new Validator(schema as never, "2020-12", false);
-  return (doc) =>
-    validator.validate(doc).errors.map((e) => ({
-      at: e.instanceLocation,
-      rule: e.keyword,
-      error: e.error,
-    }));
+  return (doc) => validator.validate(doc).errors;
 }

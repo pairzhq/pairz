@@ -42,6 +42,10 @@
 
 ### Fixed
 
+- **A schema refusal says the rule its field broke.** In a closed object, a field that failed
+  `minLength`, `pattern` or its type was reported as "False boolean schema."; now it reads
+  `String is too short (0 < 1). (#/title)`, and a field the schema lacks `not allowed (#/due)`, the
+  same for writes, updates and Action inputs: one rule picks the error, everywhere.
 - **Each front end requires the plugin it draws.** `routinesWeb`, `skillsWeb`, `usageWeb`,
   `tiersWeb`, `creditsWeb`, `boardsWeb` and `documentsWeb` read their plugin's data and call its
   Actions without requiring it, so their reference pages didn't say to add it and an app that forgot

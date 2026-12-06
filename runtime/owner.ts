@@ -558,16 +558,16 @@ export async function createOwner(
   const checkResult = async (reader: Reader, collection: string, changes: Change[]) => {
     if (collection.startsWith(SYSTEM)) return;
     const of = (doc: Doc) => problems[collection](withoutId(doc));
-    const key = (p: Problem) => `${p.at} ${p.rule}`;
+    const key = (p: Problem) => `${p.instanceLocation} ${p.keyword}`;
     for (const { before, after } of changes) {
       if (!after) continue;
       const now = of(await hydrate(after, blobsOf(reader)));
       if (!now.length) continue;
       const had = before ? of(await hydrate(before, blobsOf(reader))) : [];
       const known = new Set(had.map(key));
-      const added = now.filter((p) => !known.has(key(p)));
-      const last = deepest(added.map((p) => ({ ...p, instanceLocation: p.at })));
-      if (last) throw schemaFailure(`collection "${collection}"`, last.error, last.at, last.rule);
+      const why = deepest(now.filter((p) => !known.has(key(p))));
+      const label = `collection "${collection}"`;
+      if (why) throw schemaFailure(label, why.error, why.instanceLocation, why.keyword);
     }
   };
   const vectorFields = (collection: string) => registry.collections[collection]?.vectors ?? [];
