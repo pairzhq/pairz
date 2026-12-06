@@ -57,9 +57,19 @@ export const httpError = (status: unknown): status is number =>
 /** Whether an error's message is for any caller (`failure(code, message, { public: true })`). */
 export const isPublic = (error: unknown): boolean =>
   (error as { public?: unknown } | null)?.public === true;
+/**
+ * The runtime's refusals of a request, by what it asks: who may do what (`forbidden`), its input,
+ * or a name it doesn't know (`invalid`), something that isn't there (`notFound`). Each describes the
+ * caller's own request and nothing past it, so it's public: a model told one can say it to its
+ * person, or mend its call. Where the words would carry what the caller may not see, a site makes
+ * a plain `failure` instead.
+ */
 export const forbidden = (message: string): Error & { code: string } =>
-  failure("forbidden", message);
-export const invalid = (message: string): Error & { code: string } => failure("invalid", message);
+  failure("forbidden", message, { public: true });
+export const invalid = (message: string): Error & { code: string } =>
+  failure("invalid", message, { public: true });
+export const notFound = (message: string): Error & { code: string } =>
+  failure("not_found", message, { public: true });
 
 /** Whom an agent works for (`for`), if it works for anyone. */
 const behalf = (actor: Actor): Actor | undefined =>

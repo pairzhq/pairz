@@ -1,3 +1,14 @@
+## Unreleased
+
+### Fixed
+
+- **An agent hears the runtime's refusals of its call again.** Since rc.88 a model reads only a
+  public failure's words, and the runtime's own refusals weren't public, so an agent calling an
+  Action it may not call, or with input the Action refuses, read only "Something went wrong running
+  that tool" and couldn't tell its person or mend its call. The runtime's refusals of a request (who
+  may call what, its input, a name it doesn't know, something not there) are public now: they
+  describe the caller's own request. Its plumbing's (a job's, a worker's key) stay private.
+
 ## 1.0.0-rc.89 — 2026-12-06
 
 ### Fixed

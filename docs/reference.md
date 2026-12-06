@@ -986,9 +986,12 @@ The rest of `pairz`:
 - **The client:** `connect(url, { key?, over?, plugins? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **Errors:** `failure(code, message, { public?, status?, detail? })`, `forbidden`, `invalid`,
-  `isPublic`. Only a public error's words reach a caller outside, with its `detail` (strings:
-  `{ field: "name" }`, the field a form shows it by). Over REST a failure answers a 4xx with its
-  code (422 for an app's own, or the `status` it says), and an error with no code a 500
+  `isPublic`. Only a public error's words reach a caller outside or a model, with its `detail`
+  (strings: `{ field: "name" }`, the field a form shows it by). `forbidden` and `invalid` are
+  public, as the runtime's own refusals of a request are (who may call it, its input, a name it
+  doesn't know, something not there): they describe the caller's own request, so an agent can tell
+  its person it may not, or mend its call. Over REST a failure answers a 4xx with its code (422 for
+  an app's own, or the `status` it says), and an error with no code a 500
   ([errors](guides/rest-and-the-client.md#errors)).
 - **Declaring:** `definePlugin`, `defineCollection`, `defineAction` and `defineProcessor` only type
   what they're given (`pairz gen` fills a collection's schema and an Action's input from types).

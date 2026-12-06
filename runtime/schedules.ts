@@ -10,6 +10,7 @@
  * timers.ts). This module is the arithmetic: when a timer is due, and next.
  */
 import type { Actor } from "./store.ts";
+import { invalid } from "./errors.ts";
 import { Cron } from "croner";
 
 export const TIMERS = "sys.timers";
@@ -93,8 +94,6 @@ export type Timer = {
 };
 
 const UNITS: Record<string, number> = { ms: 1, s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 };
-
-const invalid = (message: string) => Object.assign(new Error(message), { code: "invalid" });
 
 /** `every` in milliseconds: a number, or "30s", "15m", "2h", "1d". */
 export function interval(every: number | string): number {

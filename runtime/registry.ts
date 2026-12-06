@@ -27,12 +27,13 @@ import type {
 import type { ScheduleDef } from "./schedules.ts";
 import type { Actor } from "./store.ts";
 import { acting, allows, grant } from "./actor.ts";
+import { failure, invalid } from "./errors.ts";
 
 /** Everything crossing the runtime boundary is JSON: undefined fields disappear. */
 export const json = <T>(value: T): T =>
   value === undefined ? value : JSON.parse(JSON.stringify(value));
 
-export const invalid = (message: string) => Object.assign(new Error(message), { code: "invalid" });
+export { invalid };
 
 /** JSON with object keys sorted, so equal values serialize equally. */
 export const canonical = (value: unknown): string =>
@@ -443,7 +444,11 @@ export async function checked(registry: Registry, call: Merged["call"]): Promise
     try {
       await check(merged);
     } catch (error) {
-      throw invalid(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+      // A plugin's own words at startup, for its developer: not a request's.
+      throw failure(
+        "invalid",
+        `${name}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 }
