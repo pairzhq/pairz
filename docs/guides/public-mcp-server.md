@@ -29,8 +29,12 @@ resources: {
 }
 ```
 
-Then let the public read the spaces its tools read, as viewers, from trusted code (a server's start,
-or a person who manages the space):
+Its space is named by id (`in`), so it's one the app knows by that id: either the app's own,
+declared in the `spaces` resource and made when first needed (`space.keep`), as here; or one a
+person makes with that id, `space.create { id: "docs", name: "Docs" }` over REST or in a script (the
+web's New space gives a random id), which that person then manages. Then let the public read the
+spaces its tools read, as viewers, from trusted code (a server's start, or a person who manages the
+space):
 
 ```ts
 await runtime.call("space.keep", { id: "docs" });
