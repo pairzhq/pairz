@@ -6,7 +6,8 @@
  * (`?tab=computer`), the first otherwise, each a link. A tab with sections
  * (its settings, its computer) shows them around the one asked for
  * (`?tab=memories` opens Settings at Memories; see sections.tsx). The View
- * shown gets the space (`{ _id }`) and hints `{ in, mode: "page" }`. An archived space
+ * shown gets the space (`{ _id }`) and hints `{ in, mode: "page", query }` (the address's
+ * query, `{ tab, … }`). An archived space
  * says so, calmly, over its tabs, with Restore for those who manage it. A
  * space the person doesn't reach says so.
  */
