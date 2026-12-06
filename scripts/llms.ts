@@ -8,7 +8,7 @@ export function llmsTxt(): string {
   const lines = [
     "# Pairz",
     "",
-    "> Build business apps that people and agents use through the same Actions, data and rules.",
+    "> One app, for people and for AI: people, its own agents and outside assistants use the same Actions, data and rules.",
     "",
     "## Start here",
     "",

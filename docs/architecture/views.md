@@ -89,8 +89,9 @@ Other plugins add to it with contexts: a `context` resource says where one goes,
 what it is.
 
 So a model reads the same data a person sees, through Views written for it. `thread.prompt`, a
-query, and the terminal's `/prompt` show exactly what an agent is sent. The decisions behind Views,
-the prompt and history are in [the Views design](../../design/views.md).
+query, and the terminal's `/prompt` show exactly what an agent is sent.
+[Agents](../guides/agents.md#the-prompt-is-a-view) shows how to write contexts and tool Views. The
+decisions behind Views, the prompt and history are in [the Views design](../../design/views.md).
 
 ## Views in the browser
 

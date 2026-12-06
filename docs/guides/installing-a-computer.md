@@ -33,16 +33,19 @@ An app serves it from there by default. It can also serve a folder of its own, o
 import { computerDownloads } from "pairz/plugins/compute/downloads";
 
 plugins: [...plugins, await computerDownloads()], // this Pairz's release
-plugins: [...plugins, await computerDownloads({ dir: "dist/computer/1.0.0-rc.64" })], // its own: /computer/download/
+plugins: [...plugins, await computerDownloads({ dir: "dist/computer/1.0.0-rc.87" })], // its own: /computer/download/
 plugins: [...plugins, await computerDownloads({ url: "https://downloads.example.com/computer/" })], // or elsewhere
 ```
 
-`computerDownloads` serves the program on Node.
+`computerDownloads` reads the release's manifest once, as the app starts. A release at a URL it
+can't read is logged, and the app starts with no program to offer until it starts again; a folder
+that isn't a release stops the start. It serves a folder with Node's file APIs, on Node, Deno and
+Bun.
 
 ## How a release is built
 
 The publish workflow builds the program when a `v1.*` tag is pushed. It runs on a Mac, where the
-macOS binaries are signed.
+macOS binaries are signed ad hoc, as macOS needs to run them.
 
 A release whose program is the same as the last one's takes that release's binaries, version and
 all, so computers don't update to what they already have. The manifest's `source` says what the
@@ -82,14 +85,18 @@ On Windows:
 5. It keeps it running from login on: a launchd agent on macOS, a systemd user unit on Linux, a
    scheduled task on Windows.
 
-The binaries aren't signed yet, so macOS and Windows warn about one downloaded with a browser. The
-line doesn't need that.
+The binaries aren't signed with a developer's certificate yet, so macOS and Windows warn about one
+downloaded with a browser. The line doesn't need that.
 
 ## On the machine
 
 - `computer uninstall` stops it, and `computer install` starts it again.
 - `computer forget` forgets it.
 - `computer run` runs it in the foreground instead.
+- `computer connect <app-url> --code <code>` connects it without installing it, and keeps it running
+  in the foreground.
+- `--windows never` on `install`, `connect` or `run` (or `PAIRZ_BROWSER_WINDOWS=never`) keeps
+  agents' browsers hidden: none is ever shown on its screen.
 - `computer list` says which apps it's connected to, and where their spaces are.
 - `computer disconnect <app-url>` leaves one app.
 

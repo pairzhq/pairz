@@ -1,6 +1,6 @@
 # Pairz
 
-> Build business apps that people and agents use through the same Actions, data and rules.
+> One app, for people and for AI: people, its own agents and outside assistants use the same Actions, data and rules.
 
 ## Start here
 
@@ -79,6 +79,7 @@
 - [A business app's screens](docs/guides/a-business-apps-screens.md): The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS.
 - [The compiler: plugins from folders](docs/guides/the-compiler.md): Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand.
 - [Chats: their lists and archive](docs/guides/chats.md): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; and where archived chats are still found, by people and by agents.
+- [Agents: their settings, tools and prompt](docs/guides/agents.md): An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
 
 ## Operations
 

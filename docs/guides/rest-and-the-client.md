@@ -49,6 +49,10 @@ The [reference](../reference.md) lists the operators.
 An `Idempotency-Key` on an Action call is the call's id. Sent again, the call answers what the first
 did, without doing it twice.
 
+A watch is server-sent events: `data:` with each result as JSON, `event: failed` with a failure, and
+`event: revoked` when the key is revoked or the session ends. Watches and `GET /api/events` are for
+someone: an anonymous caller gets a 401.
+
 ## What an outsider may touch
 
 A collection reaches an outsider only where a rule speaks for it. For writes, that's a rule asked
@@ -64,7 +68,8 @@ memberships, sessions, keys, messages, routines and computers are some of them.
 
 ## Errors
 
-Errors are `{ error: { code, message } }`. A credential that proves nobody gets a 401.
+Errors are `{ error: { code, message } }`, with `detail` when a public failure has one (a refused
+field's `detail.field`). A credential that proves nobody gets a 401.
 
 A refusal is the caller's to act on, and answers a 4xx with its code. That's any error with a code,
 as `failure(code, message)` makes it:
@@ -88,12 +93,25 @@ The client (`connect(url, { over: "http" })`) throws the same: an error with the
 
 ## Keys
 
-The `api` plugin gives people developer keys. A person makes a key in a space, for the Actions,
-queries, Views and collections it may use there. That's its scope, and every key has one.
+The `api` plugin (from `pairz/plugins/interfaces`, beside `spaces`) gives people developer keys, and
+`apiWeb` is where they make them on the web. A person makes a key in a space, for the Actions,
+queries, Views and collections it may use there. That's its scope, and every key has one:
+
+```ts
+const { key } = await runtime.call<{ key: string }>("api_key.create", {
+  in: "shop",
+  name: "Nightly sync",
+  scope: { call: ["booking.cancel"], query: ["booking.open"], read: ["booking"] },
+}, { actor: ana });
+```
+
+The scope names exactly what the key may use: Actions it `call`s, queries, `view`s, and collections
+it `read`s and `write`s. Its secret is answered once and kept nowhere.
 
 Code then calls the REST API or the socket with it, as `Authorization: Bearer <key>`. It acts as
 that person, in that space only. Its work is there (`in`), and the record says which key did it
-(`actor.key`).
+(`actor.key`). An MCP server (`/mcp/<name>`) doesn't take keys: every caller there is a contact,
+with or without one.
 
 A key is a member of its space, `key:<id>`. The space's managers see and revoke it there.
 
@@ -110,25 +128,29 @@ beyond on purpose, as a named grant (`ctx.as(grant("…"))`).
 ## What a key can't call
 
 A key is its person, so an Action that lets people in (`people`) lets their key in too. What only
-the person decides is `inPerson`, and that never lets a key in, even when its scope lists it. Since
-1.0.0-rc.32, that's these Actions:
+the person decides is `inPerson`, and since 1.0.0-rc.32 that never lets a key in, even when its
+scope lists it. That's these Actions:
 
-| Plugin      | Actions                                                                                                                                                                                                                           |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `identity`  | `session.end`                                                                                                                                                                                                                     |
-| `spaces`    | `space.create`, `space.leave`, `member.set`, `member.remove`, `invitation.send`, `invitation.accept`, `invitation.decline`, `request.grant`, `request.deny`, `org.role`, `org.remove`, `org.invite`, `org.uninvite`, `org.rename` |
-| `contacts`  | `contact.forget`                                                                                                                                                                                                                  |
-| `accounts`  | `account.connect`, `account.complete`, `account.callback`, `account.disconnect`, `modelKey.set`, `modelKey.remove`                                                                                                                |
-| `api`       | `api_key.create`, `api_key.revoke`                                                                                                                                                                                                |
-| `chat`      | `chat.move`, `chat.rename`, `chat.archive`, `chat.approve`, `chat.forgetGrant`                                                                                                                                                    |
-| `memory`    | `memory.move`                                                                                                                                                                                                                     |
-| `team`      | `agent.create`, `agent.update`, `agent.delete`                                                                                                                                                                                    |
-| `tiers`     | `tiers.choose`, `tiers.pick`                                                                                                                                                                                                      |
-| `credits`   | `billing.setPlan`, `billing.grant`, `billing.waive`, `billing.pay`, `billing.budget`, `billing.redeem`                                                                                                                            |
-| `stripe`    | `billing.checkout`, `billing.portal`                                                                                                                                                                                              |
-| `computers` | `computer.code`, `computer.work`, `computer.allowOrigin`                                                                                                                                                                          |
-| `voice`     | `voice.block`, `voice.unblock`                                                                                                                                                                                                    |
-| `whatsapp`  | `whatsapp.connect`, `whatsapp.credentials`, `whatsapp.set`, `whatsapp.move`, `whatsapp.link`, `whatsapp.unlink`, `whatsapp.block`, `whatsapp.disconnect`, `whatsapp.webhook`                                                      |
+| Plugin             | Actions                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`         | `session.end`, `person.rename`                                                                                                                                                                                                    |
+| `spaces`           | `space.create`, `space.leave`, `member.set`, `member.remove`, `invitation.send`, `invitation.accept`, `invitation.decline`, `request.grant`, `request.deny`, `org.role`, `org.remove`, `org.invite`, `org.uninvite`, `org.rename` |
+| `contacts`         | `contact.forget`                                                                                                                                                                                                                  |
+| `password-sign-in` | `password.change`                                                                                                                                                                                                                 |
+| `accounts`         | `account.connect`, `account.complete`, `account.callback`, `account.disconnect`, `modelKey.set`, `modelKey.remove`                                                                                                                |
+| `api`              | `api_key.create`, `api_key.revoke`                                                                                                                                                                                                |
+| `models`           | `llm.test`                                                                                                                                                                                                                        |
+| `chat`             | `chat.move`, `chat.rename`, `chat.archive`, `chat.approve`, `chat.forgetGrant`, `chat.welcomed`                                                                                                                                   |
+| `memory`           | `memory.move`                                                                                                                                                                                                                     |
+| `mcpClient`        | `mcp.connect`, `mcp.callback`, `mcp.refresh`, `mcp.set`, `mcp.disconnect`                                                                                                                                                         |
+| `team`             | `agent.create`, `agent.update`, `agent.delete`, `agent.reset`, `agent.restore`                                                                                                                                                    |
+| `tiers`            | `tiers.choose`, `tiers.cap`, `tiers.plansFirst`, `tiers.save`, `tiers.order`, `tiers.remove`, `tiers.restore`, `tiers.kind`                                                                                                       |
+| `credits`          | `billing.setPlan`, `billing.grant`, `billing.waive`, `billing.pay`, `billing.budget`, `billing.redeem`                                                                                                                            |
+| `stripe`           | `billing.checkout`, `billing.portal`                                                                                                                                                                                              |
+| `computers`        | `computer.code`, `computer.work`, `computer.allowOrigin`, `computer.prepare`, `computer.upload`, `computer.engines`, `computer.engine.login`, `computer.engine.logout`                                                            |
+| `push`             | `push.subscribe`, `push.unsubscribe`, `push.looking`                                                                                                                                                                              |
+| `voice`            | `voice.block`, `voice.unblock`                                                                                                                                                                                                    |
+| `whatsapp`         | `whatsapp.connect`, `whatsapp.credentials`, `whatsapp.set`, `whatsapp.move`, `whatsapp.link`, `whatsapp.unlink`, `whatsapp.block`, `whatsapp.disconnect`, `whatsapp.webhook`                                                      |
 
 A key can't list keys either: the `api_key.mine` query is `inPerson` too. The person does these
 themselves, on the app's page or in its terminal.
@@ -147,7 +169,7 @@ const app = await connect("https://app.example.com", { key: env.APP_KEY }); // t
 // const app = await connect("https://app.example.com", { key: env.APP_KEY, over: "http" });
 
 const open = await app.db.collection("booking").find({ status: "open" }).toArray();
-await app.db.collection("booking").updateOne({ _id: "42" }, { $set: { note: "janela" } });
+await app.db.collection("booking").updateOne({ _id: "42" }, { $set: { note: "window seat" } });
 await app.call("booking.cancel", { id: "42" });
 const stop = app.db.collection("booking").watch({ status: "open" }, (rows) => show(rows));
 ```

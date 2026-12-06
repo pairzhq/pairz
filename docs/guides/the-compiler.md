@@ -53,10 +53,11 @@ Keep named queries with the collection they read.
 | `views/terminal/orders.ts`    | Terminal View `orders`                                                              |
 | `plugin.ts`                   | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
 
-A folder under a View's host supplies a colon in its name, including on Windows. Web and terminal
-Views can use `.ts` or `.tsx`. Put shared code and shared UI components in `lib/`. Another plugin
-imports only the plugin's `contract.ts`. The compiler skips both. A misplaced file in a declaration
-folder, a missing default export or two files giving the same host View its name stops generation.
+An Action's filename has a dot in it (`order.ship.ts`). A folder under a View's host supplies a
+colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put shared
+code and shared UI components in `lib/`. Another plugin imports only the plugin's `contract.ts`. The
+compiler skips both. A misplaced file in a declaration folder, a missing default export or two files
+giving the same host View its name stops generation.
 
 Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
 
@@ -108,9 +109,9 @@ export default defineAction({
 
 Install `typescript` as a devDependency (`npm install -D typescript` or
 `deno add --dev npm:typescript`). Run `pairz gen` after changing the type. It writes a closed object
-schema in the plugin's `mod.ts`. Here `customerId` and `quantity` are required, `note` is optional,
-and a quantity below one is refused. A tool sees the words on `customerId` when it lists the Action.
-The runtime uses this same schema for calls from code, REST and MCP.
+schema in the plugin's generated `mod.ts`. Here `customerId` and `quantity` are required, `note` is
+optional, and a quantity below one is refused. A tool sees the words on `customerId` when it lists
+the Action. The runtime uses this same schema for calls from code, REST and MCP.
 
 If an inline `allow` reads the input, put it after `run` so TypeScript can infer its parameter. To
 put `allow` first, supply the input type explicitly, for example `defineAction<PlaceOrder>(...)`,
@@ -230,6 +231,31 @@ Run `npx pairz gen` in an npm app. On Deno the entry is
 `deno run -A jsr:@pairz/pairz@1.0.0-rc.87/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
+
+### What the browser reads besides Views
+
+`web.ts` holds a plugin's `views/web/` Views and nothing else, and `terminal.ts` its
+`views/terminal/` ones. A file in `resources/` goes to `mod.ts`, the server's. Resources that front
+ends read in the browser, such as spaces' `spaceTabs` and chat's `suggestions` and `welcome`, have
+no folder of their own: one in `resources/` reaches the server, where nothing reads it, and never
+the page. Declare them in a small plugin of the app's own, listed in `front.ts` beside the generated
+ones:
+
+```ts
+import { definePlugin } from "pairz";
+import orders from "#pairz/plugins/orders/web.ts";
+
+// What the browser reads of orders besides its Views: a tab on each space's page (with spaces'
+// front end), showing the `orders.space` View of `views/web/orders.space.tsx`.
+const ordersFront = definePlugin({
+  name: "orders-front",
+  resources: {
+    spaceTabs: { orders: { title: "Orders", view: "orders.space", icon: "file", order: 30 } },
+  },
+});
+
+export const plugins = [orders, ordersFront];
+```
 
 ## Typed names
 
