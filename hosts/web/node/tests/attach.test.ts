@@ -35,16 +35,18 @@ const app: Plugin = definePlugin({
     }),
   },
   routes: {
-    "/where": (request, { base }) =>
+    "/where": (request, { base, actor }) =>
       Response.json({
         path: new URL(request.url).pathname,
+        host: new URL(request.url).host,
         base,
         address: clientAddress(request) ?? null,
+        actor,
       }),
   },
   resources: {
     page: { code: { entry: "app.js", files: { "app.js": "" } } },
-    caller: { header: "x-forwarded-for", front: SECRET },
+    caller: { header: "x-forwarded-for", hops: 1, front: SECRET, signIn: true },
   },
 });
 
@@ -76,7 +78,8 @@ test("toNode: an app's own http.Server mounts Pairz under a prefix, its socket t
   try {
     assertEquals(await (await fetch(`${at}/elsewhere`)).text(), "the app's own");
     // A route, within the unit's base, from the socket's address.
-    assertEquals(await (await fetch(`${at}/app/p/acme/where`)).json(), {
+    const { path, base, address } = await (await fetch(`${at}/app/p/acme/where`)).json();
+    assertEquals({ path, base, address }, {
       path: "/where",
       base: "/app/p/acme",
       address: "127.0.0.1",
@@ -103,24 +106,35 @@ test("toNode: an app's own http.Server mounts Pairz under a prefix, its socket t
     assertEquals(await client.call("who.ami", {}), { actor: ana });
     // No unit there: Pairz's 404, as it answers.
     assertEquals((await fetch(`${at}/app/nothing`)).status, 404);
-    // The app's server as the front: the person its own session says, whatever the client sent.
+    // The app's server as the front: the person and the unit its own session says (here, a
+    // header of the app's own), whatever the client sent.
     const fronted = await server(
       toNode(units.fetch, {
-        front: { secret: SECRET, person: (req) => req.headers["x-app-user"] as string | undefined },
+        front: {
+          secret: SECRET,
+          person: (req) => req.headers["x-app-user"] as string | undefined,
+          unit: () => "front",
+        },
       }),
     );
     try {
-      const as = async (headers: Record<string, string>) =>
-        (await (await fetch(`http://127.0.0.1:${fronted.port}/app/p/front/api/actions/who.ami`, {
-          method: "POST",
-          headers: { "content-type": "application/json", ...headers },
-          body: "{}",
-        })).json()).actor;
-      assertEquals(await as({ "x-app-user": "bob" }), { kind: "person", id: "bob" });
-      assertEquals(await as({ "x-pairz-person": "mallory", "x-pairz-front": "guess" }), {
-        kind: "anonymous",
-        id: "",
+      const where = async (unit: string, headers: Record<string, string>) =>
+        await (await fetch(`http://127.0.0.1:${fronted.port}/app/p/${unit}/where`, { headers }))
+          .json();
+      const bob = { kind: "person", id: "front:bob" };
+      assertEquals((await where("front", { "x-app-user": "bob" })).actor, bob);
+      // Signed for its own unit: another unit's path names no one.
+      assertEquals((await where("other", { "x-app-user": "bob" })).actor.kind, "anonymous");
+      // A client's own word is no one's, and where it says it came from is the socket's.
+      const forged = await where("front", {
+        "x-pairz-person": "mallory",
+        "x-pairz-front": "guess",
+        "x-forwarded-for": "203.0.113.9",
+        "x-forwarded-host": "evil.example",
       });
+      assertEquals(forged.actor.kind, "anonymous");
+      assertEquals(forged.address, "127.0.0.1");
+      assertEquals(forged.host, `127.0.0.1:${fronted.port}`);
     } finally {
       fronted.server.closeAllConnections();
       await new Promise((resolve) => fronted.server.close(resolve));

@@ -16,9 +16,10 @@
  * - **A route's own socket** (`ctx.upgrade()`: a voice call's relay, a
  *   preview's) needs Pairz's own listener (`listen`): here it's a 501.
  * - **Who's signed in at the app** goes in through the front: with
- *   `front: { secret, person: (req) => req.user?.id }`, each request carries
- *   the units' front secret and the person the app's session says (`vouch`),
- *   whatever the client sent in their place.
+ *   `front: { secret, person: (req) => req.user?.id, unit: (req) => req.user?.org }`,
+ *   each request carries the units' front secret and the person the app's
+ *   session says, signed for the unit it says (`vouch`), and where it came
+ *   from as the socket says: whatever the client sent in their place.
  *
  * ```ts
  * const pairz = toNode(units.fetch);
@@ -45,13 +46,18 @@ type Fetch = (request: Request) => Response | Promise<Response>;
 
 /**
  * The app's server as Pairz's front: the secret the units trust
- * (`caller.front`), and the person the app's own session says a request is
- * (none: nobody's signed in). See `vouch`.
+ * (`caller.front`, with `caller.signIn`), the person the app's own session
+ * says a request is (none: nobody's signed in), and the unit that session
+ * is in (its id; none: an app of one runtime). See `vouch`.
  */
 export type NodeFront = {
   secret: string;
   person(req: IncomingMessage): string | undefined | Promise<string | undefined>;
+  unit?(req: IncomingMessage): string | undefined | Promise<string | undefined>;
 };
+
+/** Headers a client may send to say where a request came from: as the front, the server says. */
+const FORWARDED = /^(?:forwarded|via|x-forwarded-.+|x-real-ip|true-client-ip)$/i;
 
 /** The largest frame a browser's or an executor's socket takes here, as `listen`'s. */
 const MAX_PAYLOAD = WORKER_PROTOCOL_LIMITS.maxDataPayloadBytes +
@@ -64,11 +70,19 @@ const routeSocket = () =>
   });
 
 /** Node's request as a web one: the whole path, on its host, from the socket's address. */
-function requestOf(req: IncomingMessage, body: boolean, signal?: AbortSignal): Request {
+function requestOf(
+  req: IncomingMessage,
+  body: boolean,
+  signal?: AbortSignal,
+  front = false,
+): Request {
   const headers = new Headers();
   for (let i = 0; i < req.rawHeaders.length; i += 2) {
+    // As the front, what a client said of where it came from is the server's to say.
+    if (front && FORWARDED.test(req.rawHeaders[i])) continue;
     headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
   }
+  if (front && req.socket.remoteAddress) headers.set("x-forwarded-for", req.socket.remoteAddress);
   const path = (req as { originalUrl?: string }).originalUrl ?? req.url ?? "/";
   const encrypted = (req.socket as { encrypted?: boolean }).encrypted === true;
   const url = new URL(
@@ -132,10 +146,10 @@ export function toNode(fetch: Fetch, options: { front?: NodeFront } = {}): NodeA
   const { front } = options;
   /** The request as Pairz takes it: Node's, and, through the front, the person it's for. */
   const asked = async (req: IncomingMessage, body: boolean, signal?: AbortSignal) => {
-    const request = requestOf(req, body, signal);
-    return front
-      ? vouch(request, { secret: front.secret, person: await front.person(req) })
-      : request;
+    const request = requestOf(req, body, signal, !!front);
+    if (!front) return request;
+    const [person, unit] = [await front.person(req), await front.unit?.(req)];
+    return await vouch(request, { secret: front.secret, person, ...(unit ? { unit } : {}) });
   };
   const chosen = new WeakMap<IncomingMessage, string | undefined>();
   const sockets = new WebSocketServer({
