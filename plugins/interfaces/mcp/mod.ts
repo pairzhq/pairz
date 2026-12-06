@@ -12,7 +12,11 @@
  *   doesn't start), how each is shown (its title, hints such as
  *   `readOnly`, what ChatGPT says while and after it runs), who calls
  *   (`client`, `ChatGPT`), its limits. Anyone may call it:
- *   no sign-in yet. In ChatGPT, the app's connector points at that URL.
+ *   no sign-in yet, and a person's developer key (`api`) doesn't sign them
+ *   in either: with a key or without, every caller is a contact. So a
+ *   member's own assistant doesn't act as them here: code acting for a person
+ *   uses the REST API or the client with their key. In ChatGPT, the app's
+ *   connector points at that URL.
  * - **A conversation** is a contact (someone outside the org) in a chat of
  *   its own in the server's space: they reach that chat and nothing else; the
  *   space's members read it. ChatGPT names its conversation in every call
