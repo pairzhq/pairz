@@ -16,7 +16,12 @@ const json = (value: unknown, status = 200) =>
   });
 
 /** `POST /signin/google`: Google's ID token, traded for a session in its cookie. */
+/** Whether it's on: the app gives a client id (else its routes answer 404). */
+const on = (runtime: Parameters<Route>[1]["runtime"]) =>
+  !![settingsOf({ resources: runtime.describe().resources }).clientId].flat()[0];
+
 export const googleSignInRoute: Route = async (request, { runtime, cookies }) => {
+  if (!on(runtime)) return json({ error: "Not found" }, 404);
   if (request.method !== "POST") return json({ error: "Only POST" }, 405);
   const asked = await jsonOf(request);
   if (!asked) return json({ error: "Send a JSON object, of 16 KiB at most" }, 400);
@@ -27,6 +32,7 @@ export const googleSignInRoute: Route = async (request, { runtime, cookies }) =>
 
 /** `GET /google`: the client id the page's button is for. */
 export const googleClientRoute: Route = (request, { runtime }) => {
+  if (!on(runtime)) return json({ error: "Not found" }, 404);
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json({ error: "Only GET" }, 405);
   }

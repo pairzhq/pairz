@@ -264,8 +264,10 @@ export function plugins() {
 The browser imports `#pairz/plugins/orders/web.ts`, the terminal
 `#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
 resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
-So settings change resources (a key, an adapter, a model), never the list: a plugin without its key
-runs offline (the model on `"fake/echo"`, mail on the `console` adapter) rather than being left out.
+So settings change resources (a key, an adapter, a model), never the list. A plugin missing a
+setting it needs starts with that part off and says so once at start (Google sign-in without its
+client id, email sign-in and MCP's servers without `links`), rather than being left out; without a
+key, the app chooses what runs offline (the model on `"fake/echo"`, mail on the `console` adapter).
 Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when present. Bun
 and Deno load TSX directly.
 

@@ -773,8 +773,12 @@ test("each plugin imports another only through its contract, and requires it", (
 - **Settings are resources, not code.** `app.ts` reads no environment: the server, the terminal or a
   test passes settings in. They choose resources (a key, an adapter, a model), never which plugins
   `app.ts` lists: `pairz gen` calls `plugins()` with none, so a plugin listed only with a setting
-  has no checked names. Without its key a plugin runs offline: the model on `"fake/echo"`, mail on
-  the `console` adapter. Agents name a model alias that the app sets.
+  has no checked names. List every plugin, always: one missing a setting it needs starts with that
+  part off, says so once at start, and offers nothing until it's set (Google sign-in without its
+  `clientId`, email sign-in and MCP's servers without `links`, memory extraction without its model,
+  email without an adapter it can send with; dev sign-in where `links` is public). Without a key,
+  choose what runs offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a
+  model alias that the app sets.
 - **Writes that must agree use `transaction: true` for a whole Action or one `ctx.transaction` for
   part of it.** A refused write rolls it all back. It holds the store's writer, so keep slow work
   out. Another plugin's Action joins it with `tx.call` when that Action declares `transaction: true`
@@ -805,8 +809,8 @@ test("each plugin imports another only through its contract, and requires it", (
   (`ctx.as(person)`). Don't call a failed Action again in a loop of your own: let the failure fail
   the caller, and retry the caller. Use `ctx.branch(key)` to keep identical calls of concurrent work
   apart.
-- **Online:** `devSignIn` is for this machine only; Pairz won't start it with a public origin. Keep
-  the `links` secret (32 bytes or more) across restarts, or MCP conversations start over.
+- **Online:** `devSignIn` is for this machine only; with a public origin it's off. Keep the `links`
+  secret (32 bytes or more) across restarts, or MCP conversations start over.
 
 ## The record and bytes
 

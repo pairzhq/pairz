@@ -472,7 +472,7 @@ export async function createOwner(
   const declared = events(registry);
   const metrics = options.metrics ?? noMetrics;
   const outside = options.fetch ?? globalThis.fetch.bind(globalThis);
-  await checked(registry, startup(registry, metrics, outside));
+  for (const off of await checked(registry, startup(registry, metrics, outside))) warn(off);
   const measure = {
     jobs: metrics.histogram("pairz.job.duration", {
       unit: "ms",

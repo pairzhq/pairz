@@ -956,35 +956,38 @@ test("what the plugins need is checked as they start", async () => {
     emailSignIn,
     definePlugin({ name: "app", resources }),
   ];
+  // What one can't send with is off, said once at start: the app starts all the same.
+  const said = async (resources: Record<string, Record<string, unknown>>) => {
+    const warned: string[] = [];
+    const rt = await createRuntime({
+      store: memoryStore(),
+      plugins: plugins(resources),
+      warn: (message) => void warned.push(message),
+    });
+    await rt.close();
+    return warned.join("\n");
+  };
   const resend = { adapter: "resend", from: "App <a@b.c>", apiKey: KEY };
-  await assertRejects(
-    () => createRuntime({ store: memoryStore(), plugins: plugins({ email: resend }) }),
-    Error,
-    "links",
+  assertMatch(await said({ email: resend }), /email-sign-in: off until the links resource/);
+  assertMatch(
+    await said({ links: LINKS }),
+    /email: off until the email resource names its adapter/,
   );
+  assertMatch(
+    await said({ links: LINKS, email: { adapter: "resend" } }),
+    /email: off until the email resource's resend adapter has its apiKey/,
+  );
+  // The console adapter, for a laptop: off where the app is public.
+  assertMatch(await said({ links: LINKS, email: { adapter: "console" } }), /email: off: .*public/);
+  // An adapter it doesn't have is a mistake: the app doesn't start.
   await assertRejects(
-    () => createRuntime({ store: memoryStore(), plugins: plugins({ links: LINKS }) }),
+    () =>
+      createRuntime({
+        store: memoryStore(),
+        plugins: plugins({ links: LINKS, email: { adapter: "pigeon" } }),
+      }),
     Error,
     "adapter",
-  );
-  await assertRejects(
-    () =>
-      createRuntime({
-        store: memoryStore(),
-        plugins: plugins({ links: LINKS, email: { adapter: "resend" } }),
-      }),
-    Error,
-    "apiKey",
-  );
-  // The console adapter, for a laptop: not where the app is public.
-  await assertRejects(
-    () =>
-      createRuntime({
-        store: memoryStore(),
-        plugins: plugins({ links: LINKS, email: { adapter: "console" } }),
-      }),
-    Error,
-    "public",
   );
   const logged: string[] = [];
   const log = console.log;

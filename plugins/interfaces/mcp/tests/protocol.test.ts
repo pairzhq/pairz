@@ -445,7 +445,8 @@ test("at start: a line's mistakes stop the app", async () => {
         }),
       ],
     }).then((runtime) => runtime.close());
-  await assertRejects(() => start({}, false), Error, "links");
+  // Without the links it isn't a mistake: its servers are off, said at start.
+  await start({}, false);
   await assertRejects(() => start({ tools: { nope: {} } }), Error, "isn't one of the app's tools");
   // A tool without its View: what a model outside reads of it is the app's to say.
   await assertRejects(

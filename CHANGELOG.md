@@ -1,5 +1,15 @@
 ## Unreleased
 
+### Changed
+
+- **A plugin missing a setting it needs starts with that part off, instead of refusing to start.**
+  Google sign-in without its `clientId`, email sign-in and MCP's servers without `links`, memory
+  extraction without its model, email without an adapter it can send with, and dev sign-in where
+  `links` is public stopped the app, so a course listed them in the host by its settings. Now each
+  starts with that part off (its routes 404, its Actions refuse), says so once at start through
+  `warn`, and `describe` lists what turns it on: an app lists every plugin, always. A check returns
+  those words (`check` may return a string); what it throws is still a mistake.
+
 ### Fixed
 
 - **Pairz's read tools say they only read, so a public MCP server offers them.** Boards'

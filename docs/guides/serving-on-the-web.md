@@ -171,8 +171,8 @@ const runtime = await createRuntime({
   store: memoryStore(),
   plugins: [
     ...plugins,
-    // Sign in by name: only while it listens on this machine alone.
-    ...(hostname === "127.0.0.1" ? [devSignIn] : []),
+    // Sign in by name: only from this machine (off where the links origin is public).
+    devSignIn,
     webPage,
     definePlugin({
       name: "page",
@@ -238,7 +238,8 @@ Each way to sign in is a plugin. Add the ones the app uses.
 
 - **By name, on this machine** (`devSignIn`). It's for trying an app out. The socket's address and
   the host must both be this machine's (`localhost`, a name under it, or a loopback address), with
-  no header a proxy adds. An app whose `links` origin is public doesn't start with it.
+  no header a proxy adds. In an app whose `links` origin is public it's off: its route answers 404,
+  and the app says so at start.
 - **With Google** (`googleSignIn`). Give the `google` resource your OAuth `clientId`, and the page
   shows Google's button.
 - **With an email and a password** (`emailSignIn`). It needs `email`, which says how mail goes, and

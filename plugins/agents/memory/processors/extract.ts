@@ -98,7 +98,8 @@ async function extract(ctx: Context, thread: string, pending: string[]) {
   const messages = (await ctx.db.collection<Message>("message").find({ _id: { $in: pending } }))
     .sort((a, b) => a.at < b.at ? -1 : 1);
   const m = messages.at(-1);
-  if (m) await read(ctx, extractor!, messages, m);
+  // Off without its model: the messages are let go, read by nobody.
+  if (m && extractor) await read(ctx, extractor, messages, m);
   // Done with these; any that came meanwhile wait for the next.
   await ctx.transaction(async (tx) => {
     const states = tx.db.collection<Progress>("memoryProgress");

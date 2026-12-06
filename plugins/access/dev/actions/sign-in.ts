@@ -8,7 +8,8 @@
  * The web host calls it, as the system, only from this machine (`local`);
  * it's never anyone's to call.
  */
-import { defineAction } from "../../../../runtime/mod.ts";
+import { defineAction, failure } from "../../../../runtime/mod.ts";
+import { publicOrigin } from "../shared/nearby.ts";
 import type { Person } from "../../identity/contract.ts";
 
 const EMAIL = /^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,64}$/;
@@ -25,6 +26,8 @@ export const signInAction = defineAction({
     additionalProperties: false,
   },
   run: async (ctx, input) => {
+    // Off where the app has a public origin: never a way in for anyone, whoever calls it.
+    if (publicOrigin(ctx.resources)) throw failure("not_found", "Dev sign-in is off here.");
     const person = input.name.trim().toLowerCase();
     const email = EMAIL.test(person);
     if (!email && !NAME.test(person)) {

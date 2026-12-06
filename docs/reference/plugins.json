@@ -12760,7 +12760,7 @@
           "email"
         ],
         "asks": [],
-        "refuses": "set the email resource's adapter: resend or smtp or sendmail or console or capture (console on a laptop)"
+        "off": "off until the email resource names its adapter (console on a laptop)"
       },
       "settings": [
         {
@@ -13401,83 +13401,64 @@
       "routes": [
         {
           "path": "/signin/email",
-          "method": "GET, HEAD",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/accept",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/code",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/enter",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/forgot",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/invitation",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/reset",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/sign-up",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         },
         {
           "path": "/signin/email/verify",
-          "method": "POST",
-          "methods": [
-            "POST"
-          ],
+          "method": "ANY",
+          "methods": [],
           "host": false,
           "underName": false
         }
@@ -13528,8 +13509,8 @@
         {
           "kind": "setting",
           "path": "links",
-          "summary": "emailSignIn needs the links resource ({ origin, secret }): its links go to the origin, and its codes are kept sealed with the secret",
-          "required": true
+          "summary": "off until the links resource ({ origin, secret }) is set: its links go to the origin, and its codes are kept sealed with the secret",
+          "required": false
         }
       ],
       "emits": [],
@@ -13587,7 +13568,7 @@
           "links"
         ],
         "asks": [],
-        "refuses": "emailSignIn needs the links resource ({ origin, secret }): its links go to the origin, and its codes are kept sealed with the secret"
+        "off": "off until the links resource ({ origin, secret }) is set: its links go to the origin, and its codes are kept sealed with the secret"
       },
       "settings": [
         {
@@ -13755,7 +13736,7 @@
           "google"
         ],
         "asks": [],
-        "refuses": "set the google resource's clientId"
+        "off": "off until the google resource has its clientId"
       },
       "settings": [
         {
@@ -16610,8 +16591,8 @@
         {
           "kind": "setting",
           "path": "memory",
-          "summary": "memory-extraction: set the memory resource's extractor model",
-          "required": true
+          "summary": "off until the memory resource has its extractor model",
+          "required": false
         }
       ],
       "emits": [],
@@ -16654,7 +16635,7 @@
           "memory"
         ],
         "asks": [],
-        "refuses": "memory-extraction: set the memory resource's extractor model"
+        "off": "off until the memory resource has its extractor model"
       },
       "settings": [],
       "listing": {

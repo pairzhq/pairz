@@ -4,13 +4,13 @@
  * is there only from a loopback address, to a loopback host, with nothing
  * saying a proxy forwarded it: `GET` tells the page to show a field for the
  * name, and `POST` `{ name }` sets the session's cookie (see routes/sign-in.ts).
- * Leave it out of a deployed app: an app whose `links` origin is public
- * (not this machine, nor one on its network) doesn't start with it, since a
- * proxy on its machine that says nothing of whom it forwards for would make
- * anyone this machine.
+ * In an app whose `links` origin is public (not this machine, nor one on
+ * its network) it's off, said at start: its route answers 404 and its
+ * Action refuses, since a proxy on its machine that says nothing of whom it
+ * forwards for would make anyone this machine. So an app lists it always.
  *
  * ```ts
- * plugins: [...access, ...(process.env.DEV ? [devSignIn] : [])]
+ * plugins: [...access, devSignIn]
  * ```
  */
 import { definePlugin, type Plugin } from "../../../runtime/mod.ts";
@@ -23,13 +23,10 @@ export const devSignIn: Plugin = definePlugin({
   requires: ["identity"],
   actions: { "dev.sign-in": signInAction },
   routes: { "/signin/dev": devSignInRoute },
+  // Signing in by name is for this machine: with a public links origin it's off, its route a 404
+  // and its Action refused, so a deployed app may list it.
   check(merged) {
     const origin = publicOrigin(merged.resources);
-    if (origin) {
-      throw new Error(
-        `devSignIn signs in by name, for this machine only, but the app's links origin ` +
-          `(${origin}) is public: leave devSignIn out of a deployed app`,
-      );
-    }
+    if (origin) return `off: the app's links origin (${origin}) is public, and it signs in by name`;
   },
 });

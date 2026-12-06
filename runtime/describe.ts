@@ -313,6 +313,8 @@ export type CheckDeclaration = {
   asks: string[];
   /** What it says with only the plugin's own resources set: what an operator must add. */
   refuses?: string;
+  /** What it says is off with only its own resources set: what an operator adds to turn it on. */
+  off?: string;
 };
 
 export type WorkerDeclaration = {
@@ -826,21 +828,28 @@ async function checkOf(plugin: Plugin, timeout: number): Promise<CheckDeclaratio
     },
   } as unknown as Merged;
   let refuses: string | undefined;
+  let off: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([
+    const said = await Promise.race([
       Promise.resolve().then(() => plugin.check!(merged)),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error(NOT_ASKED)), timeout);
       }),
     ]);
+    if (typeof said === "string" && said) off = said;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!message.includes(NOT_ASKED)) refuses = message;
   } finally {
     clearTimeout(timer);
   }
-  return { reads: sorted(reads), asks: sorted(asks), ...(refuses ? { refuses } : {}) };
+  return {
+    reads: sorted(reads),
+    asks: sorted(asks),
+    ...(refuses ? { refuses } : {}),
+    ...(off ? { off } : {}),
+  };
 }
 
 /** What the operator gives it: each setting's fields, and what its check refuses without. */
@@ -860,11 +869,15 @@ function needsOf(
       });
     }
   }
-  // A kind its check reads and refuses without, that no setting's type spoke for.
-  if (check?.refuses) {
+  // A kind its check reads and refuses without, or is off without, that no setting's type spoke
+  // for: required to start, or to turn that part on.
+  const words = check?.refuses ?? check?.off;
+  if (check && words) {
     const typed = new Set(settings.map((s) => s.kind));
-    const kind = check.reads.find((k) => check.refuses!.includes(k) && !typed.has(k));
-    if (kind) needs.push({ kind: "setting", path: kind, summary: check.refuses, required: true });
+    const kind = check.reads.find((k) => words.includes(k) && !typed.has(k));
+    if (kind) {
+      needs.push({ kind: "setting", path: kind, summary: words, required: !!check.refuses });
+    }
   }
   return needs;
 }

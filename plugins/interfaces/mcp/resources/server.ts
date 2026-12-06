@@ -195,7 +195,10 @@ export const serveMcp: Route = Object.assign(
     const resources = runtime.describe().resources;
     const url = new URL(request.url);
     const name = url.pathname.slice(PATH.length).replace(/\/$/, "");
-    const line = /^[\w-]{1,60}$/.test(name) ? serverOf({ resources }, name) : undefined;
+    // Off without the links: its conversations' ids are made with their secret.
+    const line = /^[\w-]{1,60}$/.test(name) && linksOf(resources)
+      ? serverOf({ resources }, name)
+      : undefined;
     if (!line) return respond(404, fault(undefined, REQUEST, "No MCP server here"));
     const origin = request.headers.get("origin");
     const allowed = allowedOrigin(line, origin);

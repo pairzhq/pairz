@@ -430,9 +430,10 @@ export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Reg
 
 /**
  * Runs every plugin's startup check on the merged configuration, in order;
- * the first that throws stops the runtime from starting.
+ * the first that throws stops the runtime from starting. What their checks
+ * say is off (a part waiting on a setting), by plugin, to be told.
  */
-export async function checked(registry: Registry, call: Merged["call"]): Promise<void> {
+export async function checked(registry: Registry, call: Merged["call"]): Promise<string[]> {
   const merged: Merged = {
     resources: registry.resources,
     adapters: registry.adapters,
@@ -440,9 +441,11 @@ export async function checked(registry: Registry, call: Merged["call"]): Promise
     views: Object.keys(registry.views),
     call,
   };
+  const off: string[] = [];
   for (const { name, check } of registry.checks) {
     try {
-      await check(merged);
+      const said = await check(merged);
+      if (typeof said === "string" && said) off.push(`${name}: ${said}`);
     } catch (error) {
       // A plugin's own words at startup, for its developer: not a request's.
       throw failure(
@@ -451,6 +454,7 @@ export async function checked(registry: Registry, call: Merged["call"]): Promise
       );
     }
   }
+  return off;
 }
 
 /** Each registry's description, made once. */

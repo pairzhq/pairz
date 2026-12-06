@@ -10,6 +10,7 @@
  * never holds. A message that didn't go fails, saying so to anyone; why is
  * logged, without the message.
  */
+import { emailOff } from "../shared/off.ts";
 import { defineAction, failure } from "../../../../runtime/mod.ts";
 import type { EmailAdapter, EmailMessage } from "../contract.ts";
 import { addressOf, allowed } from "../shared/addresses.ts";
@@ -78,6 +79,7 @@ export const sendAction = defineAction({
     additionalProperties: false,
   },
   run: async (ctx, input) => {
+    if (emailOff(ctx.resources)) throw failure("not_found", "Email is off here.", { public: true });
     const settings = emailOf(ctx);
     const adapter = ctx.adapters.email?.[settings.adapter] as EmailAdapter | undefined;
     if (!adapter) throw new Error(`No email adapter "${settings.adapter}"`);

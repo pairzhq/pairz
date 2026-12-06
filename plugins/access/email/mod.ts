@@ -13,7 +13,7 @@
  * const { person } = await runtime.call("email.invite", { email: "ana@example.com" });
  * ```
  */
-import { definePlugin, linksOf, nearby, type Plugin } from "../../../runtime/mod.ts";
+import { definePlugin, linksOf, nearby, type Plugin, type Route } from "../../../runtime/mod.ts";
 import { codeAction, enterAction } from "./actions/code.ts";
 import { importAction } from "./actions/import.ts";
 import { acceptAction, invitationAction, inviteAction } from "./actions/invite.ts";
@@ -51,17 +51,7 @@ export { mime, quotedPrintable, typeOf } from "./shared/mime.ts";
 export { passwordSignIn } from "./password.ts";
 export { hashPassword, verifyPassword } from "./shared/password.ts";
 export { INVITE_FRAGMENT } from "./actions/invite.ts";
-
-/** The app's origin, when its `links` resource says it's somewhere public (not this machine's network). */
-const publicOrigin = (resources: Record<string, unknown>): string | undefined => {
-  const origin = (resources.links as { origin?: unknown } | undefined)?.origin;
-  if (typeof origin !== "string" || !origin) return undefined;
-  try {
-    return nearby(new URL(origin).hostname) ? undefined : origin;
-  } catch {
-    return origin;
-  }
-};
+import { emailOff, publicOrigin } from "./shared/off.ts";
 
 /**
  * Email: the app's port for sending it. `email.send` `{ to, subject, text, html?, from?, replyTo?,
@@ -91,42 +81,22 @@ export const email: Plugin = definePlugin({
       },
     },
   },
+  // A choice it can't send with is off, not a mistake: said once at start, and `email.send`
+  // refuses. An adapter it doesn't have, or a sender that isn't an address, is a mistake.
   check(merged) {
     const settings = merged.resources.email as Partial<EmailSettings> | undefined;
     const adapters = Object.keys(merged.adapters.email ?? {});
-    if (!settings?.adapter || !adapters.includes(settings.adapter)) {
-      throw new Error(
-        `set the email resource's adapter: ${adapters.join(" or ")} (console on a laptop)`,
-      );
+    if (settings?.adapter && !adapters.includes(settings.adapter)) {
+      throw new Error(`the email resource's adapter is one of ${adapters.join(", ")}`);
     }
-    if (settings.adapter === "resend" && (!settings.apiKey || !settings.from)) {
-      throw new Error("the email resource's resend adapter needs its apiKey and from");
-    }
-    if (settings.adapter === "smtp" && (!settings.smtp?.host || !settings.from)) {
-      throw new Error("the email resource's smtp adapter needs its from, and smtp: { host }");
-    }
-    if (settings.adapter === "sendmail" && !settings.from) {
-      throw new Error("the email resource's sendmail adapter needs its from");
-    }
-    for (const sender of settings.senders ?? []) {
+    for (const sender of settings?.senders ?? []) {
       if (typeof sender !== "string" || !/@[^\s@]+\.[^\s@]+>?\s*$/.test(sender.trim())) {
         throw new Error(
           `the email resource's senders are addresses, or @domain: "${String(sender)}" isn't`,
         );
       }
     }
-    const origin = publicOrigin(merged.resources);
-    if (settings.adapter === "capture" && origin && settings.capture?.allowPublicOrigin !== true) {
-      throw new Error(
-        `the capture email adapter keeps messages locally, but the app's links origin (${origin}) is public. Use a delivery adapter, or set email.capture.allowPublicOrigin for a test`,
-      );
-    }
-    if (settings.adapter === "console" && origin) {
-      throw new Error(
-        `the console email adapter writes codes to the log, for a laptop, but the app's links ` +
-          `origin (${origin}) is public: send with resend (or an adapter of your own)`,
-      );
-    }
+    return emailOff(merged.resources);
   },
 });
 
@@ -195,27 +165,35 @@ export const emailSignIn: Plugin = definePlugin({
     "email.prune": pruneAction,
   },
   schedules: { "email.prune": { every: "10m", call: "email.prune", input: {} } },
-  routes: {
-    "/signin/email": signInRoute,
-    "/signin/email/sign-up": signUpRoute,
-    "/signin/email/verify": verifyRoute,
-    "/signin/email/forgot": forgotRoute,
-    "/signin/email/reset": resetRoute,
-    "/signin/email/invitation": invitationRoute,
-    "/signin/email/accept": acceptRoute,
-    "/signin/email/code": codeRoute,
-    "/signin/email/enter": enterRoute,
-  },
+  // Off without the links (where its links go, the secret its codes are kept under): every route
+  // answers 404, so the page offers no email sign-in.
+  routes: Object.fromEntries(
+    Object.entries({
+      "/signin/email": signInRoute,
+      "/signin/email/sign-up": signUpRoute,
+      "/signin/email/verify": verifyRoute,
+      "/signin/email/forgot": forgotRoute,
+      "/signin/email/reset": resetRoute,
+      "/signin/email/invitation": invitationRoute,
+      "/signin/email/accept": acceptRoute,
+      "/signin/email/code": codeRoute,
+      "/signin/email/enter": enterRoute,
+    }).map(([path, route]): [string, Route] => [
+      path,
+      (request, context) =>
+        linksOf(context.runtime.describe().resources)
+          ? route(request, context)
+          : new Response("Not found", { status: 404 }),
+    ]),
+  ),
   resources: { emailSignIn: { messages: MESSAGES } },
   // Nobody but the system reads or writes them: every actor's ops find nothing.
   guard: (_actor, { collection }) =>
     SYSTEM_ONLY.includes(collection) ? { _id: { $in: [] } } : undefined,
   check(merged) {
     if (!linksOf(merged.resources)) {
-      throw new Error(
-        "emailSignIn needs the links resource ({ origin, secret }): its links go to the " +
-          "origin, and its codes are kept sealed with the secret",
-      );
+      return "off until the links resource ({ origin, secret }) is set: its links go to the " +
+        "origin, and its codes are kept sealed with the secret";
     }
     // A host's sender is one the email resource allows, or its messages would never go.
     const settings = merged.resources.emailSignIn as Partial<EmailSignInSettings> | undefined;

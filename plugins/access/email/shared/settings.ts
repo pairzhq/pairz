@@ -3,7 +3,7 @@
  * (`email`), and what sign-in says and allows (`emailSignIn`), with its
  * messages' blanks filled.
  */
-import { linksOf, type LinksSettings, type Resources } from "../../../../runtime/mod.ts";
+import { failure, linksOf, type LinksSettings, type Resources } from "../../../../runtime/mod.ts";
 import type {
   EmailSettings,
   EmailSignInSettings,
@@ -23,10 +23,10 @@ export const signInOf = (ctx: { resources: Resources }): EmailSignInSettings =>
 export const passwordOf = (ctx: { resources: Resources }): PasswordSignInSettings =>
   (ctx.resources.passwordSignIn ?? {}) as PasswordSignInSettings;
 
-/** The app's `links` (its origin, and the secret codes are kept under): checked at start. */
+/** The app's `links` (its origin, and the secret codes are kept under): without them, it's off. */
 export const linksFor = (ctx: { resources: Resources }): LinksSettings => {
   const links = linksOf(ctx.resources);
-  if (!links) throw new Error("Email sign-in needs the links resource: { origin, secret }");
+  if (!links) throw failure("not_found", "Email sign-in is off here.", { public: true });
   return links;
 };
 

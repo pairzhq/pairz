@@ -20,12 +20,13 @@ import { devSignIn } from "pairz/plugins/access";
 
 Its route, `/signin/dev`, is there only from a loopback address, to a loopback host, with nothing
 saying a proxy forwarded it: `GET` tells the page to show a field for the name, and `POST`
-`{ name }` sets the session's cookie. Leave it out of a deployed app: an app whose `links` origin is
-public (not this machine, nor one on its network) doesn't start with it, since a proxy on its
-machine that says nothing of whom it forwards for would make anyone this machine.
+`{ name }` sets the session's cookie. In an app whose `links` origin is public (not this machine,
+nor one on its network) it's off, said at start: its route answers 404 and its Action refuses, since
+a proxy on its machine that says nothing of whom it forwards for would make anyone this machine. So
+an app lists it always.
 
 ```ts
-plugins: [...access, ...(process.env.DEV ? [devSignIn] : [])];
+plugins: [...access, devSignIn];
 ```
 
 ## What it keeps

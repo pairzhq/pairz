@@ -884,7 +884,10 @@ Actions. Plugin code sends one jobs with `ctx.workers.dispatch(kind, id, workloa
 
 `check(merged)` gets the merged `resources`, `adapters`, `views` (their names) and `actions`, and
 `call` for other plugins' unrecorded Actions (`models.check`). What it throws stops `createRuntime`,
-so a wrong model fails at start, not on the first turn.
+so a wrong model fails at start, not on the first turn. A setting it needs and isn't given isn't a
+mistake: the part that needs it is off, and the check returns words saying so, which the runtime
+tells once through `warn` as it starts (`describe` lists them as what turns it on). An app lists
+every plugin; a host never adds one for a setting.
 
 ## Contexts
 

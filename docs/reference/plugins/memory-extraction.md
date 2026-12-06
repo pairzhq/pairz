@@ -44,14 +44,11 @@ It has no Views: it shows nowhere on its own.
 
 ## What it needs
 
-You set it in `resources.memory`: 1 setting is required.
+You set it in `resources.memory`.
 
-| Setting  | Type | Required | What it is                                                    |
-| -------- | ---- | -------- | ------------------------------------------------------------- |
-| `memory` |      | yes      | memory-extraction: set the memory resource's extractor model. |
-
-Until it's set, the runtime doesn't start. With nothing set, its check says: "memory-extraction: set
-the memory resource's extractor model."
+| Setting  | Type | Required | What it is                                             |
+| -------- | ---- | -------- | ------------------------------------------------------ |
+| `memory` |      | no       | off until the memory resource has its extractor model. |
 
 ## What it requires
 
