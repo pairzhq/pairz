@@ -307,6 +307,7 @@ theme.
   [a public MCP server](docs/guides/public-mcp-server.md),
   [the REST API and the client](docs/guides/rest-and-the-client.md),
   [many stores behind one address](docs/guides/many-stores.md),
+  [Pairz inside an app you already have](docs/guides/inside-an-app.md),
   [many orgs behind one address](docs/guides/many-orgs.md),
   [agents on people's own plans](docs/guides/agents-on-peoples-plans.md) and
   [installing a computer](docs/guides/installing-a-computer.md).

@@ -25,6 +25,25 @@
   `pairz/blobs/r2` (`r2Blobs(env.BUCKET)`) keeps blobs in R2. `examples/workers` runs under
   `wrangler dev`, and CI runs its smoke test (no Cloudflare account): sign-in, calls over REST and
   the socket, two units apart, a restart.
+- **Pairz in a server the app already runs: `toNode` and `toBun`** (`pairz/web/node`).
+  `toNode(fetch)` gives an `http.Server`'s handlers, `request(req, res)` and
+  `upgrade(req, socket, head)`, so Express, Fastify or a plain server mounts Pairz under a prefix:
+  its REST API, its pages and its own socket (`/oxian`), with the whole path as the browser asked it
+  (Express's `originalUrl`) and the client's address the socket's. `toBun(fetch)` gives
+  `Bun.serve`'s `fetch` and `websocket`. A route's own socket (`ctx.upgrade()`) still needs Pairz's
+  listener: there it's a 501.
+- **Sign-in through the app's front.** A request the front vouches for (`caller.front`, its secret
+  compared in constant time as before) may name the person it's for in `x-pairz-person`: it's that
+  person, before any plugin's `who`, for routes, REST, `/connect` and so the socket its ticket
+  opens. Without the secret the header is ignored and taken off, so no route reads it; it names a
+  person only, never an agent, a key or the system; nothing outlives the front's word (no cookie;
+  the app ends a person's sockets with `disconnect`); dev sign-in still refuses what a front
+  forwards. `vouch(request, { secret, person? })` sets both, replacing what a client sent, and
+  `toNode`'s `front: { secret, person: (req) => … }` does it for an app's own server.
+- **A guide, "Pairz inside an app you already have":** units called in the process (`call`, `query`,
+  `observe`, `subscribe`, `emit`, as an actor, with ids for retries, one owner per store), Pairz's
+  pages from the app's own server (Hono, Express with `toNode`, Next.js route handlers and what they
+  can't do), the prefix and the unit, and sign-in through the front.
 - **`pairz bundle <entry> --out <file.json> [--single]`** writes the browser's code, bundled ahead
   of time, as the JSON a page's `code` takes: for a host that can't bundle as it serves (Workers).
 

@@ -210,6 +210,8 @@ a session to enter. Then it forwards with `orgs.fetch(request, unit)`. See
 
 ## Related
 
+- [Pairz inside an app you already have](inside-an-app.md): units called in the process, served from
+  the app's own server, and signed in through its front.
 - [One instance per store](../architecture/topology.md#one-instance-per-store): what a second owner
   does.
 - [Stores](../operations/stores.md): the stores and blobs each backend uses.

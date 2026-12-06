@@ -81,7 +81,7 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz/web/widget`                  | the widget host: an app's web Views inside an outside assistant (MCP Apps, ChatGPT)                                                                       |
 | `pairz/web/theme`                   | `themeOf(plugins)`: the app's theme, for the page's first paint                                                                                           |
 | `pairz/web/export`                  | table and document files on a server or in a browser: `exportFile`, `tablePdf`, `documentPdf`, `pdfImage`, `bars`, `barcodePng`                           |
-| `pairz/web/node`                    | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `bundle` (the browser's code, with esbuild)                                          |
+| `pairz/web/node`                    | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `toNode`/`toBun` (Pairz in the app's own server), `bundle`                           |
 | `pairz/workers`                     | `unitObject` (a unit's owner as a Durable Object), `unitWorker` (the Worker that sends it requests), `alarmClock`                                         |
 | `pairz/terminal`                    | the terminal host, `terminal({ runtime, me })`, and its toolkit                                                                                           |
 | `pairz/exporters`                   | `otlp`, `exposition`: metrics out, the OpenTelemetry way                                                                                                  |
@@ -834,7 +834,11 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   slow client.
 - **`who`** is `(request, ctx) => actor`, from a credential its plugin knows (a session's cookie, a
   key in `Authorization`). The runtime asks each plugin's in order, and the first that answers wins.
-  A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`.
+  A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`. Before any, a request the
+  app's front vouches for (`caller.front`) may name its person (`x-pairz-person`, `PERSON`; set with
+  `vouch(request, { secret, person })`): a person only, and without the secret the header is ignored
+  and taken off
+  ([sign-in through the front](guides/inside-an-app.md#sign-in-through-the-apps-front)).
 - **Cookies** are set and read by plain name through `ctx.cookies`, and the runtime names them
   (`__Host-<name>` wherever they're Secure).
 

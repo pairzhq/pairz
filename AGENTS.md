@@ -318,6 +318,9 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [Many stores](docs/guides/many-stores.md#the-router).
 - Serve many orgs behind one address → `directory` (`@pairz/directory`), `runtimes` →
   [Many orgs](docs/guides/many-orgs.md#the-code).
+- Take Pairz into an app you already have: calls in the process, its own server, its sign-in →
+  `units.get(id).call`, `toNode`, `toBun`, `vouch` →
+  [Pairz inside an app](docs/guides/inside-an-app.md).
 - Build the page's code ahead (Workers) → `pairz bundle browser.tsx --out dist/page.json` →
   [On Cloudflare Workers](docs/guides/serving-on-the-web.md#on-cloudflare-workers).
 - Run SQL against a live app → `maintenance` → [Maintenance](docs/operations/maintenance.md).

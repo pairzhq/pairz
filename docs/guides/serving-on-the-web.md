@@ -154,7 +154,10 @@ app by its host), loopback and private addresses, and `.local` names.
 
 Behind a front of the app's own, such as a Cloudflare worker, the `caller` resource's `front` secret
 says which requests the front vouches for. The host it forwards (`x-forwarded-host`) is then the
-request's.
+request's. A request the front vouches for may also name the person it's for (`x-pairz-person`, set
+with `vouch`): it's that person, for routes, REST and `/connect`, with no sign-in of Pairz's own.
+Without the secret, the header is ignored and taken off. See
+[sign-in through the app's front](inside-an-app.md#sign-in-through-the-apps-front).
 
 ## A web app on Node
 
@@ -529,6 +532,8 @@ and take its tickets from `/connect` with `ticketFor(runtime, actor)`.
 
 - [Many stores behind one address](many-stores.md): one `fetch` for many units, on SQLite,
   PostgreSQL or Durable Objects.
+- [Pairz inside an app you already have](inside-an-app.md): calls in the process, the app's own
+  server (`toNode`, `toBun`), and sign-in through its front.
 - [Many orgs behind one address](many-orgs.md): one `fetch` for every org.
 - [Visitors](visitors.md): a public site where anyone chats with the app's agent.
 - [The REST API and the client](rest-and-the-client.md): `/api/`, and scripts that use it.
