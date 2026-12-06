@@ -34,9 +34,10 @@ what's kept.
 ```text
 Read node_modules/pairz/AGENTS.md and the memory, memory-extraction, memory-web and
 memory-terminal plugin pages. Add `memory` after `history` (recall by words offline, OpenAI's
-embeddings with a key), and `memoryExtraction`, its extractor the `cheap` alias with a key and
-the offline model without; `memoryWeb` in the browser and `memoryTerminal` in the terminal; production's two charter paragraphs on memory. Test that what's remembered in one chat
-is recalled in another, and extraction through a scripted cheap model.
+embeddings with a key), and `memoryExtraction`, its extractor the `cheap` alias with a key, as
+production does; `memoryWeb` in the browser and `memoryTerminal` in the terminal; production's two
+charter paragraphs on memory. Test that what's remembered in one chat is recalled in another, and
+extraction through a scripted cheap model.
 ```
 
 ## The solution
@@ -56,25 +57,24 @@ memoryExtraction,
 
 The settings plugin gives memory production Compass's settings, with or without a key:
 
-<!-- rc.89: if a plugin that misses a setting starts with that part off, the offline extractor may become "none" rather than `fake/echo`; rewrite the excerpt and the second bullet. -->
-
 ```ts
 // Recall by meaning with OpenAI's embeddings; offline, by words. Memories that arrive on
-// their own, by the cheap model; offline, by Pairz's offline model, which finds none.
+// their own, by the cheap model, with a key; without one, extraction is off.
 memory: {
   embedder: openai
     ? { model: "openai/text-embedding-3-small", dimensions: 512 }
     : "hash/words",
-  extractor: openai ? "cheap" : "fake/echo",
+  ...(openai ? { extractor: "cheap" } : {}),
 },
 ```
 
 - **Recall by meaning with a key, by words without.** `hash/words` is Pairz's offline embedder: it
   matches words, so tests and a keyless run still recall.
-- **Extraction by the cheap model with a key, by the offline model without.** The offline model
-  finds nothing to keep, and fails at nothing: a keyless run of seven messages made no memory and no
-  failure. It isn't the `cheap` alias offline, because the tests script `cheap` for chapter 11's
-  summaries, and extraction would take that script's answers.
+- **Extraction by the cheap model with a key, off without one.** The extractor answers in JSON,
+  which the offline model can't. Without an extractor, `memoryExtraction` starts with extraction
+  off, and says so once at start:
+  `pairz: memory-extraction: off until the memory resource has its extractor model`. Chapter 11's
+  summaries, on the `cheap` alias too, are untouched.
 
 ### Nothing to add for the rule or the tools
 
@@ -140,11 +140,11 @@ assert.match(
 What North reads from `recall` says when each memory was learned:
 `- Ana wants launch updates as three bullet points. [mp8papg] (learned 2026-12-06)`.
 
-The second test points the app's extraction at the scripted cheap model, extracting every two
-messages with no wait:
+The second test sets what `app.ts` sets with a key, on the scripted cheap model, extracting every
+two messages with no wait:
 
 ```ts
-// The app's extraction on the scripted cheap model, every two shared messages.
+// What app.ts sets with a key, on the scripted cheap model, every two shared messages.
 const extraction = definePlugin({
   name: "extraction",
   resources: { memory: { extractor: "cheap", every: 2, quiet: 0 } },

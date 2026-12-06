@@ -62,7 +62,7 @@ What should come back, file by file. The course's `chapter-1` tag has all of it:
 
 ### package.json
 
-`init compass` names the app `compass` and asks for `"pairz": "^1.0.0-rc.88"`. The course
+`init compass` names the app `compass` and asks for `"pairz": "^1.0.0-rc.90"`. The course
 git-ignores `package-lock.json`, so `npm install` gets the newest 1.x, and adds one script,
 `terminal`:
 

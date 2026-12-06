@@ -113,8 +113,8 @@ Chapter 1 starts the app with Pairz's template:
 npx pairz@next init compass
 ```
 
-npm's `next` tag is Pairz 1.0's release candidate, `1.0.0-rc.88` as this is written. Once 1.0 ships,
-it's `npx pairz@latest`. The app asks for `"pairz": "^1.0.0-rc.88"` in `package.json`, and
+npm's `next` tag is Pairz 1.0's release candidate, `1.0.0-rc.90` as this is written. Once 1.0 ships,
+it's `npx pairz@latest`. The app asks for `"pairz": "^1.0.0-rc.90"` in `package.json`, and
 `package-lock.json` is git-ignored, so `npm install` gets the newest 1.x.
 
 The code at the end of each chapter is a tag of the course repository, `copilotzhq/compass-course`,
@@ -130,6 +130,17 @@ npm run check
 
 `npm run check` checks the generated files, types, lint and formatting, then runs the tests,
 offline. `npm run dev` serves Compass on the web, and `npm run terminal` opens it in your terminal.
+
+A plugin that's missing a setting starts with that part off, and says so once at start. The tests
+and the terminal run with no key and no public address, so from chapter 6 on they print lines such
+as:
+
+```text
+pairz: mcp: its servers are off until the links resource (its origin and secret) is set: their ids are made with it
+pairz: memory-extraction: off until the memory resource has its extractor model
+```
+
+They're expected. Each names what would turn that part on.
 
 The course's earlier edition, where you rebuilt Pairz's plugins yourself on rc.29, is its `lesson-*`
 tags.

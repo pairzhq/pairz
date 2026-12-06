@@ -244,7 +244,7 @@ With PGlite installed for the run (`npm install --no-save @electric-sql/pglite@0
 
 ```text
 ✔ kept on SQLite: … (331.526708ms)
-✔ kept on PostgreSQL: the same, the directory and every org in schemas of their own (1548.701958ms)
+✔ kept on PostgreSQL: the same, the directory and every org in schemas of their own (1067.01925ms)
 ```
 
 A real restart, on SQLite in `.data` (`npm start`):

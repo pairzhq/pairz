@@ -48,9 +48,9 @@ second argument, Compass's own unless the host puts another in its place:
 ```ts
 /**
  * Every plugin an org runs, in order: each org's runtime, the terminal and the tests run this list
- * (signing in is the host's: `signIns`, where people sign in). Settings change resources, never
- * the list: `pairz gen` reads it with none. The board is Compass's own, unless the host puts
- * another in its place, with its names (`@pairz/work`'s `boards`).
+ * (signing in is where people sign in: `signIns`, with `signInSettings`). Settings change
+ * resources, never the list: `pairz gen` reads it with none. The board is Compass's own, unless the
+ * host puts another in its place, with its names (`@pairz/work`'s `boards`).
  */
 export function plugins(settings: Settings = {}, board: Plugin = compassBoard): Plugin[] {
 ```
@@ -70,38 +70,10 @@ scope don't change.
 
 ### The roadmap, on both boards
 
-Chapter 6's public roadmap stays. Pairz's board tools have `tool:` Views, as an MCP server needs,
-but they don't say they only read, and a public server lists only tools that do. So Compass's
-roadmap says it, from the server's side, as the public MCP guide allows:
-
-<!-- rc.89: if a plugin that misses a setting starts with that part off, or @pairz/work's read tools mark themselves read-only, the server-side `READS` may go; rewrite this section. -->
-
-```ts
-/**
- * Compass's public roadmap: an MCP server anyone may call (`/mcp/roadmap`), that keeps nothing and
- * writes nothing (`public: true`). Its tools are the board's that only read; what they read is
- * what the public reaches: the space `roadmap`, once its manager makes the public a viewer. The
- * server says they only read (`annotations.readOnly`), whichever board's they are: Pairz's
- * (`@pairz/work`'s) don't say it themselves.
- */
-const READS = { annotations: { readOnly: true } };
-
-export default {
-  roadmap: {
-    in: "roadmap",
-    public: true,
-    title: "Compass roadmap",
-    instructions:
-      "Compass's public roadmap: read its board to say what's planned and where it stands.",
-    tools: { list_boards: READS, read_board: READS },
-  },
-};
-```
-
-Without `READS`, a runtime with Pairz's boards refuses to start:
-`mcp.roadmap is public and offers
-no tool that only reads (annotations.readOnly)`. On Compass's own
-board it changes nothing: its tools already say so.
+Chapter 6's public roadmap stays, unchanged: `plugins/compass/resources/mcp.ts` offers `list_boards`
+and `read_board`, whichever board's they are. A public server lists only tools that say they only
+read, and offers a tool only with its `tool:` View. Pairz's board tools do both, as Compass's do, so
+the roadmap works on either board, and the test reads it on both.
 
 ### The test
 
@@ -194,9 +166,8 @@ holds it. And Pairz's boards start with six columns, from Backlog to Done; Compa
    the server reads the environment.
 2. **Same names, same contract** (AGENTS.md: "Plugins reach each other only through the runtime, by
    name"). Nothing that called the board changed.
-3. **A public server offers only tools that read** (public-mcp-server.md: "the tool's own or the
-   server's" `annotations.readOnly`). Hence `READS` on the roadmap's tools, and the test's MCP read
-   on both boards.
+3. **A public server offers only tools that read** (public-mcp-server.md). Both boards' read tools
+   say so, and the test's MCP read on both boards checks it.
 4. **No older test edited.** `front` keeps its name and meaning.
 5. **The difference is tested, not hidden.** The plain save's 201 and 403 are both assertions. Names
    match the reference and the `.d.ts`, not memory: `boards` and `boardsWeb` from `@pairz/work`.

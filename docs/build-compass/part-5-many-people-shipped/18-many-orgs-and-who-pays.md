@@ -76,10 +76,15 @@ const dir = await createRuntime({
     identity,
     directory,
     // How people sign in, at the directory: what the page shows, and /signin/<way> takes.
-    ...signIns(config.settings),
+    ...signIns,
     definePlugin({
       name: "compass-directory",
-      resources: { directory: { staff: config.staff ?? [], orgs, lobby } },
+      resources: {
+        directory: { staff: config.staff ?? [], orgs, lobby },
+        ...signInSettings(config.settings),
+        // Where sign-in's links go, and what its codes are sealed with.
+        ...(config.settings.links ? { links: config.settings.links } : {}),
+      },
     }),
   ],
 });
@@ -87,8 +92,12 @@ const dir = await createRuntime({
 
 - **Every org runs the same list,** `plugins(settings)`, with the page and `directory.member`, which
   tells it which org it is, its address (`/o/<org>`) and its cookies.
-- **Sign-in moves to the directory.** Chapter 17's `signIns` is called here, where the server called
-  it before. People sign in once, and enter their orgs.
+- **Sign-in moves to the directory.** The directory lists chapter 17's `signIns`, with
+  `signInSettings` and `links` in its own plugin, and the org runtimes no longer list them:
+  `plugins()` drops `...signIns`, and the settings plugin drops `signInSettings`. An org's runtime
+  has `links` too, for MCP, so if it kept its sign-ins, mail sign-in would turn on there, and each
+  org would serve its own `/signin` around the directory. People sign in once, at the directory, and
+  enter their orgs.
 - **Someone signed in nowhere gets the lobby,** a runtime with the page alone, which shows how to
   sign in.
 - **Stores are in memory, a map by org.** Chapter 19 keeps them.
@@ -203,6 +212,8 @@ answers at `/o/<org>/mcp/roadmap`.
 
 ### The tests
 
+A test runtime is one runtime, as the terminal is, so `tests/kit.ts` now adds the ways to sign in
+itself: `...signIns`, and a `test-sign-in` plugin with `signInSettings(settings)`.
 `tests/18-orgs.test.ts` runs against the real host, with limits on. It makes two orgs through the
 directory, Ana's own and Bruno's team, Globex, and lets each owner in as the host would:
 
@@ -242,8 +253,8 @@ assert.match(refused.replies[0]?.text ?? "", /^This org is out of credits\./);
    directory, runtimes and stores are `host/`'s; `app.ts` has the plugins and the plans.
 2. **Every org's runtime from one list** (many-orgs.md: "What each org's runtime gets"):
    `plugins(settings)`, as production's.
-3. **Sign-in where people sign in** (many-orgs.md: the directory signs people in). Dev sign-in only
-   on this machine, at the directory.
+3. **Sign-in where people sign in** (many-orgs.md: the directory signs people in). The directory
+   lists `signIns`; no org runtime does, so none serves a `/signin` of its own.
 4. **Money settings are data, in one place:** `BILLING` and `MARGIN`.
 5. **Names match the reference and the `.d.ts`, not memory:** `runtimes`, `directory.member`,
    `org.create { name, kind, by }`, `usage.activity`, `orgSettings`.

@@ -37,10 +37,10 @@ until they accept.
 Read node_modules/pairz/AGENTS.md ("Online: devSignIn is for this machine only"; "A sign-in
 page"), serving-on-the-web.md (Signing in), and the email-sign-in, email, google-sign-in and
 spaces pages (invitations). Let people sign in with a code mailed to them (their first sign-in
-makes their account), with Google where the app has a client, and by name on this machine only,
-in a `signIns(settings)` the host adds beside `plugins()`. Without a mail service, keep each
-message as a file to open. Test that Ana signs up with a
-mailed code, invites Bruno to Launch, and he reads its board only once he accepts.
+makes their account), with Google where the app has a client, and by name on this machine only:
+`signIns` in `plugins()`, with `signInSettings(settings)` for what they take. Without a mail
+service, keep each message as a file to open. Test that Ana signs up with a mailed code, invites
+Bruno to Launch, and he reads its board only once he accepts.
 ```
 
 ## The solution
@@ -49,68 +49,54 @@ Five files change: `git diff chapter-16 chapter-17`.
 
 ### How people sign in
 
-`app.ts` gains two settings, `email` and `google`, and a function of its own that returns how people
-sign in:
+`app.ts` gains two settings, `email` and `google`, and lists how people sign in, with what each
+takes from the settings:
 
 ```ts
 /**
- * How people sign in: with a code mailed to them (or a password), making their account the first
- * time; with Google, where the app has a client; and by name on this machine alone. Mail and its
- * links need to know where the app is (`links`). The host adds them where people sign in: Google's
- * needs a client and mail its links, so they aren't in `plugins()`, whose list settings don't
- * change.
+ * How people sign in: by name on this machine alone; with a code mailed to them (or a password),
+ * making their account the first time; and with Google. Each is off until the settings give what
+ * it needs (Google's client id; for mail, how it goes and where the app is, `links`), and signing
+ * in by name is off where the app is public.
  */
-export function signIns(settings: Settings): Plugin[] {
-  const here = !settings.links || loopback(new URL(settings.links.origin).hostname);
+export const signIns: Plugin[] = [devSignIn, email, emailSignIn, googleSignIn];
+
+/** What signing in takes from the settings: how mail goes, and Google's client. */
+export function signInSettings(settings: Settings) {
   const mail = settings.email;
-  return [
-    ...(here ? [devSignIn] : []),
-    ...(settings.links && mail ? [email, emailSignIn] : []),
-    ...(settings.google ? [googleSignIn] : []),
-    definePlugin({
-      name: "compass-sign-in",
-      resources: {
-        ...(settings.links && mail
-          ? {
-            email: mail.resend ? { adapter: "resend", apiKey: mail.resend, from: mail.from } : {
-              adapter: "capture",
-              from: mail.from,
-              ...(mail.directory ? { capture: { directory: mail.directory } } : {}),
-            },
-            emailSignIn: { app: "Compass", signUp: true, signInByCode: true },
-          }
-          : {}),
-        ...(settings.google ? { google: { clientId: settings.google } } : {}),
-      },
-    }),
-  ];
+  return {
+    // Through Resend with its key; without one, captured, never sent: .eml files to open here.
+    ...(mail
+      ? {
+        email: mail.resend ? { adapter: "resend", apiKey: mail.resend, from: mail.from } : {
+          adapter: "capture",
+          from: mail.from,
+          ...(mail.directory ? { capture: { directory: mail.directory } } : {}),
+        },
+      }
+      : {}),
+    emailSignIn: { app: "Compass", signUp: true, signInByCode: true },
+    ...(settings.google ? { google: { clientId: settings.google } } : {}),
+  };
 }
 ```
 
-- **Dev sign-in only on this machine.** `loopback` says whether the app's address is this machine's.
+`plugins()` lists `...signIns` where `devSignIn` was, and the settings plugin spreads
+`...signInSettings(settings)` into its resources.
+
+- **Each is off until it has what it needs.** A plugin missing a setting starts with that part off,
+  and says so once at start. Google's sign-in is off without a client id
+  (`pairz: google-sign-in: off until the google resource has its clientId`), mail sign-in without
+  `email` and `links`. So the list stays the same whatever the settings.
+- **Dev sign-in only on this machine.** Signing in by name is off where the app's address is public.
 - **Mail through Resend with its key, else captured.** Without a key, Pairz's `capture` adapter
   keeps each message as an `.eml` file in a folder, to open on this machine. Nothing is sent.
 - **Sign-up by code.** `emailSignIn`'s settings let a first sign-in make the account, and sign in by
   a code instead of a password.
-- **The host adds them, not `plugins()`.** Google's sign-in won't start without a client id, and
-  mail sign-in won't start without `links`, so they can't be in `plugins()`, whose list settings
-  don't change. `devSignIn` leaves `plugins()` too: it's only in `signIns`.
 
-<!-- rc.89: if a plugin that misses a setting starts with that part off, sign-in may move back into plugins(); rewrite this bullet and the server excerpt below. -->
-
-`server.ts` builds its settings once, and lists both:
-
-```ts
-plugins: [
-  ...plugins(settings),
-  // How people sign in here: the host's to say (app.ts's `signIns`).
-  ...signIns(settings),
-```
-
-The settings carry the mail settings (Resend's key, the sender, `.data/mail` as the folder) and
-Google's client id, from the environment, and `.gitignore` adds `.data/`. The test kit adds
-`...signIns(settings)` the same way, and chapter 18's directory will too. The project's AGENTS.md
-says it in one line: "settings change its resources, never its list. Hosts add `signIns(settings)`."
+`server.ts` passes the mail settings (Resend's key, the sender, `.data/mail` as the folder) and
+Google's client id from the environment, in the same `plugins({ … })` call as the rest, and
+`.gitignore` adds `.data/`.
 
 There's no sign-in code of Compass's own: no route, no session cookie, no page. The sign-in page is
 Pairz's, and shows the ways the app has.
@@ -181,8 +167,8 @@ invitation.
    don't write a sign-in route or a session cookie).
 2. **`devSignIn` only on this machine** (AGENTS.md: "Online: devSignIn is for this machine only").
 3. **Settings from the environment, in the host, and the list doesn't change** (AGENTS.md: "Settings
-   are resources, not code"). Resend's key and Google's client reach `app.ts` as settings; sign-in
-   is added by the host, `...signIns(settings)`, never by `plugins()`.
+   are resources, not code"). Resend's key and Google's client reach `app.ts` as settings; `signIns`
+   is listed always, and what's missing is off.
 4. **Mail in development is captured, never sent** (AGENTS.md: "Open development mail as files"),
    and tests read it with `captureEmail()` (AGENTS.md: "Mail in tests").
 5. **Membership through invitations, not seating** (spaces: "People join by invitation"). Names

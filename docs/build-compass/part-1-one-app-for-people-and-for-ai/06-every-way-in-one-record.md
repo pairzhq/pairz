@@ -36,7 +36,7 @@ You want scripts and outside assistants to be more callers of the same app:
 ```text
 Read node_modules/pairz/AGENTS.md, rest-and-the-client.md (the endpoints, keys, the client),
 public-mcp-server.md, and the api and mcp plugin pages. Add Pairz's `api` (developer keys) and
-`mcp` plugins; without `links`, no roadmap server. Make a public, read-only MCP server,
+`mcp` plugins (without `links`, MCP's servers are off). Make a public, read-only MCP server,
 `roadmap`, over the space `roadmap`, offering the board's read tools. Write `scripts/move.ts`
 (REST, `Authorization: Bearer`) and `scripts/watch.ts` (`connect` and `watch`). Test one scenario
 where Ana's page, North, her key and an assistant over MCP each act on one card, and the record
@@ -58,7 +58,7 @@ Twelve files change: `git diff chapter-5 chapter-6`.
 ```ts
 /**
  * Where the app is, and a secret of 32 bytes or more its links and MCP's ids are made with.
- * Without it, there's no MCP server.
+ * Without it, MCP's servers are off.
  */
 links?: { origin: string; secret: string };
 ```
@@ -75,23 +75,22 @@ export function plugins(settings: Settings = {}): Plugin[] {
 }
 ```
 
-<!-- rc.89: if a plugin that misses a setting starts with that part off, the `mcp: { roadmap: null }` line in the third bullet below may go; rewrite that bullet and its excerpt. -->
-
 - **`api` gives people developer keys,** and lets a request carrying one act as its person.
 - **The list is the same whatever the settings.** Settings choose resources, never which plugins
   `app.ts` lists: `pairz gen` calls `plugins()` with no settings, and a plugin listed only with one
   would have no checked names.
-- **Without `links`, the settings remove the roadmap.** The `mcp` plugin makes its ids with the
-  links' secret, so a server needs `links`, even a public one that keeps nothing. The settings
-  plugin puts `links` in the resources when it's given, and otherwise takes the roadmap out:
+- **Without `links`, MCP's servers are off.** The `mcp` plugin makes its ids with the links' secret,
+  so a server needs `links`, even a public one that keeps nothing. The settings plugin puts `links`
+  in the resources when it's given:
 
   ```ts
-  // MCP's ids are made with the links' secret: without links, the roadmap isn't served.
-  ...(settings.links ? { links: settings.links } : { mcp: { roadmap: null } }),
+  // MCP's ids are made with the links' secret: without links, its servers are off.
+  ...(settings.links ? { links: settings.links } : {}),
   ```
 
-  The terminal and the tests run without `links`, so they run with no roadmap. Without that line,
-  the runtime refuses to start: `mcp needs the links resource …`.
+  The terminal and the tests run without `links`, so they run with MCP's servers off, and Pairz says
+  so once at start:
+  `pairz: mcp: its servers are off until the links resource (its origin and secret) is set: their ids are made with it`.
 
 `server.ts` passes `links` in: this machine's address, and `LINKS_SECRET` from the environment, else
 a new random secret each start. A public server keeps nothing, so nothing is lost on a restart.

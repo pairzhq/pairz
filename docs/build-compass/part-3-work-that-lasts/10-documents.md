@@ -47,7 +47,7 @@ Seven files change: `git diff chapter-9 chapter-10`. None of them is document co
 
 ### One plugin, composed
 
-`package.json` adds `"@pairz/work": "^1.0.0-rc.88"`, the same range as `pairz`: Pairz's product
+`package.json` adds `"@pairz/work": "^1.0.0-rc.90"`, the same range as `pairz`: Pairz's product
 packages ship at Pairz's version. `app.ts` lists `documents` after the board:
 
 ```ts
