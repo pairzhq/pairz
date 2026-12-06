@@ -8,6 +8,8 @@ import type { Doc, Filter, FindOptions, IndexSpec, Store, Update } from "../../r
 import { type Pipeline, plan } from "../../runtime/aggregate.ts";
 import { memoryStore } from "../memory/mod.ts";
 import { sqliteStore } from "../sql/sqlite/mod.ts";
+import { durableStore } from "../sql/sqlite/durable.ts";
+import { durableStorage } from "./durable.ts";
 import { postgresStore } from "../sql/postgres/mod.ts";
 import { env, tempDir, tempFile, temporary, test } from "../../testing/mod.ts";
 import { pooled } from "./pooled.ts";
@@ -25,6 +27,8 @@ const adapters: Record<string, () => Store | Promise<Store>> = {
   sqlite: () => sqliteStore({ path: temp() }),
   // A database that refuses BEGIN and COMMIT and brings its own transactions (a Durable Object's).
   "sqlite, its own transactions": () => sqliteStore({ path: temp(), open: ownTransactions }),
+  // A Durable Object's storage, as workerd answers its SQL (emulated: see durable.ts).
+  "durable object": async () => await durableStore(await durableStorage(temp())),
   pglite: () => postgresStore({ url: ":memory:" }),
   // A tenant of a schema it shares with another, which must never show.
   "pglite tenant": () => pooled(":memory:"),
