@@ -15,6 +15,11 @@ Computers' terminal front end: `/computers` and `/computer`.
 import { computersTerminal } from "pairz/plugins/compute/terminal";
 ```
 
+## How it works
+
+What agents wait on you for at a computer is asked as chat asks everything: chat's terminal shows it
+above where you type, and `/approve` answers it. Add it beside `computers` where the terminal draws.
+
 ## What it keeps
 
 It keeps nothing of its own.

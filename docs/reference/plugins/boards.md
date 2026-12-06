@@ -16,6 +16,27 @@ real outcome per card, with its owner, what done looks like, an honest column, a
 import { boards } from "@pairz/work";
 ```
 
+## How it works
+
+- **Boards** (`board`) live in a space, with their columns in order (a new one starts with Backlog,
+  To do, Doing, Blocked, In review and Done); **cards** (`card`) are on a board, in a column, at an
+  order there. Both are shared in spaces, so the spaces plugin's rules keep every read and write to
+  what the actor reaches: everyone there reads them, its editors change them.
+- **People** use the Actions: `board.create`, `board.update` (its name, description and columns:
+  added, renamed, reordered, removed when empty or with their cards moved elsewhere), `board.delete`
+  (with its cards), `card.create`, `card.update` (`null` clears a field), `card.move` (to a column,
+  before or after a card, or at its top or bottom) and `card.delete`. What several documents must
+  agree on commits together. Nothing outside writes either directly (the REST API, a browser's
+  socket): only these Actions keep a board's columns and its cards' order agreeing.
+- **Agents** get tools wherever their conversation is in a space: `list_boards`, `read_board`,
+  `create_board`, `create_card`, `update_card`, `move_card`, naming people and agents as people do.
+
+Its front end is `boardsWeb` (`@pairz/work/web`).
+
+```ts
+plugins: [models, chat, ...access, boards];
+```
+
 ## What it keeps
 
 It keeps 2 collections, each on the record: every change to one is an event.
@@ -43,6 +64,18 @@ Of its 7 Actions, people and agents may call all 7; contacts and someone signed 
 | `card.update`  | yes    | yes   | no      | no     | yes | Changes a card: its title, description, assignee, labels or due date (null clears).                |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action         | Required         | Optional                                                   |
+| -------------- | ---------------- | ---------------------------------------------------------- |
+| `board.create` | `in`, `name`     | `description`, `columns`                                   |
+| `board.delete` | `board`          |                                                            |
+| `board.update` | `board`          | `name`, `description`, `archived`, `columns`, `into`       |
+| `card.create`  | `board`, `title` | `column`, `at`, `description`, `assignee`, `labels`, `due` |
+| `card.delete`  | `card`           |                                                            |
+| `card.move`    | `card`           | `column`, `before`, `after`, `at`                          |
+| `card.update`  | `card`           | `title`, `description`, `assignee`, `labels`, `due`        |
 
 Agents act through its 6 tools, as whoever they work for:
 

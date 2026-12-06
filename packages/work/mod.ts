@@ -53,7 +53,7 @@ export * from "./contract.ts";
 export const boards: Plugin = boardsPlugin;
 
 /**
- * Documents: shared Markdown in a space, for people and agents — the
+ * Documents: shared Markdown in a space, for people and agents: the
  * canonical artifact of the thing being made, and its working memory.
  *
  * - **Every save is a version** (`documentVersion`): who changed what and

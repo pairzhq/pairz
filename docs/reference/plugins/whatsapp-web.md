@@ -15,6 +15,17 @@ WhatsApp's web front end, for the browser.
 import { whatsappWeb } from "pairz/plugins/interfaces/web";
 ```
 
+## How it works
+
+WhatsApp's web front end, for the browser: a space's WhatsApp tab (spaces' `spaceTabs`): its number
+(connecting one, by those who manage the space; its webhook; replacing its token; disconnecting it),
+and your phone: linking it with a code you send from WhatsApp, and where your messages go; and, in
+the command palette, getting there from a space. Add it beside the web shell and spaces' front end:
+
+```ts
+await web({ plugins: [webShell, chatWeb, spacesWeb, whatsappWeb], root });
+```
+
 ## What it keeps
 
 It keeps nothing of its own.

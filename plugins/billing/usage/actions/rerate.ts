@@ -69,6 +69,7 @@ async function rerate(ctx: Context, filter: Filter) {
 }
 
 export const rerateAction = defineAction({
+  description: "Appends adjustments for what today's rates would change, never changing a record",
   input: { type: "object", properties: { filter: { type: "object" } } },
   run: (ctx, input) => rerate(ctx, (input.filter ?? {}) as Filter),
 });

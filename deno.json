@@ -124,7 +124,6 @@
   ],
   "publish": {
     "exclude": [
-      "docs/_staging/",
       "bench/",
       "packages/",
       "**/tests/",

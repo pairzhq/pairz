@@ -1,7 +1,8 @@
 /**
- * Access's terminal front end: how spaces look there, and `/spaces`,
- * `/space`, `/work`, `/invite`, `/invitations`, `/accept`, `/decline`, and
- * requests to join. Add it beside `spaces` where the terminal draws.
+ * Spaces' terminal front end: how spaces look there, and its commands for spaces, members, agents,
+ * invitations and requests to join (`/spaces`, `/space`, `/work`, `/invite`, `/remove`, `/agents`,
+ * `/agent`, `/default`, `/invitations`, `/accept`, `/decline`, `/requests`, `/grant`, `/deny`).
+ * Add it beside `spaces` where the terminal draws.
  */
 import { definePlugin, type Plugin } from "../../../runtime/mod.ts";
 import { commands } from "./resources/commands.ts";

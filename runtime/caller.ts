@@ -150,7 +150,7 @@ export function networksOf(counted: string): Network[] {
 
 /**
  * How many callers a network's tag counts as: a tag is `<bits>-<…>` (the
- * the web lines tag each network a visitor came from that way, an
+ * web lines tag each network a visitor came from that way, an
  * HMAC after the dash: never the address). One, for anything else.
  */
 export const scaleOf = (tag: string): number => SCALE[Number(tag.split("-")[0])] ?? 1;

@@ -107,7 +107,10 @@ The mcp plugin makes an MCP server of each line an app declares in `resources.mc
 - **Widgets** draw a tool's calls with one of the app's web Views, inside the assistant, through MCP
   Apps and ChatGPT's Apps SDK. The widget's reads are answered as the conversation's contact.
 
-MCP has no sign-in yet, so anyone may call a line, and every caller is a contact. The
+MCP has no sign-in yet, so anyone may call a line, and every caller is a contact. A developer key
+doesn't change that: the server doesn't use who the request is, so a call with
+`Authorization: Bearer <key>` is a contact too, never the key's person. A person's own assistant
+can't act as them over MCP yet; code acting for a person uses REST or the client with a key. The
 [mcp plugin's page](../reference/plugins/mcp.md) lists its settings and limits.
 
 ## More doors

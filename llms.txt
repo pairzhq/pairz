@@ -1,6 +1,6 @@
 # Pairz
 
-> Build business apps that people and agents use through the same Actions, data and rules.
+> One app, for people and for AI: people, its own agents and outside assistants use the same Actions, data and rules.
 
 ## Start here
 
@@ -79,6 +79,7 @@
 - [A business app's screens](docs/guides/a-business-apps-screens.md): The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS.
 - [The compiler: plugins from folders](docs/guides/the-compiler.md): Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand.
 - [Chats: their lists, archive and files](docs/guides/chats.md): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them.
+- [Agents: their settings, tools and prompt](docs/guides/agents.md): An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
 
 ## Operations
 
@@ -93,13 +94,13 @@
 - [Plugins](docs/reference/plugins.md): Every plugin Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/plugins/accounts.md): Connected accounts: a person connects an outside account once, and agents working for them use it.
 - [accounts-web](docs/reference/plugins/accounts-web.md): Connected accounts' web front end, for the browser.
-- [api](docs/reference/plugins/api.md): Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (see runtime/api.ts and runtime/client.ts): `Authorization: Bearer <key>`.
+- [api](docs/reference/plugins/api.md): Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`.
 - [api-web](docs/reference/plugins/api-web.md): The developer API's web front end, for the browser.
 - [boards](docs/reference/plugins/boards.md): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
 - [boards-web](docs/reference/plugins/boards-web.md): Boards' web front end, for the browser.
 - [chat](docs/reference/plugins/chat.md): Chat: threads where people and agents talk.
 - [chat-channels](docs/reference/plugins/chat-channels.md): Channels, ready made: a page's plugin that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like).
-- [chat-channels-pt-br](docs/reference/plugins/chat-channels-pt-br.md): The same, in Brazilian Portuguese: after `ptBR` and `chatChannels`, so it has the last word.
+- [chat-channels-pt-br](docs/reference/plugins/chat-channels-pt-br.md): Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 - [chat-terminal](docs/reference/plugins/chat-terminal.md): Chat's terminal front end, for the process that draws the terminal.
 - [chat-web](docs/reference/plugins/chat-web.md): Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one.
 - [computers](docs/reference/plugins/computers.md): Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it.
@@ -110,13 +111,13 @@
 - [credits](docs/reference/plugins/credits.md): Credits: what an org has to spend, and the check that stops it at its limit.
 - [credits-web](docs/reference/plugins/credits-web.md): Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).
 - [dev-sign-in](docs/reference/plugins/dev-sign-in.md): Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity plugin).
-- [directory](docs/reference/plugins/directory.md): The directory plugin, and what each org's runtime gets of it: `directory.member(dir, org)` (see shared/member.ts), with the org as `org.info` says it.
+- [directory](docs/reference/plugins/directory.md): The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims.
 - [directory-member](docs/reference/plugins/directory-member.md): `member(dir, org)`: the plugin each org's runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own plugins.
 - [directory-web](docs/reference/plugins/directory-web.md): The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages.
-- [documents](docs/reference/plugins/documents.md): Documents: shared Markdown in a space, for people and agents — the canonical artifact of the thing being made, and its working memory.
+- [documents](docs/reference/plugins/documents.md): Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory.
 - [documents-web](docs/reference/plugins/documents-web.md): Documents' web front end, for the browser.
-- [email](docs/reference/plugins/email.md): Email: sending it, and signing in with it.
-- [email-sign-in](docs/reference/plugins/email-sign-in.md): Email: sending it, and signing in with it.
+- [email](docs/reference/plugins/email.md): Email: the app's port for sending it.
+- [email-sign-in](docs/reference/plugins/email-sign-in.md): Email sign-in: people make an account, sign in and set a new password with their email address, or a code sent to it (with identity and `email`).
 - [google-sign-in](docs/reference/plugins/google-sign-in.md): Google sign-in: `google.sign-in` turns a Google ID token into a person and a session (with the identity plugin).
 - [history](docs/reference/plugins/history.md): Summarizes each thread's older messages as they leave its tail, and sends agents the outline and the recent messages whole (it replaces chat's `history` View).
 - [identity](docs/reference/plugins/identity.md): Identity: who people are and what proves it.
@@ -137,10 +138,10 @@
 - [skills](docs/reference/plugins/skills.md): Skills: know-how an agent reads only when it needs it.
 - [skills-web](docs/reference/plugins/skills-web.md): Skills' web front end, for the browser.
 - [spaces](docs/reference/plugins/spaces.md): Spaces: who reaches what, for every collection that shares its documents.
-- [spaces-terminal](docs/reference/plugins/spaces-terminal.md): Access's terminal front end: how spaces look there, and `/spaces`, `/space`, `/work`, `/invite`, `/invitations`, `/accept`, `/decline`, and requests to join.
+- [spaces-terminal](docs/reference/plugins/spaces-terminal.md): Spaces' terminal front end.
 - [spaces-web](docs/reference/plugins/spaces-web.md): Spaces' web front end.
-- [stripe](docs/reference/plugins/stripe.md): Stripe: one way an org pays, for `credits`, which never asks it anything.
-- [stripe-webhook](docs/reference/plugins/stripe-webhook.md): Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events (see routes/webhook.ts).
+- [stripe](docs/reference/plugins/stripe.md): Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal.
+- [stripe-webhook](docs/reference/plugins/stripe-webhook.md): Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource.
 - [team](docs/reference/plugins/team.md): Team: agents people make, beside those the app declares in code.
 - [team-web](docs/reference/plugins/team-web.md): Team's web front end, for the browser: making and changing agents.
 - [terminal](docs/reference/plugins/terminal.md): The terminal plugin: a command line's data, built from the same primitives as everything else, which every process has.
@@ -151,9 +152,9 @@
 - [usage-terminal](docs/reference/plugins/usage-terminal.md): Usage's terminal front end: how totals look there, and `/usage`.
 - [usage-web](docs/reference/plugins/usage-web.md): Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).
 - [voice](docs/reference/plugins/voice.md): Voice: people call the app's phone number and talk to its agents, through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and sends text).
-- [web-lines](docs/reference/plugins/web-lines.md): Web sites (`resources.web.<name>`, declared in the app's settings, with the app's secret, `links`).
+- [web-lines](docs/reference/plugins/web-lines.md): Web lines: sites the app declares (`resources.web.<name>`), where anyone with a browser talks to the site's agent as a visitor, in a chat of their own.
 - [web-page](docs/reference/plugins/web-page.md): The page: the app's code, its files, its manifest and worker, and the page itself.
-- [web-shell](docs/reference/plugins/web-shell.md): The web shell: the web's root View, which the web host observes for the address it's at (`hosts/web`).
+- [web-shell](docs/reference/plugins/web-shell.md): The web shell: the web's root View, which the web host observes for the address it's at.
 - [webTools](docs/reference/plugins/webTools.md): Web tools: agents that search the web and read a page, without a computer.
 - [whatsapp](docs/reference/plugins/whatsapp.md): WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API.
 - [whatsapp-web](docs/reference/plugins/whatsapp-web.md): WhatsApp's web front end, for the browser.

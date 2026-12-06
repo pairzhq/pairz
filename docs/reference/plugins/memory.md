@@ -15,6 +15,37 @@ Memory: what agents know across conversations.
 import { memory } from "pairz/plugins/agents";
 ```
 
+## How it works
+
+- A memory is one self-contained statement about someone or something: a person ("Ana prefers venues
+  with a garden"), the agent itself, one thread, or everyone. Memories are documents with a vector
+  field, so recall is semantic when there is an embedder, and always matches words.
+- Agents have how to use memory in their stable system text, as Pairz's own instructions: look
+  (recall, and back through the conversation) before saying they don't know or don't have something.
+  As a conversation begins, they're told the core memories about whoever is in it (the person they
+  work for too, there or not: a chat one agent handed another); after that, each turn, the other
+  memories most relevant to what it's about (the latest message, the two before it, its title), each
+  saying when and where it was learned.
+- Agents remember, recall and forget with tools offered to all of them. Remembering what they
+  already know updates it instead of repeating it. With spaces (the access plugin), a memory lives
+  where it was learned: recall searches where the conversation is (in its person's own Personal
+  space, which only they see, everywhere they can read), or another space it names (`in`), within
+  what the conversation may draw on. Recall also opens where a memory was learned (`source`).
+- With an extractor model (`memoryExtraction`, beside it), memories also arrive on their own: every
+  few messages, and once a conversation has been quiet a while, it reads what was said since and
+  writes down what's worth keeping.
+- Memories move in from another app as they were (`memory.import`, the system's): in a space, with
+  whom each is about, who wrote it and when.
+
+Settings are the `memory` resource, which an app patches:
+
+```ts
+resources: { memory: { embedder: "openai/text-embedding-3-small", extractor: "openai/gpt-5.4-mini" } }
+```
+
+Works with the chat plugin: it reads `message` and adds `context` entries and tools that chat gives
+its agents.
+
 ## What it keeps
 
 It keeps 2 collections, 1 of them on the record.
@@ -48,6 +79,17 @@ routine is work done for a person, which they set going.
 
 Only the app's own code calls `memory.import`: its plugins, its schedules and the system.
 
+| Action the app calls | What it does                                                   |
+| -------------------- | -------------------------------------------------------------- |
+| `memory.import`      | Brings in memories from another app, as they were, in a space. |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action          | Required       | Optional |
+| --------------- | -------------- | -------- |
+| `memory.import` | `memories`     | `in`     |
+| `memory.move`   | `memory`, `to` |          |
+
 Agents act through its 3 tools, as whoever they work for:
 
 | Tool       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                    | Calls | Offered to                          |
@@ -73,13 +115,13 @@ Its Views show to the model.
 
 You set it in `resources.memory`.
 
-| Setting            | Type       | Required | What it is                                                                                                                                     |
-| ------------------ | ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `memory.embedder`  | `ModelRef` | no       | An embeddings model (`"provider/model"`, …), for semantic recall; without one, recall matches words.                                           |
-| `memory.extractor` | `ModelRef` | no       | A model (`"provider/model"`, …) that extracts memories from conversations on its own.                                                          |
-| `memory.every`     | `number`   | no       | Shared messages per extraction (8).                                                                                                            |
-| `memory.quiet`     | `number`   | no       | How long a conversation is quiet, in milliseconds, before what it said since its last extraction is read anyway (10 minutes); 0: only `every`. |
-| `memory.agents`    | `string[]` | no       | The agents with memory (all by default).                                                                                                       |
+| Setting            | Type       | Required | What it is                                                                                                                                                              |
+| ------------------ | ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memory.embedder`  | `ModelRef` | no       | An embeddings model (`"provider/model"`, …), for semantic recall; without one, recall matches words.                                                                    |
+| `memory.extractor` | `ModelRef` | no       | With `memoryExtraction`: a model (`"provider/model"`, …) that extracts memories from conversations on its own.                                                          |
+| `memory.every`     | `number`   | no       | With `memoryExtraction`: shared messages per extraction (8).                                                                                                            |
+| `memory.quiet`     | `number`   | no       | With `memoryExtraction`: how long a conversation is quiet, in milliseconds, before what it said since its last extraction is read anyway (10 minutes); 0: only `every`. |
+| `memory.agents`    | `string[]` | no       | The agents with memory (all by default).                                                                                                                                |
 
 ## What it requires
 

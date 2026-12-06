@@ -270,11 +270,7 @@ async function buildCore(out: string) {
     await copyFile(join(ROOT, file), join(out, file));
   }
 
-  const docs = join(ROOT, "docs");
-  await cp(docs, join(out, "docs"), {
-    recursive: true,
-    filter: (path) => path !== join(docs, "_staging"),
-  });
+  await cp(join(ROOT, "docs"), join(out, "docs"), { recursive: true });
   await writeFile(join(out, "llms.txt"), llmsTxt());
 
   const used = packagesOf(await specifiersIn(written));

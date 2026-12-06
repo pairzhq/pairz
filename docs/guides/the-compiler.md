@@ -60,16 +60,17 @@ Keep named queries with the collection they read.
 | `plugin.ts`                      | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
 | `plugin.web.ts`                  | The web plugin's own fields, such as `requires: ["web-shell"]`                      |
 
-A View or a resource in a host's folder (`web/`, `terminal/`) goes to that host's plugin only. Put a
-resource that only the browser reads there: a space's tabs (`spaceTabs`), the command palette
-(`palette`), a conversation's tool Views (`toolViews`), `suggestions` and `welcome`. The server
-never loads it, and the app needs no plugin of its own for it. A host's plugin takes its own fields
-from `plugin.web.ts` or `plugin.terminal.ts`, as the server's does from `plugin.ts`: a front end
-that draws in another plugin's front end says so there (`requires: ["web-shell"]`). A folder under a
-View's host supplies a colon in its name, including on Windows. Web and terminal Views can use `.ts`
-or `.tsx`. Put shared code and shared UI components in `lib/`. Another plugin imports only the
-plugin's `contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing
-default export or two files giving the same host View its name stops generation.
+An Action's filename has a dot in it (`order.ship.ts`). A View or a resource in a host's folder
+(`web/`, `terminal/`) goes to that host's plugin only. Put a resource that only the browser reads
+there: a space's tabs (`spaceTabs`), the command palette (`palette`), a conversation's tool Views
+(`toolViews`), `suggestions` and `welcome`. The server never loads it, and the app needs no plugin
+of its own for it. A host's plugin takes its own fields from `plugin.web.ts` or
+`plugin.terminal.ts`, as the server's does from `plugin.ts`: a front end that draws in another
+plugin's front end says so there (`requires: ["web-shell"]`). A folder under a View's host supplies
+a colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put
+shared code and shared UI components in `lib/`. Another plugin imports only the plugin's
+`contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing default
+export or two files giving the same host View its name stops generation.
 
 Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
 
@@ -121,9 +122,9 @@ export default defineAction({
 
 Install `typescript` as a devDependency (`npm install -D typescript` or
 `deno add --dev npm:typescript`). Run `pairz gen` after changing the type. It writes a closed object
-schema in the plugin's `mod.ts`. Here `customerId` and `quantity` are required, `note` is optional,
-and a quantity below one is refused. A tool sees the words on `customerId` when it lists the Action.
-The runtime uses this same schema for calls from code, REST and MCP.
+schema in the plugin's generated `mod.ts`. Here `customerId` and `quantity` are required, `note` is
+optional, and a quantity below one is refused. A tool sees the words on `customerId` when it lists
+the Action. The runtime uses this same schema for calls from code, REST and MCP.
 
 If an inline `allow` reads the input, put it after `run` so TypeScript can infer its parameter. To
 put `allow` first, supply the input type explicitly, for example `defineAction<PlaceOrder>(...)`,
@@ -272,6 +273,21 @@ Run `npx pairz gen` in an npm app. On Deno the entry is
 `deno run -A jsr:@pairz/pairz@1.0.0-rc.87/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
+
+### What the browser reads besides Views
+
+`web.ts` holds a plugin's `views/web/` Views and its `resources/web/` resources, and `terminal.ts`
+its `views/terminal/` and `resources/terminal/` ones. Everything else goes to `mod.ts`, the
+server's. A resource front ends read in the browser, such as spaces' `spaceTabs` and chat's
+`suggestions` and `welcome`, goes in `resources/web/`. `plugins/orders/resources/web/spaceTabs.ts`:
+
+```ts
+// A tab on each space's page (with spaces' front end), showing the `orders.space` View of
+// `views/web/orders.space.tsx`.
+export default { orders: { title: "Orders", view: "orders.space", icon: "file", order: 30 } };
+```
+
+The browser gets it with the plugin's `web.ts`: the app writes no plugin of its own for it.
 
 ## Typed names
 

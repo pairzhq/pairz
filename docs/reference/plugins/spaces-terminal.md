@@ -1,6 +1,6 @@
 ---
 title: "spaces-terminal"
-description: "Access's terminal front end: how spaces look there, and `/spaces`, `/space`, `/work`, `/invite`, `/invitations`, `/accept`, `/decline`, and requests to join."
+description: "Spaces' terminal front end."
 section: "Reference"
 order: 3
 ---
@@ -9,12 +9,18 @@ order: 3
 
 # spaces-terminal
 
-Access's terminal front end: how spaces look there, and `/spaces`, `/space`, `/work`, `/invite`,
-`/invitations`, `/accept`, `/decline`, and requests to join.
+Spaces' terminal front end.
 
 ```ts
 import { accessTerminal } from "pairz/plugins/access/terminal";
 ```
+
+## How it works
+
+Spaces' terminal front end: how spaces look there, and its commands for spaces, members, agents,
+invitations and requests to join (`/spaces`, `/space`, `/work`, `/invite`, `/remove`, `/agents`,
+`/agent`, `/default`, `/invitations`, `/accept`, `/decline`, `/requests`, `/grant`, `/deny`). Add it
+beside `spaces` where the terminal draws.
 
 ## What it keeps
 

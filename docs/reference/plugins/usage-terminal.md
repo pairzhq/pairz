@@ -15,6 +15,10 @@ Usage's terminal front end: how totals look there, and `/usage`.
 import { usageTerminal } from "pairz/plugins/billing/terminal";
 ```
 
+## How it works
+
+Add it beside `usage()` where the terminal draws.
+
 ## What it keeps
 
 It keeps nothing of its own.

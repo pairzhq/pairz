@@ -50,14 +50,14 @@ Its Views show elsewhere.
 
 ## What it needs
 
-You set it in `resources.history`: 4 settings are required.
+You set it in `resources.history`: 1 setting is required.
 
-| Setting              | Type               | Required | What it is                                                                                                                                                                                |
-| -------------------- | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `history.summarizer` | `ModelRef`         | yes      | The model that writes summary lines (`"provider/model"`, …): a fast, cheap one does well.                                                                                                 |
-| `history.line`       | `number`           | yes      | A line's size limit, in UTF-8 bytes (512: a dense paragraph).                                                                                                                             |
-| `history.tail`       | `[number, number]` | yes      | Whole messages at the end, by what they cost a prompt (estimated tokens: text, files, tool steps): they grow to the second, then the oldest leave (shared ones as lines) until the first. |
-| `history.outline`    | `[number, number]` | yes      | The outline: it grows to the second size, then the most due pairs merge until the first (bytes).                                                                                          |
+| Setting              | Type               | Required | What it is                                                                                                                                                                                                                |
+| -------------------- | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `history.summarizer` | `ModelRef`         | yes      | The model that writes summary lines (`"provider/model"`, …): a fast, cheap one does well.                                                                                                                                 |
+| `history.line`       | `number`           | no       | A line's size limit, in UTF-8 bytes (512 unless said: a dense paragraph).                                                                                                                                                 |
+| `history.tail`       | `[number, number]` | no       | Whole messages at the end, by what they cost a prompt (estimated tokens: text, files, tool steps): they grow to the second, then the oldest leave (shared ones as lines) until the first. `[16_000, 48_000]` unless said. |
+| `history.outline`    | `[number, number]` | no       | The outline, in bytes (`[64_000, 128_000]` unless said): it grows to the second size, then the most due pairs merge until the first.                                                                                      |
 
 Until it's set, the runtime doesn't start. With nothing set, its check says: "history: set the
 history resource's summarizer model."

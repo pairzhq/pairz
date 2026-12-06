@@ -1,6 +1,6 @@
 /**
  * The web shell: the web's root View, which the web host observes for the
- * address it's at (`hosts/web`). A sidebar of what features put there (the
+ * address it's at. A sidebar of what features put there (the
  * `sidebar` resource: `{ title?, view, order? }`, each shown as its View,
  * under its title if it has one), who's signed in, and the main area: the
  * address `/<kind>/<id>` shows that kind's View for that document, `/` the

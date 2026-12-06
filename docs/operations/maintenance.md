@@ -37,15 +37,19 @@ curl https://app.example.com/maintenance/sql -H "authorization: Bearer $KEY" \
 
 ## The endpoints
 
-| Endpoint                                          | What it does                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `GET /maintenance/`                               | What's here: whether the store runs SQL, the collections, the limits                                   |
-| `POST /maintenance/sql`                           | `{ sql, params?, limit?, timeout? }`: one read-only statement: `{ rows, count, truncated, ms }`        |
-| `POST /maintenance/sql/write`                     | `{ sql, params?, limit?, timeout? }`: one that writes, in the owner: `{ changed, rows, event }`        |
-| `POST /maintenance/collections/<collection>/<op>` | `insertOne` `{ doc }`… `deleteMany` `{ filter }`, and `find`, `findOne`, `countDocuments`, `aggregate` |
-| `POST /maintenance/queries/<collection>.<name>`   | A collection's named query (`booking.stats`), the body its params: `{ result, ms }`                    |
-| `POST /maintenance/actions/<action>`              | An Action made for operators (`allow: isMaintenance`), the body its input: `{ result, ms }`            |
-| `GET /maintenance/blobs/<sha256-…>`               | A blob's bytes and type, as a download                                                                 |
+| Endpoint                                          | What it does                                                                                                   |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET /maintenance/`                               | What's here: whether the store runs SQL, the collections, the limits                                           |
+| `POST /maintenance/sql`                           | `{ sql, params?, limit?, timeout? }`: one read-only statement: `{ rows, count, truncated, ms }`                |
+| `POST /maintenance/sql/write`                     | `{ sql, params?, limit?, timeout? }`: one that writes, in the owner: `{ changed, rows, truncated, event, ms }` |
+| `POST /maintenance/collections/<collection>/<op>` | `insertOne` `{ doc }`… `deleteMany` `{ filter }`, and `find`, `findOne`, `countDocuments`, `aggregate`         |
+| `POST /maintenance/queries/<collection>.<name>`   | A collection's named query (`booking.stats`), the body its params: `{ result, ms }`                            |
+| `POST /maintenance/actions/<action>`              | An Action made for operators (`allow: isMaintenance`), the body its input: `{ result, ms }`                    |
+| `GET /maintenance/blobs/<sha256-…>`               | A blob's bytes and type, as a download                                                                         |
+
+A write's `event` is its `maintenance.sql` event's `{ id, seq, at }`. One sent again with the same
+`Idempotency-Key` answers what it did the first time, with `repeated: true`. `params` bind in order:
+`$1`, `$2`… on PostgreSQL, `?1`, `?2`… on SQLite.
 
 ## Migrations
 
@@ -90,7 +94,8 @@ Writes take an `Idempotency-Key`. Sent again, a write answers what it did the fi
 
 Before it runs, each request writes a line to `log`, which by default is JSON on standard output,
 where Cloud Run keeps it. The line says who, what, which key and when. For a statement, "what" is
-its SHA-256 and its params' count. Otherwise it's the operation, the query or the blob.
+its SHA-256 and its params' count. Otherwise it's the operation, the query, the Action or the blob.
+`GET /maintenance/` writes none.
 
 A SQL write also records a `maintenance.sql` event in the same commit.
 
@@ -103,6 +108,16 @@ The log line is the record the key's holder can't rewrite.
 - `bytes` of rows in an answer: 8 MB. Past it the rows are cut, and `truncated` says so.
 
 A request may ask for less. A pipeline stops at the limit too.
+
+The app sets them in the `maintenance` resource, beside the key:
+`{ key, keys?, limit?, timeout?, bytes?, log? }` (`keys`: more keys that work, to rotate one). A
+request's body is 16 MB at most.
+
+Errors answer `{ error: { code, message } }`, with the database's SQLSTATE as `state` when it
+refused a statement: `invalid`, `sql` and `read_only` 400; `unauthorized` 401; `forbidden` 403;
+`not_found` 404; `method` 405; `duplicate_key` and `id_conflict` 409; `too_large` 413; `unsupported`
+(a memory store), `shared_schema` and `unsafe_role` 501; `busy`, `unavailable` and `fenced` 503;
+`timeout` 504.
 
 ## Prefer the operations
 
@@ -128,10 +143,10 @@ what operations can't do.
 
 Each runs alone among the owner's writes: those running end first, and the next ones wait for it. It
 runs in a transaction fenced by the owner's epoch, so an owner that lost the store can't run one.
-Its `maintenance.sql` event goes in the same commit: the statement, its params, the rows it changed
-in any table, and who. The statement and its params are kept as given (a `PASSWORD '…'` aside), so a
-secret never goes through SQL: an Action writes it, into a collection's `private` field, which no
-event holds.
+Its `maintenance.sql` event goes in the same commit: the statement, its params, how many rows it
+changed in any table (`changed`), how long it ran (`ms`), and who. The statement and its params are
+kept as given (a `PASSWORD '…'` aside), so a secret never goes through SQL: an Action writes it,
+into a collection's `private` field, which no event holds.
 
 A raw write bypasses schemas and per-document events. So the owner then forgets what it derived from
 documents: its cache empties, it lets go of every reach it kept, observed Views run again, and the
@@ -149,8 +164,8 @@ A write still holds the row locks it takes, such as the rows an `UPDATE` changes
 App writes to those rows wait, at most its `timeout`, with at most 2 maintenance statements at once.
 
 Some writes are rolled back: one that changes the store's own state (`meta`: the fencing epoch,
-Processors' positions), one that changes what the role holds (a large object, a setting), and, in
-SQLite, one that leaves a temporary object.
+Processors' positions), one that changes what the role holds (a large object, a setting), one that
+makes a trigger on the store's tables, and, in SQLite, one that leaves a temporary object.
 
 The record keeps a password literal as `PASSWORD '***'`.
 
@@ -176,8 +191,9 @@ such answer says `inline: true`.
 
 SQLite writes name the store's tables in `main`, so nothing temporary stands in for them.
 
-Each store runs at most 2 maintenance statements at once (`maintenance: { connections }`). Another
-answers busy, with a 503.
+A store runs at most 2 maintenance statements apart at once (`maintenance: { connections }`): on a
+PostgreSQL server each on a connection of its own, on SQLite each read in a process of its own
+(writes go one at a time, in the owner). Another answers `busy`, with a 503.
 
 ## Where it runs
 
@@ -251,8 +267,9 @@ gcloud projects add-iam-policy-binding PROJECT \
 # MAINTENANCE_DATABASE_URL=postgres://maintenance%40PROJECT.iam@127.0.0.1:5433/DATABASE
 ```
 
-Cloud SQL makes such a role a member of its own marker role: `cloudsqliamserviceaccount`, or
-`cloudsqliamuser` for a person. That one membership is allowed, without ADMIN OPTION.
+Cloud SQL makes such a role a member of its own marker role: `cloudsqliamserviceaccount`,
+`cloudsqliamuser` for a person, or `cloudsqliamgroup` for a group's member. That one membership is
+allowed, without ADMIN OPTION.
 
 Every IAM user is a member of the marker too, so the marker may hold nothing at all. Grant it
 nothing, not even the grants below: maintenance refuses a marker that holds anything. Then make the

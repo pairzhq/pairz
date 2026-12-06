@@ -21,8 +21,9 @@ export type Placed = {
   layer: Layer;
   /** The package it moves to, for a plugin of the `package` layer. */
   package?: string;
-  /** For a function that makes the plugin: how to make one, and what the page says of it. */
+  /** For a function that makes the plugin: how to make one. */
   make?: (value: unknown) => Plugin | Promise<Plugin>;
+  /** What the page says after its summary, whole: what its example is, or what its code can't say. */
   example?: string;
   /** The name its page goes by, when the example's isn't it (`openapi`, not `trips`). */
   name?: string;
@@ -112,7 +113,11 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   push: standard,
   pushWeb: standard,
   // Agents.
-  models: standard,
+  models: {
+    ...standard,
+    example:
+      "Its settings are the `provider` and `model` resources: each provider the app calls (`resources.provider.<name>`: `apiKey`, `baseURL`, `headers`, `adapter`, `catalog`, `retry`…) and aliases for models (`resources.model.<alias>`). [Models and providers](../../reference.md#models-and-providers) has each field.",
+  },
   chat: standard,
   chatWeb: standard,
   chatChannels: standard,
@@ -122,7 +127,11 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   memory: standard,
   memoryWeb: standard,
   memoryTerminal: standard,
-  memoryExtraction: standard,
+  memoryExtraction: {
+    ...standard,
+    example:
+      "Its settings are on [`memory`](memory.md)'s resource: `resources.memory.extractor` (the model, required), `every` (8 shared messages) and `quiet` (10 minutes, in ms).",
+  },
   skills: standard,
   skillsWeb: standard,
   routines: standard,

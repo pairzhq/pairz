@@ -16,6 +16,15 @@ every process has.
 import { terminalPlugin } from "pairz/plugins/interfaces";
 ```
 
+## How it works
+
+The terminal plugin: a command line's data, built from the same primitives as everything else, which
+every process has: where each person is (`shell`), what their commands printed (`output`, kept in
+memory), and the Actions that change them (`shell.set`, `shell.print`). Its front end, for the
+process that draws, is ./terminal.ts (the `shell` View); the host that draws it with Ink is
+`hosts/terminal`. Features bring their own terminal front ends the same way (chat's, memory's,
+usage's `terminal.ts`).
+
 ## What it keeps
 
 It keeps 2 collections, 1 of them on the record.
@@ -42,6 +51,13 @@ Of its 2 Actions, people may call all 2; agents, contacts and someone signed out
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 "depends": its `allow` reads the input to decide.
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action        | Required | Optional                        |
+| ------------- | -------- | ------------------------------- |
+| `shell.print` | `person` | `text`, `kind`, `item`, `hints` |
+| `shell.set`   | `person` | `open`, `listed`, `space`       |
 
 ## Where it shows
 

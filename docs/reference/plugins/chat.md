@@ -15,6 +15,111 @@ Chat: threads where people and agents talk.
 import { chat } from "pairz/plugins/agents";
 ```
 
+## How it works
+
+Agents reply with an LLM and tools; with the `send_message` tool they also message each other and
+people, in the thread, in a subthread or in a new thread.
+
+How a conversation moves:
+
+- A message addressed to agents records one `turn.requested` per agent, in the message's own commit;
+  or, sent with `quiet` (a customer writing in bursts), once its sender has been quiet that long
+  (`chat.quiet`, by a timer each message sets again), answering them all at once. Turns run keyed by
+  thread and agent, so different agents work in parallel and each agent's turns stay in order.
+- An agent's final answer goes back to whoever addressed it, as a reply.
+- An agent that sent messages expecting replies stops, leaving a `wait` document. Each reply checks
+  itself off; the last one resumes the agent with every reply in its history. Waiting holds nothing
+  open. One message to several agents (send_message's `to`, a list) waits on each one's reply.
+- Agents read other conversations (`list_conversations`, `read_conversation`) and say something in
+  one that's there already (send_message's `thread`): in their space, or, from their person's
+  Personal space, in any space the person reaches, as that person may (design/work.md, "Authority").
+- People are reached the same way: a question to a person waits until they reply to it. So does a
+  tool that needs a person's answer to go on (a yes to run a command, `ctx.ask`): its turn waits
+  with the step's other messages, and resumes with that call run again, as itself, after the answer.
+  An agent another one asked still answers it, whatever it waited on meanwhile.
+- Asking for a yes is chat's, for every plugin (its contract's `ask`): what a call waits on is an
+  `approval` its person answers with `chat.approve`, only as that kind of ask allows (`answers`: yes
+  this once, in this conversation, for the routine that set it going, always, or no); a yes beyond
+  once is a `grant`, taken back with `chat.forgetGrant`. A computer's command asks so, and so does a
+  share: a tool's write refused for going where not everyone reaches what the agent's work may read
+  (`needs_approval`) asks the person it works for (never always), and on a yes runs again with that
+  place `approved`. An answer to work handed over goes back without asking only where everyone could
+  see what its work may read; otherwise whoever handed it over says where: there, or to them alone,
+  in their Personal space.
+- What an agent is writing shows as it comes: a `live` document per running turn, kept in memory,
+  swapped for the step or reply it became in one commit.
+- A step's tool calls are written (an `intent`) before any of them runs, and what each returns as it
+  does: a retried turn goes on with those calls instead of asking its model again, so a call that
+  returned never runs twice, and one cut short runs again as itself (`ctx.callId`, the key for what
+  it does outside).
+- A file goes in on its own before the message that sends it (`chat.attach`: one a call, kept as its
+  sender's draft, which nobody else reads), and the message names it by id (`chat.send`): no call
+  carries more than one file. Drafts not sent within a day go (`chat.prune`, hourly).
+- A person moves a conversation to another space (`chat.move`), with everything in it; not while an
+  agent is writing in it. Moving it is sharing it: front ends say first who'll see it there and what
+  it drew on (`thread.moving`, from its messages' `drew`). An app's rules move one on their own (a
+  contact's chat to people, on an agent's reply) from a Processor that declares a grant (`as`): an
+  agent's turn is a Processor (`turn.requested`), so its tools are a Processor's code, and in a chat
+  shared with a contact, their grants reach only Actions a contact may call (the spaces plugin's
+  rule); a Processor acting as its own grant acts for nobody, and isn't asked.
+- A person renames a conversation (`chat.rename`), from its header's menu, a list's row or the
+  palette; its notes take the title too, and an agent that might have named it (`renamable`) no
+  longer does.
+- A person archives a conversation (`chat.archive`), for everyone who sees it, as a title: lists
+  leave it out, with its notes and subthreads, and list it apart when asked (`thread.recent`'s
+  `archived`); nothing in it changes. Restoring it, or any new message in it, its notes or a
+  subthread, brings it back, in that message's own commit. Archiving checks the newest message the
+  person was shown (`latest`) against the whole conversation.
+- A chat shared with someone outside its space (a contact's) has notes beside it (`chat.notes`): a
+  thread of its own in the same space, made the first time it's asked for, where its people work
+  with agents about it (they reach all the space does; contacts tells them the chat's latest), and
+  that the one outside never sees. A reply drafted there goes into the chat as its person's own
+  message (`chat.send`). The notes go wherever the chat goes, and are erased with it.
+- A chat can be opened empty (`chat.open`), to share it with a contact (someone outside the org, who
+  then writes there with `chat.send` and reaches only it, never its agents' private steps); a
+  contact's message is let in first by the app's `contactSend` hooks (a web visitor's limits, and
+  its own chat, opened with its first message); trusted code has an agent say a fixed message in one
+  without a turn (`chat.say`: a payment confirmed; with files, a picture a tool made), and erases
+  one with everything in it (`chat.erase`: someone's data, gone).
+- After an agent's answer, the place it goes to may show more (additions: a carousel of trips after
+  the answer that found them), each once per chat per key, recorded in `shown` (`chat.shown`), and
+  told to the model after that answer (`[then shown: …]`). A choice tapped comes with its id
+  (`tap`).
+- A conversation moves in from another app as it was (`chat.import`, the system's): its thread in a
+  space, its title, and its messages with who said them, their files and when, under the importer's
+  ids, so importing again replaces what it made. Nothing runs.
+- Messages that kept the old marks (`sources`, from before the audience rule) are moved where only
+  those who could read them see them (`chat.unmark`), once, as the runtime first starts with this
+  release; operators run it again, or dry, over maintenance.
+- Threads record where they came from (`parent`). A fork (a subthread) sees its parent's
+  conversation up to the message it started at, through every level, without copying it; a new
+  thread starts from its first message.
+
+- Agents are the app's (its `agents` resource). Three optional hooks widen that, each an unrecorded
+  Action called as the asker, and cost nothing when absent: `agentSources` say what agents beyond
+  the app's are (the team plugin's, agents people make), the `roster` says who answers in a space
+  (the spaces plugin's): new conversations there go to its default, and only its agents are
+  mentioned or messaged there, and `agentModel` says which model an agent thinks with in a space
+  (the tiers plugin's), asked once each run of a turn; null, or none, is its own. Without a roster,
+  every agent answers everywhere. `thread.agents` answers both for front ends.
+- Each model call is tagged with its thread, agent, turn and space, for whoever records its use.
+
+Declares resource kinds the app (or another plugin) fills in, plain objects:
+
+- `agents`: { instructions, model, effort?, maxTokens?, temperature?, tools?, description?,
+  default?, name?, icon? }, where `model` is `"provider/model"`, an alias, or a list tried in order
+  (see the models plugin);
+- `tools`: { description, input?, run(input) };
+- `agentSources`: { action }: `{ names }` in, the definitions of those the asker meets out;
+- `roster`: { action }: `{ space }` in, `{ agents, default? }` out;
+- `agentModel`: { action }: `{ agent, space? }` in, a model or null out;
+- `contactSend`: { action }: asked as a contact about to send, `{ thread?,
+  files }` in (each
+  file's name, type and size), and for each file it uploads, as a message to nobody (`to: []`)
+  carrying it; it refuses, or answers `{ thread?, transcribe?: false }`;
+- `additions`: { order?, agents? }, each with an `addition:<name>` View in the place that shows it,
+  given `{ thread, answer }` (see `Addition`).
+
 ## What it keeps
 
 It keeps 10 collections, 7 of them on the record.
@@ -58,27 +163,62 @@ Its named queries read for callers, as the rules let them:
 Of its 20 Actions, people may call 12; agents may call 4; contacts may call 2; someone signed out
 may call none.
 
-| Action             | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                           |
-| ------------------ | ------ | ----- | ------- | ------ | --- | ------- | ----------- | -------------------------------------------------------------------------------------- |
-| `chat.approve`     | yes    | no    | no      | no     | no  | no      | no          | Answers what an agent waits on you for.                                                |
-| `chat.archive`     | yes    | no    | no      | no     | no  | no      | no          | Archives a conversation, or brings it back.                                            |
-| `chat.attach`      | yes    | no    | yes     | no     | yes | yes     | no          | Uploads a file to send: a draft that a message of yours sends, by its id.              |
-| `chat.forgetGrant` | yes    | no    | no      | no     | no  | no      | no          | Takes back what you let an agent do without asking.                                    |
-| `chat.fork`        | yes    | yes   | no      | no     | yes | yes     | no          |                                                                                        |
-| `chat.move`        | yes    | no    | no      | no     | no  | no      | no          | Moves a conversation, with everything in it, to another space.                         |
-| `chat.notes`       | yes    | yes   | no      | no     | yes | yes     | no          | The notes beside a chat shared outside its space, made the first time.                 |
-| `chat.open`        | yes    | yes   | no      | no     | yes | yes     | no          | Opens an empty chat in a space.                                                        |
-| `chat.rename`      | yes    | no    | no      | no     | no  | no      | no          | Renames a conversation.                                                                |
-| `chat.send`        | yes    | no    | yes     | no     | yes | yes     | no          |                                                                                        |
-| `chat.stop`        | yes    | yes   | no      | no     | yes | yes     | no          | Stops agents' turns in a conversation (and its subthreads).                            |
-| `chat.unmark`      | no     | no    | no      | no     | no  | no      | yes         | Takes the old marks off messages: each goes where only those who could read it see it. |
-| `chat.welcomed`    | yes    | no    | no      | no     | no  | no      | no          | Marks that you've seen the app's welcome.                                              |
+| Action             | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                                                        |
+| ------------------ | ------ | ----- | ------- | ------ | --- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `chat.approve`     | yes    | no    | no      | no     | no  | no      | no          | Answers what an agent waits on you for.                                                                             |
+| `chat.archive`     | yes    | no    | no      | no     | no  | no      | no          | Archives a conversation, or brings it back.                                                                         |
+| `chat.attach`      | yes    | no    | yes     | no     | yes | yes     | no          | Uploads a file to send: a draft that a message of yours sends, by its id.                                           |
+| `chat.forgetGrant` | yes    | no    | no      | no     | no  | no      | no          | Takes back what you let an agent do without asking.                                                                 |
+| `chat.fork`        | yes    | yes   | no      | no     | yes | yes     | no          | Forks a chat at one of its messages; with `again`, the agents it was for answer it again there.                     |
+| `chat.move`        | yes    | no    | no      | no     | no  | no      | no          | Moves a conversation, with everything in it, to another space.                                                      |
+| `chat.notes`       | yes    | yes   | no      | no     | yes | yes     | no          | The notes beside a chat shared outside its space, made the first time.                                              |
+| `chat.open`        | yes    | yes   | no      | no     | yes | yes     | no          | Opens an empty chat in a space.                                                                                     |
+| `chat.rename`      | yes    | no    | no      | no     | no  | no      | no          | Renames a conversation.                                                                                             |
+| `chat.send`        | yes    | no    | yes     | no     | yes | yes     | no          | Sends a message in a chat, as a person or a contact: to `to`, else the agents it @mentions, else the chat's agents. |
+| `chat.stop`        | yes    | yes   | no      | no     | yes | yes     | no          | Stops agents' turns in a conversation (and its subthreads).                                                         |
+| `chat.unmark`      | no     | no    | no      | no     | no  | no      | yes         | Takes the old marks off messages: each goes where only those who could read it see it.                              |
+| `chat.welcomed`    | yes    | no    | no      | no     | no  | no      | no          | Marks that you've seen the app's welcome.                                                                           |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
 Only the app's own code calls `chat.erase`, `chat.import`, `chat.prune`, `chat.quiet`, `chat.say`,
 `chat.shown` and `chat.told`: its plugins, its schedules and the system.
+
+| Action the app calls | What it does                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `chat.erase`         | Erases a chat and everything in it.                                             |
+| `chat.import`        | Brings in a conversation from another app, as it was, without running anything. |
+| `chat.prune`         | Drops files uploaded to send that no message sent within a day.                 |
+| `chat.quiet`         | Starts a turn that waited for its chat to be quiet.                             |
+| `chat.say`           | An agent's fixed message in a chat, with files if any, without a model call.    |
+| `chat.shown`         | Records that an addition went out after an answer.                              |
+| `chat.told`          | What an agent was told in the messages it sees in a thread, by message.         |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action             | Required                             | Optional                                                                                                                             |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `chat.approve`     | `approval`, `answer`                 |                                                                                                                                      |
+| `chat.archive`     | `thread`, `archived`                 | `latest`                                                                                                                             |
+| `chat.attach`      | `name`, `data`                       | `type`, `voice`, `thread`                                                                                                            |
+| `chat.erase`       | `thread`                             |                                                                                                                                      |
+| `chat.forgetGrant` | `grant`                              |                                                                                                                                      |
+| `chat.fork`        | `thread`, `message`                  | `again`                                                                                                                              |
+| `chat.import`      | `thread`, `messages`                 | `in`, `title`, `agents`, `at`                                                                                                        |
+| `chat.move`        | `thread`, `to`                       |                                                                                                                                      |
+| `chat.notes`       | `thread`                             |                                                                                                                                      |
+| `chat.open`        | `in`                                 | `thread`, `agents`, `title`, `renamable`, `channel`, `starter`                                                                       |
+| `chat.prune`       | nothing                              |                                                                                                                                      |
+| `chat.quiet`       | `thread`, `agent`, `trigger`, `hops` |                                                                                                                                      |
+| `chat.rename`      | `thread`, `title`                    | `channel`                                                                                                                            |
+| `chat.say`         | `id`, `thread`, `from`               | `text`, `to`, `files`                                                                                                                |
+| `chat.send`        |                                      | `thread`, `text`, `from`, `to`, `replyTo`, `in`, `files`, `transcribe`, `via`, `title`, `tap`, `renamable`, `quiet`, `under`, `also` |
+| `chat.shown`       | `thread`, `key`, `after`, `medium`   | `fallback`, `note`                                                                                                                   |
+| `chat.stop`        | `thread`                             | `agent`                                                                                                                              |
+| `chat.told`        | `thread`, `agent`                    |                                                                                                                                      |
+| `chat.unmark`      |                                      | `dryRun`, `batch`                                                                                                                    |
+| `chat.welcomed`    | nothing                              |                                                                                                                                      |
 
 Agents act through its 2 tools, as whoever they work for:
 
@@ -111,12 +251,12 @@ Its Views show to the model and elsewhere.
 
 You set it in `resources.chat`.
 
-| Setting            | Type       | Required | What it is                                                                                                                                                                                                                   |
-| ------------------ | ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chat.maxHops`     | `number`   | no       | How many agent messages in a row, after a person's, may start another agent's turn.                                                                                                                                          |
-| `chat.maxSteps`    | `number`   | no       | How many steps (model calls) one agent turn may take before it fails, so a runaway agent stops.                                                                                                                              |
-| `chat.channels`    | `boolean`  | no       | The app shows a space's threads as channels (its front end's `threads` resource, named and few: see shared/threads.ts): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. |
-| `chat.transcriber` | `ModelRef` | no       | The model that transcribes audio sent with a message (default: the `transcribe` alias, from `resources.model`).                                                                                                              |
+| Setting            | Type       | Required | What it is                                                                                                                                                                                                                                              |
+| ------------------ | ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat.maxHops`     | `number`   | no       | How many agent messages in a row, after a person's, may start another agent's turn. Replies still resume agents waiting for them. Off by default.                                                                                                       |
+| `chat.maxSteps`    | `number`   | no       | How many steps (model calls) one agent turn may take before it fails, so a runaway agent stops. Off by default: a turn goes on until it answers, waits, or someone stops it (`chat.stop`).                                                              |
+| `chat.channels`    | `boolean`  | no       | The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default. |
+| `chat.transcriber` | `ModelRef` | no       | The model that transcribes audio sent with a message (default: the `transcribe` alias, from `resources.model`).                                                                                                                                         |
 
 It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, `roster`,
 `toolSources` and `tools`, resource kinds the app and other plugins fill.
@@ -144,8 +284,3 @@ Some of its work starts without a caller: an event, or the time.
 It breaks 1 listing rule as it is:
 
 - Route "/files/*" isn't under /chat.
-
-And before adding it, know this:
-
-- Action "chat.fork" has no description.
-- Action "chat.send" has no description.

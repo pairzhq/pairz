@@ -15,6 +15,10 @@ Memory's terminal front end: how a memory looks there, and `/memories`.
 import { memoryTerminal } from "pairz/plugins/agents/terminal";
 ```
 
+## How it works
+
+Add it beside `memory` where the terminal draws.
+
 ## What it keeps
 
 It keeps nothing of its own.

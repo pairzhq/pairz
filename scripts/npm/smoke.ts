@@ -297,7 +297,6 @@ try {
   ) {
     if (!existsSync(join(installed, "docs", page))) throw new Error(`Missing docs/${page}`);
   }
-  if (existsSync(join(installed, "docs/_staging"))) throw new Error("Staging docs shipped");
   if (packages.length) {
     // One Pairz, the app's: each package's is it (a peer at the same version), not a copy.
     const copies = packages.filter((p) =>

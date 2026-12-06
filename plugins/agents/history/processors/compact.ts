@@ -55,7 +55,7 @@ researcher: …"). Never make anything look further along than it was.`;
  */
 async function write(
   ctx: Context,
-  config: HistorySettings,
+  config: Required<HistorySettings>,
   task: string,
   tags: Record<string, string>,
 ): Promise<string> {
@@ -105,7 +105,7 @@ const tagsOf = (m: Message) => ({ thread: m.thread, ...(m.in ? { space: m.in } :
  */
 async function summarize(
   ctx: Context,
-  config: HistorySettings,
+  config: Required<HistorySettings>,
   tree: Tree,
   index: number,
   m: Message,
@@ -143,7 +143,7 @@ async function summarize(
  */
 async function summarizeStep(
   ctx: Context,
-  config: HistorySettings,
+  config: Required<HistorySettings>,
   tree: Tree,
   index: number,
   m: Message,
@@ -165,7 +165,13 @@ async function summarizeStep(
 }
 
 /** Each pair a line completes merges into its parent, up its tree. */
-async function merge(ctx: Context, config: HistorySettings, tree: Tree, index: number, m: Message) {
+async function merge(
+  ctx: Context,
+  config: Required<HistorySettings>,
+  tree: Tree,
+  index: number,
+  m: Message,
+) {
   const s = tree.agent ? "s" : "";
   for (let [level, i] = [0, index]; i % 2 === 1; [level, i] = [level + 1, (i - 1) / 2]) {
     const [left, right] = [await tree.get(level, i - 1), await tree.get(level, i)];
@@ -190,7 +196,7 @@ async function merge(ctx: Context, config: HistorySettings, tree: Tree, index: n
  * older parts get coarser. `count`: the tree's messages so far.
  */
 async function squeeze(
-  config: HistorySettings,
+  config: Required<HistorySettings>,
   shown: { lines: Line[]; bytes: number },
   count: number,
   tree: Tree,
@@ -240,7 +246,7 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
  * outline: past the tail's maximum, the oldest leave it, each summarized as
  * it does, shared ones in the thread's tree and steps in their agent's.
  */
-async function compact(ctx: Context, m: Message, config: HistorySettings) {
+async function compact(ctx: Context, m: Message, config: Required<HistorySettings>) {
   const outlines = ctx.db.collection<Outline>("outline");
   const nodes = ctx.db.collection<Summary>("summary");
   const messages = ctx.db.collection<Message>("message");

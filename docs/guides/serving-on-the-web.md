@@ -64,13 +64,14 @@ const relay = definePlugin({
 A route gets the request as the browser sent it, on the site it asked for. The app's base is taken
 off its path: under an org's `/o/acme`, the path `/o/acme/x` is `/x` (the `page.base` resource).
 
-Beside the request, a route gets 4 things:
+Beside the request, a route gets 5 things:
 
 - `runtime`, the runtime as trusted code. What it calls runs as the system, or as the actor it
   names.
 - `actor`, who the request is.
 - `params`, the pattern's parameters: `/hooks/whatsapp/:name` gives `params.name`.
 - `cookies`, the request's cookies, and the route's to set and clear.
+- `upgrade`, which takes the request's WebSocket (see [Apps without a page](#apps-without-a-page)).
 
 What a route throws is answered by its code: `invalid` is a 400, `unauthorized` a 401, `forbidden` a
 403, `not_found` a 404 and `too_many` a 429. Anything else is a 500.
@@ -138,10 +139,12 @@ agent reaches.
 Requests from other sites are refused. A request that may change something (anything but GET, HEAD
 and OPTIONS), sent by another site's page, without an `Authorization` header, gets a 403. The
 browser's `Origin` or `Sec-Fetch-Site` header says where it came from. So another site can't sign
-its visitors in, or act with their cookies. Webhooks send no `Origin`, and pass. Over plain http,
-only this machine's pages and its network's are the app's own: `localhost`, any name under it
-(browsers send `*.localhost` here, so `http://acme.localhost:8100` tries one brand of an app by its
-host), loopback and private addresses, and `.local` names.
+its visitors in, or act with their cookies. Webhooks send no `Origin`, and pass. A route marked
+`crossOrigin: true` checks `Origin` itself instead, and reads no session cookie (its `actor` is
+anonymous): a protocol route with no cookies, such as MCP's, answers the origins it chooses. Over
+plain http, only this machine's pages and its network's are the app's own: `localhost`, any name
+under it (browsers send `*.localhost` here, so `http://acme.localhost:8100` tries one brand of an
+app by its host), loopback and private addresses, and `.local` names.
 
 Behind a front of the app's own, such as a Cloudflare worker, the `caller` resource's `front` secret
 says which requests the front vouches for. The host it forwards (`x-forwarded-host`) is then the
@@ -454,7 +457,10 @@ Deno and Bun run it too.
 
 Run one instance of it per store: on Cloud Run, maximum instances 1. If a second one opens the store
 anyway, this one answers every webhook with a 503 from then on and its process exits, so the
-provider's retries reach the owner, instead of this one taking messages it can't record.
+provider's retries reach the owner, instead of this one taking messages it can't record. A deploy
+still starts the new process beside the old one: `serve`, from `pairz/web/node`, listens first,
+takes PostgreSQL's lease and hands over between them (see
+[One instance per store](../architecture/topology.md#one-instance-per-store)).
 
 A route may take a WebSocket of its own, such as a voice call's relay, with `ctx.upgrade()`. It
 answers with the response that gives, and it can refuse first, with a 403, before any handshake. The

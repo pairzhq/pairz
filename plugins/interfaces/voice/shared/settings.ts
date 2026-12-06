@@ -10,8 +10,9 @@ import type { Resources } from "../../../../runtime/mod.ts";
 export type DeclaredVoiceNumber = {
   /** The space its callers' chats live in (declared with the spaces plugin's `spaces`, or not). */
   in: string;
-  /** Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests. */
+  /** Twilio's account SID (`AC…`). */
   account: string;
+  /** Twilio's auth token: it signs Twilio's requests. */
   token: string;
   /**
    * The app's public address, as Twilio reaches it (`https://calls.example.com`):
@@ -22,12 +23,13 @@ export type DeclaredVoiceNumber = {
   agent?: string;
   /** What callers speak and hear: a BCP-47 tag (`pt-BR`; `en-US` by default). */
   language?: string;
-  /** Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice. */
+  /** Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`). */
   tts?: string;
+  /** The voice it speaks in, as that provider names it. */
   voice?: string;
   /** Twilio's speech-to-text provider (`Deepgram`, `Google`). */
   stt?: string;
-  /** Lines said to callers, instead of the language's own (see `TEXTS`); `greeting: ""` says none. */
+  /** Lines said to callers, instead of the language's own (see `VOICE_TEXTS`); `greeting: ""` says none. */
   texts?: Partial<Texts>;
   /**
    * Said once when a turn starts running tools before any answer ("One moment, let me check"), so
@@ -35,8 +37,8 @@ export type DeclaredVoiceNumber = {
    */
   waiting?: string;
   /**
-   * Hours of quiet after which a caller's next call starts a new chat (`GAP`). Calling back goes
-   * on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with
+   * Hours of quiet after which a caller's next call starts a new chat (`VOICE_GAP`, 12). Calling
+   * back goes on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with
    * `trustCallerId`: a number alone isn't proof of who's calling.
    */
   gap?: number;
@@ -44,9 +46,9 @@ export type DeclaredVoiceNumber = {
   trustCallerId?: boolean;
   /** Keys pressed on the phone come to the agent too (Twilio's `dtmfDetection`). */
   keys?: boolean;
-  /** How much calls may cost: see `Limits`. */
+  /** How much calls may cost, over the defaults (`VOICE_LIMITS`): see `VoiceLimits`. */
   limits?: Partial<Limits>;
-  /** Days its calls' records are kept, once they're over (`KEEP`, 30; 1 at least). */
+  /** Days its calls' records are kept, once they're over (`VOICE_KEEP`, 30; 1 at least). */
   keep?: number;
 };
 

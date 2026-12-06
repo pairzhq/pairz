@@ -319,6 +319,7 @@ async function docs(check: boolean) {
       pages,
       listed: { section: "Reference", order: 3 },
       ...(f.placed.example ? { example: f.placed.example } : {}),
+      ...(code.get(f.plugin.name)?.doc ? { doc: code.get(f.plugin.name)!.doc } : {}),
     });
   }
   files["plugins.md"] = index(declarations);

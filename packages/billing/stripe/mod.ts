@@ -1,5 +1,5 @@
 /**
- * Stripe: one way an org pays, for `credits`, which never asks it anything.
+ * Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal.
  * Checkout and the customer portal are Stripe's pages, so no card reaches the
  * app; what was paid lands by a signed webhook (`stripeWebhook`, its route
  * `POST /__stripe/<seller>`: routes/webhook.ts), as `billing.apply`.
@@ -44,7 +44,7 @@ export const stripe: Plugin = definePlugin({
 
 /**
  * Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send
- * their events (see routes/webhook.ts): in the runtime of the app's one
+ * their events: in the runtime of the app's one
  * address (the directory's, with many orgs), beside the `stripe` resource.
  */
 export const stripeWebhook: Plugin = definePlugin({

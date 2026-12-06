@@ -176,7 +176,7 @@ Trusted code can act as someone other than its actor, and it's always on the rec
   this.
 - **`ctx.as()`** acts as the system, which no rule restricts.
 - **`ctx.as(grant("hand-over"))`** acts as the system for one named reason. Pairz's own grants are
-  `chat.hand-over`, `chat.hand-back` and `web.budget`.
+  `chat.hand-over`, `chat.hand-back`, `web.budget` and `push` (the push notifications' Processors).
 
 Each of these records `via`, the actor whose work it was, and stays where that work is unless it
 says otherwise. An unrecorded Action a query or a View calls acts as someone else the same way,
