@@ -22,5 +22,10 @@
   },
   "exclude": [
     "pairz-env.d.ts"
-  ]
+  ],
+  "fmt": {
+    "exclude": [
+      ".pairz/"
+    ]
+  }
 }
