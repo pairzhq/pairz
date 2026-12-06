@@ -96,7 +96,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`spaces`](spaces.md): add it too.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## What it does on its own
 

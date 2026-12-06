@@ -80,7 +80,7 @@ You set it in `resources.google`: 1 setting is required.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## Listing
 

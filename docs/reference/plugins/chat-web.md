@@ -114,7 +114,7 @@ and other plugins fill.
 
 The runtime doesn't start without [`chat`](chat.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## Listing
 
