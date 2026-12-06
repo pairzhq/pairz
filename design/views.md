@@ -196,8 +196,8 @@ itself, plugins declare routes and say who a request is, and hosts only listen.
   Hosts know no plugin, and tests need no listener: `await runtime.fetch(new Request(url, init))`.
 - **Its own paths:** `POST /connect` (the page trades its cookie for a one-time ticket), `/oxian`
   (the socket, for browsers, remote executors and plugins' workers), `/api/` (the REST API) and
-  `GET /health` when no route takes it. Under the app's base (`resources.page.base`, an org's
-  `/o/<org>`) too: a route sees `/o/acme/x` as `/x`.
+  `GET /health` when no route takes it. Under the app's base too (the one a router set on the
+  request, an org's `/o/<org>`, else `resources.page.base`): a route sees `/o/acme/x` as `/x`.
 - **Routes are plain functions on a plugin:** `routes: { "/hooks/whatsapp/:name": hook }`, each key
   a `URLPattern` pathname (a web standard), each value a `Route`,
   `(request, { runtime, actor, params, cookies }) => Response`. Routes deal with HTTP; Actions do

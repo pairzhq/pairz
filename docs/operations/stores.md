@@ -22,16 +22,23 @@ It lists exactly which parts of the MongoDB collection API they support, and how
 | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `pairz/stores/memory`   | `memoryStore()`: in memory, the reference                                                                    |
 | `pairz/stores/sqlite`   | `sqliteStore({ path })`: `node:sqlite` or `bun:sqlite`, one file                                             |
+| `pairz/stores/durable`  | `durableStore(ctx.storage)`: a Durable Object's own SQLite, on Cloudflare Workers                            |
 | `pairz/stores/postgres` | `postgresStore({ url, schema, tenant })` (a server, or PGlite in the process), `postgresPool`, `copyTenant`… |
 | `pairz/stores/latency`  | `withLatency(store, ms)`: a store with round trips, to measure                                               |
 
 ## SQLite
 
 SQLite opens `node:sqlite` on Node and Deno, and `bun:sqlite` on Bun. It also takes any database
-with the same small API, through `sqliteStore({ path, open })`, such as a Durable Object's: one that
-refuses BEGIN and COMMIT brings its own transactions (`withTransaction(work)`). On Deno it needs 2.9
-or later: an older Deno's `node:sqlite` lacks what the store uses, and the store says so when it
-opens.
+with the same small API, through `sqliteStore({ path, open })`: one that refuses BEGIN and COMMIT
+brings its own transactions (`withTransaction(work)`). On Deno it needs 2.9 or later: an older
+Deno's `node:sqlite` lacks what the store uses, and the store says so when it opens.
+
+A Durable Object's own SQLite is such a database: `durableStore(ctx.storage)`, from
+`pairz/stores/durable`, a unit's store on Cloudflare Workers (`pairz/workers`). There, the object's
+transactions are the store's. Its reads and writes share one database, so a read made while a
+transaction is open across a call out sees what that transaction wrote so far. A row holds 2 MB at
+most, so blobs go to R2 (`r2Blobs`), and maintenance reads are refused. See
+[many stores behind one address](../guides/many-stores.md#a-durable-object-each-on-cloudflare-workers).
 
 The store opens 2 connections to the file, one that writes and one that reads. Each keeps a page
 cache of 2 MiB (`cacheKiB: 2048`, SQLite's own size), and nothing of the file is mapped into memory
@@ -52,8 +59,10 @@ container needs.
 The PostgreSQL store runs on Ominipg: a server for a `postgres://` URL, or PGlite in the process.
 PGlite needs `@electric-sql/pglite` installed beside Pairz.
 
-A PostgreSQL store holds one tenant, an org. Many tenants share a schema, and the store itself keeps
-each apart. An org's rows copy elsewhere unchanged with `copyTenant`.
+A PostgreSQL store holds one tenant: the unit the app picks, such as a project or a shop, and with
+the directory, an org. Many tenants share a schema and a pool (`postgresPool`), and the store itself
+keeps each apart. A tenant's rows copy elsewhere unchanged with `copyTenant`. See
+[many stores behind one address](../guides/many-stores.md).
 
 ## The record
 
@@ -222,6 +231,7 @@ elsewhere:
 | `pairz/blobs/files` | `fileBlobs({ dir })`: blobs as files                                                                      |
 | `pairz/blobs/http`  | `httpBlobs({ url, headers })`: blobs in a bucket (S3, GCS, R2…)                                           |
 | `pairz/blobs/gcs`   | `gcsBlobs({ bucket, prefix })`: blobs in a Google Cloud Storage bucket, as the instance's service account |
+| `pairz/blobs/r2`    | `r2Blobs(env.BUCKET, { prefix })`: blobs in an R2 bucket, through a Worker's binding                      |
 
 ```ts
 import { createRuntime } from "pairz";

@@ -1,7 +1,40 @@
 ## Unreleased
 
+### Added
+
+- **Many stores behind one address, for any unit.** A unit is what one store holds, the app's to
+  choose (an org, a project, a shop). `runtimes(open, { unitOf })` now routes: its
+  `fetch(request, unit?)` sends each request, sockets included, to its unit's runtime, opened if it
+  isn't, with the base it came under; no unit is a 404, and a way's `failure` answers by its code.
+  `unitOf` is one way or several tried in order: `atPath("/s")` (`/s/<id>/…`, under `/s/<id>`),
+  `byHost(find)` (at the root), `byCookie(name, at?)`, or any function. An id read from a request is
+  one a path, a cookie and a file name hold (`UNIT_ID`). `toUnit(request, unitOf, send)` is the
+  router's work for any `send`. See the new guide, "Many stores behind one address", with a store
+  per unit three ways: a SQLite file, a PostgreSQL tenant over one pool, a Durable Object.
+- **The base travels with each request.** One unit may be reached several ways (`/o/acme/…`, a host
+  it claimed), so the base a router sets on a request (`setBase`) is the one its runtime takes off
+  the path and its page tells its code; `page.base` is the default when none is set. Routes get it
+  as `ctx.base`.
+- **`pairz/workers`: Pairz on Cloudflare Workers.** `unitObject(open)` is the Durable Object class
+  whose instances are units' owners, and `unitWorker({ binding, unitOf })` the Worker that sends
+  each request to its unit's object by the same `unitOf`. The object keeps which unit it is and a
+  secret of its own (`open` gets it, for `links`), takes the client's address from
+  `cf-connecting-ip`, runs its timers on its alarm (`alarmClock`, which also keeps it up while work
+  is pending), and never holds requests in `blockConcurrencyWhile`. `pairz/stores/durable`
+  (`durableStore(ctx.storage)`) is the SQLite store on the object's own database, and
+  `pairz/blobs/r2` (`r2Blobs(env.BUCKET)`) keeps blobs in R2. `examples/workers` runs under
+  `wrangler dev`, and CI runs its smoke test (no Cloudflare account): sign-in, calls over REST and
+  the socket, two units apart, a restart.
+- **`pairz bundle <entry> --out <file.json> [--single]`** writes the browser's code, bundled ahead
+  of time, as the JSON a page's `code` takes: for a host that can't bundle as it serves (Workers).
+
 ### Changed
 
+- **The directory finds an org as any router finds a unit, and forwards with `orgs.fetch`.** By
+  address with `atPath("/o")` and by a claimed host with `byHost`, the org's checks between, then
+  `orgs.fetch(request, unit)`; its own forwarding code is gone. Each request carries its base, so an
+  org's runtime no longer sets `page.base` (`resources.org.base` stays, for computers). On a host an
+  org claimed, its routes now get requests at the root, with no base.
 - **A plugin's CSS is `.css` files, and the compiler makes them modules.** Pairz's plugins and
   product packages kept their layout as template strings in 20 `style.ts` files. Now each is a
   `.css` file beside the components, and a generated `x.css.ts` beside it exports its text: the
@@ -16,8 +49,8 @@
 - **The docs say plainly how Cloudflare Workers runs Pairz.** They showed
   `export default { fetch:
   runtime.fetch }` for workerd, which would start an owner in every
-  isolate of an app that keeps data. Workers runs Pairz with the owner in a Durable Object; a
-  supported host for it comes after 1.0.
+  isolate of an app that keeps data. Workers runs Pairz with the owner in a Durable Object, through
+  `pairz/workers` (above).
 - **The SQLite store's module says no `import … from "node:process"`, even in a string.** Its read
   apart, a child process's code, began with one, which a scan of a Workers bundle took for an import
   (the module itself loads `node:process` only when it starts a read). The child uses the global

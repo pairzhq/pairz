@@ -21,8 +21,9 @@ import { directory } from "@pairz/directory";
 
 ## How it works
 
-- **Which org it is** (`resources.org`: its id, name, kind and address, `/o/<org>`), and **where
-  it's served** (`page.base`: its page, its `/connect` and its socket at its address).
+- **Which org it is** (`resources.org`: its id, name, kind and address, `/o/<org>`, where what needs
+  no browser's session reaches it: a computer). Where its page is served comes with each request,
+  the base the directory's way to it says.
 - **Its cookies' names** (`resources.cookies`): identity's session goes by `s_<org>`, any other
   cookie by `<name>_<org>` (`visitor_<org>`), so one org's never reads another's. Today's names.
 - **The app's own hosts** (`resources.hosts`, the directory's): a host an org claimed reaches only
@@ -49,7 +50,7 @@ It has no Views: it shows nowhere on its own.
 
 - **What it adds to resources:** `cookies` (`names`, `suffix`), `directory` (`cancel`, `claimCode`,
   `claimHost`, `claimName`, `invite`, `invites`, `leave`, `nameFree`, `releaseHost`, `releaseName`,
-  `rename`), `org` (`base`, `id`, `kind`, `name`), `page` (`base`).
+  `rename`), `org` (`base`, `id`, `kind`, `name`).
 
 ## What it needs
 

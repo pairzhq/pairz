@@ -127,7 +127,8 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 
 **Ways in**
 
-- Serve the app on Deno, Node, Bun or Workers → `runtime.fetch`, `webPage`, `listen` →
+- Serve the app on Deno, Node, Bun or Workers → `runtime.fetch`, `webPage`, `listen`; on Workers
+  `unitObject`, `unitWorker` (`pairz/workers`) →
   [Serving on the web](docs/guides/serving-on-the-web.md).
 - Add a route or a webhook, and say who its request is → `routes`, `who` →
   [Routes](docs/guides/serving-on-the-web.md#routes).
@@ -306,14 +307,19 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 
 **Running it**
 
-- Keep the data in SQLite or PostgreSQL → `sqliteStore`, `postgresStore` →
-  [Stores](docs/operations/stores.md).
-- Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs` →
-  [Blobs](docs/operations/stores.md#blobs).
+- Keep the data in SQLite, PostgreSQL or a Durable Object → `sqliteStore`, `postgresStore`,
+  `durableStore` → [Stores](docs/operations/stores.md).
+- Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs`, `r2Blobs`
+  → [Blobs](docs/operations/stores.md#blobs).
 - Run one instance per store, and deploy without losing requests → `runtime.lost`, `serve` →
   [One instance per store](docs/architecture/topology.md#one-instance-per-store).
+- Serve many stores behind one address, a unit each (a project, a shop) →
+  `runtimes(open, { unitOf })`, `atPath`, `byHost`, `byCookie` →
+  [Many stores](docs/guides/many-stores.md#the-router).
 - Serve many orgs behind one address → `directory` (`@pairz/directory`), `runtimes` →
   [Many orgs](docs/guides/many-orgs.md#the-code).
+- Build the page's code ahead (Workers) → `pairz bundle browser.tsx --out dist/page.json` →
+  [On Cloudflare Workers](docs/guides/serving-on-the-web.md#on-cloudflare-workers).
 - Run SQL against a live app → `maintenance` → [Maintenance](docs/operations/maintenance.md).
 - Send metrics to a collector → `pairz/exporters` → [Metrics](docs/operations/metrics.md).
 - Fit a container of 512 MiB → [Memory](docs/operations/memory.md).
@@ -1094,8 +1100,8 @@ Each link is a page as Markdown. GS is Getting Started (a salon's bookings, 10 c
   [another plugin's work in one](docs/architecture/the-owner.md#another-plugins-work-in-a-transaction).
 - Schedules and a manual clock: [schedules](docs/reference.md#schedules). Fakes at the edges:
   [test without an API key](#test-without-an-api-key-the-default-loop).
-- Scripts over REST: [REST and the client](docs/guides/rest-and-the-client.md). Many orgs:
-  [many orgs](docs/guides/many-orgs.md).
+- Scripts over REST: [REST and the client](docs/guides/rest-and-the-client.md). Many stores:
+  [many stores](docs/guides/many-stores.md); many orgs: [many orgs](docs/guides/many-orgs.md).
 - Every entry point, option, event and context field: [reference](docs/reference.md). Each of
   Pairz's plugins (`chat`, `spaces`, `mcp`…): [plugins](docs/reference/plugins.md). How it runs:
   [architecture](docs/architecture.md).

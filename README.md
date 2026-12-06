@@ -172,8 +172,8 @@ OPENAI_API_KEY=sk-… node salon.ts    # or bun salon.ts, or deno run -A salon.t
 
 On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.90"`) so the
 imports read the same everywhere. Pairz runs on Node 24+, Deno 2.9+ and Bun, and it's built on web
-standards, for the browser too. Cloudflare Workers runs it with the owner in a Durable Object; a
-supported host for that comes after 1.0.
+standards, for the browser too. Cloudflare Workers runs it with each unit's owner in a Durable
+Object (`pairz/workers`).
 
 ## How it works
 
@@ -306,6 +306,7 @@ theme.
   [chats](docs/guides/chats.md), [visitors](docs/guides/visitors.md),
   [a public MCP server](docs/guides/public-mcp-server.md),
   [the REST API and the client](docs/guides/rest-and-the-client.md),
+  [many stores behind one address](docs/guides/many-stores.md),
   [many orgs behind one address](docs/guides/many-orgs.md),
   [agents on people's own plans](docs/guides/agents-on-peoples-plans.md) and
   [installing a computer](docs/guides/installing-a-computer.md).

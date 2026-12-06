@@ -2,13 +2,14 @@
 title: "Many orgs behind one address"
 description: "One app, many orgs: a directory runtime signs people in and knows their orgs, and each org is a runtime of its own, opened when used and closed when idle."
 section: Guides
-order: 2
+order: 3
 ---
 
 # Many orgs behind one address
 
 An app that serves many orgs runs a directory in front of them. Each org is a runtime of its own,
-with its own store.
+with its own store. An org is a unit, as in [many stores behind one address](many-stores.md), and
+the directory is that router with sign-in in front.
 
 ## The directory and its orgs
 
@@ -20,12 +21,17 @@ used. It closes one after 30 minutes with no browsers connected and nothing pend
 again on its next use. Two runtimes of one org never run at once, so its store has one writer.
 
 The directory's `fetch` is the whole app. Its routes answer its own paths: `/orgs`, signing in and
-out, and staff's console. Everything else goes, untouched and sockets included, to the org's
-`runtime.fetch`. The directory finds the org 3 ways:
+out, and staff's console. Everything else goes, untouched and sockets included, to the org's runtime
+(`orgs.fetch(request, unit)`), with the base the request came under. The directory finds the org 3
+ways, the units' ways:
 
-- by address, `/o/<org>/…`;
-- by the browser's `org` cookie;
-- by a host the org claimed.
+- by address, `/o/<org>/…` (`atPath("/o")`), under `/o/<org>`;
+- by the browser's `org` cookie, under `/o/<org>` too, so the page shows addresses that need no
+  cookie;
+- by a host the org claimed (`byHost`), at the root.
+
+Between finding the org and forwarding, the directory checks that the org is still there and isn't
+suspended, and that the browser's session there is good (else it enters the org first).
 
 URLs and cookie names are the same as with one runtime. `directory.member` keeps them apart per org.
 
@@ -86,10 +92,9 @@ them, `dir.query("org.info", …)` doesn't type-check: ask the directory by a pl
 
 ## What each org's runtime gets
 
-`directory.member(dir, org)` gives each org's runtime 5 things:
+`directory.member(dir, org)` gives each org's runtime 4 things:
 
-- which org it is, as `resources.org`;
-- where it's served, as `page.base`: `/o/<org>`;
+- which org it is, as `resources.org`, with its address, `/o/<org>` (where a computer reaches it);
 - its cookies' names: `s_<org>` for its session, and `<name>_<org>` for the rest;
 - the app's own hosts, as `resources.hosts`;
 - the directory's hooks for invitations, leaving, renaming, the hosts and names it claims, and gift

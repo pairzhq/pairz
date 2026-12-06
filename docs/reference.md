@@ -45,11 +45,13 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz`                             | the runtime: `createRuntime`, `definePlugin`, `defineAction`, the access helpers (`people`, `inPerson`, `grant`…), `connect` (the client)…                |
 | `pairz/stores/memory`               | `memoryStore()`: in memory, the reference every store is held to                                                                                          |
 | `pairz/stores/sqlite`               | `sqliteStore({ path })`: one file, on `node:sqlite` or `bun:sqlite`                                                                                       |
+| `pairz/stores/durable`              | `durableStore(ctx.storage)`: a Durable Object's own SQLite, a unit's store on Cloudflare Workers                                                          |
 | `pairz/stores/postgres`             | `postgresStore({ url, schema, tenant })` (a server, or PGlite in the process), `postgresPool`, `copyTenant`, `exportTenant`, `dropTenant`                 |
 | `pairz/stores/latency`              | `withLatency(store, ms)`: a store with round trips, to measure                                                                                            |
 | `pairz/blobs/files`                 | `fileBlobs({ dir })`: large values as files                                                                                                               |
 | `pairz/blobs/http`                  | `httpBlobs({ url, headers })`: large values in a bucket (S3, GCS, R2…)                                                                                    |
 | `pairz/blobs/gcs`                   | `gcsBlobs({ bucket, prefix })`: large values in Google Cloud Storage, as the instance's service account                                                   |
+| `pairz/blobs/r2`                    | `r2Blobs(env.BUCKET)`: large values in an R2 bucket, through a Worker's binding                                                                           |
 | `pairz/plugins/models`              | `models`: language models, embeddings, transcription and images, with the models.dev catalog                                                              |
 | `pairz/plugins/agents`              | `chat` and its `tool`, `history`, `memory`, `memoryExtraction`, `skills`, `routines`, `openapi`, `webTools`, `mcpClient` (outside MCP servers' tools)     |
 | `pairz/plugins/agents/web`          | their web front ends: `chatWeb`, `memoryWeb`, `skillsWeb`, `routinesWeb`; `chatChannels` (a space's chats as channels) and `chatChannelsPtBR`             |
@@ -80,6 +82,7 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz/web/theme`                   | `themeOf(plugins)`: the app's theme, for the page's first paint                                                                                           |
 | `pairz/web/export`                  | table and document files on a server or in a browser: `exportFile`, `tablePdf`, `documentPdf`, `pdfImage`, `bars`, `barcodePng`                           |
 | `pairz/web/node`                    | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `bundle` (the browser's code, with esbuild)                                          |
+| `pairz/workers`                     | `unitObject` (a unit's owner as a Durable Object), `unitWorker` (the Worker that sends it requests), `alarmClock`                                         |
 | `pairz/terminal`                    | the terminal host, `terminal({ runtime, me })`, and its toolkit                                                                                           |
 | `pairz/exporters`                   | `otlp`, `exposition`: metrics out, the OpenTelemetry way                                                                                                  |
 | `pairz/testing`                     | one test API for Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`, `testWho`, `ticketFor`, `openTo`, `boundaries`, `fakeComputer`, `createWorker`… |
@@ -818,7 +821,8 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   (`/hooks/whatsapp/:name`), or by a whole pattern with a host
   (`https://*-preview.example.com/:path*`), which takes every request to a host it matches, whatever
   its path. `null` removes an earlier plugin's route. Its `ctx` has `runtime` (trusted code),
-  `actor` (who the request is), `params`, `cookies` and `upgrade`. Routes deal with HTTP, and
+  `actor` (who the request is), `params`, `base` (the path the app is under for this request: a
+  router's, else `page.base`; `""` at the root), `cookies` and `upgrade`. Routes deal with HTTP, and
   Actions do the work. A thrown `failure`'s code answers as its status: 400, 401, 403, 404, 429,
   else 500.
 - **A route's WebSocket:** `ctx.upgrade({ protocol? })` takes the request's upgrade and gives
@@ -983,9 +987,15 @@ new SQLite file, a dropped schema) and create another. In a pool of `runtimes()`
 
 The rest of `pairz`:
 
-- **Running many:** `runtimes(open)`, a pool of runtimes by id, each opened on first use and closed
-  when idle ([many orgs](guides/many-orgs.md)). `createOwner` and `createExecutor` place the owner
-  and its executors apart ([topology](architecture/topology.md)).
+- **Running many:** `runtimes(open, { unitOf? })`, a pool of units' runtimes by id, each opened on
+  first use and closed when idle. Its `fetch(request, unit?)` sends a request to its unit's runtime,
+  sockets included, with the base it came under: the unit given, else the first `unitOf` finds
+  (`atPath(prefix)`, `byHost(find)`, `byCookie(name, at?)`, or any
+  `(request) => { id, base } | id`), a 404 for none. `toUnit(request, unitOf, send)` is that work
+  for any `send`, `setBase(request, base)` says a request's base for a host of its own, and
+  `UNIT_ID` is what an id read from a request may be ([many stores](guides/many-stores.md),
+  [many orgs](guides/many-orgs.md)). `createOwner` and `createExecutor` place the owner and its
+  executors apart ([topology](architecture/topology.md)).
 - **The client:** `connect(url, { key?, over?, plugins? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **Errors:** `failure(code, message, { public?, status?, detail? })`, `forbidden`, `invalid`,

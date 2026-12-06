@@ -11580,9 +11580,6 @@
             "id": {},
             "kind": {},
             "name": {}
-          },
-          "page": {
-            "base": {}
           }
         },
         "reads": [
@@ -26074,7 +26071,7 @@
         {
           "kind": "setting",
           "path": "page.base",
-          "summary": "Where the app is under its host, when it isn't the root (an org's `/o/<org>`): the runtime answers there too, and the page tells its code (`appBase()`), so its `/connect`, its socket and the addresses it shows work.",
+          "summary": "Where the app is under its host, when it isn't the root and no router says (a proxy's prefix, `/app`): the runtime answers there too, and the page tells its code (`appBase()`), so its `/connect`, its socket and the addresses it shows work. A router in front of many units says each request's own instead (`runtimes(open, { unitOf })`, see units.ts).",
           "required": false,
           "type": "string"
         }
@@ -26150,7 +26147,7 @@
               "name": "base",
               "type": "string",
               "optional": true,
-              "doc": "Where the app is under its host, when it isn't the root (an org's `/o/<org>`): the runtime answers there too, and the page tells its code (`appBase()`), so its `/connect`, its socket and the addresses it shows work.",
+              "doc": "Where the app is under its host, when it isn't the root and no router says (a proxy's prefix, `/app`): the runtime answers there too, and the page tells its code (`appBase()`), so its `/connect`, its socket and the addresses it shows work. A router in front of many units says each request's own instead (`runtimes(open, { unitOf })`, see units.ts).",
               "secret": false
             }
           ],
