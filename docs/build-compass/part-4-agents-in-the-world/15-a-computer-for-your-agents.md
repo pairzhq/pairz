@@ -42,13 +42,9 @@ charter that name them. Test with `fakeComputer`: North's command waits for Ana'
 can't give it for her, and once she says yes the same turn goes on with the command's output.
 ```
 
-<!-- rc.88: "A computer in tests" and `fakeComputer` (from `pairz/testing`) ship with rc.88; on rc.87 the reference has neither, and the chapter's test skips. -->
-
 ## The solution
 
 The files that change: `git diff chapter-14 chapter-15`.
-
-<!-- cleanup: this commit also edits two older tests, because the computer's context joins the turn part: chapter 7's turn-part assertion reads the last context, and chapter 11's history test sets `context: { computer: null }`. The cleanup pass folds both into chapters 7 and 11; then this note goes. -->
 
 ### computers, before webTools
 
@@ -135,26 +131,24 @@ computer.
 `tests/kit.ts` lets a test's runtime also listen on an in-process topic, `start(moves, { topic })`,
 where a test's computer connects. The chapter's test:
 
-<!-- rc.88: once the course is on rc.88, replace the `import * as testing` lookup, the cast and the `FakeComputer` type with `import { fakeComputer } from "pairz/testing"`, drop the `skip` option and the `!`, and show that version here. -->
-
 ```ts
-/**
- * Pairz's computer for tests: it connects as the computer program does, with a person's code, and
- * answers a command with `ran <command>`, running nothing. Goes with rc.88, whose `pairz/testing`
- * exports it: then this is `import { fakeComputer } from "pairz/testing"`, and the test runs.
- */
-const { fakeComputer } = testing as typeof testing & { fakeComputer?: FakeComputer };
+// Pairz's computer for tests: it connects as the computer program does, with a person's code, and
+// answers a command with `ran <command>`, running nothing.
+import { type FakeComputer, fakeComputer } from "pairz/testing";
 ```
 
+Ana makes a one-time code (`computer.code`), and the fake computer connects with it, as the real
+program does:
+
 ```ts
-test(
-  "North's command on Ana's computer waits for her yes, and only she can give it",
-  { skip: !fakeComputer && "needs fakeComputer from pairz/testing (pairz 1.0.0-rc.88)" },
+const { code } = await runtime.call<{ code: string }>("computer.code", {}, { actor: ana });
+computer = fakeComputer(topic, `code:${code}`);
+await computer.worker.ready;
+await online(app, ana);
 ```
 
-Pairz 1.0.0-rc.87 doesn't export a fake computer for tests. The next release does, so the test is
-written for it, and skips with its reason until then. `npm run check` passes either way. The heart
-of it:
+No machine and no network: the reference's "A computer in tests" shows the same. The heart of the
+test:
 
 ```ts
 // North asked, and its turn waits: nothing ran, and North wasn't called again.
@@ -185,9 +179,7 @@ assert.match(north.sent[1].messages.at(-1)?.text ?? "", /ran npm test/);
 assert.deepEqual(await runtime.query("approval.pending", {}, { actor: ana }), []);
 ```
 
-Before that, Ana makes a one-time code (`computer.code`) and the fake computer connects with it, as
-the real program does. After it, the test checks that her answer is in the conversation, as hers:
-"Yes, this once: npm test".
+Last, the test checks that her answer is in the conversation, as hers: "Yes, this once: npm test".
 
 ### What Pairz guarantees
 
@@ -231,27 +223,19 @@ the real program does. After it, the test checks that her answer is in the conve
 npm run check
 ```
 
-On rc.87, today's release, the chapter's test skips with its reason:
-
-<!-- rc.88: replace this output with the test passing, once the course is on rc.88. -->
+The chapter's test:
 
 ```text
-﹣ North's command on Ana's computer waits for her yes, and only she can give it (0.27575ms) # needs fakeComputer from pairz/testing (pairz 1.0.0-rc.88)
+✔ North's command on Ana's computer waits for her yes, and only she can give it (291.313292ms)
 ```
 
-On the tag, that's 28 tests passing and this one skipped. Run against the next release, built from
-Pairz's source, it passes:
+On the tag, that's 30 tests passing.
 
-```text
-✔ North's command on Ana's computer waits for her yes, and only she can give it (213.4915ms)
-```
-
-What North sees in that run, from a probe on the next release (not committed). The turn part of its
-first call:
+What North sees, from a probe of the same scenario (not committed). The turn part of its first call:
 
 ```text
 <context name="computer">
-You work on this space's computer, testbox (Ana's own, testos), not on a machine of yours: your terminal, jobs and files are in its folder for this space (/tmp/root/personal; its shell is bash), and your browser and web searches run there too (the browser hidden, unless you show its window on their screen for them to watch or step in: to sign in, say).
+You work on this space's computer, testbox (Ana's own, testos), not on a machine of yours: your terminal, jobs and files are in its folder for this space (/tmp/root/personal; its shell is bash), and your browser runs there too (the browser hidden, unless you show its window on their screen for them to watch or step in: to sign in, say).
 Before you run commands, start jobs, write or edit files, Ana says yes: the tool asks them, and you wait. They see your request where they talk with you and answer there (on the web, a card in the conversation; in the terminal, a line above where they type, answered with /approve). Once they answer, it runs, and you go on with what it returned (or their no). Reading files, listing and searching need no yes.
 </context>
 ```
@@ -269,14 +253,16 @@ north:  [terminal → {"state":"idle","commandId":"c1","stdout":"ran npm test","
 north → ana: The tests pass.
 ```
 
-The context is Pairz's general text, and two of its phrases don't fit Compass exactly: web searches
-run on the server here, since webTools' `web_search` is the one agents use, and Compass's terminal
-has no `/computer connect`. The web half, the space's Computer tab, is right.
+The context says only what's true here: the terminal, jobs, files and browser are on the machine,
+and web searches, webTools', aren't. In a space with no computer, an agent with the computer's tools
+reads instead: "This space has no computer, so your computer tools won't work until someone connects
+one, or adds one of theirs."
 
 On the web, with no key and no machine connected (`COMPASS_OWNERS=ana npm run dev`), Ana's Personal
 space has a Computer tab: "No computer here yet. Connect one, and agents in your chats run commands
 and jobs, read and write files, browse and search on it, in a folder of its own. They ask before
-they change anything." Its "Connect a computer" dialog gives one line to run on the machine:
+they change anything." Its "Connect a computer" dialog gives one line to run on the machine. From a
+run on rc.87, so it names that release; yours names the one you run:
 
 ```text
 Connect your own machine to Personal
@@ -304,9 +290,9 @@ the dialog turns to "Connected". Then ask North, with a key, to run the tests, a
 
 ## Your challenge
 
-With the next release installed, ask your agent for a second test: Ana answers "thread" instead of
-"once", and North runs a second command in the same conversation. Is it asked again? Then a third
-command in a new conversation: is it asked then? Review whether the test checks the record of both
-answers, or only the commands that ran.
+Ask your agent for a second test: Ana answers "thread" instead of "once", and North runs a second
+command in the same conversation. Is it asked again? Then a third command in a new conversation: is
+it asked then? Review whether the test checks the record of both answers, or only the commands that
+ran.
 
 Next, tiers, and people's plans.

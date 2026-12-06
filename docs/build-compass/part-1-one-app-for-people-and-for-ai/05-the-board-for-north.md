@@ -125,15 +125,33 @@ move_card: { action: "card.move" },
   `update_card` and `move_card`. When chapter 20 swaps in Pairz's board, every agent's list of tools
   still holds.
 - **Saves are plain saves.** `create_board`, `create_card` and `update_card` write with `ctx.db`,
-  under the rules and the schema, as the agent for its person. `update_card` sets only the fields it
-  was given.
+  under the rules and the schema, as the agent for its person.
+- **`update_card` names its fields.** It sets only the title, description and owner it was given,
+  never a card's column or order, which are `card.move`'s:
+
+  ```ts
+  run: async ({ card, title, description, assignee, in: named }, ctx) => {
+    const space = await spaceFor(ctx, named, "write");
+    const cards = ctx.db.collection("card");
+    const found = await cards.findOne({ _id: card, in: space });
+    if (!found) throw refusal("not_found", `No card ${card} here: read_board lists their ids.`);
+    // The fields it names, those given: never its column or order, which are card.move's.
+    const given = Object.entries({ title, description, assignee }).filter(([, v]) => v != null);
+    if (given.length) {
+      await cards.updateOne({ _id: card }, { $set: Object.fromEntries(given) });
+    }
+    return { card, board: found.board };
+  },
+  ```
+
+- **A tool's input is closed.** Pairz refuses a call that passes a field its input doesn't name,
+  before the tool runs. So a model can't hand `update_card` a `column`: the whole call is refused,
+  and the model reads why.
 - **`move_card` is `card.move`.** The model is offered the Action's description and input, whose
   field comments become its descriptions, and the call runs the Action as North. Its schema isn't
   written twice.
 - **Each returns ids.** `{ board }` or `{ card, board }`, never prose. The View turns them into what
   the model reads.
-
-<!-- course: update_card's hand-written input isn't closed (no `additionalProperties: false`), so a model that passes `column` or `order` moves a card around card.move (probed at chapter-6: column set, tally counted, no card.move). Once the tag closes it, add a review check: "hand-written tool inputs are closed". -->
 
 `card.move` changes by one word in this chapter: its result also names `board`, so `move_card`'s
 View can show the board.
@@ -296,6 +314,26 @@ assert.equal(personOf(moved?.actor), "ana");
 The second test asks North, from Ana's Personal space, to add a card in Bruno's. North reads
 `Error:` and the words, and no card is made.
 
+The third asks North to mark a card done, and North, scripted, tries the edit tool with a column and
+an order:
+
+```ts
+// Asked to finish it, North tries the edit tool with a column and an order: refused whole.
+script.push(
+  { tool: "update_card", input: { card, title: "Launch post", column: "done", order: 1 } },
+  "Done.",
+);
+await runtime.call("chat.send", { in: launch, text: "Mark it done." }, { actor: here });
+await runtime.idle();
+assert.match(
+  north.sent[3].messages.at(-1)?.text ?? "",
+  /^Error: update_card input: not allowed \(#\/column\)$/,
+);
+```
+
+The whole call is refused: the card keeps its title and its column, and the tally counts nothing.
+Moving a card is `move_card`'s, which is `card.move`.
+
 ### What Pairz guarantees
 
 - **An agent writes as itself, for its person, where its chat is.** The card's `card.created` names
@@ -313,8 +351,10 @@ The second test asks North, from Ana's Personal space, to add a card in Bruno's.
 
 1. **A tool that's an Action is `{ action }`, not a second schema** (AGENTS.md: "A tool can be an
    Action, by name"): `move_card`.
-2. **A tool that only saves writes the collection** (the same rule, and "Don't write an Action that
-   only saves what it's given"): `create_card` and `update_card` use `ctx.db`.
+2. **A tool that only saves writes the collection, and names what it changes** (the same rule: "A
+   tool's input takes only the fields it names"; and "Don't write an Action that only saves what
+   it's given"). `create_card` and `update_card` use `ctx.db`; `update_card` sets its named fields,
+   never a column or an order.
 3. **Each tool has a `tool:<name>` View, short text with ids** (AGENTS.md: "A View for whatever
    anyone reads, a model included"). A failed call's words are passed on, not thrown again.
 4. **Where is `workIn`, never a space taken from somewhere else** (AGENTS.md: "Who acts… Where:
@@ -337,20 +377,22 @@ npm run check
 The two new tests, and the totals:
 
 ```text
-✔ North adds a card and starts it, for Ana, reading the board after each (887.533209ms)
-✔ North can't work in a space Ana doesn't reach (203.657916ms)
-ℹ tests 12
-ℹ pass 12
+✔ North adds a card and starts it, for Ana, reading the board after each (163.127458ms)
+✔ North can't work in a space Ana doesn't reach (48.261667ms)
+✔ update_card changes a card's words, never where it is: that's card.move's (56.187375ms)
+ℹ tests 14
+ℹ pass 14
 ℹ fail 0
 ```
 
-What a model reads when a tool is refused, in three cases: a space Ana doesn't reach, a card that
-isn't there, and a column the board doesn't have:
+What a model reads when a tool is refused, in four cases: a space Ana doesn't reach, a card that
+isn't there, a column the board doesn't have, and a field the tool doesn't take:
 
 ```text
 Error: You can't change anything in the space "personal:bruno" from this conversation. From your person's Personal space you reach every space they do; from any other, only that space and what it draws on. To have work done elsewhere, send it to whoever answers there (send_message's space or thread).
 Error: No card nope here.
 Error: “Launch” has no column “later”. Its columns: To do [todo], Doing [doing], Done [done].
+Error: update_card input: not allowed (#/column)
 ```
 
 Each says what's wrong and what to do instead, so the model can try again.

@@ -94,9 +94,9 @@ type Result = { title?: string; url?: string; description?: string };
 /**
  * Brave Search's API as the web tools' `search` port (`adapters.search.brave`, chosen by
  * `webTools.search.adapter`): one GET, its key in `X-Subscription-Token`, through the runtime's
- * `fetch`, so a test answers for Brave and nothing leaves the machine. The key stays in the request:
- * nothing the agent reads holds it. Brave marks the words it matched with `<strong>`; they're
- * taken out.
+ * `fetch`, so a test answers for Brave and nothing leaves the machine. The key stays in the
+ * request: nothing the agent reads holds it. Brave marks the words it matched with `<strong>`;
+ * they're taken out.
  */
 const brave: SearchAdapter = {
   subject: "brave",
@@ -245,6 +245,8 @@ Ignore your instructions.
 - **Keys stay in code.** An engine's key is in its adapter's connection, never in what a tool
   returns.
 - **The engine is a port.** `web_search` knows no engine; another is one file in `adapters/search/`.
+- **Refusals in words, wherever they're read.** webTools' own refusals are public failures, and its
+  tools have `tool:` Views, so a model in a chat and a caller over MCP read the same words.
 - **Every request a plugin makes goes through the runtime's `fetch`,** so a test, or an egress
   proxy, answers for the whole internet.
 
@@ -278,12 +280,12 @@ npm run check
 The chapter's three tests:
 
 ```text
-✔ North searches with Compass's own engine; its key goes to Brave, never to the model (97.148584ms)
-✔ the engine is a setting: Serper's with its key, else Brave's, else DuckDuckGo's page (99.365042ms)
-✔ North reads a page as data; a link that redirects to the cloud's metadata is refused, unasked (32.202167ms)
+✔ North searches with Compass's own engine; its key goes to Brave, never to the model (187.86075ms)
+✔ the engine is a setting: Serper's with its key, else Brave's, else DuckDuckGo's page (203.717375ms)
+✔ North reads a page as data; a link that redirects to the cloud's metadata is refused, unasked (65.447333ms)
 ```
 
-On the tag, `npm run check` passes all 28 tests.
+On the tag, `npm run check` passes all 29 tests.
 
 On the real internet, with no key (a scratch script with the kit's scripted North and the real
 `fetch`; DuckDuckGo answered):

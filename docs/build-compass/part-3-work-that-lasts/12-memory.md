@@ -34,9 +34,8 @@ what's kept.
 ```text
 Read node_modules/pairz/AGENTS.md and the memory, memory-extraction, memory-web and
 memory-terminal plugin pages. Add `memory` after `history` (recall by words offline, OpenAI's
-embeddings with a key), and `memoryExtraction` with the `cheap` alias as its extractor where
-there's a key, as production does; `memoryWeb` in the browser and `memoryTerminal` in the
-terminal; production's two charter paragraphs on memory. Test that what's remembered in one chat
+embeddings with a key), and `memoryExtraction`, its extractor the `cheap` alias with a key and
+the offline model without; `memoryWeb` in the browser and `memoryTerminal` in the terminal; production's two charter paragraphs on memory. Test that what's remembered in one chat
 is recalled in another, and extraction through a scripted cheap model.
 ```
 
@@ -46,31 +45,36 @@ Six files change: `git diff chapter-11 chapter-12`.
 
 ### memory, configured
 
-`app.ts` adds `memory` after `history`, and `memoryExtraction` only with a key:
+`app.ts` adds `memory` and `memoryExtraction` after `history`. The list is the same with a key or
+without: settings change resources, never the list.
 
 ```ts
+history,
 memory,
-// Memories that arrive on their own, by the cheap model: only where there's a real one.
-...(settings.keys?.openai ? [memoryExtraction] : []),
+memoryExtraction,
 ```
 
-The settings plugin gives memory production Compass's settings:
+The settings plugin gives memory production Compass's settings, with or without a key:
+
+<!-- rc.89: if a plugin that misses a setting starts with that part off, the offline extractor may become "none" rather than `fake/echo`; rewrite the excerpt and the second bullet. -->
 
 ```ts
-// Recall by meaning with OpenAI's embeddings; offline, by words. Extraction, with a key.
+// Recall by meaning with OpenAI's embeddings; offline, by words. Memories that arrive on
+// their own, by the cheap model; offline, by Pairz's offline model, which finds none.
 memory: {
   embedder: openai
     ? { model: "openai/text-embedding-3-small", dimensions: 512 }
     : "hash/words",
-  ...(openai ? { extractor: "cheap" } : {}),
+  extractor: openai ? "cheap" : "fake/echo",
 },
 ```
 
 - **Recall by meaning with a key, by words without.** `hash/words` is Pairz's offline embedder: it
   matches words, so tests and a keyless run still recall.
-- **Extraction only with a real model.** The extractor answers in JSON, which the offline model
-  can't, so without a key extraction would fail on every conversation. Production leaves it out
-  then, and so does Compass, plugin and setting together.
+- **Extraction by the cheap model with a key, by the offline model without.** The offline model
+  finds nothing to keep, and fails at nothing: a keyless run of seven messages made no memory and no
+  failure. It isn't the `cheap` alias offline, because the tests script `cheap` for chapter 11's
+  summaries, and extraction would take that script's answers.
 
 ### Nothing to add for the rule or the tools
 
@@ -136,11 +140,11 @@ assert.match(
 What North reads from `recall` says when each memory was learned:
 `- Ana wants launch updates as three bullet points. [mp8papg] (learned 2026-12-06)`.
 
-The second test adds what `app.ts` adds with a key, on the scripted cheap model, extracting every
-two messages with no wait:
+The second test points the app's extraction at the scripted cheap model, extracting every two
+messages with no wait:
 
 ```ts
-// What app.ts adds with a key, on the scripted cheap model, every two shared messages.
+// The app's extraction on the scripted cheap model, every two shared messages.
 const extraction = definePlugin({
   name: "extraction",
   resources: { memory: { extractor: "cheap", every: 2, quiet: 0 } },
@@ -148,7 +152,7 @@ const extraction = definePlugin({
 const found = { text: "Ana runs marketing at the studio.", about: "Ana", core: true };
 const { runtime, store, cheap, person } = await start(["Hi Ana."], {
   cheap: [JSON.stringify({ memories: [found] })],
-  plugins: [memoryExtraction, extraction],
+  plugins: [extraction],
 });
 ```
 
@@ -180,8 +184,8 @@ Two kinds of memory, two ways the record names them:
 
 1. **Settings depend on the environment only in the settings plugin** (AGENTS.md: "Settings are
    resources, not code"). The embedder and the extractor change with the key; no plugin reads it.
-2. **An optional plugin joins only where it can work,** and its settings with it:
-   `...(key ? [memoryExtraction] : [])`, production's pattern.
+2. **The list doesn't change with the key** (AGENTS.md: settings "choose resources…, never which
+   plugins `app.ts` lists"). `memoryExtraction` is always listed; the key chooses its extractor.
 3. **The rule at the data is the plugin's own** (AGENTS.md: "Rules at the data, `shared` first"). No
    `shared` entry for `memory`: the plugin has it.
 4. **Pairz's plugins offer their tools; you list your own.** No memory tools in the agents' lists.
@@ -197,10 +201,10 @@ npm run check
 The two new tests, and the totals:
 
 ```text
-✔ North remembers in one chat, and recalls it in another
-✔ with an extractor, memories arrive on their own: here, from the scripted cheap model
-ℹ tests 23
-ℹ pass 23
+✔ North remembers in one chat, and recalls it in another (203.387041ms)
+✔ with an extractor, memories arrive on their own: here, from the scripted cheap model (59.588083ms)
+ℹ tests 24
+ℹ pass 24
 ℹ fail 0
 ```
 

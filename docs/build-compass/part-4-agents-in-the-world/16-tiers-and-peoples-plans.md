@@ -254,11 +254,11 @@ npm run check
 The chapter's two tests:
 
 ```text
-✔ each agent thinks with its tier's model; a person's own plan runs it first (122.1115ms)
-✔ without a key, every tier is offline: each agent thinks with its own alias (31.65375ms)
+✔ each agent thinks with its tier's model; a person's own plan runs it first (177.745708ms)
+✔ without a key, every tier is offline: each agent thinks with its own alias (45.269917ms)
 ```
 
-On the tag, that's 30 tests passing and chapter 15's skipped until the next release.
+On the tag, that's 32 tests passing.
 
 For real, with no key (`COMPASS_OWNERS=ana npm run dev`), over REST with Ana's session:
 

@@ -110,7 +110,7 @@ const script: Move[] = [
 const made = (await store.events(0)).find((e) => e.type === "routine.created");
 // The routine is Ana's, made through North: `via` says whose work set it.
 assert.equal(made?.actor?.id, "ana");
-assert.equal((made?.actor?.via as Actor | undefined)?.id, "north");
+assert.equal(made?.actor?.via?.id, "north");
 
 // A day later, it has run once: Ana's message, set going by the routine, and North's answer.
 clock.advance(24 * HOUR);
@@ -141,8 +141,8 @@ The record names both actors, each where it belongs:
   `ana (via routine "Stuck work"): What's stuck on the board?`. Each run is on the record, and in
   the routine's runs.
 
-An actor's extra fields, such as `via`, are typed loosely, so the test casts to read `via.id`.
-Chat's contract has `originOf(actor)` for the origin.
+`Actor.via` is typed, so the test reads `via.id` as it is. Chat's contract has `originOf(actor)` for
+the origin.
 
 ### The skill test
 
@@ -193,10 +193,10 @@ npm run check
 The two new tests, and the totals:
 
 ```text
-✔ a routine North schedules runs on time, as Ana, on the record
-✔ skills are listed in the prompt, and read only when asked
-ℹ tests 25
-ℹ pass 25
+✔ a routine North schedules runs on time, as Ana, on the record (268.621083ms)
+✔ skills are listed in the prompt, and read only when asked (67.150083ms)
+ℹ tests 26
+ℹ pass 26
 ℹ fail 0
 ```
 

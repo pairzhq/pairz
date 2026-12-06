@@ -32,8 +32,8 @@ any of it: Pairz has it.
 ```text
 Read node_modules/pairz/AGENTS.md and the documents and documents-web plugin pages
 (node_modules/@pairz/work). Add `@pairz/work`'s `documents` to the app after the board, and
-`documentsWeb` to the browser's plugins; give the team the five document tools; add production's
-paragraph on the document to the charter. Test that two saves from one version merge, saves of
+`documentsWeb` to the browser's plugins (its five tools offer themselves to every agent); add
+production's paragraph on the document to the charter. Test that two saves from one version merge, saves of
 the same lines are refused, and North's edit is a version, by North for Ana.
 ```
 
@@ -47,7 +47,7 @@ Seven files change: `git diff chapter-9 chapter-10`. None of them is document co
 
 ### One plugin, composed
 
-`package.json` adds `"@pairz/work": "^1.0.0-rc.87"`, the same range as `pairz`: Pairz's product
+`package.json` adds `"@pairz/work": "^1.0.0-rc.88"`, the same range as `pairz`: Pairz's product
 packages ship at Pairz's version. `app.ts` lists `documents` after the board:
 
 ```ts
@@ -68,29 +68,17 @@ History. It also shows how a document tool's call looks in a chat.
 ### The team's tools
 
 Pairz's plugins offer their tools to every agent where they work; you list your own plugin's tools.
-The board is Compass's own plugin, so chapter 5 listed its six. `@pairz/work` already offers its
-five document tools to every agent in a space, so listing them changes nothing. This chapter still
-appends them to the team's `TOOLS`, so each agent's tools read in one place:
-
-<!-- cleanup: the course drops the five document tools from TOOLS and relies on @pairz/work's offer, as memory's tools already do; remove this excerpt and the sentence before it then. -->
+The board is Compass's own plugin, so chapter 5 listed its six. `@pairz/work` offers its five
+document tools (`list_documents`, `read_document`, `edit_document`, `append_document`,
+`write_document`) to every agent in a space, so the team's `TOOLS` doesn't change. Its comment says
+so:
 
 ```ts
-const TOOLS = [
-  "send_message",
-  "list_conversations",
-  "read_conversation",
-  "list_boards",
-  "read_board",
-  "create_board",
-  "create_card",
-  "update_card",
-  "move_card",
-  "list_documents",
-  "read_document",
-  "edit_document",
-  "append_document",
-  "write_document",
-];
+/**
+ * What the team works with: messages to one another and to people, other conversations here (all
+ * chat's), and the board's tools (the board plugin's), by name. The documents' (`@pairz/work`'s)
+ * offer themselves to every agent where it works.
+ */
 ```
 
 The charter gains production's paragraph on the document, now that the tools exist. "The board
@@ -167,7 +155,7 @@ assert.match(north.sent[1].messages.at(-1)?.text ?? "", /as version 2: \+1 −1 
 2. **Plugins in order, front ends in the browser's list** (AGENTS.md: "`app.ts` lists the plugins in
    order"): `documents` in `plugins()`, `documentsWeb` in `front`.
 3. **Pairz's plugins offer their tools; you list your own.** An agent's `tools` names your plugins'
-   tools. A tool a Pairz plugin offers doesn't need listing, and listing it changes nothing.
+   tools. The five document tools aren't in `TOOLS`: `@pairz/work` offers them.
 4. **The charter names only tools that exist,** now with the document's.
 5. **Names match the reference, not memory:** `document.create { in, title, text }`,
    `document.save { document, base, text }`, `edit_document { document, old, new }`.
@@ -181,10 +169,10 @@ npm run check
 The two new tests, and the totals:
 
 ```text
-✔ saves from one version merge; saves of the same lines are refused, saying who (81.512709ms)
-✔ North's edit is a version of its own, by North, for Ana (55.248875ms)
-ℹ tests 20
-ℹ pass 20
+✔ saves from one version merge; saves of the same lines are refused, saying who (90.317792ms)
+✔ North's edit is a version of its own, by North, for Ana (57.205375ms)
+ℹ tests 21
+ℹ pass 21
 ℹ fail 0
 ```
 

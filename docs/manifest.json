@@ -81,7 +81,7 @@
         {
           "title": "Ch 3: Moving a card: an Action, a rule, a Processor",
           "slug": "build-compass/part-1-one-app-for-people-and-for-ai/03-moving-a-card",
-          "description": "Moving a card is more than a save: an Action that places it among its neighbours in one transaction, a rule at the data that keeps every card in one of its board's columns, and a Processor that counts what's done, however a card moved."
+          "description": "Moving a card is more than a save: an Action that places it among its neighbours in one transaction, a rule at the data that lets only that Action move a card and keeps every card in one of its board's columns, and a Processor that counts what's done, however a card moved."
         },
         {
           "title": "Ch 4: The board on the web",

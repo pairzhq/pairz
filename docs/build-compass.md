@@ -113,8 +113,8 @@ Chapter 1 starts the app with Pairz's template:
 npx pairz@next init compass
 ```
 
-npm's `next` tag is Pairz 1.0's release candidate, `1.0.0-rc.87` as this is written. Once 1.0 ships,
-it's `npx pairz@latest`. The app asks for `"pairz": "^1.0.0-rc.87"` in `package.json`, and
+npm's `next` tag is Pairz 1.0's release candidate, `1.0.0-rc.88` as this is written. Once 1.0 ships,
+it's `npx pairz@latest`. The app asks for `"pairz": "^1.0.0-rc.88"` in `package.json`, and
 `package-lock.json` is git-ignored, so `npm install` gets the newest 1.x.
 
 The code at the end of each chapter is a tag of the course repository, `copilotzhq/compass-course`,
@@ -148,8 +148,8 @@ tags.
    the space, doesn't see it.
 3. [Moving a card: an Action, a rule, a Processor](build-compass/part-1-one-app-for-people-and-for-ai/03-moving-a-card.md):
    moving a card is more than a save: an Action that places it among its neighbours in one
-   transaction, a rule at the data that keeps every card in one of its board's columns, and a
-   Processor that counts what's done, however a card moved.
+   transaction, a rule at the data that lets only that Action move a card and keeps every card in
+   one of its board's columns, and a Processor that counts what's done, however a card moved.
 4. [The board on the web](build-compass/part-1-one-app-for-people-and-for-ai/04-the-board-on-the-web.md):
    a Board tab on every space's page: a live View that reads the board as the person sees it, a card
    form whose refusals land under their fields, a Move menu that calls card.move, and a delete that

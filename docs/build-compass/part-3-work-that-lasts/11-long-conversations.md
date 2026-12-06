@@ -82,18 +82,26 @@ const script = definePlugin({
 });
 ```
 
-<!-- cleanup: chapter 15's commit adds `context: { computer: null }` to this `small` plugin (the computer's context would take room in the history). When the cleanup pass folds that into chapter 11, re-copy this excerpt from the tag. -->
-
 `tests/11-long-conversations.test.ts` makes the sizes small, so a dozen messages make a long
 conversation:
 
 ```ts
-/** A thread's lines, tail and outline kept small, so a dozen messages make a long conversation. */
+/**
+ * A thread's lines, tail and outline kept small, so a dozen messages make a long conversation. The
+ * history holds the conversation alone: a context another plugin adds to each turn would take room
+ * of its own (the computers' `computer`, once agents have a computer's tools), so it's left out.
+ */
 const small = definePlugin({
   name: "small-history",
-  resources: { history: { line: 200, tail: [60, 120], outline: [400, 800] } },
+  resources: {
+    history: { line: 200, tail: [60, 120], outline: [400, 800] },
+    context: { computer: null },
+  },
 });
 ```
+
+It also leaves out a context Pairz adds to each turn once agents have a computer's tools (chapter
+15): the test measures the history, and that context would take room of its own.
 
 Ana sends twelve messages, and North answers each. The cheap model is scripted with the lines it
 writes. Then the test reads North's twelfth call:
@@ -174,9 +182,9 @@ npm run check
 The new test, and the totals:
 
 ```text
-✔ a long conversation sends the outline and the tail; zoom opens a line to the message (491.676917ms)
-ℹ tests 21
-ℹ pass 21
+✔ a long conversation sends the outline and the tail; zoom opens a line to the message (527.175125ms)
+ℹ tests 22
+ℹ pass 22
 ℹ fail 0
 ```
 

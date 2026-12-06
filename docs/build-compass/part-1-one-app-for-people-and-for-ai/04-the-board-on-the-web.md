@@ -39,7 +39,8 @@ dialog", "A View inside a View"), the-web-toolkit.md ("Theming without CSS", "La
 screen", "Confirming an action", "A record in a dialog") and the spaces-web page (`spaceTabs`).
 Show a space's boards on a Board tab: a `panel:board` View, a `dialog:card` RecordDialog, the
 columns in a component of `lib/web/`, a Move menu that calls `card.move`, a delete that asks
-first. Toolkit pieces and Compass's theme only, no CSS.
+first. The tab and Compass's theme go in `resources/web/`. Toolkit pieces and the theme only, no
+CSS.
 ```
 
 A **View** is how data shows in one place. A web View is a function the runtime runs as the person
@@ -178,8 +179,6 @@ const menuOf = (board: Shown["board"], here: Shown["cards"], i: number) => {
 - **Delete asks first,** with the toolkit's confirm dialog: `danger`, and a toast once it's done.
 - **No board yet:** an `EmptyState` with "Make a board", for those who may write.
 
-<!-- rc.88: if the toolkit gains a drag piece, cards can be dragged between columns; until then the menu is the way. -->
-
 Cards move by menu, not by dragging. The toolkit has no piece for dragging yet, and AGENTS.md keeps
 an app's screens to the toolkit, with no CSS of their own. Chapter 20's board, Pairz's own, drags
 with CSS of its own.
@@ -189,7 +188,7 @@ with CSS of its own.
 `plugins/board/views/web/dialog/card.tsx` is AGENTS.md's form in a dialog:
 
 ```tsx
-/** What the form says of a field the schema refuses: the schema names it, in words for developers. */
+/** What the form says of a field the schema refuses: the schema's own words are for developers. */
 const SAYS = { title: "Give the card a title." };
 ```
 
@@ -240,38 +239,38 @@ return (
 
 ### The tab, and the look
 
-<!-- rc.88: if the compiler sends a plugin's `resources/web/*` to the browser, `board-tab` moves into the board plugin and `compassTheme` into the compass plugin, and front.ts lists only plugins. -->
-
 The Board tab is a `spaceTabs` entry, a resource the spaces plugin reads to place tabs on a space's
-page. The compiler sends a plugin's web Views to the browser (`#pairz/plugins/board/web.ts`), but
-not its resources. So, for now, the tab and the theme are small plugins in `front.ts`:
+page. Only the browser reads it, so it's in the board plugin's `resources/web/` folder:
+`plugins/board/resources/web/spaceTabs.ts`.
+
+```ts
+/** The board's tab on every space's page (spaces' front end): the space's boards, `panel:board`. */
+export default { board: { title: "Board", view: "panel:board", icon: "check-circle", order: 20 } };
+```
+
+The compiler sends what's in `views/web/` and `resources/web/` to the browser, in the plugin's
+`web.ts` (`#pairz/plugins/board/web.ts`), and leaves it out of the server's `mod.ts`.
+
+Compass's look is `plugins/compass/resources/web/theme.ts`: production Compass's colours for light
+and dark, and its mark as the logo, as plain data, the `theme` resource. So the compass plugin has a
+web front end too, `compassWeb`, and `front.ts` lists plugins and nothing else:
 
 ```ts
 /**
- * The board's tab on every space's page (spaces' `spaceTabs`). A resource only the browser reads,
- * so it's here: the compiler sends a plugin's Views to the browser, not its resources.
+ * Compass's front ends, for the browser: Pairz's web shell, chats and spaces, the board (its Views
+ * and its tab on a space's page), and Compass's own (its look).
  */
-const boardTab = definePlugin({
-  name: "board-tab",
-  resources: {
-    spaceTabs: { board: { title: "Board", view: "panel:board", icon: "check-circle", order: 20 } },
-  },
-});
-
-/** Compass's front ends, for the browser: Pairz's web shell, chats and spaces, the board, its look. */
-export const front: Plugin[] = [webShell, chatWeb, spacesWeb, boardWeb, boardTab, compassTheme];
+export const front: Plugin[] = [webShell, chatWeb, spacesWeb, boardWeb, compassWeb];
 ```
 
-`plugins/compass/lib/theme.ts` is production Compass's look as plain data: colours for light and
-dark, and its mark as the logo, in a `theme` resource. `server.ts` puts the same theme in the page
-itself (`theme: themeOf([compassTheme])`), so the first paint is in Compass's colours, before the
-code loads.
+`server.ts` puts the same theme in the page itself (`theme: themeOf([compassWeb])`), so the first
+paint is in Compass's colours, before the code loads.
 
 ### The test
 
 `tests/kit.ts` lets a test add the browser's plugins (`start(moves, { plugins: front })`), so it can
-observe a web View as a page does. `tests/describe.test.ts` lists `boardWeb`. The chapter's test
-watches the tab as Ana while things change:
+observe a web View as a page does. `tests/describe.test.ts` lists `boardWeb` and `compassWeb`. The
+chapter's test watches the tab as Ana while things change:
 
 ```ts
 // The tab, observed as Ana, as her page shows it on Launch's page.
@@ -324,8 +323,9 @@ It also presses "Make a board" and Delete, and checks that the record names Ana 
 
 ## Review it
 
-1. **One View per file, components in `lib/web/`** (AGENTS.md: "Files and names"). Two Views, one
-   component. The Views have no hooks or state.
+1. **One View per file, components in `lib/web/`, what only the browser reads in `resources/web/`**
+   (AGENTS.md: "Files and names"; "Start a project"). Two Views, one component, the tab and the
+   theme as resources. The Views have no hooks or state, and `front.ts` defines no plugin.
 2. **Views read in their body, from named queries; handlers save or call Actions** (AGENTS.md:
    "Views read; handlers save, or call Actions"). No `fetch`, no `/api/`, no effect.
 3. **A plain save where it's a save, the Action where it's more** (AGENTS.md: "Plain saves are
@@ -346,18 +346,19 @@ npm run check
 ```
 
 ```text
-✔ Ana writes in her Personal space; North answers, for her, on the record (157.796208ms)
-✔ Ana adds a card to Launch's board; only those in Launch see it (148.083959ms)
-✔ a card keeps to its schema, and lands only where its writer reaches (35.53475ms)
-✔ moves keep the order; an unknown column is refused in words, and at the data (132.196542ms)
-✔ a card reaching Done counts once on its board's tally (48.621625ms)
-✔ the Board tab is live, and what its handlers write is Ana's (88.960666ms)
-✔ each plugin imports another only through its contract, and requires it (2.960209ms)
-✔ board describes itself without problems (2.857041ms)
-✔ board-web describes itself without problems
-✔ compass describes itself without problems (0.113208ms)
-ℹ tests 10
-ℹ pass 10
+✔ Ana writes in her Personal space; North answers, for her, on the record (106.242791ms)
+✔ Ana adds a card to Launch's board; only those in Launch see it (91.966833ms)
+✔ a card keeps to its schema, and lands only where its writer reaches (30.081292ms)
+✔ moves keep the order; a plain save can't move a card, nor put one off its board (93.007084ms)
+✔ a card reaching Done counts once on its board's tally (36.51975ms)
+✔ the Board tab is live, and what its handlers write is Ana's (75.898708ms)
+✔ each plugin imports another only through its contract, and requires it (1.946375ms)
+✔ board describes itself without problems (1.624375ms)
+✔ board-web describes itself without problems (0.38775ms)
+✔ compass describes itself without problems (0.086458ms)
+✔ compass-web describes itself without problems (0.060583ms)
+ℹ tests 11
+ℹ pass 11
 ℹ fail 0
 ```
 

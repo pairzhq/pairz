@@ -231,12 +231,12 @@ npm run check
 The new tests, and the totals:
 
 ```text
-✔ kept on SQLite: the directory, the org and its work outlive the process; long text as files (331.526708ms)
-﹣ kept on PostgreSQL: the same, the directory and every org in schemas of their own # set PAIRZ_TEST_POSTGRES_URL to run it on PostgreSQL
-ℹ tests 35
-ℹ pass 33
+✔ kept on SQLite: the directory, the org and its work outlive the process; long text as files (226.220375ms)
+﹣ kept on PostgreSQL: the same, the directory and every org in schemas of their own (0.05075ms) # set PAIRZ_TEST_POSTGRES_URL to run it on PostgreSQL
+ℹ tests 36
+ℹ pass 35
 ℹ fail 0
-ℹ skipped 2
+ℹ skipped 1
 ```
 
 With PGlite installed for the run (`npm install --no-save @electric-sql/pglite@0.4.5`) and
@@ -244,18 +244,18 @@ With PGlite installed for the run (`npm install --no-save @electric-sql/pglite@0
 
 ```text
 ✔ kept on SQLite: … (331.526708ms)
-✔ kept on PostgreSQL: the same, the directory and every org in schemas of their own (1289.480667ms)
+✔ kept on PostgreSQL: the same, the directory and every org in schemas of their own (1548.701958ms)
 ```
 
 A real restart, on SQLite in `.data` (`npm start`):
 
 1. Ana signs in by name, opens her Personal space's Board, makes a board and adds "Kept across
    restarts".
-2. The server stops. `.data` holds `directory.sqlite` and `orgs/p-60f08d99-0cd.sqlite`: her personal
+2. The server stops. `.data` holds `directory.sqlite` and `orgs/p-f2126a9d-3b0.sqlite`: her personal
    org, by the id the directory gave it.
 3. It starts again, Ana signs in again, and the board shows the card.
 
-On start, Node warns that SQLite is experimental, the first time it's opened.
+The start script turns off Node's warning that SQLite is experimental.
 
 ## What this unlocks
 

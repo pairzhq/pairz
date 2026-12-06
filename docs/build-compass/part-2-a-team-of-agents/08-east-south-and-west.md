@@ -202,10 +202,10 @@ npm run check
 The two new tests, and the totals:
 
 ```text
-✔ North asks East and South in one step, and resumes once, with both answers (553.521917ms)
-✔ North reads another conversation of its space, not one of a space it isn't working in (108.004458ms)
-ℹ tests 16
-ℹ pass 16
+✔ North asks East and South in one step, and resumes once, with both answers (311.513917ms)
+✔ North reads another conversation of its space, not one of a space it isn't working in (134.480208ms)
+ℹ tests 18
+ℹ pass 18
 ℹ fail 0
 ```
 

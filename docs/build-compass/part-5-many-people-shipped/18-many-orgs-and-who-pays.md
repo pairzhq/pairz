@@ -87,8 +87,8 @@ const dir = await createRuntime({
 
 - **Every org runs the same list,** `plugins(settings)`, with the page and `directory.member`, which
   tells it which org it is, its address (`/o/<org>`) and its cookies.
-- **Sign-in moves to the directory.** Chapter 17's `signIns` is called here, and `plugins()` no
-  longer includes it. People sign in once, and enter their orgs.
+- **Sign-in moves to the directory.** Chapter 17's `signIns` is called here, where the server called
+  it before. People sign in once, and enter their orgs.
 - **Someone signed in nowhere gets the lobby,** a runtime with the page alone, which shows how to
   sign in.
 - **Stores are in memory, a map by org.** Chapter 19 keeps them.
@@ -104,8 +104,17 @@ by email, who reach every org, and `enforce`, whether orgs' limits apply.
 ### Who owns an org
 
 `COMPASS_OWNERS` is gone, from `server.ts` and `.env.example`. The directory gives everyone an org
-of their own at first sign-in, and makes whoever creates an org its owner. That's what chapter 9's
-setting stood in for.
+of their own at first sign-in, and makes whoever creates an org its owner. The host passes no
+`owners`: Pairz refuses `orgPeople` beside the directory. The setting stays in `app.ts`, documented
+for an app of one org, such as the terminal's:
+
+```ts
+/**
+ * Who runs the org, by the id or the email they sign in with: each joins it as an owner. For an
+ * app of one org (the terminal's): behind the directory, whoever makes an org owns it.
+ */
+owners?: string[];
+```
 
 ### Who pays
 
@@ -169,10 +178,11 @@ Chapter 14's Serper price is now read: a search is priced at the same margin as 
 ### The brief, on the org's page
 
 The org now has a page of its own, `/org`, from `directoryWeb`. The brief moves there, as production
-has it: an Instructions section in the `compass-front` plugin.
+has it: an Instructions section, `plugins/compass/resources/web/orgSettings.ts`.
 
 ```ts
-orgSettings: {
+/** On the org's page (the directory's): what it tells its agents, as Instructions. */
+export default {
   brief: {
     title: "Instructions",
     view: "panel:brief",
@@ -180,7 +190,7 @@ orgSettings: {
     order: 23,
     roles: ["owner", "admin", "member"],
   },
-},
+};
 ```
 
 Everyone in the org reads it there, and its owners and admins change it; the Action still says who
@@ -193,10 +203,8 @@ answers at `/o/<org>/mcp/roadmap`.
 
 ### The tests
 
-`tests/kit.ts` adds `...signIns(settings)` to the test's runtime: a test runtime is one runtime, as
-the terminal's is, so its ways to sign in are its own. `tests/18-orgs.test.ts` runs against the real
-host, with limits on. It makes two orgs through the directory, Ana's own and Bruno's team, Globex,
-and lets each owner in as the host would:
+`tests/18-orgs.test.ts` runs against the real host, with limits on. It makes two orgs through the
+directory, Ana's own and Bruno's team, Globex, and lets each owner in as the host would:
 
 ```ts
 // Ana's turn runs, on her org's trial credits; its usage is her org's.
@@ -249,11 +257,10 @@ npm run check
 The new test, and the totals:
 
 ```text
-✔ two orgs behind one address: each keeps its own, pays its own, and none runs on nothing (541.50325ms)
-ℹ tests 33
-ℹ pass 32
+✔ two orgs behind one address: each keeps its own, pays its own, and none runs on nothing (246.632875ms)
+ℹ tests 34
+ℹ pass 34
 ℹ fail 0
-ℹ skipped 1
 ```
 
 In the browser (`BILLING_ENFORCE=1 npm run dev`), Ana signs in by name at the directory, and lands

@@ -35,8 +35,8 @@ may call: `allow`; Contexts), the spaces plugin page (the org's roles), and the-
 (Forms). Let the org's owners and admins tell every agent about the org: a `brief` (one
 document), set by an Action `compass.brief` (in person, owners and admins only, at most a page;
 empty clears it), in every agent's prompt as `context:org`, with a form to write it, in the
-welcome and on a page of its own. Test that an owner sets it, a member can't, the next prompt
-carries it, and empty clears it.
+welcome and on a page of its own. The org's owners come from a setting (`orgPeople`). Test that
+an owner sets it, a member can't, the next prompt carries it, and empty clears it.
 ```
 
 An **org** is everyone who uses this Compass. The spaces plugin keeps its people and their roles in
@@ -54,12 +54,12 @@ Seventeen files change: `git diff chapter-8 chapter-9`. Most are in `plugins/com
 import { defineCollection } from "pairz";
 import { BRIEF } from "../lib/brief.ts";
 
-/** What the org tells its agents about itself: one document (`_id: "org"`), set by `compass.brief`. */
-export type Brief = {
+/** What the org tells its agents about itself: one document (`_id: "org"`), by `compass.brief`. */
+export interface Brief {
   text: string;
   /** @format date-time */
   at: string;
-};
+}
 
 export default defineCollection<Brief>({
   queries: {
@@ -203,10 +203,8 @@ export default function brief(_: unknown, ctx: ViewContext<ReactNode>): ReactNod
 standing in the org, and whoever may not save reads the text with a notice instead of a button:
 
 ```tsx
-// The person's standing in the org (spaces' `org.me`, which the hook asks for by name).
-const may = runs(
-  useStanding(<R,>(action: string, input?: unknown) => call<R>(action as "org.me", input)),
-);
+// The person's standing in the org (spaces' `org.me`, which the hook asks).
+const may = runs(useStanding(call));
 return (
   <Form
     onSubmit={async (_values, form) => {
@@ -218,8 +216,6 @@ return (
 
 - **The toolkit's `Form`.** A refusal (too long) shows at the form's top, in the Action's words.
   Save is busy while it saves (`useFormState`).
-- **One typed bridge.** `useStanding` asks for `org.me` by a plain name, while `ctx.call` takes the
-  app's typed names. The inline function bridges the two, with its reason in a comment.
 - **The form starts afresh when the saved text changes** (its `key`), so what's shown is what agents
   read. A draft being typed when another admin saves is lost: a known limit.
 
@@ -232,13 +228,15 @@ deletes `/brief`. Until then, the brief's page is `/brief`.
 `views/web/panel/team.tsx` is the welcome's first step, "Meet your team": the four, each with what
 to ask them for.
 
-<!-- rc.88: if the compiler sends a plugin's `resources/web/*` to the browser, `compass-front`'s resources move into the compass plugin and front.ts lists only plugins. -->
-
 The welcome, home's suggestions and the user menu are resources only the browser reads, so, like
-chapter 4's Board tab, they're a small plugin in `front.ts`, `compass-front`:
+chapter 4's Board tab, each is a file in the compass plugin's `resources/web/`. `welcome.ts`:
 
 ```ts
-welcome: {
+/**
+ * The welcome each person gets the first time (the shell's): the team, and, for who runs the org,
+ * what it tells its agents.
+ */
+export default {
   team: {
     title: "Meet your team",
     description: "Four agents who work with you, and with each other. Here's who does what.",
@@ -252,39 +250,53 @@ welcome: {
     order: 40,
     roles: ["owner", "admin"],
   },
-},
-userMenu: {
-  brief: { label: "Instructions for agents", icon: "note", href: "/brief", order: 4 },
-  welcome: { label: "How Compass works", icon: "info", href: "/?welcome=1", order: 5 },
-},
+};
 ```
 
-The welcome's second step, the brief's form, has `roles`: only owners and admins see it. It also
-swaps chat's four default suggestions for three of Compass's.
+and `userMenu.ts`:
+
+```ts
+/** The user menu's ways back to what the org tells its agents, and to the welcome. */
+export default {
+  brief: { label: "Instructions for agents", icon: "note", href: "/brief", order: 4 },
+  welcome: { label: "How Compass works", icon: "info", href: "/?welcome=1", order: 5 },
+};
+```
+
+The welcome's second step, the brief's form, has `roles`: only owners and admins see it.
+`suggestions.ts` swaps chat's four default suggestions for three of Compass's.
 
 ### Who's an owner
 
-Nobody is in the org until the app's own code says so. `org.join` is only for that code, not for
-callers from outside.
-
-`server.ts` makes owners of the people `COMPASS_OWNERS` names, by the name they sign in with
-(`.env.example` says `COMPASS_OWNERS=ana`):
+Nobody is in the org until the app says so. An app with one org names the people who run it in the
+access plugin's `orgPeople` resource: each joins the org with that role when they're first made, or
+first sign in. `app.ts` gains a setting, and the settings plugin turns it into that resource:
 
 ```ts
-// The host lets people into the org: here, its owners, as the settings name them.
-for (const person of (process.env.COMPASS_OWNERS ?? "").split(",").filter(Boolean)) {
-  await runtime.call("org.join", { person: person.trim(), role: "owner" });
-}
+/** Who runs the org, by the id or the email they sign in with: each joins it as an owner. */
+owners?: string[];
 ```
 
-`terminal.ts` makes the person typing the org's owner: your machine, your org.
+```ts
+// The org's people, as they're made or sign in (the access plugin's `orgPeople`).
+...(settings.owners?.length
+  ? { orgPeople: Object.fromEntries(settings.owners.map((who) => [who, "owner"])) }
+  : {}),
+```
 
-`COMPASS_OWNERS` is a stopgap for an app with one org. Chapter 18 removes it: there, the directory
-makes whoever creates an org its owner.
+`server.ts` passes `owners` from `COMPASS_OWNERS`, the names people sign in with (`.env.example`
+says `COMPASS_OWNERS=ana`). `terminal.ts` passes `owners: [me]`: your machine, your org. Everyone
+else joins as a member: by invitation, or, in a test, by `org.join`, which only the app's own code
+may call.
+
+Chapter 18 serves many orgs behind a directory, which makes whoever creates an org its owner. There,
+the host passes no owners.
 
 ### The test
 
-`tests/09-brief.test.ts` seats Ana as owner and Bruno as a member, then:
+`tests/09-brief.test.ts` starts the app with `settings: { owners: ["ana"] }`, so Ana joins the org
+as its owner when she's made, and checks that `org.me` says so. Bruno joins as a member by
+`org.join`, as an invitation would let him in. Then:
 
 ```ts
 // Ana sets it: trimmed, and on the record as hers.
@@ -309,8 +321,9 @@ after Ana sends an empty brief, the next conversation's prompt says nothing abou
 
 - **`inPerson` is asked of the agent and of whom it works for,** wherever the call comes from: a
   tool, plugin code, REST. No tool can route around it.
-- **The org's roles are spaces'.** `org.join` for the app's own code, `org.me` for a person's
-  standing, `must(…, ORG)` in an Action, and `roles` on a welcome step.
+- **The org's roles are spaces'.** `orgPeople` for who runs a single-org app, `org.join` for the
+  app's own code, `org.me` for a person's standing, `must(…, ORG)` in an Action, and `roles` on a
+  welcome step.
 - **The stable part changes only when the brief does.** It's set rarely, so the cache holds.
 - **The form's refusal is the Action's words,** because they're a public failure.
 
@@ -329,9 +342,9 @@ after Ana sends an empty brief, the next conversation's prompt says nothing abou
    `useFormState`.
 5. **The toolkit's `Form`, not a listener on the page's submit** (AGENTS.md, "Common mistakes": "a
    form part listening for the DOM's `submit` (`Form` and `useFormSubmit`)").
-6. **Names match the reference and the `.d.ts`, not memory:** `inPerson`, `org.join`, `org.me`,
-   `useStanding`, `runs`, `Form`, `useFormState`, and `must` and `ORG` from spaces' contract (check
-   these two in its `.d.ts`: the reference doesn't list them yet).
+6. **Names match the reference and the `.d.ts`, not memory:** `inPerson`, `orgPeople`, `org.join`,
+   `org.me`, `useStanding`, `runs`, `Form`, `useFormState`, and `must` and `ORG` from spaces'
+   contract (check these two in its `.d.ts`: the reference doesn't list them yet).
 
 ## Check it works
 
@@ -342,9 +355,9 @@ npm run check
 The new test, and the totals:
 
 ```text
-✔ the org's owners say what its agents are told; the next prompt carries it (386.809ms)
-ℹ tests 18
-ℹ pass 18
+✔ the org's owners say what its agents are told; the next prompt carries it (258.662209ms)
+ℹ tests 19
+ℹ pass 19
 ℹ fail 0
 ```
 

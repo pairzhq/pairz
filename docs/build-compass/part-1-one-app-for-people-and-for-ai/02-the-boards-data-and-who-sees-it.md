@@ -38,8 +38,8 @@ And you want none of it written again for each way in.
 Read node_modules/pairz/AGENTS.md, the-compiler.md ("A collection from its type"), reference.md
 (Collections; "Rules: guard and labels"; "Who may call: allow") and the spaces plugin page. Add a
 `board` plugin: `board` and `card` collections typed with `defineCollection<T>` (a subset of
-`@pairz/work/contract`'s shapes, as `type` aliases in `contract.ts`), each with a named query,
-shared in spaces, callable by people. Plain saves only: no Actions. Test over REST that Ana adds a card,
+`@pairz/work/contract`'s shapes, types in `contract.ts`), each with a named query, shared in
+spaces, callable by people. Plain saves only: no Actions. Test over REST that Ana adds a card,
 Bruno outside the space doesn't see it, an untitled card is refused by field, and a card in a
 space Ana doesn't reach is refused.
 ```
@@ -62,15 +62,15 @@ Ten files change: `git diff chapter-1 chapter-2`. Five are the new `plugins/boar
  */
 
 /** A column of a board: its id, kept when it's renamed, and its name. */
-export type Column = {
+export interface Column {
   /** @minLength 1 */
   id: string;
   /** @minLength 1 */
   name: string;
-};
+}
 
 /** A board in a space, with its columns, left to right. */
-export type Board = {
+export interface Board {
   /** The space it's in. */
   in: string;
   /** @minLength 1 */
@@ -78,10 +78,10 @@ export type Board = {
   description?: string;
   /** @minItems 1 */
   columns: Column[];
-};
+}
 
 /** One real outcome on a board: in one of its columns, at an order there (lowest first). */
-export type Card = {
+export interface Card {
   /** Its board's space. */
   in: string;
   /** Its board's id. */
@@ -99,12 +99,10 @@ export type Card = {
    * @pattern ^(person|agent):.+$
    */
   assignee?: string;
-};
+}
 ```
 
 - **No `_id`.** The runtime gives each document one.
-- **`type`, not `interface`.** Chapter 4's card form, `RecordDialog`, takes a shape that fits
-  `Record<string, unknown>`, and an `interface` doesn't. `@pairz/work`'s shapes are `type`s too.
 - **No `by`, `at` or `updated`.** `@pairz/work`'s card has them; this one doesn't. The record
   already says who wrote what, and when. A plain save can't set "who made it" honestly, since the
   writer could put any name there: AGENTS.md keeps fields the server sets for an Action.
@@ -125,12 +123,6 @@ export default defineCollection<Card>({
     /** A board's cards, lowest order first: each column shows its own in that order. */
     onBoard: {
       description: "A board's cards, in their order",
-      input: {
-        type: "object",
-        properties: { board: { type: "string" } },
-        required: ["board"],
-        additionalProperties: false,
-      },
       run: (cards, params: { board: string }) =>
         cards.find({ board: params.board }).sort({ order: 1 }).toArray(),
     },
@@ -143,9 +135,9 @@ export default defineCollection<Card>({
 
 - **The schema comes from the type.** `pairz gen` writes the collection's JSON Schema from `Card`,
   and the generated `pairz-env.d.ts` types `ctx.db.collection("card")` as `Card & { _id: string }`.
-- **The query's `input` is written by hand.** The compiler writes schemas for collections and Action
-  inputs, not for a query's parameters. Without `input`, a caller outside could send an operator
-  object as `board` instead of an id.
+- **The query's input comes from its type too.** `params: { board: string }` is enough: the compiler
+  writes a closed schema from it, so a caller outside can't send an operator object as `board`
+  instead of an id.
 - **The query doesn't filter by who's asking.** It asks for a board's cards. The rule below decides
   which of them the reader gets.
 
@@ -154,7 +146,7 @@ export default defineCollection<Card>({
 `plugins/board/resources/shared.ts`:
 
 ```ts
-/** The rule, at the data: a board and its cards live in a space (`in`), and its members reach them. */
+/** The rule, at the data: a board and its cards live in a space (`in`); its members reach them. */
 export default { board: {}, card: {} };
 ```
 
@@ -281,13 +273,13 @@ assert.equal(outsider.status, 403);
 3. **Who may call is said once** (AGENTS.md: "Say who may call a plugin's Actions and queries
    once"): `defaults: { allow: people }` in `plugin.ts`, not an `allow` on each query.
 4. **The collections come from their types** (AGENTS.md: "A collection's schema from its type").
-   `defineCollection<T>`, no `_id` in the type, constraints as JSDoc tags. Only the queries' `input`
-   is written by hand.
+   `defineCollection<T>`, no `_id` in the type, constraints as JSDoc tags, and the queries'
+   parameters typed. No schema is written by hand.
 5. **Other plugins can import only `contract.ts`** (AGENTS.md: "Plugins reach each other only
    through the runtime"). The shapes live there; `tests/boundaries.test.ts` checks it.
 6. **Names match the reference and the `.d.ts`, not memory:** `defineCollection`, a query's
-   `{ description, input, run }`, `testWho` and `TEST_ACTOR` from `pairz/testing`, and the REST
-   paths `/api/collections/<name>` and `/api/queries/<collection>.<query>`.
+   `{ description, run }`, `testWho` and `TEST_ACTOR` from `pairz/testing`, and the REST paths
+   `/api/collections/<name>` and `/api/queries/<collection>.<query>`.
 
 ## Check it works
 
@@ -296,12 +288,12 @@ npm run check
 ```
 
 ```text
-✔ Ana writes in her Personal space; North answers, for her, on the record (93.647625ms)
-✔ Ana adds a card to Launch's board; only those in Launch see it (81.735333ms)
-✔ a card keeps to its schema, and lands only where its writer reaches (24.096917ms)
-✔ each plugin imports another only through its contract, and requires it (1.321333ms)
-✔ board describes itself without problems (1.318709ms)
-✔ compass describes itself without problems (0.071208ms)
+✔ Ana writes in her Personal space; North answers, for her, on the record (92.388334ms)
+✔ Ana adds a card to Launch's board; only those in Launch see it (77.669583ms)
+✔ a card keeps to its schema, and lands only where its writer reaches (24.50575ms)
+✔ each plugin imports another only through its contract, and requires it (1.2765ms)
+✔ board describes itself without problems (1.394292ms)
+✔ compass describes itself without problems (0.071542ms)
 ℹ tests 6
 ℹ pass 6
 ℹ fail 0
@@ -318,7 +310,7 @@ $ POST /api/collections/board   (Ana)
 $ POST /api/collections/card   (Ana)
 {"acknowledged":true,"insertedId":"ca8e365b-60bd-487d-8396-1763132b796c"}
 $ POST /api/collections/card, no title   (Ana)
-{"error":{"code":"invalid","message":"collection \"card\": False boolean schema. (#/title)","detail":{"field":"title"}}}
+{"error":{"code":"invalid","message":"collection \"card\": String is too short (0 < 1). (#/title)","detail":{"field":"title"}}}
 $ GET /api/queries/card.onBoard   (Ana)
 [{"in":"9d65970b-…","board":"e49e007c-…","column":"todo","order":1024,"title":"Write the launch post","_id":"ca8e365b-…"}]
 $ GET /api/queries/card.onBoard   (Bruno)
@@ -327,12 +319,9 @@ $ POST /api/collections/card into Launch   (Bruno)
 {"error":{"code":"forbidden","message":"That \"card\" document would be out of your reach."}}
 ```
 
-<!-- rc.88: if the schema's words for a failed `minLength` or `pattern` improve, re-run and replace the output above and drop the next paragraph. -->
-
-Look at `detail.field`, not the message. For a failed `minLength` or `pattern`, the schema checker
-says "False boolean schema.", which helps nobody. `detail.field` is right every time, and AGENTS.md
-has a form say each field's refusal its own way, by `detail.field` ("Validation errors come from
-where the write is checked").
+The message is the schema checker's, written for developers. A form uses `detail.field` and says
+each field's refusal its own way, as AGENTS.md has it ("Validation errors come from where the write
+is checked").
 
 ## What this unlocks
 

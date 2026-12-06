@@ -79,7 +79,9 @@ from its path, so `views/context/compass.ts` is `context:compass`:
 ```ts
 import { CHARTER } from "../../lib/charter.ts";
 
-/** `context:compass`: the charter, in every agent's prompt; the same each turn, so it stays cached. */
+/**
+ * `context:compass`: the charter, in every agent's prompt; the same each turn, so it stays cached.
+ */
 export default (): string => CHARTER;
 ```
 
@@ -137,8 +139,6 @@ export default (): string => {
 
 ### The test
 
-<!-- cleanup: chapter 15's commit loosens this test's turn-part assertion (the computer's context joins the turn part, before the date: it checks the last context). When the cleanup pass folds that into chapter 7, re-copy this excerpt from the tag. -->
-
 `tests/07-charter-today.test.ts`:
 
 ```ts
@@ -171,11 +171,12 @@ test("the charter is in the cached part of the prompt; today's date comes after 
     );
     assert.doesNotMatch(system, /It's Thursday/);
 
-    // The turn part: the date, after the conversation.
+    // The turn part: the date, after the conversation (the last of what's new this turn).
     const today = (at: string) =>
       `<context name="today">\nIt's Thursday, 24 December 2026, ${at}\n</context>`;
-    assert.equal(first.messages.at(-1)?.text, today("09:30 UTC (2026-12-24)."));
-    assert.equal(second.messages.at(-1)?.text, today("10:31 UTC (2026-12-24)."));
+    const last = (call: typeof first) => call.messages.at(-1)?.text?.split("\n\n").at(-1);
+    assert.equal(last(first), today("09:30 UTC (2026-12-24)."));
+    assert.equal(last(second), today("10:31 UTC (2026-12-24)."));
 
     // The cache: the next call starts with everything the last one had, word for word.
     assert.equal(second.instructions, first.instructions);
@@ -190,15 +191,15 @@ test("the charter is in the cached part of the prompt; today's date comes after 
 ```
 
 Two turns, an hour apart. The test checks that the charter is in the system part and the date isn't,
-that each turn's date is in its turn part, and that the second call starts with everything the first
-one had, word for word: the system part is the same, and the first call's messages are still there,
-date included.
+that each turn's date is the last of what's new in its turn part, and that the second call starts
+with everything the first one had, word for word: the system part is the same, and the first call's
+messages are still there, date included. Reading the last context, not the whole turn part, keeps
+the test true when a later chapter adds a context of its own.
 
-<!-- rc.88: if Views get the runtime's clock (`ctx.now()` from `manualClock`), today.ts reads it and the test drives the clock instead of mocking `Date`; rewrite this paragraph and the test excerpt. -->
-
-A View has no clock of its own, so `today.ts` reads the computer's clock with `new Date()`, as
-production's does. The runtime's test clock, `manualClock`, moves timers, not that. So the test
-freezes `Date` itself, with `node:test`'s mock timers, and moves it an hour with `tick`.
+`today.ts` reads the computer's clock with `new Date()`, as production's does. The runtime's test
+clock, `manualClock`, moves timers alone, so the test freezes `Date` itself, with `node:test`'s mock
+timers, and moves it an hour with `tick`. That's AGENTS.md's way ("Time in tests"): to pin today in
+a View, mock `Date` alone.
 
 ### What Pairz guarantees
 
@@ -234,9 +235,9 @@ npm run check
 The new test, and the totals:
 
 ```text
-✔ the charter is in the cached part of the prompt; today's date comes after the conversation (176.698667ms)
-ℹ tests 14
-ℹ pass 14
+✔ the charter is in the cached part of the prompt; today's date comes after the conversation (150.319959ms)
+ℹ tests 16
+ℹ pass 16
 ℹ fail 0
 ```
 

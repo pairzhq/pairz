@@ -43,16 +43,13 @@ Give your coding agent this:
 Run `npx pairz@next init compass`, then read compass/node_modules/pairz/AGENTS.md, the-compiler.md
 ("Start an app", "The files and their names"), reference.md ("Who, for whom, where") and the
 plugin pages chat, models, spaces, dev-sign-in, chat-web, spaces-web and terminal-shell.
-In package.json: name "compass", "pairz": "^1.0.0-rc.87", "prepare": "pairz gen"; git-ignore
-package-lock.json. Remove the orders example. Add a `compass` plugin whose resources/agents.ts
+Git-ignore package-lock.json. Remove the orders example. Add a `compass` plugin whose resources/agents.ts
 declares North (model alias `north`, answers new chats). app.ts: models, chat, ...access,
 devSignIn, compass, then a settings plugin that sets the aliases north, east, south, west and
 cheap (`fake/echo` without a key). Serve it on the web (webShell, chatWeb, spacesWeb) and in the
 terminal, and give the project its own AGENTS.md. Test: Ana's message gets North's reply, on the
 record.
 ```
-
-<!-- rc.88: `pairz init <name>` names the app and writes the range itself, and may add `prepare`; drop the package.json sentence from the request then. -->
 
 The reference pages ship inside the package, at the version you installed, and
 `node_modules/pairz/llms.txt` lists them. Your agent reads the Pairz you run, not the one it
@@ -65,35 +62,27 @@ What should come back, file by file. The course's `chapter-1` tag has all of it:
 
 ### package.json
 
-<!-- rc.88: `init` writes the name and the range itself; this paragraph shrinks to the `prepare` and `terminal` scripts, or to `terminal` alone if the template adds `prepare`. -->
-
-`init` writes `"name": "orders-app"` and pins the exact version it ran (`"pairz": "1.0.0-rc.87"`).
-Compass is named `compass` and asks for `^1.0.0-rc.87`, with `package-lock.json` git-ignored, so
-`npm install` gets the newest 1.x. `prepare` runs `pairz gen` on `npm install`. The compiler's
-output, `.pairz/build/`, is git-ignored, so a fresh clone has none. Without `prepare`,
-`npm run check` on a fresh clone fails at once:
-
-```text
-.pairz/build/plugins/compass/mod.ts is stale or missing. Run pairz gen.
-```
-
-The scripts:
+`init compass` names the app `compass` and asks for `"pairz": "^1.0.0-rc.88"`. The course
+git-ignores `package-lock.json`, so `npm install` gets the newest 1.x, and adds one script,
+`terminal`:
 
 ```json
 "scripts": {
-  "prepare": "pairz gen",
   "dev": "pairz gen && node dev.ts",
-  "start": "pairz gen && node --env-file-if-exists=.env --import ./tsx.ts server.ts",
-  "terminal": "pairz gen && node --env-file-if-exists=.env --import ./tsx.ts terminal.ts",
+  "start": "pairz gen && node --import ./tsx.ts --disable-warning=ExperimentalWarning server.ts",
+  "terminal": "pairz gen && node --import ./tsx.ts --disable-warning=ExperimentalWarning terminal.ts",
   "build": "pairz gen && tsc --noEmit",
-  "test": "node --import ./tsx.ts --test \"tests/*.test.ts\"",
+  "test": "node --import ./tsx.ts --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
   "check": "pairz gen --check && tsc --noEmit && eslint . && prettier --check . && npm test"
 },
 ```
 
-`terminal` is new, and `start` reads `.env` if there is one. The template's `dev.ts` gets the same
-`--env-file-if-exists=.env` on the server it starts. The rest of the template's tooling stays as
-`init` wrote it.
+- **`pairz gen` writes the plugins' assembly,** into `.pairz/build/`, which is git-ignored. On a
+  fresh clone, `gen --check` writes what's missing, so `npm install && npm run check` passes.
+- **`--disable-warning=ExperimentalWarning`** is the template's: SQLite (`node:sqlite`) is still
+  experimental on Node 24, and would say so at every start.
+
+The rest of the template's files stay as `init` wrote them.
 
 ### North
 
@@ -228,10 +217,11 @@ const server = await listen(runtime.fetch, {
 console.log(`Compass on ${server.url}`);
 ```
 
-It listens on `127.0.0.1` because dev sign-in is for this machine. It reads the key from the
-environment and passes it in. On `SIGTERM` it stops listening and gives running turns up to eight
-seconds to finish, as [serving on the web](../../guides/serving-on-the-web.md) shows. Everything is
-in memory, and gone when it stops.
+It listens on `127.0.0.1` because dev sign-in is for this machine. It reads this machine's settings
+from `.env` when there is one (`if (existsSync(".env")) process.loadEnvFile();`), and passes the key
+in. On `SIGTERM` it stops listening and gives running turns up to eight seconds to finish, as
+[serving on the web](../../guides/serving-on-the-web.md) shows. Everything is in memory, and gone
+when it stops.
 
 `front.ts` lists what the browser runs, and where the person starts:
 
@@ -287,7 +277,8 @@ Compass's own:
   them, each `fake/echo` without a key.
 - `server.ts` serves the web (`front.ts`: the browser's plugins), `terminal.ts` the terminal.
 - `tests/kit.ts` starts the app with North on a script (`start`, `person`, `space`). Each change
-  adds its own `tests/NN-slug.test.ts`; `tests/describe.test.ts` lists every plugin of the app's own.
+  adds its own `tests/NN-slug.test.ts`; `tests/describe.test.ts` lists every plugin of the app's
+  own.
 ```
 
 `CLAUDE.md` is the one line `@AGENTS.md`, for agents that read that file instead.
@@ -434,9 +425,9 @@ npm run check
 the tests. Its last lines:
 
 ```text
-✔ Ana writes in her Personal space; North answers, for her, on the record (111.036708ms)
-✔ each plugin imports another only through its contract, and requires it (1.179167ms)
-✔ compass describes itself without problems (0.916167ms)
+✔ Ana writes in her Personal space; North answers, for her, on the record (98.310542ms)
+✔ each plugin imports another only through its contract, and requires it (0.996833ms)
+✔ compass describes itself without problems (0.899792ms)
 ℹ tests 3
 ℹ pass 3
 ℹ fail 0
@@ -449,15 +440,13 @@ COMPASS_ME=ana npm run terminal
 ```
 
 ```text
-.env not found. Continuing without it.
 Compass
 ana → north › Hi North.
 north › You said: ana: Hi North.
 ```
 
 Without a key North is `fake/echo`: it says back what it was sent, so you see the message as North
-gets it, with who said it. Node prints the first line when there's no `.env`. `/prompt` shows
-everything North is sent, and `/quit` leaves.
+gets it, with who said it. `/prompt` shows everything North is sent, and `/quit` leaves.
 
 On the web:
 
@@ -466,8 +455,6 @@ PORT=8901 npm run dev
 ```
 
 ```text
-.env not found. Continuing without it.
-.env not found. Continuing without it.
 Compass on http://127.0.0.1:8901/
 ```
 

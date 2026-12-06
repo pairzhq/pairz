@@ -37,8 +37,9 @@ until they accept.
 Read node_modules/pairz/AGENTS.md ("Online: devSignIn is for this machine only"; "A sign-in
 page"), serving-on-the-web.md (Signing in), and the email-sign-in, email, google-sign-in and
 spaces pages (invitations). Let people sign in with a code mailed to them (their first sign-in
-makes their account), with Google where the app has a client, and by name on this machine only.
-Without a mail service, keep each message as a file to open. Test that Ana signs up with a
+makes their account), with Google where the app has a client, and by name on this machine only,
+in a `signIns(settings)` the host adds beside `plugins()`. Without a mail service, keep each
+message as a file to open. Test that Ana signs up with a
 mailed code, invites Bruno to Launch, and he reads its board only once he accepts.
 ```
 
@@ -55,7 +56,9 @@ sign in:
 /**
  * How people sign in: with a code mailed to them (or a password), making their account the first
  * time; with Google, where the app has a client; and by name on this machine alone. Mail and its
- * links need to know where the app is (`links`).
+ * links need to know where the app is (`links`). The host adds them where people sign in: Google's
+ * needs a client and mail its links, so they aren't in `plugins()`, whose list settings don't
+ * change.
  */
 export function signIns(settings: Settings): Plugin[] {
   const here = !settings.links || loopback(new URL(settings.links.origin).hostname);
@@ -89,12 +92,25 @@ export function signIns(settings: Settings): Plugin[] {
   keeps each message as an `.eml` file in a folder, to open on this machine. Nothing is sent.
 - **Sign-up by code.** `emailSignIn`'s settings let a first sign-in make the account, and sign in by
   a code instead of a password.
-- **A function of its own, with its own resources,** because chapter 18 moves signing in to another
-  runtime, and the same call goes there.
+- **The host adds them, not `plugins()`.** Google's sign-in won't start without a client id, and
+  mail sign-in won't start without `links`, so they can't be in `plugins()`, whose list settings
+  don't change. `devSignIn` leaves `plugins()` too: it's only in `signIns`.
 
-`plugins()` lists `...signIns(settings)` where `devSignIn` was. `server.ts` passes the mail settings
-(Resend's key, the sender, `.data/mail` as the folder) and Google's client id from the environment,
-and `.gitignore` adds `.data/`.
+<!-- rc.89: if a plugin that misses a setting starts with that part off, sign-in may move back into plugins(); rewrite this bullet and the server excerpt below. -->
+
+`server.ts` builds its settings once, and lists both:
+
+```ts
+plugins: [
+  ...plugins(settings),
+  // How people sign in here: the host's to say (app.ts's `signIns`).
+  ...signIns(settings),
+```
+
+The settings carry the mail settings (Resend's key, the sender, `.data/mail` as the folder) and
+Google's client id, from the environment, and `.gitignore` adds `.data/`. The test kit adds
+`...signIns(settings)` the same way, and chapter 18's directory will too. The project's AGENTS.md
+says it in one line: "settings change its resources, never its list. Hosts add `signIns(settings)`."
 
 There's no sign-in code of Compass's own: no route, no session cookie, no page. The sign-in page is
 Pairz's, and shows the ways the app has.
@@ -164,8 +180,9 @@ invitation.
 1. **No sign-in route or session cookie of the app's** (AGENTS.md, "A sign-in page": Pairz's own;
    don't write a sign-in route or a session cookie).
 2. **`devSignIn` only on this machine** (AGENTS.md: "Online: devSignIn is for this machine only").
-3. **Settings from the environment, in the host** (AGENTS.md: "Settings are resources, not code").
-   Resend's key and Google's client reach `app.ts` as settings.
+3. **Settings from the environment, in the host, and the list doesn't change** (AGENTS.md: "Settings
+   are resources, not code"). Resend's key and Google's client reach `app.ts` as settings; sign-in
+   is added by the host, `...signIns(settings)`, never by `plugins()`.
 4. **Mail in development is captured, never sent** (AGENTS.md: "Open development mail as files"),
    and tests read it with `captureEmail()` (AGENTS.md: "Mail in tests").
 5. **Membership through invitations, not seating** (spaces: "People join by invitation"). Names
@@ -181,14 +198,11 @@ npm run check
 The new test, and the totals:
 
 ```text
-✔ Ana signs up with a mailed code and invites Bruno; he reads Launch once he accepts (187.376375ms)
-ℹ tests 32
-ℹ pass 31
+✔ Ana signs up with a mailed code and invites Bruno; he reads Launch once he accepts (193.717291ms)
+ℹ tests 33
+ℹ pass 33
 ℹ fail 0
-ℹ skipped 1
 ```
-
-The skipped one is chapter 15's, until the next release.
 
 In the browser (`npm run dev`, mail saved to `.data/mail`), the sign-in page offers an email and
 password, "Email me a code instead", "Create an account", and "Sign in by name instead". A scripted
