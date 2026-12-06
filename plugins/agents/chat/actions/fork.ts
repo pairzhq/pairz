@@ -11,6 +11,8 @@ import type { Thread } from "../collections/thread.ts";
 import { agentsNamed, now } from "../shared/agents.ts";
 
 export const forkAction = defineAction({
+  description:
+    "Forks a chat at one of its messages; with `again`, the agents it was for answer it again there",
   input: {
     type: "object",
     properties: {

@@ -13,11 +13,14 @@
  * the push services reach the app's people (`mailto:` or https). Without a
  * key, push is off: the page says so, and nothing is sent.
  */
-export interface PushSettings {
+export type PushSettings = {
+  /** The VAPID public key, base64url (its 65-byte point): what browsers subscribe with. */
   publicKey?: string;
+  /** The VAPID private key, base64url (its 32-byte scalar). Without the pair, push is off. */
   privateKey?: string;
+  /** How push services reach the app's people: a `mailto:` or `https://` address. */
   contact?: string;
-}
+};
 
 /** A device with notifications on, as its person sees it (never its endpoint). */
 export interface PushDevice {

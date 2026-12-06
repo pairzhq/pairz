@@ -191,10 +191,10 @@ export type ChatSettings = {
    */
   maxSteps?: number;
   /**
-   * The app shows a space's threads as channels (its front end's `threads`
-   * resource, named and few: see shared/threads.ts): agents are told so,
-   * and keep side work in subthreads, starting a new thread only when asked
-   * for one. Off by default.
+   * The app shows a space's threads as channels (chat's web front end's
+   * `threads` resource, named and few, as `chatChannels` sets it): agents are
+   * told so, and keep side work in subthreads, starting a new thread only when
+   * asked for one. Off by default.
    */
   channels?: boolean;
   /**

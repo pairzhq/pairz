@@ -15,6 +15,74 @@ Spaces: who reaches what, for every collection that shares its documents.
 import { spaces } from "pairz/plugins/access";
 ```
 
+## How it works
+
+- **Spaces** hold documents (a document of a shared collection is `in` one) and have members:
+  people, agents, or other spaces, each with a role. A space that's a member of another draws on it.
+  Everyone has a Personal space (`space.personal`); shared spaces are for working with others, and
+  those who manage one rename it (`space.rename`).
+- **Invitations:** people join a shared space by accepting an invitation to the email they sign in
+  with (`invitation.send`, `invitation.accept`, `invitation.decline`); sending one never says if the
+  address has an account. A request someone makes to join is granted (`request.grant`).
+- **Agents are members:** each one on its own (`agent:maya`), a viewer or an editor. A new space
+  starts with the app's default agents, the first answering its new chats (`space.agent` changes
+  which); a manager adds any agent they've met. Chat asks who works in a space through its `roster`
+  resource (`space.roster`): only they answer there.
+- **Reach:** an actor reaches the spaces they're a member of, and the spaces those draw on, with
+  what the roles along the path allow. An agent acting for someone (`actor.for`) reaches what both
+  reach. A space with the public as a viewer is read by everyone: the public, and every person,
+  contact and agent, member or not (it isn't listed among their spaces).
+- **Until a time:** `member.set` with `until` (ISO 8601) gives a membership an end: past it, reach
+  ignores it, and a timer removes it (`member.expire`, the system's). Set again without one, it
+  lasts.
+- **Rules** (the runtime's guard): reads of a shared collection only see what's reached; inserts and
+  what writes leave must be in a space you may write; a document shared on its own is reached
+  through its own members. A query naming a space it reaches is sent to the store as it is.
+- **Where an agent's work goes**: it reads only what both its destination and its asker reach (a
+  space and what it draws on; a chat shared with a contact, and what its space lets contacts read;
+  its person's own Personal space, all they reach), so its answer there shows nobody what they
+  couldn't see. Writing anywhere whose readers don't all reach that is a share: refused
+  (`needs_approval`) until its person says yes. In front of a contact, trusted code goes beyond its
+  caller only for an Action a contact may call: a contact can't steer an agent's tools past what
+  everyone in the conversation may do (refused, it "goes beyond what everyone in this conversation
+  may see"). An agent's turn is a Processor, so its tools run in a Processor's job: what the app's
+  own rules do on their own when an event comes (moving a contact's chat to people on an agent's
+  reply) is a Processor that declares a grant (`as`), acting for nobody, which this doesn't ask
+  about; every other Processor runs as the event's actor, as the agent's tools do. An agent's
+  messages say which other spaces its work read (`drew`), on the record, never a gate.
+- **People by name:** each person's profile (collection `profile`: their name and picture, as
+  sign-in verified them, kept as it changes), which anyone in the org reads; wherever an id would
+  show, the name does (`nameOf`, `withNames` in the contract).
+- **Where you are:** with the chat plugin, agents are told the space a conversation is in, its
+  members and what it draws on (`where` context), and each turn, the other spaces they can read for
+  their person (`elsewhere` context), to look in when what they need isn't here.
+
+- **The app's own spaces** (the `spaces` resource, by id: a name and its agents) are made and kept
+  by the system when something needs them (`space.keep`), owned by no person; people neither rename
+  them nor take their agents out.
+
+Collections opt in through the `shared` resource:
+
+```ts
+resources: {
+  shared: {
+    note: {}
+  }
+} // documents say where: `in`
+resources: {
+  shared: {
+    board: {
+      field: "space";
+    }
+  }
+}
+resources: {
+  roles: {
+    commenter: ["read"];
+  }
+} // more roles, as verbs
+```
+
 ## What it keeps
 
 It keeps 5 collections, each on the record: every change to one is an event.
@@ -73,6 +141,48 @@ routine is work done for a person, which they set going.
 
 Only the app's own code calls `member.expire`, `org.join`, `org.seats`, `org.summary`, `space.keep`
 and `space.roster`: its plugins, its schedules and the system.
+
+| Action the app calls | What it does                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `member.expire`      | Ends a membership whose time is up.                                                    |
+| `org.join`           | Lets someone into the org, with a role the first time (member by default): the host's. |
+| `org.seats`          | How many people count as the org's seats: everyone but its guests.                     |
+| `org.summary`        | How big the org is: its people and spaces, for the platform console.                   |
+| `space.keep`         | Makes or keeps a space the app declares, as declared.                                  |
+| `space.roster`       | Who works in a space: its agents, and the one answering its new chats.                 |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action               | Required                   | Optional                  |
+| -------------------- | -------------------------- | ------------------------- |
+| `invitation.accept`  | `invitation`               |                           |
+| `invitation.decline` | `invitation`               |                           |
+| `invitation.send`    | `space`, `email`           | `role`                    |
+| `member.expire`      | `space`, `member`, `until` |                           |
+| `member.remove`      | `space`, `member`          | `on`                      |
+| `member.set`         | `space`, `member`, `role`  | `on`, `contacts`, `until` |
+| `org.invite`         | `email`                    | `role`                    |
+| `org.invites`        | nothing                    |                           |
+| `org.join`           | `person`                   | `role`                    |
+| `org.me`             | nothing                    |                           |
+| `org.people`         | nothing                    |                           |
+| `org.remove`         | `person`                   | `to`                      |
+| `org.rename`         | `name`                     |                           |
+| `org.role`           | `person`, `role`           |                           |
+| `org.seats`          | nothing                    |                           |
+| `org.summary`        | nothing                    |                           |
+| `org.uninvite`       | `email`                    |                           |
+| `request.deny`       | `id`                       |                           |
+| `request.grant`      | `id`                       | `role`                    |
+| `space.agent`        | `space`, `agent`           |                           |
+| `space.archive`      | `space`, `archived`        |                           |
+| `space.can`          | `space`, `verb`            |                           |
+| `space.create`       | `name`                     | `id`, `kind`              |
+| `space.keep`         | `id`                       |                           |
+| `space.leave`        | `space`                    |                           |
+| `space.personal`     | nothing                    |                           |
+| `space.rename`       | `space`, `name`            |                           |
+| `space.roster`       | `space`                    |                           |
 
 Agents act through its tool, as whoever they work for:
 

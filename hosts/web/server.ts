@@ -59,6 +59,7 @@ export type Code = { entry: string; files: Record<string, string | Uint8Array> }
 export type PageSettings = {
   /** The browser's code, bundled (or a function that bundles it, once): the app's front ends. */
   code: Code | (() => Code | Promise<Code>);
+  /** What the app is called: the page's title, and its name once installed (`Pairz` unless said). */
   title?: string;
   /** The page's language (`pt-BR`), for browsers, readers and translators: English unless said. */
   lang?: string;

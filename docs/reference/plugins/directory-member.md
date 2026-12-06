@@ -19,6 +19,18 @@ describes it for an org named Acme.
 import { directory } from "@pairz/directory";
 ```
 
+## How it works
+
+- **Which org it is** (`resources.org`: its id, name, kind and address, `/o/<org>`), and **where
+  it's served** (`page.base`: its page, its `/connect` and its socket at its address).
+- **Its cookies' names** (`resources.cookies`): identity's session goes by `s_<org>`, any other
+  cookie by `<name>_<org>` (`visitor_<org>`), so one org's never reads another's. Today's names.
+- **The app's own hosts** (`resources.hosts`, the directory's): a host an org claimed reaches only
+  its host routes.
+- **How it reaches the directory** (`resources.directory`): invitations, who leaves, its name, the
+  hosts and names it claims, and gift codes.
+- **Its `/enter`**, which only the directory's handoff opens.
+
 ## What it keeps
 
 It keeps nothing of its own.

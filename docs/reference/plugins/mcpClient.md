@@ -11,8 +11,31 @@ order: 3
 
 MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
 
+Today `mcp` and `mcpClient` can't run in one app: both declare the Action `mcp.call`, so the runtime
+doesn't start with both.
+
 ```ts
 import { mcpClient } from "pairz/plugins/agents";
+```
+
+## How it works
+
+The app is the client: tokens stay here, never on a computer, and every engine gets the tools
+through chat's one tool path.
+
+```ts
+plugins: [
+  models,
+  chat,
+  ...access,
+  accounts,
+  webTools,
+  mcpClient,
+  definePlugin({
+    name: "app",
+    resources: { mcpClient: { url: "https://app.example", key: secrets.mcpKey } },
+  }),
+];
 ```
 
 ## What it keeps
@@ -43,6 +66,18 @@ none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action           | Required               | Optional                                      |
+| ---------------- | ---------------------- | --------------------------------------------- |
+| `mcp.authorize`  | `connection`           |                                               |
+| `mcp.call`       | `connection`, `tool`   | `arguments`                                   |
+| `mcp.callback`   |                        | `state`, `code`, `iss`, `error`               |
+| `mcp.connect`    | `url`, `name`, `space` | `shared`, `token`, `clientId`, `clientSecret` |
+| `mcp.disconnect` | `connection`           |                                               |
+| `mcp.refresh`    | `connection`           |                                               |
+| `mcp.set`        | `connection`           | `off`, `shared`                               |
+
 It answers 2 routes over HTTP:
 
 | Method | Path                     |
@@ -62,17 +97,17 @@ It has no Views: it shows nowhere on its own.
 
 You set it in `resources.mcpClient`, and 1 is a secret, kept out of your code.
 
-| Setting                | Type                                  | Required | What it is                                                                                                              |
-| ---------------------- | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `mcpClient.url`        | `string`                              | no       | The app's public address.                                                                                               |
-| `mcpClient.key`        | `string`                              | no       | Secret. What connections' tokens are sealed with at rest (accounts' sealing).                                           |
-| `mcpClient.clientName` | `string`                              | no       | What authorization servers see the app called.                                                                          |
-| `mcpClient.clients`    | `Record<string, PreregisteredClient>` | no       | Clients registered by hand, by authorization server (its issuer).                                                       |
-| `mcpClient.loopback`   | `boolean`                             | no       | Development only: also reach MCP and authorization servers on this machine (`localhost`, `127.0.0.1`), over plain http. |
-| `mcpClient.timeout`    | `number`                              | no       | How long one request may take (30 s).                                                                                   |
-| `mcpClient.maxBytes`   | `number`                              | no       | The most one response may be (1 MB).                                                                                    |
-| `mcpClient.maxResult`  | `number`                              | no       | The most of a tool's result an agent is given (100 KB).                                                                 |
-| `mcpClient.maxTools`   | `number`                              | no       | The most tools one connection offers (64).                                                                              |
+| Setting                | Type                                  | Required | What it is                                                                                                                                   |
+| ---------------------- | ------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcpClient.url`        | `string`                              | no       | The app's public address. Its client metadata document and its OAuth callback live under it. Sign-in needs it.                               |
+| `mcpClient.key`        | `string`                              | no       | Secret. What connections' tokens are sealed with at rest (accounts' sealing).                                                                |
+| `mcpClient.clientName` | `string`                              | no       | What authorization servers see the app called.                                                                                               |
+| `mcpClient.clients`    | `Record<string, PreregisteredClient>` | no       | Clients registered by hand, by authorization server (its issuer).                                                                            |
+| `mcpClient.loopback`   | `boolean`                             | no       | Development only: also reach MCP and authorization servers on this machine (`localhost`, `127.0.0.1`), over plain http. Never in production. |
+| `mcpClient.timeout`    | `number`                              | no       | How long one request may take (30 s).                                                                                                        |
+| `mcpClient.maxBytes`   | `number`                              | no       | The most one response may be (1 MB).                                                                                                         |
+| `mcpClient.maxResult`  | `number`                              | no       | The most of a tool's result an agent is given (100 KB).                                                                                      |
+| `mcpClient.maxTools`   | `number`                              | no       | The most tools one connection offers (64).                                                                                                   |
 
 ## What it requires
 

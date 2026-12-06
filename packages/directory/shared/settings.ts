@@ -33,10 +33,24 @@ export type Operations = {
 };
 
 export type DirectorySettings = {
+  /**
+   * The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its
+   * placement.
+   */
   pool?: string;
+  /** The emails of platform staff to start with. */
   staff?: string[];
+  /**
+   * The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and plugins, and
+   * `directory.member(dir, org)`: the directory's routes forward to them.
+   */
   orgs?: Runtimes;
+  /**
+   * What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`),
+   * or any fetch handler; without one, they're told to sign in (401).
+   */
   lobby?: { fetch(request: Request): Response | Promise<Response> };
+  /** What staff may do to an org's rows: move them to another placement, export them, drop them. */
   operations?: Operations;
 };
 

@@ -52,9 +52,11 @@ export type DeclaredNumber = {
    * spaces plugin's `spaces` resource) is made and kept with the number.
    */
   in: string;
-  /** Meta's id for the number, its access token, and the Meta app's secret (signing its webhook). */
+  /** Meta's id for the number. */
   phoneId: string;
+  /** The number's access token, Meta's. */
   token: string;
+  /** The Meta app's secret: what signs its webhook's calls. */
   secret: string;
   /** What Meta shows to check its webhook, the app's own. */
   verify: string;
@@ -63,17 +65,19 @@ export type DeclaredNumber = {
    * another path to the plugin's `hookRoute` (its `routes` field).
    */
   path?: string;
-  /**
-   * Who answers its customers; a quiet chat's hours; messages a minute;
-   * seconds a burst may go on before the answer; customers' language.
-   */
+  /** Who answers its customers: an agent of its space (else who answers new chats there). */
   agent?: string;
+  /** Hours of quiet after which a customer's next message starts a new chat (`GAP`, 12). */
   gap?: number;
+  /** Messages a customer may send a minute (20): more go unanswered. */
   rate?: number;
+  /** Seconds a customer may write on before the agent answers them all at once (`QUIET`, 4). */
   quiet?: number;
+  /** What customers are told things in: `en` (unless said) or `pt`. */
   language?: "en" | "pt";
-  /** The number as people dial it, and the business's name, as shown. */
+  /** The number as people dial it, as shown. */
   phone?: string;
+  /** The business's name, as shown. */
   name?: string;
   /**
    * The template that goes in a message's place once Meta's 24 hours since

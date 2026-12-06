@@ -12,6 +12,12 @@
 > summaries, usage's rating and rollups, webTools' limits, the sign-in flows, whatsapp, voice, mcp
 > and openapi. Decide where it goes (the plugins' own docs, which the generator could carry, or a
 > page per theme), check it against the code, then delete this file.
+>
+> **Audited at 1.0.0-rc.87: don't ship it.** It's organised by the old themes (work, team, tiers,
+> directory and billing's credits and stripe are packages now), and about 25 of its statements are
+> stale. Each plugin's page now carries the plugin's whole doc comment ("How it works"), which says
+> most of what's below, corrected, and the reference has the agent's fields. What's left to move
+> before deleting it: files and voice messages as people send them, for the chats guide.
 
 ## Plugins
 

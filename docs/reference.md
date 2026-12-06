@@ -14,7 +14,8 @@ plugin Pairz ships has [a page of its own](reference/plugins.md), read from the 
 ## Install
 
 Start a new app with `npx pairz@1.0.0-rc.87 init orders`. The starter includes the compiler, a
-plugin, a web page and tests. [Start an app](guides/the-compiler.md#start-an-app).
+plugin, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder, and
+pins `pairz` to the exact version that made it. [Start an app](guides/the-compiler.md#start-an-app).
 
 To add the runtime to an existing project:
 
@@ -50,8 +51,8 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz/blobs/http`                  | `httpBlobs({ url, headers })`: large values in a bucket (S3, GCS, R2…)                                                                                    |
 | `pairz/blobs/gcs`                   | `gcsBlobs({ bucket, prefix })`: large values in Google Cloud Storage, as the instance's service account                                                   |
 | `pairz/plugins/models`              | `models`: language models, embeddings, transcription and images, with the models.dev catalog                                                              |
-| `pairz/plugins/agents`              | `chat` and its `tool`, `history`, `memory`, `memoryExtraction`, `skills`, `routines`, `openapi`, `webTools`                                               |
-| `pairz/plugins/agents/web`          | their web front ends: `chatWeb`, `memoryWeb`, `skillsWeb`, `routinesWeb`                                                                                  |
+| `pairz/plugins/agents`              | `chat` and its `tool`, `history`, `memory`, `memoryExtraction`, `skills`, `routines`, `openapi`, `webTools`, `mcpClient` (outside MCP servers' tools)     |
+| `pairz/plugins/agents/web`          | their web front ends: `chatWeb`, `memoryWeb`, `skillsWeb`, `routinesWeb`; `chatChannels` (a space's chats as channels) and `chatChannelsPtBR`             |
 | `pairz/plugins/agents/terminal`     | their terminal front ends: `chatTerminal`, `memoryTerminal`                                                                                               |
 | `pairz/plugins/agents/<name>`       | one of them alone, `<name>` being `chat`, `history`, `memory`, `skills`, `routines`, `openapi`, `webtools`                                                |
 | `pairz/plugins/access`              | `access` (`spaces`, `identity`, `contacts`), `googleSignIn`, `emailSignIn`, `passwordSignIn`, `email`, `devSignIn`, `accounts`                            |
@@ -66,8 +67,8 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz/plugins/compute/terminal`    | `computersTerminal`                                                                                                                                       |
 | `pairz/plugins/compute/downloads`   | `computerDownloads`: the computer program's release, served by the app (Node)                                                                             |
 | `pairz/plugins/compute/program`     | `startPool`: the computer program's pool mode, in a process of the app's own (for an app that hosts computers)                                            |
-| `pairz/plugins/interfaces`          | `terminalPlugin` (the terminal's data), `api`, `whatsapp`, `voice`, `mcp`, `webLines` (site chats), `maintenance`                                         |
-| `pairz/plugins/interfaces/web`      | `webShell` (the web's root View), `apiWeb`, `whatsappWeb`                                                                                                 |
+| `pairz/plugins/interfaces`          | `terminalPlugin` (the terminal's data), `api`, `whatsapp`, `voice`, `mcp`, `webLines` (site chats), `push` (Web Push), `maintenance`                      |
+| `pairz/plugins/interfaces/web`      | `webShell` (the web's root View), `apiWeb`, `whatsappWeb`, `pushWeb`                                                                                      |
 | `pairz/plugins/interfaces/terminal` | `terminalShell`: the terminal's root View                                                                                                                 |
 | `pairz/plugins/interfaces/<name>`   | one of them alone, `<name>` being `mcp`, `api`, `whatsapp`, `voice`                                                                                       |
 | `pairz/plugins/<theme>/contract`    | each theme's plugins' contracts (`access`, `agents`, `models`, `interfaces`, `compute`): shapes, and the little code with them, for plugins built on them |
@@ -91,6 +92,10 @@ entry point is for the process that runs the runtime, or the terminal.
 A theme's entry point (`pairz/plugins/interfaces`) loads every plugin in it. A plugin's own
 (`pairz/plugins/interfaces/mcp`) loads that plugin and what it imports, and nothing else: the same
 plugin, with less code in the server's memory.
+
+The table names what most apps use. Every export, the contracts' helpers and shapes included, has
+its doc comment in the package's types (`node_modules/pairz/**/*.d.ts`), and JSR shows them by entry
+point ([`@pairz/pairz`'s docs](https://jsr.io/@pairz/pairz/doc)).
 
 ## Product packages
 
@@ -160,7 +165,8 @@ person's own reach isn't narrowed by it. An agent's reach is: its person's reach
 the agent is a member of, within `in` and what `in` draws on. In the person's own Personal space,
 their agents reach all they do, and what they write elsewhere for them there is theirs (no labels
 from there). Tools that take a space (`in`) work there: check it with `workIn` from the agents'
-contract. The access plugin keeps that rule ([design](../design/work.md)).
+contract. The access plugin keeps that rule
+([design](https://github.com/pairzhq/pairz/blob/main/design/work.md)).
 
 From `pairz`:
 
@@ -200,9 +206,19 @@ The helpers say what they mean for an agent:
 | `peopleOrContacts` | both                                                                                   |
 
 Say `inPerson` for what only the person decides: consent, keys, who's in a space, money, publishing.
-Say `people` for the rest. Pairz's own Actions do the same, and each plugin's page shows who may
-call each of its Actions. `chat.send` and `chat.attach` have a rule of their own: people and
-contacts writing as themselves, never an agent.
+Say `people` for the rest.
+
+Inside an Action, the access plugin's contract (`pairz/plugins/access/contract`) says what the
+caller may do in a space, by verb (`read`, `write`, `manage`: a viewer's, an editor's, a manager's):
+`may(ctx, verb, space)` answers, and `must(ctx, verb, space, message?)` throws `forbidden` unless.
+`mustOwnOr(ctx, owner, verb, space, message)` lets the document's own person through first, and
+`present(ctx, space)` says whether they're in it at all. The org itself is the space `ORG` (`"*"`),
+where org roles are kept (`ORG_ROLES`: `owner`, `admin`, `finance`, `member`, `guest`):
+`must(ctx, "manage", ORG, "Only the org's owners and admins change its team.")` lets only those who
+run it. `runsOrg(role)` and `seesOrgUsage(role)` read a role. The system and grants pass every
+check. Pairz's own Actions do the same, and each plugin's page shows who may call each of its
+Actions. `chat.send` and `chat.attach` have a rule of their own: people and contacts writing as
+themselves, never an agent.
 
 ```ts
 import {
@@ -262,10 +278,11 @@ system, for one reason: `ctx.as(grant("availability"))`. What it does is recorde
 `via` whose work it was and `in` where. A Processor that acts on its own, for nobody, declares its
 grant ([`as`](#processors)), with no `via`. The owner counts a grant's ops in `pairz.elevated.ops`,
 by grant. A model never holds one: your code decides what leaves it. Pairz's own are
-`chat.hand-over`, `chat.hand-back` and `web.budget`.
+`chat.hand-over`, `chat.hand-back`, `web.budget`, and `push`, which the push plugin's Processors run
+as.
 
 ```ts
-run: async (input, ctx) => await ctx.as(grant("availability")).call("slots.all", { in: ctx.in }),
+run: (ctx) => ctx.as(grant("availability")).call("slots.all", { in: ctx.in }),
 ```
 
 Queries and events have an `allow` too, asked only from outside. A query declared as a bare function
@@ -344,8 +361,8 @@ as JSON. [A collection from its type](guides/the-compiler.md#a-collection-from-i
   line breaks): the part of JavaScript's patterns every store reads alike, matched in linear time,
   so any caller may send one. Escape text meant literally (`RegExp.escape(text)`). A pattern ignores
   case, not accents: search a folded copy of the field for that. The
-  [stores' README](../stores/README.md#text-patterns) has what's in the subset, its limits, and the
-  folded copy.
+  [stores' README](https://github.com/pairzhq/pairz/blob/main/stores/README.md#text-patterns) has
+  what's in the subset, its limits, and the folded copy.
 - **Updates:** `$set`, `$setOnInsert` (only when an upsert makes the document), `$unset`, `$inc`,
   `$mul`, `$min`, `$max`, `$push` and `$addToSet` (each with `$each`), `$pull`; `upsert`. An update
   needs its operators: one with none is refused, as MongoDB refuses it (`replaceOne` replaces a
@@ -702,6 +719,64 @@ elements in the terminal, React in the browser. A name says what it shows (`book
   `email.resend`, `email.smtp`, `email.sendmail`. A later plugin's adapter of a name replaces an
   earlier one's.
 
+### What agents are told: context Views
+
+An app or a plugin adds text to agents' prompts with chat's `context` resource,
+`{ <name>: { place, agents?, instructions? } }`, and a `context:<name>` View of the chat that writes
+the text. `place: "system"` text comes after the agent's own instructions and must stay the same
+from turn to turn (it's cached); `place: "turn"` text comes after the conversation whenever it says
+something new, and stays where it came. It goes to every agent unless `agents` names some. It's
+tagged as information, not instructions, unless `instructions: true` (the app's own words on how its
+agents work). A View that returns nothing adds nothing.
+
+```ts
+resources: { context: { today: { place: "turn" } } },
+views: { "context:today": () => `Today is ${new Date().toISOString().slice(0, 10)}.` },
+```
+
+### Tools
+
+Agents act through the `tools` resource, which chat reads: each entry a tool, by name.
+`tool({ description, input?, run, offer?, title?, annotations?, aside? })`, from
+`pairz/plugins/agents`, types one from its JSON Schema. Its `run` is `(input, ctx)`, the other way
+round from an Action's. `ctx` is a `ToolContext`: it runs as the agent, for whom it works, where its
+chat is. An entry `{ action: "task.complete" }` is an Action as a tool: its description and input
+are the Action's, and calling it calls the Action.
+
+```ts
+import { tool } from "pairz/plugins/agents";
+import type { Step } from "pairz/plugins/agents/contract";
+
+const tasks = definePlugin({
+  name: "tasks",
+  requires: ["chat"],
+  resources: {
+    tools: {
+      add_task: tool({
+        description: "Adds a task to this chat's space",
+        input: { type: "object", properties: { title: { type: "string" } }, required: ["title"] },
+        run: ({ title }, ctx) => ctx.db.collection("task").insertOne({ title, in: ctx.in }),
+      }),
+      complete_task: { action: "task.complete" },
+    },
+  },
+  views: {
+    // What the model reads after the call: short text, with ids it can act on.
+    "tool:add_task": (call: Step) => call.output,
+  },
+});
+```
+
+- **What the model reads** of a call is its tool's `tool:<name>` View, or its output as text without
+  one. An MCP server (`mcp`) offers only tools that have one, and doesn't start otherwise.
+- **A throw** reaches the model as `Error: <why>`, and its turn goes on. Only a public failure's
+  words reach a model outside the app.
+- **`offer`** gives a tool to agents that don't list it in their `tools`: `true`, a list of names,
+  or a function of the agent and the chat. **`annotations`** say what it does to the world
+  (`readOnly`, `destructive`, `idempotent`, `openWorld`), for whoever decides how to call it.
+- **`ctx.callId`** is the call's idempotency key for what it does outside: a retried turn runs a
+  call that returned never again, and one cut short again as itself.
+
 ### Routes and `who`
 
 `runtime.fetch(request)` answers HTTP: its own paths (`POST /connect`, the socket at `/oxian`, the
@@ -709,9 +784,12 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
 `listen(runtime.fetch)` from `pairz/web/node`.
 
 - **A route** is `(request, ctx) => Response`, keyed by a `URLPattern` pathname
-  (`/hooks/whatsapp/:name`). Its `ctx` has `runtime` (trusted code), `actor` (who the request is),
-  `params`, `cookies` and `upgrade`. Routes deal with HTTP, and Actions do the work. A thrown
-  `failure`'s code answers as its status: 400, 401, 403, 404, 429, else 500.
+  (`/hooks/whatsapp/:name`), or by a whole pattern with a host
+  (`https://*-preview.example.com/:path*`), which takes every request to a host it matches, whatever
+  its path. `null` removes an earlier plugin's route. Its `ctx` has `runtime` (trusted code),
+  `actor` (who the request is), `params`, `cookies` and `upgrade`. Routes deal with HTTP, and
+  Actions do the work. A thrown `failure`'s code answers as its status: 400, 401, 403, 404, 429,
+  else 500.
 - **A route's WebSocket:** `ctx.upgrade({ protocol? })` takes the request's upgrade and gives
   `{ socket, response }`. The route answers with `response` as it is, and `socket` is a browser's
   `WebSocket` for events, `send`, `close` and `bufferedAmount`. `protocol` is the one the route
@@ -815,32 +893,35 @@ The others are narrower:
 const runtime = await createRuntime({ store, plugins });
 ```
 
-| Option      | What it sets                                                                                                                      |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `store`     | where it keeps everything: memory, SQLite or PostgreSQL                                                                           |
-| `plugins`   | the app: a list of plugins, which may nest                                                                                        |
-| `blobs`     | where large values live (the store, by default); `blobThreshold`: past how many bytes (16 KiB)                                    |
-| `warn`      | what's told at startup of what looks wrong (a schema naming no fields…): the console by default, once a message; `false`, nothing |
-| `cache`     | the owner's read cache (`{ documents, queries }`), or `false`                                                                     |
-| `executors` | executors in this process (1); `transports` and `key` for others to connect                                                       |
-| `metrics`   | where it records metrics (`createMetrics`)                                                                                        |
-| `clock`     | what timers run on: the system's, or `manualClock(start)` in tests                                                                |
-| `fetch`     | what `ctx.fetch` calls outside services with                                                                                      |
-| `browsers`  | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
+| Option       | What it sets                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `store`      | where it keeps everything: memory, SQLite or PostgreSQL                                                                           |
+| `plugins`    | the app: a list of plugins, which may nest                                                                                        |
+| `blobs`      | where large values live (the store, by default); `blobThreshold`: past how many bytes (16 KiB)                                    |
+| `warn`       | what's told at startup of what looks wrong (a schema naming no fields…): the console by default, once a message; `false`, nothing |
+| `cache`      | the owner's read cache (`{ documents, queries }`), or `false`                                                                     |
+| `executors`  | executors in this process (1); `transports` and `key` for others to connect                                                       |
+| `metrics`    | where it records metrics (`createMetrics`)                                                                                        |
+| `clock`      | what timers run on: the system's, or `manualClock(start)` in tests                                                                |
+| `fetch`      | what `ctx.fetch` calls outside services with                                                                                      |
+| `browsers`   | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
+| `fenceCheck` | how often an idle owner checks it still holds its store (5 000 ms); `false`, never                                                |
 
-| Method                                              | What it does                                                                      |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `call(action, input, { id?, actor? })`              | runs an Action; with `id`, a retry answers from the log                           |
-| `query(name, params, { actor? })`                   | runs a collection's named query                                                   |
-| `emit(type, data, { id?, actor? })`                 | commits a declared event                                                          |
-| `observe(name, item, options)`                      | keeps a View live                                                                 |
-| `render(name, item, { viewer?, hints? })`           | renders a View once, as the system                                                |
-| `subscribe(listener)`                               | hears committed events and live frames as they happen                             |
-| `fetch(request)`                                    | answers HTTP                                                                      |
-| `bytes(collection, filter, field, { actor? })`      | a value's `size` and `read(start, end)`; for an actor, only where a rule speaks   |
-| `idle()`                                            | resolves when no delivery or timer is pending and observed Views caught up        |
-| `close({ drain? })`                                 | stops, giving running work `drain` ms (5 s) to finish                             |
-| `cancel`, `disconnect`, `wake`, `stats`, `describe` | stops a call; ends an actor's browsers; fires due timers; counts; what's declared |
+| Method                                              | What it does                                                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `call(action, input, { id?, actor? })`              | runs an Action; with `id`, a retry answers from the log                                                    |
+| `query(name, params, { actor? })`                   | runs a collection's named query                                                                            |
+| `emit(type, data, { id?, actor? })`                 | commits a declared event                                                                                   |
+| `observe(name, item, options)`                      | keeps a View live                                                                                          |
+| `render(name, item, { viewer?, hints? })`           | renders a View once, as the system                                                                         |
+| `subscribe(listener)`                               | hears committed events and live frames as they happen                                                      |
+| `fetch(request)`                                    | answers HTTP                                                                                               |
+| `bytes(collection, filter, field, { actor? })`      | a value's `size` and `read(start, end)`; for an actor, only where a rule speaks                            |
+| `idle()`                                            | resolves when no delivery or timer is pending and observed Views caught up                                 |
+| `close({ drain? })`                                 | stops, giving running work `drain` ms (5 s) to finish                                                      |
+| `cancel`, `disconnect`, `wake`, `stats`, `describe` | stops a call; ends an actor's browsers; fires due timers; counts; what's declared                          |
+| `lost`                                              | resolves if another process took the store over: the host then exits, or a pool answers 503 a while        |
+| `workers`, `hypervisor`, `maintenance`              | for trusted host code: plugins' workers by id; the Hypervisor remote executors connect to; maintenance SQL |
 
 Without `actor`, a call runs as the system. An actor's `in` says where.
 
@@ -860,10 +941,35 @@ The rest of `pairz`:
   Only a public error's words reach a caller outside. Over REST a failure answers a 4xx with its
   code (422 for an app's own, or the `status` it says), and an error with no code a 500
   ([errors](guides/rest-and-the-client.md#errors)).
-- **Links and addresses:** `signLink`, `verifyLink`, `linksOf`, `clientAddress`, `callerOf`…
-- **Metrics:** `createMetrics`, `noMetrics` ([metrics](operations/metrics.md)).
+- **Declaring:** `definePlugin`, `defineCollection`, `defineAction` and `defineProcessor` only type
+  what they're given (`pairz gen` fills a collection's schema and an Action's input from types).
+- **Access:** `allows(allow, actor, input, reads?)` asks an `allow` as the runtime does: of an
+  agent, then of whom it works for. `inScope` says whether a key's scope lists a name.
+  `byCollection` makes a guard of a rule per collection ([rules](#rules-guard-and-labels)).
+- **Signed links:** `signLink(links, path, params?, ms?)` makes a link at the app's origin, good for
+  an hour unless said; `verifyLink(links, path, query)` gives its params back when it's whole and
+  unexpired. `linksOf(resources)` reads the app's `links` settings (its origin and secret);
+  `keyOf(secret, use)` derives one use's key from the secret, and `secretsOf(links)` lists the
+  secrets still accepted, the current one first.
+- **For routes:** `bodyOf(request, most)` and `jsonOf(request, most?)` read a body up to a size (16
+  KiB of JSON by default), undefined past it. `clientAddress(request)` is the socket's peer;
+  `loopback`, `nearby`, `loopbackAddress` and `privateAddress` say what a host or address is;
+  `hostMatches(pattern, host)` (`*.run.app`) and `ownHost(hosts, host)` match hosts. `vouched` says
+  whether a request carries the front's secret, under one of `FRONTS`' headers. `cookieSafe` says
+  whether a value fits a cookie.
+- **Limits by address:** `callerOf(ctx)` reads the app's `caller` settings and
+  `callerFrom(request,
+  caller, exempt?)` says who calls by them; `countedOf`, `networksOf`,
+  `scaleOf`, `SCALE` and `UNVOUCHED` count callers by network; `callerProblem` and `exemptProblem`
+  check a plugin's settings at start. `contactsPool()` shares contacts' sockets among runtimes on
+  one listener (`browsers`); `LISTENER` is the most sockets a listener holds, and `CONTACT_READ` the
+  most bytes a contact's read may say.
+- **Metrics:** `createMetrics`, `noMetrics` ([metrics](operations/metrics.md)); `BUCKETS`, the
+  default histogram buckets.
 - **Time:** `manualClock`, `systemClock`.
-- **Checks:** `validator(schema)`, a JSON Schema check as the runtime runs them.
+- **Checks:** `validator(schema)`, a JSON Schema check as the runtime runs them; `checkBlobId`.
+- **Names the runtime keeps:** `TIMERS` (`sys.timers`), and `MAINTENANCE_SQL` (`maintenance.sql`),
+  the event a maintenance write records.
 
 ## Events
 
@@ -967,6 +1073,12 @@ resources: {
 }
 ```
 
+- **An agent** (`resources.agents.<name>`, chat's) has `instructions` and a `model`, the model's
+  settings beside it (`effort`, `maxTokens`, `temperature`), and: `tools` (the tools it may call,
+  `send_message` among them), `skills` (all unless said), `description` (for other agents deciding
+  whom to message), `default` (it joins new chats and spaces; the first declared, when none does),
+  `name` and `icon` (how it's shown), and `history: { maxAge }` (in ms: older messages stay out of
+  its prompt, and in the chat). `in` and `like` are for agents people make (`@pairz/team`).
 - **A `provider`** is an account or an endpoint: `baseURL`, `apiKey` (the provider's usual auth
   header), `headers` (added last; a function computes them per request, hearing whom the call is
   for), `adapter` (the protocol: `openai`, `openai-compatible`, `anthropic`, `gemini`, or a plugin's
@@ -1009,6 +1121,54 @@ resources: {
 Action inputs name models and never carry keys, because inputs are recorded. A plugin adds an
 adapter under `adapters.llm`, `adapters.embeddings`, `adapters.transcription` or `adapters.image`,
 named by the protocol it speaks. The [models page](reference/plugins/models.md) lists its Actions.
+
+## Tests
+
+Every edge of an app is a port a test replaces, and the app under test is the one that ships:
+
+- **The store:** `memoryStore()`, a new one for each test.
+- **The model:** an LLM adapter is an object with `generate(request)`, which yields chunks
+  (`{ type: "text", text }`, `{ type: "tool_call", call: { id, name, input } }`). Add one under
+  `adapters.llm`, name it in a `provider` (`{ script: { adapter: "script" } }`), and point the
+  agent's alias at it (`model: { north: "script/north" }`): a later plugin patches that one entry.
+  Offline, the models plugin's own `"fake/echo"` answers, and `"hash/words"` embeds.
+- **The clock:** `createRuntime({ clock: manualClock(start) })` moves only when the test says
+  (`advance(ms)`, `set(time)`). `runtime.idle()` waits for Processors and due timers.
+- **Outside services:** `createRuntime({ fetch })` is what `ctx.fetch` calls (web tools, email,
+  payments). The models plugin calls its provider with the platform's own `fetch`, so a fake
+  provider is a local server (`serve`) at the provider's `baseURL`.
+- **Mail:** `captureEmail()`, from `pairz/plugins/access/email`, as the `email` adapter: its
+  `messages` are what was sent ([the capture adapter](reference/plugins/email.md)).
+- **Who calls:** `testWho` believes the `x-test-actor` header, `ticketFor(runtime, actor)` gives an
+  in-process client its ticket, and `openTo(actor, plugins)` lists what a kind of caller is let
+  into.
+
+`pairz/testing` runs one suite on Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`.
+
+```ts
+import type { LlmAdapter, LlmRequest } from "pairz/plugins/models/contract";
+
+/** A model that plays its moves in order, one per call, and keeps what each call sent it. */
+export function scripted(moves: (string | { tool: string; input?: Record<string, unknown> })[]) {
+  const sent: LlmRequest[] = [];
+  const adapter: LlmAdapter = {
+    async *generate(request) {
+      sent.push(request);
+      const move = moves.shift();
+      if (move === undefined) throw new Error(`No move for call ${sent.length}.`);
+      if (typeof move === "string") yield { type: "text", text: move };
+      else {yield {
+          type: "tool_call",
+          call: { id: `c${sent.length}`, name: move.tool, input: move.input ?? {} },
+        };}
+    },
+  };
+  return { adapter, sent };
+}
+```
+
+[Fakes at the edges](build-compass/part-10-testing/31-fakes-at-the-edges.md) builds a whole kit on
+them.
 
 ## Table exports, PDF images and barcodes
 
@@ -1088,7 +1248,10 @@ shows, what it needs, and what it builds on. [The index](reference/plugins.md) l
   [`memoryExtraction`](reference/plugins/memory-extraction.md),
   [`skills`](reference/plugins/skills.md) ([web](reference/plugins/skills-web.md)),
   [`routines`](reference/plugins/routines.md) ([web](reference/plugins/routines-web.md)),
-  [`openapi`](reference/plugins/openapi.md), [`webTools`](reference/plugins/webTools.md).
+  [`openapi`](reference/plugins/openapi.md), [`webTools`](reference/plugins/webTools.md),
+  [`mcpClient`](reference/plugins/mcpClient.md). A space's chats as channels:
+  [`chatChannels`](reference/plugins/chat-channels.md)
+  ([Brazilian Portuguese](reference/plugins/chat-channels-pt-br.md)).
 - **Access:** [`spaces`](reference/plugins/spaces.md) ([web](reference/plugins/spaces-web.md),
   [terminal](reference/plugins/spaces-terminal.md)), [`identity`](reference/plugins/identity.md),
   [`contacts`](reference/plugins/contacts.md) ([web](reference/plugins/contacts-web.md)),
@@ -1107,7 +1270,8 @@ shows, what it needs, and what it builds on. [The index](reference/plugins.md) l
   [`terminalShell`](reference/plugins/terminal-shell.md), [`api`](reference/plugins/api.md)
   ([web](reference/plugins/api-web.md)), [`mcp`](reference/plugins/mcp.md),
   [`whatsapp`](reference/plugins/whatsapp.md) ([web](reference/plugins/whatsapp-web.md)),
-  [`voice`](reference/plugins/voice.md), [`maintenance`](reference/plugins/maintenance.md).
+  [`voice`](reference/plugins/voice.md), [`push`](reference/plugins/push.md)
+  ([web](reference/plugins/push-web.md)), [`maintenance`](reference/plugins/maintenance.md).
 
 From the [product packages](#product-packages):
 

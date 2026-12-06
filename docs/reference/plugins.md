@@ -18,14 +18,13 @@ same, as data.
   and agents working for them use it.
 - [`accounts-web`](plugins/accounts-web.md): Connected accounts' web front end, for the browser.
 - [`api`](plugins/api.md): Developer keys: what code calls the app with, as someone, over the
-  runtime's REST API (`/api/`) or its socket (see runtime/api.ts and runtime/client.ts):
-  `Authorization: Bearer <key>`.
+  runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`.
 - [`api-web`](plugins/api-web.md): The developer API's web front end, for the browser.
 - [`chat`](plugins/chat.md): Chat: threads where people and agents talk.
 - [`chat-channels`](plugins/chat-channels.md): Channels, ready made: a page's plugin that shows a
   space's threads as channels (Slack-like) instead of chats (ChatGPT-like).
-- [`chat-channels-pt-br`](plugins/chat-channels-pt-br.md): The same, in Brazilian Portuguese: after
-  `ptBR` and `chatChannels`, so it has the last word.
+- [`chat-channels-pt-br`](plugins/chat-channels-pt-br.md): Channels' words in Brazilian Portuguese:
+  after `ptBR` and `chatChannels`, it has the last word.
 - [`chat-terminal`](plugins/chat-terminal.md): Chat's terminal front end, for the process that draws
   the terminal.
 - [`chat-web`](plugins/chat-web.md): Chat's web front end, for the browser: home (a new chat), how a
@@ -43,8 +42,9 @@ same, as data.
   who wrote (spaces' `names` resource, for the browser): "Ana", not "someone".
 - [`dev-sign-in`](plugins/dev-sign-in.md): Dev sign-in: people sign in by the name they type, from
   this machine only, for trying an app out (with the identity plugin).
-- [`email`](plugins/email.md): Email: sending it, and signing in with it.
-- [`email-sign-in`](plugins/email-sign-in.md): Email: sending it, and signing in with it.
+- [`email`](plugins/email.md): Email: the app's port for sending it.
+- [`email-sign-in`](plugins/email-sign-in.md): Email sign-in: people make an account, sign in and
+  set a new password with their email address, or a code sent to it (with identity and `email`).
 - [`google-sign-in`](plugins/google-sign-in.md): Google sign-in: `google.sign-in` turns a Google ID
   token into a person and a session (with the identity plugin).
 - [`history`](plugins/history.md): Summarizes each thread's older messages as they leave its tail,
@@ -82,9 +82,7 @@ same, as data.
 - [`skills-web`](plugins/skills-web.md): Skills' web front end, for the browser.
 - [`spaces`](plugins/spaces.md): Spaces: who reaches what, for every collection that shares its
   documents.
-- [`spaces-terminal`](plugins/spaces-terminal.md): Access's terminal front end: how spaces look
-  there, and `/spaces`, `/space`, `/work`, `/invite`, `/invitations`, `/accept`, `/decline`, and
-  requests to join.
+- [`spaces-terminal`](plugins/spaces-terminal.md): Spaces' terminal front end.
 - [`spaces-web`](plugins/spaces-web.md): Spaces' web front end.
 - [`terminal`](plugins/terminal.md): The terminal plugin: a command line's data, built from the same
   primitives as everything else, which every process has.
@@ -100,12 +98,12 @@ same, as data.
 - [`voice`](plugins/voice.md): Voice: people call the app's phone number and talk to its agents,
   through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and
   sends text).
-- [`web-lines`](plugins/web-lines.md): Web sites (`resources.web.<name>`, declared in the app's
-  settings, with the app's secret, `links`).
+- [`web-lines`](plugins/web-lines.md): Web lines: sites the app declares (`resources.web.<name>`),
+  where anyone with a browser talks to the site's agent as a visitor, in a chat of their own.
 - [`web-page`](plugins/web-page.md): The page: the app's code, its files, its manifest and worker,
   and the page itself.
 - [`web-shell`](plugins/web-shell.md): The web shell: the web's root View, which the web host
-  observes for the address it's at (`hosts/web`).
+  observes for the address it's at.
 - [`webTools`](plugins/webTools.md): Web tools: agents that search the web and read a page, without
   a computer.
 - [`whatsapp`](plugins/whatsapp.md): WhatsApp: people talk to their agents from WhatsApp, through
@@ -122,23 +120,24 @@ same, as data.
   its limit. In `@pairz/billing`.
 - [`credits-web`](plugins/credits-web.md): Credits' web front end: the org page's Billing section
   (the web shell's `orgSettings`). In `@pairz/billing`.
-- [`directory`](plugins/directory.md): The directory plugin, and what each org's runtime gets of it:
-  `directory.member(dir, org)` (see shared/member.ts), with the org as `org.info` says it. In
-  `@pairz/directory`.
+- [`directory`](plugins/directory.md): The directory, for apps that serve many orgs behind one
+  address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts
+  it claims. In `@pairz/directory`.
 - [`directory-member`](plugins/directory-member.md): `member(dir, org)`: the plugin each org's
   runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own plugins.
   In `@pairz/directory`.
 - [`directory-web`](plugins/directory-web.md): The directory's web front end, for apps that serve
   many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages. In
   `@pairz/directory`.
-- [`documents`](plugins/documents.md): Documents: shared Markdown in a space, for people and agents
-  — the canonical artifact of the thing being made, and its working memory. In `@pairz/work`.
+- [`documents`](plugins/documents.md): Documents: shared Markdown in a space, for people and agents:
+  the canonical artifact of the thing being made, and its working memory. In `@pairz/work`.
 - [`documents-web`](plugins/documents-web.md): Documents' web front end, for the browser. In
   `@pairz/work`.
-- [`stripe`](plugins/stripe.md): Stripe: one way an org pays, for `credits`, which never asks it
-  anything. In `@pairz/billing`.
+- [`stripe`](plugins/stripe.md): Stripe: one way an org pays for `credits`, through Stripe's
+  Checkout and customer portal. In `@pairz/billing`.
 - [`stripe-webhook`](plugins/stripe-webhook.md): Stripe's webhook, `POST /__stripe/<seller>`, where
-  the app's accounts send their events (see routes/webhook.ts). In `@pairz/billing`.
+  the app's accounts send their events: in the runtime of the app's one address (the directory's,
+  with many orgs), beside the `stripe` resource. In `@pairz/billing`.
 - [`team`](plugins/team.md): Team: agents people make, beside those the app declares in code. In
   `@pairz/team`.
 - [`team-web`](plugins/team-web.md): Team's web front end, for the browser: making and changing

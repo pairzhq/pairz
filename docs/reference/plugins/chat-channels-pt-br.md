@@ -1,6 +1,6 @@
 ---
 title: "chat-channels-pt-br"
-description: "The same, in Brazilian Portuguese: after `ptBR` and `chatChannels`, so it has the last word."
+description: "Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word."
 section: "Reference"
 order: 3
 ---
@@ -9,7 +9,7 @@ order: 3
 
 # chat-channels-pt-br
 
-The same, in Brazilian Portuguese: after `ptBR` and `chatChannels`, so it has the last word.
+Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 
 ```ts
 import { chatChannelsPtBR } from "pairz/plugins/agents/web";

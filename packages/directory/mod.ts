@@ -149,9 +149,9 @@ const plugin: Plugin = definePlugin({
 });
 
 /**
- * The directory plugin, and what each org's runtime gets of it:
- * `directory.member(dir, org)` (see shared/member.ts), with the org as
- * `org.info` says it.
+ * The directory, for apps that serve many orgs behind one address: who signs in, the orgs each
+ * belongs to, invitations, where each org lives and the hosts it claims. Each org's runtime gets
+ * `directory.member(dir, org)`, with the org as `org.info` says it.
  */
 export const directory: Plugin & { member: typeof member } = Object.assign(plugin, { member });
 

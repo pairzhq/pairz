@@ -19,8 +19,12 @@ export type Seller = {
 };
 
 export type StripeSettings = {
-  /** The accounts, by name, and the one that sells unless a country says otherwise. */
+  /**
+   * The accounts that sell, by name: each with its key and webhook secret (secrets), currency,
+   * countries and prices (see `Seller`).
+   */
   sellers: Record<string, Seller>;
+  /** The account that sells unless a country says otherwise. */
   seller: string;
   /** The app's address, for coming back from checkout. */
   url: string;

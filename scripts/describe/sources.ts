@@ -193,19 +193,24 @@ const docText = (comment: string) =>
     line.replace(/^\s*\* ?/, "")
   ).join("\n").trim();
 
-/** The doc comment right above an export, or else the file's first. */
-export function summaryIn(source: string, name?: string): string | undefined {
+/** The whole doc comment right above an export, or else the file's first (as `summaryIn` finds it). */
+export function docIn(source: string, name?: string): string | undefined {
   if (name) {
     const at = source.search(new RegExp(`export\\s+(const|function|let)\\s+${name}\\b`));
     if (at > 0) {
       const before = source.slice(0, at).trimEnd();
       const comment = before.match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/$/)?.[0];
-      // One that points at the file's own doc ("see above") isn't the summary.
-      if (comment && !/\bsee above\b/i.test(comment)) return firstSentence(docText(comment));
+      if (comment && !/\bsee above\b/i.test(comment)) return docText(comment);
     }
   }
   const top = source.match(/^\s*\/\*\*[\s\S]*?\*\//)?.[0];
-  return top ? firstSentence(docText(top.trim())) : undefined;
+  return top ? docText(top.trim()) : undefined;
+}
+
+/** The doc comment right above an export, or else the file's first: its first sentence. */
+export function summaryIn(source: string, name?: string): string | undefined {
+  const doc = docIn(source, name);
+  return doc ? firstSentence(doc) : undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -419,8 +424,8 @@ export function typeText(t: Json): string {
   }
 }
 
-/** A field that holds a credential, by its name. */
-export const SECRET = /(key|token|secret|password)$/i;
+/** A field that holds a credential, by its name (a public key is no secret). */
+export const SECRET = /^(?!public)\w*(key|token|secret|password)$/i;
 
 /** A type's fields: an object's, an intersection's together; a map's entries' (`each`). */
 async function fieldsOf(
@@ -565,6 +570,8 @@ export type Found = {
   settings: SettingDeclaration[];
   /** What it is, in the first sentence of its doc. */
   summary?: string;
+  /** Its whole doc: the comment its summary comes from. */
+  doc?: string;
 };
 
 /**
@@ -613,6 +620,10 @@ export async function found(
     await Deno.readTextFile(home),
     exportName === "default" ? undefined : exportName,
   );
+  const doc = docIn(
+    await Deno.readTextFile(home),
+    exportName === "default" ? undefined : exportName,
+  );
   const under = (file: string) => toPosix(relative(root, file));
   return {
     home: under(home),
@@ -620,6 +631,7 @@ export async function found(
     reads,
     settings: await settingsIn(typed, code.text, reads, contract),
     ...(summary ? { summary } : {}),
+    ...(doc ? { doc } : {}),
   };
 }
 

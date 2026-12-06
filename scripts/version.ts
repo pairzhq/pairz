@@ -3,8 +3,8 @@
  * and package.json (and package-lock.json), the computer program's, and every
  * product package's deno.json (its version, and the Pairz it imports) and
  * package.json; and where the README, AGENTS.md, the reference, the docs'
- * commands that install a release, the plugins' reference pages and the
- * computer's downloads name it.
+ * commands that install a release, the plugins' reference pages (and
+ * plugins.json) and the computer's downloads name it.
  * The tag's version is the publish workflow's to check (`v<version>`), and
  * the changelog's heading the release's to write.
  *
@@ -42,6 +42,8 @@ const files = [
   "docs/build-compass.md",
   ...readdirSync(join(ROOT, "docs/reference/plugins")).filter((name) => name.endsWith(".md"))
     .map((name) => `docs/reference/plugins/${name}`),
+  // The same pages as data (scripts/describe.ts writes both): its versions too.
+  "docs/reference/plugins.json",
   // The agent plugin's manifests (skills/pairz).
   ".claude-plugin/plugin.json",
   "plugin.json",

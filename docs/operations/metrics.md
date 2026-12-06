@@ -46,19 +46,19 @@ A collector that's down is logged and never fails the runtime.
 
 The runtime:
 
-| Metric                       | What it measures                                                                               |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| `pairz.job.duration`         | jobs run on executors (Action calls, Processor deliveries, queries), by kind, name and outcome |
-| `pairz.op.duration`          | executors' requests, as the owner served them, by kind                                         |
-| `pairz.op.roundtrip`         | the same requests, as executors waited for them                                                |
-| `pairz.commit.duration`      | commits to the store                                                                           |
-| `pairz.transaction.duration` | how long each transaction held open kept the store's writer, by outcome                        |
-| `pairz.events`               | events committed                                                                               |
-| `pairz.processor.lag`        | events a Processor has yet to finish, by Processor                                             |
-| `pairz.executors`            | executors connected                                                                            |
-| `pairz.cache.reads`          | reads the owner's cache answered (hit) or passed to the store (miss)                           |
-| `pairz.timer.lateness`       | how long after its time a timer's occurrence was called                                        |
-| `pairz.elevated.ops`         | ops trusted code made as the system beyond the actor it acted for, or as a named grant         |
+| Metric                       | Kind, unit       | By                                                                                                    | What it measures                                                                       |
+| ---------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `pairz.job.duration`         | histogram, ms    | `kind` (`call`, `process`, `render`, `query`), `name`, `outcome` (`ok`, `error`, `lost`, `cancelled`) | jobs run on executors: Action calls, Processor deliveries, View renders, queries       |
+| `pairz.op.duration`          | histogram, ms    | `kind`                                                                                                | executors' requests, as the owner served them                                          |
+| `pairz.op.roundtrip`         | histogram, ms    | `kind`                                                                                                | the same requests, as executors waited for them                                        |
+| `pairz.commit.duration`      | histogram, ms    | `path` (`command`, `transaction`)                                                                     | commits to the store                                                                   |
+| `pairz.transaction.duration` | histogram, ms    | `outcome`                                                                                             | how long each transaction held open kept the store's writer                            |
+| `pairz.events`               | counter          | `type`                                                                                                | events committed                                                                       |
+| `pairz.processor.lag`        | gauge, `{event}` | `processor`                                                                                           | events a Processor has yet to finish                                                   |
+| `pairz.executors`            | gauge            |                                                                                                       | executors connected                                                                    |
+| `pairz.cache.reads`          | counter          | `result` (`hit`, `miss`)                                                                              | reads the owner's cache answered or passed to the store                                |
+| `pairz.timer.lateness`       | histogram, ms    | `action`                                                                                              | how long after its time a timer's occurrence was called                                |
+| `pairz.elevated.ops`         | counter          | `grant`                                                                                               | ops trusted code made as the system beyond the actor it acted for, or as a named grant |
 
 `pairz.transaction.duration` is new in 1.0.0-rc.31. A transaction's outcome is `commit`, `abort`,
 `idle` or `error`. A transaction left waiting on its code for 5 seconds, from an answer to its next
@@ -67,25 +67,28 @@ op, rolls back as `idle`.
 `pairz.elevated.ops` is new in 1.0.0-rc.32. It counts the ops code makes past whom it acts for:
 `ctx.as()` counts as `grant: "system"`, and `ctx.as(grant("chat.hand-over"))` as
 `grant: "chat.hand-over"`. A Processor that runs as its own grant (`as`) counts under that grant.
-Pairz's own grants are `chat.hand-over`, `chat.hand-back` and `web.budget`. A grant you didn't
-expect, or one growing fast, is worth a look.
+Pairz's own grants are `chat.hand-over`, `chat.hand-back`, `web.budget`, and `push`, which the push
+plugin's Processors run as. A grant you didn't expect, or one growing fast, is worth a look.
 
 Model calls, by OpenTelemetry's GenAI conventions:
 
-| Metric                             | What it measures                                         |
-| ---------------------------------- | -------------------------------------------------------- |
-| `gen_ai.client.operation.duration` | how long model calls took                                |
-| `gen_ai.client.token.usage`        | tokens a model call used                                 |
-| `pairz.llm.time_to_first_token`    | time to the first text or tool call of a streamed answer |
+| Metric                             | Kind, unit           | What it measures                                                     |
+| ---------------------------------- | -------------------- | -------------------------------------------------------------------- |
+| `gen_ai.client.operation.duration` | histogram, s         | how long model calls took                                            |
+| `gen_ai.client.token.usage`        | histogram, `{token}` | tokens a model call used, by `gen_ai.token.type` (`input`, `output`) |
+| `pairz.llm.time_to_first_token`    | histogram, s         | time to the first text or tool call of a streamed answer             |
+
+Each is by `gen_ai.operation.name`, `gen_ai.provider.name` and `gen_ai.request.model`, and a failed
+call's by `error.type` too.
 
 Plugins:
 
-| Metric                         | What it measures                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------ |
-| `pairz.usage.cost`             | the cost of uses, in USD, from the usage ledger                                |
-| `pairz.usage.price`            | the price of uses, in USD, from the usage ledger                               |
-| `pairz.memory.recall_failures` | turns that went on without recalled memories because recall failed             |
-| `pairz.engine.refused`         | tools of its own a plan's CLI asked to use, refused on a computer, by `engine` |
+| Metric                         | Kind, unit   | What it measures                                                               |
+| ------------------------------ | ------------ | ------------------------------------------------------------------------------ |
+| `pairz.usage.cost`             | counter, USD | the cost of uses, from the usage ledger, by `meter` and `subject`              |
+| `pairz.usage.price`            | counter, USD | the price of uses, from the usage ledger, by `meter` and `subject`             |
+| `pairz.memory.recall_failures` | counter      | turns that went on without recalled memories because recall failed             |
+| `pairz.engine.refused`         | counter      | tools of its own a plan's CLI asked to use, refused on a computer, by `engine` |
 
 `pairz.engine.refused` is new in 1.0.0-rc.83. A plan's CLI has its own tools off and the agent's
 allowed in its settings, so it never asks: a count above zero means a CLI's version asks anyway (see

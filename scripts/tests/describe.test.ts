@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { definePlugin, inPerson, people, peopleOrContacts } from "../../runtime/mod.ts";
 import { describe } from "../../runtime/describe.ts";
-import { page } from "../describe/markdown.ts";
+import { about, page } from "../describe/markdown.ts";
 import {
   firstSentence,
   found,
@@ -130,6 +130,10 @@ test("page: the five sections, in order, in the docs' voice", async () => {
   assert(text.includes("A routine is work done for a person, which they set going."));
   assert(text.includes("| Reads a note. |") || /Reads a note\. +\|/.test(text));
   assert(text.includes("Only the app's own code calls `note.sweep`"));
+  // What each Action takes: an empty object's "nothing", no schema's "anything".
+  assert(text.includes("| Action | Required | Optional |"));
+  assertMatch(text, /\| `note\.add` \| nothing \| +\|/);
+  assertMatch(text, /\| `note\.sweep` \| anything \| +\|/);
   assertMatch(text, /\| `add_note` \| Add a note\. +\| `note\.add` \|/);
   assert(text.includes("- **On the web:** `web.note`."));
   assert(text.includes("- **To the model:** `llm.note`."));
@@ -148,6 +152,17 @@ test("page: the five sections, in order, in the docs' voice", async () => {
   assert(text.includes("- `notes.sweep` calls `note.sweep`, cron 0 3 * * * (UTC)."));
   assert(text.includes("It keeps every listing rule."));
   assertFalse(/\n\n\n/.test(text));
+});
+
+test("about: a plugin's whole doc, past its summary, without source files, its code fenced", () => {
+  const doc = "Notes: what people jot down. Each is a space's (see shared/notes.ts).\n\n" +
+    "- **Saving** (`note.add`, see contract.ts) keeps it.\n\n  plugins: [notes]";
+  assertEquals(
+    about(doc, "Notes: what people jot down."),
+    "Each is a space's.\n\n- **Saving** (`note.add`) keeps it.\n\n```ts\nplugins: [notes]\n```",
+  );
+  // A summary cut short at a colon leaves its paragraph whole.
+  assert(about("Notes: a tab: each note, and more.", "Notes.").startsWith("Notes: a tab"));
 });
 
 test("page: a plugin with nothing says so plainly", async () => {

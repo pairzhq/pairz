@@ -16,6 +16,16 @@ where you type), where you type's prompt, and the View any kind without its own 
 import { terminalShell } from "pairz/plugins/interfaces/terminal";
 ```
 
+## How it works
+
+Add it beside the terminal's data (`terminalPlugin`, in every process) and the features' own
+terminal front ends; the host (`hosts/terminal`) draws it:
+
+```ts
+const runtime = await createRuntime({ store, plugins: [...app, terminalShell, chatTerminal] });
+await terminal({ runtime, me: "ana" });
+```
+
 ## What it keeps
 
 It keeps nothing of its own.

@@ -16,6 +16,45 @@ Voice: people call the app's phone number and talk to its agents, through Twilio
 import { voice } from "pairz/plugins/interfaces";
 ```
 
+## How it works
+
+- **A number** is a Twilio number the app declares in its settings (`resources.voice.<name>`: the
+  space its chats live in, Twilio's account SID and auth token, the app's public address, its agent,
+  language, voice, greeting and limits), open to anyone who calls. In Twilio's console, the number's
+  "a call comes in" webhook is `POST <origin>/hooks/voice/<name>`.
+- **A caller** is a contact (someone outside the org), in a chat of their own in the number's space,
+  answered by its agent. A number isn't proof of who's calling, so a caller is the same contact, in
+  the same chat (until the number's `gap`, 12 hours, and never one with another call on), only when
+  Twilio verified their number (STIR/SHAKEN), or the number trusts numbers (`trustCallerId`); else,
+  and for a hidden number, each call is a new contact. Its managers block a caller (`voice.block`,
+  for good or so many days), by a hash of their number, and lift it (`voice.unblock`). Erasing a
+  contact (`contact.forget`) erases its number here too, and erasing a chat what was kept of it;
+  calls' records go after the number's `keep` days (30), once they're over.
+- **A call** (see routes/hook.ts, actions/ring.ts and routes/relay.ts): Twilio's webhook is checked
+  against Twilio's signature, taken within its caller's limits and the number's (else rejected as
+  busy: nothing is spent), and told to open the number's socket with a ticket good once, for a
+  minute. On the socket, what the caller says goes to the agent as theirs, one turn at a time (a new
+  prompt stops the turn still answering the one before), and what the agent writes for them is said
+  as it writes it; a caller speaking over it stops it there. A failed or too slow answer says a
+  short sentence in the number's language, never the error; a too long one is cut. Silence, a call
+  too long or too many prompts end it with a goodbye; the agent ends it too, once it said goodbye
+  (the `end_call` tool, offered to the agent answering a call while it goes on). A call that ends
+  stops its agent's turn. Each call is a small record (`voice_call`): when, how long, why it ended.
+- **The phone has Views of its own:** what an agent writes is said through its `voice.message` View
+  (the words, without Markdown), which an app may replace; the caller's chat is read as theirs, so
+  only what they may read is said, and only of the turns their own words started.
+
+```ts
+plugins: [models, chat, ...access, voice]
+resources: {
+  spaces: { line: { name: "Support", agents: ["phone"] } },
+  voice: { support: { in: "line", account, token, origin, agent: "phone", language: "pt-BR" } },
+}
+```
+
+The socket needs a listener that takes a route's socket: `listen` from `pairz/web/node` (with or
+without a page), or `Deno.serve(runtime.fetch)`.
+
 ## What it keeps
 
 It keeps 3 collections.
@@ -43,6 +82,30 @@ routine is work done for a person, which they set going.
 
 Only the app's own code calls `voice.admit`, `voice.hangup`, `voice.heard`, `voice.over`,
 `voice.prune`, `voice.ring` and `voice.start`: its plugins, its schedules and the system.
+
+| Action the app calls | What it does                                                                     |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `voice.admit`        | Uses a call's socket ticket, once.                                               |
+| `voice.hangup`       | A call's relay is over, as Twilio says.                                          |
+| `voice.heard`        | A caller cut an answer short: what they heard of it.                             |
+| `voice.over`         | A call ended, and why.                                                           |
+| `voice.prune`        | Removes calls' records older than their number's `keep` days, once they're over. |
+| `voice.ring`         | A call comes in on a line: taken, with a ticket for its socket, or not.          |
+| `voice.start`        | A call is on: its caller's contact and chat.                                     |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action          | Required                   | Optional                    |
+| --------------- | -------------------------- | --------------------------- |
+| `voice.admit`   | `line`, `ticket`           |                             |
+| `voice.block`   | `thread`                   | `days`                      |
+| `voice.hangup`  | `call`                     | `status`, `error`, `reason` |
+| `voice.heard`   | `call`, `message`, `heard` |                             |
+| `voice.over`    | `call`, `reason`           |                             |
+| `voice.prune`   | nothing                    |                             |
+| `voice.ring`    | `line`, `call`             | `from`, `to`, `verstat`     |
+| `voice.start`   | `call`                     | `session`                   |
+| `voice.unblock` | `block`                    |                             |
 
 Agents act through its tool, as whoever they work for:
 
@@ -73,24 +136,24 @@ Its Views show to the model and elsewhere.
 
 You set it in `resources.voice`: 4 settings are required, and 1 is a secret, kept out of your code.
 
-| Setting                      | Type              | Required | What it is                                                                                                                                       |
-| ---------------------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `voice.<name>.in`            | `string`          | yes      | The space its callers' chats live in (declared with the spaces plugin's `spaces`, or not).                                                       |
-| `voice.<name>.account`       | `string`          | yes      | Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests.                                                                  |
-| `voice.<name>.token`         | `string`          | yes      | Secret. Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests.                                                          |
-| `voice.<name>.origin`        | `string`          | yes      | The app's public address, as Twilio reaches it (`https://calls.example.com`): the signatures cover it, and the socket's address is made from it. |
-| `voice.<name>.agent`         | `string`          | no       | Who answers its callers: an agent of its space (else who answers new chats there).                                                               |
-| `voice.<name>.language`      | `string`          | no       | What callers speak and hear: a BCP-47 tag (`pt-BR`; `en-US` by default).                                                                         |
-| `voice.<name>.tts`           | `string`          | no       | Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice.                                                               |
-| `voice.<name>.voice`         | `string`          | no       | Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice.                                                               |
-| `voice.<name>.stt`           | `string`          | no       | Twilio's speech-to-text provider (`Deepgram`, `Google`).                                                                                         |
-| `voice.<name>.texts`         | `Partial<Texts>`  | no       | Lines said to callers, instead of the language's own (see `TEXTS`); `greeting: ""` says none.                                                    |
-| `voice.<name>.waiting`       | `string`          | no       | Said once when a turn starts running tools before any answer ("One moment, let me check"), so a caller doesn't hear silence meanwhile.           |
-| `voice.<name>.gap`           | `number`          | no       | Hours of quiet after which a caller's next call starts a new chat (`GAP`).                                                                       |
-| `voice.<name>.trustCallerId` | `boolean`         | no       | A caller's number is who they are, verified or not: their calls go on in one chat.                                                               |
-| `voice.<name>.keys`          | `boolean`         | no       | Keys pressed on the phone come to the agent too (Twilio's `dtmfDetection`).                                                                      |
-| `voice.<name>.limits`        | `Partial<Limits>` | no       | How much calls may cost: see `Limits`.                                                                                                           |
-| `voice.<name>.keep`          | `number`          | no       | Days its calls' records are kept, once they're over (`KEEP`, 30; 1 at least).                                                                    |
+| Setting                      | Type              | Required | What it is                                                                                                                                                                                                                                           |
+| ---------------------------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `voice.<name>.in`            | `string`          | yes      | The space its callers' chats live in (declared with the spaces plugin's `spaces`, or not).                                                                                                                                                           |
+| `voice.<name>.account`       | `string`          | yes      | Twilio's account SID (`AC…`).                                                                                                                                                                                                                        |
+| `voice.<name>.token`         | `string`          | yes      | Secret. Twilio's auth token: it signs Twilio's requests.                                                                                                                                                                                             |
+| `voice.<name>.origin`        | `string`          | yes      | The app's public address, as Twilio reaches it (`https://calls.example.com`): the signatures cover it, and the socket's address is made from it.                                                                                                     |
+| `voice.<name>.agent`         | `string`          | no       | Who answers its callers: an agent of its space (else who answers new chats there).                                                                                                                                                                   |
+| `voice.<name>.language`      | `string`          | no       | What callers speak and hear: a BCP-47 tag (`pt-BR`; `en-US` by default).                                                                                                                                                                             |
+| `voice.<name>.tts`           | `string`          | no       | Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`).                                                                                                                                                                                 |
+| `voice.<name>.voice`         | `string`          | no       | The voice it speaks in, as that provider names it.                                                                                                                                                                                                   |
+| `voice.<name>.stt`           | `string`          | no       | Twilio's speech-to-text provider (`Deepgram`, `Google`).                                                                                                                                                                                             |
+| `voice.<name>.texts`         | `Partial<Texts>`  | no       | Lines said to callers, instead of the language's own (see `VOICE_TEXTS`); `greeting: ""` says none.                                                                                                                                                  |
+| `voice.<name>.waiting`       | `string`          | no       | Said once when a turn starts running tools before any answer ("One moment, let me check"), so a caller doesn't hear silence meanwhile. None by default; never said for an answer without tools.                                                      |
+| `voice.<name>.gap`           | `number`          | no       | Hours of quiet after which a caller's next call starts a new chat (`VOICE_GAP`, 12). Calling back goes on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with `trustCallerId`: a number alone isn't proof of who's calling. |
+| `voice.<name>.trustCallerId` | `boolean`         | no       | A caller's number is who they are, verified or not: their calls go on in one chat.                                                                                                                                                                   |
+| `voice.<name>.keys`          | `boolean`         | no       | Keys pressed on the phone come to the agent too (Twilio's `dtmfDetection`).                                                                                                                                                                          |
+| `voice.<name>.limits`        | `Partial<Limits>` | no       | How much calls may cost, over the defaults (`VOICE_LIMITS`): see `VoiceLimits`.                                                                                                                                                                      |
+| `voice.<name>.keep`          | `number`          | no       | Days its calls' records are kept, once they're over (`VOICE_KEEP`, 30; 1 at least).                                                                                                                                                                  |
 
 ## What it requires
 

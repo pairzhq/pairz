@@ -878,6 +878,10 @@ export function defineAction(def: ActionDef): ActionDef {
   return def.input === undefined ? { ...def, input: emptyInput } : def;
 }
 
+/**
+ * Declare a Processor: it only types `def` (its `run`'s `ctx` and `event`), as
+ * `defineAction` does an Action.
+ */
 export const defineProcessor = (def: ProcessorDef): ProcessorDef => def;
 
 export type { Filter, FindOptions };

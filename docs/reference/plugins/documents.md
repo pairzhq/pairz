@@ -1,6 +1,6 @@
 ---
 title: "documents"
-description: "Documents: shared Markdown in a space, for people and agents — the canonical artifact of the thing being made, and its working memory."
+description: "Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory."
 section: "Reference"
 order: 3
 ---
@@ -9,11 +9,36 @@ order: 3
 
 # documents
 
-Documents: shared Markdown in a space, for people and agents — the canonical artifact of the thing
+Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing
 being made, and its working memory.
 
 ```ts
 import { documents } from "@pairz/work";
+```
+
+## How it works
+
+- **Every save is a version** (`documentVersion`): who changed what and when, and how many lines; an
+  old one comes back as a new one (`document.restore`).
+- **Two at once:** a save says the version it started from (`base`). If someone saved since, the
+  changes are merged line by line against it: saved together where they touch different lines,
+  refused with `conflict` where they touch the same ones, for the person to settle.
+- **Before it happens:** who has a document open, and who's editing it, is live (`documentPresence`,
+  kept in memory only), on its page.
+- **People's Actions:** `document.create`, `document.save`, `document.rename`, `document.delete`,
+  `document.restore`, and `document.presence` (open, editing, gone).
+- **Agents' tools,** wherever a conversation is in a space: `list_documents`, `read_document`,
+  `write_document`, `append_document`, `edit_document`. Each change reads and writes in one
+  transaction, so agents never conflict, and it's a version like any.
+- **Shared in spaces** (spaces' `shared` resource): the access plugin's rules keep every read and
+  write to what the actor reaches; a viewer reads, an editor writes, and anyone who reads a document
+  may say they're there. Nothing outside writes them directly (the REST API, a browser's socket):
+  only the Actions keep every save a version, by whom it was.
+
+Its front end is `documentsWeb`; what other code may import, contract.ts.
+
+```ts
+plugins: [models, chat, ...access, documents];
 ```
 
 ## What it keeps
@@ -51,6 +76,17 @@ Of its 6 Actions, people and agents may call all 6; contacts and someone signed 
 | `document.save`     | yes    | yes   | no      | no     | yes | Saves a document's new text (and title) as its next version, merging with what others saved since the version it started from. |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action              | Required                    | Optional        |
+| ------------------- | --------------------------- | --------------- |
+| `document.create`   | `in`                        | `title`, `text` |
+| `document.delete`   | `document`                  |                 |
+| `document.presence` | `document`, `page`, `state` |                 |
+| `document.rename`   | `document`, `title`         |                 |
+| `document.restore`  | `document`, `version`       |                 |
+| `document.save`     | `document`, `base`, `text`  | `title`         |
 
 Agents act through its 5 tools, as whoever they work for:
 

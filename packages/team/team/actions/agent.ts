@@ -196,7 +196,8 @@ export const createAgentAction = defineAction({
 });
 
 export const updateAgentAction = defineAction({
-  description: "Changes an agent people made: what it's shown as, does, is told, uses",
+  description:
+    "Changes an agent people made, or the org's version of one of the app's: what it's shown as, does, is told, uses",
   input: {
     type: "object",
     properties: { agent: { type: "string" }, ...fields },
@@ -245,7 +246,8 @@ export const updateAgentAction = defineAction({
 });
 
 export const deleteAgentAction = defineAction({
-  description: "Removes an agent people made, from everywhere it works",
+  description:
+    "Removes an agent people made from everywhere it works, or takes one of the app's off the org's team",
   input: {
     type: "object",
     properties: { agent: { type: "string" } },

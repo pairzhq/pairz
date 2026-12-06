@@ -194,7 +194,7 @@ export type EmailSignInSettings = {
    * with (`signin`). English unless the app says; a later plugin patches one
    * word of one.
    */
-  messages: EmailSignInMessages;
+  messages?: EmailSignInMessages;
   /**
    * Per host the page is served on (a brand's: `"brand.example"`), what
    * changes there: its name, sender, words and links. The route says the

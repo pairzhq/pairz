@@ -25,6 +25,8 @@ export type PageOptions = {
   pages?: Set<string>;
   /** Where the docs site lists the page (its frontmatter's `section` and `order`). */
   listed?: { section: string; order: number };
+  /** The plugin's whole doc comment, whose first sentence is its summary: "How it works". */
+  doc?: string;
 };
 
 const code = (text: string) => `\`${text}\``;
@@ -34,6 +36,11 @@ const sentence = (text: string) => {
   const flat = text.replace(/\s+/g, " ").trim();
   const one = (flat.match(/^.*?[.!?](?=\s+[A-Z(`*]|$)/)?.[0] ?? flat).trim();
   return one && !/[.!?:]$/.test(one) ? `${one}.` : one;
+};
+/** A text whole, on one line, ending as a sentence does. */
+const whole = (text: string) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat && !/[.!?:]$/.test(flat) ? `${flat}.` : flat;
 };
 const list = (items: string[], and = "and") =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;
@@ -148,6 +155,16 @@ function who(callers: Callers): string {
   return parts.join("; ") || "nobody";
 }
 
+/** An input's top-level fields, required and optional: "nothing" for an empty one. */
+function takes(input: unknown): [string, string] {
+  const schema = (input ?? {}) as { properties?: Record<string, unknown>; required?: string[] };
+  const names = Object.keys(schema.properties ?? {});
+  const required = names.filter((name) => schema.required?.includes(name));
+  const optional = names.filter((name) => !schema.required?.includes(name));
+  if (!names.length) return [input ? "nothing" : "anything", ""];
+  return [required.map(code).join(", "), optional.map(code).join(", ")];
+}
+
 /** Who may call how many of its Actions, by kind of caller: "people may call 7; …". */
 function lead(outside: ActionDeclaration[], total: number): string {
   const labels: [CallerKind, string][] = [
@@ -216,6 +233,26 @@ function callers(d: Declaration): string[] {
       `Only the app's own code calls ${
         list(internal.map((a) => code(a.name)))
       }: its plugins, its schedules and the system.`,
+      "",
+    );
+  }
+  if (internal.some((a) => a.summary)) {
+    out.push(
+      table(
+        ["Action the app calls", "What it does"],
+        internal.map((a) => [code(a.name), sentence(a.summary)]),
+      ),
+      "",
+    );
+  }
+  if (d.actions.length) {
+    out.push(
+      "What each Action takes (`plugins.json` has each whole schema):",
+      "",
+      table(
+        ["Action", "Required", "Optional"],
+        d.actions.map((a) => [code(a.name), ...takes(a.input)]),
+      ),
       "",
     );
   }
@@ -358,7 +395,8 @@ function needs(d: Declaration): string[] {
           code(n.path),
           n.type ? code(n.type) : "",
           n.required ? "yes" : "no",
-          `${n.kind === "secret" ? "Secret. " : ""}${sentence(n.summary)}`,
+          // Whole: a setting's default is often its doc's last sentence.
+          `${n.kind === "secret" ? "Secret. " : ""}${whole(n.summary)}`,
         ]),
       ),
       "",
@@ -455,6 +493,47 @@ function listed(d: Declaration): string[] {
   ];
 }
 
+/**
+ * A doc comment as the page's Markdown: without its summary (the page's lead), the source files
+ * it points to (a reader has the page, not the folder), and its indented code fenced.
+ */
+export function about(doc: string, summary = ""): string {
+  const lead = summary.replace(/\.$/, "");
+  const paragraphs = doc.trim().split(/\n\s*\n/);
+  const first = paragraphs[0].replace(/\s+/g, " ").replace(/\*\*/g, "");
+  if (lead && first.startsWith(lead)) {
+    const rest = first.slice(lead.length).replace(/^[.:]?\s*/, "");
+    // Where the summary is cut short at a colon, the paragraph stays whole, to read as one.
+    if (!/^[a-z]/.test(rest)) paragraphs[0] = rest;
+  }
+  const text = paragraphs.filter((p) => p.trim()).join("\n\n")
+    .replace(/,\s+see\s+[\w./-]+\.(?:ts|tsx)\b/g, "")
+    .replace(/\s*\((?:see\s+)?[\w./-]+\.(?:ts|tsx)\)/g, "");
+  const out: string[] = [];
+  const lines = text.split("\n");
+  let fenced = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    // An indented block after a blank line (not a list item's next line) is code.
+    if (!fenced && /^ {2,}\S/.test(line) && (i === 0 || !lines[i - 1].trim())) {
+      const block: string[] = [];
+      while (
+        i < lines.length && (/^ {2,}\S/.test(lines[i]) || (!lines[i].trim() &&
+          /^ {2,}\S/.test(lines[i + 1] ?? "")))
+      ) block.push(lines[i++]);
+      i--;
+      const indent = Math.min(
+        ...block.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length),
+      );
+      out.push("```ts", ...block.map((l) => l.slice(indent)), "```");
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n").trim();
+}
+
 /** The page, as Markdown. */
 export function page(d: Declaration, options: PageOptions = {}): string {
   const summary = d.summary ?? "";
@@ -483,6 +562,8 @@ export function page(d: Declaration, options: PageOptions = {}): string {
       "",
     );
   }
+  const how = options.doc ? about(options.doc, summary) : "";
+  if (how) lines.push("## How it works", "", how, "");
   lines.push(
     ...keeps(d),
     ...callers(d),

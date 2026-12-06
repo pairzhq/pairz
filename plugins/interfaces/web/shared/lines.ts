@@ -68,6 +68,7 @@ export type DeclaredSite = {
   title?: string;
   /** How long a visitor stays the same one (their browser's cookie), in days: 30. */
   days?: number;
+  /** What it takes before it says no, over the defaults (`WEB_LIMITS`): see `WebLimits`. */
   limits?: Partial<WebLimits>;
   /**
    * Files its visitors may send (none unless said): `{}` for one of 5 MB a

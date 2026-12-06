@@ -11,13 +11,16 @@ import type { Embedding as Vectors, ModelRef } from "../../../models/contract.ts
 export type MemorySettings = {
   /** An embeddings model (`"provider/model"`, …), for semantic recall; without one, recall matches words. */
   embedder?: ModelRef;
-  /** A model (`"provider/model"`, …) that extracts memories from conversations on its own. */
+  /**
+   * With `memoryExtraction`: a model (`"provider/model"`, …) that extracts memories from
+   * conversations on its own.
+   */
   extractor?: ModelRef;
-  /** Shared messages per extraction (8). */
+  /** With `memoryExtraction`: shared messages per extraction (8). */
   every?: number;
   /**
-   * How long a conversation is quiet, in milliseconds, before what it said
-   * since its last extraction is read anyway (10 minutes); 0: only `every`.
+   * With `memoryExtraction`: how long a conversation is quiet, in milliseconds, before what it
+   * said since its last extraction is read anyway (10 minutes); 0: only `every`.
    */
   quiet?: number;
   /** The agents with memory (all by default). */
