@@ -20,17 +20,24 @@ import { onBehalf } from "./actor.ts";
 
 /**
  * What a failure says about itself beyond its code: whether its message is
- * for any caller (`public`), and the HTTP status the REST API answers it
- * with (`status`, 400 to 599) when its code's isn't the one.
+ * for any caller (`public`), the HTTP status the REST API answers it with
+ * (`status`, 400 to 599) when its code's isn't the one, and what its caller
+ * needs to act on it (`detail`, strings: `{ field: "name" }` for a form to
+ * show it by that field). A public failure's `detail` reaches its caller,
+ * over REST and in a browser, as a schema's refusal's does.
  */
-export type FailureOptions = { public?: boolean; status?: number };
+export type FailureOptions = {
+  public?: boolean;
+  status?: number;
+  detail?: Record<string, string>;
+};
 
 export const failure = (
   code: string,
   message: string,
   options: FailureOptions = {},
-): Error & { code: string; public?: true; status?: number } => {
-  const { status } = options;
+): Error & { code: string; public?: true; status?: number; detail?: Record<string, string> } => {
+  const { status, detail } = options;
   if (status !== undefined && !httpError(status)) {
     throw new RangeError(`failure("${code}"): status is an HTTP error status, 400 to 599`);
   }
@@ -39,6 +46,7 @@ export const failure = (
     { code },
     options.public ? { public: true as const } : {},
     status !== undefined ? { status } : {},
+    detail ? { detail } : {},
   );
 };
 

@@ -462,9 +462,9 @@ rarer ones they leave to the app:
 ## Showing a refused field
 
 A save the schema refuses names the field in `detail.field` (`price`, `lines.0.qty`), and an
-Action's `failure` can too
-(`Object.assign(failure("invalid", "Give the name.", { public: true }), { detail: { field: "name" } })`).
-Its words are for developers, so a form says each field's refusal its own way.
+Action's `failure` can too:
+`failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`. A schema's
+words are for developers, so a form says each field's refusal its own way.
 
 In a `RecordDialog`, give each `Field` its `error={form.error(name)}`, and `errors` the words by
 field. A refusal shows under the field that asks for it, or under a field that holds it (`lines` for

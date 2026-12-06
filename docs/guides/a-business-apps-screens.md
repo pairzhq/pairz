@@ -413,7 +413,6 @@ export const customer = defineCollection({
 
 ```ts
 // plugins/customers/contract.ts
-import { failure } from "pairz";
 import type { Customer } from "./collections/customer.ts";
 
 export type { Customer };
@@ -433,10 +432,6 @@ export type PageParams = {
 
 /** A page of customers, and how many match. */
 export type CustomerPage = { rows: Customer[]; total: number };
-
-/** An Action's refusal a form shows by one field: words for anyone, and the field in `detail`. */
-export const refusal = (field: string, message: string) =>
-  Object.assign(failure("invalid", message, { public: true }), { detail: { field } });
 ```
 
 No Action saves a customer: adding or changing one is a plain save, so the dialog writes the
@@ -726,7 +721,9 @@ Where its errors come from:
   is a function of its control (`{(control) => <Input {...control} />}`) ties the error to the field
   for screen readers too (`aria-invalid`, `aria-describedby`).
 - **A save through an Action** can receive a public `failure` from it, shown the same way: by its
-  field when it has a `detail.field`, at the form's top otherwise.
+  field when it has a `detail.field`
+  (`failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`), at the
+  form's top otherwise.
 
 A row `Field` (`layout="row"`) puts its label in a column beside its control: `labelWidth` and
 `controlWidth` are each a share of the whole row (`"33.33%"` and `"66.67%"` fill it). Each record is

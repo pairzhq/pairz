@@ -31,6 +31,11 @@
   asked, so a test sees a command wait for its person's yes.
   [A computer in tests](docs/reference/plugins/computers.md#a-computer-in-tests).
 
+- **`failure` takes the field it's about: `{ public: true, detail: { field: "name" } }`.** A refusal
+  about one field needed `Object.assign(failure(…), { detail })`, so apps wrote a helper for it. Now
+  `detail` is an option, the same property REST, a browser and `refusedField` read; `Object.assign`
+  still works.
+
 ### Fixed
 
 - **Each front end requires the plugin it draws.** `routinesWeb`, `skillsWeb`, `usageWeb`,

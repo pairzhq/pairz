@@ -774,14 +774,14 @@ Read both before the first screen.
   help first. A save the schema refuses rejects with a public `invalid` that names its field
   (`detail: { field: "price" }`), and the form can catch it and pass a message to that `Field`'s
   `error`. An Action's own rule throws `failure("invalid", "Give the name.", { public: true })`,
-  with `detail: { field }` when it's about one field (`Object.assign(failure(…), { detail })`), and
-  the form shows it at its top or by its field. An Action's `input` schema's messages are for
-  developers, so a form says each field's refusal its own way (`{ name: "Give the name." }`, by
-  `detail.field`), and the schema's text where it has none. A record whose fields the server sets
-  (who made it, when, a number in a sequence) keeps an Action: a browser's View doesn't know who's
-  looking. A dialog closes only after the save, or the Action, answered. In a `RecordDialog`, each
-  `Field`'s `error` is `form.error(name)` and `errors` gives the words by field; with a plain
-  `Form`, `refusedField(error)` reads the field.
+  with `detail: { field: "name" }` beside `public` when it's about one field, and the form shows it
+  at its top or by its field. An Action's `input` schema's messages are for developers, so a form
+  says each field's refusal its own way (`{ name: "Give the name." }`, by `detail.field`), and the
+  schema's text where it has none. A record whose fields the server sets (who made it, when, a
+  number in a sequence) keeps an Action: a browser's View doesn't know who's looking. A dialog
+  closes only after the save, or the Action, answered. In a `RecordDialog`, each `Field`'s `error`
+  is `form.error(name)` and `errors` gives the words by field; with a plain `Form`,
+  `refusedField(error)` reads the field.
 
 **Toolkit first.**
 
