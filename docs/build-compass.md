@@ -177,3 +177,22 @@ tags.
    the org's owners and admins write a brief that every agent reads, in the cached part of its
    prompt. Setting it is an Action, in person, owners and admins only: a member, a key, or an agent
    working for an owner can't. Then a form, a page of its own, and a welcome.
+
+**Part 3: work that lasts**
+
+10. [Documents](build-compass/part-3-work-that-lasts/10-documents.md): Pairz's documents, composed
+    rather than written: Markdown in a space, every save a version that says who and for whom, saves
+    from one version merged line by line or refused, and five tools for the agents. North's edit is
+    a version like anyone's, by North, for Ana.
+11. [Long conversations](build-compass/part-3-work-that-lasts/11-long-conversations.md): Pairz's
+    history, configured as production Compass has it: a channel's older messages become an outline
+    written by the cheap model, its recent tail goes whole, and zoom opens any line again, down to
+    the message. The prompt stays bounded, and nothing is lost.
+12. [Memory](build-compass/part-3-work-that-lasts/12-memory.md): Pairz's memory, configured as
+    production Compass has it: what the team remembers lives in a space, under the same rule, on the
+    record. Recall by words offline and by meaning with a key, memories that arrive on their own
+    from the cheap model, and screens where people see them.
+13. [Skills and routines](build-compass/part-3-work-that-lasts/13-skills-and-routines.md): know-how
+    an agent reads only when a task needs it, and standing instructions that run on a schedule. A
+    skill is listed in the prompt by name and read on demand; a routine North schedules is Ana's,
+    and runs as her, on time, on the record. Tested with a manual clock.

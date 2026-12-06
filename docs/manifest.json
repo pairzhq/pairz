@@ -114,6 +114,26 @@
           "description": "The org's owners and admins write a brief that every agent reads, in the cached part of its prompt. Setting it is an Action, in person, owners and admins only: a member, a key, or an agent working for an owner can't. Then a form, a page of its own, and a welcome."
         },
         {
+          "title": "Ch 10: Documents",
+          "slug": "build-compass/part-3-work-that-lasts/10-documents",
+          "description": "Pairz's documents, composed rather than written: Markdown in a space, every save a version that says who and for whom, saves from one version merged line by line or refused, and five tools for the agents. North's edit is a version like anyone's, by North, for Ana."
+        },
+        {
+          "title": "Ch 11: Long conversations",
+          "slug": "build-compass/part-3-work-that-lasts/11-long-conversations",
+          "description": "Pairz's history, configured as production Compass has it: a channel's older messages become an outline written by the cheap model, its recent tail goes whole, and zoom opens any line again, down to the message. The prompt stays bounded, and nothing is lost."
+        },
+        {
+          "title": "Ch 12: Memory",
+          "slug": "build-compass/part-3-work-that-lasts/12-memory",
+          "description": "Pairz's memory, configured as production Compass has it: what the team remembers lives in a space, under the same rule, on the record. Recall by words offline and by meaning with a key, memories that arrive on their own from the cheap model, and screens where people see them."
+        },
+        {
+          "title": "Ch 13: Skills and routines",
+          "slug": "build-compass/part-3-work-that-lasts/13-skills-and-routines",
+          "description": "Know-how an agent reads only when a task needs it, and standing instructions that run on a schedule. A skill is listed in the prompt by name and read on demand; a routine North schedules is Ana's, and runs as her, on time, on the record. Tested with a manual clock."
+        },
+        {
           "title": "Ch 1: One agent, one message",
           "slug": "build-compass/part-1-an-agent-of-your-own/01-one-agent-one-message",
           "description": "Compose a runtime from two of Pairz's plugins and one of your own, send an agent a message, and read the events it leaves."
