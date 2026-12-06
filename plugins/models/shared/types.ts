@@ -41,10 +41,29 @@ export type LlmMessage =
  * last ("prefill"), Gemini and some servers would carry it on; every adapter
  * sends this, so every provider reads the same.
  */
-export const answerable = (messages: LlmMessage[]): LlmMessage[] =>
-  messages.at(-1)?.role === "assistant"
-    ? [...messages, { role: "user", text: "Continue." }]
-    : messages;
+export const answerable = (messages: LlmMessage[]): LlmMessage[] => {
+  const kept = startsWithUser(messages);
+  return kept.at(-1)?.role === "assistant" ? [...kept, { role: "user", text: "Continue." }] : kept;
+};
+
+/** What starts a conversation whose window opens in the middle of a turn. */
+export const LEFT_OUT = "(Earlier messages are left out.)";
+
+/**
+ * And it starts with the user. A window of history (a subthread's, carried
+ * over from its channel's latest messages) can open mid-turn: on the model's
+ * tool call, or on results whose calls are before it. Gemini refuses a call
+ * that follows nothing ("function call turn comes immediately after a user
+ * turn or after a function response turn"), Anthropic an assistant first,
+ * and every provider a result with no call: those results go, and a model's
+ * first message follows a line saying what's left out.
+ */
+function startsWithUser(messages: LlmMessage[]): LlmMessage[] {
+  let start = 0;
+  while (messages[start]?.role === "tool") start++;
+  const kept = start ? messages.slice(start) : messages;
+  return kept[0]?.role === "assistant" ? [{ role: "user", text: LEFT_OUT }, ...kept] : kept;
+}
 
 export type LlmTool = { name: string; description: string; input: JSONSchema };
 
