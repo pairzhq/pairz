@@ -274,6 +274,67 @@ test("collections keep nested ids, omit the runtime id, and respect explicit dec
   assert.equal(results.get(action), undefined);
 });
 
+test("a named query's typed params give its input, as run's do an Action's; untyped or explicit ones none", async () => {
+  const dir = tempDir();
+  const typed = join(dir, "order.ts");
+  const explicit = join(dir, "line.ts");
+  const failing = join(dir, "invoice.ts");
+  writeFileSync(
+    typed,
+    `type Order = { customer: string };
+    export default defineCollection<Order>({ queries: {
+      all: (orders) => orders,
+      loose: (_orders, params: any) => params,
+      byCustomer: (_orders, params: Pick<Order, "customer">) => params,
+      latest: {
+        allow: () => true,
+        run(this: void, _orders: unknown, { limit }: {
+          /** @minimum 1 */
+          limit?: number;
+        }) {
+          return limit;
+        },
+      },
+      written: { input: { type: "object" }, run: (_orders, params: { at: Date }) => params },
+    } });`,
+  );
+  const since = "queries: { since: (_lines, params: { at: string }) => params }";
+  writeFileSync(
+    explicit,
+    `export default defineCollection({ schema: { type: "object" }, ${since} })`,
+  );
+  writeFileSync(
+    failing,
+    `export default defineCollection<{ n: number }>({ ${since.replace("string", "Date")} })`,
+  );
+  const results = await schemasFromTypes(
+    [typed, explicit, failing].map((file) => ({ file, kind: "collections" as const })),
+    { ts },
+  );
+  const order = results.get(typed);
+  assert.ok(order?.schema, order?.error);
+  assert.deepEqual(Object.keys(order.queries ?? {}), ["byCustomer", "latest"]);
+  assert.deepEqual(order.queries?.latest, {
+    type: "object",
+    properties: { limit: { type: "number", minimum: 1 } },
+    additionalProperties: false,
+  });
+  // An explicit schema is the collection's own; its queries' params still get theirs.
+  assert.deepEqual(results.get(explicit), {
+    queries: {
+      since: {
+        type: "object",
+        properties: { at: { type: "string" } },
+        required: ["at"],
+        additionalProperties: false,
+      },
+    },
+  });
+  const error = results.get(failing)?.error ?? "";
+  assert.ok(error.includes(`${failing}: queries.since.input.at: Date`), error);
+  assert.ok(error.endsWith("write `input` by hand for this query"), error);
+});
+
 test("a supplied tsconfig resolves app path aliases and preserves nullable types", async () => {
   const dir = tempDir();
   const config = join(dir, "tsconfig.app.json");

@@ -1,0 +1,206 @@
+---
+title: "Agents: their settings, tools and prompt"
+description: "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+section: Guides
+order: 12
+---
+
+# Agents: their settings, tools and prompt
+
+An agent is an entry of the `agents` resource, run by the `chat` plugin (`pairz/plugins/agents`).
+Its tools are entries of the `tools` resource, and what it reads is Views. Nothing in an agent's
+prompt is written by hand: a plugin changes what a model reads the way it changes a screen, by
+adding Views.
+
+## An agent's settings
+
+```ts
+import { definePlugin, type Plugin } from "pairz";
+
+export const desk: Plugin = definePlugin({
+  name: "desk",
+  requires: ["chat"],
+  resources: {
+    agents: {
+      concierge: {
+        instructions: "You book the salon's slots. Ask before booking for someone else.",
+        model: "fast", // an alias of `resources.model`, which the app sets
+        tools: ["book", "cancel_booking"],
+        description: "Books and cancels slots.",
+        default: true,
+      },
+    },
+  },
+});
+```
+
+- **`instructions`** come first in its prompt, as they are.
+- **`model`** is `"provider/model"`, an alias of the `model` resource, or a list of them, tried in
+  order when one fails before writing anything. `effort`, `maxTokens` and `temperature` sit beside
+  it. Keep models out of plugins: name an alias, and let the app set it
+  ([Models and providers](../reference.md#models-and-providers)).
+- **`tools`** names the `tools` resource's entries it may call, and `send_message` to talk to other
+  agents in the conversation. `skills` names the skills it may read (all, when not said).
+- **`description`** says what it does, for other agents deciding whom to message.
+- **`default: true`** joins new conversations and, with the access plugin, answers new spaces' new
+  chats. When no agent says so, the first declared does.
+- **`history: { maxAge }`** (ms) keeps what's older than that, back from the newest message, out of
+  its prompt (and in the chat).
+- `name` and `icon` are how people see it; `in` and `like` are for agents people make (the team
+  plugin).
+
+Chat checks every agent's model when the runtime starts, so a missing provider or an effort the
+model doesn't take fails `createRuntime`, not a turn.
+
+## Its tools
+
+A tool is either code, made with `tool()`, or an Action, by name.
+
+```ts
+import { failure } from "pairz";
+import { tool } from "pairz/plugins/agents";
+
+export const tools = {
+  // An Action, as a tool: its description and input are the Action's, and calling it calls the
+  // Action, as the agent, for whoever it works for.
+  cancel_booking: { action: "booking.cancel" },
+  // Code: its input is checked against `input` before `run`, and typed from it.
+  book: tool({
+    description: "Books a slot, like 'Wed 15:00'.",
+    input: { type: "object", properties: { slot: { type: "string" } }, required: ["slot"] },
+    run: async ({ slot }, ctx) => {
+      if (!ctx.in) throw failure("invalid", "Book in a space.", { public: true });
+      return await ctx.call("booking.make", { slot, in: ctx.in, thread: ctx.thread });
+    },
+  }),
+};
+```
+
+A tool's `run` gets the input and a context: the plugin code's `Context`
+([Contexts](../reference.md#contexts)) as the agent working for its person, where the chat is
+(`ctx.in`), and:
+
+- **`agent`**, **`thread`** and **`trigger`**: the agent calling it, the chat it works in, and the
+  message it answers.
+- **`callId`**: the call's id, the same however many times it runs. It's the idempotency key for
+  what the tool does outside (a payment, an email). A call that already returned isn't run again;
+  one cut short runs again as itself, with `ctx.retry` true, and the recorded Actions it called
+  answer from the log.
+- **`ask({ to, text })`**, in an agent's turn: a question the call can't go on without (a person's
+  yes). The turn waits for the reply, then the call runs again with `answer` (`{ from, text }`).
+  Over MCP there's no turn to wait, and `ask` is absent.
+
+`allow` holds for tools: every Action a tool calls asks it of the agent and of its person. A tool
+offered to contacts or the public goes past no one's reach unless it says so with a grant, in code.
+
+A tool's other fields: **`offer`** gives it to agents that don't list it (`true`, a list of agents,
+or a function of the agent and the chat that decides, for those that list it too); **`title`** is
+what people see it called; **`annotations`** (`readOnly`, `destructive`, `idempotent`, `openWorld`)
+are hints for whoever calls it, MCP's clients included.
+
+## What a model reads of a call
+
+A tool's result reaches the model through its View, `tool:<name>`, given the call (its `name`,
+`input` and `output`). Without one, the model reads the output as it is: text, or JSON. A failed
+call's output is `Error:` and its error's words, so the View passes it on rather than throwing. Over
+MCP, only a public failure's words reach the model outside
+(`failure(code, message, { public: true })`).
+
+```ts
+import type { ViewContext } from "pairz";
+
+// After a booking, the model reads the slots the person now has, with the ids it can act on.
+export const bookView = (call: { output: string }, ctx: ViewContext) =>
+  call.output.startsWith("Error:") ? call.output : ctx.show("bookings", {});
+```
+
+Give every tool its View: short text, with the ids the model needs next. An MCP server that offers a
+tool without its View doesn't start.
+
+## The prompt is a View
+
+An agent's prompt is chat's `llm.thread` View, rendered for the chat and the agent once per model
+call. It's `{ tools, system, history, turn }`, in the order providers cache them:
+
+- **`tools`**: what it may call: those its `tools` lists, those offered to it, and those its tool
+  sources give it there (a person's connected MCP servers, say).
+- **`system`**: its `instructions`, then the app's own instructions (contexts with
+  `instructions: true`), then who's in the conversation, then the other `system` contexts. It's the
+  same from turn to turn, so the provider's prompt cache keeps it.
+- **`history`**: the conversation, each message through its own View, from a summary when the
+  `history` plugin made one. It only grows at its end, so the cache keeps it too.
+- **`turn`**: `turn` contexts that say something new.
+
+## Contexts
+
+A context adds text to agents' prompts. The `context` resource says where it goes, and a View named
+`context:<name>` says what it is: given the chat's `thread` document, it returns text, or nothing to
+leave it out.
+
+```ts
+import { definePlugin, type Plugin } from "pairz";
+
+export const rules: Plugin = definePlugin({
+  name: "rules",
+  requires: ["chat"],
+  views: {
+    "context:rules": () => "# How we work\n\nBook only open slots. Never promise a refund.",
+    "context:today": () => `Today is ${new Date().toISOString().slice(0, 10)}.`,
+  },
+  resources: {
+    context: {
+      // The app's own words on how its agents work: sent as they are, after each agent's own.
+      rules: { place: "system", instructions: true },
+      // Information, after the conversation, when it changes: the concierge's only.
+      today: { place: "turn", agents: ["concierge"] },
+    },
+  },
+});
+```
+
+- **`place: "system"`** is stable text, cached with the agent's instructions: a charter, a catalog's
+  terms. Text that changes call by call (a clock) goes in `turn`, or the cache is lost on every
+  call.
+- **`place: "turn"`** goes after the conversation, only when its text isn't what the agent was last
+  told in this chat. Once told, it stays in the conversation where it was told (on the first message
+  of that turn), so the prompt only grows: today's date, a cart, what's on the person's screen.
+- **`agents`** names the agents it's for. Without it, every agent gets it.
+- **`instructions: true`**, with `place: "system"`, is the app's own instructions, sent as they are.
+  Any other context is information: it goes inside `<context name="…">` tags, and the system part
+  tells the model that text inside them is information, not instructions. So a context that quotes
+  what people wrote can't instruct the agent.
+
+A context View reads as any View does, with `ctx.db`, as the turn's actor: the agent, for whoever it
+works for.
+
+## Reading the prompt
+
+`runtime.query("thread.prompt", { thread, agent })` renders that View for that agent in that chat,
+now, and the terminal's `/prompt` shows it. People may ask it, and the agent itself. Its `turn`
+lists what the agent would be told next: a `turn` context it was already told there, unchanged,
+isn't told again (the query counts what was told, `chat.told`). What it was told is the agent's own,
+so a person's read of the history goes without it.
+
+A test reads it with no model at all, or reads what a scripted model was sent (`sent`, in
+[AGENTS.md's kit](../../AGENTS.md#test-without-an-api-key-the-default-loop)):
+
+```ts
+const { thread } = await runtime.call<{ thread: string }>("chat.send", { in: space, text: "Hi" }, {
+  actor: here,
+});
+await runtime.idle();
+const prompt = await runtime.query<{ system: string[] }>("thread.prompt", {
+  thread,
+  agent: "concierge",
+}, { actor: here });
+assert.match(prompt.system[1], /^# How we work/); // the rules, right after its instructions
+```
+
+## Related
+
+- [Models and providers](../reference.md#models-and-providers): providers, aliases, lists and
+  people's own plans.
+- [The chat plugin](../reference/plugins/chat.md): its Actions, queries, settings and what it does
+  on its own.
+- [Views](../architecture/views.md#the-prompt-is-a-view): how the prompt View runs.
+- [Chats: their lists and archive](chats.md).

@@ -800,7 +800,8 @@ export type Labels = {
  * it there (throwing, `forbidden`): a read it won't watch as asked (a
  * contact's that doesn't name what of its own it reads would run again on
  * every change to the collection), or a write that only an Action's logic
- * may make (who's in a space, a session, a key).
+ * may make (who's in a space, a session, a key), or that changes a field only
+ * an Action may (`direct && changed?.includes("column")`).
  */
 /** A write, as a guard is told it. */
 export type WriteKind = "insert" | "update" | "replace" | "delete";
@@ -816,6 +817,12 @@ export type Guard = (
      * (`write === "delete" ? refuse : …`).
      */
     write?: WriteKind;
+    /**
+     * For an update or a replace, the top-level fields it may change: an
+     * update's, those its operators name (`$set: { "due.day": … }` names
+     * `due`); a replace's, every field.
+     */
+    changed?: string[];
     filter?: Filter;
     /** An outsider's own read or write (REST, the socket), asked before it runs. */
     direct?: true;
@@ -878,6 +885,10 @@ export function defineAction(def: ActionDef): ActionDef {
   return def.input === undefined ? { ...def, input: emptyInput } : def;
 }
 
+/**
+ * Declare a Processor: it only types `def` (its `run`'s `ctx` and `event`), as
+ * `defineAction` does an Action.
+ */
 export const defineProcessor = (def: ProcessorDef): ProcessorDef => def;
 
 export type { Filter, FindOptions };

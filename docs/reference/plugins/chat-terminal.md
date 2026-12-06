@@ -15,6 +15,16 @@ Chat's terminal front end, for the process that draws the terminal.
 import { chatTerminal } from "pairz/plugins/agents/terminal";
 ```
 
+## How it works
+
+Chat's terminal front end, for the process that draws the terminal: how a conversation, a message,
+its author and a reply being written look there, chat's commands, and what agents wait on you for,
+just above where you type (`approvals`). Add it beside `chat` (which every process has):
+
+```ts
+plugins: [...app, terminalShell, chatTerminal];
+```
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -42,7 +52,7 @@ Nothing to set. It reads `agents`, resource kinds the app and other plugins fill
 The runtime doesn't start without [`chat`](chat.md) and [`terminal-shell`](terminal-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

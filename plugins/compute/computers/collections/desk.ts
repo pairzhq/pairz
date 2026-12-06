@@ -51,12 +51,14 @@ export const desk = defineCollection({
   queries: {
     /** A space's computers: its default first, then those online. */
     here: {
+      description: "A space's computers: its default first, then those online",
       allow: people,
       run: (desks, params: { in: string }) =>
         desks.find({ in: params.in }, { sort: { default: -1, online: -1, name: 1 } }),
     },
     /** Where one of the asker's computers works: its desks in the spaces they reach. */
     of: {
+      description: "Where one of the asker's computers works: its desks in the spaces they reach",
       allow: people,
       run: (desks, params: { computer: string }, ctx) =>
         desks.find({ computer: params.computer, owner: personOf(ctx.actor) ?? "" }, {

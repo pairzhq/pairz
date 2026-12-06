@@ -16,8 +16,7 @@ import { type Computer, computers, type Desk } from "../mod.ts";
 import type { EngineEvent } from "../computers/actions/engine.ts";
 import { type PromptEvent, WORK } from "../computers/shared/workloads.ts";
 import { keepTouching } from "../computers/shared/wake.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const encoder = new TextEncoder();

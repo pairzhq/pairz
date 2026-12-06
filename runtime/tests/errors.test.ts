@@ -1,13 +1,23 @@
 /**
  * Failures: a public one says its message to any caller, and stays public
  * from job to job (an Action's failure reaching its caller); any other is
- * not public, whatever its code. The status one asks for goes with it too.
+ * not public, whatever its code. The status one asks for goes with it too,
+ * and its `detail` (the field it's about) to REST and to a browser.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { createRuntime, definePlugin, failure, isPublic } from "../mod.ts";
+import {
+  type Actor,
+  createRuntime,
+  defineAction,
+  definePlugin,
+  failure,
+  isPublic,
+} from "../mod.ts";
+import { connect } from "../client.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { failure as wired, raise } from "../wire.ts";
-import { test } from "../../testing/mod.ts";
+import { refusedField } from "../../hosts/web/toolkit/refusal.ts";
+import { test, TEST_ACTOR, testWho, ticketFor } from "../../testing/mod.ts";
 
 test("a failure is public only when made so; a code alone isn't", () => {
   assert(isPublic(failure("not_now", "Search first.", { public: true })));
@@ -53,5 +63,79 @@ test("an Action's public failure reaches its caller public", async () => {
     assert(isPublic(error));
   } finally {
     await runtime.close();
+  }
+});
+
+/** An Action's refusal about one field: words for anyone, and the field a form shows it by. */
+const unnamed = () =>
+  failure("invalid", "Give the name.", { public: true, detail: { field: "name" } });
+
+test("a failure's detail is the property everything reads, as one assigned after", () => {
+  const given = unnamed();
+  assertEquals(given.detail, { field: "name" });
+  const assigned = Object.assign(failure("invalid", "Give the name.", { public: true }), {
+    detail: { field: "name" },
+  });
+  assertEquals(wired(given), wired(assigned));
+  assertEquals(refusedField(raise(wired(given))), "name");
+  assert(!("detail" in failure("invalid", "Give the name.")));
+});
+
+test("an Action's detail reaches its caller: over REST when public, and in a browser", async () => {
+  const topic = `errors.${crypto.randomUUID()}`;
+  const names = definePlugin({
+    name: "names",
+    actions: {
+      "names.add": defineAction({
+        allow: () => true,
+        input: { type: "object" },
+        run: () => {
+          throw unnamed();
+        },
+      }),
+      "names.inside": defineAction({
+        allow: () => true,
+        input: { type: "object" },
+        run: () => {
+          throw failure("invalid", "Inside.", { detail: { field: "name" } });
+        },
+      }),
+    },
+  });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    plugins: [names, testWho],
+    transports: [{ type: "in-process", config: { topic } }],
+  });
+  const ana: Actor = { kind: "person", id: "ana" };
+  const browser = connect({
+    transport: { type: "in-process", config: { topic } },
+    ticket: () => ticketFor(rt, ana),
+    plugins: [],
+  });
+  const rest = async (name: string) => {
+    const response = await rt.fetch(
+      new Request(`http://localhost/api/actions/${name}`, {
+        method: "POST",
+        body: "{}",
+        headers: { "content-type": "application/json", [TEST_ACTOR]: JSON.stringify(ana) },
+      }),
+    );
+    return [response.status, (await response.json()).error];
+  };
+  try {
+    assertEquals(await rest("names.add"), [
+      400,
+      { code: "invalid", message: "Give the name.", detail: { field: "name" } },
+    ]);
+    // Not public: REST says no more than its words.
+    assertEquals(await rest("names.inside"), [400, { code: "invalid", message: "Inside." }]);
+    await browser.ready;
+    const refused = await assertRejects(() => browser.call("names.add", {}));
+    assert(isPublic(refused));
+    assertEquals(refusedField(refused), "name");
+  } finally {
+    await browser.close();
+    await rt.close();
   }
 });

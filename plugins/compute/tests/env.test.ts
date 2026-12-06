@@ -4,7 +4,7 @@
  * space's jobs and shells, a person's and an agent's, run with what its
  * computers get, and what's given over it; agents know the names.
  */
-import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, definePlugin } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
@@ -14,8 +14,7 @@ import { join } from "../../access/tests/join.ts";
 import { type Computer, computers, type Desk, type EnvVar } from "../mod.ts";
 import { tools } from "../computers/resources/tools.ts";
 import { WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -229,19 +228,18 @@ test("jobs and shells run with the space's environment, and what's given over it
         API_URL: "https://api.test",
         API_KEY: "sk-live-0123456789abcdef",
       });
-      // A bad name given fails the call, saying so.
-      assertStringIncludes(
-        String(await tool("start_job", { command: "x", env: { "no good": "1" } })),
+      // A bad name given fails the call, saying so (a public failure: the model reads it).
+      await assertRejects(
+        () => tool("start_job", { command: "x", env: { "no good": "1" } }),
+        Error,
         "isn't an environment variable",
       );
 
-      // The agent knows the names its shell has, never a value.
-      const prompt = await rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, {
-        actor: ana,
-      });
-      const context = prompt.turn.map((c) =>
-        c.text
-      ).find((t) => t.startsWith('<context name="computer">')) ?? "";
+      // The agent knows the names its shell has, never a value: told in its turn, and kept where
+      // it was told (trusted code reads it whole).
+      const told = (await rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }))
+        .history.map((m) => m.text ?? "").join("\n");
+      const context = told.slice(told.indexOf('<context name="computer">'));
       assertStringIncludes(context, "this space's environment: API_KEY (a secret), API_URL");
       assert(!context.includes("sk-live"), "no secret's value");
       assert(!context.includes("DEPLOY_TOKEN"), "only what computers get");

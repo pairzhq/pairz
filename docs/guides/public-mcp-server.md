@@ -7,10 +7,12 @@ order: 7
 
 # A public MCP server: docs and data for anyone
 
-A server with `public: true` is anyone's, and keeps nothing. It's for a public, read-only server,
-such as a docs site's. Each call runs its tool as the public, `{ kind: "public", id: "" }`, in the
-server's space. Nothing is made for it: no contact, no chat, no step, no receipt, no counter in the
-store, and no event of its own.
+A server is the `mcp` plugin's (from `pairz/plugins/interfaces`), declared in `resources.mcp` and
+answered at `POST /mcp/<name>` (`/o/<org>/mcp/<name>` with many orgs). A server with `public: true`
+is anyone's, and keeps nothing. It's for a public, read-only server, such as a docs site's. Each
+call runs its tool as the public, `{ kind: "public", id: "" }`, in the server's space. Nothing is
+made for it: no contact, no chat, no step, no receipt, no counter in the store, and no event of its
+own.
 
 ```ts
 resources: {
@@ -29,8 +31,12 @@ resources: {
 }
 ```
 
-Then let the public read the spaces its tools read, as viewers, from trusted code (a server's start,
-or a person who manages the space):
+Its space is named by id (`in`), so it's one the app knows by that id: either the app's own,
+declared in the `spaces` resource and made when first needed (`space.keep`), as here; or one a
+person makes with that id, `space.create { id: "docs", name: "Docs" }` over REST or in a script (the
+web's New space gives a random id), which that person then manages. Then let the public read the
+spaces its tools read, as viewers, from trusted code (a server's start, or a person who manages the
+space):
 
 ```ts
 await runtime.call("space.keep", { id: "docs" });
@@ -47,24 +53,26 @@ than a viewer. What the public reads, everyone reads: people, contacts and agent
 too, members or not, so the same documents serve the public server and the app's own pages. They
 aren't listed among a person's spaces (`space.reached`).
 
-With `until`, a space is the public's for a while: `member.set` with `until: "2026-12-31T23:59:59Z"`
+With `until`, a space is the public's for a while: `member.set` with `until: "2027-12-31T23:59:59Z"`
 lets it go then.
 
-**What it lists.** Of the server's `tools`, only those that only read (`annotations.readOnly`, the
-tool's own or the server's), and whose `offer` doesn't say no to the public. The mark only chooses
-what's listed: what keeps the public from writing is its reach. No tool takes a `chat` handle, and
-no answer ends with one. A tool it doesn't list is unknown when called. Widgets and Actions aren't
-offered: a server with them, or with `handles: true`, doesn't start.
+**What it lists.** Each tool it offers needs its `tool:<name>` View, what a model outside reads of
+its answer, or the app doesn't start. Of the server's `tools`, only those that only read
+(`annotations.readOnly`, the tool's own or the server's), and whose `offer` doesn't say no to the
+public. The mark only chooses what's listed: what keeps the public from writing is its reach. No
+tool takes a `chat` handle, and no answer ends with one. A tool it doesn't list is unknown when
+called. Widgets and Actions aren't offered: a server with them, or with `handles: true`, doesn't
+start.
 
 **What its tools call.** Each Action a tool calls is asked its `allow` for the public: say
 `publicCallers` (or `true`) on those it reads through. Make them unrecorded (`record: false`), or
 each call still leaves their events.
 
-**Its limits.** Calls at once on the server and from one address (`atOnce`, `addressAtOnce`: past
-them, it's busy), calls a minute from one address (`ipPerMinute`, 60) and on the whole server
-(`linePerMinute`, 600: past them, the model is told to wait), and `timeout` (20 seconds: past it,
-the call is stopped, and its tool's `ctx.signal` aborts). The counts are in memory of a fixed size
-(32 KiB a server), however many addresses call, and start over on restart.
+**Its limits.** Calls at once on the server and from one address (`atOnce`, 4, and `addressAtOnce`,
+2: past them, it's busy), calls a minute from one address (`ipPerMinute`, 60) and on the whole
+server (`linePerMinute`, 600: past them, the model is told to wait), and `timeout` (20 seconds: past
+it, the call is stopped, and its tool's `ctx.signal` aborts). The counts are in memory of a fixed
+size (32 KiB a server), however many addresses call, and start over on restart.
 
 **The caller's address** is read as the app's front says it (the `caller` resource: its header,
 believed only with the front's secret or through its proxies' `hops`), so an address claimed in a

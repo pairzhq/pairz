@@ -8,7 +8,10 @@
  */
 import { Cron } from "croner";
 import type { When } from "../../../../runtime/mod.ts";
-import { invalid } from "../../../../runtime/mod.ts";
+import { failure } from "../../../../runtime/mod.ts";
+
+/** A schedule refused, in words for whoever gave it, a model included. */
+const invalid = (message: string) => failure("invalid", message, { public: true });
 
 export type Schedule =
   | { kind: "daily"; time: string; timezone: string }

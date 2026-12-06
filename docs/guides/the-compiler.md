@@ -16,47 +16,61 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.87 init orders
+npx pairz@1.0.0-rc.88 init orders
 cd orders
 npm run dev
 ```
 
-`pairz init [dir]` uses an empty directory (the current one by default), installs the app's npm
-dependencies and runs the compiler. Open the address the server prints and sign in by name on this
-machine. The example shows how many orders await shipment. It uses an in-memory store.
+`pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
+`init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
+compatible one (`"pairz": "^1.0.0-rc.88"`). It installs the app's npm dependencies and runs the
+compiler. Open the address the server prints and sign in by name on this machine. The example shows
+how many orders await shipment. It uses an in-memory store.
 
 `npm test` checks the example plugin with `describe()`. `npm run check` runs, in order:
-`pairz gen --check` (the generated files are current), `tsc --noEmit` (with `noUnusedLocals` and
+`pairz gen --check` (the committed names are current), `tsc --noEmit` (with `noUnusedLocals` and
 `noUnusedParameters` in `tsconfig.json`), `eslint .` (`typescript-eslint`'s recommended rules, and
 `@typescript-eslint/no-unused-vars` as an error; a parameter starting with `_` may go unused),
 `prettier --check .` and `npm test`. ESLint and Prettier belong to the app. `npm run build`
-generates the modules and type-checks the app. `npm start` serves it.
+generates the modules and type-checks the app. `npm start` serves it. The server loads `.env` when
+there is one, and the scripts pass Node `--disable-warning=ExperimentalWarning`, so a SQLite store
+(`node:sqlite`, still experimental on Node 24) starts quietly.
 
 ## The files and their names
 
 Each declaration has a default export. Its filename, without the extension, is the registry name.
 Keep named queries with the collection they read.
 
-| Path inside `plugins/orders/` | What the compiler registers                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| `collections/order.ts`        | Collection `order`, including its schema, indexes and queries                       |
-| `actions/order.ship.ts`       | Action `order.ship` (keep the dots in its filename)                                 |
-| `events/order.shipped.ts`     | Event `order.shipped`                                                               |
-| `processors/receipt.ts`       | Processor `receipt`                                                                 |
-| `schedules/dispatch.ts`       | Schedule `dispatch`                                                                 |
-| `resources/tools.ts`          | The object of entries under `resources.tools`                                       |
-| `adapters/mail/local.ts`      | `adapters.mail.local`                                                               |
-| `routes/orders.ts`            | The Route at `/orders`                                                              |
-| `views/orders.ts`             | Text View `orders`                                                                  |
-| `views/tool/ship_order.ts`    | Text View `tool:ship_order`                                                         |
-| `views/web/screen/orders.tsx` | Web View `screen:orders`                                                            |
-| `views/terminal/orders.ts`    | Terminal View `orders`                                                              |
-| `plugin.ts`                   | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
+| Path inside `plugins/orders/`    | What the compiler registers                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `collections/order.ts`           | Collection `order`, including its schema, indexes and queries                       |
+| `actions/order.ship.ts`          | Action `order.ship` (keep the dots in its filename)                                 |
+| `events/order.shipped.ts`        | Event `order.shipped`                                                               |
+| `processors/receipt.ts`          | Processor `receipt`                                                                 |
+| `schedules/dispatch.ts`          | Schedule `dispatch`                                                                 |
+| `resources/tools.ts`             | The object of entries under `resources.tools`                                       |
+| `adapters/mail/local.ts`         | `adapters.mail.local`                                                               |
+| `routes/orders.ts`               | The Route at `/orders`                                                              |
+| `views/orders.ts`                | Text View `orders`                                                                  |
+| `views/tool/ship_order.ts`       | Text View `tool:ship_order`                                                         |
+| `views/web/screen/orders.tsx`    | Web View `screen:orders`                                                            |
+| `views/terminal/orders.ts`       | Terminal View `orders`                                                              |
+| `resources/web/spaceTabs.ts`     | `resources.spaceTabs` of the web plugin, which only the browser reads               |
+| `resources/terminal/commands.ts` | `resources.commands` of the terminal plugin                                         |
+| `plugin.ts`                      | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
+| `plugin.web.ts`                  | The web plugin's own fields, such as `requires: ["web-shell"]`                      |
 
-A folder under a View's host supplies a colon in its name, including on Windows. Web and terminal
-Views can use `.ts` or `.tsx`. Put shared code and shared UI components in `lib/`. Another plugin
-imports only the plugin's `contract.ts`. The compiler skips both. A misplaced file in a declaration
-folder, a missing default export or two files giving the same host View its name stops generation.
+An Action's filename has a dot in it (`order.ship.ts`). A View or a resource in a host's folder
+(`web/`, `terminal/`) goes to that host's plugin only. Put a resource that only the browser reads
+there: a space's tabs (`spaceTabs`), the command palette (`palette`), a conversation's tool Views
+(`toolViews`), `suggestions` and `welcome`. The server never loads it, and the app needs no plugin
+of its own for it. A host's plugin takes its own fields from `plugin.web.ts` or
+`plugin.terminal.ts`, as the server's does from `plugin.ts`: a front end that draws in another
+plugin's front end says so there (`requires: ["web-shell"]`). A folder under a View's host supplies
+a colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put
+shared code and shared UI components in `lib/`. Another plugin imports only the plugin's
+`contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing default
+export or two files giving the same host View its name stops generation.
 
 Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
 
@@ -108,9 +122,9 @@ export default defineAction({
 
 Install `typescript` as a devDependency (`npm install -D typescript` or
 `deno add --dev npm:typescript`). Run `pairz gen` after changing the type. It writes a closed object
-schema in the plugin's `mod.ts`. Here `customerId` and `quantity` are required, `note` is optional,
-and a quantity below one is refused. A tool sees the words on `customerId` when it lists the Action.
-The runtime uses this same schema for calls from code, REST and MCP.
+schema in the plugin's generated `mod.ts`. Here `customerId` and `quantity` are required, `note` is
+optional, and a quantity below one is refused. A tool sees the words on `customerId` when it lists
+the Action. The runtime uses this same schema for calls from code, REST and MCP.
 
 If an inline `allow` reads the input, put it after `run` so TypeScript can infer its parameter. To
 put `allow` first, supply the input type explicitly, for example `defineAction<PlaceOrder>(...)`,
@@ -198,9 +212,35 @@ An explicit `schema` takes precedence. Use `defineCollection({ schema })` and `I
 to share an existing schema, or to write a plugin by hand. Starting a type-only collection without
 its generated schema reports the collection name and how to fix it.
 
-Run `pairz gen --check` to catch a type edit that changes either generated schema. A conversion
-failure names the source file and field and leaves the build alone. Ejecting writes the current
-schemas into the plugin's own `mod.ts`. After ejection, maintain those schemas there.
+`pairz gen` and `pairz gen --check` stop on a conversion failure. It names the source file and field
+and leaves the build alone. Ejecting writes the current schemas into the plugin's own `mod.ts`.
+After ejection, maintain those schemas there.
+
+## A named query's input from its type
+
+Give a named query's params a type, as for an Action's `run`. In
+`plugins/orders/collections/order.ts`:
+
+```ts
+import { defineCollection } from "pairz";
+
+interface Order {
+  customerId: string;
+  shipped: boolean;
+}
+
+export default defineCollection<Order>({
+  queries: {
+    byCustomer: (orders, params: Pick<Order, "customerId">) =>
+      orders.find({ customerId: params.customerId }),
+  },
+});
+```
+
+`pairz gen` writes the query's `input` with the same type rules, comments and tags. The runtime
+checks params from outside callers, such as a browser or REST, against it: here `customerId` is
+required and other fields are refused. `describe()` lists it. A query written as `{ run, allow }`
+gets one from `run` too. Params without a type get none, and a hand-written `input` wins.
 
 ## Load a plugin
 
@@ -222,21 +262,41 @@ export function plugins() {
 ```
 
 The browser imports `#pairz/plugins/orders/web.ts`, the terminal
-`#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations. The compiler itself
-loads the declaration modules and calls `plugins()` with no settings. Put browser work in the View
-or its handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
+`#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
+resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
+So settings change resources (a key, an adapter, a model), never the list: a plugin without its key
+runs offline (the model on `"fake/echo"`, mail on the `console` adapter) rather than being left out.
+Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when present. Bun
+and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.87/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.88/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
+
+### What the browser reads besides Views
+
+`web.ts` holds a plugin's `views/web/` Views and its `resources/web/` resources, and `terminal.ts`
+its `views/terminal/` and `resources/terminal/` ones. Everything else goes to `mod.ts`, the
+server's. A resource front ends read in the browser, such as spaces' `spaceTabs` and chat's
+`suggestions` and `welcome`, goes in `resources/web/`. `plugins/orders/resources/web/spaceTabs.ts`:
+
+```ts
+// A tab on each space's page (with spaces' front end), showing the `orders.space` View of
+// `views/web/orders.space.tsx`.
+export default { orders: { title: "Orders", view: "orders.space", icon: "file", order: 30 } };
+```
+
+The browser gets it with the plugin's `web.ts`: the app writes no plugin of its own for it.
 
 ## Typed names
 
 Commit `pairz-env.d.ts` at the root. It augments `AppNames` in `pairz` with the Actions,
-collections, queries and Views in the merged registry, including those of installed plugins.
-Generated host Views also complete in the editor. A TypeScript app includes the file in its project.
-For `deno check`, include it in `compilerOptions.types` in `deno.json`.
+collections, queries and Views in the merged registry, including those of installed plugins: the
+registry of `plugins()` with no settings. A plugin listed only when a setting is given has no names
+there, so list it always ([Load a plugin](#load-a-plugin)). Generated host Views also complete in
+the editor. A TypeScript app includes the file in its project. For `deno check`, include it in
+`compilerOptions.types` in `deno.json`.
 
 ```ts
 import type { Runtime, ViewContext } from "pairz";
@@ -258,15 +318,10 @@ one at runtime. Apps without the declaration keep their string parameters.
 project settings. The starter's `npm run dev` runs it beside the server with Node's TSX loader and
 `--watch`.
 
-`pairz gen --check` compares the expected files with the build directory and the committed
-declaration. It exits with a failure on drift and leaves the files as it found them. On a fresh
-checkout the build directory is absent. In CI, install dependencies, then run:
-
-```sh
-npm run build
-git diff --exit-code -- pairz-env.d.ts
-npm run check
-```
+`pairz gen --check` writes the build directory, which you don't commit, so a fresh clone or another
+checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts` is stale or
+missing, and leaves that file as it found it. It also fails when a declaration can't be generated.
+In CI, install dependencies, then run `npm run check`.
 
 ## Mix generated and hand-written plugins
 

@@ -11,9 +11,61 @@ order: 3
 
 Models: talking to models, one way for every kind.
 
+Its settings are the `provider` and `model` resources: each provider the app calls
+(`resources.provider.<name>`: `apiKey`, `baseURL`, `headers`, `adapter`, `catalog`, `retry`…) and
+aliases for models (`resources.model.<alias>`).
+[Models and providers](../../reference.md#models-and-providers) has each field.
+
 ```ts
 import { models } from "pairz/plugins/models";
 ```
+
+## How it works
+
+`llm` (text and tools), `embeddings` (text to vectors), `transcription` (speech to text) and `image`
+(pictures from words and pictures) all name a model as `"provider/model"` with the settings to call
+it with, declare each provider once as a `provider` resource, and let the models.dev catalog fill in
+what it leaves out (see `shared/choice.ts`).
+
+- **llm:** settings `effort`, `maxTokens`, `temperature`, `options`. Other plugins call it by name:
+  `llm.stream` (chunks as they come, from a job) or `llm.generate` (the whole answer). Adapters by
+  protocol: `openai` (Responses), `openai-compatible` (Chat Completions: DeepSeek, Groq, OpenRouter,
+  Ollama…), `anthropic`, `gemini`, and `fake` for offline runs (`"fake/echo"`).
+- **embeddings:** settings `dimensions`, `options`. `embeddings.embed`, from jobs, queries and
+  Views. Adapters: `openai`, `openai-compatible`, and `hash` (offline, word overlap only:
+  `"hash/words"`).
+- **transcription:** settings `options` (extra form fields). `transcription.transcribe` (audio as
+  base64). Adapters: `openai`, `openai-compatible`, and `fake` for offline runs.
+- **image:** settings `options` (into the request as they are). `image.generate` { model, prompt,
+  references?, count?, aspectRatio?, size?, tags? }: images from a prompt and images to work from
+  (one made here, a file the caller may read, or inline), kept in the `image` collection and
+  answered by id, media type and size, with what the model said. It's recorded, so a job run again
+  doesn't pay twice. A model that refuses (its safety rules) fails `image_refused`, for good; one
+  that makes nothing fails `no_image`, after the next has tried. Adapters: `gemini`
+  (generateContent, `gemini-3-pro-image`…), `openai` (`gpt-image-2`…), and `fake` for offline runs
+  (`"fake/image"`).
+
+Other plugins' startup checks ask `models.check` about the models they're configured with; the usage
+ledger asks `models.price` what the catalog says a model costs. `models.offered` lists what an agent
+can be given, `models.efforts` the efforts a model takes, and `models.plans` the app's plans, each
+with the models it pays for.
+
+Where another plugin keeps orgs' own keys (the `modelKeys` resource), any provider in the catalog
+with an address of its own and a protocol we speak can be chosen, and an org's key for a provider
+goes on its calls, over the app's (`shared/choice.ts`). Those uses are tagged `paid: "own-key"`.
+
+A list of models is tried in order. Given a person's plans (`harnesses`: providers with `harness`,
+like `claude-plan` or `chatgpt`), each model runs on theirs that serve it, then on its API, model by
+model; with `plansFirst`, on every plan before any API, and `planFallbacks` after the list, on plans
+only. A `connectedPlans` resource says which they have, and which models those that said so run
+(`served`).
+
+Any plugin adds adapters of its own under `adapters.llm`, `adapters.embeddings`,
+`adapters.transcription` or `adapters.image`.
+
+Before every call, whoever plugs into the `modelUse` resource may refuse it, and so may the
+`spending` check (an org's limits) unless the org's own key pays; after it, they hear what it used,
+in the job that made it (the usage ledger records it, rated).
 
 ## What it keeps
 
@@ -41,6 +93,35 @@ Only the app's own code calls `embeddings.embed`, `image.generate`, `llm.generat
 `models.check`, `models.efforts`, `models.keyable`, `models.price` and `transcription.transcribe`:
 its plugins, its schedules and the system.
 
+| Action the app calls       | What it does                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `embeddings.embed`         | Vectors for texts.                                                             |
+| `image.generate`           | Images from a prompt and images to work from, kept and named by id.            |
+| `llm.generate`             | One model call: the whole answer (and its deltas on a channel, when named).    |
+| `llm.stream`               | One model call, streamed: for a job in the same process.                       |
+| `models.check`             | Throws what's wrong with a model for a port; for llm, the models it would try. |
+| `models.efforts`           | The efforts the catalog says a model takes; null when it doesn't say.          |
+| `models.keyable`           | Whether a key can be brought for a provider.                                   |
+| `models.price`             | A model's price in the catalog, by its catalog id.                             |
+| `transcription.transcribe` |                                                                                |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action                     | Required                 | Optional                                             |
+| -------------------------- | ------------------------ | ---------------------------------------------------- |
+| `embeddings.embed`         | `model`, `input`         | `tags`                                               |
+| `image.generate`           | `model`, `prompt`        | `references`, `count`, `aspectRatio`, `size`, `tags` |
+| `llm.generate`             | `model`, `messages`      | `instructions`, `tools`, `tags`, `stream`            |
+| `llm.stream`               | `model`, `messages`      | `instructions`, `tools`, `tags`                      |
+| `llm.test`                 | `model`                  |                                                      |
+| `models.check`             | `model`, `port`          |                                                      |
+| `models.efforts`           | `model`                  |                                                      |
+| `models.keyable`           | `provider`               |                                                      |
+| `models.offered`           |                          | `provider`, `search`, `model`, `plans`               |
+| `models.plans`             | nothing                  |                                                      |
+| `models.price`             | `catalog`                |                                                      |
+| `transcription.transcribe` | `model`, `audio`, `type` | `filename`, `language`, `prompt`, `tags`             |
+
 Other plugins call it through its adapters: `embeddings` (`hash`, `openai`, `openai-compatible`),
 `image` (`fake`, `gemini`, `openai`), `llm` (`anthropic`, `fake`, `gemini`, `openai`,
 `openai-compatible`), `transcription` (`fake`, `openai`, `openai-compatible`).
@@ -60,7 +141,7 @@ and `usage`, resource kinds the app and other plugins fill.
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

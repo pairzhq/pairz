@@ -12,6 +12,9 @@ order: 3
 Memories that arrive on their own: the extractor model reads every few messages, and what a
 conversation said before going quiet.
 
+Its settings are on [`memory`](memory.md)'s resource: `resources.memory.extractor` (the model,
+required), `every` (8 shared messages) and `quiet` (10 minutes, in ms).
+
 ```ts
 import { memoryExtraction } from "pairz/plugins/agents";
 ```
@@ -24,6 +27,16 @@ It keeps nothing of its own.
 
 Only the app's own code calls its 1 Action, `memory.extract`: its plugins, its schedules and the
 system. Nobody outside does.
+
+| Action the app calls | What it does                                                    |
+| -------------------- | --------------------------------------------------------------- |
+| `memory.extract`     | Reads what a quiet conversation said since its last extraction. |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action           | Required | Optional |
+| ---------------- | -------- | -------- |
+| `memory.extract` | `thread` |          |
 
 ## Where it shows
 
@@ -44,7 +57,7 @@ the memory resource's extractor model."
 
 The runtime doesn't start without [`memory`](memory.md) and [`models`](models.md): add them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## What it does on its own
 

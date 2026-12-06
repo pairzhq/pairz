@@ -33,9 +33,12 @@ export const domain = defineCollection({
   indexes: [["space"], ["name"]],
   queries: {
     /** A verified host's domain: the web host's, as the system, for each request. */
-    host: async (domains, params: { host: string }) => {
-      const found = await domains.findOne({ _id: String(params.host ?? "").toLowerCase() });
-      return found?.verified ? found : null;
+    host: {
+      description: "A custom domain by its host, once it's verified",
+      run: async (domains, params: { host: string }) => {
+        const found = await domains.findOne({ _id: String(params.host ?? "").toLowerCase() });
+        return found?.verified ? found : null;
+      },
     },
   },
 });

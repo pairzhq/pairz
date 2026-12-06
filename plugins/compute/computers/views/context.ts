@@ -67,7 +67,21 @@ export const contextViews = {
   "context:computer": (thread: Thread, ctx: ViewContext): string | undefined => {
     const name = ctx.viewer?.name ?? "";
     const agent = agentsShown(ctx, [name])?.[name];
-    if (!agent?.tools?.some((name) => name in tools)) return undefined;
+    // The computer's tools this agent has: listed, and still these (not another plugin's of the
+    // name, as webTools' web_search). Without one, the computer is nothing to it.
+    const app = (ctx.resources.tools ?? {}) as Record<string, { run?: unknown }>;
+    const has = (tool: string) =>
+      !!agent?.tools?.includes(tool) && !!tools[tool] && app[tool]?.run === tools[tool].run;
+    if (!Object.keys(tools).some(has)) return undefined;
+    // What runs on the computer besides its terminal, jobs and files: as this agent has them.
+    const runsThere = [has("browser") && "browser", has("web_search") && "web searches"]
+      .filter(Boolean).join(" and ");
+    const there = (window: string) =>
+      runsThere
+        ? `, and your ${runsThere} ${runsThere === "browser" ? "runs" : "run"} there too${
+          has("browser") ? ` (${window})` : ""
+        }`
+        : "";
     const person = personOf(ctx.actor);
     if (!person || !thread.in) return undefined;
     const desks = ctx.db.collection<Desk>("desk").find({ in: thread.in }, {
@@ -89,10 +103,13 @@ export const contextViews = {
         "use the default unless you name another: each takes `computer` (its name). Choose " +
         "by what the work needs, or as your person asks:",
         ...here.map((d) => lineOf(d, person, askedOn(d), shown, staff(d))),
-        "On each, your terminal, jobs and files are in its folder for this space, and your " +
-        "browser and web searches run there too (the browser hidden, unless you show its " +
-        "window on its owner's screen for them to watch or step in). A job runs on the " +
-        "computer that started it: give that one to its logs, to stop it, or to preview it.",
+        `On each, your terminal, jobs and files are in its folder for this space${
+          there(
+            "the browser hidden, unless you show its window on its owner's screen for them to " +
+              "watch or step in",
+          )
+        }. A job runs on the computer that started it: give that one to its logs, to stop ` +
+        "it, or to preview it.",
         ...(asking
           ? [
             "Where a yes is needed, the tool asks, and you wait. They see your request where " +
@@ -117,13 +134,10 @@ export const contextViews = {
       }
       return here.length
         ? `This space's computer, ${here[0].name ?? "theirs"}, is offline, so your computer ` +
-          `tools won't work until ${
-            shown(here[0].owner)
-          } starts it again (on it: deno task computer).`
+          `tools won't work until ${shown(here[0].owner)} starts it again.`
         : "This space has no computer, so your computer tools won't work until someone " +
-          "connects one, or adds one of theirs (in the terminal: /computer connect or " +
-          "/computer share; on the web: the space's Computer tab)" +
-          (make && agent.tools?.includes(make)
+          "connects one, or adds one of theirs" +
+          (make && agent?.tools?.includes(make)
             ? `, or you make a cloud computer with ${make}.`
             : ".");
     }
@@ -138,13 +152,14 @@ export const contextViews = {
       }), not on a machine of yours: your terminal, jobs and files are in its folder for ` +
       `this space (${info?.root ? `${info.root}${sep}${desk.folder}` : desk.folder}${
         info?.shell ? `; its shell is ${shellOf(info.shell)}` : ""
-      }), and your ` +
-      `browser and web searches run there too (${
-        info?.windows === "never"
-          ? "the browser hidden: its owner doesn't let it show windows"
-          : "the browser hidden, unless you show its window on their screen for them to " +
-            "watch or step in: to sign in, say"
-      }).`,
+      })${
+        there(
+          info?.windows === "never"
+            ? "the browser hidden: its owner doesn't let it show windows"
+            : "the browser hidden, unless you show its window on their screen for them to " +
+              "watch or step in: to sign in, say",
+        )
+      }.`,
       ...(staff(desk)
         ? [
           `${shown(person)} is here as staff, and this computer is ${answerer}'s: before you ` +

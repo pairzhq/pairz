@@ -15,6 +15,10 @@ Usage's terminal front end: how totals look there, and `/usage`.
 import { usageTerminal } from "pairz/plugins/billing/terminal";
 ```
 
+## How it works
+
+Add it beside `usage()` where the terminal draws.
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -39,7 +43,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`usage`](usage.md) and [`terminal-shell`](terminal-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

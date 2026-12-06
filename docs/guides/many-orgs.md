@@ -79,14 +79,21 @@ const dir: Runtime = await createRuntime({
 const server = await listen(dir.fetch, { port: 8080 }); // or Deno.serve(dir.fetch)
 ```
 
+The directory is a runtime of its own, with names of its own (`org.info`, `org.create`). An app's
+checked names (`pairz-env.d.ts`) are those of its `app.ts`, the org's plugins, so where the app has
+them, `dir.query("org.info", …)` doesn't type-check: ask the directory by a plain name, once,
+`const ask = dir.query as <T>(name: string, params?: unknown) => Promise<T>;`.
+
 ## What each org's runtime gets
 
-`directory.member(dir, org)` gives each org's runtime 4 things:
+`directory.member(dir, org)` gives each org's runtime 5 things:
 
 - which org it is, as `resources.org`;
 - where it's served, as `page.base`: `/o/<org>`;
 - its cookies' names: `s_<org>` for its session, and `<name>_<org>` for the rest;
-- the directory's hooks for invitations, leaving and renaming.
+- the app's own hosts, as `resources.hosts`;
+- the directory's hooks for invitations, leaving, renaming, the hosts and names it claims, and gift
+  codes.
 
 ## When another process takes an org
 
@@ -121,8 +128,8 @@ host is then an org's claimed one, answered by that org's host routes alone.
 ## What stays in the directory
 
 Whatever has one address for every org lives in the directory's runtime. Stripe's webhook is one
-(`stripeWebhook` from `@pairz/billing`, with the `stripe` resource's `orgs`). The cloud pool's
-socket is another.
+(`stripeWebhook` from `@pairz/billing`, with the `stripe` resource's `orgs`). So is the socket an
+app's own pool of hosted computers connects to (the computer program's pool mode).
 
 In the browser, `directoryWeb` (from `@pairz/directory/web`) fills the web shell's `orgs` slot: the
 org switcher, the org's page and staff's console. Without it, the shell shows no orgs.

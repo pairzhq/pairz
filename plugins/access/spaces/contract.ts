@@ -22,8 +22,9 @@
  * - `spaceTabs`: a tab on a space's page, and in its side panel beside a
  *   chat. Its View gets item `{ _id }` (the space's id) and hints
  *   `{ in, mode }`: `page`, the tab's content under the space's header (the
- *   page is its frame: no title of its own), or `panel`, the same View,
- *   compact. Lowest `order` first; the address says which tab is open
+ *   page is its frame: no title of its own), with the address's `query`
+ *   too (`?tab=board&card=<id>`: `{ tab, card }`, so a tab opens what the
+ *   address names), or `panel`, the same View, compact. Lowest `order` first; the address says which tab is open
  *   (`/space/<id>?tab=chats`), the first when it says none. One `under`
  *   another tab is a section of it, in its menu: the space's settings take
  *   members, memories, skills, its channels (`group`: "Channels") and the

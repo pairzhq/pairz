@@ -4,7 +4,7 @@ A guide for coding agents (Claude Code, Codex, Cursor, Gemini) building an app w
 whole before you write code. The last section is for work on Pairz itself.
 
 It ships in the package (`node_modules/pairz/AGENTS.md`, and `@pairz/pairz` on JSR) and goes with
-`pairz@1.0.0-rc.87`. The [reading list](llms.txt) links to every docs page in the installed package.
+`pairz@1.0.0-rc.88`. The [reading list](llms.txt) links to every docs page in the installed package.
 The same pages are online at https://pairz.ai/llms.txt. When you're unsure of a name, fetch its page
 or read the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess.
 
@@ -26,6 +26,9 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [Start an app](docs/guides/the-compiler.md#start-an-app).
 - Assemble plugins from declarations → `pairz gen` →
   [The files and their names](docs/guides/the-compiler.md#the-files-and-their-names).
+- Declare what the browser reads besides Views (`spaceTabs`, `suggestions`, `welcome`) →
+  `resources/web/` →
+  [What the browser reads besides Views](docs/guides/the-compiler.md#what-the-browser-reads-besides-views).
 - Load only one host's declarations → `#pairz/plugins/<name>/web.ts` →
   [Load a plugin](docs/guides/the-compiler.md#load-a-plugin).
 - Catch misspelled registry names → `AppNames` →
@@ -43,7 +46,7 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 - Read a typed document by collection name → `ctx.db.collection("order")` →
   [Collections](docs/reference.md#collections).
 - Test without an API key → a scripted `LlmAdapter`, `memoryStore` →
-  [Fakes at the edges](docs/build-compass/part-10-testing/31-fakes-at-the-edges.md).
+  [Test without an API key](#test-without-an-api-key-the-default-loop).
 
 **Actions, access and mail**
 
@@ -59,6 +62,8 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [A grant and a transaction for the whole Action](docs/reference.md#a-grant-and-a-transaction-for-the-whole-action).
 - Run an Action in one transaction → `defineAction({ transaction: true })` →
   [A grant and a transaction for the whole Action](docs/reference.md#a-grant-and-a-transaction-for-the-whole-action).
+- Make the people who run a single-org app its owners → the `orgPeople` resource →
+  [The org's people](docs/reference.md#the-orgs-people).
 - Act on events on the app's own authority, for nobody → a Processor's `as: "order-review"` →
   [Processors](docs/reference.md#processors).
 - Add a Processor that ignores the events already logged → its `start: "now"` →
@@ -66,7 +71,7 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 - Test mail without sending it → `captureEmail()` →
   [Mail in tests: the capture adapter](docs/reference/plugins/email.md#mail-in-tests-the-capture-adapter).
 - Open development mail as files → `resources.email.capture.directory` →
-  [Mail in tests: the capture adapter](docs/build-compass/part-10-testing/31-fakes-at-the-edges.md#mail-in-tests-the-capture-adapter).
+  [Mail in tests: the capture adapter](docs/reference/plugins/email.md#mail-in-tests-the-capture-adapter).
 - Send a receipt or build its MIME source → `email.send`, `mime(message, from)` →
   [Mail in tests: the capture adapter](docs/reference/plugins/email.md#mail-in-tests-the-capture-adapter).
 - Limit reads and writes at the data → `resources.shared`, `guard`, `byCollection` →
@@ -77,6 +82,37 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [Nested calls and retries](docs/reference.md#nested-calls-and-retries).
 - Read a named query as its caller → `collection.query`, `runtime.query` →
   [Collections](docs/reference.md#collections).
+- Do something after a write commits (a count, a message, a call outside) → a Processor's `on`,
+  `where` → [Processors](docs/reference.md#processors).
+- Run an Action at a time, by cron or every so long → `schedules`, `ctx.schedule` →
+  [Schedules](docs/reference.md#schedules).
+- Hear the record live, or keep a View live → `runtime.subscribe`, `runtime.observe` →
+  [The runtime](docs/reference.md#the-runtime).
+
+**Agents and models**
+
+- Give an agent instructions, a model and tools → `resources.agents` (the `Agent` type) →
+  [An agent's settings](docs/guides/agents.md#an-agents-settings).
+- Set a provider's key and the model aliases agents name, with models to fall back on →
+  `resources.provider`, `resources.model`, a list in `model` →
+  [Models and providers](docs/reference.md#models-and-providers).
+- Offer an Action as a tool, with its description and input → `tools: { name: { action } }` →
+  [Rules: do this, not that](#rules-do-this-not-that).
+- Write a tool in code, and know where it runs, for whom and in which chat → `tool()`, `ToolContext`
+  (`in`, `thread`, `agent`, `callId`, `ask`) → [Its tools](docs/guides/agents.md#its-tools).
+- Say what a model reads after a call → a `tool:<name>` View →
+  [What a model reads of a call](docs/guides/agents.md#what-a-model-reads-of-a-call).
+- Add to agents' prompts (a charter, today's date) → the `context` resource, `context:<name>` Views
+  → [Contexts](docs/guides/agents.md#contexts).
+- Read the exact prompt an agent is sent, in a test → `thread.prompt` →
+  [Reading the prompt](docs/guides/agents.md#reading-the-prompt).
+- Summarize long chats, and remember across them → `history`, `memory`, `memoryExtraction` →
+  [history](docs/reference/plugins/history.md), [memory](docs/reference/plugins/memory.md).
+- Give agents know-how, or run them on a schedule → `skills`, `routines` →
+  [skills](docs/reference/plugins/skills.md), [routines](docs/reference/plugins/routines.md).
+- Turn an API's spec into tools, read the web, or use an outside MCP server's tools → `openapi`,
+  `webTools`, `mcpClient` → [openapi](docs/reference/plugins/openapi.md),
+  [webTools](docs/reference/plugins/webTools.md), [mcpClient](docs/reference/plugins/mcpClient.md).
 
 **Chats**
 
@@ -86,11 +122,74 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [Restoring a chat](docs/guides/chats.md#restoring-a-chat).
 - List archived chats → `thread.recent { archived: true }` →
   [Listing archived chats](docs/guides/chats.md#listing-archived-chats).
+- Send a file or a voice message → `chat.attach`, then `chat.send { files }` →
+  [Files and voice messages](docs/guides/chats.md#files-and-voice-messages).
+
+**Ways in**
+
+- Serve the app on Deno, Node, Bun or Workers → `runtime.fetch`, `webPage`, `listen` →
+  [Serving on the web](docs/guides/serving-on-the-web.md).
+- Add a route or a webhook, and say who its request is → `routes`, `who` →
+  [Routes](docs/guides/serving-on-the-web.md#routes).
+- Sign people in with Google, an email, or a username and password → `googleSignIn`, `emailSignIn`,
+  `passwordSignIn` → [Signing in](docs/guides/serving-on-the-web.md#signing-in).
+- Set or read a cookie in a route → the route's `cookies` →
+  [Cookies](docs/guides/serving-on-the-web.md#cookies).
+- An app of routes alone, with no page → `runtime.fetch` →
+  [Apps without a page](docs/guides/serving-on-the-web.md#apps-without-a-page).
+- Open the app's tools to ChatGPT, Claude and any MCP client (each caller a contact: no sign-in, and
+  a developer key doesn't make one a person) → `mcp`, `resources.mcp` →
+  [mcp](docs/reference/plugins/mcp.md),
+  [GS 5](docs/getting-started/05-chatgpt-claude-and-gemini-over-mcp.md).
+- A read-only MCP server anyone may call → `resources.mcp` with `public: true` →
+  [A public MCP server](docs/guides/public-mcp-server.md).
+- Draw a web View inside ChatGPT and Claude → `pairz/web/widget` →
+  [GS 7](docs/getting-started/07-a-widget-in-the-assistant.md).
+- A chat with the app's agents on a public site → `webLines` → [Visitors](docs/guides/visitors.md).
+- WhatsApp and phone calls → `whatsapp`, `voice` → [whatsapp](docs/reference/plugins/whatsapp.md),
+  [voice](docs/reference/plugins/voice.md).
+- Call the app from a script or another service → `connect`, `/api/` →
+  [The endpoints](docs/guides/rest-and-the-client.md#the-endpoints),
+  [The client](docs/guides/rest-and-the-client.md#the-client).
+- Give people developer keys, scoped to one space → `api`, `api_key.create` →
+  [Keys](docs/guides/rest-and-the-client.md#keys),
+  [What a key can't call](docs/guides/rest-and-the-client.md#what-a-key-cant-call).
+- Say what a refusal is over HTTP → `failure(code, message, { public: true })` →
+  [Errors](docs/guides/rest-and-the-client.md#errors).
+- Notify people's devices when something waits on them → `push` →
+  [push](docs/reference/plugins/push.md).
 
 **Screens and dates**
 
 - UI components several screens or plugins share → `lib/web/` (the plugin's, or the app's) →
   [Shared UI: an app's own components](docs/guides/a-business-apps-screens.md#shared-ui-an-apps-own-components).
+- Change the app's look without CSS → the `theme` resource (`light`, `dark`, `tokens`) →
+  [Theming without CSS](docs/guides/the-web-toolkit.md#theming-without-css).
+- Lay out a screen, or a whole-window page such as sign-in → `Page`, `Stack`, `Grid`, `Screen` →
+  [Laying out a screen](docs/guides/the-web-toolkit.md#laying-out-a-screen).
+- Tabs, menus, drawers, notices and empty states → `Tabs`, `Menu`, `Drawer`, `Notice`, `EmptyState`
+  → [More pieces](docs/guides/the-web-toolkit.md#more-pieces).
+- Say a save worked, or show an app's own icon → `toast`, `Toasts`; `Icon` →
+  [Bars, tiles and toasts](docs/guides/the-web-toolkit.md#bars-tiles-and-toasts),
+  [Icons](docs/guides/the-web-toolkit.md#icons).
+- A page a route serves before sign-in → `routePage` (`pairz/web/server`) →
+  [A route's own page](docs/guides/the-web-toolkit.md#a-routes-own-page).
+- The app's own frame: a home of tiles, an app bar → `web.shell`, `TopBar`, `AppBar`, `TileGrid` →
+  [The frame and its home](docs/guides/a-business-apps-screens.md#the-frame-and-its-home).
+- A list with search, filters and paging kept in the address → `DataTable`, `tableAddress` →
+  [A list](docs/guides/a-business-apps-screens.md#a-list-search-filters-paging-and-exports).
+- Add or edit a record in a dialog at its own address → `dialog:<name>`, `RecordDialog`, `go(back)`
+  → [A form in a dialog](docs/guides/a-business-apps-screens.md#a-form-in-a-dialog).
+- Show another plugin's View inside a View → `ctx.show`, `LazyView` →
+  [A View inside a View](docs/guides/a-business-apps-screens.md#a-view-inside-a-view).
+- Upload a picture through an Action → `FileInput`, a `data:` address, the Action's `private` →
+  [Files and pictures](docs/guides/a-business-apps-screens.md#files-and-pictures).
+- Staff sign-in in the app's look → `passwordSignIn`, `signInPage` →
+  [Sign-in](docs/guides/a-business-apps-screens.md#sign-in).
+- Keyboard shortcuts on a screen → `useShortcuts`, `shortcutLabel` →
+  [Keyboard shortcuts](docs/guides/a-business-apps-screens.md#keyboard-shortcuts).
+- A piece the toolkit lacks → compose, then report the gap →
+  [When the toolkit lacks something](docs/guides/a-business-apps-screens.md#when-the-toolkit-lacks-something).
 - Build a form with labelled inputs → `Form`, `Field`, `Input` →
   [Forms](docs/guides/the-web-toolkit.md#forms).
 - Ask before deleting → `useConfirm`, `ConfirmDialog` →
@@ -153,6 +252,12 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 
 **Computers and plans**
 
+- Let people install the computer program from the app → `computerDownloads` →
+  [Installing a computer](docs/guides/installing-a-computer.md).
+- Ask a person before an agent runs a command → the approvals →
+  [Permissions](docs/guides/agents-on-peoples-plans.md#permissions-one-approval-system).
+- What happens when a person's plan hits its limit →
+  [A plan at its limit](docs/guides/agents-on-peoples-plans.md#a-plan-at-its-limit).
 - Run a tier's models on each person's plans → `harness` on a provider, `modelChoice.harnesses`,
   `connectedPlans` →
   [A tier's models on people's plans](docs/guides/agents-on-peoples-plans.md#a-tiers-models-on-peoples-plans).
@@ -198,6 +303,22 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [What a plan costs](docs/guides/agents-on-peoples-plans.md#what-a-plan-costs).
 - Show what a cloud computer costs → `computer.cost`, `computerWake.prices` →
   [What a plan costs](docs/guides/agents-on-peoples-plans.md#what-a-plan-costs).
+
+**Running it**
+
+- Keep the data in SQLite or PostgreSQL → `sqliteStore`, `postgresStore` →
+  [Stores](docs/operations/stores.md).
+- Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs` →
+  [Blobs](docs/operations/stores.md#blobs).
+- Run one instance per store, and deploy without losing requests → `runtime.lost`, `serve` →
+  [One instance per store](docs/architecture/topology.md#one-instance-per-store).
+- Serve many orgs behind one address → `directory` (`@pairz/directory`), `runtimes` →
+  [Many orgs](docs/guides/many-orgs.md#the-code).
+- Run SQL against a live app → `maintenance` → [Maintenance](docs/operations/maintenance.md).
+- Send metrics to a collector → `pairz/exporters` → [Metrics](docs/operations/metrics.md).
+- Fit a container of 512 MiB → [Memory](docs/operations/memory.md).
+- Meter model use, and charge for it → `usage`; `credits`, `stripe` (`@pairz/billing`) →
+  [usage](docs/reference/plugins/usage.md), [credits](docs/reference/plugins/credits.md).
 
 ## How Pairz works, in one minute
 
@@ -245,7 +366,7 @@ Plugins reach each other only through the runtime, by name. One that builds on a
 Start on Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.87 init orders
+npx pairz@1.0.0-rc.88 init orders
 cd orders
 npm run check
 npm run dev
@@ -256,15 +377,16 @@ TSX, and includes an orders plugin with a collection, query, Action, web View an
 
 In `app.ts`, list the plugins in order. In `plugins/<name>/`, each declaration is a file with a
 default export. Put a collection's type and named queries in `collections/`, business logic in
-`actions/`, and Views in `views/` (including `views/web/` and `views/terminal/`). Use `plugin.ts`
-for fields such as `requires`, `defaults` and `guard`, `lib/web/` for React components, and
-`contract.ts` for shapes other plugins import.
+`actions/`, Views in `views/` (including `views/web/` and `views/terminal/`), and what only the
+browser reads (`spaceTabs`, `palette`, `welcome`) in `resources/web/`. Use `plugin.ts` for fields
+such as `requires`, `defaults` and `guard` (`plugin.web.ts` for the web plugin's), `lib/web/` for
+React components, and `contract.ts` for shapes other plugins import.
 
 `pairz gen` assembles the files, writes schemas from the TypeScript types, and records the app's
 names in `pairz-env.d.ts`. Commit that declaration and ignore `.pairz/build/`. The server imports
 `#pairz/plugins/<name>/mod.ts`, the browser `web.ts` and the terminal `terminal.ts` from the same
 folder. The starter's dev script watches declarations and the server. On Deno, the compiler entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.87/gen`.
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.88/gen`.
 
 Existing plugins with a hand-written `mod.ts` keep their own assembly and explicit schemas. List
 them alongside generated plugins in `app.ts`. [The compiler](docs/guides/the-compiler.md).
@@ -275,7 +397,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.87). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.88). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
@@ -390,7 +512,11 @@ export default (call: { output: string }, ctx: ViewContext) =>
 export { default } from "./add_task.ts";
 ```
 
-`resources/shared.ts`, `resources/agents.ts` and `plugin.ts`:
+`resources/shared.ts`, `resources/agents.ts` and `plugin.ts`. An agent gets the tools it lists in
+`tools`, and those that offer themselves (a tool's `offer`: every agent, some, or where it says).
+Some of Pairz's plugins' tools offer themselves where they apply (boards', documents', memory's,
+routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
+`read_conversation`, webTools'); each plugin's reference page says which:
 
 ```ts
 /** The rule, at the data: a task lives in a space (its `in`), and its members reach it. */
@@ -432,6 +558,7 @@ export function plugins(settings: { openai?: string } = {}): Plugin[] {
   const provider = settings.openai ? { openai: { apiKey: settings.openai } } : {};
   const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
   const app = definePlugin({ name: "app-settings", resources: { provider, model } });
+  // Settings change resources, never the list: `pairz gen` reads it with none.
   return [models, chat, ...access, devSignIn, orders, tasks, app];
 }
 ```
@@ -442,11 +569,19 @@ Run `npm run build` to generate and type-check changes, `npm test` after each ch
 `npm run check` before you stop. The starter checks generated files, types, unused code, lint,
 formatting and the plugin's declaration. No test needs a key or the network. Run the app as `app.ts`
 makes it, with fakes only where it meets the world: a scripted model (below);
-`createRuntime({ clock: manualClock(Date.now()) })` and `clock.advance(ms)` for time;
+`createRuntime({ clock: manualClock(Date.now()) })` and `clock.advance(ms)` for timers;
 `createRuntime({ fetch })` for what plugins call outside (`ctx.fetch`). A model provider is called
 with the platform's `fetch`, so a fake one is a local server (`serve`, from `pairz/testing`) set as
 the provider's `baseURL`. `runtime.fetch(new Request(…))` tests HTTP without a port, and
 `await runtime.idle()` waits until nothing is left to run.
+
+**Time in tests.** `manualClock` moves timers alone (when they're due, retries, `ctx.scheduled.at`).
+Everything else reads `Date`: an event's `at`, the times plugins stamp on documents, a View's today
+(`new Date()`, `todayIn()`), a timer's `at` worked out as `Date.now() + ms` (hence a clock that
+starts at `Date.now()`). To pin now (a View that shows today), freeze `Date` alone at the clock's
+start and move both together: `t.mock.timers.enable({ apis: ["Date"], now: start })` with
+`manualClock(start)`, then `t.mock.timers.tick(ms)` and `clock.advance(ms)`. Mock only `Date`: the
+runtime waits on real timers.
 
 **Mail in tests.** Trusted code sends invoices and receipts with `ctx.call("email.send", message)`.
 In a test, import `captureEmail` and `email` from `pairz/plugins/access/email`, make
@@ -575,7 +710,8 @@ test("each plugin imports another only through its contract, and requires it", (
 
 - **A tool can be an Action, by name:** `tools: { complete_task: { action: "task.complete" } }`
   offers the model the Action's description and input, and calls it as the agent; don't write its
-  schema twice. A tool that only saves writes the collection (`ctx.db`).
+  schema twice. A tool that only saves writes the collection (`ctx.db`). A tool's input takes only
+  the fields it names: it's closed for you, unless it says `additionalProperties`.
 - **Plain saves are collection writes.** A screen's handler writes with its View's collections
   (`ctx.db.collection("customer").insertOne(…)`, `updateOne`, `deleteOne`), a tool with `ctx.db`, a
   script with `connect()`'s `db`, REST at `/api/collections/<name>`. Each writes as its caller,
@@ -584,7 +720,8 @@ test("each plugin imports another only through its contract, and requires it", (
 - **An Action is for business logic,** and every way in calls it: a rule the schema can't say (done
   once, a stock that can't go below zero), writes that must agree, an effect outside. Never a
   second, looser path beside it: once a collection changes only by its Actions, refuse `direct`
-  writes to it in the guard.
+  writes to it in the guard; once a field does, refuse those that change it
+  (`direct && changed?.includes("column")`), and people edit the rest with plain saves.
 - **Rules at the data, `shared` first.** Name a collection in the `shared` resource: its documents
   live `in` a space (`field` says where else), `part` ties one to another document (a booking to its
   chat), `write: "manage"` keeps writes to managers. What `shared` can't say goes in the plugin's
@@ -634,7 +771,10 @@ test("each plugin imports another only through its contract, and requires it", (
 - **Errors for callers are `failure(code, message, { public: true })`.** Only a public failure's
   words reach a caller outside or a model.
 - **Settings are resources, not code.** `app.ts` reads no environment: the server, the terminal or a
-  test passes settings in. Agents name a model alias that the app sets.
+  test passes settings in. They choose resources (a key, an adapter, a model), never which plugins
+  `app.ts` lists: `pairz gen` calls `plugins()` with none, so a plugin listed only with a setting
+  has no checked names. Without its key a plugin runs offline: the model on `"fake/echo"`, mail on
+  the `console` adapter. Agents name a model alias that the app sets.
 - **Writes that must agree use `transaction: true` for a whole Action or one `ctx.transaction` for
   part of it.** A refused write rolls it all back. It holds the store's writer, so keep slow work
   out. Another plugin's Action joins it with `tx.call` when that Action declares `transaction: true`
@@ -686,8 +826,7 @@ unrecorded Action's call (`record: false`; not its writes), and collections with
 a reference, and reads load it whole unless a `projection` leaves the field out. Blobs live in the
 store, or in files or a bucket (`createRuntime({ blobs })`), chosen before it fills. A file is a
 string (a `data:` address, base64). Nothing deletes a blob: a value deleted or replaced stays on the
-record. [Stores](docs/operations/stores.md) and
-[BC 36](docs/build-compass/part-12-shipping/36-postgresql-and-blobs.md) have the rest.
+record. [Stores](docs/operations/stores.md#blobs) has the rest.
 
 **A list reads names, not pictures:** its query leaves them out (`projection: { picture: 0 }`), and
 each row shows `/pictures/<id>`, a route that checks who asks before it reads. With `{ actor }`,
@@ -773,14 +912,14 @@ Read both before the first screen.
   help first. A save the schema refuses rejects with a public `invalid` that names its field
   (`detail: { field: "price" }`), and the form can catch it and pass a message to that `Field`'s
   `error`. An Action's own rule throws `failure("invalid", "Give the name.", { public: true })`,
-  with `detail: { field }` when it's about one field (`Object.assign(failure(…), { detail })`), and
-  the form shows it at its top or by its field. An Action's `input` schema's messages are for
-  developers, so a form says each field's refusal its own way (`{ name: "Give the name." }`, by
-  `detail.field`), and the schema's text where it has none. A record whose fields the server sets
-  (who made it, when, a number in a sequence) keeps an Action: a browser's View doesn't know who's
-  looking. A dialog closes only after the save, or the Action, answered. In a `RecordDialog`, each
-  `Field`'s `error` is `form.error(name)` and `errors` gives the words by field; with a plain
-  `Form`, `refusedField(error)` reads the field.
+  with `detail: { field: "name" }` beside `public` when it's about one field, and the form shows it
+  at its top or by its field. An Action's `input` schema's messages are for developers, so a form
+  says each field's refusal its own way (`{ name: "Give the name." }`, by `detail.field`), and the
+  schema's text where it has none. A record whose fields the server sets (who made it, when, a
+  number in a sequence) keeps an Action: a browser's View doesn't know who's looking. A dialog
+  closes only after the save, or the Action, answered. In a `RecordDialog`, each `Field`'s `error`
+  is `form.error(name)` and `errors` gives the words by field; with a plain `Form`,
+  `refusedField(error)` reads the field.
 
 **Toolkit first.**
 
@@ -793,6 +932,11 @@ Read both before the first screen.
   never a reason for CSS. Compose first: most "missing" pieces are a `Grid`, a `Stack` or a `Card`
   of existing ones.
 - **The one exception is a printed document's paper layout**: `@media print` rules beside it.
+- **The rule is the app's.** Pairz's own plugins and product packages are where a piece the toolkit
+  lacks gets built (`@pairz/work`'s board: columns side by side, cards dragged across them): their
+  CSS is layout only, on the theme's variables (`testing/styles.test.ts` fails on anything else), so
+  a theme restyles them too. An app uses theirs, or composes the toolkit's (a `Grid` of `Card`s, a
+  Move to `Menu`), and reports the gap.
 - **Words and formats are the app's.** The toolkit's words (`toolkit.noRows`, the date presets) are
   changed by key in the `words` resource
   ([WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md) lists them). Time zone
@@ -807,12 +951,13 @@ The pieces, by job:
   `ListGroup`, `Tabs`, `Divider`, `Spacer`, `Heading`, `Text`.
 - **Fields:** `Form`, `Field`, `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`,
   `Picker`, `MultiPicker`, `Autocomplete`, `TagsInput`, `FileInput`, `RowsEditor`, `DatePicker`,
-  `DateRangePicker`, `DateTimePicker`, `TimeFields`.
+  `DateRangePicker`, `DateTimePicker`, `TimeFields`, `Calendar`.
 - **Actions and overlays:** `Button`, `IconButton`, `Menu`, `Popover`, `Dialog`, `Drawer`,
   `Tooltip`, `toast` and `Toasts`; `useConfirm` and `ConfirmDialog` to ask first; `RecordDialog` to
   add or edit a record.
 - **Data:** `DataTable` (with `tableAddress`, `tableQuery`), `Pagination`, `DetailList`, `Badge`,
-  `Chip`, `Avatar`, `Notice`, `EmptyState`, `Skeleton`, `Spinner`, `Kbd`.
+  `Chip`, `Avatar`, `Notice`, `EmptyState`, `Skeleton`, `Spinner`, `Kbd`, `Time`, `LongText`,
+  `Markdown`.
 - **An app's own frame:** `AppBar`, `TopBar`, `TileGrid`, `LiveClock`, `Logo`, `Icon` (`drawing`: an
   app's own glyph).
 - **Paper and files:** `NoPrint`, `PrintOnly`, `Barcode`, `download`, `exportFile`; on a server,
@@ -911,20 +1056,19 @@ The pieces, by job:
   `ConfirmDialog` reused for another record without a new `key`.
 - A `controlWidth` from rc.52–53 or from a CSS-grid habit. Both `labelWidth` and `controlWidth` are
   shares of the whole row: `"33.33%"` and `"66.67%"` fill it.
-- A workaround copied from an older release: rc.54 has `Screen`, typed range ends, seconds, `hidden`
-  on layout pieces, fields that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own
-  words and picture previews.
+- A workaround copied from an older release: since rc.54 the toolkit has `Screen`, typed range ends,
+  seconds, `hidden` on `Stack`, `Grid`, `Card` and text, fields that fit table cells, `detailOpen`,
+  `Toolbar grow`, a file field's own words and picture previews.
 
 ## Recipes
 
-Each link is a page as Markdown. GS is Getting Started (a salon's bookings, 10 chapters). BC is
-Build Compass (41 chapters, written for an earlier release candidate: check names in the reference).
+Each link is a page as Markdown. GS is Getting Started (a salon's bookings, 10 chapters).
 
 - A plugin: [GS 1](docs/getting-started/01-one-booking.md). People, contacts, spaces, the rules:
   [GS 2](docs/getting-started/02-who-sees-what.md).
 - The web: [GS 3](docs/getting-started/03-its-own-web-page.md),
   [serving on the web](docs/guides/serving-on-the-web.md). An agent and its tools:
-  [GS 4](docs/getting-started/04-its-own-agent.md).
+  [GS 4](docs/getting-started/04-its-own-agent.md), [agents](docs/guides/agents.md).
 - MCP: [GS 5](docs/getting-started/05-chatgpt-claude-and-gemini-over-mcp.md). One test, every way
   in: [GS 6](docs/getting-started/06-the-same-bookings-every-way-in.md).
 - Widgets: [GS 7](docs/getting-started/07-a-widget-in-the-assistant.md). A site's chat:
@@ -934,15 +1078,13 @@ Build Compass (41 chapters, written for an earlier release candidate: check name
   [GS 10](docs/getting-started/10-shipping-the-salon.md). A container of 512 MiB or less (Deno 2.9+,
   `--max-semi-space-size=2`, SQLite's cache, each plugin from its own entry point):
   [memory](docs/operations/memory.md).
-- The prompt and context Views:
-  [BC 2](docs/build-compass/part-1-an-agent-of-your-own/02-north-in-your-terminal.md),
-  [BC 4](docs/build-compass/part-2-your-own-plugins/04-today-every-turn.md).
-- A Processor, below; more in
-  [BC 6](docs/build-compass/part-2-your-own-plugins/06-chats-that-name-themselves.md). Transactions:
-  [BC 9](docs/build-compass/part-3-the-board/09-the-boards-data-and-actions.md).
-- Schedules and a manual clock:
-  [BC 27](docs/build-compass/part-8-skills-and-routines/27-routines-on-a-schedule.md). Fakes at the
-  edges: [BC 31](docs/build-compass/part-10-testing/31-fakes-at-the-edges.md).
+- The prompt and context Views: [contexts](docs/guides/agents.md#contexts).
+- A Processor, below; more in [Processors](docs/reference.md#processors) and
+  [how they run](docs/architecture/events.md#processors). Transactions:
+  [a grant and a transaction](docs/reference.md#a-grant-and-a-transaction-for-the-whole-action) and
+  [another plugin's work in one](docs/architecture/the-owner.md#another-plugins-work-in-a-transaction).
+- Schedules and a manual clock: [schedules](docs/reference.md#schedules). Fakes at the edges:
+  [test without an API key](#test-without-an-api-key-the-default-loop).
 - Scripts over REST: [REST and the client](docs/guides/rest-and-the-client.md). Many orgs:
   [many orgs](docs/guides/many-orgs.md).
 - Every entry point, option, event and context field: [reference](docs/reference.md). Each of
@@ -1030,11 +1172,12 @@ them all. Besides those above: `pairz/stores/sqlite` and `pairz/stores/postgres`
 `pairz/plugins/interfaces` (`mcp`, `api`, `whatsapp`, `voice`, `webLines`), `pairz/web` (the web
 host, `web`), `pairz/web/pt-br` (`ptBR`: every web word in Brazilian Portuguese, first among the
 page's plugins), `pairz/web/server` (`webPage`), `pairz/web/node` (`listen`, `serve`, `bundle`),
-`pairz/terminal` (`terminal`) and `pairz/testing`. Each plugin of `agents`, `access` and
-`interfaces` is also its own entry point, which loads it alone: `pairz/plugins/interfaces/mcp`,
-`pairz/plugins/agents/chat`, `pairz/plugins/access/spaces`… Front ends sit beside each theme
-(`pairz/plugins/agents/web` has `chatWeb`). Product packages ship at the same version: `@pairz/work`
-(`boards`, `documents`), `@pairz/team`, `@pairz/directory` and `@pairz/billing`.
+`pairz/terminal` (`terminal`) and `pairz/testing`. Most plugins of `agents`, `access` and
+`interfaces` are also their own entry point, which loads it alone: `pairz/plugins/interfaces/mcp`,
+`pairz/plugins/agents/chat`, `pairz/plugins/access/spaces`… (`package.json`'s `exports` lists
+which). Front ends sit beside each theme (`pairz/plugins/agents/web` has `chatWeb`). Product
+packages ship at the same version: `@pairz/work` (`boards`, `documents`), `@pairz/team`,
+`@pairz/directory` and `@pairz/billing`.
 
 ## Working on Pairz itself
 
@@ -1052,6 +1195,8 @@ node scripts/npm/shims.ts --smoke     # the packages under their old names, in a
   files and other plugins' `contract.ts` (`testing/boundaries.test.ts`).
 - A plugin is `plugins/<theme>/<name>/`, by primitive, one file per declaration; `mod.ts` only
   assembles it. Tests sit in `plugins/<theme>/tests/`. Factories and plain data, no classes.
+  `@pairz/work`'s plugins are laid out as an app's, and `pairz gen` assembles them: after changing
+  one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`.
 - After changing a plugin, `deno run -A scripts/describe.ts --docs` remakes its reference page.
   After changing docs, `python3 scripts/docs-index.py && deno fmt docs`.
 - `testing/agents-md.test.ts` checks this file's imports, links and version;

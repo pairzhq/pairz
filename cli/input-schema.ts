@@ -1,4 +1,7 @@
-/** Build-time schemas for Actions and collections. The app's modules are type-checked, never loaded. */
+/**
+ * Build-time schemas for Actions, collections and their named queries. The app's modules are
+ * type-checked, never loaded.
+ */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -11,7 +14,9 @@ import type { JSONSchema } from "../runtime/define.ts";
 
 type TS = typeof ts;
 type Schema = Exclude<JSONSchema, boolean> & { prefixItems?: Schema[] };
-type Result = { schema: JSONSchema; error?: never } | { error: string; schema?: never };
+/** An Action's `input` or a collection's `schema`, and each named query's `input`, by name. */
+export type Generated = { schema?: JSONSchema; queries?: Record<string, JSONSchema> };
+type Result = Generated & { error?: never } | { error: string; schema?: never; queries?: never };
 type Source = { file: string; kind: "actions" | "collections" };
 type Options = { tsconfig?: string; ts?: TS };
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
@@ -477,11 +482,58 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
   return convert;
 }
 
+/** Each named query's `input` from its typed params, as an Action's from `run`'s. */
+function querySchemas(object: ts.Type, at: ts.Node, r: Reader) {
+  const { api, checker } = r;
+  const queries = object.getProperty("queries");
+  if (!queries) return;
+  const schemas: Record<string, Schema> = {};
+  const defs = checker.getTypeOfSymbolAtLocation(queries, at).getProperties();
+  for (const query of [...defs].sort((a, b) => compare(a.name, b.name))) {
+    const def = checker.getTypeOfSymbolAtLocation(query, at);
+    // A bare function, or the run of { run, allow }. An explicit input wins.
+    const run = def.getCallSignatures().length ? query : def.getProperty("run");
+    if (!run || def.getProperty("input")) continue;
+    const signatures = checker.getTypeOfSymbolAtLocation(run, at).getCallSignatures();
+    const decl = signatures.length === 1 ? signatures[0].getDeclaration() : undefined;
+    const params = decl?.parameters.filter((p) => p.name.getText() !== "this")[1];
+    // Untyped params are any, as the runtime's QueryFn declares them.
+    const type = params?.type && checker.getTypeFromTypeNode(params.type);
+    if (!params?.type || !type || type.flags & api.TypeFlags.Any) continue;
+    const path = `queries.${query.name}.input`;
+    try {
+      schemas[query.name] = converter(r, params.type, false)(type, path, params.type);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(message.startsWith(path) ? message : `${path}: ${message}`);
+    }
+  }
+  return Object.keys(schemas).length ? schemas : undefined;
+}
+
+/** A collection's schema from defineCollection's document type. */
+function documentSchema(call: ts.CallExpression, r: Reader) {
+  const { api, checker } = r;
+  const type = call.typeArguments?.[0];
+  if (!type) throw new Error("schema: give defineCollection a document type or a schema");
+  const doc = checker.getTypeFromTypeNode(type);
+  const members = doc.isUnion() ? doc.types : [doc];
+  if (
+    members.some((t) =>
+      !(t.flags & (api.TypeFlags.Object | api.TypeFlags.Intersection)) ||
+      checker.isArrayType(t) || checker.isTupleType(t)
+    )
+  ) {
+    throw new Error("schema: a document must be an object");
+  }
+  return converter(r, type, true)(doc, "schema", type);
+}
+
 function declarationSchema(
   source: ts.SourceFile,
   kind: Source["kind"],
   r: Reader,
-): Schema | undefined {
+): Generated | undefined {
   const { api, checker } = r;
   const module = checker.getSymbolAtLocation(source);
   const symbol = module && checker.getExportsOfModule(module).find((s) => s.name === "default");
@@ -515,30 +567,23 @@ function declarationSchema(
   const factory = collection ? "defineCollection" : "defineAction";
   const definition = call?.arguments[0] ?? expr;
   const object = checker.getTypeAtLocation(definition);
-  if (object.getProperty(key)) return;
+  const explicit = !!object.getProperty(key);
   if (
     call && r.symbolAt(call.expression)?.name !== factory && call.expression.getText() !== factory
   ) {
     // Existing factories can return complete declarations of their own.
-    if (checker.getTypeAtLocation(call).getProperty(key)) return;
+    if (explicit || checker.getTypeAtLocation(call).getProperty(key)) return;
     throw new Error(`${key}: expected ${factory}({...}) or a declaration object`);
   }
   if (collection) {
-    if (!call) return; // A plain { indexes } extends an earlier collection.
-    const type = call.typeArguments?.[0];
-    if (!type) throw new Error("schema: give defineCollection a document type or a schema");
-    const doc = checker.getTypeFromTypeNode(type);
-    const members = doc.isUnion() ? doc.types : [doc];
-    if (
-      members.some((t) =>
-        !(t.flags & (api.TypeFlags.Object | api.TypeFlags.Intersection)) ||
-        checker.isArrayType(t) || checker.isTupleType(t)
-      )
-    ) {
-      throw new Error("schema: a document must be an object");
-    }
-    return converter(r, type, true)(doc, key, type);
+    // A plain { indexes } extends an earlier collection.
+    const schema = explicit || !call ? undefined : documentSchema(call, r);
+    const queries = querySchemas(object, definition, r);
+    return schema || queries
+      ? { ...(schema && { schema }), ...(queries && { queries }) }
+      : undefined;
   }
+  if (explicit) return;
   const run = object.getProperty("run");
   const signatures = run && checker.getTypeOfSymbolAtLocation(run, expr).getCallSignatures();
   const decl = signatures?.length === 1 && signatures[0].getDeclaration();
@@ -546,15 +591,18 @@ function declarationSchema(
   const input = decl.parameters.filter((p) => p.name.getText() !== "this")[1];
   if (!input) return;
   if (!input.type) throw new Error("input: declare the type of run's second parameter");
-  return converter(r, input.type, false)(
-    checker.getTypeFromTypeNode(input.type),
-    "input",
-    input.type,
-  );
+  return {
+    schema: converter(r, input.type, false)(
+      checker.getTypeFromTypeNode(input.type),
+      "input",
+      input.type,
+    ),
+  };
 }
 
-/** Read Action input annotations and collection type arguments with one app TypeScript program.
- * Results use the supplied file paths. Explicit schemas and declarations needing none are skipped.
+/** Read Action input annotations, collection type arguments and query params with one app
+ * TypeScript program. Results use the supplied file paths. Explicit schemas and declarations
+ * needing none are skipped.
  */
 export async function schemasFromTypes(
   sources: readonly Source[],
@@ -601,15 +649,15 @@ export async function schemasFromTypes(
       if (syntax) {
         throw new Error(`${key}: ${api.flattenDiagnosticMessageText(syntax.messageText, "\n")}`);
       }
-      const schema = declarationSchema(source, kind, r);
-      results.set(file, schema ? { schema } : undefined);
+      results.set(file, declarationSchema(source, kind, r));
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       const hint = kind === "actions"
         ? "write `input` by hand for this Action"
+        : message.startsWith("queries.")
+        ? "write `input` by hand for this query"
         : "write `schema` by hand for this collection";
-      results.set(file, {
-        error: `${file}: ${error instanceof Error ? error.message : error}; ${hint}`,
-      });
+      results.set(file, { error: `${file}: ${message}; ${hint}` });
     }
   }
   return results;

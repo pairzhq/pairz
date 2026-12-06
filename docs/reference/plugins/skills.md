@@ -15,6 +15,29 @@ Skills: know-how an agent reads only when it needs it.
 import { skills } from "pairz/plugins/agents";
 ```
 
+## How it works
+
+A skill is what a SKILL.md says: a name, when it's for, then instructions, with files it may read
+besides (references, templates, scripts).
+
+- **From code**, the `skills` resource, plain objects:
+  `skills: { planning: { description, instructions, files?: { "templates.md": "…" } } }`. The plugin
+  ships one, opt-in: `planning` (`resources: { skills: { planning } }`).
+- **Made by people:** a space's skills (`skill`), which its managers make, change and delete
+  (`skill.create`, `skill.update`, `skill.delete`) and everyone there, and their agents, use.
+  Without the access plugin, every skill is everyone's.
+- **What agents see:** each turn's system text lists the name and purpose of each skill the agent
+  has in that conversation (the app's and its space's, by name, so the prompt cache holds until one
+  changes), and `read_skill { name, file? }` reads one when a task calls for it. An agent definition
+  may name the skills it gets (`skills: ["planning"]`); without it, all of them.
+
+Built on chat's extension points (a `context` and a tool it offers), so chat pays nothing without
+it.
+
+```ts
+plugins: [models, chat, ...access, skills, app];
+```
+
 ## What it keeps
 
 It keeps 2 collections, each on the record: every change to one is an event.
@@ -47,11 +70,21 @@ Of its 3 Actions, people and agents may call all 3; contacts and someone signed 
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action         | Required                                    | Optional                                       |
+| -------------- | ------------------------------------------- | ---------------------------------------------- |
+| `skill.create` | `in`, `name`, `description`, `instructions` | `files`                                        |
+| `skill.delete` | `skill`                                     |                                                |
+| `skill.update` | `skill`                                     | `name`, `description`, `instructions`, `files` |
+
 Agents act through its tool, as whoever they work for:
 
-| Tool         | What it does                                                                                                                 | Calls |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `read_skill` | Read one of your skills (listed under Skills in your instructions): what to do, step by step, for the kind of task it's for. |       |
+| Tool         | What it does                                                                                                                 | Calls | Offered to                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `read_skill` | Read one of your skills (listed under Skills in your instructions): what to do, step by step, for the kind of task it's for. |       | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It also adds rules every read and write keeps to (`guard`).
 
@@ -72,7 +105,7 @@ Nothing to set. It reads `skills`, resource kinds the app and other plugins fill
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

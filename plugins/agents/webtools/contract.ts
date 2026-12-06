@@ -37,6 +37,10 @@ export type Resolve = (host: string) => Promise<string[]>;
 
 /** `resources.webTools`: an app patches it like any resource. */
 export type WebToolsSettings = {
+  /**
+   * The web search: its adapter (`duckduckgo` unless said; `serper`, `fake`), its key (Serper's, a
+   * secret), another endpoint, options, and the most results a search returns (10).
+   */
   search?: {
     /** The search adapter (`"duckduckgo"`, the default; `"serper"`; `"fake"` offline). */
     adapter?: string;

@@ -72,8 +72,8 @@ import {
   linksOf,
   secretsOf,
 } from "../../../../runtime/mod.ts";
-import type { Step, Thread, Tool } from "../../../agents/chat/contract.ts";
-import { runTool } from "../../../agents/chat/contract.ts";
+import type { Step, Thread } from "../../../agents/chat/contract.ts";
+import { runTool, toolsOf } from "../../../agents/chat/contract.ts";
 import { RERUN_MS, RESEND_MS } from "../collections/receipt.ts";
 import { sameCallOf, threadOf } from "../shared/keys.ts";
 import { appOnly, hintsOf, READ, type Server, serverOf } from "../shared/settings.ts";
@@ -171,7 +171,7 @@ export const callAction = defineAction({
     const line = serverOf(ctx, input.line);
     const links = linksOf(ctx.resources);
     const contact = ctx.actor?.id;
-    const tools = (ctx.resources.tools ?? {}) as Record<string, Tool>;
+    const tools = toolsOf(ctx);
     const tool = Object.hasOwn(tools, input.tool) ? tools[input.tool] : undefined;
     if (!line || !links || !contact || !tool || !Object.hasOwn(line.tools, input.tool)) {
       throw failure("not_found", "No such tool on this line.");

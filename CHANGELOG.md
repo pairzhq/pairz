@@ -1,3 +1,166 @@
+## 1.0.0-rc.88 — 2026-12-06
+
+### Changed
+
+- **What only the browser reads has a place in a plugin's folders: `resources/web/`.** The compiler
+  sent `views/web/` to a plugin's `web.ts` and every resource to the server's `mod.ts`, so a space's
+  tab (`spaceTabs`), the command palette's entries (`palette`), a conversation's tool Views
+  (`toolViews`), `suggestions` and `welcome` needed a plugin written by hand in the browser's list.
+  Now a resource in `resources/web/` goes to `web.ts`, as a View in `views/web/` does, and one in
+  `resources/terminal/` to `terminal.ts`. [The compiler](docs/guides/the-compiler.md).
+- **`@pairz/work` is made as an app is.** Its plugins were hand-assembled (a `mod.ts` and a
+  `web.tsx` each listing their declarations). Now they're laid out as an app's (`plugins/boards/`,
+  `plugins/documents/`: a file per declaration, named as it registers), and `pairz gen` assembles
+  them into the `.pairz/build/` the package ships; a test fails while that assembly is stale. Its
+  exports, names and behavior are the same.
+- **A front end's own fields have a place too: `plugin.web.ts`.** A generated web plugin had no way
+  to say what it draws in (`requires: ["web-shell"]`), since `plugin.ts` is the server's. Now
+  `plugin.web.ts` and `plugin.terminal.ts` give that host's plugin its fields, as `plugin.ts` does
+  the server's.
+- **No CSS is the app's rule, said so.** AGENTS.md forbids an app's own CSS, while `@pairz/work`'s
+  board has its own (columns side by side, cards dragged across them), which the toolkit has no
+  piece for. The rule now says why both hold: Pairz's plugins and packages are where a missing piece
+  gets built, their CSS layout-only on the theme's variables (`testing/styles.test.ts`); an app uses
+  theirs, or composes the toolkit's, and reports the gap.
+- **An app's tests have a computer: `fakeComputer`, from `pairz/testing`.** Pairz's own fake
+  computer was internal (`plugins/compute/tests/`), so an app couldn't test its agents' computer
+  work offline. It's the testing entry's now: it connects on the runtime's in-process topic with a
+  person's code, answers a command, files and jobs without running anything, and lists what it was
+  asked, so a test sees a command wait for its person's yes.
+  [A computer in tests](docs/reference/plugins/computers.md#a-computer-in-tests).
+- **`failure` takes the field it's about: `{ public: true, detail: { field: "name" } }`.** A refusal
+  about one field needed `Object.assign(failure(…), { detail })`, so apps wrote a helper for it. Now
+  `detail` is an option, the same property REST, a browser and `refusedField` read; `Object.assign`
+  still works.
+- **A guard knows which fields an update changes.** It's told `changed` (an update's operators'
+  fields; a replace's, every field), so `direct && changed?.includes("column")` keeps one field to
+  the Actions while people edit the rest with plain saves, from REST, a script or a View's handler.
+- **A named query's input comes from its params' type.** In a plugin built by `pairz gen`, a query
+  written `(orders, params: { customerId: string }) => …`, or as `{ run, allow }`, gets its `input`
+  schema, as an Action does, so outside callers' params are checked. A hand-written `input` wins.
+  Outside callers sending extra or ill-typed params to a typed query are refused now, and a param
+  type the compiler can't read (`Record<string, unknown>`) asks for `input` by hand. `@pairz/work`'s
+  three queries get theirs.
+- **Settings change resources, never the plugin list.** `pairz gen` reads `plugins()` with no
+  settings, so a plugin listed only when a setting is given had no checked names (`email.invite`
+  needed a cast). The rule, in AGENTS.md and the compiler guide: list every plugin always; without
+  its key it runs offline (the model on `fake/echo`, mail on the `console` adapter). Getting
+  Started's salon lists its email plugins so.
+- **A tool's input takes only the fields it names.** A hand-written tool schema left open let a
+  model pass fields the tool didn't mean to take (a card's `column` into a tool that edits its text,
+  moving it around `card.move`). Now every tool's input is closed as it's offered and checked
+  (`additionalProperties: false` on each object that names its fields, unless it says otherwise), an
+  Action's too; an outside server's tools keep their schemas.
+- **A single-org app names its people: the `orgPeople` resource.** Nobody was in the org until the
+  host called `org.join`, with ids that email and Google sign-in only make at a first sign-in, so
+  apps seated their owners in `server.ts`. Now `orgPeople: { "ana@example.com": "owner" }` (by id or
+  sign-in email) lets each in with that role as they're made or sign in; someone in the org keeps
+  their role. [The org's people](docs/reference.md#the-orgs-people).
+
+### Fixed
+
+- **Computers' and routines' tools let errors through too.** They caught every error and answered it
+  as text (`Couldn't make it: …`, `Error: …`), so a bug read as an answer and internal words reached
+  the model. Now they catch nothing, as boards' and documents' do: their refusals (a schedule that
+  doesn't read, a preview with no port, a computer's own answer) are public failures, told to the
+  model as they were, and anything else is the one generic line.
+- **Boards', documents' and webTools' tools can go on an MCP server.** They had no `tool:<name>`
+  View, what a model outside reads of a call, so a server offering one didn't start
+  (`offers "list_boards" without its tool:list_boards View`). Each now has one: its answer as said.
+- **The `computer` context says only what's true for the agent.** It counted a tool by its name, so
+  an agent whose only `web_search` was webTools' was told about a computer, and every agent heard
+  that its browser and web searches ran there. Now it counts the computers plugin's own tools, as
+  resolved, says nothing to an agent without one, and names a browser or searches only where the
+  agent has them. It and the tools' answers name no command an app may lack (`/computer connect`,
+  `deno task computer`).
+- **A tool's failure tells the model only a public failure's words.** An agent's turn gave the model
+  any tool error's message (a driver's, a provider's `401`, an address inside), while MCP already
+  said only that it failed. Now one rule, chat's `toldOf`, serves both: a public failure's words,
+  else "Something went wrong running that tool. Try again in a moment.", the real message logged.
+  webTools', openapi's and the declassifier's refusals, meant for the model, are public.
+- **The docs say how a tool reaches an agent.** An agent gets the tools it lists in `tools` and
+  those that offer themselves (`offer`). Some of Pairz's plugins' tools offer themselves where they
+  apply (boards', documents', memory's); others are listed like an app's own (a computer's
+  `terminal`, chat's conversation tools, webTools'). AGENTS.md and the reference say so, and each
+  plugin's reference page says whom its tools are offered to (`describe()`'s tools carry `offer`).
+- **The offline model answers at once.** `fake/echo` waited 15 ms before each word, so a long thread
+  took seconds to run offline. Now it's instant; `fake({ delayMs })` still types slowly for a demo.
+- **An actor's `via` is typed.** It was one of `Actor`'s `unknown` extra fields, so reading who
+  brought work here (`event.actor.via.id`) needed a cast. Now `via?: Actor`.
+- **`useStanding(ctx.call)` type-checks with the app's checked names.** It took a `call` of any
+  string, which a View's `call` typed by `pairz-env.d.ts` isn't, so apps wrote a bridge. It asks
+  only `org.me`, and now says so: any `call` fits.
+- **`pairz init` apps start quietly.** Node printed ".env not found" for each process when a course
+  added `--env-file-if-exists`, and SQLite's ExperimentalWarning, and the server printed a URL
+  object. Now the server reads `.env` when there is one, the scripts pass
+  `--disable-warning=ExperimentalWarning`, and it prints its address.
+- **The visitors guide no longer puts `chatWeb` on a site's page.** Chat's conversation reads what a
+  visitor doesn't reach (its space, who's in it, staff notes), so a site draws its own chat, as
+  Getting Started's chapter 8 does.
+- **A contact's insert is refused for what it is.** A visitor's insert from its page or over REST
+  was refused with a message about reads; now it's
+  `A contact adds to "<collection>" only through
+  Actions.`, a public refusal, wherever the write
+  comes from.
+- **A tool that is an Action is listed over MCP with the Action's description and input.**
+  `tools/list` read the raw `tools` entry, so `{ action: "booking.cancel" }` went out bare and
+  ChatGPT never learned its fields. Every place that lists the app's tools now resolves them one way
+  (`toolsOf`).
+- **`RecordDialog<T>` takes an `interface`.** It required `T extends Record<string, unknown>`, which
+  an interface doesn't meet, while AGENTS.md's records are interfaces. Now `T` is any object type.
+- **New developer keys start `pairz_`.** They started `cpz_`, Copilotz's prefix. Keys made before
+  work as ever (a key is found by its whole secret's hash), and a key's hint shows the prefix and
+  four characters, as before.
+- **Every named query says what it answers.** None of the 61 named queries had a `description`, so
+  their reference pages, `describe()` and `GET /api/` listed them without one. Now each has a line,
+  and those that were bare functions are `{ description, run }`, with the same callers as before.
+- **A fresh clone passes `npm run check`.** `pairz gen --check` failed when `.pairz/build/` was
+  absent (it's ignored: a fresh clone, or another tag checked out), so apps added
+  `"prepare": "pairz gen"`. Now it writes that build and fails only on a stale or missing
+  `pairz-env.d.ts`, which is committed, or a declaration it can't generate. CI runs `npm run check`
+  alone.
+- **`thread.prompt` doesn't tell again what an agent was already told.** A person's read didn't
+  include what the agent was told (it's private), so its turn part repeated contexts the next call
+  wouldn't send. Now the query reads that as trusted code (`chat.told`, internal), so its turn part
+  is what the agent will be sent, and the history still leaves it out.
+- **A schema refusal says the rule its field broke.** In a closed object, a field that failed
+  `minLength`, `pattern` or its type was reported as "False boolean schema."; now it reads
+  `String is too short (0 < 1). (#/title)`, and a field the schema lacks `not allowed (#/due)`, the
+  same for writes, updates and Action inputs: one rule picks the error, everywhere.
+- **Each front end requires the plugin it draws.** `routinesWeb`, `skillsWeb`, `usageWeb`,
+  `tiersWeb`, `creditsWeb`, `boardsWeb` and `documentsWeb` read their plugin's data and call its
+  Actions without requiring it, so their reference pages didn't say to add it and an app that forgot
+  it started anyway. Now each requires it, as `chatWeb` and `spacesWeb` do theirs.
+- **A release moves every docs page that names it.** `scripts/version.ts` listed the pages by hand
+  and missed `docs/guides/installing-a-computer.md` (its download path still said rc.64) and
+  `docs/reference/plugins.json` (rc.86 in rc.87). Now it moves the version in every page under
+  `docs/` that says it, by one rule.
+- **`hidden` hides every layout piece, and the toolkit guide's token defaults are the real ones.**
+  `Spacer`, `Divider`, `Toolbar`, `Split`, `ListGroup` and `Screen` dropped `hidden` and every other
+  element prop. Now each passes its other props to its element, as `Stack`'s and `Card`'s do, and a
+  test walks every layout piece. The guide gave `input-radius-lg`'s default as `${RADIUS}`; it's
+  `var(--input-radius, var(--radius-lg))`, and the tokens test now checks each default's value, not
+  only its name.
+- **Maintenance SQL inserts documents on PostgreSQL.** The maintenance role couldn't insert into
+  `nodes`: a new row takes its `n` from `nodes_n_seq`, which the role had no `USAGE` on, and the
+  checks refused one that had. Now the role is granted it (add
+  `GRANT USAGE ON SEQUENCE app.nodes_n_seq TO runtime_maintenance;` to an existing one), and the
+  checks accept that grant alone: not `UPDATE` (`setval`), nor any other sequence.
+- **An app can serve MCP and use outside MCP servers.** `mcp` and `mcpClient` both declared
+  `mcp.call`, so a runtime with both didn't start (`Duplicate action "mcp.call"`). The client's
+  Action is now `mcp.use`; `mcp.call` stays the server's. Agents' tools need no change; app code
+  that called the client's `mcp.call` itself calls `mcp.use`.
+- **Boards' and documents' tools let errors through, as tools should.** `@pairz/work`'s tools caught
+  every error and answered it as text, so a write in another space that needs the person's yes
+  (`needs_approval`) never asked them, and a bug read as an answer. Now they catch nothing: a call
+  that needs a yes waits for it and runs once answered, and the Actions' refusals are public
+  failures, so their words reach the model, in the app or over MCP.
+- **`pairz init <name>` names the app `<name>`.** Every app it made was the `orders-app` package,
+  pinned to the exact Pairz that made it. Now the package is named after its directory
+  (`npx pairz@next init compass` makes `compass`) and depends on that Pairz or a later compatible
+  one (`"pairz": "^1.0.0-rc.87"`), so an app moves to the next release candidate with `npm update`,
+  not an edit.
+
 ## 1.0.0-rc.87 — 2026-12-05
 
 ### Fixed

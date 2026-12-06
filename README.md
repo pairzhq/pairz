@@ -149,7 +149,7 @@ ana sees: Tue 10:00, Wed 15:00
 
 ## Install and run
 
-Start a new app with `npx pairz@1.0.0-rc.87 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.88 init orders`. The starter includes the compiler, a
 plugin, a web page and tests. [Start an app](docs/guides/the-compiler.md#start-an-app).
 
 To add the runtime to an existing project:
@@ -157,7 +157,7 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.87   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.88   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
@@ -170,7 +170,7 @@ Save the example as `salon.ts`, and run it with an OpenAI key:
 OPENAI_API_KEY=sk-… node salon.ts    # or bun salon.ts, or deno run -A salon.ts
 ```
 
-On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.87"`) so the
+On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.88"`) so the
 imports read the same everywhere. Pairz runs on Node 24+, Deno 2.9+ and Bun, and it's built on web
 standards for Cloudflare Workers and the browser.
 
@@ -260,6 +260,7 @@ theme.
 - **WhatsApp and the phone:** `whatsapp`, through Meta's Cloud API, and `voice`, for calls through
   Twilio.
 - **Your site:** `webLines` puts a chat with your agents on a public page.
+- **Notifications:** `push` tells a person's devices when something waits on them.
 - **Your agents:** `chat` runs conversations, agents and their tools, and `models` talks to model
   providers.
 
@@ -267,7 +268,8 @@ theme.
 
 - **Agents:** `history` summarizes long chats, and `memory` with `memoryExtraction` remembers across
   them. `skills` gives them know-how, and `routines` runs them on a schedule. `openapi` turns an
-  API's spec into tools, and `webTools` searches and reads the web.
+  API's spec into tools, `webTools` searches and reads the web, and `mcpClient` lets people connect
+  outside MCP servers whose tools agents then use.
 - **Access:** `access` for spaces, people and contacts, with `googleSignIn`, `emailSignIn` and
   `email` (Resend or SMTP), `passwordSignIn` (a username and a password), and `devSignIn` for this
   machine. `accounts` connects a person's own accounts.
@@ -293,22 +295,30 @@ theme.
   site and WhatsApp, in 10 chapters.
 - **[Build Compass](docs/build-compass.md)** is the deep track. In 41 chapters you build Compass, a
   workspace where people and agents share chats, a board and documents, and with it every part of
-  the runtime's contract. [The video course](#), in Portuguese and English, follows the same
-  chapters. <!-- TODO: link the video course, PT and EN -->
-- **Guides:** [serving on the web](docs/guides/serving-on-the-web.md),
-  [many orgs behind one address](docs/guides/many-orgs.md), [visitors](docs/guides/visitors.md),
-  [the REST API and the client](docs/guides/rest-and-the-client.md) and
+  the runtime's contract.
+  <!-- TODO: once the video course is out, link it, PT and EN: "The video course, in Portuguese
+  and English, follows the same chapters." -->
+- **Guides:** [the compiler](docs/guides/the-compiler.md),
+  [a business app's screens](docs/guides/a-business-apps-screens.md),
+  [the web toolkit](docs/guides/the-web-toolkit.md),
+  [serving on the web](docs/guides/serving-on-the-web.md), [agents](docs/guides/agents.md),
+  [chats](docs/guides/chats.md), [visitors](docs/guides/visitors.md),
+  [a public MCP server](docs/guides/public-mcp-server.md),
+  [the REST API and the client](docs/guides/rest-and-the-client.md),
+  [many orgs behind one address](docs/guides/many-orgs.md),
+  [agents on people's own plans](docs/guides/agents-on-peoples-plans.md) and
   [installing a computer](docs/guides/installing-a-computer.md).
-- **Operations:** [stores](docs/operations/stores.md), [maintenance](docs/operations/maintenance.md)
-  and [metrics](docs/operations/metrics.md).
+- **Operations:** [stores](docs/operations/stores.md),
+  [maintenance](docs/operations/maintenance.md), [metrics](docs/operations/metrics.md) and
+  [memory](docs/operations/memory.md).
 - **[Reference](docs/reference.md)** lists every entry point, primitive, event type and schedule,
   with a page for each plugin, read from the plugin itself.
 - **[Architecture](docs/architecture.md)** shows how the runtime keeps its contract: the owner and
   its executors, the store, events and Views, the ways in, and the invariants.
-- **[Design records](design/)** hold the decisions behind Views, access, work (who, for whom,
-  where), memory and tenancy.
-- **[AGENTS.md](AGENTS.md)** is the short guide for coding agents (Claude Code, Codex, Cursor,
-  Gemini) building an app with Pairz. It ships in the package.
+- **[Design records](design/)** hold the decisions behind plugins, Views, access, work (who, for
+  whom, where), memory and tenancy.
+- **[AGENTS.md](AGENTS.md)** is the guide for coding agents (Claude Code, Codex, Cursor, Gemini)
+  building an app with Pairz. It ships in the package.
 
 ## For coding agents
 

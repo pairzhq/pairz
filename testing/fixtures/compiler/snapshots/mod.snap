@@ -11,7 +11,7 @@ import resourceTools from "../../../../plugins/orders/resources/tools.ts";
 import routeOrders from "../../../../plugins/orders/routes/orders.ts";
 import scheduleDispatch from "../../../../plugins/orders/schedules/dispatch.ts";
 import viewToolShipOrder from "../../../../plugins/orders/views/tool/ship_order.ts";
-import type { DocumentOf } from "pairz";
+import type { DocumentOf, JSONSchema, QueryDef } from "pairz";
 
 declare module "pairz" {
   interface AppDocuments {
@@ -20,6 +20,10 @@ declare module "pairz" {
     };
   }
 }
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 export default definePlugin({
   name: "orders",
@@ -69,8 +73,41 @@ export default definePlugin({
         ],
         "additionalProperties": false
       },
+      queries: {
+        ...collectionInvoice.queries,
+        "billed": withInput(collectionInvoice.queries?.["billed"], {
+          "type": "object",
+          "properties": {
+            "customerId": {
+              "type": "string",
+              "description": "The customer to bill."
+            }
+          },
+          "required": [
+            "customerId"
+          ],
+          "additionalProperties": false
+        }),
+      },
     },
-    "order": collectionOrder,
+    "order": {
+      ...collectionOrder,
+      queries: {
+        ...collectionOrder.queries,
+        "counted": withInput(collectionOrder.queries?.["counted"], {
+          "type": "object",
+          "properties": {
+            "shipped": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "shipped"
+          ],
+          "additionalProperties": false
+        }),
+      },
+    },
   },
   events: {
     "order.shipped": eventOrderShipped,

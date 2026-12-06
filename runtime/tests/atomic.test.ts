@@ -312,7 +312,7 @@ each(
       [created.cause, updated.cause, rewarded.cause],
       [started.id, debitStarted.id, rewardStarted.id],
     );
-    assertEquals([updated.actor?.kind, (updated.actor?.via as Actor)?.id], ["system", "ana"]);
+    assertEquals([updated.actor?.kind, updated.actor?.via?.id], ["system", "ana"]);
     assertEquals(rewarded.actor, ana);
     // The sale's commit carried every one of them.
     const seqs = events.slice(0, -1).map((e) => e.seq);

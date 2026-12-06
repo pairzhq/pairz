@@ -9,6 +9,10 @@
 import type { OpenApiFile } from "../contract.ts";
 import type { ToolContext } from "../../chat/contract.ts";
 import { type Settings, sized } from "./settings.ts";
+import { failure } from "../../../../runtime/mod.ts";
+
+/** A response's file refused, in words for the agent that called (a public failure). */
+const refused = (message: string) => failure("invalid", message, { public: true });
 
 type Slot = { holder: Record<string | number, unknown>; key: string | number; at: string };
 type Found = Slot & { type: string; data: string; size: number };
@@ -58,16 +62,16 @@ function sniff(data: string): string {
 
 /** A field's value as a file: a data URL, or base64 whose type its bytes tell. */
 function decoded(value: unknown, at: string): { type: string; data: string; size: number } {
-  if (typeof value !== "string") throw new Error(`The response's "${at}" isn't a file`);
+  if (typeof value !== "string") throw refused(`The response's "${at}" isn't a file`);
   const url = /^data:([^,]*),/i.exec(value);
   if (url && !/;base64$/i.test(url[1])) {
-    throw new Error(`The response's "${at}" is a data URL, but not base64`);
+    throw refused(`The response's "${at}" is a data URL, but not base64`);
   }
   const raw = (url ? value.slice(url[0].length) : value).replace(/\s+/g, "")
     .replace(/-/g, "+").replace(/_/g, "/");
   const data = raw.padEnd(raw.length + (4 - raw.length % 4) % 4, "=");
   if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
-    throw new Error(`The response's "${at}" isn't a data URL or base64`);
+    throw refused(`The response's "${at}" isn't a data URL or base64`);
   }
   const type = url ? url[1].split(";")[0].trim().toLowerCase() || "text/plain" : sniff(data);
   const size = data.length / 4 * 3 - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
@@ -105,21 +109,21 @@ export async function withFiles(
   const found: Found[] = places.map((slot) => {
     const file = decoded(slot.holder[slot.key], slot.at);
     if (!allowed(file.type, settings.fileTypes)) {
-      throw new Error(
+      throw refused(
         `The response's "${slot.at}" is a file of type ${file.type}, which isn't one this API ` +
           "may return (its fileTypes)",
       );
     }
     total += file.size;
     if (total > settings.maxFileBytes) {
-      throw new Error(
+      throw refused(
         `The response's files are larger than ${sized(settings.maxFileBytes)} (its maxFileBytes)`,
       );
     }
     return { ...slot, ...file };
   });
 
-  if (!ctx.thread) throw new Error("A file from an API is kept in a conversation: there's none");
+  if (!ctx.thread) throw refused("A file from an API is kept in a conversation: there's none");
   const files = ctx.db.collection("file");
   const refs = new Map<string, OpenApiFile>();
   for (const f of found) {

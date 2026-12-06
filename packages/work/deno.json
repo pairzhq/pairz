@@ -1,6 +1,6 @@
 {
   "name": "@pairz/work",
-  "version": "1.0.0-rc.87",
+  "version": "1.0.0-rc.88",
   "license": "MIT",
   "exports": {
     ".": "./mod.ts",
@@ -8,9 +8,24 @@
     "./contract": "./contract.ts"
   },
   "imports": {
-    "pairz": "jsr:@pairz/pairz@1.0.0-rc.87"
+    "pairz": "jsr:@pairz/pairz@1.0.0-rc.88"
   },
   "publish": {
-    "exclude": ["**/tests/", "**/*.test.ts", "**/*.test.tsx", "package.json"]
+    "exclude": [
+      "**/tests/",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "package.json",
+      "app.ts",
+      "tsconfig.json"
+    ]
+  },
+  "exclude": [
+    "pairz-env.d.ts"
+  ],
+  "fmt": {
+    "exclude": [
+      ".pairz/"
+    ]
   }
 }

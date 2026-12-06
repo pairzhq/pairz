@@ -28,8 +28,7 @@ import { tools } from "../computers/resources/tools.ts";
 import { customHost, labelUnder, nameProblem } from "../computers/shared/hosts.ts";
 import { settingsOf } from "../computers/shared/settings.ts";
 import { type HttpRequestHead, type Job, UNANSWERED, WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };

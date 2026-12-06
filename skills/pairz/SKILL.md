@@ -107,8 +107,8 @@ Each one, with why and code: [rules](references/rules.md).
    short text, with ids the model can act on. Views write only from their handlers.
 5. **Errors for callers are `failure(code, message, { public: true })`.** Only a public failure's
    words reach a caller outside, or a model.
-6. **Settings are resources, not code.** `app.ts` reads no environment, and agents name a model
-   alias that the app sets.
+6. **Settings are resources, not code.** `app.ts` reads no environment, settings never change which
+   plugins it lists, and agents name a model alias that the app sets.
 7. **Writes that must agree go in one transaction.** Use `transaction: true` for the whole Action or
    `ctx.transaction` for part of it.
 8. **Who acts is `personOf(ctx.actor)`, not `ctx.actor.id`; where is `ctx.in`.**

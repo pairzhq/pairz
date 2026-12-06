@@ -98,6 +98,7 @@ export const routine = defineCollection({
   indexes: [["in"]],
   queries: {
     list: {
+      description: "A space's routines, each with whether the asker may change it",
       allow: people,
       run: async (routines, params: { in: string }, ctx) => {
         const [found, spaces, members] = await Promise.all([
@@ -116,6 +117,7 @@ export const routine = defineCollection({
       },
     },
     runs: {
+      description: "A routine's runs, newest first",
       allow: people,
       run: (_, params: { routine: string; limit?: number }, ctx) =>
         ctx.db.collection<RoutineRun>("routineRun").find({ routine: params.routine }, {

@@ -5,6 +5,7 @@
  */
 import type { Context } from "../../../../runtime/mod.ts";
 import type { EnvVar } from "../collections/env-var.ts";
+import { fail } from "./claims.ts";
 import { unseal } from "./seal.ts";
 import { settingsOf } from "./settings.ts";
 
@@ -53,13 +54,11 @@ export async function jobEnv(
   const overrides: Record<string, string> = {};
   if (given !== undefined) {
     if (!given || typeof given !== "object" || Array.isArray(given)) {
-      throw Object.assign(new Error("env is an object of names to values"), { code: "invalid" });
+      throw fail("env is an object of names to values");
     }
     for (const [name, value] of Object.entries(given)) {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || typeof value !== "string") {
-        throw Object.assign(new Error(`"${name}" isn't an environment variable (a name, text)`), {
-          code: "invalid",
-        });
+        throw fail(`"${name}" isn't an environment variable (a name, text)`);
       }
       overrides[name] = value;
     }

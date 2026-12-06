@@ -73,6 +73,7 @@ export const file = defineCollection({
      * read, the content isn't even loaded.
      */
     about: {
+      description: "One file as its reader reaches it: all but its content",
       allow: peopleOrContacts,
       run: (files, params: { id: string }) =>
         files.findOne({ _id: params.id }, { projection: { data: 0 } }),

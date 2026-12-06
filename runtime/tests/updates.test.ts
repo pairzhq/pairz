@@ -7,7 +7,7 @@
  * changes with operators: one with none is refused, as MongoDB refuses it.
  * `$addToSet` takes `$each`.
  */
-import { assert, assertEquals, assertRejects } from "@std/assert";
+import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
 import {
   type Actor,
   createRuntime,
@@ -352,6 +352,76 @@ test("a schema failure names its field; a missing required one, that field", () 
   assertEquals(check({ name: "x", price: "1" }), "price");
   assertEquals(check({ price: 1 }), "name");
   assertEquals(check({ name: "x", price: 1, meta: { a: 1 } }), "meta.a");
+});
+
+test("a schema failure says the rule its field broke, in a closed object too", async () => {
+  // Closed (`additionalProperties: false`), as the compiler makes them: the validator also tries a
+  // field that failed its own rule on `false`, which says nothing ("False boolean schema.").
+  const card = {
+    type: "object",
+    properties: {
+      title: { type: "string", minLength: 1 },
+      assignee: { type: "string", pattern: "^@" },
+      meta: { type: "object", properties: { a: { type: "string" } }, additionalProperties: false },
+    },
+    required: ["title"],
+    additionalProperties: false,
+  } as const;
+  const cards = definePlugin({
+    name: "cards",
+    collections: { card: defineCollection({ schema: card }) },
+    guard: (actor, { collection }) =>
+      collection !== "card" || actor.kind !== "person" ? undefined : true,
+    actions: { "card.add": defineAction({ input: card, run: () => null }) },
+  });
+  const rt = await createRuntime({ store: memoryStore(), plugins: [cards, testWho] });
+  try {
+    // A write from outside (REST), and an Action's input: the same words, and the field.
+    const told = (error: Error & { detail?: { field: string } }) => [
+      error.message,
+      error.detail?.field,
+    ];
+    const write = async (doc: unknown) => {
+      const response = await rt.fetch(
+        new Request("http://localhost/api/collections/card", {
+          method: "POST",
+          body: JSON.stringify(doc),
+          headers: { "content-type": "application/json", [TEST_ACTOR]: JSON.stringify(ana) },
+        }),
+      );
+      assertEquals(response.status, 400);
+      return told((await response.json()).error);
+    };
+    const call = async (input: unknown) =>
+      told(await assertRejects(() => rt.call("card.add", input)) as Error);
+    const refusals: [unknown, string, string][] = [
+      [{ title: "" }, "String is too short (0 < 1). (#/title)", "title"],
+      [{ title: "x", assignee: "bo" }, "String does not match pattern. (#/assignee)", "assignee"],
+      [
+        { title: "x", meta: { a: 1 } },
+        'Instance type "number" is invalid. Expected "string". (#/meta/a)',
+        "meta.a",
+      ],
+      // A field the schema doesn't have: `false` is its rule, said in words.
+      [{ title: "x", due: 1 }, "not allowed (#/due)", "due"],
+    ];
+    const ways = { [`collection "card"`]: write, [`action "card.add" input`]: call };
+    for (const [label, said] of Object.entries(ways)) {
+      for (const [given, message, field] of refusals) {
+        assertEquals(await said(given), [`${label}: ${message}`, field]);
+      }
+    }
+    // An update's check says it the same way.
+    const update = updateCheck(card, `collection "card"`);
+    const set = (fields: unknown) => assertThrows(() => update({ $set: fields }), Error).message;
+    assertEquals(set({ title: "" }), `collection "card": String is too short (0 < 1). (#/title)`);
+    assertEquals(
+      set({ meta: { a: 1 } }),
+      `collection "card": Instance type "number" is invalid. Expected "string". (#/meta)`,
+    );
+  } finally {
+    await rt.close();
+  }
 });
 
 each("$setOnInsert, $min, $max and $mul, as MongoDB applies them", async (rt) => {

@@ -9,7 +9,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { specifier } from "../cli/folders.ts";
@@ -30,7 +30,7 @@ function app(copy = true) {
   symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "junction");
   if (copy) {
     cpSync(fixture, dir, { recursive: true });
-    const files = template("local");
+    const files = template("local", "app");
     for (const name of ["tsx.ts", "tsx-hooks.ts", "tsconfig.json"]) {
       writeFileSync(join(dir, name), files[name]);
     }
@@ -83,23 +83,28 @@ test("gen assembles each host and gets the names of the composed app, including 
   assert.match(tsc(dir, true), /oder.ship/);
 });
 
-test("check catches stale, missing and extra output without writing, and reports invalid input files", () => {
+test("check writes the ignored build, fails on stale or missing names without writing them, and reports invalid input files", () => {
   const dir = app();
   gen(dir);
   const names = read(dir, "pairz-env.d.ts");
+  // A fresh clone has the names it committed and no build.
+  rmSync(join(dir, ".pairz"), { recursive: true });
+  gen(dir, ["--check"]);
+  assert.equal(read(dir, host + "/mod.ts"), read(fixture, "snapshots/mod.snap"));
+  // Check rewrites a build another checkout left too.
+  rmSync(join(dir, host, "web.ts"));
+  writeFileSync(join(dir, host, "old.ts"), "");
+  gen(dir, ["--check"]);
+  assert.ok(existsSync(join(dir, host, "web.ts")));
+  assert.ok(!existsSync(join(dir, host, "old.ts")));
   writeFileSync(join(dir, "pairz-env.d.ts"), "// old");
-  assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts/);
+  assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale/);
   assert.equal(read(dir, "pairz-env.d.ts"), "// old");
+  rmSync(join(dir, "pairz-env.d.ts"));
+  assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale or missing/);
+  assert.ok(!existsSync(join(dir, "pairz-env.d.ts")));
   gen(dir);
   assert.equal(read(dir, "pairz-env.d.ts"), names);
-  rmSync(join(dir, host, "web.ts"));
-  assert.match(gen(dir, ["--check"], true), /web.ts/);
-  assert.ok(!existsSync(join(dir, host, "web.ts")));
-  gen(dir);
-  writeFileSync(join(dir, host, "old.ts"), "");
-  assert.match(gen(dir, ["--check"], true), /old.ts/);
-  gen(dir);
-  assert.ok(!existsSync(join(dir, host, "old.ts")));
   for (const path of ["actions/ship.ts", "collections/README.md", "adapters/local.ts"]) {
     const file = join(dir, "plugins/orders", path);
     writeFileSync(file, "");
@@ -113,22 +118,19 @@ test("check catches stale, missing and extra output without writing, and reports
   assert.match(gen(dir, ["--check"], true), /default/i);
 });
 
-test("check detects a changed type and schema diagnostics leave all generated files alone", () => {
+test("check rebuilds a changed type's schemas, and schema diagnostics leave all generated files alone", () => {
   const dir = app();
   gen(dir);
   const mod = host + "/mod.ts";
-  const before = read(dir, mod);
   const contract = "plugins/orders/contract.ts";
   const original = read(dir, contract);
   writeFileSync(join(dir, contract), original.replace("@minimum 1", "@minimum 3"));
-  assert.match(gen(dir, ["--check"], true), /mod.ts is stale/);
-  assert.equal(read(dir, mod), before);
-  gen(dir);
+  gen(dir, ["--check"]);
   assert.match(read(dir, mod), /"minimum": 3/);
   const extra = join(dir, host, "unreconciled.ts");
   writeFileSync(extra, "");
   writeFileSync(join(dir, contract), original.replace("quantity: number", "quantity: Date"));
-  for (const flags of [[], ["--eject", "orders"]]) {
+  for (const flags of [[], ["--check"], ["--eject", "orders"]]) {
     const output = gen(dir, flags, true);
     assert.match(output, /invoice.issue.ts: input.quantity: Date/);
     assert.match(output, /invoice.ts: schema.quantity: Date/);
@@ -190,6 +192,16 @@ test("watch reloads the app's imported collection when its query changes", async
 test("init uses the linked local package offline and makes a working checked TypeScript app", () => {
   const dir = app(false);
   run(dir, process.execPath, [...args, "init", dir]);
+  // Named as its directory, on this version or a later compatible one.
+  const made = JSON.parse(read(dir, "package.json"));
+  assert.equal(made.name, basename(dir));
+  assert.equal(made.dependencies.pairz, "^" + JSON.parse(read(root, "package.json")).version);
+  // Quiet on Node 24: the server loads .env itself (--env-file-if-exists says when there's none),
+  // and SQLite's experimental warning is off wherever the app runs.
+  for (const command of [made.scripts.start, made.scripts.test, read(dir, "dev.ts")]) {
+    assert.match(command, /--disable-warning=ExperimentalWarning/);
+    assert.doesNotMatch(command, /--env-file/);
+  }
   gen(dir, ["--check"]);
   tsc(dir);
   run(dir, "node", ["--import", "./tsx.ts", "--test", "tests/orders.test.ts"]);

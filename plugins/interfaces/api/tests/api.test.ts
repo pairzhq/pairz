@@ -98,6 +98,19 @@ const app = definePlugin({
       record: false,
       run: (ctx, input) => ctx.db.collection("member").find({ space: input.space }),
     }),
+    // A key's secret, kept as a key made before (its hash), as the system writes it.
+    "test.rekey": defineAction({
+      input: {
+        type: "object",
+        properties: { hint: { type: "string" }, secret: { type: "string" } },
+        required: ["hint", "secret"],
+      },
+      record: false,
+      run: async (ctx, input) =>
+        await ctx.db.collection("api_key").updateOne({ hint: input.hint }, {
+          $set: { hash: await sha256(input.secret), hint: input.secret.slice(0, 8) },
+        }),
+    }),
   },
   resources: {
     shared: { thread: {}, message: {}, note: {} },
@@ -212,7 +225,7 @@ test("a key is shown once, kept as a hash, its person's alone, and revoked", asy
     const log = await logged(runtime, async () => {
       secret = await key();
     });
-    assertMatch(secret, /^cpz_[\w-]{43}$/);
+    assertMatch(secret, /^pairz_[\w-]{43}$/);
     // The log has who made it, and never its secret, nor its hash.
     const hashed = await sha256(secret);
     assert(log.includes("api_key.created"));
@@ -222,7 +235,7 @@ test("a key is shown once, kept as a hash, its person's alone, and revoked", asy
       hashed.slice(0, 12),
       "Script",
       personal,
-      secret.slice(0, 8),
+      secret.slice(0, 10),
       "ana",
       "editor",
     ]);
@@ -280,6 +293,17 @@ test("a key is made only in a space its person is in, for something, and never b
     const secret = await key({ scope: { call: ["api_key.create", "api_key.revoke"] } });
     const made = await call(secret, "/api/actions/api_key.create", post({ name: "more" }));
     assertEquals(made.status, 403);
+  });
+});
+
+test("a key made before Pairz was named (cpz_) works as ever; new ones start pairz_", async () => {
+  await setup(async ({ runtime, key, call }) => {
+    const made = await key();
+    assertMatch(made, /^pairz_/);
+    const old = `cpz_${made.slice("pairz_".length)}`;
+    await runtime.call("test.rekey", { hint: made.slice(0, 10), secret: old });
+    assertEquals((await call(old, "/api/")).status, 200);
+    assertEquals((await call(made, "/api/")).status, 401);
   });
 });
 

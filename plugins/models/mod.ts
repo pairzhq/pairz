@@ -17,7 +17,7 @@
  *   `hash` (offline, word overlap only: `"hash/words"`).
  * - **transcription:** settings `options` (extra form fields).
  *   `transcription.transcribe` (audio as base64). Adapters: `openai`,
- *   `openai-compatible`.
+ *   `openai-compatible`, and `fake` for offline runs.
  * - **image:** settings `options` (into the request as they are).
  *   `image.generate` { model, prompt, references?, count?, aspectRatio?,
  *   size?, tags? }: images from a prompt and images to work from (one made
@@ -85,7 +85,7 @@ export type { EmbeddingsAdapter } from "./shared/embed.ts";
 export type { ImageAdapter, ImageAnswer, ImageData, ImageRequest } from "./shared/image.ts";
 export type { Endpoint, Usage } from "./shared/provider.ts";
 export { EFFORTS } from "./shared/types.ts";
-/** The offline model (`"fake/echo"`), with a delay of its own for demos. */
+/** The offline model (`"fake/echo"`), instant; `fake({ delayMs })` types slowly, for demos. */
 export { fake };
 
 export const models: Plugin = definePlugin({

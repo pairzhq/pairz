@@ -329,9 +329,14 @@
           "description": "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand."
         },
         {
-          "title": "Chats: their lists and archive",
+          "title": "Chats: their lists, archive and files",
           "slug": "guides/chats",
-          "description": "The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; and where archived chats are still found, by people and by agents."
+          "description": "The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them."
+        },
+        {
+          "title": "Agents: their settings, tools and prompt",
+          "slug": "guides/agents",
+          "description": "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
         }
       ]
     },
@@ -386,7 +391,7 @@
         {
           "title": "api",
           "slug": "reference/plugins/api",
-          "description": "Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (see runtime/api.ts and runtime/client.ts): `Authorization: Bearer <key>`."
+          "description": "Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`."
         },
         {
           "title": "api-web",
@@ -416,7 +421,7 @@
         {
           "title": "chat-channels-pt-br",
           "slug": "reference/plugins/chat-channels-pt-br",
-          "description": "The same, in Brazilian Portuguese: after `ptBR` and `chatChannels`, so it has the last word."
+          "description": "Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word."
         },
         {
           "title": "chat-terminal",
@@ -471,7 +476,7 @@
         {
           "title": "directory",
           "slug": "reference/plugins/directory",
-          "description": "The directory plugin, and what each org's runtime gets of it: `directory.member(dir, org)` (see shared/member.ts), with the org as `org.info` says it."
+          "description": "The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims."
         },
         {
           "title": "directory-member",
@@ -486,7 +491,7 @@
         {
           "title": "documents",
           "slug": "reference/plugins/documents",
-          "description": "Documents: shared Markdown in a space, for people and agents — the canonical artifact of the thing being made, and its working memory."
+          "description": "Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory."
         },
         {
           "title": "documents-web",
@@ -496,12 +501,12 @@
         {
           "title": "email",
           "slug": "reference/plugins/email",
-          "description": "Email: sending it, and signing in with it."
+          "description": "Email: the app's port for sending it."
         },
         {
           "title": "email-sign-in",
           "slug": "reference/plugins/email-sign-in",
-          "description": "Email: sending it, and signing in with it."
+          "description": "Email sign-in: people make an account, sign in and set a new password with their email address, or a code sent to it (with identity and `email`)."
         },
         {
           "title": "google-sign-in",
@@ -606,7 +611,7 @@
         {
           "title": "spaces-terminal",
           "slug": "reference/plugins/spaces-terminal",
-          "description": "Access's terminal front end: how spaces look there, and `/spaces`, `/space`, `/work`, `/invite`, `/invitations`, `/accept`, `/decline`, and requests to join."
+          "description": "Spaces' terminal front end."
         },
         {
           "title": "spaces-web",
@@ -616,12 +621,12 @@
         {
           "title": "stripe",
           "slug": "reference/plugins/stripe",
-          "description": "Stripe: one way an org pays, for `credits`, which never asks it anything."
+          "description": "Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal."
         },
         {
           "title": "stripe-webhook",
           "slug": "reference/plugins/stripe-webhook",
-          "description": "Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events (see routes/webhook.ts)."
+          "description": "Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource."
         },
         {
           "title": "team",
@@ -676,7 +681,7 @@
         {
           "title": "web-lines",
           "slug": "reference/plugins/web-lines",
-          "description": "Web sites (`resources.web.<name>`, declared in the app's settings, with the app's secret, `links`)."
+          "description": "Web lines: sites the app declares (`resources.web.<name>`), where anyone with a browser talks to the site's agent as a visitor, in a chat of their own."
         },
         {
           "title": "web-page",
@@ -686,7 +691,7 @@
         {
           "title": "web-shell",
           "slug": "reference/plugins/web-shell",
-          "description": "The web shell: the web's root View, which the web host observes for the address it's at (`hosts/web`)."
+          "description": "The web shell: the web's root View, which the web host observes for the address it's at."
         },
         {
           "title": "webTools",

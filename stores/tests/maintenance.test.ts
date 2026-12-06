@@ -646,6 +646,14 @@ if (POSTGRES && ROLES) {
       )
     );
     assertEquals(code(fence), "forbidden");
+    // It inserts a document, numbered by the store's sequence.
+    const inserted = await store.transaction(epoch, (tx) =>
+      tx.execute!(
+        `INSERT INTO nodes (tenant, collection, id, doc) VALUES ('', 'note', 'b', ` +
+          `'{"_id": "b", "text": "B"}')`,
+      ), { maintenance: true });
+    assertEquals(inserted.result.changed, 1);
+    assertEquals((await store.find("note", { _id: "b" }))[0]?.text, "B");
     // A role let rewrite the log, or reach another schema, is refused.
     await role.run(`GRANT UPDATE ON "${schema}".events TO "${role.role}"`);
     assertEquals(code(await assertRejects(() => store.inspect("SELECT 1"))), "unsafe_role");
@@ -738,6 +746,17 @@ if (POSTGRES && ROLES) {
       `GRANT UPDATE (data) ON "${schema}".events TO ${r}`,
       `REVOKE UPDATE (data) ON "${schema}".events FROM ${r}`,
       /may UPDATE/,
+    );
+    // On sequences, only USAGE on the store's own: not setval, nor another one.
+    await refusedWith(
+      `GRANT UPDATE ON SEQUENCE "${schema}".nodes_n_seq TO ${r}`,
+      `REVOKE UPDATE ON SEQUENCE "${schema}".nodes_n_seq FROM ${r}`,
+      /may use sequence .*nodes_n_seq/,
+    );
+    await refusedWith(
+      `CREATE SEQUENCE "${schema}".other; GRANT USAGE ON SEQUENCE "${schema}".other TO ${r}`,
+      `DROP SEQUENCE "${schema}".other`,
+      /may use sequence .*other/,
     );
     // A function that runs as its owner: EXECUTE is everyone's until revoked.
     await role.run(

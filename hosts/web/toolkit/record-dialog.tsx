@@ -116,7 +116,7 @@ export type RecordChange<T> =
   };
 
 /** A `RecordDialog`'s props. */
-export type RecordDialogProps<T extends Record<string, unknown>> = {
+export type RecordDialogProps<T extends object> = {
   /** Whether it's open: `true` by default, for a dialog View shown at an address. */
   open?: boolean;
   title: ReactNode;
@@ -148,7 +148,7 @@ export type RecordDialogProps<T extends Record<string, unknown>> = {
 };
 
 /** A record in a dialog, to add or to edit (see the top of this file). */
-export function RecordDialog<T extends Record<string, unknown> = Record<string, unknown>>(
+export function RecordDialog<T extends object = Record<string, unknown>>(
   props: RecordDialogProps<T>,
 ): ReactNode {
   const open = props.open !== false;
@@ -163,7 +163,7 @@ export function RecordDialog<T extends Record<string, unknown> = Record<string, 
 type Refused = { field?: string; words: ReactNode };
 
 /** One record, for as long as it's open; its actions use the props last committed. */
-function Session<T extends Record<string, unknown>>(props: RecordDialogProps<T>): ReactNode {
+function Session<T extends object>(props: RecordDialogProps<T>): ReactNode {
   const { title, description, record, defaults, children, size, placement = "top" } = props;
   const own = useId();
   const formId = props.id ?? `${own}-form`;

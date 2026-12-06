@@ -78,6 +78,7 @@ export const modelChoice = defineCollection({
   schema: choiceSchema,
   queries: {
     offered: {
+      description: "The org's tiers, what each level chose, and what applies where the asker is",
       allow: people,
       run: async (_, params: { space?: string; thread?: string }, ctx) => {
         const where = {
@@ -89,6 +90,7 @@ export const modelChoice = defineCollection({
       },
     },
     agent: {
+      description: "One agent where the asker is: its kind, the tier in force and its chain",
       allow: people,
       run: async (_, params: { agent: string; space?: string; thread?: string }, ctx) => {
         const where = {
@@ -99,6 +101,10 @@ export const modelChoice = defineCollection({
         return await agentAt(ctx, params.agent, where);
       },
     },
-    harnesses: { allow: people, run: (_, __, ctx) => harnessesShown(ctx) },
+    harnesses: {
+      description: "The app's plans that pay for the asker, each with whether they have it",
+      allow: people,
+      run: (_, __, ctx) => harnessesShown(ctx),
+    },
   },
 });

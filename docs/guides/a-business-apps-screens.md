@@ -10,7 +10,7 @@ order: 9
 A back-office app is mostly screens: lists to search and export, forms that add and change records,
 dates, a home page of places, a printed document or two. This guide builds them for the salon's
 staff: its customers, their visits, and the services it offers. Each recipe is whole files, in the
-place they go, and each compiles against `pairz@1.0.0-rc.87`.
+place they go, and each compiles against `pairz@1.0.0-rc.88`.
 
 The pieces themselves (every prop, every token) are in [the web toolkit](the-web-toolkit.md). This
 guide is how to put them together.
@@ -20,13 +20,14 @@ guide is how to put them together.
 - **Views read; handlers save.** A View reads in its own body, with `ctx.db`, and hands what it read
   to React components. When a commit changes what it read, it runs again and the screen redraws: no
   fetching in effects, no polling, no refresh button. A handler (a click, a submit) saves with the
-  View's collections (`insertOne`, `updateOne`, `deleteOne`), as the person, under the rules and the
-  schema; what's more than a save is an Action, called with `ctx.call`. A View never writes while it
-  renders.
+  View's collections (`insertOne`, `updateOne`, `deleteOne`), as the person, under the rules (one
+  must speak for the collection) and the schema; what's more than a save is an Action, called with
+  `ctx.call`. A View never writes while it renders.
 - **Screens read named queries.** In the browser, a View's own `find` reaches only a collection a
   rule speaks for (the `shared` resource, or a `guard`); any other answers `forbidden`, and the part
   says "You can't see this here". A named query with an `allow` (`people`) runs on the server, as
-  whoever asks, and answers just what the screen shows: every read below is one.
+  whoever asks, and answers just what the screen shows: every read below is one. A query with no
+  `allow`, its own or the plugin's `defaults.allow`, is for code alone: a screen that asks it fails.
 - **One View per file.** A plugin's front end is `plugins/<name>/views/web/`, a file per View. Give
   each View a default export. `pairz gen` assembles the web entry point. React components aren't
   Views: they live in `lib/`, the plugin's for its own screens and the app's for what every plugin's
@@ -37,6 +38,8 @@ guide is how to put them together.
   `Stack`, `Grid`, `Toolbar`, `Split`, `Card`). The look is the app's theme. No stylesheet, no
   `style={{…}}` for looks, no rules on the toolkit's `.pairz-*` classes. A printed document's print
   layout is the one exception. What the toolkit lacks is a gap to report, not a reason for CSS.
+  (Pairz's own plugins and packages, `@pairz/work`'s board among them, are where such a piece gets
+  built, with layout-only CSS on the theme's variables: use theirs.)
 - **Settings are resources.** The time zone, the date formats and the words are the app's, never the
   browser's locale.
 - **The schema checks every save.** A form helps people fill it in (`required`, `type="email"`). The
@@ -411,7 +414,6 @@ export const customer = defineCollection({
 
 ```ts
 // plugins/customers/contract.ts
-import { failure } from "pairz";
 import type { Customer } from "./collections/customer.ts";
 
 export type { Customer };
@@ -431,24 +433,28 @@ export type PageParams = {
 
 /** A page of customers, and how many match. */
 export type CustomerPage = { rows: Customer[]; total: number };
-
-/** An Action's refusal a form shows by one field: words for anyone, and the field in `detail`. */
-export const refusal = (field: string, message: string) =>
-  Object.assign(failure("invalid", message, { public: true }), { detail: { field } });
 ```
 
 No Action saves a customer: adding or changing one is a plain save, so the dialog writes the
-collection, as an import script (`connect()`) and REST would. The schema checks every one, and the
-`shared` rule (or the guard) says who may.
+collection, as an import script (`connect()`) and REST would. The schema checks every one, and a
+rule says who may: here the plugin's `guard`, for the salon's staff. A collection no rule speaks for
+takes no save from a screen (`forbidden`), so the guard isn't optional.
 
 ```ts
 // plugins/customers/mod.ts
-import { definePlugin, type Plugin } from "pairz";
+import { byCollection, definePlugin, failure, people, type Plugin } from "pairz";
 import { customer } from "./collections/customer.ts";
 
 export const customers: Plugin = definePlugin({
   name: "customers",
   collections: { customer },
+  // The salon's staff read and save customers from their screens; nobody else reaches them.
+  guard: byCollection({
+    customer: (actor) => {
+      if (!people(actor)) throw failure("forbidden", "Only the salon's staff.", { public: true });
+      return true;
+    },
+  }),
 });
 ```
 
@@ -612,8 +618,8 @@ export function DeleteCustomer({ customer, remove }: {
   or `.pdf` (`exports` picks the formats). In server mode that's the page. To export every matching
   row, either give the table every row (the visits list under Dates: `exportAll`), or add an Action
   with `record: false` that returns them, and a `Menu` in the table's `actions` that saves them with
-  `download(format, { headers, rows }, name)`. Totals in a table's `footer` aren't exported: put
-  them in the sheet yourself when the file needs them.
+  `download(format, { headers, rows }, name)`. Totals by column go in `footerRows`: they show under
+  the table and go in each file. A `footer`'s own markup isn't exported.
 - **Search in the store** is a `$regex` with `$options: "i"`, and what someone typed is escaped
   first: it's text, never a pattern.
 
@@ -724,7 +730,9 @@ Where its errors come from:
   is a function of its control (`{(control) => <Input {...control} />}`) ties the error to the field
   for screen readers too (`aria-invalid`, `aria-describedby`).
 - **A save through an Action** can receive a public `failure` from it, shown the same way: by its
-  field when it has a `detail.field`, at the form's top otherwise.
+  field when it has a `detail.field`
+  (`failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`), at the
+  form's top otherwise.
 
 A row `Field` (`layout="row"`) puts its label in a column beside its control: `labelWidth` and
 `controlWidth` are each a share of the whole row (`"33.33%"` and `"66.67%"` fill it). Each record is
@@ -776,7 +784,7 @@ import { invoiceScreen } from "./views/web/invoice-screen.tsx";
 import { visitDialog } from "./views/web/visit-dialog.tsx";
 import { visitsScreen } from "./views/web/visits-screen.tsx";
 
-/** Visits' web front end: each View is a file of web/; this only names them. */
+/** Visits' web front end: each View is a file of views/web/; this only names them. */
 export const visitsWeb: Plugin = definePlugin({
   name: "visits-web",
   views: {
@@ -799,7 +807,7 @@ export const visitsWeb: Plugin = definePlugin({
 
 ## Dates
 
-Days are `YYYY-MM-DD` and times of day `YYYY-MM-DD HH:mm` or `YYYY-MM-DD HH:mm:ss`: the app's clock
+Days are `YYYY-MM-DD` and day-times `YYYY-MM-DD HH:mm` or `YYYY-MM-DD HH:mm:ss`: the app's clock
 time, with no zone. `todayIn(timeZone)` and `nowIn(timeZone, …)` give today and now in the app's
 time zone, and every picker writes and reads in the app's `format` pattern. Never a `Date`'s ISO
 string, and never `toLocaleString`, which follow the browser and not the app.
@@ -1303,8 +1311,9 @@ Don't add `keydown` listeners to the document.
 `blob:` address (`URL.createObjectURL`), with `initial={false}` for an empty box when there's none.
 Sending it is the Action's: the form reads the file as a `data:` address and passes it in the input.
 
-The picture is private (only trusted code reads or writes it, and no event holds it), so a service
-is saved by an Action, which outsiders' writes, a View's included, can't do.
+A service is saved by an Action, which keeps the picture out of the record of the call that sends it
+(its `private`). No rule speaks for `service`, so nothing outside, a View included, writes it
+directly.
 
 ```ts
 // plugins/services/actions/save.ts
@@ -1550,6 +1559,23 @@ export const servicesScreen = (_where: Where, ctx: ViewContext<ReactNode>): Reac
 };
 ```
 
+```tsx
+// plugins/services/web.tsx
+import { definePlugin, type Plugin } from "pairz";
+import { servicesScreen } from "./views/web/services-screen.tsx";
+
+/** Services' web front end: each View is a file of views/web/; this only names them. */
+export const servicesWeb: Plugin = definePlugin({
+  name: "services-web",
+  views: { "screen:services": servicesScreen },
+});
+```
+
+List `services` in `app.ts` and `servicesWeb` in `front.ts`, before the frame, as visits' are. The
+form opens as a visit's does: the screen shows a `dialog:service` View at `/services/<id>`, which
+reads the one service with its picture (a `service.one` query beside `list`, which leaves it out)
+and returns `ServiceForm`, saving with `ctx.call("service.save", …)`.
+
 - **Check who asks before reading.** A route is trusted code: it decides who gets in, as a query's
   `allow` does. `runtime.bytes` with `{ actor }` then reads under the rules, and only a collection a
   rule speaks for (`shared`, a `guard`): elsewhere it's refused (`forbidden`), since no rule would
@@ -1573,9 +1599,9 @@ is a component of the app's own in `lib/`, made of those pieces
 ([shared UI](#shared-ui-an-apps-own-components)). If a screen still needs what no piece or token
 does, it's a gap: say what's missing in the smallest example, and keep the screen to the toolkit
 until it's there. Don't restyle the toolkit (a stylesheet of the app's own, overrides of `.pairz-*`
-classes), or copy a workaround written for an older release without checking this one: rc.54 has
-`Screen`, typed range ends, seconds in day-times, `hidden` on layout pieces, fields that fit table
-cells, `detailOpen`, `Toolbar grow`, a file field's own words and previews.
+classes), or copy a workaround written for an older release without checking this one: since rc.54
+the toolkit has `Screen`, typed range ends, seconds in day-times, `hidden` on layout pieces, fields
+that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own words and previews.
 
 ## Related
 

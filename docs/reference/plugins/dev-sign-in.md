@@ -16,6 +16,18 @@ Dev sign-in: people sign in by the name they type, from this machine only, for t
 import { devSignIn } from "pairz/plugins/access";
 ```
 
+## How it works
+
+Its route, `/signin/dev`, is there only from a loopback address, to a loopback host, with nothing
+saying a proxy forwarded it: `GET` tells the page to show a field for the name, and `POST`
+`{ name }` sets the session's cookie. Leave it out of a deployed app: an app whose `links` origin is
+public (not this machine, nor one on its network) doesn't start with it, since a proxy on its
+machine that says nothing of whom it forwards for would make anyone this machine.
+
+```ts
+plugins: [...access, ...(process.env.DEV ? [devSignIn] : [])];
+```
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -24,6 +36,16 @@ It keeps nothing of its own.
 
 Only the app's own code calls its 1 Action, `dev.sign-in`: its plugins, its schedules and the
 system. Nobody outside does.
+
+| Action the app calls | What it does                                                      |
+| -------------------- | ----------------------------------------------------------------- |
+| `dev.sign-in`        | Signs in by name, on this machine: the person, and a new session. |
+
+What each Action takes (`plugins.json` has each whole schema):
+
+| Action        | Required | Optional |
+| ------------- | -------- | -------- |
+| `dev.sign-in` | `name`   |          |
 
 It answers 1 route over HTTP:
 
@@ -43,7 +65,7 @@ Nothing to set. It reads `links`, resource kinds the app and other plugins fill.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

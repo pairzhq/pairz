@@ -5,6 +5,7 @@
 import { assertEquals } from "@std/assert";
 import { orgRoleName, orgsSlotOf, runs } from "../shared/orgs.ts";
 import { userMenuOf } from "../shared/menu.ts";
+import { useStanding } from "../shared/standing.ts";
 import { test } from "../../../../testing/mod.ts";
 
 test("roles in words, and who runs the org", () => {
@@ -53,4 +54,13 @@ test("the orgs slot: drawn where a front end names its switcher, and nowhere els
     overlay: "orgs.overlay",
     use,
   });
+});
+
+test("useStanding takes a View's call, its Action names checked or not", () => {
+  // An app's checked names (pairz-env.d.ts) make `call` take only those: it fits all the same.
+  const typed = <R = unknown>(_action: "org.me" | "card.move", _input?: unknown) =>
+    Promise.resolve(undefined as R);
+  const plain = <R = unknown>(_action: string, _input?: unknown) => Promise.resolve(undefined as R);
+  const calls: Parameters<typeof useStanding>[0][] = [typed, plain];
+  assertEquals(calls.length, 2);
 });

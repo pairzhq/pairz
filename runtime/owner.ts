@@ -558,16 +558,16 @@ export async function createOwner(
   const checkResult = async (reader: Reader, collection: string, changes: Change[]) => {
     if (collection.startsWith(SYSTEM)) return;
     const of = (doc: Doc) => problems[collection](withoutId(doc));
-    const key = (p: Problem) => `${p.at} ${p.rule}`;
+    const key = (p: Problem) => `${p.instanceLocation} ${p.keyword}`;
     for (const { before, after } of changes) {
       if (!after) continue;
       const now = of(await hydrate(after, blobsOf(reader)));
       if (!now.length) continue;
       const had = before ? of(await hydrate(before, blobsOf(reader))) : [];
       const known = new Set(had.map(key));
-      const added = now.filter((p) => !known.has(key(p)));
-      const last = deepest(added.map((p) => ({ ...p, instanceLocation: p.at })));
-      if (last) throw schemaFailure(`collection "${collection}"`, last.error, last.at, last.rule);
+      const why = deepest(now.filter((p) => !known.has(key(p))));
+      const label = `collection "${collection}"`;
+      if (why) throw schemaFailure(label, why.error, why.instanceLocation, why.keyword);
     }
   };
   const vectorFields = (collection: string) => registry.collections[collection]?.vectors ?? [];
@@ -1015,7 +1015,7 @@ export async function createOwner(
     if (actor?.kind !== "system" || !actor.via || !action || !registry.labels?.elevate) return;
     const allow = registry.actions[action]?.allow;
     const said = await registry.labels.elevate(
-      actor.via as Actor,
+      actor.via,
       allow &&
         ((who, input) => allow(who, input, callerReads(who, track, undefined, load, rules))),
       rules,
@@ -1025,7 +1025,8 @@ export async function createOwner(
     const beyond = typeof said === "string" && said.trim()
       ? said
       : "what the actor it acts for may do";
-    throw forbidden(`"${action}" goes beyond ${beyond}`);
+    // Words for whoever's work asked it, a model included: what it would show, not what's there.
+    throw Object.assign(forbidden(`"${action}" goes beyond ${beyond}`), { public: true });
   }
   const callerReads = (
     actor?: Actor,
@@ -1227,13 +1228,20 @@ export async function createOwner(
     filter?: Filter,
     reads = ruleReads,
     write?: WriteKind,
+    changed?: string[],
   ): Promise<Filter | undefined> => {
     if (actor.kind === "system" || collection.startsWith(SYSTEM)) return undefined;
     const rules: Filter[] = [];
     for (const guard of registry.guards as Guard[]) {
       const found = await guard(
         actor,
-        { collection, access, ...(write ? { write } : {}), ...(filter ? { filter } : {}) },
+        {
+          collection,
+          access,
+          ...(write ? { write } : {}),
+          ...(changed ? { changed } : {}),
+          ...(filter ? { filter } : {}),
+        },
         reads,
       );
       if (found !== undefined && found !== true) rules.push(found);
@@ -1255,6 +1263,7 @@ export async function createOwner(
     access: "read" | "write" = "read",
     direct = true,
     write?: WriteKind,
+    changed?: string[],
   ) => {
     if (!inScope(actor, access, collection)) {
       throw forbidden(
@@ -1270,6 +1279,7 @@ export async function createOwner(
           collection,
           access,
           ...(write ? { write } : {}),
+          ...(changed ? { changed } : {}),
           ...(filter ? { filter } : {}),
           ...(direct ? { direct: true } : {}),
         },
@@ -1384,9 +1394,10 @@ export async function createOwner(
         }
         case "update":
         case "replace": {
+          const changed = changedBy(op, registry.collections[op.collection]?.schema);
           const [found, all] = await Promise.all([
-            rule(actor, "write", op.collection, op.filter, reads, op.op),
-            rule(actor, "write", op.collection, undefined, reads, op.op),
+            rule(actor, "write", op.collection, op.filter, reads, op.op, changed),
+            rule(actor, "write", op.collection, undefined, reads, op.op, changed),
           ]);
           if (all) keep.set(op.collection, all);
           return found ? { ...op, filter: both(op.filter, found) } : op;
@@ -1432,7 +1443,7 @@ export async function createOwner(
     }
     const filter = "filter" in op ? op.filter : undefined;
     const write = isRead(op) ? undefined : op.op as WriteKind;
-    if (!await ruled(actor, collection, filter, access, true, write)) {
+    if (!await ruled(actor, collection, filter, access, true, write, changedBy(op, def.schema))) {
       throw forbidden(
         `No rule lets ${actor.kind} ${actor.id} ${access} "${collection}" directly: ` +
           (access === "read"
@@ -1885,7 +1896,7 @@ export async function createOwner(
   };
   /** Whether `actor` is `given`, or acts (through `ctx.as()`, `via`) within its job. */
   const within = (actor: Actor | undefined, given: string): boolean =>
-    !!actor && (canonical(actor) === given || within(actor.via as Actor | undefined, given));
+    !!actor && (canonical(actor) === given || within(actor.via, given));
   const authorize = async (request: OpRequest, job: string, trusted: boolean) => {
     const given = await authority(job);
     const claimed = request.actor;
@@ -2815,6 +2826,22 @@ function outsideWrite(given: unknown): Extract<WriteOp, { collection: string }> 
     default:
       throw invalid("A write is an insert, an update, a replace or a delete.");
   }
+}
+
+/**
+ * The top-level fields a write may change, as a rule is told them (`changed`): an update's, those
+ * its operators name (`$set: { "due.day": … }` names `due`), whether or not their values differ;
+ * a replace's, every field (its schema's and the replacement's). None for other ops.
+ */
+function changedBy(op: StoreOp, schema: unknown): string[] | undefined {
+  if (op.op !== "update" && op.op !== "replace") return undefined;
+  const paths = op.op === "update"
+    ? Object.values(op.update).flatMap((fields) => Object.keys(fields ?? {}))
+    : [
+      ...Object.keys((schema as { properties?: object } | undefined)?.properties ?? {}),
+      ...Object.keys(op.doc),
+    ];
+  return [...new Set(paths.map((path) => path.split(".")[0]))].filter((f) => f !== "_id").sort();
 }
 
 /** Each warning once a process, however many runtimes start (tests start many). */

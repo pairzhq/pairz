@@ -6,8 +6,9 @@
  */
 import type { LlmAdapter } from "../../shared/types.ts";
 
+/** `delayMs`: a wait before each word, to look like typing in a demo (none by default). */
 export function fake(options: { delayMs?: number } = {}): LlmAdapter {
-  const delay = options.delayMs ?? 15;
+  const delay = options.delayMs ?? 0;
   const wait = () => delay > 0 ? new Promise((resolve) => setTimeout(resolve, delay)) : undefined;
   return {
     media: ["image", "pdf"],

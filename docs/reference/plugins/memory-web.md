@@ -16,6 +16,13 @@ terminal's `/memories` lists it: ★ for core memories, always in mind).
 import { memoryWeb } from "pairz/plugins/agents/web";
 ```
 
+## How it works
+
+With spaces' front end, it's a space's Memories tab: what was learned there (spaces' `spaceTabs`
+resource, named here); at `/memories`, everything. Each memory moves to another space, from its menu
+or the command palette (the web shell's `palette`), through spaces' picker (`space.pick`, by name).
+Add it beside the web shell.
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -40,7 +47,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`memory`](memory.md) and [`web-shell`](web-shell.md): add them
 too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

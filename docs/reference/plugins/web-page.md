@@ -39,13 +39,13 @@ It has no Views: it shows nowhere on its own.
 
 You set it in `resources.page`: 1 setting is required.
 
-| Setting       | Type                    | Required | What it is                                                                                                                                                                                                              |
-| ------------- | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page.code`   | `Code \| (function)`    | yes      | The browser's code, bundled (or a function that bundles it, once): the app's front ends.                                                                                                                                |
-| `page.title`  | `string`                | no       | The browser's code, bundled (or a function that bundles it, once): the app's front ends.                                                                                                                                |
-| `page.lang`   | `string`                | no       | The page's language (`pt-BR`), for browsers, readers and translators: English unless said.                                                                                                                              |
-| `page.assets` | `Record<string, Asset>` | no       | The app's own files, by the path each is served at, under `/assets/` (`{ "/assets/fonts/brand.css": bytes }`): content, or a function that reads it, once.                                                              |
-| `page.base`   | `string`                | no       | Where the app is under its host, when it isn't the root (an org's `/o/<org>`): the runtime answers there too, and the page tells its code (`appBase()`), so its `/connect`, its socket and the addresses it shows work. |
+| Setting       | Type                    | Required | What it is                                                                                                                                                                                                                                                        |
+| ------------- | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.code`   | `Code \| (function)`    | yes      | The browser's code, bundled (or a function that bundles it, once): the app's front ends.                                                                                                                                                                          |
+| `page.title`  | `string`                | no       | What the app is called: the page's title, and its name once installed (`Pairz` unless said).                                                                                                                                                                      |
+| `page.lang`   | `string`                | no       | The page's language (`pt-BR`), for browsers, readers and translators: English unless said.                                                                                                                                                                        |
+| `page.assets` | `Record<string, Asset>` | no       | The app's own files, by the path each is served at, under `/assets/` (`{ "/assets/fonts/brand.css": bytes }`): content, or a function that reads it, once. Fonts, stylesheets, SVG and PNG; see `assets.ts`. Not under `/assets/pairz/`, which is the host's own. |
+| `page.base`   | `string`                | no       | Where the app is under its host, when it isn't the root (an org's `/o/<org>`): the runtime answers there too, and the page tells its code (`appBase()`), so its `/connect`, its socket and the addresses it shows work.                                           |
 
 Until it's set, the runtime doesn't start. With nothing set, its check says: "webPage serves the
 page's code: set page.code."
@@ -56,7 +56,7 @@ It also reads `theme`, resource kinds the app and other plugins fill.
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

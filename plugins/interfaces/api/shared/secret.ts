@@ -1,7 +1,10 @@
 /** Keys' secrets: made at random, kept as their SHA-256. */
 
-/** What a key's secret starts with, so it's known for what it is (in a leak scanner, too). */
-export const PREFIX = "cpz_";
+/**
+ * What a key's secret starts with, so it's known for what it is (in a leak scanner, too). Keys made
+ * before Pairz was named start `cpz_`, and work as ever: a key is found by its whole secret's hash.
+ */
+export const PREFIX = "pairz_";
 
 /** A new secret: 32 random bytes, base64url, after the prefix. */
 export const secret = (): string =>

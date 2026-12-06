@@ -52,7 +52,7 @@ import type { Actor, Event } from "./store.ts";
 export function onBehalf(actor: Actor): boolean {
   for (let a: Actor | undefined = actor, hops = 0; a && hops < 5; hops++) {
     if (typeof a.key === "string" || a.origin || (a !== actor && a.kind === "agent")) return true;
-    a = a.via as Actor | undefined;
+    a = a.via;
   }
   return false;
 }

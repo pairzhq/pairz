@@ -5,6 +5,7 @@
  * back out of the prompt (see files.ts); and gives the agent the rest, if it
  * isn't more than the API's `maxBytes`.
  */
+import { failure } from "../../../../runtime/mod.ts";
 import type { Tool, ToolContext } from "../../chat/contract.ts";
 import { withFiles } from "../shared/files.ts";
 import { settingsOf, sized } from "../shared/settings.ts";
@@ -28,9 +29,11 @@ export function operationTool(
       const text = typeof shown === "string" ? shown : JSON.stringify(shown);
       const bytes = new TextEncoder().encode(text).byteLength;
       if (bytes > settings.maxBytes) {
-        throw new Error(
+        throw failure(
+          "too_large",
           `The response is ${sized(bytes)}, more than the ${sized(settings.maxBytes)} an agent ` +
             "is given (the API's maxBytes): ask for less, such as a filter or a smaller page",
+          { public: true },
         );
       }
       return text;

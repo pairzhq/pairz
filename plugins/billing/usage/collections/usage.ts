@@ -70,6 +70,7 @@ export const usage = defineCollection({
      * Whole closed days come from their rollups when those hold what's asked.
      */
     totals: {
+      description: "Totals of the usage records matching a filter, grouped by fields",
       // A person sees their own usage, at its price; the system, everyone's, cost too.
       allow: people,
       run: async (
@@ -90,7 +91,10 @@ export const usage = defineCollection({
       },
     },
     /** The records matching `filter`, newest first. */
-    list: (records, params: { filter?: Filter; limit?: number } = {}) =>
-      records.find(params.filter ?? {}, { sort: { at: -1 }, limit: params.limit ?? 100 }),
+    list: {
+      description: "The usage records matching a filter, newest first",
+      run: (records, params: { filter?: Filter; limit?: number } = {}) =>
+        records.find(params.filter ?? {}, { sort: { at: -1 }, limit: params.limit ?? 100 }),
+    },
   },
 });

@@ -60,11 +60,14 @@ export { tool } from "./shared/types.ts";
 /**
  * Chat's tool runner, for whoever else runs the app's tools (a model
  * outside, over MCP): a tool's input checked, run, and its result read as
- * agents read it, exactly as a turn does (`runTool`, `toolText`).
+ * agents read it, exactly as a turn does (`runTool`, `toolText`), and of a
+ * failure only a public one's words (`toldOf`).
  */
 export {
+  FAILED,
   runTool,
   sourcedTools,
+  toldOf,
   type ToolAt,
   type ToolRun,
   toolsOf,

@@ -21,15 +21,18 @@ export const person = defineCollection({
   indexes: [["email"]],
   queries: {
     /** What a sign-in verified about someone (name, email, picture), for the host: no `allow`. */
-    profile: async (people, params: { person: string }) => {
-      const found = await people.findOne({ _id: params.person });
-      return found
-        ? {
-          ...(found.name ? { name: found.name } : {}),
-          ...(found.email ? { email: found.email } : {}),
-          ...(found.picture ? { picture: found.picture } : {}),
-        }
-        : null;
+    profile: {
+      description: "What a sign-in verified about someone: their name, email and picture",
+      run: async (people, params: { person: string }) => {
+        const found = await people.findOne({ _id: params.person });
+        return found
+          ? {
+            ...(found.name ? { name: found.name } : {}),
+            ...(found.email ? { email: found.email } : {}),
+            ...(found.picture ? { picture: found.picture } : {}),
+          }
+          : null;
+      },
     },
   },
 });

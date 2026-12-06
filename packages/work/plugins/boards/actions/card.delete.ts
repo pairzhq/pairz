@@ -1,0 +1,24 @@
+/**
+ * `card.delete`: removes a card from its board, by an editor of its space
+ * (the rules say).
+ */
+import { defineAction, people } from "pairz";
+import { readOnly, said } from "../lib/errors.ts";
+import { cardOf } from "../lib/load.ts";
+
+export default defineAction({
+  description: "Deletes a card",
+  input: {
+    type: "object",
+    properties: { card: { type: "string", minLength: 1 } },
+    required: ["card"],
+    additionalProperties: false,
+  },
+  allow: people,
+  run: async (ctx, input) => {
+    const found = await cardOf(ctx, input.card);
+    const gone = await ctx.db.collection("card").deleteOne({ _id: found._id }).catch(said());
+    if (!gone.deletedCount) throw readOnly();
+    return { deleted: found._id, board: found.board, title: found.title };
+  },
+});

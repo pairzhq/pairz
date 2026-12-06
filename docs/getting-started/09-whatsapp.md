@@ -35,7 +35,9 @@ Pairz's `whatsapp` plugin, a few settings, and the runtime's `fetch` as the test
 whatsapp?: { phoneId: string; token: string; secret: string; verify: string; quiet?: number };
 ```
 
-With it, the app adds the `whatsapp` plugin, and declares the number, open to anyone:
+The `whatsapp` plugin is in the app's list with or without it (with no number, its webhook knows
+none): settings change resources, not the list. With it, the app declares the number, open to
+anyone:
 
 ```ts
 // A customer who writes to the number is a contact, in a chat of their own at the desk.

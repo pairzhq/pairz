@@ -1,7 +1,7 @@
 /**
  * Developer keys: what code calls the app with, as someone, over the
- * runtime's REST API (`/api/`) or its socket (see runtime/api.ts and
- * runtime/client.ts): `Authorization: Bearer <key>`.
+ * runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization:
+ * Bearer <key>`.
  *
  * - **Keys** (`api_key`): a person makes one in a space they're in
  *   (`api_key.create`), for what it may use there (its `scope`: Actions,

@@ -16,8 +16,7 @@ import { access } from "../../access/mod.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../computers/resources/tools.ts";
 import { type Job, WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 
@@ -198,13 +197,12 @@ test("a named computer that's offline: the agent is told so, and which others it
 
 test("the agent's context lists the space's computers, the default first, and how to name another", async () => {
   await setup([{ hostname: "laptop" }, { hostname: "desktop" }], async (s) => {
-    const prompt = await s.rt.query<Prompt>("thread.prompt", {
+    // Told in its turn, and kept where it was told (trusted code reads it whole).
+    const told = (await s.rt.query<Prompt>("thread.prompt", {
       thread: s.thread,
       agent: "assistant",
-    }, { actor: ana });
-    const context = prompt.turn.map((c) =>
-      c.text
-    ).find((t) => t.startsWith('<context name="computer">')) ?? "";
+    })).history.map((m) => m.text ?? "").join("\n");
+    const context = told.slice(told.indexOf('<context name="computer">'));
     assertStringIncludes(context, "This space has 2 computers");
     assertStringIncludes(context, "each takes `computer` (its name)");
     assertStringIncludes(
@@ -215,13 +213,12 @@ test("the agent's context lists the space's computers, the default first, and ho
   });
   // One computer: as it was.
   await setup([{ hostname: "laptop" }], async (s) => {
-    const prompt = await s.rt.query<Prompt>("thread.prompt", {
+    // Told in its turn, and kept where it was told (trusted code reads it whole).
+    const told = (await s.rt.query<Prompt>("thread.prompt", {
       thread: s.thread,
       agent: "assistant",
-    }, { actor: ana });
-    const context = prompt.turn.map((c) =>
-      c.text
-    ).find((t) => t.startsWith('<context name="computer">')) ?? "";
+    })).history.map((m) => m.text ?? "").join("\n");
+    const context = told.slice(told.indexOf('<context name="computer">'));
     assertStringIncludes(context, "You work on this space's computer, laptop (ana's own");
   });
 });

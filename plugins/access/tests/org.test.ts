@@ -5,10 +5,17 @@
  * the spaces they're let into, and make none; staff reach it all. Only
  * owners make owners, an org keeps one, and taking someone out ends their
  * memberships and sessions and hands on the spaces only they managed. An
- * agent working for an admin still reaches only where it works.
+ * agent working for an admin still reaches only where it works. An app
+ * serving one org names its people (`orgPeople`), let in as they come.
  */
-import { assertEquals } from "@std/assert";
-import { type Actor, createRuntime } from "../../../runtime/mod.ts";
+import { assertEquals, assertRejects } from "@std/assert";
+import {
+  type Actor,
+  createRuntime,
+  definePlugin,
+  type Resources,
+  type Runtime,
+} from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { access } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
@@ -142,4 +149,56 @@ test("taking someone out ends their memberships and sessions, and hands on what 
   } finally {
     await rt.close();
   }
+});
+
+test("an app serving one org names its people: they join as they're made or sign in", async () => {
+  const store = memoryStore();
+  const named = definePlugin({
+    name: "app-settings",
+    resources: { orgPeople: { ana: "owner", "Bob@Example.com": "admin", dan: "owner" } },
+  });
+  const bob: Actor = { kind: "person", id: "email:b1" };
+  const me = async (rt: Runtime, actor: Actor) =>
+    (await rt.call<{ role: string | null }>("org.me", {}, { actor })).role;
+  // Dan was there before the app named him.
+  const before = await createRuntime({ store, plugins: [...access] });
+  await before.call("person.set", { person: "dan" });
+  await before.close();
+  const rt = await createRuntime({ store, plugins: [...access, named] });
+  try {
+    // Ana by her id, once she's made; Bob by the email a sign-in proved; Cleo isn't named.
+    await rt.call("person.set", { person: "ana", name: "Ana" });
+    await rt.call("person.set", { person: "email:b1", email: "bob@example.com" });
+    await rt.call("person.set", { person: "cleo", email: "cleo@example.com" });
+    await rt.idle();
+    assertEquals(
+      [await me(rt, ana), await me(rt, bob), await me(rt, cleo), await me(rt, dan)],
+      ["owner", "admin", null, null],
+    );
+    // Dan joins as he next signs in.
+    await rt.call("session.start", { person: "dan" });
+    await rt.idle();
+    assertEquals(await me(rt, dan), "owner");
+    // The role is for joining: one changed since stays, through the next sign-in.
+    await rt.call("org.role", { person: "email:b1", role: "member" }, { actor: ana });
+    await rt.call("session.start", { person: "email:b1" });
+    await rt.idle();
+    assertEquals(await me(rt, bob), "member");
+  } finally {
+    await rt.close();
+  }
+});
+
+test("orgPeople names org roles, in an app serving one org", async () => {
+  const start = (resources: Resources) =>
+    createRuntime({
+      store: memoryStore(),
+      plugins: [...access, definePlugin({ name: "app-settings", resources })],
+    });
+  await assertRejects(() => start({ orgPeople: { ana: "boss" } }), Error, "owner, admin");
+  await assertRejects(
+    () => start({ orgPeople: { ana: "owner" }, org: { id: "o1", name: "One" } }),
+    Error,
+    "serving one org",
+  );
 });

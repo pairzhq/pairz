@@ -165,6 +165,7 @@ async function close(
 }
 
 export const closeAction = defineAction({
+  description: "Rolls up whole days of the ledger, so totals over them read each day's groups",
   input: {
     type: "object",
     properties: {

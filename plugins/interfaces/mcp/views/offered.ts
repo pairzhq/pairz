@@ -10,7 +10,7 @@
  * the log; the others still are.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Thread, Tool } from "../../../agents/chat/contract.ts";
+import { type Thread, toolsOf } from "../../../agents/chat/contract.ts";
 
 export type Offering = { tools: string[]; thread: Thread; agent: string };
 
@@ -18,7 +18,7 @@ export type Offering = { tools: string[]; thread: Thread; agent: string };
 const told = new Set<string>();
 
 export const offeredView = (item: Offering, ctx: ViewContext): string[] => {
-  const tools = (ctx.resources.tools ?? {}) as Record<string, Tool>;
+  const tools = toolsOf(ctx);
   return item.tools.filter((name) => {
     const offer = Object.hasOwn(tools, name) ? tools[name].offer : undefined;
     if (typeof offer !== "function") return true;

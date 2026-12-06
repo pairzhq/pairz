@@ -15,6 +15,19 @@ The developer API's web front end, for the browser.
 import { apiWeb } from "pairz/plugins/interfaces/web";
 ```
 
+## How it works
+
+The developer API's web front end, for the browser: a space's API tab (spaces' `spaceTabs`), where a
+person makes keys for their code there, picking what each may use from presets (the `apiPresets`
+resource) or one by one, sees its secret once, follows when each was last used, reads each one's
+reference and revokes it; with what to paste in a terminal to try it; the space's keys among its
+members (spaces' `spaceMembers`), where its managers revoke them too; and, in the command palette, a
+space's keys. Add it beside the web shell and spaces' front end:
+
+```ts
+await web({ plugins: [webShell, chatWeb, spacesWeb, apiWeb], root });
+```
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -39,7 +52,7 @@ Nothing to set. It reads `apiPresets`, resource kinds the app and other plugins 
 
 The runtime doesn't start without [`api`](api.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

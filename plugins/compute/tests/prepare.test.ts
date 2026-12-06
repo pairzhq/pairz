@@ -25,8 +25,7 @@ import {
   type PromptEvent,
   WORK,
 } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 import { until } from "./program-setup.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

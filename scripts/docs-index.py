@@ -6,8 +6,8 @@
 #
 #   python3 scripts/docs-index.py && deno fmt docs
 #
-# A page is any Markdown file under docs/ with a `section` in its frontmatter; docs/_staging/ is
-# never one. A section the list below doesn't name stops the script, so no page goes missing.
+# A page is any Markdown file under docs/ with a `section` in its frontmatter; nothing under a
+# folder starting with `_` is one. A section the list below doesn't name stops the script, so no page goes missing.
 import glob, json, os, re, subprocess, sys
 
 SECTIONS = ["Getting Started", "Build Compass", "Guides", "Operations", "Reference", "Architecture"]
@@ -37,7 +37,7 @@ def frontmatter(path):
 pages = {name: [] for name in SECTIONS}
 for path in sorted(glob.glob("docs/**/*.md", recursive=True)):
     slug = path[len("docs/") : -len(".md")]
-    if slug.startswith("_staging/") or slug.startswith("_"):
+    if slug.startswith("_"):
         continue
     data = frontmatter(path)
     if not data or "section" not in data:

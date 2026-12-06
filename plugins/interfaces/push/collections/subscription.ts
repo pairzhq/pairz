@@ -25,6 +25,7 @@ export const pushSubscription = defineCollection({
   queries: {
     /** `mine` `{}`: the person's devices with notifications on: each one's id, word and date. */
     mine: {
+      description: "The asker's devices with notifications on: each one's id, word and date",
       allow: people,
       run: async (subscriptions, _: unknown, ctx) => {
         const person = personOf(ctx.actor);

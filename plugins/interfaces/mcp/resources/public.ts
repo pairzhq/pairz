@@ -36,7 +36,7 @@ import {
   type Runtime,
   UNVOUCHED,
 } from "../../../../runtime/mod.ts";
-import type { Tool } from "../../../agents/chat/contract.ts";
+import { toolsOf } from "../../../agents/chat/contract.ts";
 import { type PublicCalled, TOO_LONG } from "../actions/public.ts";
 import { forThePublic, publicOf, type Server } from "../shared/settings.ts";
 import { minuteOf } from "./limits.ts";
@@ -66,7 +66,7 @@ export function publicTools(
   runtime: Pick<Runtime, "describe" | "observe">,
   line: Server,
 ): Promise<string[]> {
-  const tools = (runtime.describe().resources.tools ?? {}) as Record<string, Tool>;
+  const tools = toolsOf(runtime.describe());
   const names = Object.keys(line.tools).filter((name) =>
     forThePublic(line, name, Object.hasOwn(tools, name) ? tools[name] : undefined)
   );

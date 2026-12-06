@@ -8,12 +8,16 @@ import { personOf } from "../../../../runtime/mod.ts";
 import type { AccountProvider } from "../contract.ts";
 import { forbidden, invalid } from "./errors.ts";
 
-/**
- * The `accounts` resource. `key` seals tokens at rest (any long secret,
- * from the app's own secrets); `url` is the app's address, for providers
- * that send people back to it (else the page's own).
- */
-export type AccountsSettings = { key?: string; url?: string };
+/** The `accounts` resource. */
+export type AccountsSettings = {
+  /**
+   * Seals people's tokens and the org's model keys at rest: any long secret, from the app's own
+   * (without it, they're kept unsealed).
+   */
+  key?: string;
+  /** The app's address, for providers that send people back to it (else the page's own origin). */
+  url?: string;
+};
 
 export const settingsOf = (ctx: { resources: Resources }): AccountsSettings =>
   (ctx.resources.accounts ?? {}) as AccountsSettings;

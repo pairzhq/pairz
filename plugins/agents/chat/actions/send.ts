@@ -184,6 +184,8 @@ const fromOf = (actor?: Actor) =>
     : undefined;
 
 export const sendAction = defineAction({
+  description:
+    "Sends a message in a chat, as a person or a contact: to `to`, else the agents it @mentions, else the chat's agents",
   input: {
     type: "object",
     properties: {

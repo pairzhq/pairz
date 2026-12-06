@@ -16,6 +16,14 @@ person's menu, where they turn them on for this device and off for any of theirs
 import { pushWeb } from "pairz/plugins/interfaces/web";
 ```
 
+## How it works
+
+Add it beside the web shell:
+
+```ts
+await web({ plugins: [webShell, chatWeb, pushWeb], root });
+```
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -39,7 +47,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`push`](push.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

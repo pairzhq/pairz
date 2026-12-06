@@ -15,6 +15,10 @@ Memory's terminal front end: how a memory looks there, and `/memories`.
 import { memoryTerminal } from "pairz/plugins/agents/terminal";
 ```
 
+## How it works
+
+Add it beside `memory` where the terminal draws.
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -39,7 +43,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`memory`](memory.md) and [`terminal-shell`](terminal-shell.md):
 add them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 

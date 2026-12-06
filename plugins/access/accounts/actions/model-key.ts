@@ -94,7 +94,7 @@ export const modelKeySet = defineAction({
 });
 
 export const modelKeyRemove = defineAction({
-  description: "Removes the org's own key for a model provider",
+  description: "Removes a key for a model provider: the org's, or your own (`mine`)",
   record: false,
   input: {
     type: "object",

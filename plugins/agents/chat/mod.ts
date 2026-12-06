@@ -147,6 +147,7 @@ import { sayAction } from "./actions/say.ts";
 import { sendAction } from "./actions/send.ts";
 import { shownAction } from "./actions/shown.ts";
 import { stopAction } from "./actions/stop.ts";
+import { toldAction } from "./actions/told.ts";
 import { approval } from "./collections/approval.ts";
 import { drafter, file } from "./collections/file.ts";
 import { grant } from "./collections/grant.ts";
@@ -163,6 +164,7 @@ import { turnRequested } from "./events/turn-requested.ts";
 import { failedProcessor } from "./processors/failed.ts";
 import { turnProcessor } from "./processors/turn.ts";
 import { agentsOf, modelOf } from "./shared/agents.ts";
+import { toolsOf } from "./shared/tools.ts";
 import { contextView } from "./views/context.ts";
 import { historyView } from "./views/history.ts";
 import { messageView } from "./views/message.ts";
@@ -201,15 +203,8 @@ export const chat: Plugin = definePlugin({
   // Every agent's model can be called as configured (the models plugin says); a window by age
   // is in ms.
   async check(merged) {
-    // A tool that is an Action names one that's there.
-    for (const [name, entry] of Object.entries(merged.resources.tools ?? {})) {
-      const action = (entry as { action?: unknown; run?: unknown }).action;
-      if (typeof action === "string" && typeof (entry as { run?: unknown }).run !== "function") {
-        if (!merged.actions[action]) {
-          throw new Error(`Tool "${name}" is the Action "${action}", which no plugin declares`);
-        }
-      }
-    }
+    // A tool that is an Action names one that's there (else this throws).
+    toolsOf(merged);
     for (const [name, agent] of Object.entries(agentsOf(merged))) {
       if (agent.model === undefined) throw new Error(`Agent "${name}" has no model`);
       const maxAge = agent.history?.maxAge;
@@ -231,6 +226,7 @@ export const chat: Plugin = definePlugin({
     "chat.say": sayAction,
     "chat.quiet": quietAction,
     "chat.shown": shownAction,
+    "chat.told": toldAction,
     "chat.erase": eraseAction,
     "chat.fork": forkAction,
     "chat.stop": stopAction,

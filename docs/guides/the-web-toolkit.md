@@ -56,9 +56,10 @@ brand everywhere.
 ## Laying out a screen
 
 `Page` is a View's frame: its title, actions, description, and the width it centres at
-(`align="center"` centres the title and description too). Inside it, these place things without CSS,
-and `hidden` hides any of them. Gaps are steps of one spacing scale, `xs` (4px), `sm` (8px), `md`
-(12px), `lg` (16px), `xl` (24px), `2xl` (32px), each a token (`space-md`).
+(`align="center"` centres the title and description too). Inside it, these place things without CSS.
+Each one's other props are its element's (`id`, `aria-*`, `data-*`), and `hidden` hides any of them.
+Gaps are steps of one spacing scale, `xs` (4px), `sm` (8px), `md` (12px), `lg` (16px), `xl` (24px),
+`2xl` (32px), each a token (`space-md`).
 
 | Piece               | What it is                                                                                                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -264,16 +265,17 @@ keeps the save one transaction.
 const { inForm } = useFormSubmit(() => (valid(rows) ? { hours: rows } : false));
 ```
 
-**Dialogs:** `Dialog` is the browser's modal `<dialog>`. `placement="top"` opens it near the top
-instead of centred, and `focus="dialog"` gives the focus to the dialog itself rather than its first
-field (Tab then goes to it). `size` is `sm`, `md`, `lg` or `auto`. `busy` (a save it started is
-under way) keeps it open: Escape, a press on the backdrop and its × wait, and it says so
-(`aria-busy`). `role="alertdialog"` is for one that interrupts to ask, and `aria-describedby` names
-what describes it when that isn't its `description`. `isolated` makes its close and Escape its own:
-React passes a dialog's `close` and `cancel` up through the components, so without it a dialog shown
-inside another (a confirmation over a form) closing closes the outer one too. `ConfirmDialog`,
-`useConfirm`'s questions and `RecordDialog` are isolated always: dismissing one never closes the
-`Dialog` or `Drawer` it's shown in.
+**Dialogs:** `Dialog` is the browser's modal `<dialog>`: it's shown while `open`, and Escape, the
+backdrop and its × call `onClose`; a `title` (and `description`) heads what's in it, and its actions
+go in its `footer`. `placement="top"` opens it near the top instead of centred, and `focus="dialog"`
+gives the focus to the dialog itself rather than its first field (Tab then goes to it). `size` is
+`sm`, `md`, `lg` or `auto`. `busy` (a save it started is under way) keeps it open: Escape, a press
+on the backdrop and its × wait, and it says so (`aria-busy`). `role="alertdialog"` is for one that
+interrupts to ask, and `aria-describedby` names what describes it when that isn't its `description`.
+`isolated` makes its close and Escape its own: React passes a dialog's `close` and `cancel` up
+through the components, so without it a dialog shown inside another (a confirmation over a form)
+closing closes the outer one too. `ConfirmDialog`, `useConfirm`'s questions and `RecordDialog` are
+isolated always: dismissing one never closes the `Dialog` or `Drawer` it's shown in.
 
 ## Confirming an action
 
@@ -455,15 +457,15 @@ rarer ones they leave to the app:
   closes a dialog just as its operation ends, the outcome may show in the closed dialog.
 - A `ConfirmDialog` given a new `key` while open gives the focus back to the page, not to the first
   opener.
-- An app's own `Dialog` closing still closes an app's own dialog or `Drawer` around it, as in rc.64,
-  unless the outer one is an `isolated` `Dialog`.
+- An app's own `Dialog` closing still closes an app's own dialog or `Drawer` around it, unless one
+  of the two is an `isolated` `Dialog`.
 
 ## Showing a refused field
 
 A save the schema refuses names the field in `detail.field` (`price`, `lines.0.qty`), and an
-Action's `failure` can too
-(`Object.assign(failure("invalid", "Give the name.", { public: true }), { detail: { field: "name" } })`).
-Its words are for developers, so a form says each field's refusal its own way.
+Action's `failure` can too:
+`failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`. A schema's
+words are for developers, so a form says each field's refusal its own way.
 
 In a `RecordDialog`, give each `Field` its `error={form.error(name)}`, and `errors` the words by
 field. A refusal shows under the field that asks for it, or under a field that holds it (`lines` for
@@ -525,12 +527,15 @@ const columns: Column<Item>[] = [
 - Fields in cells fill their column and shrink with it. `layout="fixed"` keeps the columns at their
   `width`s.
 - `search`, `chooseColumns`, `exports`, `toolbar` and `pagination` set to `false` take each away;
-  `pageSizes` sets the sizes (10, 25, 50, 100 by default).
+  `pageSize` is the rows to a page at first (25), and `pageSizes` the sizes to choose from (10, 25,
+  50, 100 by default).
+- `label` says what the table is to screen readers ("Items"), and `empty` what it says when no row
+  shows ("Nothing to show" by default).
 
 **Two modes.** By default the table has every row, and searches, sorts and pages them itself. With a
 `total`, it shows the page it's given, and its `state` (`{ search, sort, order, offset, limit }`) is
-the View's to read its query with. `tableAddress(where, 25)` keeps that state in the page's address,
-so Back goes back a page:
+the View's to read its query with. `tableAddress(where, 25)` keeps that state in the page's address
+(`where`, the address a screen's View is given), so Back goes back a page:
 
 ```tsx
 const page = ctx.db.collection("item").query<{ rows: Item[]; total: number }>(
@@ -1025,11 +1030,21 @@ For an app without the Pairz shell:
   `description` is its tooltip and what screen readers say after the name.
 
 ```tsx
-<TopBar start={<LiveClock format="dd/MM/yyyy HH:mm:ss" timeZone={zone} />} center="Acme Salon" end={<a href="/me">Ana</a>} />
-<AppBar brand="Acme" href="/" active="/visits" layout="stacked" items={[
-  { href: "/visits", label: "Visits", icon: <Icon src="/assets/places/visits.png" /> },
-  { href: "/customers", label: "Customers", icon: "users" },
-]} />
+<TopBar
+  start={<LiveClock format="dd/MM/yyyy HH:mm:ss" timeZone={zone} />}
+  center="Acme Salon"
+  end={<a href="/me">Ana</a>}
+/>;
+<AppBar
+  brand="Acme"
+  href="/"
+  active="/visits"
+  layout="stacked"
+  items={[
+    { href: "/visits", label: "Visits", icon: <Icon src="/assets/places/visits.png" /> },
+    { href: "/customers", label: "Customers", icon: "users" },
+  ]}
+/>;
 ```
 
 **Toasts.** `toast(message, tone)` or `toast(message, { tone, duration })`, from anywhere, shows a
@@ -1055,6 +1070,24 @@ const GLYPH = {
 <Button icon={<Icon drawing={GLYPH} />}>New customer</Button>;
 ```
 
+## More pieces
+
+| Piece                          | What it is                                                                                                                                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tabs`                         | Views of one thing, one at a time: `tabs` of `{ value, label, icon?, count?, href? }`, `segmented` (the default) or `line` (`variant`), named by `label`. Arrows move and choose; a tab with an `href` is a link (`?tab=files`).    |
+| `Menu`                         | Actions behind a button (an icon button named by `label`, one that says `text`, or the app's own `trigger`): `items` of `{ label, icon, onSelect or href, tone: "destructive", disabled, shortcut }`, `"separator"` between groups. |
+| `Popover`                      | More than a menu's items, beside the app's own `trigger`: anything, or a function of `close`.                                                                                                                                       |
+| `Drawer`                       | A panel that slides in from the `left` (the default), the `right` or the `bottom`, a modal `<dialog>` as `Dialog` is: `open`, `onClose`, and a `title` or a `label`.                                                                |
+| `Tooltip`                      | A short line (`text`) about the one element it wraps, at its `side`; it describes the element unless `describe={false}`.                                                                                                            |
+| `IconButton`                   | A button that is only an icon, named by its `label` (its tooltip too, with its `shortcut`): `ghost` by default, `outline`, `secondary` or `primary`.                                                                                |
+| `Badge`, `Chip`                | Pills: a `Badge` is a count, a state or a tag (a `tone`; `soft`, `outline` or `solid`); a `Chip` is a few words and an icon, a button with `onClick` or a link with `href`.                                                         |
+| `Notice`                       | Something to know in a tinted box: `info` (the default), `success`, `warning`, `destructive` or `neutral`, with a `title`, an `action` at its end, and `role="alert"` for a failure as it happens.                                  |
+| `EmptyState`                   | Nothing here yet: an `icon`, a `title`, why (its children) and what to do (`action`).                                                                                                                                               |
+| `DetailList`                   | A record's fields as label and value: the `item`'s own, or the `fields` given (names, dot paths, or `{ field, label, value }`), each labelled from its name and its value written as what it is.                                    |
+| `Autocomplete`                 | Choices that pop over a field as someone types (an `@name`): the field keeps the focus and drives the list with its keys.                                                                                                           |
+| `Spinner`, `Skeleton`          | Something on its way: a ring, or `dots` (`variant`); a shimmering block of a `height` where something will be once it's read.                                                                                                       |
+| `Time`, `LongText`, `Markdown` | When something happened (`at`: "5m", "Yesterday"; `long`, in words); `text` that may run long, its first `lines` and "Show more"; Markdown as agents write it (`text`), its safe subset.                                            |
+
 ## Shortcuts
 
 `useShortcuts({ "Alt+1": focusItems, "Mod+S": save, Escape: { run: cancel, inFields: true } })`
@@ -1075,8 +1108,12 @@ layout (a receipt's width, an invoice's margins) is the one place an app writes 
 `@media print` rules, beside the document.
 
 ```tsx
-<NoPrint><Button icon="file" onClick={() => print()}>Print</Button></NoPrint>
-<PrintOnly><Text size="sm">Printed {today}</Text></PrintOnly>
+<NoPrint>
+  <Button icon="file" onClick={() => print()}>Print</Button>
+</NoPrint>;
+<PrintOnly>
+  <Text size="sm">Printed {today}</Text>
+</PrintOnly>;
 ```
 
 ## PDFs on a server
@@ -1365,7 +1402,7 @@ and `dark`. The default is Pairz's look; one that names another token follows it
 | `input-font-size-sm`         | `14px`                                                               |
 | `input-height-lg`            | `44px`                                                               |
 | `input-padding-lg`           | `0 14px`                                                             |
-| `input-radius-lg`            | `${RADIUS}`                                                          |
+| `input-radius-lg`            | `var(--input-radius, var(--radius-lg))`                              |
 | `input-font-size-lg`         | `15px`                                                               |
 | `input-addon-min-width`      | `36px`                                                               |
 | `input-addon-padding`        | `0 10px`                                                             |

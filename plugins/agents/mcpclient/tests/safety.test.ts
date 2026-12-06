@@ -1,6 +1,7 @@
 /**
  * What needs no server: addresses a person gives that the app won't fetch,
- * and the app's own OAuth routes as they're served.
+ * the app's own OAuth routes as they're served, and the app's own MCP server
+ * (the `mcp` plugin) beside the client.
  */
 import { assertEquals, assertRejects } from "@std/assert";
 import { type Actor, createRuntime, definePlugin } from "../../../../runtime/mod.ts";
@@ -11,6 +12,7 @@ import { access } from "../../../access/mod.ts";
 import { accounts } from "../../../access/accounts/mod.ts";
 import { webTools } from "../../webtools/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../../../testing/mod.ts";
+import { said, setup } from "../../../interfaces/mcp/tests/setup.ts";
 import { mcpClient } from "../mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -74,4 +76,26 @@ test("private and plain-http addresses are never fetched; the app's OAuth routes
   } finally {
     await rt.close();
   }
+});
+
+test("an app serves MCP and uses outside MCP servers: mcp.call is the server's, mcp.use the client's", async () => {
+  await setup(async (s) => {
+    const served = await s.call("search", { to: "Rio" }, { session: "conv-1" });
+    assertEquals(said(served), "2 trips: Rio 10:30, Rio 14:00");
+    await assertRejects(
+      () => s.runtime.call("mcp.use", { connection: "none", tool: "whoami" }, { actor: ana }),
+      Error,
+      "No such connection here",
+    );
+  }, {
+    plugins: [
+      accounts,
+      webTools,
+      mcpClient,
+      definePlugin({
+        name: "client",
+        resources: { mcpClient: { url: "https://app.pairz.test", key: "k" } },
+      }),
+    ],
+  });
 });

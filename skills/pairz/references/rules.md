@@ -95,9 +95,11 @@ refusals, don't return them as data.
 
 `app.ts` reads no environment. The server, the terminal or a test reads it and passes settings to
 `plugins(settings)`. Agents name a model alias (`model: "helper"`), and the app sets what it means:
-`"openai/gpt-5.4-mini"` with a key, `"fake/echo"` without one, a scripted model in tests. A later
-plugin's resources patch an earlier one's, so the app changes one agent's settings without
-redefining it.
+`"openai/gpt-5.4-mini"` with a key, `"fake/echo"` without one, a scripted model in tests. Settings
+choose resources, never which plugins `app.ts` lists: `pairz gen` calls `plugins()` with none, so a
+plugin listed only with a setting has no checked names. Without its key, mail goes to the `console`
+adapter. A later plugin's resources patch an earlier one's, so the app changes one agent's settings
+without redefining it.
 
 ## Writes that must agree go in one transaction
 

@@ -6,13 +6,14 @@
  * take them.
  */
 import type { Context } from "../../../../runtime/mod.ts";
-import { forbidden, invalid, personOf } from "../../../../runtime/mod.ts";
+import { failure, personOf } from "../../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
 import { localOf, nextRuns, type Schedule, scheduleSchema, whenOf } from "./schedule.ts";
 import { may, nameOf, namesFor } from "../../../access/spaces/contract.ts";
 
-export { invalid };
-export { forbidden };
+/** Routines' refusals, in words for whoever asked, a model included (public failures). */
+export const invalid = (message: string) => failure("invalid", message, { public: true });
+export const forbidden = (message: string) => failure("forbidden", message, { public: true });
 
 /** A routine's fields, as `routine.create` and `routine.update` take them. */
 export const fields = {

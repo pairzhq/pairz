@@ -38,6 +38,7 @@ test("an old app's generated plugins import copilotz, as they did", () => {
   const folder = {
     name: "orders",
     source: dir,
+    fields: {},
     entries: { mod: [], web: [], terminal: [] },
   } as unknown as Parameters<typeof modules>[0];
   const [mod] = [...modules(folder, join(dir, "out"), new Map(), "copilotz").values()];

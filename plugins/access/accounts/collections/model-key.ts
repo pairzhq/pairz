@@ -27,6 +27,7 @@ export const modelKey = defineCollection({
   queries: {
     /** `mine` `{}`: the person's own keys: each provider, and its last characters. */
     mine: {
+      description: "The asker's own model keys: each provider, and its last characters",
       allow: people,
       run: async (keys, _: unknown, ctx) => {
         const person = personOf(ctx.actor);

@@ -177,8 +177,17 @@ export type ActionDeclaration = {
   tool?: string;
 };
 
-/** A tool it gives agents (its `tools` resource). */
-export type ToolDeclaration = { name: string; summary: string; title?: string; input?: JSONSchema };
+/**
+ * A tool it gives agents (its `tools` resource). `offer`: whom it reaches without being listed in
+ * an agent's `tools` (every agent, these, or where it `decides`); none, only agents that list it.
+ */
+export type ToolDeclaration = {
+  name: string;
+  summary: string;
+  title?: string;
+  input?: JSONSchema;
+  offer?: true | string[] | "decides";
+};
 
 /** Where a View shows, from its name: the web, the terminal, the model's prompt, or elsewhere. */
 export type Place = "web" | "terminal" | "prompt" | "other";
@@ -645,6 +654,13 @@ function toolsOf(plugin: Plugin, actions: string[]) {
       summary: words(tool.description ?? action?.description),
       ...(typeof tool.title === "string" ? { title: tool.title } : {}),
       ...(plain(input) ? { input: json(input) as JSONSchema } : {}),
+      ...(tool.offer === true
+        ? { offer: true as const }
+        : Array.isArray(tool.offer)
+        ? { offer: tool.offer.map(String) }
+        : typeof tool.offer === "function"
+        ? { offer: "decides" as const }
+        : {}),
     });
     if (action && !calls.has(tool.action as string)) calls.set(tool.action as string, name);
     const source = typeof tool.run === "function" ? String(tool.run) : "";

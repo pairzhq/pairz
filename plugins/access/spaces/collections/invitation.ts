@@ -31,6 +31,7 @@ export const invitation = defineCollection({
   queries: {
     /** The invitations to the email the person signed in with, newest first. */
     mine: {
+      description: "The invitations to the email the asker signed in with, newest first",
       allow: people,
       run: async (invitations, _, ctx) => {
         // Theirs, and their agent's for them.

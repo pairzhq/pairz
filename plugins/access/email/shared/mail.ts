@@ -38,7 +38,7 @@ export async function mail(
 ): Promise<void> {
   const settings = signInOf(ctx);
   const here = hereOf(settings, host);
-  const words = { ...settings.messages[which] ?? MESSAGES[which]!, ...here?.messages?.[which] };
+  const words = { ...settings.messages?.[which] ?? MESSAGES[which]!, ...here?.messages?.[which] };
   const message = filled(words, {
     app: here?.app ?? appOf(ctx),
     email: to,

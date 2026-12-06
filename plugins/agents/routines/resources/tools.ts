@@ -126,38 +126,32 @@ const scheduleRoutine = tool({
     if ("missing" in where) return where.missing;
     // A routine elsewhere can't post in this chat, which isn't there: a new chat there each run.
     const fresh = input.post === "new" || !where.here;
-    try {
-      const made = await where.as.call<{ routine: string; next?: string }>("routine.create", {
-        in: where.space,
-        ...(input.name ? { name: input.name } : {}),
-        text: input.text,
-        agent: input.agent ?? ctx.agent,
-        schedule: input.schedule as Given,
-        ...(fresh
-          ? {
-            post: "new",
-            ...(typeof input.chat_name === "string" ? { chatName: input.chat_name } : {}),
-          }
-          : { post: "same", thread: ctx.thread }),
-      });
-      const routine = await where.as.db.collection<Routine>("routine").findOne({
-        _id: made.routine,
-      });
-      const names = await namesFor(ctx, [where.person, ...(routine ? [routine.by] : [])]);
-      return routine
-        ? `Made it: ${line(routine, names).slice(2)}. ${postsIn(routine)} It runs as ${
-          nameOf(where.person, names)
-        }; they can pause, ` +
-          "change or delete it in this space's Routines. Whatever a run needs someone's yes " +
-          "for stops that run until they answer: if it will, tell them they can allow it ahead " +
-          `of time on its page (${routinePath(made.routine)}), or answer "for this routine" ` +
-          "when it first asks."
-        : "Made it.";
-    } catch (error) {
-      // Kept somewhere not everyone could see what this work may draw on: its person is asked.
-      if ((error as { code?: string }).code === "needs_approval") throw error;
-      return `Couldn't make it: ${(error as Error).message}`;
-    }
+    const made = await where.as.call<{ routine: string; next?: string }>("routine.create", {
+      in: where.space,
+      ...(input.name ? { name: input.name } : {}),
+      text: input.text,
+      agent: input.agent ?? ctx.agent,
+      schedule: input.schedule as Given,
+      ...(fresh
+        ? {
+          post: "new",
+          ...(typeof input.chat_name === "string" ? { chatName: input.chat_name } : {}),
+        }
+        : { post: "same", thread: ctx.thread }),
+    });
+    const routine = await where.as.db.collection<Routine>("routine").findOne({
+      _id: made.routine,
+    });
+    const names = await namesFor(ctx, [where.person, ...(routine ? [routine.by] : [])]);
+    return routine
+      ? `Made it: ${line(routine, names).slice(2)}. ${postsIn(routine)} It runs as ${
+        nameOf(where.person, names)
+      }; they can pause, ` +
+        "change or delete it in this space's Routines. Whatever a run needs someone's yes " +
+        "for stops that run until they answer: if it will, tell them they can allow it ahead " +
+        `of time on its page (${routinePath(made.routine)}), or answer "for this routine" ` +
+        "when it first asks."
+      : "Made it.";
   },
 });
 
@@ -196,12 +190,8 @@ const cancelRoutine = tool({
     const found = here.find((r) => r._id === routine) ??
       here.find((r) => r.name.toLowerCase() === routine.trim().toLowerCase());
     if (!found) return `No routine "${routine}" here.`;
-    try {
-      await where.as.call("routine.delete", { routine: found._id });
-      return `Deleted "${found.name}". The chats it posted in stay.`;
-    } catch (error) {
-      return `Couldn't delete it: ${(error as Error).message}`;
-    }
+    await where.as.call("routine.delete", { routine: found._id });
+    return `Deleted "${found.name}". The chats it posted in stay.`;
   },
 });
 

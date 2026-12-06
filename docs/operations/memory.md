@@ -29,7 +29,7 @@ what the store uses. A newer Deno also holds less for the same app:
 ## V8's young generation, capped
 
 V8 lets a process's young generation grow as it allocates. Under a steady stream of requests, that
-adds 50 to 110 MiB before it levels off. A cap of 2 MiB per semi-space keeps it down, at the cost of
+adds 55 to 110 MiB before it levels off. A cap of 2 MiB per semi-space keeps it down, at the cost of
 more frequent young collections:
 
 ```sh
@@ -62,9 +62,10 @@ higher on Node 24. [Stores](stores.md) has the rest about SQLite.
 
 ## Each plugin from its own entry point
 
-A theme's entry point (`pairz/plugins/interfaces`) loads every plugin in it. Each plugin of
-`agents`, `access` and `interfaces` is also an entry point of its own, which loads that plugin
-alone. The docs app's plugins, imported one by one:
+A theme's entry point (`pairz/plugins/interfaces`) loads every plugin in it. Most plugins of
+`agents`, `access` and `interfaces` also have an entry point of their own, which loads that plugin
+alone (`mcpClient`, `push`, `webLines`, `terminalPlugin` and `maintenance` come only from their
+theme's). The docs app's plugins, imported one by one:
 
 ```ts
 import { models } from "pairz/plugins/models";

@@ -20,6 +20,7 @@ import { billableSeats } from "../contract.ts";
 import type { Payment } from "../collections/payment.ts";
 import type { Plan } from "../collections/plan.ts";
 import {
+  type CreditsDefaults,
   type CreditsSettings,
   orgKind,
   type PlanTerms,
@@ -51,7 +52,7 @@ const offer = ([name, terms]: [string, PlanTerms]) => ({
  * that its way of paying can sell it now, for its kind of org (its own kind's
  * first); and apart, those only another kind of org can have.
  */
-async function offersOf(ctx: Context, set: CreditsSettings) {
+async function offersOf(ctx: Context, set: CreditsSettings & CreditsDefaults) {
   const kind = orgKind(ctx);
   const sold = set.pay?.sellable
     ? new Set(await ctx.call<string[]>(set.pay.sellable, {}))

@@ -18,8 +18,7 @@ import { type Computer, computers } from "../mod.ts";
 import { computerDownloads, releaseOf } from "../computers/resources/downloads.ts";
 import { VERSION } from "../computers/program/version.ts";
 import { type Manifest, UPDATE } from "../computers/program/release.ts";
-import { serve, tempDir, test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, serve, tempDir, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const BINARY = "pretend this is a program";

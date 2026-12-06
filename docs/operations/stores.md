@@ -15,8 +15,8 @@ another changes one line.
 `memory` is the reference. `sqlite` and `postgres` keep the same MongoDB semantics, and one
 conformance suite, `stores/tests/`, holds all three to it.
 
-[stores/README.md](../../stores/README.md) describes each one. It lists exactly which parts of the
-MongoDB collection API they support, and how.
+[stores/README.md](https://github.com/pairzhq/pairz/blob/main/stores/README.md) describes each one.
+It lists exactly which parts of the MongoDB collection API they support, and how.
 
 | Import                  | What it has                                                                                                  |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -71,8 +71,9 @@ what kinds there are.
 | `actor` | who did it, for whom and where, as JSON (`for`, `in`, `via`); none: the system     |
 | `at`    | when its commit was made: the events of one commit share it                        |
 
-On PostgreSQL the table is in the store's schema (`app` unless `schema` says), with a `tenant`
-column, and `seq` counts each tenant's events.
+On PostgreSQL the table is in the store's schema (`app` unless `schema` says; a store a release
+before 1.0 made in `copilotz`, the default then, stays there), with a `tenant` column, and `seq`
+counts each tenant's events.
 
 What a call records: `action.started` holds `{ action, input, inputHash, startedAt, attempt }`, then
 `action.completed` its `result` and `ms`, or `action.failed` its `error`. A collection's write

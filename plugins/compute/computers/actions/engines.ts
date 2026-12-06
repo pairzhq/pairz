@@ -133,7 +133,8 @@ export const engineLoginAction = defineAction({
 });
 
 export const engineLogoutAction = defineAction({
-  description: "Signs a plan's CLI out on one of your computers, by its own sign-out",
+  description:
+    "Signs a plan's CLI out on one of your computers: its own sign-out, else the sign-in kept in its folder there goes",
   input: {
     type: "object",
     properties: { computer: { type: "string" }, engine: { enum: [...ENGINES] } },

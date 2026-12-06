@@ -4,7 +4,8 @@
  * (one `search` query) is told to the ledger, which prices it from the app's
  * `cost` and `price` resources by subject (`"serper": { queries: 0.001, per: 1 }`).
  */
-import { type Context, failure } from "../../../../runtime/mod.ts";
+import type { Context } from "../../../../runtime/mod.ts";
+import { refused } from "./refused.ts";
 import { mayUse, used } from "../../../models/contract.ts";
 import type { SearchAdapter, SearchResult } from "../contract.ts";
 import { settingsOf } from "./settings.ts";
@@ -14,9 +15,9 @@ export type Ask = { query: string; count?: number; language?: string; country?: 
 export async function search(ctx: Context, ask: Ask): Promise<SearchResult[]> {
   const s = settingsOf(ctx);
   const query = ask.query.trim();
-  if (!query) throw failure("invalid", "A search needs a query");
+  if (!query) throw refused("invalid", "A search needs a query");
   const adapter = ctx.adapters.search?.[s.search.adapter] as SearchAdapter | undefined;
-  if (!adapter) throw failure("invalid", `No search adapter "${s.search.adapter}"`);
+  if (!adapter) throw refused("invalid", `No search adapter "${s.search.adapter}"`);
   const subject = adapter.subject ?? s.search.adapter;
 
   const tags = { purpose: "search" };
@@ -29,7 +30,7 @@ export async function search(ctx: Context, ask: Ask): Promise<SearchResult[]> {
     );
     if (!verdict.ok) {
       throw Object.assign(
-        failure(verdict.why ?? "spending", verdict.message ?? "This org can't spend right now."),
+        refused(verdict.why ?? "spending", verdict.message ?? "This org can't spend right now."),
         { final: true },
       );
     }
@@ -53,7 +54,7 @@ export async function search(ctx: Context, ask: Ask): Promise<SearchResult[]> {
     });
   } catch (error) {
     if (ctx.signal.aborted) throw ctx.signal.reason ?? error;
-    if (stop.aborted) throw failure("timeout", "The search engine didn't answer in time");
+    if (stop.aborted) throw refused("timeout", "The search engine didn't answer in time");
     throw error;
   }
   await used(ctx, { meter: "search", subject, quantities: { queries: 1 }, tags });

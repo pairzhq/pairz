@@ -158,6 +158,7 @@ export const message = defineCollection({
      * With `lineage`, a fork's history starts with what it inherited.
      */
     history: {
+      description: "Everything in a thread, oldest first, agents' private steps included",
       allow: people,
       run: (messages, params: { thread: string; lineage?: boolean }, ctx) =>
         params.lineage
@@ -170,6 +171,7 @@ export const message = defineCollection({
      * its own, the last `limit` (40) of them.
      */
     conversation: {
+      description: "A conversation as people read it, its subthreads' messages beside its own",
       allow: people,
       run: async (
         messages,
@@ -200,33 +202,36 @@ export const message = defineCollection({
      * lineage (shared messages and its own steps), and the replies to what it
      * sent elsewhere, in place of the messages it sent (its steps show them).
      */
-    visible: async (
-      messages,
-      params: { thread: string; agent: string; since?: string },
-      ctx,
-    ) => {
-      // Summarized (another plugin's), from where it says; else a window that moves in batches.
-      const recent = await lineage(ctx.db, params.thread, {
-        agent: params.agent,
-        ...(params.since !== undefined ? { since: params.since } : { batched: true }),
-      });
-      const sent = new Set(
-        recent.flatMap((m) =>
-          m.from === params.agent
-            ? ((m.toolCalls ?? []) as Step[]).flatMap((c) => c.sent ?? [])
-            : []
-        ),
-      );
-      // Replies to what it sent, wherever they were written: found by what they reply to.
-      const elsewhere = sent.size
-        ? (await messages.find({ replyTo: { $in: [...sent] }, to: params.agent })
-          .sort({ at: -1 })
-          .limit(HISTORY))
-          .filter((m) => m.thread !== params.thread)
-        : [];
-      return [...recent, ...elsewhere]
-        .filter((m) => !sent.has(m._id))
-        .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+    visible: {
+      description: "What an agent sees in a thread, oldest first, with replies to what it sent",
+      run: async (
+        messages,
+        params: { thread: string; agent: string; since?: string },
+        ctx,
+      ) => {
+        // Summarized (another plugin's), from where it says; else a window that moves in batches.
+        const recent = await lineage(ctx.db, params.thread, {
+          agent: params.agent,
+          ...(params.since !== undefined ? { since: params.since } : { batched: true }),
+        });
+        const sent = new Set(
+          recent.flatMap((m) =>
+            m.from === params.agent
+              ? ((m.toolCalls ?? []) as Step[]).flatMap((c) => c.sent ?? [])
+              : []
+          ),
+        );
+        // Replies to what it sent, wherever they were written: found by what they reply to.
+        const elsewhere = sent.size
+          ? (await messages.find({ replyTo: { $in: [...sent] }, to: params.agent })
+            .sort({ at: -1 })
+            .limit(HISTORY))
+            .filter((m) => m.thread !== params.thread)
+          : [];
+        return [...recent, ...elsewhere]
+          .filter((m) => !sent.has(m._id))
+          .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+      },
     },
     /**
      * Questions to `person` that an agent is still waiting on, newest first.
@@ -234,6 +239,7 @@ export const message = defineCollection({
      * found by thread, not among every message to them.
      */
     questions: {
+      description: "Questions to a person that an agent is still waiting on, newest first",
       allow: (actor, params: { person: string }) =>
         actor.kind === "person" && actor.id === params.person,
       run: async (messages, params: { person: string; threads?: string[] }, ctx) => {

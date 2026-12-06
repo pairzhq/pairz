@@ -36,16 +36,15 @@ function update(file: string, body: string, check: boolean) {
   }
 }
 
-function reconcile(dir: string, files: Map<string, string>, check: boolean) {
+function reconcile(dir: string, files: Map<string, string>) {
   if (!existsSync(dir)) return;
   if (!lstatSync(dir).isDirectory()) throw new Error(`Expected a directory at ${dir}`);
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      reconcile(path, files, check);
+      reconcile(path, files);
       if (readdirSync(path).length) continue;
     } else if (files.has(path) && entry.isFile()) continue;
-    if (check) throw new Error(`Unexpected generated path ${path}. Run pairz gen.`);
     rmSync(path, { recursive: true, force: true });
   }
 }
@@ -100,12 +99,16 @@ async function schemasFor(root: string, selected: ReturnType<typeof folders>) {
   const name = packageName(root);
   return new Map(
     [...results].flatMap(([file, result]) =>
-      result?.schema !== undefined ? [[file, asWritten(result.schema, name)] as const] : []
+      result ? [[file, asWritten(result, name)] as const] : []
     ),
   );
 }
 
-/** Assembles an app's plugins and records its merged names. In check mode, reads only. */
+/**
+ * Assembles an app's plugins and records its merged names. In check mode, it still writes the
+ * build, which is ignored (a fresh clone has none), and fails on a stale or missing names file
+ * instead of writing it: what is committed must be current.
+ */
 export async function generate(root: string, check = false): Promise<void> {
   const selected = folders(root);
   await buildApp(root, check, selected, await schemasFor(root, selected));
@@ -127,15 +130,15 @@ async function buildApp(
       files.set(path, body);
     }
     for (const host of ["web", "terminal"] as const) {
-      front.push(...folder.entries[host].map((e) => e.key));
+      front.push(...folder.entries[host].flatMap((e) => e.kind === "views" ? [e.key] : []));
     }
   }
   const state = dirname(build);
   if (existsSync(state) && !lstatSync(state).isDirectory()) {
     throw new Error(`Expected a directory at ${state}`);
   }
-  reconcile(build, files, check);
-  for (const [file, body] of files) update(file, body, check);
+  reconcile(build, files);
+  for (const [file, body] of files) update(file, body, false);
   if (existsSync(join(root, "tsx.ts")) && !process.versions.deno && !process.versions.bun) {
     await import(pathToFileURL(join(root, "tsx.ts")).href);
   }

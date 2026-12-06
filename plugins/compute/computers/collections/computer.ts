@@ -55,6 +55,7 @@ export const computer = defineCollection({
   queries: {
     /** The asker's computers, the most recently seen first. */
     mine: {
+      description: "The asker's computers, the most recently seen first",
       allow: people,
       run: (computers) => computers.find({}, { sort: { seen: -1 } }),
     },
@@ -64,6 +65,7 @@ export const computer = defineCollection({
      * app prices none (see shared/cost.ts).
      */
     cost: {
+      description: "What a computer the app keeps costs the asker: one of theirs, or a new one",
       allow: people,
       run: (computers, params: { computer?: string } = {}, ctx) =>
         costOf(

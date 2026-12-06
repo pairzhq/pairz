@@ -95,7 +95,7 @@ test({
       console.log("connected:", JSON.stringify(connected));
       assertEquals(connected.tools, ["notes_whoami"]);
       const called = await rt.call<string>(
-        "mcp.call",
+        "mcp.use",
         { connection: connected.connection, tool: "whoami" },
         { actor: ana },
       );
@@ -109,7 +109,7 @@ test({
         .then((r) => r.json());
       assert(ended.n > 0, "there was a token to end");
       const again = await rt.call<string>(
-        "mcp.call",
+        "mcp.use",
         { connection: connected.connection, tool: "whoami" },
         { actor: ana },
       );

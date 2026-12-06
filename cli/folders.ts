@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import type { JSONSchema } from "../runtime/define.ts";
+import type { Generated } from "./input-schema.ts";
 import type { PackageName } from "./legacy.ts";
 
 const primitives = [
@@ -18,7 +19,13 @@ const primitives = [
 type Primitive = typeof primitives[number];
 type Entry = { file: string; kind: Primitive; key: string; port?: string };
 type Host = "mod" | "web" | "terminal";
-type Folder = { name: string; source: string; fields?: string; entries: Record<Host, Entry[]> };
+type Folder = {
+  name: string;
+  source: string;
+  /** Each host's own fields: `plugin.ts`, `plugin.web.ts`, `plugin.terminal.ts`. */
+  fields: Partial<Record<Host, string>>;
+  entries: Record<Host, Entry[]>;
+};
 
 function entries(dir: string) {
   return readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
@@ -32,20 +39,24 @@ function invalid(file: string): never {
   );
 }
 
+/** Views and resources in a host's folder (`views/web/`, `resources/terminal/`) are that host's. */
+const hostOf = (kind: Primitive, folder?: string): Host | undefined =>
+  (kind === "views" || kind === "resources") && (folder === "web" || folder === "terminal")
+    ? folder
+    : undefined;
+
 function scan(folder: Folder, kind: Primitive, parts: string[] = []) {
   const dir = join(folder.source, kind, ...parts);
   for (const item of entries(dir)) {
     const file = join(dir, item.name);
-    if (item.isDirectory() && (kind === "views" || (kind === "adapters" && !parts.length))) {
+    const nested = kind === "views" ||
+      !parts.length && (kind === "adapters" || hostOf(kind, item.name));
+    if (item.isDirectory() && nested) {
       scan(folder, kind, [...parts, item.name]);
       continue;
     }
-    let host: Host = "mod";
-    let prefix = parts;
-    if (kind === "views" && (parts[0] === "web" || parts[0] === "terminal")) {
-      host = parts[0];
-      prefix = parts.slice(1);
-    }
+    const host = hostOf(kind, parts[0]) ?? "mod";
+    const prefix = host === "mod" ? parts : parts.slice(1);
     const extension = host === "mod" ? /\.ts$/ : /\.tsx?$/;
     if (!item.isFile() || !extension.test(item.name) || item.name.endsWith(".d.ts")) invalid(file);
     const stem = item.name.replace(extension, "");
@@ -80,13 +91,19 @@ export function folders(root: string): Folder[] {
   return entries(plugins).filter((p) => p.isDirectory()).flatMap(({ name }) => {
     const source = join(plugins, name);
     if (existsSync(join(source, "mod.ts"))) return [];
-    const folder: Folder = { name, source, entries: { mod: [], web: [], terminal: [] } };
+    const folder: Folder = {
+      name,
+      source,
+      fields: {},
+      entries: { mod: [], web: [], terminal: [] },
+    };
     for (const item of entries(source)) {
       const file = join(source, item.name);
       if (
         item.name === "lib" && item.isDirectory() || item.name === "contract.ts" && item.isFile()
       ) continue;
-      if (item.name === "plugin.ts" && item.isFile()) folder.fields = file;
+      const fields = /^plugin(?:\.(web|terminal))?\.ts$/.exec(item.name);
+      if (fields && item.isFile()) folder.fields[(fields[1] ?? "mod") as Host] = file;
       else if (item.isDirectory() && primitives.includes(item.name as Primitive)) {
         scan(folder, item.name as Primitive);
       } else invalid(file);
@@ -104,11 +121,16 @@ export function specifier(path: string): string {
   return portable.startsWith("../") ? portable : "./" + portable;
 }
 
+// In a JS object literal this key needs brackets to remain an own property.
+const literal = (schema: JSONSchema) =>
+  JSON.stringify(schema, null, 2).replace(/^(\s*)"__proto__":/gm, '$1["__proto__"]:');
+const indent = (text: string, by: string) => text.split("\n").map((line) => by + line);
+
 /** Makes the three host modules in memory. Ejection changes only where their imports start. */
 export function modules(
   folder: Folder,
   dest: string,
-  schemas: ReadonlyMap<string, JSONSchema>,
+  schemas: ReadonlyMap<string, Generated>,
   pkg: PackageName = "pairz",
 ): Map<string, string> {
   const from = JSON.stringify(pkg);
@@ -120,13 +142,14 @@ export function modules(
     ];
     const add = (id: string, file: string) =>
       imports.push(`import ${id} from ${JSON.stringify(specifier(relative(dest, file)))};`);
-    if (host === "mod" && folder.fields) {
-      add("plugin", folder.fields);
+    if (folder.fields[host]) {
+      add("plugin", folder.fields[host]);
       props.push("  ...plugin,");
     }
     const groups = new Map<string, string[]>();
     const ports = new Map<string, string[]>();
     const documents: string[] = [];
+    let queried = false;
     const bindings = new Set<string>();
     for (const entry of folder.entries[host]) {
       const words = [entry.port, entry.key].filter(Boolean).join(" ").match(/[a-zA-Z0-9]+/g) ?? [];
@@ -139,23 +162,30 @@ export function modules(
       const group = entry.port ? ports : groups;
       const key = entry.port ?? entry.kind;
       const lines = group.get(key) ?? [];
-      const schema = schemas.get(entry.file);
+      const { schema, queries } = schemas.get(entry.file) ?? {};
       const name = JSON.stringify(entry.key);
-      if (schema === undefined) lines.push(`${name}: ${id},`);
+      if (schema === undefined && !queries) lines.push(`${name}: ${id},`);
       else {
         const key = entry.kind === "actions" ? "input" : "schema";
-        // In a JS object literal this key needs brackets to remain an own property.
-        const literal = JSON.stringify(schema, null, 2).replace(
-          /^(\s*)"__proto__":/gm,
-          '$1["__proto__"]:',
-        );
-        lines.push(
-          `${name}: {`,
-          `  ...${id},`,
-          ...`${key}: ${literal},`.split("\n").map((line) => "  " + line),
-          "},",
-        );
-        if (entry.kind === "collections") {
+        lines.push(`${name}: {`, `  ...${id},`);
+        if (schema !== undefined) lines.push(...indent(`${key}: ${literal(schema)},`, "  "));
+        if (queries) {
+          // A query's params schema, on the query as written (a function or { run, allow }).
+          lines.push("  queries: {", `    ...${id}.queries,`);
+          for (const [query, input] of Object.entries(queries)) {
+            const named = JSON.stringify(query);
+            lines.push(
+              ...indent(
+                `${named}: withInput(${id}.queries?.[${named}], ${literal(input)}),`,
+                "    ",
+              ),
+            );
+          }
+          lines.push("  },");
+          queried = true;
+        }
+        lines.push("},");
+        if (entry.kind === "collections" && schema !== undefined) {
           documents.push(`      ${name}: DocumentOf<typeof ${id}>;`);
         }
       }
@@ -179,8 +209,12 @@ export function modules(
       );
     }
     const types: string[] = [];
+    const named = [
+      ...documents.length ? ["DocumentOf"] : [],
+      ...queried ? ["JSONSchema", "QueryDef"] : [],
+    ];
+    if (named.length) imports.push(`import type { ${named.join(", ")} } from ${from};`);
     if (documents.length) {
-      imports.push(`import type { DocumentOf } from ${from};`);
       types.push(
         `declare module ${from} {`,
         "  interface AppDocuments {",
@@ -189,6 +223,14 @@ export function modules(
         "    };",
         "  }",
         "}",
+        "",
+      );
+    }
+    if (queried) {
+      types.push(
+        "// A named query, as a function or { run, allow }, with its params' schema.",
+        "const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>",
+        '  typeof query === "function" ? { run: query, input } : { ...query!, input };',
         "",
       );
     }

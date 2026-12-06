@@ -1,5 +1,5 @@
 /** `web_search` and `read_page`, as chat's tools. */
-import { failure } from "../../../../runtime/mod.ts";
+import { refused } from "../shared/refused.ts";
 import { tool } from "../../chat/contract.ts";
 import { fetchPage } from "../shared/read.ts";
 import { search } from "../shared/search.ts";
@@ -58,7 +58,7 @@ export const read_page = tool({
     if (!start) {
       const count = (reads.get(turn) ?? 0) + 1;
       if (count > s.readsPerTurn) {
-        throw failure("too_many", `A turn reads at most ${s.readsPerTurn} pages`);
+        throw refused("too_many", `A turn reads at most ${s.readsPerTurn} pages`);
       }
       if (reads.size > 2000) reads.delete(reads.keys().next().value!);
       reads.set(turn, count);
@@ -66,7 +66,7 @@ export const read_page = tool({
     const page = await fetchPage(ctx, input.url);
     const end = Math.min(page.text.length, start + s.pageChars);
     if (start >= page.text.length && page.text.length > 0) {
-      throw failure("invalid", `The page's text is ${page.text.length} characters long`);
+      throw refused("invalid", `The page's text is ${page.text.length} characters long`);
     }
     const more = end < page.text.length;
     return [

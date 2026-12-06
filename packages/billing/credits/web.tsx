@@ -15,7 +15,7 @@ import { billingSetupView } from "./views/web/setup.tsx";
 
 export const creditsWeb: Plugin = definePlugin({
   name: "credits-web",
-  requires: ["web-shell"],
+  requires: ["credits", "web-shell"],
   views: {
     "billing.org": orgBillingView,
     "billing.composer": composerNoteView,

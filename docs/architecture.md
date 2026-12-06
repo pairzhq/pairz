@@ -39,15 +39,17 @@ Ana in her own space:
 {
   "kind": "agent",
   "id": "concierge",
-  "for": { "kind": "person", "id": "ana" },
+  "for": { "kind": "person", "id": "ana", "in": "personal:ana" },
   "in": "personal:ana",
-  "via": { "kind": "person", "id": "ana" }
+  "thread": "bb6c25fe-8a15-46ca-a63a-ff67d7b6529c",
+  "via": { "kind": "person", "id": "ana", "in": "personal:ana" }
 }
 ```
 
 `in` is opaque to the runtime, as `id` is. It carries it and records it, and a plugin gives it
-meaning. With the access plugin, `in` is a space, and an agent's work for a person reaches only what
-the person reaches, within the agent's own memberships, in that space and what it draws on. In the
+meaning. So it does with a plugin's own fields: `thread` is chat's, the conversation the agent works
+in. With the access plugin, `in` is a space, and an agent's work for a person reaches only what the
+person reaches, within the agent's own memberships, in that space and what it draws on. In the
 person's own Personal space, that's everything they reach, and what its agents do there for them is
 theirs, wherever it goes: their chief of staff. The decisions behind this are in
 [the work design](../design/work.md).

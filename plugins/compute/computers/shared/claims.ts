@@ -5,7 +5,7 @@
  * label on every domain (`claimName`: a preview's label, a published name).
  * One app alone has none of it: nothing to claim.
  */
-import type { Context } from "../../../../runtime/mod.ts";
+import { type Context, failure } from "../../../../runtime/mod.ts";
 
 export type Hosts = {
   claimHost?(host: string, claim?: { target?: string; preview?: string }): Promise<void>;
@@ -19,6 +19,6 @@ export type Hosts = {
 export const hostsOf = (ctx: Pick<Context, "resources">): Hosts =>
   (ctx.resources.directory ?? {}) as Hosts;
 
-/** An error with a code, as the plugin's Actions throw them. */
+/** A refusal, as the plugin's Actions throw them: in words for whoever asked, a model included. */
 export const fail = (message: string, code = "invalid"): Error & { code: string } =>
-  Object.assign(new Error(message), { code });
+  failure(code, message, { public: true });

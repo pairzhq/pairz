@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtime": "1.0.0-rc.86",
+  "runtime": "1.0.0-rc.88",
   "plugins": [
     {
       "format": 1,
@@ -9,9 +9,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -91,6 +91,7 @@
           "queries": [
             {
               "name": "providers",
+              "summary": "The providers people can connect, as the page shows them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -196,6 +197,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "The asker's own model keys: each provider, and its last characters",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -454,7 +456,7 @@
         },
         {
           "name": "modelKey.remove",
-          "summary": "Removes the org's own key for a model provider",
+          "summary": "Removes a key for a model provider: the org's, or your own (`mine`)",
           "input": {
             "type": "object",
             "properties": {
@@ -538,14 +540,14 @@
         {
           "kind": "secret",
           "path": "accounts.key",
-          "summary": "",
+          "summary": "Seals people's tokens and the org's model keys at rest: any long secret, from the app's own (without it, they're kept unsealed).",
           "required": false,
           "type": "string"
         },
         {
           "kind": "setting",
           "path": "accounts.url",
-          "summary": "",
+          "summary": "The app's address, for providers that send people back to it (else the page's own origin).",
           "required": false,
           "type": "string"
         }
@@ -664,12 +666,14 @@
               "name": "key",
               "type": "string",
               "optional": true,
+              "doc": "Seals people's tokens and the org's model keys at rest: any long secret, from the app's own (without it, they're kept unsealed).",
               "secret": true
             },
             {
               "name": "url",
               "type": "string",
               "optional": true,
+              "doc": "The app's address, for providers that send people back to it (else the page's own origin).",
               "secret": false
             }
           ],
@@ -692,9 +696,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -766,15 +770,15 @@
     {
       "format": 1,
       "name": "api",
-      "summary": "Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (see runtime/api.ts and runtime/client.ts): `Authorization: Bearer <key>`.",
+      "summary": "Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`.",
       "requires": [
         "spaces"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -892,10 +896,12 @@
           "queries": [
             {
               "name": "actor",
+              "summary": "Who a key's secret proves, if anyone: its person, with the key and its scope",
               "internal": true
             },
             {
               "name": "mine",
+              "summary": "The asker's own keys (in a space, with `in`), newest first",
               "callers": {
                 "person": "yes",
                 "agent": "no",
@@ -1115,9 +1121,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -1204,9 +1210,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [
         {
@@ -1804,7 +1810,8 @@
             "required": [
               "name"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "create_card",
@@ -1861,7 +1868,8 @@
             "required": [
               "title"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "list_boards",
@@ -1874,7 +1882,8 @@
                 "description": "Another space, by its id (your context lists them)."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "move_card",
@@ -1910,7 +1919,8 @@
               "card",
               "column"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "read_board",
@@ -1927,7 +1937,8 @@
                 "description": "Its name or id."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "update_card",
@@ -1987,10 +1998,36 @@
             "required": [
               "card"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "name": "tool:create_board",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:create_card",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:list_boards",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:move_card",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:read_board",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:update_card",
+          "place": "prompt"
+        }
+      ],
       "routes": [],
       "needs": [],
       "emits": [],
@@ -2052,13 +2089,14 @@
       "name": "boards-web",
       "summary": "Boards' web front end, for the browser.",
       "requires": [
+        "boards",
         "web-shell"
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -2145,9 +2183,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -2336,6 +2374,7 @@
           "queries": [
             {
               "name": "pending",
+              "summary": "What agents wait on the asker for, oldest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -2440,6 +2479,7 @@
           "queries": [
             {
               "name": "about",
+              "summary": "One file as its reader reaches it: all but its content",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -2525,6 +2565,7 @@
           "queries": [
             {
               "name": "forOrigin",
+              "summary": "What the asker lets for what they set up to run, at any version of it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -2538,6 +2579,7 @@
             },
             {
               "name": "mine",
+              "summary": "What the asker has let agents do",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3055,6 +3097,7 @@
           "queries": [
             {
               "name": "conversation",
+              "summary": "A conversation as people read it, its subthreads' messages beside its own",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3068,6 +3111,7 @@
             },
             {
               "name": "history",
+              "summary": "Everything in a thread, oldest first, agents' private steps included",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3081,6 +3125,7 @@
             },
             {
               "name": "questions",
+              "summary": "Questions to a person that an agent is still waiting on, newest first",
               "callers": {
                 "person": "some",
                 "agent": "no",
@@ -3094,6 +3139,7 @@
             },
             {
               "name": "visible",
+              "summary": "What an agent sees in a thread, oldest first, with replies to what it sent",
               "internal": true
             }
           ]
@@ -3274,6 +3320,7 @@
           "queries": [
             {
               "name": "agents",
+              "summary": "Who answers in a space's conversations, with what each is",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3287,6 +3334,7 @@
             },
             {
               "name": "moving",
+              "summary": "What moving a conversation to another space shows, before it's done",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3300,6 +3348,7 @@
             },
             {
               "name": "prompt",
+              "summary": "What an agent would be sent in a thread now, as the asker reads it",
               "callers": {
                 "person": "yes",
                 "agent": "some",
@@ -3313,6 +3362,7 @@
             },
             {
               "name": "recent",
+              "summary": "The latest conversations the asker reads, newest first, or the archived ones",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3419,6 +3469,7 @@
           "queries": [
             {
               "name": "seen",
+              "summary": "Whether the asker has been welcomed",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3694,7 +3745,7 @@
         },
         {
           "name": "chat.fork",
-          "summary": "",
+          "summary": "Forks a chat at one of its messages; with `again`, the agents it was for answer it again there",
           "input": {
             "type": "object",
             "properties": {
@@ -4135,7 +4186,7 @@
         },
         {
           "name": "chat.send",
-          "summary": "",
+          "summary": "Sends a message in a chat, as a person or a contact: to `to`, else the agents it @mentions, else the chat's agents",
           "input": {
             "type": "object",
             "properties": {
@@ -4336,6 +4387,29 @@
           "helper": "people"
         },
         {
+          "name": "chat.told",
+          "summary": "What an agent was told in the messages it sees in a thread, by message",
+          "input": {
+            "type": "object",
+            "properties": {
+              "thread": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "thread",
+              "agent"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "chat.unmark",
           "summary": "Takes the old marks off messages: each goes where only those who could read it see it",
           "input": {
@@ -4487,7 +4561,7 @@
         {
           "kind": "setting",
           "path": "chat.channels",
-          "summary": "The app shows a space's threads as channels (its front end's `threads` resource, named and few: see shared/threads.ts): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default.",
+          "summary": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default.",
           "required": false,
           "type": "boolean"
         },
@@ -4726,7 +4800,7 @@
               "name": "channels",
               "type": "boolean",
               "optional": true,
-              "doc": "The app shows a space's threads as channels (its front end's `threads` resource, named and few: see shared/threads.ts): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default.",
+              "doc": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default.",
               "secret": false
             },
             {
@@ -4745,10 +4819,7 @@
         "problems": [
           "Route \"/files/*\" isn't under /chat."
         ],
-        "warnings": [
-          "Action \"chat.fork\" has no description.",
-          "Action \"chat.send\" has no description."
-        ]
+        "warnings": []
       }
     },
     {
@@ -4758,9 +4829,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -4851,13 +4922,13 @@
     {
       "format": 1,
       "name": "chat-channels-pt-br",
-      "summary": "The same, in Brazilian Portuguese: after `ptBR` and `chatChannels`, so it has the last word.",
+      "summary": "Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.",
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -4948,9 +5019,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5082,9 +5153,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5170,22 +5241,22 @@
         {
           "kind": "setting",
           "path": "threads.create",
-          "summary": "Where a person makes one: `\"header\"` (the sidebar's top, a chat's header, a space's header, home: today), `\"list\"` (\"Add\" in a space's list of them, and its header), `\"none\"` (agents and Actions only).",
-          "required": true,
+          "summary": "Where a person makes one (`\"header\"` unless said): `\"header\"` (the sidebar's top, a chat's header, a space's header, home), `\"list\"` (\"Add\" in a space's list of them, and its header), `\"none\"` (agents and Actions only).",
+          "required": false,
           "type": "\"header\" | \"list\" | \"none\""
         },
         {
           "kind": "setting",
           "path": "threads.named",
-          "summary": "Whether one is named before it opens (and so listed as a channel: `thread.channel`).",
-          "required": true,
+          "summary": "Whether one is named before it opens, and so listed as a channel (`thread.channel`): no unless said.",
+          "required": false,
           "type": "boolean"
         },
         {
           "kind": "setting",
           "path": "threads.landing",
-          "summary": "What home opens on: `\"new\"` (a fresh composer: today), or `\"last\"` (in the space it's in, the thread last opened on this device there, else the latest channel, else the space's starter, made then).",
-          "required": true,
+          "summary": "What home opens on (`\"new\"` unless said): `\"new\"`, an empty chat to start, or `\"last\"`: in the space it's in, the thread last opened on this device there, else the latest channel, else the space's starter, made then.",
+          "required": false,
           "type": "\"new\" | \"last\""
         },
         {
@@ -5198,7 +5269,7 @@
         {
           "kind": "setting",
           "path": "threads.replies",
-          "summary": "Where a thread hanging from a message shows (a subthread): `\"inline\"`, its messages beside the conversation's (today), or `\"folded\"`, under the message as \"3 replies\", opened beside it, with \"Reply in thread\" on every message (Slack's).",
+          "summary": "Where a thread hanging from a message shows, a subthread (`\"inline\"` unless said): `\"inline\"`, its messages beside the conversation's, or `\"folded\"`, under the message as \"3 replies\", opened beside it, with \"Reply in thread\" on every message (Slack's).",
           "required": false,
           "type": "\"inline\" | \"folded\""
         }
@@ -5341,22 +5412,22 @@
             {
               "name": "create",
               "type": "\"header\" | \"list\" | \"none\"",
-              "optional": false,
-              "doc": "Where a person makes one: `\"header\"` (the sidebar's top, a chat's header, a space's header, home: today), `\"list\"` (\"Add\" in a space's list of them, and its header), `\"none\"` (agents and Actions only).",
+              "optional": true,
+              "doc": "Where a person makes one (`\"header\"` unless said): `\"header\"` (the sidebar's top, a chat's header, a space's header, home), `\"list\"` (\"Add\" in a space's list of them, and its header), `\"none\"` (agents and Actions only).",
               "secret": false
             },
             {
               "name": "named",
               "type": "boolean",
-              "optional": false,
-              "doc": "Whether one is named before it opens (and so listed as a channel: `thread.channel`).",
+              "optional": true,
+              "doc": "Whether one is named before it opens, and so listed as a channel (`thread.channel`): no unless said.",
               "secret": false
             },
             {
               "name": "landing",
               "type": "\"new\" | \"last\"",
-              "optional": false,
-              "doc": "What home opens on: `\"new\"` (a fresh composer: today), or `\"last\"` (in the space it's in, the thread last opened on this device there, else the latest channel, else the space's starter, made then).",
+              "optional": true,
+              "doc": "What home opens on (`\"new\"` unless said): `\"new\"`, an empty chat to start, or `\"last\"`: in the space it's in, the thread last opened on this device there, else the latest channel, else the space's starter, made then.",
               "secret": false
             },
             {
@@ -5370,7 +5441,7 @@
               "name": "replies",
               "type": "\"inline\" | \"folded\"",
               "optional": true,
-              "doc": "Where a thread hanging from a message shows (a subthread): `\"inline\"`, its messages beside the conversation's (today), or `\"folded\"`, under the message as \"3 replies\", opened beside it, with \"Reply in thread\" on every message (Slack's).",
+              "doc": "Where a thread hanging from a message shows, a subthread (`\"inline\"` unless said): `\"inline\"`, its messages beside the conversation's, or `\"folded\"`, under the message as \"3 replies\", opened beside it, with \"Reply in thread\" on every message (Slack's).",
               "secret": false
             }
           ]
@@ -5394,9 +5465,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -5493,6 +5564,7 @@
           "queries": [
             {
               "name": "cost",
+              "summary": "What a computer the app keeps costs the asker: one of theirs, or a new one",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5506,6 +5578,7 @@
             },
             {
               "name": "mine",
+              "summary": "The asker's computers, the most recently seen first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5632,6 +5705,7 @@
           "queries": [
             {
               "name": "here",
+              "summary": "A space's computers: its default first, then those online",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5645,6 +5719,7 @@
             },
             {
               "name": "of",
+              "summary": "Where one of the asker's computers works: its desks in the spaces they reach",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5720,6 +5795,7 @@
           "queries": [
             {
               "name": "host",
+              "summary": "A custom domain by its host, once it's verified",
               "internal": true
             }
           ]
@@ -5838,6 +5914,7 @@
           "queries": [
             {
               "name": "apps",
+              "summary": "Every app's own environment in a space, by name",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5851,6 +5928,7 @@
             },
             {
               "name": "here",
+              "summary": "A space's environment (its own, or an app's with `app`), by name",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -6042,6 +6120,7 @@
           "queries": [
             {
               "name": "here",
+              "summary": "A space's previews, the newest first, each with its addresses",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -6055,10 +6134,12 @@
             },
             {
               "name": "label",
+              "summary": "A preview by its label, while its computer is still in its space",
               "internal": true
             },
             {
               "name": "named",
+              "summary": "The preview published under a name, while its computer is still in its space",
               "internal": true
             }
           ]
@@ -6434,7 +6515,7 @@
         },
         {
           "name": "computer.engine.logout",
-          "summary": "Signs a plan's CLI out on one of your computers, by its own sign-out",
+          "summary": "Signs a plan's CLI out on one of your computers: its own sign-out, else the sign-in kept in its folder there goes",
           "input": {
             "type": "object",
             "properties": {
@@ -8301,6 +8382,12 @@
             "found": [
               "source"
             ]
+          },
+          {
+            "kind": "tools",
+            "found": [
+              "source"
+            ]
           }
         ]
       },
@@ -8419,9 +8506,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8470,9 +8557,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8663,9 +8750,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -8709,6 +8796,7 @@
           "queries": [
             {
               "name": "names",
+              "summary": "Contacts' names by id (`contact:<id>`), as the asker reads them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -8896,9 +8984,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8941,9 +9029,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [
         {
@@ -9786,22 +9874,22 @@
         {
           "kind": "setting",
           "path": "billing.enforce",
-          "summary": "Whether limits apply. Off, nothing starts: no plans, no trials, no balances, and nobody's stopped, though staff can prepare orgs.",
-          "required": true,
+          "summary": "Whether limits apply (yes unless said). Off, nothing starts: no plans, no trials, no balances, and nobody's stopped, though staff can prepare orgs.",
+          "required": false,
           "type": "boolean"
         },
         {
           "kind": "setting",
           "path": "billing.plans",
-          "summary": "The plans there are, and the one an org starts on.",
-          "required": true,
+          "summary": "The plans there are (unless said, one: `free`, \"Free\", 5 credits once).",
+          "required": false,
           "type": "Record<string, PlanTerms>"
         },
         {
           "kind": "setting",
           "path": "billing.start",
-          "summary": "The plans there are, and the one an org starts on.",
-          "required": true,
+          "summary": "The plan an org starts on (`\"free\"` unless said).",
+          "required": false,
           "type": "string"
         },
         {
@@ -9814,36 +9902,36 @@
         {
           "kind": "setting",
           "path": "billing.warnAt",
-          "summary": "The share of a budget or of its credits used when it's said to be running low.",
-          "required": true,
+          "summary": "The share of a budget or of its credits used when it's said to be running low (0.8 unless said).",
+          "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "billing.free",
-          "summary": "What's never stopped, by a call's `purpose`: the app's own upkeep, which follows turns.",
-          "required": true,
+          "summary": "What's never stopped, by a call's `purpose` (`[\"history\", \"memory\"]` unless said): the app's own upkeep, which follows turns.",
+          "required": false,
           "type": "string[]"
         },
         {
           "kind": "setting",
           "path": "billing.topUps",
-          "summary": "Amounts offered for buying credits (USD), and the least and most.",
-          "required": true,
+          "summary": "Amounts offered for buying credits, in USD (`[10, 25, 50, 100]` unless said).",
+          "required": false,
           "type": "number[]"
         },
         {
           "kind": "setting",
           "path": "billing.topUpMin",
-          "summary": "Amounts offered for buying credits (USD), and the least and most.",
-          "required": true,
+          "summary": "The least one can buy, in USD (5 unless said).",
+          "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "billing.topUpMax",
-          "summary": "Amounts offered for buying credits (USD), and the least and most.",
-          "required": true,
+          "summary": "The most one can buy, in USD (2,000 unless said).",
+          "required": false,
           "type": "number"
         },
         {
@@ -9939,22 +10027,22 @@
             {
               "name": "enforce",
               "type": "boolean",
-              "optional": false,
-              "doc": "Whether limits apply. Off, nothing starts: no plans, no trials, no balances, and nobody's stopped, though staff can prepare orgs.",
+              "optional": true,
+              "doc": "Whether limits apply (yes unless said). Off, nothing starts: no plans, no trials, no balances, and nobody's stopped, though staff can prepare orgs.",
               "secret": false
             },
             {
               "name": "plans",
               "type": "Record<string, PlanTerms>",
-              "optional": false,
-              "doc": "The plans there are, and the one an org starts on.",
+              "optional": true,
+              "doc": "The plans there are (unless said, one: `free`, \"Free\", 5 credits once).",
               "secret": false
             },
             {
               "name": "start",
               "type": "string",
-              "optional": false,
-              "doc": "The plans there are, and the one an org starts on.",
+              "optional": true,
+              "doc": "The plan an org starts on (`\"free\"` unless said).",
               "secret": false
             },
             {
@@ -9967,36 +10055,36 @@
             {
               "name": "warnAt",
               "type": "number",
-              "optional": false,
-              "doc": "The share of a budget or of its credits used when it's said to be running low.",
+              "optional": true,
+              "doc": "The share of a budget or of its credits used when it's said to be running low (0.8 unless said).",
               "secret": false
             },
             {
               "name": "free",
               "type": "string[]",
-              "optional": false,
-              "doc": "What's never stopped, by a call's `purpose`: the app's own upkeep, which follows turns.",
+              "optional": true,
+              "doc": "What's never stopped, by a call's `purpose` (`[\"history\", \"memory\"]` unless said): the app's own upkeep, which follows turns.",
               "secret": false
             },
             {
               "name": "topUps",
               "type": "number[]",
-              "optional": false,
-              "doc": "Amounts offered for buying credits (USD), and the least and most.",
+              "optional": true,
+              "doc": "Amounts offered for buying credits, in USD (`[10, 25, 50, 100]` unless said).",
               "secret": false
             },
             {
               "name": "topUpMin",
               "type": "number",
-              "optional": false,
-              "doc": "Amounts offered for buying credits (USD), and the least and most.",
+              "optional": true,
+              "doc": "The least one can buy, in USD (5 unless said).",
               "secret": false
             },
             {
               "name": "topUpMax",
               "type": "number",
-              "optional": false,
-              "doc": "Amounts offered for buying credits (USD), and the least and most.",
+              "optional": true,
+              "doc": "The most one can buy, in USD (2,000 unless said).",
               "secret": false
             },
             {
@@ -10027,13 +10115,14 @@
       "name": "credits-web",
       "summary": "Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).",
       "requires": [
+        "credits",
         "web-shell"
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -10104,9 +10193,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -10186,15 +10275,15 @@
     {
       "format": 1,
       "name": "directory",
-      "summary": "The directory plugin, and what each org's runtime gets of it: `directory.member(dir, org)` (see shared/member.ts), with the org as `org.info` says it.",
+      "summary": "The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims.",
       "requires": [
         "identity"
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [
         {
@@ -10460,6 +10549,7 @@
           "queries": [
             {
               "name": "info",
+              "summary": "An org as the directory opens it: its name, kind, placement, if suspended",
               "internal": true
             }
           ]
@@ -10508,6 +10598,7 @@
           "queries": [
             {
               "name": "resolve",
+              "summary": "Whose a host is, and where its requests go",
               "internal": true
             }
           ]
@@ -11240,35 +11331,35 @@
         {
           "kind": "setting",
           "path": "directory.pool",
-          "summary": "",
+          "summary": "The schema new orgs share (`\"orgs\"` unless said): a big org is placed apart by changing its placement.",
           "required": false,
           "type": "string"
         },
         {
           "kind": "setting",
           "path": "directory.staff",
-          "summary": "",
+          "summary": "The emails of platform staff to start with.",
           "required": false,
           "type": "string[]"
         },
         {
           "kind": "setting",
           "path": "directory.orgs",
-          "summary": "",
+          "summary": "The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and plugins, and `directory.member(dir, org)`: the directory's routes forward to them.",
           "required": false,
           "type": "Runtimes"
         },
         {
           "kind": "setting",
           "path": "directory.lobby",
-          "summary": "",
+          "summary": "What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).",
           "required": false,
           "type": "object"
         },
         {
           "kind": "setting",
           "path": "directory.operations",
-          "summary": "",
+          "summary": "What staff may do to an org's rows: move them to another placement, export them, drop them.",
           "required": false,
           "type": "Operations"
         }
@@ -11332,30 +11423,35 @@
               "name": "pool",
               "type": "string",
               "optional": true,
+              "doc": "The schema new orgs share (`\"orgs\"` unless said): a big org is placed apart by changing its placement.",
               "secret": false
             },
             {
               "name": "staff",
               "type": "string[]",
               "optional": true,
+              "doc": "The emails of platform staff to start with.",
               "secret": false
             },
             {
               "name": "orgs",
               "type": "Runtimes",
               "optional": true,
+              "doc": "The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and plugins, and `directory.member(dir, org)`: the directory's routes forward to them.",
               "secret": false
             },
             {
               "name": "lobby",
               "type": "object",
               "optional": true,
+              "doc": "What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).",
               "secret": false
             },
             {
               "name": "operations",
               "type": "Operations",
               "optional": true,
+              "doc": "What staff may do to an org's rows: move them to another placement, export them, drop them.",
               "secret": false
             }
           ]
@@ -11392,9 +11488,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11479,9 +11575,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11549,16 +11645,16 @@
     {
       "format": 1,
       "name": "documents",
-      "summary": "Documents: shared Markdown in a space, for people and agents — the canonical artifact of the thing being made, and its working memory.",
+      "summary": "Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory.",
       "requires": [
         "chat",
         "spaces"
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [
         {
@@ -11644,6 +11740,19 @@
           "queries": [
             {
               "name": "list",
+              "summary": "A space's documents, latest saved first, each with how it opens",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "in": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "in"
+                ],
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -11657,6 +11766,16 @@
             },
             {
               "name": "recent",
+              "summary": "The latest documents saved anywhere the asker reaches",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -11828,6 +11947,22 @@
           "queries": [
             {
               "name": "history",
+              "summary": "A document's versions, newest first, without their text",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "document"
+                ],
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -12106,7 +12241,8 @@
               "document",
               "text"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "edit_document",
@@ -12138,7 +12274,8 @@
               "old",
               "new"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "list_documents",
@@ -12151,7 +12288,8 @@
                 "description": "Another space, by its id (your context lists them)."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "read_document",
@@ -12177,7 +12315,8 @@
             "required": [
               "document"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "write_document",
@@ -12207,10 +12346,32 @@
             "required": [
               "text"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "name": "tool:append_document",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:edit_document",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:list_documents",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:read_document",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:write_document",
+          "place": "prompt"
+        }
+      ],
       "routes": [],
       "needs": [],
       "emits": [],
@@ -12277,13 +12438,14 @@
       "name": "documents-web",
       "summary": "Documents' web front end, for the browser.",
       "requires": [
+        "documents",
         "web-shell"
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -12364,13 +12526,13 @@
     {
       "format": 1,
       "name": "email",
-      "summary": "Email: sending it, and signing in with it.",
+      "summary": "Email: the app's port for sending it.",
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -12635,16 +12797,16 @@
     {
       "format": 1,
       "name": "email-sign-in",
-      "summary": "Email: sending it, and signing in with it.",
+      "summary": "Email sign-in: people make an account, sign in and set a new password with their email address, or a code sent to it (with identity and `email`).",
       "requires": [
         "identity",
         "email"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -13306,7 +13468,7 @@
           "kind": "setting",
           "path": "emailSignIn.messages",
           "summary": "The messages, by what they're for: a sign-up's code (`verify`), a new password's (`reset`), an invitation's link (`invite`), a sign-up for an address that has an account already (`exists`), and a code to sign in with (`signin`). English unless the app says; a later plugin patches one word of one.",
-          "required": true,
+          "required": false,
           "type": "EmailSignInMessages"
         },
         {
@@ -13417,7 +13579,7 @@
             {
               "name": "messages",
               "type": "EmailSignInMessages",
-              "optional": false,
+              "optional": true,
               "doc": "The messages, by what they're for: a sign-up's code (`verify`), a new password's (`reset`), an invitation's link (`invite`), a sign-up for an address that has an account already (`exists`), and a code to sign in with (`signin`). English unless the app says; a later plugin patches one word of one.",
               "secret": false
             },
@@ -13464,9 +13626,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -13590,9 +13752,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -13752,6 +13914,7 @@
           "queries": [
             {
               "name": "of",
+              "summary": "A thread's summary tree, level by level",
               "internal": true
             }
           ]
@@ -13788,7 +13951,8 @@
               "id",
               "n"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -13817,22 +13981,22 @@
         {
           "kind": "setting",
           "path": "history.line",
-          "summary": "A line's size limit, in UTF-8 bytes (512: a dense paragraph).",
-          "required": true,
+          "summary": "A line's size limit, in UTF-8 bytes (512 unless said: a dense paragraph).",
+          "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "history.tail",
-          "summary": "Whole messages at the end, by what they cost a prompt (estimated tokens: text, files, tool steps): they grow to the second, then the oldest leave (shared ones as lines) until the first.",
-          "required": true,
+          "summary": "Whole messages at the end, by what they cost a prompt (estimated tokens: text, files, tool steps): they grow to the second, then the oldest leave (shared ones as lines) until the first. `[16_000, 48_000]` unless said.",
+          "required": false,
           "type": "[number, number]"
         },
         {
           "kind": "setting",
           "path": "history.outline",
-          "summary": "The outline: it grows to the second size, then the most due pairs merge until the first (bytes).",
-          "required": true,
+          "summary": "The outline, in bytes (`[64_000, 128_000]` unless said): it grows to the second size, then the most due pairs merge until the first.",
+          "required": false,
           "type": "[number, number]"
         }
       ],
@@ -13907,22 +14071,22 @@
             {
               "name": "line",
               "type": "number",
-              "optional": false,
-              "doc": "A line's size limit, in UTF-8 bytes (512: a dense paragraph).",
+              "optional": true,
+              "doc": "A line's size limit, in UTF-8 bytes (512 unless said: a dense paragraph).",
               "secret": false
             },
             {
               "name": "tail",
               "type": "[number, number]",
-              "optional": false,
-              "doc": "Whole messages at the end, by what they cost a prompt (estimated tokens: text, files, tool steps): they grow to the second, then the oldest leave (shared ones as lines) until the first.",
+              "optional": true,
+              "doc": "Whole messages at the end, by what they cost a prompt (estimated tokens: text, files, tool steps): they grow to the second, then the oldest leave (shared ones as lines) until the first. `[16_000, 48_000]` unless said.",
               "secret": false
             },
             {
               "name": "outline",
               "type": "[number, number]",
-              "optional": false,
-              "doc": "The outline: it grows to the second size, then the most due pairs merge until the first (bytes).",
+              "optional": true,
+              "doc": "The outline, in bytes (`[64_000, 128_000]` unless said): it grows to the second size, then the most due pairs merge until the first.",
               "secret": false
             }
           ]
@@ -13941,9 +14105,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -14002,6 +14166,7 @@
           "queries": [
             {
               "name": "actor",
+              "summary": "Who a session's secret proves, if anyone: a person",
               "internal": true
             }
           ]
@@ -14060,6 +14225,7 @@
           "queries": [
             {
               "name": "profile",
+              "summary": "What a sign-in verified about someone: their name, email and picture",
               "internal": true
             }
           ]
@@ -14280,9 +14446,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -14576,9 +14742,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -15031,12 +15197,6 @@
             ]
           },
           {
-            "kind": "tools",
-            "found": [
-              "source"
-            ]
-          },
-          {
             "kind": "widgets",
             "found": [
               "source"
@@ -15166,9 +15326,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -15460,42 +15620,6 @@
           }
         },
         {
-          "name": "mcp.call",
-          "summary": "Calls a tool of a connected MCP server",
-          "input": {
-            "type": "object",
-            "properties": {
-              "connection": {
-                "type": "string",
-                "maxLength": 64
-              },
-              "tool": {
-                "type": "string",
-                "maxLength": 500
-              },
-              "arguments": {
-                "type": "object"
-              }
-            },
-            "required": [
-              "connection",
-              "tool"
-            ],
-            "additionalProperties": false
-          },
-          "recorded": true,
-          "private": [],
-          "callers": {
-            "person": "yes",
-            "agent": "yes",
-            "contact": "no",
-            "anonymous": "no",
-            "key": "yes",
-            "routine": "yes",
-            "maintenance": "no"
-          }
-        },
-        {
           "name": "mcp.callback",
           "summary": "Finishes signing in to an MCP server, once its authorization server answered",
           "input": {
@@ -15684,6 +15808,42 @@
             "maintenance": "no"
           },
           "helper": "inPerson"
+        },
+        {
+          "name": "mcp.use",
+          "summary": "Calls a tool of a connected MCP server",
+          "input": {
+            "type": "object",
+            "properties": {
+              "connection": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "tool": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "arguments": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "connection",
+              "tool"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          }
         }
       ],
       "tools": [],
@@ -15890,9 +16050,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -15971,10 +16131,12 @@
           "queries": [
             {
               "name": "core",
+              "summary": "Core memories a scope can read, oldest first: what agents always have in mind",
               "internal": true
             },
             {
               "name": "list",
+              "summary": "Everything remembered, newest first: everywhere, or learned in a space",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -15988,6 +16150,7 @@
             },
             {
               "name": "relevant",
+              "summary": "The memories most relevant to a text, for a scope: core ones aside",
               "internal": true
             }
           ]
@@ -16145,7 +16308,8 @@
             "required": [
               "id"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "recall",
@@ -16169,7 +16333,8 @@
                 "description": "A memory's [id]: what was said where it was learned, instead of a search."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "remember",
@@ -16195,7 +16360,8 @@
             "required": [
               "text"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -16228,21 +16394,21 @@
         {
           "kind": "setting",
           "path": "memory.extractor",
-          "summary": "A model (`\"provider/model\"`, …) that extracts memories from conversations on its own.",
+          "summary": "With `memoryExtraction`: a model (`\"provider/model\"`, …) that extracts memories from conversations on its own.",
           "required": false,
           "type": "ModelRef"
         },
         {
           "kind": "setting",
           "path": "memory.every",
-          "summary": "Shared messages per extraction (8).",
+          "summary": "With `memoryExtraction`: shared messages per extraction (8).",
           "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "memory.quiet",
-          "summary": "How long a conversation is quiet, in milliseconds, before what it said since its last extraction is read anyway (10 minutes); 0: only `every`.",
+          "summary": "With `memoryExtraction`: how long a conversation is quiet, in milliseconds, before what it said since its last extraction is read anyway (10 minutes); 0: only `every`.",
           "required": false,
           "type": "number"
         },
@@ -16326,21 +16492,21 @@
               "name": "extractor",
               "type": "ModelRef",
               "optional": true,
-              "doc": "A model (`\"provider/model\"`, …) that extracts memories from conversations on its own.",
+              "doc": "With `memoryExtraction`: a model (`\"provider/model\"`, …) that extracts memories from conversations on its own.",
               "secret": false
             },
             {
               "name": "every",
               "type": "number",
               "optional": true,
-              "doc": "Shared messages per extraction (8).",
+              "doc": "With `memoryExtraction`: shared messages per extraction (8).",
               "secret": false
             },
             {
               "name": "quiet",
               "type": "number",
               "optional": true,
-              "doc": "How long a conversation is quiet, in milliseconds, before what it said since its last extraction is read anyway (10 minutes); 0: only `every`.",
+              "doc": "With `memoryExtraction`: how long a conversation is quiet, in milliseconds, before what it said since its last extraction is read anyway (10 minutes); 0: only `every`.",
               "secret": false
             },
             {
@@ -16369,9 +16535,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16467,9 +16633,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16520,9 +16686,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16584,9 +16750,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -17189,9 +17355,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17440,9 +17606,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -17817,9 +17983,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -17897,6 +18063,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "The asker's devices with notifications on: each one's id, word and date",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -18125,7 +18292,29 @@
       "tools": [],
       "views": [],
       "routes": [],
-      "needs": [],
+      "needs": [
+        {
+          "kind": "setting",
+          "path": "push.publicKey",
+          "summary": "The VAPID public key, base64url (its 65-byte point): what browsers subscribe with.",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "kind": "secret",
+          "path": "push.privateKey",
+          "summary": "The VAPID private key, base64url (its 32-byte scalar). Without the pair, push is off.",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "kind": "setting",
+          "path": "push.contact",
+          "summary": "How push services reach the app's people: a `mailto:` or `https://` address.",
+          "required": false,
+          "type": "string"
+        }
+      ],
       "emits": [],
       "changes": [
         "pushSubscription.created",
@@ -18190,7 +18379,37 @@
         ],
         "asks": []
       },
-      "settings": [],
+      "settings": [
+        {
+          "kind": "push",
+          "type": "PushSettings",
+          "inContract": true,
+          "fields": [
+            {
+              "name": "publicKey",
+              "type": "string",
+              "optional": true,
+              "doc": "The VAPID public key, base64url (its 65-byte point): what browsers subscribe with.",
+              "secret": false
+            },
+            {
+              "name": "privateKey",
+              "type": "string",
+              "optional": true,
+              "doc": "The VAPID private key, base64url (its 32-byte scalar). Without the pair, push is off.",
+              "secret": true
+            },
+            {
+              "name": "contact",
+              "type": "string",
+              "optional": true,
+              "doc": "How push services reach the app's people: a `mailto:` or `https://` address.",
+              "secret": false
+            }
+          ],
+          "doc": "The app's push settings (`resources.push`)."
+        }
+      ],
       "listing": {
         "listable": true,
         "problems": [],
@@ -18207,9 +18426,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -18258,9 +18477,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -18390,6 +18609,7 @@
           "queries": [
             {
               "name": "list",
+              "summary": "A space's routines, each with whether the asker may change it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -18403,6 +18623,7 @@
             },
             {
               "name": "runs",
+              "summary": "A routine's runs, newest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -18892,7 +19113,8 @@
             "required": [
               "routine"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "list_routines",
@@ -18905,7 +19127,8 @@
                 "description": "Another space, by its id (your context lists them)."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "name_chat",
@@ -18922,7 +19145,8 @@
             "required": [
               "name"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "schedule_routine",
@@ -19010,7 +19234,8 @@
               "text",
               "schedule"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [],
@@ -19074,13 +19299,14 @@
       "name": "routines-web",
       "summary": "Routines' web front end, for the browser.",
       "requires": [
+        "routines",
         "web-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19162,9 +19388,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -19245,6 +19471,7 @@
           "queries": [
             {
               "name": "files",
+              "summary": "The text of each of a skill's other files, to change them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19258,6 +19485,7 @@
             },
             {
               "name": "list",
+              "summary": "The skills where the asker is: the app's, then the space's",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19271,6 +19499,7 @@
             },
             {
               "name": "read",
+              "summary": "One skill, with its instructions, or one of its files",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19532,7 +19761,8 @@
             "required": [
               "name"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -19608,13 +19838,14 @@
       "name": "skills-web",
       "summary": "Skills' web front end, for the browser.",
       "requires": [
+        "skills",
         "web-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19689,9 +19920,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -19753,6 +19984,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "The invitations to the email the asker signed in with, newest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19859,6 +20091,7 @@
           "queries": [
             {
               "name": "names",
+              "summary": "People's names by id, as everyone in the org sees them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19872,6 +20105,7 @@
             },
             {
               "name": "pictures",
+              "summary": "People's pictures by id: only those who have one",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19937,6 +20171,7 @@
           "queries": [
             {
               "name": "open",
+              "summary": "Requests waiting on the asker: for spaces they manage, oldest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19998,6 +20233,7 @@
           "queries": [
             {
               "name": "handoffs",
+              "summary": "Where an agent can hand work for its person: the spaces they may write in",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -20011,6 +20247,7 @@
             },
             {
               "name": "reached",
+              "summary": "The spaces the asker reaches, by name, each with what they may do there",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -20865,7 +21102,8 @@
               "space",
               "reason"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -20900,6 +21138,7 @@
       ],
       "listens": [
         "agent.deleted",
+        "credential.created",
         "person.created",
         "person.updated"
       ],
@@ -20910,6 +21149,16 @@
             "agent.deleted"
           ],
           "keyed": false
+        },
+        {
+          "name": "spaces.orgPeople",
+          "on": [
+            "credential.created",
+            "person.created"
+          ],
+          "keyed": true,
+          "as": "org-people",
+          "start": "now"
         },
         {
           "name": "spaces.profile",
@@ -20974,6 +21223,13 @@
             ]
           },
           {
+            "kind": "orgPeople",
+            "found": [
+              "check",
+              "source"
+            ]
+          },
+          {
             "kind": "roles",
             "found": [
               "source"
@@ -20995,7 +21251,12 @@
       },
       "adapters": {},
       "workers": [],
-      "check": null,
+      "check": {
+        "reads": [
+          "orgPeople"
+        ],
+        "asks": []
+      },
       "settings": [],
       "listing": {
         "listable": true,
@@ -21006,16 +21267,16 @@
     {
       "format": 1,
       "name": "spaces-terminal",
-      "summary": "Access's terminal front end: how spaces look there, and `/spaces`, `/space`, `/work`, `/invite`, `/invitations`, `/accept`, `/decline`, and requests to join.",
+      "summary": "Spaces' terminal front end.",
       "requires": [
         "spaces",
         "terminal-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21105,9 +21366,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21297,15 +21558,15 @@
     {
       "format": 1,
       "name": "stripe",
-      "summary": "Stripe: one way an org pays, for `credits`, which never asks it anything.",
+      "summary": "Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal.",
       "requires": [
         "credits"
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21400,14 +21661,14 @@
         {
           "kind": "setting",
           "path": "stripe.sellers",
-          "summary": "The accounts, by name, and the one that sells unless a country says otherwise.",
+          "summary": "The accounts that sell, by name: each with its key and webhook secret (secrets), currency, countries and prices (see `Seller`).",
           "required": true,
           "type": "Record<string, Seller>"
         },
         {
           "kind": "setting",
           "path": "stripe.seller",
-          "summary": "The accounts, by name, and the one that sells unless a country says otherwise.",
+          "summary": "The account that sells unless a country says otherwise.",
           "required": true,
           "type": "string"
         },
@@ -21487,14 +21748,14 @@
               "name": "sellers",
               "type": "Record<string, Seller>",
               "optional": false,
-              "doc": "The accounts, by name, and the one that sells unless a country says otherwise.",
+              "doc": "The accounts that sell, by name: each with its key and webhook secret (secrets), currency, countries and prices (see `Seller`).",
               "secret": false
             },
             {
               "name": "seller",
               "type": "string",
               "optional": false,
-              "doc": "The accounts, by name, and the one that sells unless a country says otherwise.",
+              "doc": "The account that sells unless a country says otherwise.",
               "secret": false
             },
             {
@@ -21530,13 +21791,13 @@
     {
       "format": 1,
       "name": "stripe-webhook",
-      "summary": "Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events (see routes/webhook.ts).",
+      "summary": "Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource.",
       "requires": [],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21583,14 +21844,14 @@
         {
           "kind": "setting",
           "path": "stripe.sellers",
-          "summary": "The accounts, by name, and the one that sells unless a country says otherwise.",
+          "summary": "The accounts that sell, by name: each with its key and webhook secret (secrets), currency, countries and prices (see `Seller`).",
           "required": true,
           "type": "Record<string, Seller>"
         },
         {
           "kind": "setting",
           "path": "stripe.seller",
-          "summary": "The accounts, by name, and the one that sells unless a country says otherwise.",
+          "summary": "The account that sells unless a country says otherwise.",
           "required": true,
           "type": "string"
         },
@@ -21660,14 +21921,14 @@
               "name": "sellers",
               "type": "Record<string, Seller>",
               "optional": false,
-              "doc": "The accounts, by name, and the one that sells unless a country says otherwise.",
+              "doc": "The accounts that sell, by name: each with its key and webhook secret (secrets), currency, countries and prices (see `Seller`).",
               "secret": false
             },
             {
               "name": "seller",
               "type": "string",
               "optional": false,
-              "doc": "The accounts, by name, and the one that sells unless a country says otherwise.",
+              "doc": "The account that sells unless a country says otherwise.",
               "secret": false
             },
             {
@@ -21711,9 +21972,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [
         {
@@ -21814,6 +22075,7 @@
           "queries": [
             {
               "name": "known",
+              "summary": "Every agent the asker has met: the app's, and people's in spaces they reach",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -21827,6 +22089,7 @@
             },
             {
               "name": "options",
+              "summary": "What an agent can be made with: the app's tools and models",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -21840,6 +22103,7 @@
             },
             {
               "name": "team",
+              "summary": "The org's team: the app's agents as the org has them, then the org's own",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -21954,7 +22218,7 @@
         },
         {
           "name": "agent.delete",
-          "summary": "Removes an agent people made, from everywhere it works",
+          "summary": "Removes an agent people made from everywhere it works, or takes one of the app's off the org's team",
           "input": {
             "type": "object",
             "properties": {
@@ -22133,7 +22397,7 @@
         },
         {
           "name": "agent.update",
-          "summary": "Changes an agent people made: what it's shown as, does, is told, uses",
+          "summary": "Changes an agent people made, or the org's version of one of the app's: what it's shown as, does, is told, uses",
           "input": {
             "type": "object",
             "properties": {
@@ -22350,9 +22614,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -22429,9 +22693,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -22526,6 +22790,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "Where a person is in the terminal (empty until they go somewhere)",
               "callers": {
                 "person": "some",
                 "agent": "no",
@@ -22684,9 +22949,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -22746,9 +23011,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [
         {
@@ -22806,6 +23071,7 @@
           "queries": [
             {
               "name": "agent",
+              "summary": "One agent where the asker is: its kind, the tier in force and its chain",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -22819,6 +23085,7 @@
             },
             {
               "name": "harnesses",
+              "summary": "The app's plans that pay for the asker, each with whether they have it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -22832,6 +23099,7 @@
             },
             {
               "name": "offered",
+              "summary": "The org's tiers, what each level chose, and what applies where the asker is",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -23359,15 +23627,16 @@
       "name": "tiers-web",
       "summary": "Tiers' web front end, for the browser.",
       "requires": [
+        "tiers",
         "web-shell",
         "spaces-web",
         "team-web"
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -23455,9 +23724,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -23588,10 +23857,12 @@
           "queries": [
             {
               "name": "list",
+              "summary": "The usage records matching a filter, newest first",
               "internal": true
             },
             {
               "name": "totals",
+              "summary": "Totals of the usage records matching a filter, grouped by fields",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -23819,7 +24090,7 @@
         },
         {
           "name": "usage.close",
-          "summary": "",
+          "summary": "Rolls up whole days of the ledger, so totals over them read each day's groups",
           "input": {
             "type": "object",
             "properties": {
@@ -24006,7 +24277,7 @@
         },
         {
           "name": "usage.rerate",
-          "summary": "",
+          "summary": "Appends adjustments for what today's rates would change, never changing a record",
           "input": {
             "type": "object",
             "properties": {
@@ -24027,15 +24298,15 @@
         {
           "kind": "setting",
           "path": "usage.rollups",
-          "summary": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off.",
-          "required": true,
+          "summary": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said.",
+          "required": false,
           "type": "Rollups"
         },
         {
           "kind": "setting",
           "path": "usage.categories",
-          "summary": "What each category holds (see shared/categories.ts).",
-          "required": true,
+          "summary": "What each category holds, by name: its meters (`CATEGORIES` unless said).",
+          "required": false,
           "type": "Categories"
         },
         {
@@ -24061,7 +24332,7 @@
         {
           "name": "usage.close",
           "when": "cron 10 0 * * * (UTC)",
-          "summary": "",
+          "summary": "Rolls up whole days of the ledger, so totals over them read each day's groups",
           "call": "usage.close",
           "cron": "10 0 * * *"
         }
@@ -24130,15 +24401,15 @@
             {
               "name": "rollups",
               "type": "Rollups",
-              "optional": false,
-              "doc": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off.",
+              "optional": true,
+              "doc": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said.",
               "secret": false
             },
             {
               "name": "categories",
               "type": "Categories",
-              "optional": false,
-              "doc": "What each category holds (see shared/categories.ts).",
+              "optional": true,
+              "doc": "What each category holds, by name: its meters (`CATEGORIES` unless said).",
               "secret": false
             },
             {
@@ -24174,9 +24445,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24222,13 +24493,14 @@
       "name": "usage-web",
       "summary": "Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).",
       "requires": [
+        "usage",
         "web-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24281,9 +24553,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -24799,7 +25071,8 @@
             "type": "object",
             "properties": {},
             "additionalProperties": false
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -24856,14 +25129,14 @@
         {
           "kind": "setting",
           "path": "voice.<name>.account",
-          "summary": "Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests.",
+          "summary": "Twilio's account SID (`AC…`).",
           "required": true,
           "type": "string"
         },
         {
           "kind": "secret",
           "path": "voice.<name>.token",
-          "summary": "Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests.",
+          "summary": "Twilio's auth token: it signs Twilio's requests.",
           "required": true,
           "type": "string"
         },
@@ -24891,14 +25164,14 @@
         {
           "kind": "setting",
           "path": "voice.<name>.tts",
-          "summary": "Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice.",
+          "summary": "Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`).",
           "required": false,
           "type": "string"
         },
         {
           "kind": "setting",
           "path": "voice.<name>.voice",
-          "summary": "Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice.",
+          "summary": "The voice it speaks in, as that provider names it.",
           "required": false,
           "type": "string"
         },
@@ -24912,7 +25185,7 @@
         {
           "kind": "setting",
           "path": "voice.<name>.texts",
-          "summary": "Lines said to callers, instead of the language's own (see `TEXTS`); `greeting: \"\"` says none.",
+          "summary": "Lines said to callers, instead of the language's own (see `VOICE_TEXTS`); `greeting: \"\"` says none.",
           "required": false,
           "type": "Partial<Texts>"
         },
@@ -24926,7 +25199,7 @@
         {
           "kind": "setting",
           "path": "voice.<name>.gap",
-          "summary": "Hours of quiet after which a caller's next call starts a new chat (`GAP`). Calling back goes on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with `trustCallerId`: a number alone isn't proof of who's calling.",
+          "summary": "Hours of quiet after which a caller's next call starts a new chat (`VOICE_GAP`, 12). Calling back goes on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with `trustCallerId`: a number alone isn't proof of who's calling.",
           "required": false,
           "type": "number"
         },
@@ -24947,14 +25220,14 @@
         {
           "kind": "setting",
           "path": "voice.<name>.limits",
-          "summary": "How much calls may cost: see `Limits`.",
+          "summary": "How much calls may cost, over the defaults (`VOICE_LIMITS`): see `VoiceLimits`.",
           "required": false,
           "type": "Partial<Limits>"
         },
         {
           "kind": "setting",
           "path": "voice.<name>.keep",
-          "summary": "Days its calls' records are kept, once they're over (`KEEP`, 30; 1 at least).",
+          "summary": "Days its calls' records are kept, once they're over (`VOICE_KEEP`, 30; 1 at least).",
           "required": false,
           "type": "number"
         }
@@ -25043,14 +25316,14 @@
               "name": "account",
               "type": "string",
               "optional": false,
-              "doc": "Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests.",
+              "doc": "Twilio's account SID (`AC…`).",
               "secret": false
             },
             {
               "name": "token",
               "type": "string",
               "optional": false,
-              "doc": "Twilio's account SID (`AC…`) and auth token: the token signs Twilio's requests.",
+              "doc": "Twilio's auth token: it signs Twilio's requests.",
               "secret": true
             },
             {
@@ -25078,14 +25351,14 @@
               "name": "tts",
               "type": "string",
               "optional": true,
-              "doc": "Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice.",
+              "doc": "Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`).",
               "secret": false
             },
             {
               "name": "voice",
               "type": "string",
               "optional": true,
-              "doc": "Twilio's text-to-speech provider (`ElevenLabs`, `Google`, `Amazon`) and its voice.",
+              "doc": "The voice it speaks in, as that provider names it.",
               "secret": false
             },
             {
@@ -25099,7 +25372,7 @@
               "name": "texts",
               "type": "Partial<Texts>",
               "optional": true,
-              "doc": "Lines said to callers, instead of the language's own (see `TEXTS`); `greeting: \"\"` says none.",
+              "doc": "Lines said to callers, instead of the language's own (see `VOICE_TEXTS`); `greeting: \"\"` says none.",
               "secret": false
             },
             {
@@ -25113,7 +25386,7 @@
               "name": "gap",
               "type": "number",
               "optional": true,
-              "doc": "Hours of quiet after which a caller's next call starts a new chat (`GAP`). Calling back goes on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with `trustCallerId`: a number alone isn't proof of who's calling.",
+              "doc": "Hours of quiet after which a caller's next call starts a new chat (`VOICE_GAP`, 12). Calling back goes on in the same chat only when Twilio verified the number (STIR/SHAKEN), or with `trustCallerId`: a number alone isn't proof of who's calling.",
               "secret": false
             },
             {
@@ -25134,14 +25407,14 @@
               "name": "limits",
               "type": "Partial<Limits>",
               "optional": true,
-              "doc": "How much calls may cost: see `Limits`.",
+              "doc": "How much calls may cost, over the defaults (`VOICE_LIMITS`): see `VoiceLimits`.",
               "secret": false
             },
             {
               "name": "keep",
               "type": "number",
               "optional": true,
-              "doc": "Days its calls' records are kept, once they're over (`KEEP`, 30; 1 at least).",
+              "doc": "Days its calls' records are kept, once they're over (`VOICE_KEEP`, 30; 1 at least).",
               "secret": false
             }
           ],
@@ -25162,15 +25435,15 @@
     {
       "format": 1,
       "name": "web-lines",
-      "summary": "Web sites (`resources.web.<name>`, declared in the app's settings, with the app's secret, `links`).",
+      "summary": "Web lines: sites the app declares (`resources.web.<name>`), where anyone with a browser talks to the site's agent as a visitor, in a chat of their own.",
       "requires": [
         "contacts"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -25300,6 +25573,7 @@
           "queries": [
             {
               "name": "actor",
+              "summary": "Who a web visitor's secret is, while it lasts and its line is still the app's",
               "internal": true
             }
           ]
@@ -25490,7 +25764,7 @@
         {
           "kind": "setting",
           "path": "web.<name>.limits",
-          "summary": "How long a visitor stays the same one (their browser's cookie), in days: 30.",
+          "summary": "What it takes before it says no, over the defaults (`WEB_LIMITS`): see `WebLimits`.",
           "required": false,
           "type": "Partial<WebLimits>"
         },
@@ -25641,7 +25915,7 @@
               "name": "limits",
               "type": "Partial<WebLimits>",
               "optional": true,
-              "doc": "How long a visitor stays the same one (their browser's cookie), in days: 30.",
+              "doc": "What it takes before it says no, over the defaults (`WEB_LIMITS`): see `WebLimits`.",
               "secret": false
             },
             {
@@ -25692,9 +25966,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -25758,7 +26032,7 @@
         {
           "kind": "setting",
           "path": "page.title",
-          "summary": "The browser's code, bundled (or a function that bundles it, once): the app's front ends.",
+          "summary": "What the app is called: the page's title, and its name once installed (`Pairz` unless said).",
           "required": false,
           "type": "string"
         },
@@ -25834,7 +26108,7 @@
               "name": "title",
               "type": "string",
               "optional": true,
-              "doc": "The browser's code, bundled (or a function that bundles it, once): the app's front ends.",
+              "doc": "What the app is called: the page's title, and its name once installed (`Pairz` unless said).",
               "secret": false
             },
             {
@@ -25877,13 +26151,13 @@
     {
       "format": 1,
       "name": "web-shell",
-      "summary": "The web shell: the web's root View, which the web host observes for the address it's at (`hosts/web`).",
+      "summary": "The web shell: the web's root View, which the web host observes for the address it's at.",
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -25992,9 +26266,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26054,13 +26328,22 @@
           }
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "name": "tool:read_page",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:web_search",
+          "place": "prompt"
+        }
+      ],
       "routes": [],
       "needs": [
         {
           "kind": "setting",
           "path": "webTools.search",
-          "summary": "",
+          "summary": "The web search: its adapter (`duckduckgo` unless said; `serper`, `fake`), its key (Serper's, a secret), another endpoint, options, and the most results a search returns (10).",
           "required": false,
           "type": "object"
         },
@@ -26183,6 +26466,7 @@
               "name": "search",
               "type": "object",
               "optional": true,
+              "doc": "The web search: its adapter (`duckduckgo` unless said; `serper`, `fake`), its key (Serper's, a secret), another endpoint, options, and the most results a search returns (10).",
               "secret": false
             },
             {
@@ -26262,9 +26546,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [
         {
@@ -27091,7 +27375,7 @@
         },
         {
           "name": "whatsapp.set",
-          "summary": "Opens a WhatsApp number to anyone (a customer line), or closes it",
+          "summary": "Opens a WhatsApp number to anyone (a customer line) or closes it, and sets who answers there, its gap, rate, quiet, language and fallback",
           "input": {
             "type": "object",
             "properties": {
@@ -27349,21 +27633,21 @@
         {
           "kind": "setting",
           "path": "whatsapp.<name>.phoneId",
-          "summary": "Meta's id for the number, its access token, and the Meta app's secret (signing its webhook).",
+          "summary": "Meta's id for the number.",
           "required": true,
           "type": "string"
         },
         {
           "kind": "secret",
           "path": "whatsapp.<name>.token",
-          "summary": "Meta's id for the number, its access token, and the Meta app's secret (signing its webhook).",
+          "summary": "The number's access token, Meta's.",
           "required": true,
           "type": "string"
         },
         {
           "kind": "secret",
           "path": "whatsapp.<name>.secret",
-          "summary": "Meta's id for the number, its access token, and the Meta app's secret (signing its webhook).",
+          "summary": "The Meta app's secret: what signs its webhook's calls.",
           "required": true,
           "type": "string"
         },
@@ -27384,49 +27668,49 @@
         {
           "kind": "setting",
           "path": "whatsapp.<name>.agent",
-          "summary": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+          "summary": "Who answers its customers: an agent of its space (else who answers new chats there).",
           "required": false,
           "type": "string"
         },
         {
           "kind": "setting",
           "path": "whatsapp.<name>.gap",
-          "summary": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+          "summary": "Hours of quiet after which a customer's next message starts a new chat (`GAP`, 12).",
           "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "whatsapp.<name>.rate",
-          "summary": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+          "summary": "Messages a customer may send a minute (20): more go unanswered.",
           "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "whatsapp.<name>.quiet",
-          "summary": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+          "summary": "Seconds a customer may write on before the agent answers them all at once (`QUIET`, 4).",
           "required": false,
           "type": "number"
         },
         {
           "kind": "setting",
           "path": "whatsapp.<name>.language",
-          "summary": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+          "summary": "What customers are told things in: `en` (unless said) or `pt`.",
           "required": false,
           "type": "\"en\" | \"pt\""
         },
         {
           "kind": "setting",
           "path": "whatsapp.<name>.phone",
-          "summary": "The number as people dial it, and the business's name, as shown.",
+          "summary": "The number as people dial it, as shown.",
           "required": false,
           "type": "string"
         },
         {
           "kind": "setting",
           "path": "whatsapp.<name>.name",
-          "summary": "The number as people dial it, and the business's name, as shown.",
+          "summary": "The business's name, as shown.",
           "required": false,
           "type": "string"
         },
@@ -27654,21 +27938,21 @@
               "name": "phoneId",
               "type": "string",
               "optional": false,
-              "doc": "Meta's id for the number, its access token, and the Meta app's secret (signing its webhook).",
+              "doc": "Meta's id for the number.",
               "secret": false
             },
             {
               "name": "token",
               "type": "string",
               "optional": false,
-              "doc": "Meta's id for the number, its access token, and the Meta app's secret (signing its webhook).",
+              "doc": "The number's access token, Meta's.",
               "secret": true
             },
             {
               "name": "secret",
               "type": "string",
               "optional": false,
-              "doc": "Meta's id for the number, its access token, and the Meta app's secret (signing its webhook).",
+              "doc": "The Meta app's secret: what signs its webhook's calls.",
               "secret": true
             },
             {
@@ -27689,49 +27973,49 @@
               "name": "agent",
               "type": "string",
               "optional": true,
-              "doc": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+              "doc": "Who answers its customers: an agent of its space (else who answers new chats there).",
               "secret": false
             },
             {
               "name": "gap",
               "type": "number",
               "optional": true,
-              "doc": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+              "doc": "Hours of quiet after which a customer's next message starts a new chat (`GAP`, 12).",
               "secret": false
             },
             {
               "name": "rate",
               "type": "number",
               "optional": true,
-              "doc": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+              "doc": "Messages a customer may send a minute (20): more go unanswered.",
               "secret": false
             },
             {
               "name": "quiet",
               "type": "number",
               "optional": true,
-              "doc": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+              "doc": "Seconds a customer may write on before the agent answers them all at once (`QUIET`, 4).",
               "secret": false
             },
             {
               "name": "language",
               "type": "\"en\" | \"pt\"",
               "optional": true,
-              "doc": "Who answers its customers; a quiet chat's hours; messages a minute; seconds a burst may go on before the answer; customers' language.",
+              "doc": "What customers are told things in: `en` (unless said) or `pt`.",
               "secret": false
             },
             {
               "name": "phone",
               "type": "string",
               "optional": true,
-              "doc": "The number as people dial it, and the business's name, as shown.",
+              "doc": "The number as people dial it, as shown.",
               "secret": false
             },
             {
               "name": "name",
               "type": "string",
               "optional": true,
-              "doc": "The number as people dial it, and the business's name, as shown.",
+              "doc": "The business's name, as shown.",
               "secret": false
             },
             {
@@ -27794,9 +28078,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.88"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.88",
       "layer": "standard",
       "keeps": [],
       "indexes": [],

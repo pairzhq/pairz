@@ -72,12 +72,12 @@ to the next entry at once.
 - **Which models a plan runs** is its own list, where it has one. Antigravity, Grok Build and Cursor
   list the models the person's plan runs, by their own names: the computer keeps each list
   (`engines.<engine>.models`) as it says its plans' status, and `computer.connected` answers such a
-  plan as `{ plan: "gemini-plan", models: [...] }`. A plan with a list runs a model its list has by
-  the model's API name (`gemini-4-neon`), or by that name and the entry's `effort`
-  (`gemini-4-hydrogen-high`, for `effort: "high"`), or by the name its `serves` map gives the model
-  (Cursor's table, below), and it's asked by that name, the one with the effort first. One whose
-  list lacks the model is passed over: the next plan, or the API, runs it. The model's catalog entry
-  stays the API's, for its prices and limits.
+  plan as `{ plan: "gemini-plan", models: [...], on: "own" }` (`on`: where its calls would run
+  first). A plan with a list runs a model its list has by the model's API name (`gemini-4-neon`), or
+  by that name and the entry's `effort` (`gemini-4-hydrogen-high`, for `effort: "high"`), or by the
+  name its `serves` map gives the model (Cursor's table, below), and it's asked by that name, the
+  one with the effort first. One whose list lacks the model is passed over: the next plan, or the
+  API, runs it. The model's catalog entry stays the API's, for its prices and limits.
 - **A plan without a list** (Claude Code, Codex and ChatGPT on the server run their maker's models
   by the API's names) goes by its provider's data: `harness: { order, serves, plan }`. `serves` maps
   API ids, or a whole provider (`"anthropic/*"`), to the plan's own names (`"*"`: the same). The
@@ -244,7 +244,7 @@ installer can't run here: the flow shows the command, and the computer's Termina
 From code, `install: true` asks for the same on the first call; later calls poll as any sign-in's:
 
 ```ts
-let step = await runtime.call("computer.engine.login", {
+let step = await runtime.call<{ state: "running" | "done" }>("computer.engine.login", {
   computer,
   engine: "claude",
   install: true,
@@ -258,9 +258,10 @@ while (step.state === "running") {
 
 What runs is the app's own command for the plan (`curl -fsSL https://claude.ai/install.sh | bash`,
 `npm i -g @openai/codex`, Antigravity's and Grok Build's scripts), never one the caller gives.
-Cursor's is `npm install --prefix "$ENGINE_HOME" @cursor/sdk@1.5.0`: the program says where its
-folder is (`ENGINE_HOME`). Its sign-in is Cursor's: a link to sign in on Cursor's page, and nothing
-to paste back. It keeps a user API key Cursor makes for it (90 days), in that folder.
+Cursor's is `npm install --prefix "$ENGINE_HOME" --no-fund --no-audit @cursor/sdk@1.5.0`: the
+program says where its folder is (`ENGINE_HOME`). Its sign-in is Cursor's: a link to sign in on
+Cursor's page, and nothing to paste back. It keeps a user API key Cursor makes for it (90 days), in
+that folder.
 
 ### A test, on the plan
 
@@ -366,17 +367,18 @@ never runs anyone's plan, and its plans can't sign in there.
 
 A plan's call runs on the person's computers signed in to it, in one order (`servingOrder`): online
 first, then one the app keeps (a cloud computer, which wakes), then the rest; the session's computer
-first among its own. So a laptop that's off doesn't come before an asleep cloud computer. Your AI's
-cards say which serves a plan now, and which is its backup, by the same order.
+first among its own. So a laptop that's off doesn't come before an asleep cloud computer. A plan's
+line in the command palette says which serves it now, and which is its backup, by the same order.
 
 ## A plan at its limit
 
 A call that fails because the plan reached its limit keeps, on that computer, since when (its
 `engines.<engine>.limited`; the next call there that answers clears it) and, for that model, until
 when (`engines.<engine>.limits`): the time its CLI says it resets ("resets Dec 6, 11am (UTC)", or in
-a time zone it names), else 15 minutes on. Until then, a call for that model on that plan goes
-straight to the list's next option, without asking or waking the computer, and Your AI says until
-when. Another model on the same plan isn't held back.
+a time zone it names). Until then, a call for that model on that plan goes straight to the list's
+next option, without asking or waking the computer, and Your AI says until when. Another model on
+the same plan isn't held back. A limit whose CLI doesn't say when it resets (a brief "too many
+requests") isn't kept: the next call tries the plan again.
 
 ## What a cloud computer keeps
 
@@ -469,6 +471,8 @@ resources: {
   computerWake: {
     wake: "cloud.wake", // wakes one: { computer }
     touch: "cloud.touch", // told of every use: { computer }
+    sleep: "cloud.sleep", // puts one to sleep now: { computer }
+    make: "make_computer", // the tool an agent makes one with, named when its space has none
     estimate: "cloud.estimate", // how long a wake takes now: { seconds, slower? }
     prices: "cloudComputer.sizes", // what they cost (see below)
   },
@@ -554,7 +558,7 @@ says a plan's hour in `plan` mode, where it works through a cloud computer.
 - With one plan, a tier's checker can run on the same maker's models as its builder: plans come
   first, whatever the vendor.
 - A plan's limit is kept by model: a limit for every model of a plan is found once for each. One
-  whose CLI doesn't say when it resets is tried again every 15 minutes.
+  whose CLI doesn't say when it resets isn't kept, so each call tries the plan again.
 - Plans run at their CLI's own effort, whatever the chain says, but for a model a plan names with
   its effort: a call that ran out of room thinking is told to answer in its session, and asked a
   second time at the same effort.
@@ -591,8 +595,8 @@ says a plan's hour in `plan` mode, where it works through a cloud computer.
 - "On this computer" needs one line in its terminal, once: the program's download isn't signed yet.
 - A cloud computer awake on an older program when a plan is set up there is restarted: the jobs it
   keeps start again; others stop.
-- ChatGPT on the server doesn't show its limit on its card.
-- With tiers, the cards follow the app's tiers, not tiers an org saved of its own.
+- ChatGPT on the server doesn't show its limit on its row.
+- With tiers, the rows follow the app's tiers, not tiers an org saved of its own.
 - The estimate takes a plan as it last said: a plan at its limit still shows $0.
 - A wake's time is an estimate. Past it, the notice says "Still waking…".
 - A tool run on the server for longer than a cloud computer stays warm lets it sleep between steps:

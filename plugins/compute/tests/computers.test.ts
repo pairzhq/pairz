@@ -8,15 +8,14 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, definePlugin } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Message, type Prompt, type ToolContext } from "../../agents/chat/mod.ts";
+import { chat, type Message, type Prompt, tool, type ToolContext } from "../../agents/chat/mod.ts";
 import { access } from "../../access/mod.ts";
 import { join } from "../../access/tests/join.ts";
 import type { Approval } from "../../agents/chat/mod.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../computers/resources/tools.ts";
 import { WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -163,10 +162,16 @@ test("an agent works on its space's computer, in the space's folder, once its pe
     const tool = (name: string, input: Record<string, unknown>, actor = ana) =>
       rt.call<unknown>("test.tool", { tool: name, thread, input }, { actor });
 
-    // What the agent knows of it each turn.
-    const knows = async () =>
-      (await rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, { actor: ana }))
-        .turn.map((c) => c.text).find((text) => text.startsWith('<context name="computer">')) ?? "";
+    // What the agent knows of it each turn: what's new, as Ana reads it, else what it was told
+    // last, kept where it was told (trusted code reads that).
+    const knows = async () => {
+      const read = (actor?: Actor) =>
+        rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, actor ? { actor } : {});
+      const [told, now] = await Promise.all([read(), read(ana)]);
+      const all = [...told.history.map((m) => m.text ?? ""), ...now.turn.map((c) => c.text)]
+        .join("\n");
+      return all.slice(all.lastIndexOf('<context name="computer">'));
+    };
 
     // No computer here yet.
     assertStringIncludes(
@@ -174,6 +179,8 @@ test("an agent works on its space's computer, in the space's folder, once its pe
       "There's no computer in this space",
     );
     assertStringIncludes(await knows(), "This space has no computer");
+    // No command it can't know the app has.
+    assert(!(await knows()).includes("/computer"), "no terminal command named");
 
     const { code } = await rt.call<{ code: string }>("computer.code", {}, { actor: ana });
     const computer = fakeComputer(topic, `code:${code}`);
@@ -188,6 +195,9 @@ test("an agent works on its space's computer, in the space's folder, once its pe
       "You work on this space's computer, testbox (ana's own, testos)",
     );
     assertStringIncludes(await knows(), "answered with /approve");
+    // What runs there is what it has: its web searches, and no browser.
+    assertStringIncludes(await knows(), "your web searches run there too");
+    assert(!(await knows()).includes("browser"), "no browser it doesn't have");
 
     // A command waits for ana's yes; nothing ran.
     assertStringIncludes(
@@ -478,4 +488,38 @@ test("a computer the app makes asking nothing (a cloud computer): its agents wor
 
     await computer.worker.stop();
   });
+});
+
+test("an agent whose only computer tool another plugin replaced isn't told of a computer", async () => {
+  // Another plugin's web_search (as webTools'), after computers: the agent's search isn't theirs.
+  const search = definePlugin({
+    name: "search",
+    resources: { tools: { web_search: tool({ description: "Searches", run: () => "found" }) } },
+  });
+  const searcher = definePlugin({
+    name: "searcher",
+    resources: {
+      agents: { assistant: { tools: ["web_search"] } },
+    },
+  });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    plugins: [models, chat, ...access, computers, app, search, searcher],
+  });
+  try {
+    const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    const { thread } = await rt.call<{ thread: string }>("chat.send", { in: space, text: "hi" }, {
+      actor: ana,
+    });
+    await rt.idle();
+    const prompt = await rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" });
+    const all = [
+      ...prompt.system,
+      ...prompt.history.map((m) => m.text ?? ""),
+      ...prompt.turn.map((c) => c.text),
+    ];
+    assert(!all.some((t) => t.includes('<context name="computer">')), "no computer context");
+  } finally {
+    await rt.close();
+  }
 });

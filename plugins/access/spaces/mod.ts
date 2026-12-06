@@ -56,6 +56,13 @@
  *   agents) are made and kept by the system when something needs them
  *   (`space.keep`), owned by no person; people neither rename them nor take
  *   their agents out.
+ * - **The org's people** (`org.*`): everyone in the org has a role there
+ *   (owner, admin, finance, member, guest; see shared/reach.ts), and nobody
+ *   is in it until they're let in. With the directory, an org's maker owns
+ *   it. An app serving one org names its people in the `orgPeople` resource,
+ *   by id or the email they sign in with, each with the role they join with
+ *   (`{ "ana@example.com": "owner" }`): they're let in as they're made or
+ *   sign in, and keep a role they have (`org.role` changes it).
  *
  * Collections opt in through the `shared` resource:
  *
@@ -102,7 +109,9 @@ import { tools } from "./resources/tools.ts";
 import { space } from "./collections/space.ts";
 import { rules } from "./shared/rules.ts";
 import { agentGoneProcessor } from "./processors/agent-gone.ts";
+import { orgPeopleProcessor } from "./processors/org-people.ts";
 import { profileProcessor } from "./processors/profile.ts";
+import { ORG_ROLES } from "./shared/reach.ts";
 import { profile } from "./collections/profile.ts";
 import { PROFILE } from "./shared/names.ts";
 import { elsewhereView } from "./views/elsewhere.ts";
@@ -196,7 +205,25 @@ export const spaces: Plugin = definePlugin({
       space: { tag: "tags.space", collection: "space", field: "name", owner: "owner" },
     },
   },
-  processors: { "spaces.agentGone": agentGoneProcessor, "spaces.profile": profileProcessor },
+  processors: {
+    "spaces.agentGone": agentGoneProcessor,
+    "spaces.profile": profileProcessor,
+    "spaces.orgPeople": orgPeopleProcessor,
+  },
+  // The people an app names in its org (`orgPeople`) join with an org role, in an app serving one.
+  check(merged) {
+    const named = Object.entries(merged.resources.orgPeople ?? {});
+    for (const [who, role] of named) {
+      if (!(ORG_ROLES as readonly unknown[]).includes(role)) {
+        throw new Error(
+          `orgPeople: ${who} joins as ${role}, not an org role (${ORG_ROLES.join(", ")})`,
+        );
+      }
+    }
+    if (named.length && merged.resources.org) {
+      throw new Error("orgPeople is for an app serving one org: the directory says who's in each");
+    }
+  },
 });
 
 export default spaces;

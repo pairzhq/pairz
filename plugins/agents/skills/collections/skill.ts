@@ -64,6 +64,7 @@ export const skill = defineCollection({
   indexes: [["in"]],
   queries: {
     list: {
+      description: "The skills where the asker is: the app's, then the space's",
       allow: people,
       run: async (skills, params: { in?: string } = {}, ctx) => {
         const made = params.in ? await skills.find({ in: params.in }, { sort: { name: 1 } }) : [];
@@ -73,6 +74,7 @@ export const skill = defineCollection({
       },
     },
     read: {
+      description: "One skill, with its instructions, or one of its files",
       allow: people,
       run: async (skills, params: { skill: string; file?: string }, ctx) => {
         const app = params.skill.startsWith("app:")
@@ -94,6 +96,7 @@ export const skill = defineCollection({
       },
     },
     files: {
+      description: "The text of each of a skill's other files, to change them",
       allow: people,
       run: async (skills, params: { skill: string }, ctx) => {
         if (params.skill.startsWith("app:")) {

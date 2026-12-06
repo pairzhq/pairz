@@ -5,7 +5,7 @@
  * reserved, in IPv4 and IPv6, and IPv4 written inside IPv6. The host is
  * resolved and every address it has must pass.
  */
-import { failure } from "../../../../runtime/mod.ts";
+import { refused } from "./refused.ts";
 import type { Resolve } from "../contract.ts";
 
 /** The four bytes of a dotted IPv4, or undefined. */
@@ -83,7 +83,7 @@ const NAMES = /(^|\.)(localhost|local|internal|localdomain|home\.arpa)$/i;
 export async function allowed(url: URL, resolve: Resolve): Promise<void> {
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const refuse = () =>
-    failure(
+    refused(
       "forbidden",
       `${url.hostname} is a private or internal address; pages there aren't read`,
     );
@@ -96,8 +96,8 @@ export async function allowed(url: URL, resolve: Resolve): Promise<void> {
   try {
     addresses = await resolve(host);
   } catch {
-    throw failure("unreachable", `Couldn't find ${host}`);
+    throw refused("unreachable", `Couldn't find ${host}`);
   }
-  if (!addresses.length) throw failure("unreachable", `Couldn't find ${host}`);
+  if (!addresses.length) throw refused("unreachable", `Couldn't find ${host}`);
   if (addresses.some(blocked)) throw refuse();
 }

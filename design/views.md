@@ -89,7 +89,8 @@ views: {
 A context applies to every agent unless it lists `agents`. The `context` View wraps each one, tagged
 as data, not instructions. The conversation itself is the `history` View (where older parts become
 summaries), each message through the `message` View. `thread.prompt` (a query) and `/prompt` show
-exactly what an agent gets.
+what an agent gets, as the asker reads it: its turn part counts what the agent was told (read as
+trusted code, `chat.told`), and its history goes without it, unless trusted code asks.
 
 ## History as Views
 

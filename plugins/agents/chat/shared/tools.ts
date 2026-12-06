@@ -5,14 +5,21 @@
  *
  * - `runTool`: its input checked against its schema, then run; what it
  *   returns as text (JSON unless it's text already); a throw, or input that
- *   doesn't fit, as `Error: <why>`, with the error itself beside it (and
+ *   doesn't fit, as `Error: <why>` (`toldOf`: a public failure's words, else
+ *   only that it failed, logged), with the error itself beside it (and
  *   `unchecked` when the input didn't fit: it isn't the tool's input). What
  *   input doesn't fit says is about the caller's own input: public (see the
  *   runtime's `failure`).
  * - `toolText`: what a call's result reads as to a model: its tool's
  *   `tool:<name>` View (`llm`), else the result's own text.
  */
-import type { Context, Description, Resources, Viewer } from "../../../../runtime/mod.ts";
+import {
+  type Context,
+  type Description,
+  isPublic,
+  type Resources,
+  type Viewer,
+} from "../../../../runtime/mod.ts";
 import { check } from "./agents.ts";
 import type { ActionTool, Step, Tool, ToolContext, ToolSource } from "./types.ts";
 
@@ -22,20 +29,24 @@ const made = new WeakMap<object, Record<string, Tool>>();
 /**
  * The app's tools: the `tools` resource, each entry that names an Action
  * (`{ action }`) made the tool it is, its input and description the Action's
- * (`describe()`), its run a call of the Action.
+ * (its `actions`, else `describe()`'s), its run a call of the Action; every
+ * input `closed`. Wherever the app's tools are listed or run (a
+ * turn, a prompt, MCP, a startup check), they're these. An entry naming an Action no plugin declares throws.
  */
-export function toolsOf(ctx: { resources: Resources; describe?(): Description }): Record<
-  string,
-  Tool
-> {
-  const entries = (ctx.resources.tools ?? {}) as Record<string, Tool | ActionTool>;
+export function toolsOf(app: {
+  resources: Resources;
+  actions?: Readonly<Record<string, { description?: string; input?: unknown }>>;
+  describe?(): Description;
+}): Record<string, Tool> {
+  const entries = (app.resources.tools ?? {}) as Record<string, Tool | ActionTool>;
   const kept = made.get(entries);
   if (kept) return kept;
-  const actions = ctx.describe?.().actions ?? {};
+  const actions = app.actions ?? app.describe?.().actions ?? {};
   const tools: Record<string, Tool> = {};
   for (const [name, entry] of Object.entries(entries)) {
     if (!("action" in entry) || typeof (entry as { run?: unknown }).run === "function") {
-      tools[name] = entry as Tool;
+      const tool = entry as Tool;
+      tools[name] = tool.input ? { ...tool, input: closed(tool.input) as Tool["input"] } : tool;
       continue;
     }
     const { action, description, ...rest } = entry;
@@ -44,12 +55,36 @@ export function toolsOf(ctx: { resources: Resources; describe?(): Description })
     tools[name] = {
       ...rest,
       description: description ?? def.description ?? action,
-      ...(def.input ? { input: def.input as Tool["input"] } : {}),
+      ...(def.input ? { input: closed(def.input) as Tool["input"] } : {}),
       run: (input, ctx) => ctx.call(action, input),
     };
   }
   made.set(entries, tools);
   return tools;
+}
+
+/**
+ * A tool's input as it's offered and checked: each object that names its
+ * fields takes no others unless it says so (`additionalProperties`), so a
+ * model can't slip a field past what the tool means to take (a card's
+ * `column` into a tool that only edits its text). The app's own tools only:
+ * an outside server's tools (`toolSources`) keep their schemas as they are.
+ */
+export function closed(schema: unknown): unknown {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return schema;
+  const s = schema as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...s };
+  if (s.properties && typeof s.properties === "object") {
+    out.properties = Object.fromEntries(
+      Object.entries(s.properties).map(([key, value]) => [key, closed(value)]),
+    );
+    if (!("additionalProperties" in s)) out.additionalProperties = false;
+  }
+  if (s.items) out.items = Array.isArray(s.items) ? s.items.map(closed) : closed(s.items);
+  for (const key of ["anyOf", "oneOf"]) {
+    if (Array.isArray(s[key])) out[key] = (s[key] as unknown[]).map(closed);
+  }
+  return out;
 }
 
 /**
@@ -75,6 +110,19 @@ export async function sourcedTools(
   return found;
 }
 
+/** What a model is told of a failure whose words aren't for it. */
+export const FAILED = "Something went wrong running that tool. Try again in a moment.";
+
+/**
+ * What a failed call tells the model that made it, the app's own or one
+ * outside: a public failure's message (`failure(code, message, { public:
+ * true })`), else only that it failed. The rest is logged, never told.
+ */
+export const toldOf = (error: unknown): string =>
+  isPublic(error) && error instanceof Error && error.message
+    ? error.message.slice(0, 1_000)
+    : FAILED;
+
 /**
  * What a call ran into: its output as the agent's step keeps it, what was
  * thrown, if anything, and whether its input didn't fit the tool's schema.
@@ -97,8 +145,12 @@ export async function runTool(
     const sourced = await sourcedTools(ctx, at);
     tool = Object.hasOwn(sourced, name) ? sourced[name] : undefined;
   }
-  const failed = (error: unknown) =>
-    `Error: ${error instanceof Error ? error.message : String(error)}`;
+  const failed = (error: unknown) => {
+    if (!isPublic(error)) {
+      console.error(`The tool ${name} failed:`, error instanceof Error ? error.message : error);
+    }
+    return `Error: ${toldOf(error)}`;
+  };
   try {
     if (!tool) throw new Error(`Unknown tool "${name}"`);
     check(name, tool)(input);

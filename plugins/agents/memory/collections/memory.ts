@@ -44,13 +44,21 @@ export const memoryCollection = defineCollection({
      * in mind. With `before`, those learned by then (a conversation's start:
      * what it begins knowing stays the same, so its prompt stays cached).
      */
-    core: (memories, scope: Scope & { before?: string }) =>
-      memories.find(
-        { ...readable(scope), core: true, ...(scope.before ? { at: { $lt: scope.before } } : {}) },
-        { sort: { at: 1 }, limit: LIMIT.core },
-      ),
+    core: {
+      description: "Core memories a scope can read, oldest first: what agents always have in mind",
+      run: (memories, scope: Scope & { before?: string }) =>
+        memories.find(
+          {
+            ...readable(scope),
+            core: true,
+            ...(scope.before ? { at: { $lt: scope.before } } : {}),
+          },
+          { sort: { at: 1 }, limit: LIMIT.core },
+        ),
+    },
     /** Everything remembered (not forgotten), newest first: everywhere, or learned in a space (`in`). */
     list: {
+      description: "Everything remembered, newest first: everywhere, or learned in a space",
       allow: people,
       run: (memories, p: { limit?: number; in?: string } = {}) =>
         memories.find({ forgotten: { $exists: false }, ...(p.in ? { in: p.in } : {}) }, {
@@ -65,21 +73,24 @@ export const memoryCollection = defineCollection({
      * as they come up). If finding them fails (an embedder's 401, a timeout),
      * it finds none: the failure is logged and counted, and the turn goes on.
      */
-    relevant: async (_memories, p: Scope & { text: string | string[]; since?: string }, ctx) => {
-      try {
-        return await search(ctx, p, p.text, LIMIT.relevant, {
-          least: RELEVANT,
-          ...(p.since ? { coreSince: p.since } : {}),
-        });
-      } catch (error) {
-        // Recall helps a turn, it isn't the turn: without memories, the turn goes on.
-        const message = error instanceof Error ? error.message : String(error);
-        console.error("memory: recall failed, the turn goes on without it:", message);
-        ctx.metrics.counter("pairz.memory.recall_failures", {
-          description: "Turns that went on without recalled memories because recall failed",
-        }).add(1);
-        return [];
-      }
+    relevant: {
+      description: "The memories most relevant to a text, for a scope: core ones aside",
+      run: async (_memories, p: Scope & { text: string | string[]; since?: string }, ctx) => {
+        try {
+          return await search(ctx, p, p.text, LIMIT.relevant, {
+            least: RELEVANT,
+            ...(p.since ? { coreSince: p.since } : {}),
+          });
+        } catch (error) {
+          // Recall helps a turn, it isn't the turn: without memories, the turn goes on.
+          const message = error instanceof Error ? error.message : String(error);
+          console.error("memory: recall failed, the turn goes on without it:", message);
+          ctx.metrics.counter("pairz.memory.recall_failures", {
+            description: "Turns that went on without recalled memories because recall failed",
+          }).add(1);
+          return [];
+        }
+      },
     },
   },
 });

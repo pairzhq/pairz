@@ -15,6 +15,15 @@ Credits' web front end: the org page's Billing section (the web shell's `orgSett
 import { creditsWeb } from "@pairz/billing/web";
 ```
 
+## How it works
+
+Credits' web front end: the org page's Billing section (the web shell's `orgSettings`): what the org
+has and how it'll be spent, adding credits and redeeming a gift code, its plan, its month's budget
+and its history; for platform staff, setting all of that by hand. And a short note above where you
+type (chat's `composerNotes`), so people know before they send that the org is out, or running low.
+Add it beside the web shell, where the browser draws. As a team org starts (chat's `welcome`),
+choosing its plan (`billing.setup`).
+
 ## What it keeps
 
 It keeps nothing of its own.
@@ -37,9 +46,10 @@ Nothing to set: it works as it comes.
 
 ## What it requires
 
-The runtime doesn't start without [`web-shell`](web-shell.md): add it too.
+The runtime doesn't start without [`credits`](credits.md) and [`web-shell`](web-shell.md): add them
+too.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.87`, for `pairz` `1.0.0-rc.87`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.88`, for `pairz` `1.0.0-rc.88`: install
 it beside `pairz`.
 
 ## Listing

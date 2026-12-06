@@ -25,7 +25,8 @@ import type { TemplateSend } from "../shared/settings.ts";
 import { fallbackOf } from "../shared/template.ts";
 
 export const setAction = defineAction({
-  description: "Opens a WhatsApp number to anyone (a customer line), or closes it",
+  description:
+    "Opens a WhatsApp number to anyone (a customer line) or closes it, and sets who answers there, its gap, rate, quiet, language and fallback",
   input: {
     type: "object",
     properties: {

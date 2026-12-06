@@ -79,6 +79,7 @@ export const apiKey = defineCollection({
   queries: {
     /** The asker's own keys (in a space, with `in`), newest first. */
     mine: {
+      description: "The asker's own keys (in a space, with `in`), newest first",
       allow: inPerson,
       run: (keys, params: { in?: string } = {}, ctx) =>
         keys.find(
@@ -90,9 +91,12 @@ export const apiKey = defineCollection({
      * Who a secret proves, if anyone: the key's person, with the key and its
      * scope. The system's: the API asks it once per request.
      */
-    actor: async (keys, params: { secret: string }): Promise<KeyActor | null> => {
-      const found = await keys.findOne({ hash: await hash(String(params.secret ?? "")) });
-      return found ? actorOf(found as StoredKey) : null;
+    actor: {
+      description: "Who a key's secret proves, if anyone: its person, with the key and its scope",
+      run: async (keys, params: { secret: string }): Promise<KeyActor | null> => {
+        const found = await keys.findOne({ hash: await hash(String(params.secret ?? "")) });
+        return found ? actorOf(found as StoredKey) : null;
+      },
     },
   },
 });

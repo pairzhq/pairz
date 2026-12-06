@@ -83,7 +83,7 @@ export const chatChannels: Plugin = definePlugin({
   },
 });
 
-/** The same, in Brazilian Portuguese: after `ptBR` and `chatChannels`, so it has the last word. */
+/** Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word. */
 export const chatChannelsPtBR: Plugin = definePlugin({
   name: "chat-channels-pt-br",
   resources: {

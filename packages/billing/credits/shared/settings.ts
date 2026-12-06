@@ -33,23 +33,32 @@ export function unfit(terms: Pick<PlanTerms, "title" | "for">, kind?: string): s
 
 export type CreditsSettings = {
   /**
-   * Whether limits apply. Off, nothing starts: no plans, no trials, no
-   * balances, and nobody's stopped, though staff can prepare orgs.
+   * Whether limits apply (yes unless said). Off, nothing starts: no plans, no
+   * trials, no balances, and nobody's stopped, though staff can prepare orgs.
    */
-  enforce: boolean;
-  /** The plans there are, and the one an org starts on. */
-  plans: Record<string, PlanTerms>;
-  start: string;
+  enforce?: boolean;
+  /** The plans there are (unless said, one: `free`, "Free", 5 credits once). */
+  plans?: Record<string, PlanTerms>;
+  /** The plan an org starts on (`"free"` unless said). */
+  start?: string;
   /** The month's limit an org starts with (USD); none: no limit. */
   budget?: number;
-  /** The share of a budget or of its credits used when it's said to be running low. */
-  warnAt: number;
-  /** What's never stopped, by a call's `purpose`: the app's own upkeep, which follows turns. */
-  free: string[];
-  /** Amounts offered for buying credits (USD), and the least and most. */
-  topUps: number[];
-  topUpMin: number;
-  topUpMax: number;
+  /**
+   * The share of a budget or of its credits used when it's said to be running low (0.8
+   * unless said).
+   */
+  warnAt?: number;
+  /**
+   * What's never stopped, by a call's `purpose` (`["history", "memory"]` unless said): the app's own
+   * upkeep, which follows turns.
+   */
+  free?: string[];
+  /** Amounts offered for buying credits, in USD (`[10, 25, 50, 100]` unless said). */
+  topUps?: number[];
+  /** The least one can buy, in USD (5 unless said). */
+  topUpMin?: number;
+  /** The most one can buy, in USD (2,000 unless said). */
+  topUpMax?: number;
   /**
    * How an org pays, when something lets it (the Actions `stripe` names):
    * checking out, managing what it pays, and which plans can be sold to it
@@ -60,7 +69,10 @@ export type CreditsSettings = {
   live?: boolean;
 };
 
-export const DEFAULTS: CreditsSettings = {
+/** What's set unless the app says. */
+export type CreditsDefaults = Required<Omit<CreditsSettings, "budget" | "pay" | "live">>;
+
+export const DEFAULTS: CreditsDefaults = {
   enforce: true,
   plans: { free: { title: "Free", credits: { once: 5 } } },
   start: "free",
@@ -71,7 +83,7 @@ export const DEFAULTS: CreditsSettings = {
   topUpMax: 2000,
 };
 
-export const settingsOf = (ctx: { resources: Resources }): CreditsSettings => ({
+export const settingsOf = (ctx: { resources: Resources }): CreditsSettings & CreditsDefaults => ({
   ...DEFAULTS,
   ...(ctx.resources.billing as Partial<CreditsSettings> | undefined),
 });

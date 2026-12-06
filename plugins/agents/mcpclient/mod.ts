@@ -9,7 +9,7 @@
  *   })]
  */
 import { definePlugin, failure, type Guard, type Plugin } from "../../../runtime/mod.ts";
-import { callAction } from "./actions/call.ts";
+import { useAction } from "./actions/use.ts";
 import {
   authorizeAction,
   callbackAction,
@@ -48,7 +48,7 @@ export const mcpClient: Plugin = definePlugin({
     "mcp.refresh": refreshAction,
     "mcp.set": setAction,
     "mcp.disconnect": disconnectAction,
-    "mcp.call": callAction,
+    "mcp.use": useAction,
   },
   guard: rules,
   routes: { [CALLBACK_PATH]: callbackRoute, [METADATA_PATH]: metadataRoute },
