@@ -1,10 +1,10 @@
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 
-/** The files of a new app, pinned to the version of Pairz that made it. */
-export function template(version: string): Record<string, string> {
+/** The files of the app `name`, on the version of Pairz that made it or a later compatible one. */
+export function template(version: string, name: string): Record<string, string> {
   return {
     "package.json": json({
-      name: "orders-app",
+      name,
       private: true,
       type: "module",
       imports: { "#pairz/*": "./.pairz/build/*" },
@@ -15,7 +15,7 @@ export function template(version: string): Record<string, string> {
         test: 'node --import ./tsx.ts --test "tests/*.test.ts"',
         check: "pairz gen --check && tsc --noEmit && eslint . && prettier --check . && npm test",
       },
-      dependencies: { pairz: version, react: "^19.3.1", "react-dom": "^19.3.1" },
+      dependencies: { pairz: `^${version}`, react: "^19.3.1", "react-dom": "^19.3.1" },
       devDependencies: {
         "@types/node": "^24.0.0",
         "@types/react": "^19.3.0",

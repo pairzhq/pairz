@@ -9,7 +9,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { specifier } from "../cli/folders.ts";
@@ -30,7 +30,7 @@ function app(copy = true) {
   symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "junction");
   if (copy) {
     cpSync(fixture, dir, { recursive: true });
-    const files = template("local");
+    const files = template("local", "app");
     for (const name of ["tsx.ts", "tsx-hooks.ts", "tsconfig.json"]) {
       writeFileSync(join(dir, name), files[name]);
     }
@@ -190,6 +190,10 @@ test("watch reloads the app's imported collection when its query changes", async
 test("init uses the linked local package offline and makes a working checked TypeScript app", () => {
   const dir = app(false);
   run(dir, process.execPath, [...args, "init", dir]);
+  // Named as its directory, on this version or a later compatible one.
+  const made = JSON.parse(read(dir, "package.json"));
+  assert.equal(made.name, basename(dir));
+  assert.equal(made.dependencies.pairz, "^" + JSON.parse(read(root, "package.json")).version);
   gen(dir, ["--check"]);
   tsc(dir);
   run(dir, "node", ["--import", "./tsx.ts", "--test", "tests/orders.test.ts"]);

@@ -21,9 +21,11 @@ cd orders
 npm run dev
 ```
 
-`pairz init [dir]` uses an empty directory (the current one by default), installs the app's npm
-dependencies and runs the compiler. Open the address the server prints and sign in by name on this
-machine. The example shows how many orders await shipment. It uses an in-memory store.
+`pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
+`init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
+compatible one (`"pairz": "^1.0.0-rc.87"`). It installs the app's npm dependencies and runs the
+compiler. Open the address the server prints and sign in by name on this machine. The example shows
+how many orders await shipment. It uses an in-memory store.
 
 `npm test` checks the example plugin with `describe()`. `npm run check` runs, in order:
 `pairz gen --check` (the generated files are current), `tsc --noEmit` (with `noUnusedLocals` and

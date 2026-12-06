@@ -1,3 +1,13 @@
+## Unreleased
+
+### Fixed
+
+- **`pairz init <name>` names the app `<name>`.** Every app it made was the `orders-app` package,
+  pinned to the exact Pairz that made it. Now the package is named after its directory
+  (`npx pairz@next init compass` makes `compass`) and depends on that Pairz or a later compatible
+  one (`"pairz": "^1.0.0-rc.87"`), so an app moves to the next release candidate with `npm update`,
+  not an edit.
+
 ## 1.0.0-rc.87 — 2026-12-05
 
 ### Fixed
