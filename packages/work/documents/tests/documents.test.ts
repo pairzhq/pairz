@@ -657,29 +657,51 @@ test("from Personal, an agent reads another space's documents, and writes there 
       return said[0];
     };
 
+    /** Has the agent call `tool`, which waits for ana's yes before it writes in Launch. */
+    const asks = async (where: string, tool: string, input: Record<string, unknown>) => {
+      await rt.call("chat.send", { in: where, text: `call ${tool} ${JSON.stringify(input)}` }, {
+        actor: ana,
+      });
+      await rt.idle();
+      assert.deepEqual(outputs.splice(0), [], `${tool} waits for her yes`);
+      const [asked] = await rt.query<{ _id: string; detail: string }[]>(
+        "approval.pending",
+        {},
+        { actor: ana },
+      );
+      assert.equal(asked.detail, "Launch");
+      return asked._id;
+    };
+    /** Ana answers; what the call that waited answered then. */
+    const answers = async (approval: string, answer: string) => {
+      await rt.call("chat.approve", { approval, answer }, { actor: ana });
+      await rt.idle();
+      return outputs.splice(0);
+    };
     const launched = async () =>
       (await rt.call<Document[]>("test.peek", { collection: "document", filter: { in: launch } }, {
         actor: ana,
-      })).map((d) => [d.title, d.in]);
+      })).map((d) => [d.title, d.text]);
     // From ana's Personal space, writing in Launch would show its people what her work there may
-    // draw on: it waits for her yes.
-    const asksFirst = /That would show Launch .* has to say yes first/;
-    assert.match(
-      await ask(personal, "write_document", { in: launch, title: "Brief", text: "Ship it" }),
-      asksFirst,
-    );
-    assert.deepEqual(await launched(), []);
-    // With it (the agent's work there carrying her yes), it's made, as she'd keep it.
-    await rt.call("document.create", { in: launch, title: "Brief", text: "Ship it" }, {
-      actor: { kind: "agent", id: "lead", for: ana, in: personal, approved: [launch] },
+    // draw on: the call waits for her yes.
+    const asked = await asks(personal, "write_document", {
+      in: launch,
+      title: "Brief",
+      text: "Ship it",
     });
-    assert.deepEqual(await launched(), [["Brief", launch]]);
-    // Reading there needs nothing; changing it, her yes again.
+    assert.deepEqual(await launched(), []);
+    // Once she says yes, the same call runs, as itself, and the document is made.
+    assert.match((await answers(asked, "once"))[0], /^Made \[Brief\]/);
+    assert.deepEqual(await launched(), [["Brief", "Ship it"]]);
+    // Reading there needs nothing; changing it, her yes again: a no changes nothing.
     assert.match(await ask(personal, "list_documents", { in: launch }), /Brief/);
-    assert.match(
-      await ask(personal, "append_document", { in: launch, document: "Brief", text: "Friday" }),
-      asksFirst,
-    );
+    const again = await asks(personal, "append_document", {
+      in: launch,
+      document: "Brief",
+      text: "Friday",
+    });
+    await answers(again, "deny");
+    assert.deepEqual(await launched(), [["Brief", "Ship it"]]);
     assert.match(
       await ask(personal, "read_document", { in: launch, document: "Brief" }),
       /Ship it/,

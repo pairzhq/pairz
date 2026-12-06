@@ -7,6 +7,9 @@
  * keep them to that space and to what both may do there. People and agents
  * are named as people say them (`me`, "North", an email), matched against
  * who's in the space. Answers are short and name the board with its link.
+ * What an Action refuses (a public failure: a viewer can't change a board)
+ * fails the call with its words, and a write that needs the person's yes
+ * (`needs_approval`) waits for it: neither is caught here.
  */
 import { namesFor } from "pairz/plugins/access/contract";
 import {
@@ -111,16 +114,6 @@ function someoneNamed(typed: string, people: Someone[], agent: string): Someone 
 const clears = (value: unknown) =>
   value === null || value === "" || (Array.isArray(value) && !value.length) ||
   (typeof value === "string" && ["none", "nobody", "unassigned"].includes(fold(value)));
-
-/** An Action's refusal, as an agent is told it. */
-function refused(error: unknown): string {
-  const { code, message } = error as { code?: string; message?: string };
-  if (code === "forbidden") {
-    return "You can read this board, but you can't change it here: ask someone who manages " +
-      "the space to make you an editor.";
-  }
-  return message || String(error);
-}
 
 /** A card as `read_board` lists it: id, title, owner, labels, due, a line of what it says. */
 function cardLine(
@@ -259,21 +252,17 @@ const createBoard = tool({
     const where = await workIn(ctx, there, "write");
     if (typeof where === "string") return where;
     const space = where.in;
-    try {
-      const made = await ctx.call<{ board: string; name: string; columns: Column[] }>(
-        "board.create",
-        {
-          in: space,
-          name,
-          ...(description ? { description } : {}),
-          ...(columns?.length ? { columns } : {}),
-        },
-      );
-      return `Made the board ${named({ _id: made.board, name: made.name })}, with columns ` +
-        `${made.columns.map((c) => c.name).join(", ")}. Add cards with create_card.`;
-    } catch (error) {
-      return refused(error);
-    }
+    const made = await ctx.call<{ board: string; name: string; columns: Column[] }>(
+      "board.create",
+      {
+        in: space,
+        name,
+        ...(description ? { description } : {}),
+        ...(columns?.length ? { columns } : {}),
+      },
+    );
+    return `Made the board ${named({ _id: made.board, name: made.name })}, with columns ` +
+      `${made.columns.map((c) => c.name).join(", ")}. Add cards with create_card.`;
   },
 });
 
@@ -322,25 +311,21 @@ const createCard = tool({
       if (typeof found === "string") return found;
       owner = found;
     }
-    try {
-      const made = await ctx.call<{ card: string; title: string }>("card.create", {
-        board: board._id,
-        title: input.title,
-        column: column.id,
-        ...(input.at ? { at: input.at } : {}),
-        ...(input.description ? { description: input.description } : {}),
-        ...(owner ? { assignee: owner.key } : {}),
-        ...(input.labels?.length ? { labels: input.labels } : {}),
-        ...(input.due ? { due: input.due } : {}),
-      });
-      const card = { _id: made.card, title: made.title };
-      return onBoard(
-        `Created ${cardNamed(card)} in ${column.name}${owner ? `, for ${shown(owner)}` : ""}`,
-        board,
-      );
-    } catch (error) {
-      return refused(error);
-    }
+    const made = await ctx.call<{ card: string; title: string }>("card.create", {
+      board: board._id,
+      title: input.title,
+      column: column.id,
+      ...(input.at ? { at: input.at } : {}),
+      ...(input.description ? { description: input.description } : {}),
+      ...(owner ? { assignee: owner.key } : {}),
+      ...(input.labels?.length ? { labels: input.labels } : {}),
+      ...(input.due ? { due: input.due } : {}),
+    });
+    const card = { _id: made.card, title: made.title };
+    return onBoard(
+      `Created ${cardNamed(card)} in ${column.name}${owner ? `, for ${shown(owner)}` : ""}`,
+      board,
+    );
   },
 });
 
@@ -404,17 +389,13 @@ const updateCard = tool({
       said.push(change.due === null ? "due date cleared" : `due ${input.due}`);
     }
     if (!said.length) return `Nothing to change on ${cardNamed(found.card)}.`;
-    try {
-      await ctx.call("card.update", { card: found.card._id, ...change });
-      return onBoard(
-        `Updated ${cardNamed({ ...found.card, title: input.title?.trim() || found.card.title })}: ${
-          said.join(", ")
-        }`,
-        found.board,
-      );
-    } catch (error) {
-      return refused(error);
-    }
+    await ctx.call("card.update", { card: found.card._id, ...change });
+    return onBoard(
+      `Updated ${cardNamed({ ...found.card, title: input.title?.trim() || found.card.title })}: ${
+        said.join(", ")
+      }`,
+      found.board,
+    );
   },
 });
 
@@ -445,20 +426,16 @@ const moveCard = tool({
     const column = columnNamed(found.board, input.column);
     if (typeof column === "string") return column;
     const from = found.board.columns.find((c) => c.id === found.card.column);
-    try {
-      await ctx.call("card.move", {
-        card: found.card._id,
-        column: column.id,
-        at: input.at ?? "bottom",
-      });
-      const head = from?.id === column.id
-        ? `Moved ${cardNamed(found.card)} to the ${input.at ?? "bottom"} of ${column.name}`
-        : `Moved ${cardNamed(found.card)} from ${from?.name ?? "nowhere"} to ${column.name}` +
-          (input.at === "top" ? " (at the top)" : "");
-      return onBoard(head, found.board);
-    } catch (error) {
-      return refused(error);
-    }
+    await ctx.call("card.move", {
+      card: found.card._id,
+      column: column.id,
+      at: input.at ?? "bottom",
+    });
+    const head = from?.id === column.id
+      ? `Moved ${cardNamed(found.card)} to the ${input.at ?? "bottom"} of ${column.name}`
+      : `Moved ${cardNamed(found.card)} from ${from?.name ?? "nowhere"} to ${column.name}` +
+        (input.at === "top" ? " (at the top)" : "");
+    return onBoard(head, found.board);
   },
 });
 

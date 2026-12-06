@@ -28,6 +28,31 @@ async function ask(rt: Runtime, at: { in?: string; thread?: string }, name: stri
   return said[0];
 }
 
+/** Has the agent call `name`, which waits for ana's yes before it writes in `to`: her question. */
+async function asks(rt: Runtime, at: { in?: string; thread?: string }, name: string, input = {}) {
+  const sent = await rt.call<{ thread: string }>(
+    "chat.send",
+    { ...at, text: `tool ${name} ${JSON.stringify(input)}` },
+    { actor: ana },
+  );
+  await rt.idle();
+  at.thread = sent.thread;
+  delete at.in;
+  assert.deepEqual(outputs.splice(0), [], `${name} waits for her yes`);
+  const [asked] = await rt.query<{ _id: string; detail: string }[]>("approval.pending", {}, {
+    actor: ana,
+  });
+  assert.equal(asked.detail, "Launch");
+  return asked._id;
+}
+
+/** Ana answers `approval`; what the call that waited answered then. */
+async function answers(rt: Runtime, approval: string, answer: string) {
+  await rt.call("chat.approve", { approval, answer }, { actor: ana });
+  await rt.idle();
+  return outputs.splice(0);
+}
+
 for (const [name, make] of Object.entries(stores)) {
   test(`${name}: an agent keeps its space's board: lists, makes, adds, moves, changes, reads`, async () => {
     const rt = await start(make);
@@ -236,34 +261,21 @@ test("from Personal, an agent keeps another space's board once its person says y
     const mine = { in: personal } as { in?: string; thread?: string };
 
     // From ana's Personal space, a board in Launch would show Launch's people what her work there
-    // may draw on: it waits for her yes.
-    const asksFirst = /^That would show Launch .* has to say yes first/;
-    assert.match(
-      await ask(rt, mine, "create_board", { in: launch, name: "Launch plan" }),
-      asksFirst,
-    );
+    // may draw on: the call waits for her yes.
+    const asked = await asks(rt, mine, "create_board", { in: launch, name: "Launch plan" });
     assert.deepEqual((await peekAs(rt, bob, launch)).boards, []);
-    // With it (the agent's work there carrying her yes), it keeps Launch's board as she would,
-    // for Launch's people to see.
-    const approved = {
-      actor: { kind: "agent", id: "north", for: ana, in: personal, approved: [launch] },
-    };
-    const { board } = await rt.call<{ board: string }>("board.create", {
-      in: launch,
-      name: "Launch plan",
-    }, approved);
-    await rt.call("card.create", { board, title: "Ship pricing" }, approved);
-    // Reading it from there needs nothing; changing it, her yes again.
+    // Once she says yes, the same call runs, as itself: Launch's board, for Launch's people.
+    const [made] = await answers(rt, asked, "once");
+    assert.match(made, /^Made the board “Launch plan”/);
+    const seen = await peekAs(rt, bob, launch);
+    assert.deepEqual(seen.boards.map((b) => [b.name, b.by]), [["Launch plan", "agent:north"]]);
+    // Reading it from there needs nothing; changing it, her yes again: a no changes nothing.
     assert.match(
       await ask(rt, mine, "list_boards", { in: launch }),
-      /^1 board in that space:\n- “Launch plan” .*: 1 card/,
+      /^1 board in that space:\n- “Launch plan” .*: no cards yet/,
     );
-    assert.match(
-      await ask(rt, mine, "create_card", { in: launch, title: "Ship docs" }),
-      asksFirst,
-    );
-    const seen = await peekAs(rt, bob, launch);
-    assert.deepEqual(seen.cards.map((c) => [c.title, c.by]), [["Ship pricing", "agent:north"]]);
+    await answers(rt, await asks(rt, mine, "create_card", { in: launch, title: "Ship" }), "deny");
+    assert.deepEqual((await peekAs(rt, bob, launch)).cards, []);
 
     // From a space ana shares with bob: only that space.
     const { space: team } = await rt.call<{ space: string }>("space.create", { name: "Team" }, {

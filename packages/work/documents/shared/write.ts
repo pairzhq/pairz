@@ -5,7 +5,7 @@
  * to who made it. The rules decide who may: a document someone can read
  * but not change doesn't match their write, and they're told so.
  */
-import type { ReadContext, TransactionScope } from "pairz";
+import { failure, type ReadContext, type TransactionScope } from "pairz";
 import type { Document } from "../collections/document.ts";
 import { type DocumentVersion, versionId } from "../collections/document-version.ts";
 import { changes } from "./diff.ts";
@@ -13,9 +13,9 @@ import { LIMIT, sizeOf, TITLE } from "./text.ts";
 
 type Db = TransactionScope["db"];
 
-/** An error with a code, as the runtime's are. */
+/** A refusal, in words for whoever called, a model included (a public failure). */
 export const fail = (message: string, code: string, more: Record<string, unknown> = {}) =>
-  Object.assign(new Error(message), { code, ...more });
+  Object.assign(failure(code, message, { public: true }), more);
 
 /** Who makes a change: `person:ana`, or `agent:north` working for `person:ana`. */
 export type Author = { by: string; for?: string };

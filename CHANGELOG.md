@@ -11,6 +11,11 @@
 
 ### Fixed
 
+- **Boards' and documents' tools let errors through, as tools should.** `@pairz/work`'s tools caught
+  every error and answered it as text, so a write in another space that needs the person's yes
+  (`needs_approval`) never asked them, and a bug read as an answer. Now they catch nothing: a call
+  that needs a yes waits for it and runs once answered, and the Actions' refusals are public
+  failures, so their words reach the model, in the app or over MCP.
 - **`pairz init <name>` names the app `<name>`.** Every app it made was the `orders-app` package,
   pinned to the exact Pairz that made it. Now the package is named after its directory
   (`npx pairz@next init compass` makes `compass`) and depends on that Pairz or a later compatible

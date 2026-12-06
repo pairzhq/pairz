@@ -6,7 +6,10 @@
  * exactly once). Each write reads and writes in one transaction, so an
  * agent never conflicts; it's a version like a person's save, attributed
  * to the agent (and the person it works for). Answers are short, and link
- * the document (`[Title](/document/<id>)`), so agents link it too.
+ * the document (`[Title](/document/<id>)`), so agents link it too. A
+ * refusal (a public failure) fails the call with its words, and a write
+ * that needs the person's yes (`needs_approval`) waits for it: neither is
+ * caught here.
  */
 import { namesFor } from "pairz/plugins/access/contract";
 import {
@@ -67,16 +70,6 @@ async function named(db: Db, space: string, name: string): Promise<Document | st
       : " There are none yet: write_document makes one.");
 }
 
-/** What an error says to an agent: the runtime's words, which say what would unblock it. */
-const said = (error: unknown) => {
-  const e = error as Error & { code?: string };
-  if (e?.code === "forbidden") {
-    return "You can read documents in this space but not change them: you work here as a " +
-      "viewer. Tell the person, so a manager can make you an editor.";
-  }
-  return e instanceof Error ? e.message : String(error);
-};
-
 /** How a write ends, for the agent: what it made, and how much changed. */
 function answer(w: Written, made = false): string {
   if (w.unchanged) return `No changes: ${link(w)} is already that (version ${w.version}).`;
@@ -97,24 +90,14 @@ async function change(
   const where = await workIn(ctx, there, "write");
   if (typeof where === "string") return where;
   const space = where.in;
-  try {
-    return await ctx.transaction(async (tx) => {
-      const doc = await named(tx.db as Db, space, name);
-      if (typeof doc === "string") return doc;
-      const next = how(doc);
-      if (typeof next === "string") return next;
-      return answer(
-        await commit(
-          tx,
-          doc,
-          { title: next.title ?? doc.title, text: next.text, kind },
-          author(ctx),
-        ),
-      );
-    });
-  } catch (error) {
-    return said(error);
-  }
+  return await ctx.transaction(async (tx) => {
+    const doc = await named(tx.db as Db, space, name);
+    if (typeof doc === "string") return doc;
+    const next = how(doc);
+    if (typeof next === "string") return next;
+    const change = { title: next.title ?? doc.title, text: next.text, kind };
+    return answer(await commit(tx, doc, change, author(ctx)));
+  });
 }
 
 /** Each tool works here, or in another space its work reaches. */
@@ -227,21 +210,17 @@ const writeDocument = tool({
     const space = where.in;
     const name = title?.trim();
     if (!name) return "A new document needs a title.";
-    try {
-      return await ctx.transaction(async (tx) => {
-        const taken = (await tx.db.collection<Document>("document").find({ in: space }))
-          .find((d) => fold(d.title) === fold(name));
-        if (taken) {
-          return `There's a document called that here already: ${link(taken)} (id ` +
-            `${taken._id}, version ${taken.version}). Read it, then change it with ` +
-            "edit_document or append_document, or replace it whole with write_document and " +
-            "document; or give the new one another title.";
-        }
-        return answer(await create(tx, space, name, text, author(ctx)), true);
-      });
-    } catch (error) {
-      return said(error);
-    }
+    return await ctx.transaction(async (tx) => {
+      const taken = (await tx.db.collection<Document>("document").find({ in: space }))
+        .find((d) => fold(d.title) === fold(name));
+      if (taken) {
+        return `There's a document called that here already: ${link(taken)} (id ` +
+          `${taken._id}, version ${taken.version}). Read it, then change it with ` +
+          "edit_document or append_document, or replace it whole with write_document and " +
+          "document; or give the new one another title.";
+      }
+      return answer(await create(tx, space, name, text, author(ctx)), true);
+    });
   },
 });
 
