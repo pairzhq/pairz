@@ -1895,7 +1895,7 @@ export async function createOwner(
   };
   /** Whether `actor` is `given`, or acts (through `ctx.as()`, `via`) within its job. */
   const within = (actor: Actor | undefined, given: string): boolean =>
-    !!actor && (canonical(actor) === given || within(actor.via as Actor | undefined, given));
+    !!actor && (canonical(actor) === given || within(actor.via, given));
   const authorize = async (request: OpRequest, job: string, trusted: boolean) => {
     const given = await authority(job);
     const claimed = request.actor;

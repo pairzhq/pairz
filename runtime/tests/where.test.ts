@@ -222,7 +222,7 @@ test("going beyond whom it acts for is a named grant, on the record", async () =
     );
     assertEquals(started?.actor?.kind, "system");
     assertEquals(started?.actor?.id, "test.beyond");
-    assertEquals((started?.actor?.via as Actor).id, "desk");
+    assertEquals(started?.actor?.via?.id, "desk");
     // And where it was.
     assertEquals(started?.actor?.in, "support");
   });

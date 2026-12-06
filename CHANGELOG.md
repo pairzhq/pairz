@@ -59,6 +59,8 @@
 
 ### Fixed
 
+- **An actor's `via` is typed.** It was one of `Actor`'s `unknown` extra fields, so reading who
+  brought work here (`event.actor.via.id`) needed a cast. Now `via?: Actor`.
 - **`useStanding(ctx.call)` type-checks with the app's checked names.** It took a `call` of any
   string, which a View's `call` typed by `pairz-env.d.ts` isn't, so apps wrote a bridge. It asks
   only `org.me`, and now says so: any `call` fits.

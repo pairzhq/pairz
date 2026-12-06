@@ -129,7 +129,7 @@ export const labels: Labels = {
     // The agent at work, however its code went on (as its person, as the system).
     let agent: Actor | undefined = actor;
     while (agent && !(agent.kind === "agent" && typeof agent.thread === "string")) {
-      agent = agent.via as Actor | undefined;
+      agent = agent.via;
     }
     if (!agent) return true;
     const outside = await sharedWith(docKey(CHAT, agent.thread as string), ctx);
