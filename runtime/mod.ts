@@ -5,7 +5,17 @@ export interface AppDocuments {}
 export type { AppName, LocalQuery, ViewName } from "./names.ts";
 export * from "./define.ts";
 export { createRuntime, type Runtime } from "./runtime.ts";
-export { type Runtimes, runtimes } from "./runtimes.ts";
+export { type Runtimes, runtimes, toUnit } from "./runtimes.ts";
+export {
+  atPath,
+  byCookie,
+  byHost,
+  findUnit,
+  setBase,
+  type Unit,
+  UNIT_ID,
+  type UnitOf,
+} from "./units.ts";
 export {
   type Bytes,
   createOwner,

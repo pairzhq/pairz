@@ -9,8 +9,10 @@
  *
  * - **The site** is decided once, first: the address as the browser asked
  *   for it, on the host the app's front says (`resources.caller.front`, see
- *   site.ts), and under the app's base (`resources.page.base`: `/o/<org>/x`
- *   is `/x`). Routes are given the request as that.
+ *   site.ts), and under the app's base: the one a router set on the
+ *   request (`setBase`, see units.ts), else `resources.page.base` (`/o/<org>/x`
+ *   is `/x`; a path not under it is taken as it is). Routes are given the
+ *   request as that, and the base (`ctx.base`).
  * - **Routes with a host** (a preview's): every request to a host they take.
  *   With the app's own hosts named (`resources.hosts`, see site.ts), a
  *   request to any other host is theirs alone (a 404 when none takes it),
@@ -60,6 +62,7 @@ import { canonical, type Registry } from "./registry.ts";
 import { matchRoute, routeTable } from "./routes.ts";
 import { crossSite, hostsProblem, ownHost, siteOf } from "./site.ts";
 import type { Tickets } from "./tickets.ts";
+import { baseIn } from "./units.ts";
 
 /** Who a request is when no plugin says. */
 const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
@@ -376,7 +379,8 @@ export function createFetch(deps: {
   const resources = registry.resources;
   // As `checkHttp` found them, before the owner started.
   const table = routeTable(registry.routes);
-  const base = baseOf(resources.page);
+  /** The app's base when a request carries none (a router's, see units.ts). */
+  const fixed = baseOf(resources.page);
   const front = () => (resources.caller as { front?: unknown } | undefined)?.front;
   /** Which plugin set each cookie name first, and who may set it too (see cookies.ts). */
   const owners = {
@@ -438,8 +442,8 @@ export function createFetch(deps: {
     return ANONYMOUS;
   };
 
-  /** The path within the app's base, for a path under it; any other, as it is. */
-  const within = (path: string) =>
+  /** The path within the base, for a path under it; any other, as it is. */
+  const within = (path: string, base: string | undefined) =>
     base && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) || "/" : path;
 
   /** The request as routes see it: on its site, its path within the base. */
@@ -465,6 +469,7 @@ export function createFetch(deps: {
     found: NonNullable<ReturnType<typeof matchRoute>>,
     request: Request,
     site: URL,
+    base: string | undefined,
   ): Promise<Response> => {
     const { entry, params } = found;
     const stateless = entry.route.crossOrigin === true;
@@ -475,6 +480,7 @@ export function createFetch(deps: {
         runtime: deps.runtime(),
         actor,
         params,
+        base: base ?? "",
         cookies: stateless ? { ...cookies, get: () => undefined } : cookies,
         upgrade: (options) => upgradeRoute(request, upgradable.get(request), options),
       });
@@ -552,14 +558,15 @@ export function createFetch(deps: {
     } catch (error) {
       return refused(error, "Something went wrong");
     }
-    const path = within(url.pathname);
+    const base = baseIn(request) ?? fixed;
+    const path = within(url.pathname, base);
     const inner = innerOf(request, url, site, path);
     const at = inner === request ? url : new URL(inner.url);
     // The app's own hosts are never a host route's; any other is host routes' alone.
     const own = ownHost(resources.hosts, site.host);
     if (own !== true) {
       const byHost = matchRoute(table, at, { hosts: true, others: own === false });
-      if (byHost) return await answer(byHost, inner, site);
+      if (byHost) return await answer(byHost, inner, site, base);
       if (own === false) return plain(404, "Not found");
     }
     if (path === SOCKET) return await socket(request, url);
@@ -579,7 +586,7 @@ export function createFetch(deps: {
       if (otherSite && !found.entry.route.crossOrigin) {
         return json({ error: "Not from this app's page" }, { status: 403 });
       }
-      return await answer(found, inner, site);
+      return await answer(found, inner, site, base);
     }
     if (otherSite) return json({ error: "Not from this app's page" }, { status: 403 });
     if ((request.method === "GET" || request.method === "HEAD") && path === "/health") {
