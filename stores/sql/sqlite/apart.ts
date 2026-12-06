@@ -35,9 +35,12 @@ type Spawn = (
   options: { stdio: string[]; env: Record<string, string> },
 ) => Child;
 
-/** The read, in the child: reads its request from stdin, answers on stdout. Rows past `bytes` aren't sent. */
+/**
+ * The read, in the child: reads its request from stdin, answers on stdout. Rows past `bytes`
+ * aren't sent. Through the global `process` (Node's, Bun's and Deno's), so this module has no
+ * import of `node:process`, even in a string a bundle's scan might take for one.
+ */
 const CODE = `
-import process from "node:process";
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
 const bytesOf = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));

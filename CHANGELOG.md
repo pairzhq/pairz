@@ -13,6 +13,10 @@
 
 ### Fixed
 
+- **The SQLite store's module says no `import … from "node:process"`, even in a string.** Its read
+  apart, a child process's code, began with one, which a scan of a Workers bundle took for an import
+  (the module itself loads `node:process` only when it starts a read). The child uses the global
+  `process`, as Node, Deno and Bun all have.
 - **The SQLite store binds a list as one parameter wherever it takes one.** Deleting many documents'
   vectors and finding an event's of many types bound a parameter per item, past the 100 a statement
   a Durable Object's SQL takes. Both bind one JSON array now, read with `json_each`, as `$in`
