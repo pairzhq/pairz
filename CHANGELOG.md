@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- **On workerd, the page's socket names the protocol it chose.** The runtime's own socket answered
+  its 101 without `Sec-WebSocket-Protocol`, so Chrome refused it and the page reconnected over and
+  over. Now it says it, as a route's own socket already did: both take workerd's pair one way.
 - **Web sites without `links` start off, as MCP's servers do, instead of stopping the app.**
   `webLines` still refused to start when the app declared a site and no `links` ("web sites need the
   app's secret…"). Now its sites are off: it says so once at start, `/web/<name>` answers 404, and

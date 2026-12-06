@@ -174,6 +174,20 @@ function peerOf(request: Request, info: any): string | undefined {
 }
 
 /**
+ * workerd's socket pair: its server end, accepted, and the 101 that gives the browser the other.
+ * The 101 names the protocol chosen: workerd names none by itself, and a browser that offered one
+ * drops a socket whose answer doesn't say it.
+ */
+function paired(protocol: string | undefined): { server: WebSocket; response: Response } {
+  // deno-lint-ignore no-explicit-any
+  const [client, server] = Object.values(new (globalThis as any).WebSocketPair()) as WebSocket[];
+  (server as WebSocket & { accept(): void }).accept();
+  const headers = protocol ? { "sec-websocket-protocol": protocol } : undefined;
+  const init = { status: 101, webSocket: client, headers } as ResponseInit;
+  return { server, response: new Response(null, init) };
+}
+
+/**
  * Accepts the socket an upgrade decision admitted, wherever the runtime runs:
  * - `Deno.serve(runtime.fetch)`: Deno's own upgrade of the request it gave,
  *   whichever runtime it was forwarded to (`upgradable`);
@@ -217,10 +231,9 @@ function accept(
       : plain(400, "WebSocket connection rejected");
   }
   if (typeof g.WebSocketPair === "function") {
-    const [client, server] = Object.values(new g.WebSocketPair()) as WebSocket[];
-    (server as WebSocket & { accept(): void }).accept();
+    const { server, response } = paired(protocol);
     return attach(server, () => server.close(4400, "connection_rejected"))
-      ? new Response(null, { status: 101, webSocket: client } as ResponseInit)
+      ? response
       : plain(400, "WebSocket connection rejected");
   }
   // Oxian's route upgrade, for any of its listeners: the decision is attached once the listener
@@ -284,14 +297,9 @@ function upgradeRoute(
       return { socket, response };
     }
     if (typeof g.WebSocketPair === "function") {
-      const [client, server] = Object.values(new g.WebSocketPair()) as WebSocket[];
-      (server as WebSocket & { accept(): void }).accept();
+      const { server, response } = paired(protocol);
       server.binaryType = "arraybuffer";
-      const headers = protocol ? { "sec-websocket-protocol": protocol } : undefined;
-      return {
-        socket: server as unknown as RouteSocket,
-        response: new Response(null, { status: 101, webSocket: client, headers } as ResponseInit),
-      };
+      return { socket: server as unknown as RouteSocket, response };
     }
     return upgradeWebSocket(request, protocol ? { protocol } : {});
   } catch {
