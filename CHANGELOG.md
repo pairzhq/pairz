@@ -1,3 +1,23 @@
+## 1.0.0-rc.89 — 2026-12-06
+
+### Fixed
+
+- **A tool's images go to the model as images, and a long result is cut with a way to read the
+  rest.** A tool result carrying a `data:image/…;base64` URL (the browser's screenshot) went to the
+  model as text: a 1.7 MB screenshot was about 1.2M tokens, past Gemini 4 Neon's 1,048,576, so every
+  later call in that conversation was refused, "Continue" included. Now every model call
+  (`llm.stream`: turns, the history's summarizer, fallbacks) lifts such images out into files, sent
+  as a user's images are, under the same limits (one too large is named instead); and a result's
+  text over 32,000 characters is cut, saying how long it was. Agents read the rest with
+  `read_tool_result` (by offset, or a word to find). Saved conversations are read the same way, so
+  ones that hit the limit go on.
+- **A conversation starts with the user, even when its window opens mid-turn.** A subthread carries
+  over its channel's latest messages, and that window could open on an agent's own tool call from an
+  earlier turn. Gemini refused it ("function call turn comes immediately after a user turn or after
+  a function response turn"), so the turn fell back to another model. Now results cut off from their
+  calls are left out, and a history that starts with the model gets a line first, "(Earlier messages
+  are left out.)", in every adapter that shares `answerable` (Gemini, Anthropic, Chat Completions).
+
 ## 1.0.0-rc.88 — 2026-12-06
 
 ### Changed

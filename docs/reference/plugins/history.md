@@ -66,7 +66,7 @@ history resource's summarizer model."
 
 The runtime doesn't start without [`chat`](chat.md) and [`models`](models.md): add them too.
 
-It ships with `pairz@1.0.0-rc.88`.
+It ships with `pairz@1.0.0-rc.89`.
 
 ## What it does on its own
 
