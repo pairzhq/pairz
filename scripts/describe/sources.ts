@@ -110,8 +110,13 @@ const isDir = (path: string) => {
   }
 };
 
-/** The folder a plugin lives in: the nearest with a contract.ts or a folder by primitive. */
+/**
+ * The folder a plugin lives in: the nearest with a contract.ts or a folder by primitive; for one
+ * `pairz gen` assembled (`.pairz/build/plugins/<name>/`), the folder it assembled (`plugins/<name>`).
+ */
 export function folderOf(home: string): string {
+  const built = /^(.*)\/\.pairz\/build\/(plugins\/[^/]+)\/[^/]+$/.exec(home);
+  if (built) return `${built[1]}/${built[2]}`;
   for (let dir = dirname(home), up = 0; up < 3; dir = dirname(dir), up++) {
     let names: string[] = [];
     try {
@@ -609,10 +614,11 @@ export async function found(
   }
   // Settings types may sit where only types are imported from (a contract).
   const typed = reach(await graphOf(home), code.files, folder);
-  const summary = summaryIn(
-    await Deno.readTextFile(home),
-    exportName === "default" ? undefined : exportName,
-  );
+  // Said where it's exported (a package's entry point, for one `pairz gen` assembled), or else
+  // where it's declared.
+  const named = exportName === "default" ? undefined : exportName;
+  const summary = (at ? summaryIn(await Deno.readTextFile(pathOf(at)), named) : undefined) ??
+    summaryIn(await Deno.readTextFile(home), named);
   const under = (file: string) => toPosix(relative(root, file));
   return {
     home: under(home),

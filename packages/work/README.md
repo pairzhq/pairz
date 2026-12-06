@@ -55,3 +55,11 @@ Through 1.0.0-rc.32 these were `pairz/plugins/work` and `pairz/plugins/work/web`
 (collections, Actions, events, Views, resources) are the same, so an app's data stays as it is: only
 its imports change. See
 [design/plugins.md](https://github.com/pairzhq/pairz/blob/main/design/plugins.md).
+
+## How it's made
+
+Each plugin is laid out as an app's are, a file per declaration in `plugins/boards/` and
+`plugins/documents/` (`collections/`, `actions/`, `resources/`, `views/web/`, `resources/web/`,
+`plugin.ts`, `lib/`), and `pairz gen` assembles them into `.pairz/build/`, which the package ships.
+After changing a declaration, run `deno run -A ../../cli/mod.ts gen` in this folder;
+`tests/assembly.test.ts` fails while the assembly is stale.

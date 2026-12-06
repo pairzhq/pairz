@@ -1053,6 +1053,8 @@ node scripts/npm/shims.ts --smoke     # the packages under their old names, in a
   files and other plugins' `contract.ts` (`testing/boundaries.test.ts`).
 - A plugin is `plugins/<theme>/<name>/`, by primitive, one file per declaration; `mod.ts` only
   assembles it. Tests sit in `plugins/<theme>/tests/`. Factories and plain data, no classes.
+  `@pairz/work`'s plugins are laid out as an app's, and `pairz gen` assembles them: after changing
+  one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`.
 - After changing a plugin, `deno run -A scripts/describe.ts --docs` remakes its reference page.
   After changing docs, `python3 scripts/docs-index.py && deno fmt docs`.
 - `testing/agents-md.test.ts` checks this file's imports, links and version;
