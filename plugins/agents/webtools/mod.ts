@@ -58,6 +58,8 @@ import { settingsOf } from "./shared/settings.ts";
 
 export * from "./contract.ts";
 
+const told = (call: { output: string }): string => call.output;
+
 export const webTools: Plugin = definePlugin({
   name: "webTools",
   requires: ["chat"],
@@ -66,6 +68,8 @@ export const webTools: Plugin = definePlugin({
     // A DuckDuckGo search is free; an app that pays something for it sets it here.
     cost: { duckduckgo: { queries: 0, per: 1 } },
   },
+  // What a model reads of a call, in a turn or over MCP: its answer, as the tool said it.
+  views: { "tool:web_search": told, "tool:read_page": told },
   adapters: { search: { duckduckgo, serper, fake } },
   check(merged) {
     const { adapter } = settingsOf(merged).search;

@@ -34,8 +34,9 @@ Other plugins call it through its adapters: `search` (`duckduckgo`, `fake`, `ser
 
 ## Where it shows
 
-It shows to the model through its tools.
+Its Views show to the model.
 
+- **To the model:** `tool:read_page`, `tool:web_search`.
 - **Agents' tools:** `read_page`, `web_search`.
 - **What it adds to resources:** `cost` (`duckduckgo`).
 

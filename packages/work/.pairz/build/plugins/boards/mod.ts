@@ -11,6 +11,12 @@ import collectionBoard from "../../../../plugins/boards/collections/board.ts";
 import collectionCard from "../../../../plugins/boards/collections/card.ts";
 import resourceShared from "../../../../plugins/boards/resources/shared.ts";
 import resourceTools from "../../../../plugins/boards/resources/tools.ts";
+import viewToolCreateBoard from "../../../../plugins/boards/views/tool/create_board.ts";
+import viewToolCreateCard from "../../../../plugins/boards/views/tool/create_card.ts";
+import viewToolListBoards from "../../../../plugins/boards/views/tool/list_boards.ts";
+import viewToolMoveCard from "../../../../plugins/boards/views/tool/move_card.ts";
+import viewToolReadBoard from "../../../../plugins/boards/views/tool/read_board.ts";
+import viewToolUpdateCard from "../../../../plugins/boards/views/tool/update_card.ts";
 
 export default definePlugin({
   name: "boards",
@@ -31,5 +37,13 @@ export default definePlugin({
   resources: {
     "shared": resourceShared,
     "tools": resourceTools,
+  },
+  views: {
+    "tool:create_board": viewToolCreateBoard,
+    "tool:create_card": viewToolCreateCard,
+    "tool:list_boards": viewToolListBoards,
+    "tool:move_card": viewToolMoveCard,
+    "tool:read_board": viewToolReadBoard,
+    "tool:update_card": viewToolUpdateCard,
   },
 });

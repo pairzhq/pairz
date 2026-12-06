@@ -11,6 +11,11 @@ import collectionDocumentPresence from "../../../../plugins/documents/collection
 import collectionDocumentVersion from "../../../../plugins/documents/collections/documentVersion.ts";
 import resourceShared from "../../../../plugins/documents/resources/shared.ts";
 import resourceTools from "../../../../plugins/documents/resources/tools.ts";
+import viewToolAppendDocument from "../../../../plugins/documents/views/tool/append_document.ts";
+import viewToolEditDocument from "../../../../plugins/documents/views/tool/edit_document.ts";
+import viewToolListDocuments from "../../../../plugins/documents/views/tool/list_documents.ts";
+import viewToolReadDocument from "../../../../plugins/documents/views/tool/read_document.ts";
+import viewToolWriteDocument from "../../../../plugins/documents/views/tool/write_document.ts";
 import type { JSONSchema, QueryDef } from "pairz";
 
 // A named query, as a function or { run, allow }, with its params' schema.
@@ -82,5 +87,12 @@ export default definePlugin({
   resources: {
     "shared": resourceShared,
     "tools": resourceTools,
+  },
+  views: {
+    "tool:append_document": viewToolAppendDocument,
+    "tool:edit_document": viewToolEditDocument,
+    "tool:list_documents": viewToolListDocuments,
+    "tool:read_document": viewToolReadDocument,
+    "tool:write_document": viewToolWriteDocument,
   },
 });

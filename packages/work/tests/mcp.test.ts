@@ -1,0 +1,38 @@
+/**
+ * Boards' and documents' tools on an MCP server: each has its `tool:<name>` View (what a model
+ * outside reads of a call), so a server offering them starts.
+ */
+import { assertEquals } from "@std/assert";
+import { createRuntime, definePlugin } from "pairz";
+import { memoryStore } from "pairz/stores/memory";
+import { models } from "pairz/plugins/models";
+import { chat } from "pairz/plugins/agents";
+import { access } from "pairz/plugins/access";
+import { mcp } from "pairz/plugins/interfaces/mcp";
+import { test } from "pairz/testing";
+import { boards, documents } from "../mod.ts";
+
+test("an MCP server offers boards' and documents' tools", async () => {
+  const line = definePlugin({
+    name: "line",
+    resources: {
+      links: { origin: "https://app.example", secret: "a-secret-for-signing-links-0123456789-abc" },
+      mcp: {
+        roadmap: {
+          in: "roadmap",
+          tools: { list_boards: {}, read_board: {}, list_documents: {}, read_document: {} },
+        },
+      },
+    },
+  });
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    plugins: [models, chat, ...access, mcp, boards, documents, line],
+  });
+  try {
+    // It started: without a tool's View, the MCP server refuses to (its check).
+    assertEquals(Object.keys(runtime.describe().resources.mcp ?? {}), ["roadmap"]);
+  } finally {
+    await runtime.close();
+  }
+});

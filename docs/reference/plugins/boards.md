@@ -61,8 +61,10 @@ It also adds rules every read and write keeps to (`guard`).
 
 ## Where it shows
 
-It shows to the model through its tools.
+Its Views show to the model.
 
+- **To the model:** `tool:create_board`, `tool:create_card`, `tool:list_boards`, `tool:move_card`,
+  `tool:read_board`, `tool:update_card`.
 - **Agents' tools:** `create_board`, `create_card`, `list_boards`, `move_card`, `read_board`,
   `update_card`.
 - **Front ends:** [`boards-web`](boards-web.md).

@@ -68,8 +68,10 @@ It also adds rules every read and write keeps to (`guard`).
 
 ## Where it shows
 
-It shows to the model through its tools.
+Its Views show to the model.
 
+- **To the model:** `tool:append_document`, `tool:edit_document`, `tool:list_documents`,
+  `tool:read_document`, `tool:write_document`.
 - **Agents' tools:** `append_document`, `edit_document`, `list_documents`, `read_document`,
   `write_document`.
 - **Front ends:** [`documents-web`](documents-web.md).

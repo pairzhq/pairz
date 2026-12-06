@@ -2000,7 +2000,32 @@
           "offer": "decides"
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "name": "tool:create_board",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:create_card",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:list_boards",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:move_card",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:read_board",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:update_card",
+          "place": "prompt"
+        }
+      ],
       "routes": [],
       "needs": [],
       "emits": [],
@@ -12321,7 +12346,28 @@
           "offer": "decides"
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "name": "tool:append_document",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:edit_document",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:list_documents",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:read_document",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:write_document",
+          "place": "prompt"
+        }
+      ],
       "routes": [],
       "needs": [],
       "emits": [],
@@ -26226,7 +26272,16 @@
           }
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "name": "tool:read_page",
+          "place": "prompt"
+        },
+        {
+          "name": "tool:web_search",
+          "place": "prompt"
+        }
+      ],
       "routes": [],
       "needs": [
         {

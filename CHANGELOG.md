@@ -59,6 +59,9 @@
 
 ### Fixed
 
+- **Boards', documents' and webTools' tools can go on an MCP server.** They had no `tool:<name>`
+  View, what a model outside reads of a call, so a server offering one didn't start
+  (`offers "list_boards" without its tool:list_boards View`). Each now has one: its answer as said.
 - **The `computer` context says only what's true for the agent.** It counted a tool by its name, so
   an agent whose only `web_search` was webTools' was told about a computer, and every agent heard
   that its browser and web searches ran there. Now it counts the computers plugin's own tools, as
