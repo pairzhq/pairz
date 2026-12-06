@@ -24,9 +24,10 @@ Each chapter says what to ask for, what should come back and why, and how to che
 ## What you'll build
 
 **Part 1: One app, for people and for AI** (chapters 1–6). Compass starts with North, its lead
-agent, and a board of cards. By chapter 6, four callers move the same card: Ana on the web, North
-with its tools, a script with a developer key, and an assistant outside Compass over MCP. All four
-go through the same Action, under the same rule, and the record names each of them.
+agent, and a board of cards. By chapter 6, one card goes through every way in. North adds it for
+Ana, Ana starts it on the web, and a script with her developer key finishes it, through the same
+Action, under the same rule, and the record names each of them. An assistant outside Compass reads
+it over a public MCP server, and can't change it.
 
 **Part 2: A team of agents** (7–9). North gets a charter and today's date in its prompt, then three
 teammates, East, South and West, that it can ask at the same time. The org writes a brief that every
@@ -149,3 +150,15 @@ tags.
    moving a card is more than a save: an Action that places it among its neighbours in one
    transaction, a rule at the data that keeps every card in one of its board's columns, and a
    Processor that counts what's done, however a card moved.
+4. [The board on the web](build-compass/part-1-one-app-for-people-and-for-ai/04-the-board-on-the-web.md):
+   a Board tab on every space's page: a live View that reads the board as the person sees it, a card
+   form whose refusals land under their fields, a Move menu that calls card.move, and a delete that
+   asks first. No CSS: the toolkit's pieces and Compass's theme.
+5. [The board for North](build-compass/part-1-one-app-for-people-and-for-ai/05-the-board-for-north.md):
+   North gets the board's six tools, by @pairz/work's names: reads that show the model a board as
+   text, plain saves as North for Ana, and move_card as the card.move Action. Every refusal reaches
+   the model in words, and North can't work where Ana doesn't reach.
+6. [Every way in, one record](build-compass/part-1-one-app-for-people-and-for-ai/06-every-way-in-one-record.md):
+   developer keys and a public MCP server. A script with Ana's key finishes the card North added and
+   Ana started, through the same card.move; another script watches it live; an assistant outside
+   reads the board over MCP and can't write. The record names North for Ana, Ana, and her key.

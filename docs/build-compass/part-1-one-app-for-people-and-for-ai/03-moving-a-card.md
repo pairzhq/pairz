@@ -205,9 +205,9 @@ Why not a stricter rule, "a card's column changes only through `card.move`"? A g
 an update changes: it gets the filter, not the update. So it can say what every card must be, not
 which fields only an Action may set. AGENTS.md's way to make a collection change only through its
 Actions is to refuse every direct write to it. That would stop the web's card dialog (chapter 4) and
-a script's plain save (chapter 6) from editing a title. So the rule keeps what must always be true,
-and the Action does what's more than a save: placing a card among its neighbours, in words a caller
-can read.
+North's `update_card` tool (chapter 5) from editing a title. So the rule keeps what must always be
+true, and the Action does what's more than a save: placing a card among its neighbours, in words a
+caller can read.
 
 That leaves one thing to know. A plain save that changes a card's column to one the board has is
 allowed. It keeps the card's order number: a valid place, if not a tidy one.
@@ -417,7 +417,7 @@ says it in its own.
 ## What this unlocks
 
 - **One move for every caller.** The web's Move menu (chapter 4), North's `move_card` tool (chapter
-  5) and a script (chapter 6) call `card.move`, unchanged.
+  5) and a script (chapter 6) all call `card.move`.
 - **A count nobody has to remember.** The tally counts moves from all of them, with no line in any.
 - **A board that can't be bent out of shape.** The card's rule holds for plain saves too, so a new
   way in can't put a card in a column that doesn't exist.
