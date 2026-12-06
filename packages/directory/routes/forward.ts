@@ -31,7 +31,16 @@
  * (`orgs.fetch(request, unit)`). What's the directory's is the checks
  * between: an org that's no longer, a suspended one, a session to enter.
  */
-import { atPath, byHost, failure, type Route, type Runtime, type Unit, vouched } from "pairz";
+import {
+  atPath,
+  byHost,
+  failure,
+  type Route,
+  type Runtime,
+  throughFront,
+  type Unit,
+  vouched,
+} from "pairz";
 import { enter, landing, personIn, profileOf, report } from "../shared/enter.ts";
 import {
   baseOf,
@@ -95,7 +104,10 @@ export const currentRoute: Route = async (request, ctx) => {
   } else if (info && !page) {
     return json({ error: "This org is suspended." }, 403);
   }
-  if (ctx.actor.kind !== "person" || !page) return await lobby(runtime, request);
+  // Someone a front signed in holds no session here, and enters no org: the lobby's.
+  if (ctx.actor.kind !== "person" || throughFront(ctx.actor) || !page) {
+    return await lobby(runtime, request);
+  }
   // A page, for someone signed in at the directory: in the org they were in, else one that's theirs.
   const person = personIn(ctx);
   const profile = await profileOf(runtime, person);

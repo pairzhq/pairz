@@ -7,7 +7,7 @@
  * browser is in (`org`) on the org's answer, and passes it on: `{ org }`, or
  * a redirect for a page asked for (`to`).
  */
-import { failure, type RouteContext, type Runtime } from "pairz";
+import { failure, type RouteContext, type Runtime, throughFront } from "pairz";
 import { baseOf, CURRENT, onBehalf, orgsOf } from "./http.ts";
 import type { OrgInfo } from "./settings.ts";
 import { HANDOFF, reportDue, signHandoff } from "./state.ts";
@@ -18,10 +18,17 @@ type Profile = { name?: string; email?: string; picture?: string };
 export const profileOf = (runtime: Pick<Runtime, "query">, person: string) =>
   runtime.query<Profile | null>("person.profile", { person }).catch(() => null);
 
-/** Who's signed in at the directory (its session), or a 401. */
+/**
+ * Who's signed in at the directory (its session), or a 401. A person an
+ * app's front signed in (`front:<id>`) holds no session of the directory's,
+ * and gets none in an org: refused (403).
+ */
 export function personIn(ctx: Pick<RouteContext, "actor">): string {
   if (ctx.actor.kind !== "person") {
     throw failure("unauthorized", "Not signed in", { public: true });
+  }
+  if (throughFront(ctx.actor)) {
+    throw failure("forbidden", "Sign in at the directory to enter an org", { public: true });
   }
   return ctx.actor.id;
 }
