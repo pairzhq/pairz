@@ -7,6 +7,7 @@
 import { jsonOf, type Route } from "../../../../runtime/mod.ts";
 import { signedIn } from "../../identity/contract.ts";
 import { fromHere } from "../shared/here.ts";
+import { publicOrigin } from "../shared/nearby.ts";
 
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), {
@@ -15,7 +16,9 @@ const json = (value: unknown, status = 200) =>
   });
 
 export const devSignInRoute: Route = async (request, { runtime, cookies }) => {
-  if (!fromHere(request)) return json({ error: "Not found" }, 404);
+  if (!fromHere(request) || publicOrigin(runtime.describe().resources)) {
+    return json({ error: "Not found" }, 404);
+  }
   if (request.method === "GET") return json({});
   if (request.method !== "POST") return json({ error: "Only GET and POST" }, 405);
   const asked = await jsonOf(request);

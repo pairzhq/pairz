@@ -104,6 +104,7 @@ async function change(
 const ELSEWHERE = " In another space you can work in, give in (its id).";
 
 const listDocuments = tool({
+  annotations: { readOnly: true },
   offer: inSpace,
   description: "List this space's documents, latest saved first: each one's title (a link to " +
     "it), version, size, who saved it last and when, and how it opens. Read one with " +
@@ -136,6 +137,7 @@ const listDocuments = tool({
 });
 
 const readDocument = tool({
+  annotations: { readOnly: true },
   offer: inSpace,
   description: "Read a document of this space, by its title or id: its text (Markdown), with " +
     "its version and who saved it. With version, an older one, as it was then." + ELSEWHERE,

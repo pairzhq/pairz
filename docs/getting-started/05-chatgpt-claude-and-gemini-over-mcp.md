@@ -68,16 +68,16 @@ const port = Number(process.env.PORT ?? 8080);
 const origin = process.env.SALON_ORIGIN ?? `http://127.0.0.1:${port}`;
 // What MCP's ids are sealed with: 32 bytes or more. A new one each start, unless set.
 const secret = process.env.SALON_SECRET || randomBytes(32).toString("hex");
-const local = new URL(origin).hostname === "127.0.0.1";
 ```
 
 ```ts
 ...plugins({ openai: process.env.OPENAI_API_KEY, links: { origin, secret } }),
-...(local ? [devSignIn] : []),
+devSignIn,
 ```
 
 `devSignIn` signs in anyone on this machine by name. With a public origin it would let in anyone a
-tunnel forwards, so Pairz won't start with both, and the server leaves it out.
+tunnel forwards, so with a public origin it's off: Pairz says so at start, and its route answers
+404.
 
 ### A conversation is a contact
 

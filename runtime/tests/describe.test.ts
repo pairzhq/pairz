@@ -470,9 +470,9 @@ test("describe: Pairz's chat, mcp, identity, google sign-in, maintenance and api
   assertEquals(i.routes.map((r) => [r.path, r.method]), [["/me", "GET"], ["/signout", "POST"]]);
   assertFalse(i.listing.listable);
 
-  // Google sign-in: what its check refuses without, a sign-in no actor calls directly.
+  // Google sign-in: what it's off without, a sign-in no actor calls directly.
   const g = await describe(googleSignIn);
-  assertEquals(g.check!.refuses, "set the google resource's clientId");
+  assertEquals(g.check!.off, "off until the google resource has its clientId");
   assert(g.actions.every((a) => a.internal));
 
   // Maintenance: its Actions are the maintenance key's alone.

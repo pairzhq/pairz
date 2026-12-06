@@ -100,17 +100,17 @@ What each Action takes (`plugins.json` has each whole schema):
 
 It answers 9 routes over HTTP:
 
-| Method    | Path                       |
-| --------- | -------------------------- |
-| GET, HEAD | `/signin/email`            |
-| POST      | `/signin/email/accept`     |
-| POST      | `/signin/email/code`       |
-| POST      | `/signin/email/enter`      |
-| POST      | `/signin/email/forgot`     |
-| POST      | `/signin/email/invitation` |
-| POST      | `/signin/email/reset`      |
-| POST      | `/signin/email/sign-up`    |
-| POST      | `/signin/email/verify`     |
+| Method | Path                       |
+| ------ | -------------------------- |
+| ANY    | `/signin/email`            |
+| ANY    | `/signin/email/accept`     |
+| ANY    | `/signin/email/code`       |
+| ANY    | `/signin/email/enter`      |
+| ANY    | `/signin/email/forgot`     |
+| ANY    | `/signin/email/invitation` |
+| ANY    | `/signin/email/reset`      |
+| ANY    | `/signin/email/sign-up`    |
+| ANY    | `/signin/email/verify`     |
 
 It also adds rules every read and write keeps to (`guard`).
 
@@ -120,7 +120,7 @@ It has no Views: it shows nowhere on its own.
 
 ## What it needs
 
-You set it in `resources.emailSignIn` and `resources.links`: 1 setting is required.
+You set it in `resources.emailSignIn` and `resources.links`.
 
 | Setting                    | Type                              | Required | What it is                                                                                                                                                                                                                                                                                                |
 | -------------------------- | --------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -130,11 +130,7 @@ You set it in `resources.emailSignIn` and `resources.links`: 1 setting is requir
 | `emailSignIn.messages`     | `EmailSignInMessages`             | no       | The messages, by what they're for: a sign-up's code (`verify`), a new password's (`reset`), an invitation's link (`invite`), a sign-up for an address that has an account already (`exists`), and a code to sign in with (`signin`). English unless the app says; a later plugin patches one word of one. |
 | `emailSignIn.hosts`        | `Record<string, EmailSignInHost>` | no       | Per host the page is served on (a brand's: `"brand.example"`), what changes there: its name, sender, words and links. The route says the host; a host not here says what the rest does.                                                                                                                   |
 | `emailSignIn.limits`       | `object`                          | no       | How much one address, and one caller, may ask (`too_many` past it): messages to an address an hour (`sends`, 5); tries at a password, a code or a link for an address in 15 minutes (`tries`, 10); and everything one caller (by network address) asks in 15 minutes (`address`, 30).                     |
-| `links`                    |                                   | yes      | emailSignIn needs the links resource ({ origin, secret }): its links go to the origin, and its codes are kept sealed with the secret.                                                                                                                                                                     |
-
-Until it's set, the runtime doesn't start. With nothing set, its check says: "emailSignIn needs the
-links resource ({ origin, secret }): its links go to the origin, and its codes are kept sealed with
-the secret."
+| `links`                    |                                   | no       | off until the links resource ({ origin, secret }) is set: its links go to the origin, and its codes are kept sealed with the secret.                                                                                                                                                                      |
 
 It also reads `email`, resource kinds the app and other plugins fill.
 
@@ -142,7 +138,7 @@ It also reads `email`, resource kinds the app and other plugins fill.
 
 The runtime doesn't start without [`identity`](identity.md) and [`email`](email.md): add them too.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## What it does on its own
 

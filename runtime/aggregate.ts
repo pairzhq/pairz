@@ -17,6 +17,7 @@
 import { checkName, get, matches, sortAndPage } from "./mongo.ts";
 import { check } from "./mongo.ts";
 import type { Doc, Filter } from "./store.ts";
+import { invalid } from "./errors.ts";
 
 /** A field (`"$a.b"`), a literal number or null, or a substring of a field. */
 export type Expr = string | number | null | { $substr: [Expr, number, number] };
@@ -51,8 +52,6 @@ export type Plan = {
   skip?: number;
   limit?: number;
 };
-
-const invalid = (message: string) => Object.assign(new Error(message), { code: "invalid" });
 
 const isField = (expr: unknown): expr is string => typeof expr === "string" && expr.startsWith("$");
 

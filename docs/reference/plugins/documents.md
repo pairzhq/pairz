@@ -121,7 +121,7 @@ Nothing to set. It reads `agents`, resource kinds the app and other plugins fill
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.89`, for `pairz` `1.0.0-rc.89`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.90`, for `pairz` `1.0.0-rc.90`: install it
 beside `pairz`.
 
 ## Listing

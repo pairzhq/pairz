@@ -1,3 +1,29 @@
+## 1.0.0-rc.90 — 2026-12-06
+
+### Changed
+
+- **A plugin missing a setting it needs starts with that part off, instead of refusing to start.**
+  Google sign-in without its `clientId`, email sign-in and MCP's servers without `links`, memory
+  extraction without its model, email without an adapter it can send with, and dev sign-in where
+  `links` is public stopped the app, so a course listed them in the host by its settings. Now each
+  starts with that part off (its routes 404, its Actions refuse), says so once at start through
+  `warn`, and `describe` lists what turns it on: an app lists every plugin, always. A check returns
+  those words (`check` may return a string); what it throws is still a mistake.
+
+### Fixed
+
+- **Pairz's read tools say they only read, so a public MCP server offers them.** Boards'
+  `list_boards` and `read_board`, documents' `list_documents` and `read_document`, memory's
+  `recall`, history's `zoom`, routines' `list_routines`, skills' `read_skill` and a computer's
+  `list_files`, `read_file`, `list_jobs`, `job_logs` and `web_search` had no `annotations.readOnly`,
+  so a public server refused them. Now each says so.
+- **An agent hears the runtime's refusals of its call again.** Since rc.88 a model reads only a
+  public failure's words, and the runtime's own refusals weren't public, so an agent calling an
+  Action it may not call, or with input the Action refuses, read only "Something went wrong running
+  that tool" and couldn't tell its person or mend its call. The runtime's refusals of a request (who
+  may call what, its input, a name it doesn't know, something not there) are public now: they
+  describe the caller's own request. Its plumbing's (a job's, a worker's key) stay private.
+
 ## 1.0.0-rc.89 — 2026-12-06
 
 ### Fixed

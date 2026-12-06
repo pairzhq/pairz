@@ -109,9 +109,10 @@ export const memoryExtraction: Plugin = definePlugin({
   requires: ["memory", "models"],
   processors: { "memory.extract": extractor },
   actions: { "memory.extract": extractAction },
+  // Off without its model: nothing is read, and memories come only as agents remember them.
   async check(merged) {
     const { extractor } = settingsOf(merged);
-    if (!extractor) throw new Error("memory-extraction: set the memory resource's extractor model");
+    if (!extractor) return "off until the memory resource has its extractor model";
     await merged.call("models.check", { model: extractor, port: "llm" });
   },
 });

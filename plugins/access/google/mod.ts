@@ -32,7 +32,8 @@ export const googleSignIn: Plugin = definePlugin({
   actions: { "google.sign-in": signInAction },
   adapters: { googleKeys: { google: googleKeys() } },
   routes: { "/signin/google": googleSignInRoute, "/google": googleClientRoute },
+  // Without a client id, it's off: its routes answer 404, so the page offers no Google button.
   check(merged) {
-    if (!settingsOf(merged).clientId) throw new Error("set the google resource's clientId");
+    if (!settingsOf(merged).clientId) return "off until the google resource has its clientId";
   },
 });

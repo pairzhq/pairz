@@ -626,10 +626,13 @@ export type Plugin = {
   /**
    * Checks the configuration it understands once every plugin is merged (an
    * agent's model, a context's View…) and throws what's wrong, so a mistake
-   * stops the runtime from starting rather than failing its first call. It
-   * may ask other plugins, through their unrecorded Actions (`merged.call`).
+   * stops the runtime from starting rather than failing its first call. A
+   * setting it needs and isn't given (a key, the links) isn't a mistake: the
+   * part that needs it is off, and the check returns words saying so, which
+   * the runtime tells once as it starts. It may ask other plugins, through
+   * their unrecorded Actions (`merged.call`).
    */
-  check?(merged: Merged): void | Promise<void>;
+  check?(merged: Merged): void | string | Promise<void | string>;
   /**
    * Who reaches what (see `Guard`). One plugin, the access plugin, usually
    * declares it; several restrict together.

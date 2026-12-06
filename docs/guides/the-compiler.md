@@ -16,14 +16,14 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.89 init orders
+npx pairz@1.0.0-rc.90 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.89"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.90"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
@@ -264,13 +264,15 @@ export function plugins() {
 The browser imports `#pairz/plugins/orders/web.ts`, the terminal
 `#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
 resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
-So settings change resources (a key, an adapter, a model), never the list: a plugin without its key
-runs offline (the model on `"fake/echo"`, mail on the `console` adapter) rather than being left out.
+So settings change resources (a key, an adapter, a model), never the list. A plugin missing a
+setting it needs starts with that part off and says so once at start (Google sign-in without its
+client id, email sign-in and MCP's servers without `links`), rather than being left out; without a
+key, the app chooses what runs offline (the model on `"fake/echo"`, mail on the `console` adapter).
 Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when present. Bun
 and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.89/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.90/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
 

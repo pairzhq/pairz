@@ -93,6 +93,7 @@ import {
   unknown,
   unprivate,
 } from "./registry.ts";
+import { forbidden, notFound } from "./errors.ts";
 import type {
   Actor,
   Blob,
@@ -370,8 +371,8 @@ const MOVE_MS = 1_000;
 
 const aborted = Object.freeze({ aborted: true });
 
-const forbidden = (message: string) => Object.assign(new Error(message), { code: "forbidden" });
-const notFound = (message: string) => Object.assign(new Error(message), { code: "not_found" });
+/** A refusal of the owner's own plumbing (a job, a worker's key): not about anyone's request. */
+const internal = (code: string, message: string) => Object.assign(new Error(message), { code });
 
 /** What an outsider may do to a collection directly (see `admitted`): read it, and write it. */
 const OUTSIDE = new Set(["find", "findOne", "count", "aggregate", "nearest", ...WRITES]);
@@ -471,7 +472,7 @@ export async function createOwner(
   const declared = events(registry);
   const metrics = options.metrics ?? noMetrics;
   const outside = options.fetch ?? globalThis.fetch.bind(globalThis);
-  await checked(registry, startup(registry, metrics, outside));
+  for (const off of await checked(registry, startup(registry, metrics, outside))) warn(off);
   const measure = {
     jobs: metrics.histogram("pairz.job.duration", {
       unit: "ms",
@@ -1026,7 +1027,7 @@ export async function createOwner(
       ? said
       : "what the actor it acts for may do";
     // Words for whoever's work asked it, a model included: what it would show, not what's there.
-    throw Object.assign(forbidden(`"${action}" goes beyond ${beyond}`), { public: true });
+    throw forbidden(`"${action}" goes beyond ${beyond}`);
   }
   const callerReads = (
     actor?: Actor,
@@ -1781,13 +1782,13 @@ export async function createOwner(
     if (!def) return undefined;
     if (credential.kind === "resume") {
       const kept = resumed.get(capability);
-      if (!kept) throw invalid(`Unknown ${kind}.`);
+      if (!kept) throw internal("invalid", `Unknown ${kind}.`);
       return kept;
     }
     const who = await api.call<{ id: string } | null>(def.admit, {
       secret: capability.slice(kind.length + 1),
     });
-    if (!who?.id) throw invalid(`Unknown ${kind}.`);
+    if (!who?.id) throw internal("invalid", `Unknown ${kind}.`);
     return { kind, id: String(who.id) };
   };
 
@@ -1830,7 +1831,7 @@ export async function createOwner(
       const actor = credential.kind === "resume"
         ? browsers.resumed(secret, identity.workerId)
         : tickets.admit(secret);
-      if (!actor) throw invalid("Unknown executor key.");
+      if (!actor) throw internal("invalid", "Unknown executor key.");
       browsers.room(actor, identity.workerId, since);
       // A browser: its person rides on the connection, and it takes no work but its session. Its
       // place is taken as it's let in (`onHandshake`).
@@ -1888,7 +1889,10 @@ export async function createOwner(
     let waiting = pinning.get(job);
     if (!waiting) {
       const made = Promise.withResolvers<Actor | null>();
-      const late = setTimeout(() => made.reject(forbidden("Not a job this owner sent")), 10_000);
+      const late = setTimeout(
+        () => made.reject(internal("forbidden", "Not a job this owner sent")),
+        10_000,
+      );
       void made.promise.finally(() => clearTimeout(late)).catch(() => {});
       pinning.set(job, waiting = made);
     }
@@ -1903,7 +1907,7 @@ export async function createOwner(
     if (canonical(claimed ?? null) === canonical(given)) return;
     // Trusted code may act for others, and says in whose job it did.
     if (trusted && (!given || within(claimed, canonical(given)))) return;
-    throw forbidden("This job can't act as that");
+    throw internal("forbidden", "This job can't act as that");
   };
 
   const ready = new Set<string>();
@@ -1941,7 +1945,7 @@ export async function createOwner(
           try {
             const request = await decode<OpRequest>(input);
             if (!trusted && request.ops.some((op) => op.op === "disconnect")) {
-              throw forbidden("This job can't end browsers");
+              throw internal("forbidden", "This job can't end browsers");
             }
             await authorize(request, job, trusted);
             return encode({ value: await serve(request, job) });

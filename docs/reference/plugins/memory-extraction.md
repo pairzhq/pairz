@@ -44,20 +44,17 @@ It has no Views: it shows nowhere on its own.
 
 ## What it needs
 
-You set it in `resources.memory`: 1 setting is required.
+You set it in `resources.memory`.
 
-| Setting  | Type | Required | What it is                                                    |
-| -------- | ---- | -------- | ------------------------------------------------------------- |
-| `memory` |      | yes      | memory-extraction: set the memory resource's extractor model. |
-
-Until it's set, the runtime doesn't start. With nothing set, its check says: "memory-extraction: set
-the memory resource's extractor model."
+| Setting  | Type | Required | What it is                                             |
+| -------- | ---- | -------- | ------------------------------------------------------ |
+| `memory` |      | no       | off until the memory resource has its extractor model. |
 
 ## What it requires
 
 The runtime doesn't start without [`memory`](memory.md) and [`models`](models.md): add them too.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## What it does on its own
 

@@ -13,7 +13,7 @@ plugin Pairz ships has [a page of its own](reference/plugins.md), read from the 
 
 ## Install
 
-Start a new app with `npx pairz@1.0.0-rc.89 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.90 init orders`. The starter includes the compiler, a
 plugin, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder, and
 pins `pairz` to the exact version that made it. [Start an app](guides/the-compiler.md#start-an-app).
 
@@ -22,18 +22,18 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.89   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.90   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
 `deno add jsr:@pairz/pairz` gets an older version. At 1.0, stable installs drop `@next` and the
 version.
 
-On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.89"`), and the imports
+On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.90"`), and the imports
 read the same everywhere. 3 pieces need a package of their own, installed beside it: `esbuild` to
 bundle the page's code on Node (`bundle`), `@electric-sql/pglite` for PostgreSQL in the process, and
 `@types/react` for the front ends' types. A product's plugins are packages of their own too, at
-Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.89`): see
+Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.90`): see
 [Product packages](#product-packages).
 
 ## Entry points
@@ -100,7 +100,7 @@ point ([`@pairz/pairz`'s docs](https://jsr.io/@pairz/pairz/doc)).
 ## Product packages
 
 What a product does its own way, rather than what every app needs, is a package of its own, released
-with Pairz at its version: `@pairz/work@1.0.0-rc.89` goes with `pairz@1.0.0-rc.89`. Each has the
+with Pairz at its version: `@pairz/work@1.0.0-rc.90` goes with `pairz@1.0.0-rc.90`. Each has the
 same entry points, its plugins (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for plugins built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
@@ -884,7 +884,10 @@ Actions. Plugin code sends one jobs with `ctx.workers.dispatch(kind, id, workloa
 
 `check(merged)` gets the merged `resources`, `adapters`, `views` (their names) and `actions`, and
 `call` for other plugins' unrecorded Actions (`models.check`). What it throws stops `createRuntime`,
-so a wrong model fails at start, not on the first turn.
+so a wrong model fails at start, not on the first turn. A setting it needs and isn't given isn't a
+mistake: the part that needs it is off, and the check returns words saying so, which the runtime
+tells once through `warn` as it starts (`describe` lists them as what turns it on). An app lists
+every plugin; a host never adds one for a setting.
 
 ## Contexts
 
@@ -986,9 +989,12 @@ The rest of `pairz`:
 - **The client:** `connect(url, { key?, over?, plugins? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **Errors:** `failure(code, message, { public?, status?, detail? })`, `forbidden`, `invalid`,
-  `isPublic`. Only a public error's words reach a caller outside, with its `detail` (strings:
-  `{ field: "name" }`, the field a form shows it by). Over REST a failure answers a 4xx with its
-  code (422 for an app's own, or the `status` it says), and an error with no code a 500
+  `isPublic`. Only a public error's words reach a caller outside or a model, with its `detail`
+  (strings: `{ field: "name" }`, the field a form shows it by). `forbidden` and `invalid` are
+  public, as the runtime's own refusals of a request are (who may call it, its input, a name it
+  doesn't know, something not there): they describe the caller's own request, so an agent can tell
+  its person it may not, or mend its call. Over REST a failure answers a 4xx with its code (422 for
+  an app's own, or the `status` it says), and an error with no code a 500
   ([errors](guides/rest-and-the-client.md#errors)).
 - **Declaring:** `definePlugin`, `defineCollection`, `defineAction` and `defineProcessor` only type
   what they're given (`pairz gen` fills a collection's schema and an Action's input from types).

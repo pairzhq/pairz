@@ -4,7 +4,7 @@ A guide for coding agents (Claude Code, Codex, Cursor, Gemini) building an app w
 whole before you write code. The last section is for work on Pairz itself.
 
 It ships in the package (`node_modules/pairz/AGENTS.md`, and `@pairz/pairz` on JSR) and goes with
-`pairz@1.0.0-rc.89`. The [reading list](llms.txt) links to every docs page in the installed package.
+`pairz@1.0.0-rc.90`. The [reading list](llms.txt) links to every docs page in the installed package.
 The same pages are online at https://pairz.ai/llms.txt. When you're unsure of a name, fetch its page
 or read the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess.
 
@@ -366,7 +366,7 @@ Plugins reach each other only through the runtime, by name. One that builds on a
 Start on Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.89 init orders
+npx pairz@1.0.0-rc.90 init orders
 cd orders
 npm run check
 npm run dev
@@ -386,7 +386,7 @@ React components, and `contract.ts` for shapes other plugins import.
 names in `pairz-env.d.ts`. Commit that declaration and ignore `.pairz/build/`. The server imports
 `#pairz/plugins/<name>/mod.ts`, the browser `web.ts` and the terminal `terminal.ts` from the same
 folder. The starter's dev script watches declarations and the server. On Deno, the compiler entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.89/gen`.
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.90/gen`.
 
 Existing plugins with a hand-written `mod.ts` keep their own assembly and explicit schemas. List
 them alongside generated plugins in `app.ts`. [The compiler](docs/guides/the-compiler.md).
@@ -397,7 +397,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.89). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.90). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
@@ -773,8 +773,12 @@ test("each plugin imports another only through its contract, and requires it", (
 - **Settings are resources, not code.** `app.ts` reads no environment: the server, the terminal or a
   test passes settings in. They choose resources (a key, an adapter, a model), never which plugins
   `app.ts` lists: `pairz gen` calls `plugins()` with none, so a plugin listed only with a setting
-  has no checked names. Without its key a plugin runs offline: the model on `"fake/echo"`, mail on
-  the `console` adapter. Agents name a model alias that the app sets.
+  has no checked names. List every plugin, always: one missing a setting it needs starts with that
+  part off, says so once at start, and offers nothing until it's set (Google sign-in without its
+  `clientId`, email sign-in and MCP's servers without `links`, memory extraction without its model,
+  email without an adapter it can send with; dev sign-in where `links` is public). Without a key,
+  choose what runs offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a
+  model alias that the app sets.
 - **Writes that must agree use `transaction: true` for a whole Action or one `ctx.transaction` for
   part of it.** A refused write rolls it all back. It holds the store's writer, so keep slow work
   out. Another plugin's Action joins it with `tx.call` when that Action declares `transaction: true`
@@ -805,8 +809,8 @@ test("each plugin imports another only through its contract, and requires it", (
   (`ctx.as(person)`). Don't call a failed Action again in a loop of your own: let the failure fail
   the caller, and retry the caller. Use `ctx.branch(key)` to keep identical calls of concurrent work
   apart.
-- **Online:** `devSignIn` is for this machine only; Pairz won't start it with a public origin. Keep
-  the `links` secret (32 bytes or more) across restarts, or MCP conversations start over.
+- **Online:** `devSignIn` is for this machine only; with a public origin it's off. Keep the `links`
+  secret (32 bytes or more) across restarts, or MCP conversations start over.
 
 ## The record and bytes
 

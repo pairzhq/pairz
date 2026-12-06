@@ -90,16 +90,13 @@ You set it in `resources.email`: 1 setting is required, and 1 is a secret, kept 
 | `email.smtp`     | `SmtpSettings`     | no       | The `smtp` adapter's server: `{ host, port?, secure?, starttls?, user?, password?, ca?, name?, timeout? }` (see `SmtpSettings`). Its password is a secret: keep it out of your code.                                                                                                                                                       |
 | `email.sendmail` | `SendmailSettings` | no       | The `sendmail` adapter's program (see `SendmailSettings`).                                                                                                                                                                                                                                                                                 |
 
-Until it's set, the runtime doesn't start. With nothing set, its check says: "set the email
-resource's adapter: resend or smtp or sendmail or console or capture (console on a laptop)."
-
 It also reads `links`, resource kinds the app and other plugins fill.
 
 ## What it requires
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## Listing
 

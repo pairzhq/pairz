@@ -187,8 +187,8 @@ outside service from doing it twice if the call is retried before it returned.
 
 ## Online
 
-`devSignIn` is for this machine only: Pairz won't start it with a public origin. Keep the `links`
-secret (32 bytes or more) the same across restarts, or MCP conversations start over.
+`devSignIn` is for this machine only: with a public origin it's off (said at start). Keep the
+`links` secret (32 bytes or more) the same across restarts, or MCP conversations start over.
 
 ## What people often get wrong
 

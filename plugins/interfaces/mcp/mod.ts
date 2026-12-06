@@ -184,14 +184,14 @@ export const mcp: Plugin = definePlugin({
     const settings = settingsProblem(merged.resources);
     if (settings) throw new Error(`mcp.${settings}`);
     const servers = Object.entries(serversOf(merged));
-    if (servers.length && !linksOf(merged.resources)) {
-      throw new Error(
-        "mcp needs the links resource (its origin and secret): its ids are made with it",
-      );
-    }
     for (const [name, line] of servers) {
       const problem = problemOf(name, line, merged);
       if (problem) throw new Error(`mcp.${name} ${problem}`);
+    }
+    // Without the links, whose secret its ids are made with, its servers are off: each a 404.
+    if (servers.length && !linksOf(merged.resources)) {
+      return "its servers are off until the links resource (its origin and secret) is set: " +
+        "their ids are made with it";
     }
   },
   resources: {

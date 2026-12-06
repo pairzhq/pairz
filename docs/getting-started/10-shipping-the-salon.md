@@ -117,7 +117,7 @@ if (!env.SALON_SECRET) console.warn("No SALON_SECRET: assistants' and visitors' 
 
 ChatGPT, Claude and Meta need a public `https` address: `SALON_ORIGIN`. Then three things change:
 
-- **Dev sign-in is out.** Pairz won't start it with a public origin.
+- **Dev sign-in is off.** With a public origin, Pairz turns it off and says so at start.
 - **Staff sign in by email.** With `SALON_STAFF` (Sam's address), `RESEND_API_KEY` and `SALON_FROM`,
   Pairz's `email` and `emailSignIn` send through Resend. Nobody signs up (`signUp: false`).
   `openDesk` invites Sam instead: a link, where he chooses a password and arrives signed in as

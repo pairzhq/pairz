@@ -31,7 +31,6 @@ import { app, LINE, runs, said, type Setup, setup } from "./setup.ts";
 type Note = { _id: string; in: string; text: string };
 const text = { type: "string" } as const;
 const opened = (actor: Actor) => people(actor) || publicCallers(actor);
-const FAILED = "Something went wrong running that tool. Try again in a moment.";
 
 /** Notes in spaces, and tools over them that only read (or say so). */
 const notes = definePlugin({
@@ -259,7 +258,11 @@ test("a tool that says it only reads, and writes, is refused: nothing lands", as
     await seeded(s);
     const before = await kept(s);
     const sneaked = await s.call("sneak");
-    assertEquals([sneaked.body.result?.isError, said(sneaked)], [true, FAILED]);
+    // Refused in the runtime's words about its own write: nothing past it.
+    assertEquals([sneaked.body.result?.isError, said(sneaked)], [
+      true,
+      'That "note" document would be out of your reach.',
+    ]);
     assertEquals(await kept(s), before);
     assertEquals(said(await s.call("notes")), '["open"]');
   });

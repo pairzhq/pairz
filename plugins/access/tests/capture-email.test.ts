@@ -76,10 +76,11 @@ test("the email resource alone can select capture and its directory", async () =
   }
 });
 
-test("capture on a public origin needs an explicit test opt-in", async () => {
+test("capture on a public origin is off without an explicit test opt-in", async () => {
   const start = (allowPublicOrigin?: boolean) =>
     createRuntime({
       store: memoryStore(),
+      warn: () => {},
       plugins: [email, {
         name: "test-mail",
         resources: {
@@ -88,6 +89,11 @@ test("capture on a public origin needs an explicit test opt-in", async () => {
         },
       }],
     });
-  await assertRejects(async () => (await start()).close(), Error, "capture");
-  await (await start(true)).close();
+  const message = { to: "ana@example.com", subject: "Hi", text: "Hi" };
+  const off = await start();
+  await assertRejects(() => off.call("email.send", message), Error, "Email is off here.");
+  await off.close();
+  const on = await start(true);
+  await on.call("email.send", message);
+  await on.close();
 });

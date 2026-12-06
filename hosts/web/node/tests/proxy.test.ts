@@ -87,10 +87,12 @@ test("a proxy on this machine that says whom it forwards for signs nobody in by 
   }
 });
 
-test("dev sign-in doesn't start in an app whose links say it's somewhere public", async () => {
-  const start = (origin: string) =>
-    createRuntime({
+test("dev sign-in is off in an app whose links say it's somewhere public: no route, no sign-in", async () => {
+  const start = async (origin: string) => {
+    const warned: string[] = [];
+    const runtime = await createRuntime({
       store: memoryStore(),
+      warn: (message) => void warned.push(message),
       plugins: [
         identity,
         devSignIn,
@@ -99,13 +101,28 @@ test("dev sign-in doesn't start in an app whose links say it's somewhere public"
           resources: { links: { origin, secret: "the-app-secret-for-tests-0123456789" } },
         }),
       ],
-    }).then(async (runtime) => (await runtime.close(), "started"), (error) => error.message);
+    });
+    try {
+      const page = await runtime.fetch(new Request("http://localhost/signin/dev"));
+      const signIn = await runtime.call("dev.sign-in", { name: "ana" }).then(
+        () => "signed in",
+        (error) => (error as Error).message,
+      );
+      return {
+        warned: warned.some((w) => w.startsWith("dev-sign-in: off")),
+        page: page.status,
+        signIn,
+      };
+    } finally {
+      await runtime.close();
+    }
+  };
   for (const origin of ["https://app.example.com", "http://203.0.113.9:8080"]) {
     const said = await start(origin);
-    console.log(`dev sign-in with links at ${origin}: ${said}`);
-    assert(String(said).includes("leave devSignIn out of a deployed app"), origin);
+    console.log(`dev sign-in with links at ${origin}: ${JSON.stringify(said)}`);
+    assertEquals(said, { warned: true, page: 404, signIn: "Dev sign-in is off here." }, origin);
   }
-  // This machine, or one on its network: it starts, as ever.
+  // This machine, or one on its network: it's on, as ever.
   for (
     const origin of [
       "http://localhost:8790",
@@ -115,6 +132,6 @@ test("dev sign-in doesn't start in an app whose links say it's somewhere public"
       "http://studio.local",
     ]
   ) {
-    assertEquals(await start(origin), "started", origin);
+    assertEquals((await start(origin)).warned, false, origin);
   }
 });

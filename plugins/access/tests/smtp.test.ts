@@ -195,9 +195,14 @@ test("SMTP: no STARTTLS, no message unless the app says so; a wrong password say
     assertEquals(await code(wrong.call("email.send", message)), "unavailable");
     assertEquals(server.said.at(-1)?.data, undefined);
     await wrong.close();
-    // The adapter needs its server, and who mail is from.
-    await assertRejects(() => start({ adapter: "smtp", from: "app@example.com" }), Error, "smtp");
-    await assertRejects(() => start({ adapter: "smtp", smtp }), Error, "from");
+    // Without its server, or who mail is from, it's off: nothing is sent, and it says so.
+    for (
+      const settings of [{ adapter: "smtp", from: "app@example.com" }, { adapter: "smtp", smtp }]
+    ) {
+      const off = await start(settings);
+      assertEquals(await code(off.call("email.send", message)), "not_found");
+      await off.close();
+    }
   } finally {
     console.error = errors;
     await server.close();

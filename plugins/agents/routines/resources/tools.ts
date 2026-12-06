@@ -156,6 +156,7 @@ const scheduleRoutine = tool({
 });
 
 const listRoutines = tool({
+  annotations: { readOnly: true },
   offer,
   description: "The routines in this space: what each sends, to whom, when it runs next. In " +
     "another space you can read, give in (its id).",

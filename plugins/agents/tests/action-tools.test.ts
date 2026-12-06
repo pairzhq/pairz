@@ -61,6 +61,12 @@ const notes = (tools: Record<string, unknown>, moves: unknown[], sent: LlmReques
           return { note: insertedId };
         },
       }),
+      // Nobody may: an agent calling it is refused by the runtime.
+      "note.lock": defineAction({
+        description: "Locks the notes",
+        allow: () => false,
+        run: () => "locked",
+      }),
     },
     adapters: { llm: { s: script } },
     resources: {
@@ -230,6 +236,54 @@ test("a tool's failure tells the model a public failure's words, and of anything
     assert(logged.some((args) => String(args.join(" ")).includes("leaky")));
   } finally {
     console.error = errors;
+    await rt.close();
+  }
+});
+
+test("the runtime's refusals of a call reach the model in their words: who may call it, its input", async () => {
+  const sent: LlmRequest[] = [];
+  const moves = [
+    { name: "lock", input: {} },
+    { name: "add_number", input: {} },
+    "Sorry.",
+  ];
+  // Calls an Action with input its schema refuses, as a tool's own code might.
+  const add_number = tool({
+    description: "Adds a number as a note",
+    offer: true,
+    run: (_input, ctx) => ctx.call("note.add", { text: 5 }),
+  });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    plugins: [
+      models,
+      chat,
+      ...access,
+      notes(
+        {
+          add_note: { action: "note.add" },
+          lock: { action: "note.lock", offer: true },
+          add_number,
+        },
+        moves,
+        sent,
+      ),
+    ],
+    warn: false,
+  });
+  try {
+    await rt.call("org.join", { person: "ana", role: "owner" });
+    const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    await rt.call("chat.send", { in: space, text: "Go." }, { actor: { ...ana, in: space } });
+    await rt.idle();
+    const told = sent.slice(1).map((r) => (r.messages.at(-1) as { text?: string }).text ?? "");
+    assert(told.some((t) => /may not call "note\.lock"/.test(t)), told.join(" | "));
+    assert(
+      told.some((t) => t.includes('action "note.add" input') && t.includes("text")),
+      told.join(" | "),
+    );
+    assert(told.every((t) => !t.includes("Something went wrong")), told.join(" | "));
+  } finally {
     await rt.close();
   }
 });

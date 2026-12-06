@@ -76,14 +76,11 @@ You set it in `resources.google`: 1 setting is required.
 | ----------------- | -------------------- | -------- | ------------------------------------------------------------------------------- |
 | `google.clientId` | `string \| string[]` | yes      | Your OAuth client's id (or several): tokens issued for another app are refused. |
 
-Until it's set, the runtime doesn't start. With nothing set, its check says: "set the google
-resource's clientId."
-
 ## What it requires
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.89`.
+It ships with `pairz@1.0.0-rc.90`.
 
 ## Listing
 
