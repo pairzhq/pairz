@@ -211,3 +211,23 @@ tags.
     agents stop naming models: a tier gives each kind of work its model, chosen by the org, a space,
     a conversation or a person, and people's own AI plans run it before the app's key. Pairz's team,
     tiers and accounts, with production Compass's four tiers on OpenAI's models.
+
+**Part 5: many people shipped**
+
+17. [Sign-in and people](build-compass/part-5-many-people-shipped/17-sign-in-and-people.md): people
+    sign in with a code mailed to them, their first sign-in making their account, with Google where
+    the app has a client, and by name on this machine only. Ana signs up, invites Bruno to Launch by
+    his address, and he reads its board only once he accepts.
+18. [Many orgs, and who pays](build-compass/part-5-many-people-shipped/18-many-orgs-and-who-pays.md):
+    many orgs behind one address, production Compass's way: a directory that signs people in, in
+    front of a runtime and a store per org. Every org pays for its models with credits and plans;
+    usage lands in the org that used it; a turn with no credits is refused before any model is
+    asked.
+19. [Shipping it](build-compass/part-5-many-people-shipped/19-shipping-it.md): Compass kept and
+    served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one
+    for every org, one process writing at a time, measurements over OpenTelemetry, and the check in
+    CI. The app's plugins don't change: the host chooses.
+20. [Your board, or Pairz's](build-compass/part-5-many-people-shipped/20-your-board-or-pairzs.md):
+    one setting swaps Compass's own board for Pairz's. The same scenario leaves the same record on
+    both, because the board kept @pairz/work's names. The one difference is the point: Pairz's
+    boards make every write an Action, so a script's plain save is refused.

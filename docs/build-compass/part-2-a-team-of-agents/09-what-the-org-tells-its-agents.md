@@ -225,8 +225,9 @@ return (
 
 The brief has a page of its own, `/brief`: under Pairz's shell, `/<name>` shows the View
 `web.<name>`, so `views/web/web.brief.tsx` is a `Page` that shows `panel:brief`. Production Compass
-puts the brief on the org's settings page instead, but that page comes with `@pairz/directory`, for
-apps that serve many orgs, in chapter 18. Until then, the brief's page is `/brief`.
+puts the brief on the org's page instead, but that page comes with `@pairz/directory`, for apps that
+serve many orgs. Chapter 18 adds it, moves the brief there, as the page's Instructions section, and
+deletes `/brief`. Until then, the brief's page is `/brief`.
 
 `views/web/panel/team.tsx` is the welcome's first step, "Meet your team": the four, each with what
 to ask them for.
@@ -266,8 +267,6 @@ swaps chat's four default suggestions for three of Compass's.
 Nobody is in the org until the app's own code says so. `org.join` is only for that code, not for
 callers from outside.
 
-<!-- rc.88: if Pairz seats a single-org app's first owner itself, COMPASS_OWNERS and this loop go; rewrite this section. -->
-
 `server.ts` makes owners of the people `COMPASS_OWNERS` names, by the name they sign in with
 (`.env.example` says `COMPASS_OWNERS=ana`):
 
@@ -279,6 +278,9 @@ for (const person of (process.env.COMPASS_OWNERS ?? "").split(",").filter(Boolea
 ```
 
 `terminal.ts` makes the person typing the org's owner: your machine, your org.
+
+`COMPASS_OWNERS` is a stopgap for an app with one org. Chapter 18 removes it: there, the directory
+makes whoever creates an org its owner.
 
 ### The test
 
