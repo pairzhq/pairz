@@ -187,13 +187,13 @@ export function toNode(fetch: Fetch, options: { front?: NodeFront } = {}): NodeA
 }
 
 /** What Bun's server is to `toBun`: its upgrade, and the socket's address. */
-type BunServer = {
+export type BunServer = {
   upgrade(request: Request, options: { data: unknown; headers?: HeadersInit }): boolean;
   requestIP?(request: Request): { address: string } | null;
 };
 
 /** What Bun hands its `websocket` handlers. */
-type BunSocket = {
+export type BunSocket = {
   data: { socket: EventTarget & { readyState: number } };
   send(data: string | ArrayBuffer | Uint8Array): unknown;
   close(code?: number, reason?: string): void;
@@ -215,12 +215,22 @@ function webSocketOf(socket: BunSocket, protocol: string) {
   });
 }
 
+/** What `Bun.serve` calls for Pairz: its `fetch` (undefined once upgraded), and `websocket`. */
+export type BunAttached = {
+  fetch(request: Request, server: BunServer): Promise<Response | undefined>;
+  websocket: {
+    open(ws: BunSocket): void;
+    message(ws: BunSocket, data: string | Uint8Array): void;
+    close(ws: BunSocket, code: number, reason: string): void;
+  };
+};
+
 /**
  * A fetch handler as `Bun.serve`'s `fetch` and `websocket`: give both to the
  * app's own server (`Bun.serve({ fetch: …, websocket: pairz.websocket })`),
  * or call `pairz.fetch(request, server)` from the app's for Pairz's paths.
  */
-export function toBun(fetch: Fetch) {
+export function toBun(fetch: Fetch): BunAttached {
   return {
     async fetch(request: Request, server: BunServer): Promise<Response | undefined> {
       const address = server.requestIP?.(request)?.address;
