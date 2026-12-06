@@ -37,6 +37,8 @@ guide is how to put them together.
   `Stack`, `Grid`, `Toolbar`, `Split`, `Card`). The look is the app's theme. No stylesheet, no
   `style={{…}}` for looks, no rules on the toolkit's `.pairz-*` classes. A printed document's print
   layout is the one exception. What the toolkit lacks is a gap to report, not a reason for CSS.
+  (Pairz's own plugins and packages, `@pairz/work`'s board among them, are where such a piece gets
+  built, with layout-only CSS on the theme's variables: use theirs.)
 - **Settings are resources.** The time zone, the date formats and the words are the app's, never the
   browser's locale.
 - **The schema checks every save.** A form helps people fill it in (`required`, `type="email"`). The

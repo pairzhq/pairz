@@ -18,6 +18,12 @@
   `plugin.web.ts` and `plugin.terminal.ts` give that host's plugin its fields, as `plugin.ts` does
   the server's.
 
+- **No CSS is the app's rule, said so.** AGENTS.md forbids an app's own CSS, while `@pairz/work`'s
+  board has its own (columns side by side, cards dragged across them), which the toolkit has no
+  piece for. The rule now says why both hold: Pairz's plugins and packages are where a missing piece
+  gets built, their CSS layout-only on the theme's variables (`testing/styles.test.ts`); an app uses
+  theirs, or composes the toolkit's, and reports the gap.
+
 ### Fixed
 
 - **`hidden` hides every layout piece, and the toolkit guide's token defaults are the real ones.**
