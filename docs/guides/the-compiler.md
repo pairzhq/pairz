@@ -56,15 +56,18 @@ Keep named queries with the collection they read.
 | `resources/web/spaceTabs.ts`     | `resources.spaceTabs` of the web plugin, which only the browser reads               |
 | `resources/terminal/commands.ts` | `resources.commands` of the terminal plugin                                         |
 | `plugin.ts`                      | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
+| `plugin.web.ts`                  | The web plugin's own fields, such as `requires: ["web-shell"]`                      |
 
 A View or a resource in a host's folder (`web/`, `terminal/`) goes to that host's plugin only. Put a
 resource that only the browser reads there: a space's tabs (`spaceTabs`), the command palette
 (`palette`), a conversation's tool Views (`toolViews`), `suggestions` and `welcome`. The server
-never loads it, and the app needs no plugin of its own for it. A folder under a View's host supplies
-a colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put
-shared code and shared UI components in `lib/`. Another plugin imports only the plugin's
-`contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing default
-export or two files giving the same host View its name stops generation.
+never loads it, and the app needs no plugin of its own for it. A host's plugin takes its own fields
+from `plugin.web.ts` or `plugin.terminal.ts`, as the server's does from `plugin.ts`: a front end
+that draws in another plugin's front end says so there (`requires: ["web-shell"]`). A folder under a
+View's host supplies a colon in its name, including on Windows. Web and terminal Views can use `.ts`
+or `.tsx`. Put shared code and shared UI components in `lib/`. Another plugin imports only the
+plugin's `contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing
+default export or two files giving the same host View its name stops generation.
 
 Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
 

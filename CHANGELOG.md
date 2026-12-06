@@ -8,6 +8,10 @@
   (`toolViews`), `suggestions` and `welcome` needed a plugin written by hand in the browser's list.
   Now a resource in `resources/web/` goes to `web.ts`, as a View in `views/web/` does, and one in
   `resources/terminal/` to `terminal.ts`. [The compiler](docs/guides/the-compiler.md).
+- **A front end's own fields have a place too: `plugin.web.ts`.** A generated web plugin had no way
+  to say what it draws in (`requires: ["web-shell"]`), since `plugin.ts` is the server's. Now
+  `plugin.web.ts` and `plugin.terminal.ts` give that host's plugin its fields, as `plugin.ts` does
+  the server's.
 
 ### Fixed
 

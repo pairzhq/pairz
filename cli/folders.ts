@@ -18,7 +18,13 @@ const primitives = [
 type Primitive = typeof primitives[number];
 type Entry = { file: string; kind: Primitive; key: string; port?: string };
 type Host = "mod" | "web" | "terminal";
-type Folder = { name: string; source: string; fields?: string; entries: Record<Host, Entry[]> };
+type Folder = {
+  name: string;
+  source: string;
+  /** Each host's own fields: `plugin.ts`, `plugin.web.ts`, `plugin.terminal.ts`. */
+  fields: Partial<Record<Host, string>>;
+  entries: Record<Host, Entry[]>;
+};
 
 function entries(dir: string) {
   return readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
@@ -84,13 +90,19 @@ export function folders(root: string): Folder[] {
   return entries(plugins).filter((p) => p.isDirectory()).flatMap(({ name }) => {
     const source = join(plugins, name);
     if (existsSync(join(source, "mod.ts"))) return [];
-    const folder: Folder = { name, source, entries: { mod: [], web: [], terminal: [] } };
+    const folder: Folder = {
+      name,
+      source,
+      fields: {},
+      entries: { mod: [], web: [], terminal: [] },
+    };
     for (const item of entries(source)) {
       const file = join(source, item.name);
       if (
         item.name === "lib" && item.isDirectory() || item.name === "contract.ts" && item.isFile()
       ) continue;
-      if (item.name === "plugin.ts" && item.isFile()) folder.fields = file;
+      const fields = /^plugin(?:\.(web|terminal))?\.ts$/.exec(item.name);
+      if (fields && item.isFile()) folder.fields[(fields[1] ?? "mod") as Host] = file;
       else if (item.isDirectory() && primitives.includes(item.name as Primitive)) {
         scan(folder, item.name as Primitive);
       } else invalid(file);
@@ -124,8 +136,8 @@ export function modules(
     ];
     const add = (id: string, file: string) =>
       imports.push(`import ${id} from ${JSON.stringify(specifier(relative(dest, file)))};`);
-    if (host === "mod" && folder.fields) {
-      add("plugin", folder.fields);
+    if (folder.fields[host]) {
+      add("plugin", folder.fields[host]);
       props.push("  ...plugin,");
     }
     const groups = new Map<string, string[]>();

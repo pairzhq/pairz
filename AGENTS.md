@@ -258,8 +258,8 @@ In `app.ts`, list the plugins in order. In `plugins/<name>/`, each declaration i
 default export. Put a collection's type and named queries in `collections/`, business logic in
 `actions/`, Views in `views/` (including `views/web/` and `views/terminal/`), and what only the
 browser reads (`spaceTabs`, `palette`, `welcome`) in `resources/web/`. Use `plugin.ts` for fields
-such as `requires`, `defaults` and `guard`, `lib/web/` for React components, and `contract.ts` for
-shapes other plugins import.
+such as `requires`, `defaults` and `guard` (`plugin.web.ts` for the web plugin's), `lib/web/` for
+React components, and `contract.ts` for shapes other plugins import.
 
 `pairz gen` assembles the files, writes schemas from the TypeScript types, and records the app's
 names in `pairz-env.d.ts`. Commit that declaration and ignore `.pairz/build/`. The server imports
