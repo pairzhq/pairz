@@ -23,6 +23,8 @@ const schema = () => `t_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`
 const adapters: Record<string, () => Store | Promise<Store>> = {
   memory: () => memoryStore(),
   sqlite: () => sqliteStore({ path: temp() }),
+  // A database that refuses BEGIN and COMMIT and brings its own transactions (a Durable Object's).
+  "sqlite, its own transactions": () => sqliteStore({ path: temp(), open: ownTransactions }),
   pglite: () => postgresStore({ url: ":memory:" }),
   // A tenant of a schema it shares with another, which must never show.
   "pglite tenant": () => pooled(":memory:"),
@@ -778,6 +780,37 @@ const NODE_SQLITE = "node:sqlite";
  * The runtime's SQLite, as a database that can't register functions (as
  * bun:sqlite's): the store matches patterns in JavaScript, after SQL.
  */
+/**
+ * A database as a Durable Object's SQL is: BEGIN, COMMIT, ROLLBACK and SAVEPOINT refused, and a
+ * `transaction` of its own (here, BEGIN IMMEDIATE beneath, which the store never runs itself).
+ */
+async function ownTransactions(path: string): Promise<SqliteDatabase> {
+  const db: SqliteDatabase = "Bun" in globalThis
+    ? new (await import(BUN_SQLITE)).Database(path, { create: true })
+    : new (await import(NODE_SQLITE)).DatabaseSync(path);
+  const refused = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
+  return {
+    exec: (sql) => {
+      if (refused.test(sql)) throw new Error(`refused here: ${sql}`);
+      return db.exec(sql);
+    },
+    prepare: (sql) => db.prepare(sql),
+    close: () => db.close(),
+    function: db.function?.bind(db),
+    async withTransaction(work) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const done = await work();
+        db.exec("COMMIT");
+        return done;
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+}
+
 async function functionless(path: string): Promise<SqliteDatabase> {
   const db: SqliteDatabase = "Bun" in globalThis
     ? new (await import(BUN_SQLITE)).Database(path, { create: true })

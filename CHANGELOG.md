@@ -13,6 +13,10 @@
 
 ### Fixed
 
+- **The SQLite store runs on a database that brings its own transactions.** A Durable Object's SQL
+  refuses BEGIN, COMMIT and SAVEPOINT, so the store couldn't open on one. `SqliteDatabase` may now
+  have `withTransaction(work)`, which commits what `work` wrote or rolls it back when it throws; the
+  store uses it for `open` and every transaction, else BEGIN IMMEDIATE as before.
 - **On workerd, the page's socket names the protocol it chose.** The runtime's own socket answered
   its 101 without `Sec-WebSocket-Protocol`, so Chrome refused it and the page reconnected over and
   over. Now it says it, as a route's own socket already did: both take workerd's pair one way.

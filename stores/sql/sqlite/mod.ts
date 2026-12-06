@@ -37,6 +37,13 @@ export type SqliteDatabase = {
   /** Whether a transaction is open (`node:sqlite` calls it `isTransaction`, Bun `inTransaction`). */
   readonly isTransaction?: boolean;
   readonly inTransaction?: boolean;
+  /**
+   * Its own transaction, for a database that refuses BEGIN, COMMIT and SAVEPOINT (a Durable
+   * Object's SQL, `storage.transaction`): it runs `work`, and commits what it wrote, or rolls it
+   * back when it throws. Without it, the store runs BEGIN IMMEDIATE … COMMIT itself. (Not
+   * `transaction`: `bun:sqlite`'s is another thing, which wraps a function and runs nothing.)
+   */
+  withTransaction?<T>(work: () => Promise<T>): Promise<T>;
 };
 
 export type SqliteStatement = {
@@ -726,6 +733,20 @@ export async function sqliteStore(options: {
     return next;
   };
 
+  /** `work` in one transaction: the database's own when it brings one, else BEGIN IMMEDIATE's. */
+  const atomically = async <T>(work: () => Promise<T>): Promise<T> => {
+    if (writer.withTransaction) return await writer.withTransaction(work);
+    writer.exec("BEGIN IMMEDIATE");
+    try {
+      const done = await work();
+      writer.exec("COMMIT");
+      return done;
+    } catch (error) {
+      if (writer.isTransaction ?? writer.inTransaction) writer.exec("ROLLBACK");
+      throw error;
+    }
+  };
+
   const epochNow = () =>
     Number(one(writer, "SELECT value FROM main.meta WHERE key = 'epoch'")?.value);
   /** Which store this is, in what a fenced owner logs. */
@@ -734,18 +755,12 @@ export async function sqliteStore(options: {
   return {
     ...reader(committed),
     open: () =>
-      serially(() => {
-        writer.exec("BEGIN IMMEDIATE");
-        try {
+      serially(() =>
+        atomically(() => {
           run(writer, "UPDATE main.meta SET value = value + 1 WHERE key = 'epoch'");
-          const epoch = epochNow();
-          writer.exec("COMMIT");
-          return Promise.resolve({ epoch });
-        } catch (error) {
-          writer.exec("ROLLBACK");
-          throw error;
-        }
-      }),
+          return Promise.resolve({ epoch: epochNow() });
+        })
+      ),
     positions: () =>
       Promise.resolve(Object.fromEntries(
         all(committed, "SELECT key, value FROM main.meta WHERE key LIKE 'position:%'").map((
@@ -758,8 +773,7 @@ export async function sqliteStore(options: {
     transaction: (owner, work, options = {}) =>
       serially(async () => {
         // The write lock is held from here to COMMIT, so the epoch can't move under us.
-        writer.exec("BEGIN IMMEDIATE");
-        try {
+        const done = await atomically(async () => {
           if (epochNow() !== owner) throw fenced(which, epochNow());
           const emitted: Omit<Event, "seq" | "at">[] = [];
           const result = await work(transaction(emitted, options.maintenance ?? false));
@@ -794,13 +808,10 @@ export async function sqliteStore(options: {
               ],
             );
           }
-          writer.exec("COMMIT");
-          if (changes() >= due) analyze();
           return { result, events };
-        } catch (error) {
-          if (writer.isTransaction ?? writer.inTransaction) writer.exec("ROLLBACK");
-          throw error;
-        }
+        });
+        if (changes() >= due) analyze();
+        return done;
       }),
     index(collections) {
       const wanted = new Set<string>();
