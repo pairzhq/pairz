@@ -51,6 +51,11 @@
   moving it around `card.move`). Now every tool's input is closed as it's offered and checked
   (`additionalProperties: false` on each object that names its fields, unless it says otherwise), an
   Action's too; an outside server's tools keep their schemas.
+- **A single-org app names its people: the `orgPeople` resource.** Nobody was in the org until the
+  host called `org.join`, with ids that email and Google sign-in only make at a first sign-in, so
+  apps seated their owners in `server.ts`. Now `orgPeople: { "ana@example.com": "owner" }` (by id or
+  sign-in email) lets each in with that role as they're made or sign in; someone in the org keeps
+  their role. [The org's people](docs/reference.md#the-orgs-people).
 
 ### Fixed
 

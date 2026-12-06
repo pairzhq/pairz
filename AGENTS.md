@@ -59,6 +59,8 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [A grant and a transaction for the whole Action](docs/reference.md#a-grant-and-a-transaction-for-the-whole-action).
 - Run an Action in one transaction → `defineAction({ transaction: true })` →
   [A grant and a transaction for the whole Action](docs/reference.md#a-grant-and-a-transaction-for-the-whole-action).
+- Make the people who run a single-org app its owners → the `orgPeople` resource →
+  [The org's people](docs/reference.md#the-orgs-people).
 - Act on events on the app's own authority, for nobody → a Processor's `as: "order-review"` →
   [Processors](docs/reference.md#processors).
 - Add a Processor that ignores the events already logged → its `start: "now"` →

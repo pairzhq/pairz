@@ -171,6 +171,30 @@ From `pairz`:
 - **`onBehalf(actor)`:** whether a person's work is done for them rather than by them: through a
   key, set going by a routine, or by code acting as them for an agent.
 
+### The org's people
+
+With the access plugin, each person in the org has a role there. `owner` and `admin` run it and
+reach every space, Personal ones too. `member` reaches their own spaces and sees who's in the org;
+`finance` is a member who also sees what the whole org used. `guest` reaches only the spaces they're
+let into. `org.me` says the caller's role, `org.role` changes someone's (only owners make owners,
+and an org keeps one), and `org.remove` takes someone out.
+
+Nobody is in the org until they're let in. With `@pairz/directory`, whoever makes an org owns it. An
+app serving one org names its people in the `orgPeople` resource, by id or by the email they sign in
+with, each with the role they join with. The server passes them in as a setting:
+
+```ts
+// app.ts: `owners` is a setting the server passes in, such as OWNERS=ana@example.com.
+const orgPeople = Object.fromEntries((settings.owners ?? []).map((who) => [who, "owner"]));
+const app = definePlugin({ name: "app-settings", resources: { provider, model, orgPeople } });
+```
+
+Each joins when they're first made or sign in; someone named later joins at their next sign-in. They
+keep a role they have, so `org.role` changes it for good. Someone taken out who is still named comes
+back at their next sign-in. A role that isn't an org role, or `orgPeople` beside the directory,
+stops the runtime from starting. Tests and trusted code let someone in directly:
+`runtime.call("org.join", { person: "ana", role: "owner" })`.
+
 ## Who may call: `allow`
 
 An Action's `allow(actor, input, ctx)` says who may call it. It may return a boolean or a promise of
