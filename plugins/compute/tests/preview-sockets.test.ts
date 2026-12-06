@@ -24,9 +24,8 @@ import { createSockets } from "../computers/program/workloads/sockets.ts";
 import { createSpaces } from "../computers/program/workloads/spaces.ts";
 import { OUTDATED } from "../computers/resources/preview-sockets.ts";
 import { WORK } from "../computers/shared/workloads.ts";
-import { runtime as which, tempDir, test } from "../../../testing/mod.ts";
+import { fakeComputer, runtime as which, tempDir, test } from "../../../testing/mod.ts";
 import { type Asked, echoServer } from "./echo-socket.ts";
-import { fakeComputer } from "./fake-computer.ts";
 import { until } from "./program-setup.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

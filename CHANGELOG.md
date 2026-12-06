@@ -24,6 +24,13 @@
   gets built, their CSS layout-only on the theme's variables (`testing/styles.test.ts`); an app uses
   theirs, or composes the toolkit's, and reports the gap.
 
+- **An app's tests have a computer: `fakeComputer`, from `pairz/testing`.** Pairz's own fake
+  computer was internal (`plugins/compute/tests/`), so an app couldn't test its agents' computer
+  work offline. It's the testing entry's now: it connects on the runtime's in-process topic with a
+  person's code, answers a command, files and jobs without running anything, and lists what it was
+  asked, so a test sees a command wait for its person's yes.
+  [A computer in tests](docs/reference/plugins/computers.md#a-computer-in-tests).
+
 ### Fixed
 
 - **`hidden` hides every layout piece, and the toolkit guide's token defaults are the real ones.**

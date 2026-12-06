@@ -35,9 +35,8 @@ import {
   WORK,
 } from "../computers/shared/workloads.ts";
 import { startComputer } from "../computers/program/computer.ts";
-import { host, tempDir, test } from "../../../testing/mod.ts";
+import { fakeComputer, host, tempDir, test } from "../../../testing/mod.ts";
 import { fakeCli } from "./fake-cli.ts";
-import { fakeComputer } from "./fake-computer.ts";
 import { servingOrder } from "../computers/shared/serving.ts";
 import { resetOf } from "../computers/shared/engines.ts";
 

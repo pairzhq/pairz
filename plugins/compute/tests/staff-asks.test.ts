@@ -22,8 +22,7 @@ import { access } from "../../access/mod.ts";
 import { join } from "../../access/tests/join.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };

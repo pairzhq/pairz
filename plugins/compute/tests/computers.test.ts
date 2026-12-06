@@ -15,8 +15,7 @@ import type { Approval } from "../../agents/chat/mod.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../computers/resources/tools.ts";
 import { WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };

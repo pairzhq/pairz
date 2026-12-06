@@ -4,8 +4,9 @@
  * temporary files, environment variables, a local HTTP server, a child
  * process, serving an owner's Hypervisor to remote executors, saying
  * who a request is (`testWho`, `ticketFor`), what a kind of caller is let
- * into (`openTo`), and a worker of the Oxian this Pairz runs on
- * (`createWorker`), for fakes of what connects as one (a computer).
+ * into (`openTo`), a computer that runs nothing (`fakeComputer`), and a
+ * worker of the Oxian this Pairz runs on (`createWorker`), for fakes of
+ * what else connects as one.
  *
  * Only tests import this module; library code uses web standards alone.
  */
@@ -23,6 +24,13 @@ import type { Hypervisor } from "@oxian/oxian-js";
  */
 export { createWorker, type WorkerWorkHandler } from "@oxian/oxian-js";
 export { boundaries } from "./boundaries.ts";
+/**
+ * A computer for an app's tests (`fakeComputer(topic, "code:<code>")`): it
+ * connects on the runtime's in-process topic as the computer program does and
+ * answers its work (a command, files, jobs) without running anything, so an
+ * app tests its agents' computer work, and the yes it waits for, offline.
+ */
+export { fakeComputer } from "./computer.ts";
 import {
   type ActionDef,
   type Actor,

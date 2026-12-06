@@ -19,8 +19,7 @@ import type { Approval } from "../../agents/chat/mod.ts";
 import { type Computer, computers } from "../mod.ts";
 import { computersTerminal } from "../computers/terminal.ts";
 import { WORK } from "../computers/shared/workloads.ts";
-import { test } from "../../../testing/mod.ts";
-import { fakeComputer } from "./fake-computer.ts";
+import { fakeComputer, test } from "../../../testing/mod.ts";
 
 /** Asked to run something, it runs `ls`; told what came of it, it says so. */
 const scripted: LlmAdapter = {
