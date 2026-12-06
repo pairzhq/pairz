@@ -71,7 +71,7 @@ You set it in `resources.mcp`: 2 settings are required.
 | `mcp.<name>.limits`       | `Partial<McpLimits>`              | no       | What it takes before it says no, over the defaults (`MCP_LIMITS`): see `McpLimits`.                                                                                                                                                                                                             |
 | `mcp.<name>.exempt`       | `string[]`                        | no       | Callers whose address is in these CIDR ranges (a shared proxy's: OpenAI's egress, every ChatGPT user's calls behind a few addresses) aren't limited by address; the server's other limits still hold.                                                                                           |
 
-It also reads `caller`, `org`, `tools` and `widgets`, resource kinds the app and other plugins fill.
+It also reads `caller`, `org` and `widgets`, resource kinds the app and other plugins fill.
 
 ## What it requires
 

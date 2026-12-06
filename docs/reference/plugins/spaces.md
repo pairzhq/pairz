@@ -95,8 +95,8 @@ Its Views show to the model.
 
 ## What it needs
 
-Nothing to set. It reads `agents`, `directory`, `names`, `org`, `roles`, `shared` and `spaces`,
-resource kinds the app and other plugins fill.
+Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `roles`, `shared` and
+`spaces`, resource kinds the app and other plugins fill.
 
 ## What it requires
 
@@ -109,6 +109,7 @@ It ships with `pairz@1.0.0-rc.87`.
 Some of its work starts without a caller: an event, or the time.
 
 - `spaces.agentGone` runs on `agent.deleted`.
+- `spaces.orgPeople` runs on `credential.created` or `person.created`.
 - `spaces.profile` runs on `person.created` or `person.updated`.
 
 ## Listing

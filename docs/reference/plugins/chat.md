@@ -55,7 +55,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 19 Actions, people may call 12; agents may call 4; contacts may call 2; someone signed out
+Of its 20 Actions, people may call 12; agents may call 4; contacts may call 2; someone signed out
 may call none.
 
 | Action             | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                           |
@@ -77,8 +77,8 @@ may call none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `chat.erase`, `chat.import`, `chat.prune`, `chat.quiet`, `chat.say`
-and `chat.shown`: its plugins, its schedules and the system.
+Only the app's own code calls `chat.erase`, `chat.import`, `chat.prune`, `chat.quiet`, `chat.say`,
+`chat.shown` and `chat.told`: its plugins, its schedules and the system.
 
 Agents act through its 2 tools, as whoever they work for:
 

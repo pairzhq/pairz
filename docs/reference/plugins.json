@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtime": "1.0.0-rc.86",
+  "runtime": "1.0.0-rc.87",
   "plugins": [
     {
       "format": 1,
@@ -9,9 +9,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -91,6 +91,7 @@
           "queries": [
             {
               "name": "providers",
+              "summary": "The providers people can connect, as the page shows them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -196,6 +197,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "The asker's own model keys: each provider, and its last characters",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -692,9 +694,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -772,9 +774,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -892,10 +894,12 @@
           "queries": [
             {
               "name": "actor",
+              "summary": "Who a key's secret proves, if anyone: its person, with the key and its scope",
               "internal": true
             },
             {
               "name": "mine",
+              "summary": "The asker's own keys (in a space, with `in`), newest first",
               "callers": {
                 "person": "yes",
                 "agent": "no",
@@ -1115,9 +1119,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -1204,9 +1208,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [
         {
@@ -2052,13 +2056,14 @@
       "name": "boards-web",
       "summary": "Boards' web front end, for the browser.",
       "requires": [
+        "boards",
         "web-shell"
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -2145,9 +2150,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -2336,6 +2341,7 @@
           "queries": [
             {
               "name": "pending",
+              "summary": "What agents wait on the asker for, oldest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -2440,6 +2446,7 @@
           "queries": [
             {
               "name": "about",
+              "summary": "One file as its reader reaches it: all but its content",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -2525,6 +2532,7 @@
           "queries": [
             {
               "name": "forOrigin",
+              "summary": "What the asker lets for what they set up to run, at any version of it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -2538,6 +2546,7 @@
             },
             {
               "name": "mine",
+              "summary": "What the asker has let agents do",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3055,6 +3064,7 @@
           "queries": [
             {
               "name": "conversation",
+              "summary": "A conversation as people read it, its subthreads' messages beside its own",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3068,6 +3078,7 @@
             },
             {
               "name": "history",
+              "summary": "Everything in a thread, oldest first, agents' private steps included",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3081,6 +3092,7 @@
             },
             {
               "name": "questions",
+              "summary": "Questions to a person that an agent is still waiting on, newest first",
               "callers": {
                 "person": "some",
                 "agent": "no",
@@ -3094,6 +3106,7 @@
             },
             {
               "name": "visible",
+              "summary": "What an agent sees in a thread, oldest first, with replies to what it sent",
               "internal": true
             }
           ]
@@ -3274,6 +3287,7 @@
           "queries": [
             {
               "name": "agents",
+              "summary": "Who answers in a space's conversations, with what each is",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3287,6 +3301,7 @@
             },
             {
               "name": "moving",
+              "summary": "What moving a conversation to another space shows, before it's done",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3300,6 +3315,7 @@
             },
             {
               "name": "prompt",
+              "summary": "What an agent would be sent in a thread now, as the asker reads it",
               "callers": {
                 "person": "yes",
                 "agent": "some",
@@ -3313,6 +3329,7 @@
             },
             {
               "name": "recent",
+              "summary": "The latest conversations the asker reads, newest first, or the archived ones",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3419,6 +3436,7 @@
           "queries": [
             {
               "name": "seen",
+              "summary": "Whether the asker has been welcomed",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -4336,6 +4354,29 @@
           "helper": "people"
         },
         {
+          "name": "chat.told",
+          "summary": "What an agent was told in the messages it sees in a thread, by message",
+          "input": {
+            "type": "object",
+            "properties": {
+              "thread": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "thread",
+              "agent"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "chat.unmark",
           "summary": "Takes the old marks off messages: each goes where only those who could read it see it",
           "input": {
@@ -4758,9 +4799,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -4855,9 +4896,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -4948,9 +4989,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5082,9 +5123,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5394,9 +5435,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -5493,6 +5534,7 @@
           "queries": [
             {
               "name": "cost",
+              "summary": "What a computer the app keeps costs the asker: one of theirs, or a new one",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5506,6 +5548,7 @@
             },
             {
               "name": "mine",
+              "summary": "The asker's computers, the most recently seen first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5632,6 +5675,7 @@
           "queries": [
             {
               "name": "here",
+              "summary": "A space's computers: its default first, then those online",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5645,6 +5689,7 @@
             },
             {
               "name": "of",
+              "summary": "Where one of the asker's computers works: its desks in the spaces they reach",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5720,6 +5765,7 @@
           "queries": [
             {
               "name": "host",
+              "summary": "A custom domain by its host, once it's verified",
               "internal": true
             }
           ]
@@ -5838,6 +5884,7 @@
           "queries": [
             {
               "name": "apps",
+              "summary": "Every app's own environment in a space, by name",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -5851,6 +5898,7 @@
             },
             {
               "name": "here",
+              "summary": "A space's environment (its own, or an app's with `app`), by name",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -6042,6 +6090,7 @@
           "queries": [
             {
               "name": "here",
+              "summary": "A space's previews, the newest first, each with its addresses",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -6055,10 +6104,12 @@
             },
             {
               "name": "label",
+              "summary": "A preview by its label, while its computer is still in its space",
               "internal": true
             },
             {
               "name": "named",
+              "summary": "The preview published under a name, while its computer is still in its space",
               "internal": true
             }
           ]
@@ -8419,9 +8470,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8470,9 +8521,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8663,9 +8714,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -8709,6 +8760,7 @@
           "queries": [
             {
               "name": "names",
+              "summary": "Contacts' names by id (`contact:<id>`), as the asker reads them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -8896,9 +8948,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8941,9 +8993,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [
         {
@@ -10027,13 +10079,14 @@
       "name": "credits-web",
       "summary": "Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).",
       "requires": [
+        "credits",
         "web-shell"
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -10104,9 +10157,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -10192,9 +10245,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [
         {
@@ -10460,6 +10513,7 @@
           "queries": [
             {
               "name": "info",
+              "summary": "An org as the directory opens it: its name, kind, placement, if suspended",
               "internal": true
             }
           ]
@@ -10508,6 +10562,7 @@
           "queries": [
             {
               "name": "resolve",
+              "summary": "Whose a host is, and where its requests go",
               "internal": true
             }
           ]
@@ -11392,9 +11447,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11479,9 +11534,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11556,9 +11611,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [
         {
@@ -11644,6 +11699,19 @@
           "queries": [
             {
               "name": "list",
+              "summary": "A space's documents, latest saved first, each with how it opens",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "in": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "in"
+                ],
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -11657,6 +11725,16 @@
             },
             {
               "name": "recent",
+              "summary": "The latest documents saved anywhere the asker reaches",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -11828,6 +11906,22 @@
           "queries": [
             {
               "name": "history",
+              "summary": "A document's versions, newest first, without their text",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "document"
+                ],
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -12277,13 +12371,14 @@
       "name": "documents-web",
       "summary": "Documents' web front end, for the browser.",
       "requires": [
+        "documents",
         "web-shell"
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -12368,9 +12463,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -12642,9 +12737,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -13464,9 +13559,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -13590,9 +13685,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -13752,6 +13847,7 @@
           "queries": [
             {
               "name": "of",
+              "summary": "A thread's summary tree, level by level",
               "internal": true
             }
           ]
@@ -13941,9 +14037,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -14002,6 +14098,7 @@
           "queries": [
             {
               "name": "actor",
+              "summary": "Who a session's secret proves, if anyone: a person",
               "internal": true
             }
           ]
@@ -14060,6 +14157,7 @@
           "queries": [
             {
               "name": "profile",
+              "summary": "What a sign-in verified about someone: their name, email and picture",
               "internal": true
             }
           ]
@@ -14280,9 +14378,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -14576,9 +14674,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -15031,12 +15129,6 @@
             ]
           },
           {
-            "kind": "tools",
-            "found": [
-              "source"
-            ]
-          },
-          {
             "kind": "widgets",
             "found": [
               "source"
@@ -15166,9 +15258,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -15460,42 +15552,6 @@
           }
         },
         {
-          "name": "mcp.call",
-          "summary": "Calls a tool of a connected MCP server",
-          "input": {
-            "type": "object",
-            "properties": {
-              "connection": {
-                "type": "string",
-                "maxLength": 64
-              },
-              "tool": {
-                "type": "string",
-                "maxLength": 500
-              },
-              "arguments": {
-                "type": "object"
-              }
-            },
-            "required": [
-              "connection",
-              "tool"
-            ],
-            "additionalProperties": false
-          },
-          "recorded": true,
-          "private": [],
-          "callers": {
-            "person": "yes",
-            "agent": "yes",
-            "contact": "no",
-            "anonymous": "no",
-            "key": "yes",
-            "routine": "yes",
-            "maintenance": "no"
-          }
-        },
-        {
           "name": "mcp.callback",
           "summary": "Finishes signing in to an MCP server, once its authorization server answered",
           "input": {
@@ -15684,6 +15740,42 @@
             "maintenance": "no"
           },
           "helper": "inPerson"
+        },
+        {
+          "name": "mcp.use",
+          "summary": "Calls a tool of a connected MCP server",
+          "input": {
+            "type": "object",
+            "properties": {
+              "connection": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "tool": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "arguments": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "connection",
+              "tool"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          }
         }
       ],
       "tools": [],
@@ -15890,9 +15982,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -15971,10 +16063,12 @@
           "queries": [
             {
               "name": "core",
+              "summary": "Core memories a scope can read, oldest first: what agents always have in mind",
               "internal": true
             },
             {
               "name": "list",
+              "summary": "Everything remembered, newest first: everywhere, or learned in a space",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -15988,6 +16082,7 @@
             },
             {
               "name": "relevant",
+              "summary": "The memories most relevant to a text, for a scope: core ones aside",
               "internal": true
             }
           ]
@@ -16369,9 +16464,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16467,9 +16562,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16520,9 +16615,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16584,9 +16679,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -17189,9 +17284,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17440,9 +17535,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -17817,9 +17912,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -17897,6 +17992,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "The asker's devices with notifications on: each one's id, word and date",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -18207,9 +18303,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -18258,9 +18354,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -18390,6 +18486,7 @@
           "queries": [
             {
               "name": "list",
+              "summary": "A space's routines, each with whether the asker may change it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -18403,6 +18500,7 @@
             },
             {
               "name": "runs",
+              "summary": "A routine's runs, newest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19074,13 +19172,14 @@
       "name": "routines-web",
       "summary": "Routines' web front end, for the browser.",
       "requires": [
+        "routines",
         "web-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19162,9 +19261,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -19245,6 +19344,7 @@
           "queries": [
             {
               "name": "files",
+              "summary": "The text of each of a skill's other files, to change them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19258,6 +19358,7 @@
             },
             {
               "name": "list",
+              "summary": "The skills where the asker is: the app's, then the space's",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19271,6 +19372,7 @@
             },
             {
               "name": "read",
+              "summary": "One skill, with its instructions, or one of its files",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19608,13 +19710,14 @@
       "name": "skills-web",
       "summary": "Skills' web front end, for the browser.",
       "requires": [
+        "skills",
         "web-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19689,9 +19792,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -19753,6 +19856,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "The invitations to the email the asker signed in with, newest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19859,6 +19963,7 @@
           "queries": [
             {
               "name": "names",
+              "summary": "People's names by id, as everyone in the org sees them",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19872,6 +19977,7 @@
             },
             {
               "name": "pictures",
+              "summary": "People's pictures by id: only those who have one",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19937,6 +20043,7 @@
           "queries": [
             {
               "name": "open",
+              "summary": "Requests waiting on the asker: for spaces they manage, oldest first",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -19998,6 +20105,7 @@
           "queries": [
             {
               "name": "handoffs",
+              "summary": "Where an agent can hand work for its person: the spaces they may write in",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -20011,6 +20119,7 @@
             },
             {
               "name": "reached",
+              "summary": "The spaces the asker reaches, by name, each with what they may do there",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -20900,6 +21009,7 @@
       ],
       "listens": [
         "agent.deleted",
+        "credential.created",
         "person.created",
         "person.updated"
       ],
@@ -20910,6 +21020,16 @@
             "agent.deleted"
           ],
           "keyed": false
+        },
+        {
+          "name": "spaces.orgPeople",
+          "on": [
+            "credential.created",
+            "person.created"
+          ],
+          "keyed": true,
+          "as": "org-people",
+          "start": "now"
         },
         {
           "name": "spaces.profile",
@@ -20974,6 +21094,13 @@
             ]
           },
           {
+            "kind": "orgPeople",
+            "found": [
+              "check",
+              "source"
+            ]
+          },
+          {
             "kind": "roles",
             "found": [
               "source"
@@ -20995,7 +21122,12 @@
       },
       "adapters": {},
       "workers": [],
-      "check": null,
+      "check": {
+        "reads": [
+          "orgPeople"
+        ],
+        "asks": []
+      },
       "settings": [],
       "listing": {
         "listable": true,
@@ -21013,9 +21145,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21105,9 +21237,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21303,9 +21435,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21534,9 +21666,9 @@
       "requires": [],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21711,9 +21843,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [
         {
@@ -21814,6 +21946,7 @@
           "queries": [
             {
               "name": "known",
+              "summary": "Every agent the asker has met: the app's, and people's in spaces they reach",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -21827,6 +21960,7 @@
             },
             {
               "name": "options",
+              "summary": "What an agent can be made with: the app's tools and models",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -21840,6 +21974,7 @@
             },
             {
               "name": "team",
+              "summary": "The org's team: the app's agents as the org has them, then the org's own",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -22350,9 +22485,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -22429,9 +22564,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -22526,6 +22661,7 @@
           "queries": [
             {
               "name": "mine",
+              "summary": "Where a person is in the terminal (empty until they go somewhere)",
               "callers": {
                 "person": "some",
                 "agent": "no",
@@ -22684,9 +22820,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -22746,9 +22882,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [
         {
@@ -22806,6 +22942,7 @@
           "queries": [
             {
               "name": "agent",
+              "summary": "One agent where the asker is: its kind, the tier in force and its chain",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -22819,6 +22956,7 @@
             },
             {
               "name": "harnesses",
+              "summary": "The app's plans that pay for the asker, each with whether they have it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -22832,6 +22970,7 @@
             },
             {
               "name": "offered",
+              "summary": "The org's tiers, what each level chose, and what applies where the asker is",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -23359,15 +23498,16 @@
       "name": "tiers-web",
       "summary": "Tiers' web front end, for the browser.",
       "requires": [
+        "tiers",
         "web-shell",
         "spaces-web",
         "team-web"
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -23455,9 +23595,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -23588,10 +23728,12 @@
           "queries": [
             {
               "name": "list",
+              "summary": "The usage records matching a filter, newest first",
               "internal": true
             },
             {
               "name": "totals",
+              "summary": "Totals of the usage records matching a filter, grouped by fields",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -24174,9 +24316,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24222,13 +24364,14 @@
       "name": "usage-web",
       "summary": "Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).",
       "requires": [
+        "usage",
         "web-shell"
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24281,9 +24424,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -25168,9 +25311,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -25300,6 +25443,7 @@
           "queries": [
             {
               "name": "actor",
+              "summary": "Who a web visitor's secret is, while it lasts and its line is still the app's",
               "internal": true
             }
           ]
@@ -25692,9 +25836,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -25881,9 +26025,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -25992,9 +26136,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26262,9 +26406,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [
         {
@@ -27794,9 +27938,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.86"
+        "version": "1.0.0-rc.87"
       },
-      "runtime": "1.0.0-rc.86",
+      "runtime": "1.0.0-rc.87",
       "layer": "standard",
       "keeps": [],
       "indexes": [],

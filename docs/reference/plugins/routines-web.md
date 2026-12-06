@@ -37,7 +37,8 @@ Nothing to set. It reads `routinePanels`, resource kinds the app and other plugi
 
 ## What it requires
 
-The runtime doesn't start without [`web-shell`](web-shell.md): add it too.
+The runtime doesn't start without [`routines`](routines.md) and [`web-shell`](web-shell.md): add
+them too.
 
 It ships with `pairz@1.0.0-rc.87`.
 

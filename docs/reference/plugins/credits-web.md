@@ -37,7 +37,8 @@ Nothing to set: it works as it comes.
 
 ## What it requires
 
-The runtime doesn't start without [`web-shell`](web-shell.md): add it too.
+The runtime doesn't start without [`credits`](credits.md) and [`web-shell`](web-shell.md): add them
+too.
 
 It ships in a package of its own, `@pairz/billing@1.0.0-rc.87`, for `pairz` `1.0.0-rc.87`: install
 it beside `pairz`.

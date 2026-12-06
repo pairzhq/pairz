@@ -33,12 +33,12 @@ none.
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                  |
 | ---------------- | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------- |
 | `mcp.authorize`  | yes    | yes   | no      | no     | yes | yes     | Starts signing in to a connection's server again, or for more access.         |
-| `mcp.call`       | yes    | yes   | no      | no     | yes | yes     | Calls a tool of a connected MCP server.                                       |
 | `mcp.callback`   | yes    | no    | no      | no     | no  | no      | Finishes signing in to an MCP server, once its authorization server answered. |
 | `mcp.connect`    | yes    | no    | no      | no     | no  | no      | Connects an MCP server, so agents in a space can use its tools.               |
 | `mcp.disconnect` | yes    | no    | no      | no     | no  | no      | Removes a connection and its tokens.                                          |
 | `mcp.refresh`    | yes    | no    | no      | no     | no  | no      | Asks a connection's server for its tools again.                               |
 | `mcp.set`        | yes    | no    | no      | no     | no  | no      | Switches a connection off for some agents, or shares it with its space.       |
+| `mcp.use`        | yes    | yes   | no      | no     | yes | yes     | Calls a tool of a connected MCP server.                                       |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.

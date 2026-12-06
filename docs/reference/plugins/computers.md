@@ -12,6 +12,33 @@ order: 3
 Computers: people connect a machine (the computer program, run once, with a one-time code) to a
 space, and the agents of that space's conversations work on it.
 
+## A computer in tests
+
+`fakeComputer` from `pairz/testing` connects as the computer program does and answers its work
+without running anything: a command says `ran <command>`, files and jobs answer as they would. So an
+app tests its agents' computer work offline, and sees a command wait for its person's yes. The
+runtime listens on an in-process topic, and the computer connects there with a code its person made:
+
+```ts
+const topic = crypto.randomUUID();
+const runtime = await createRuntime({
+  store,
+  plugins,
+  transports: [{ type: "in-process", config: { topic } }],
+});
+const { code } = await runtime.call("computer.code", {}, { actor: ana });
+const computer = fakeComputer(topic, `code:${code}`);
+await computer.worker.ready;
+while (!(await runtime.query("desk.here", { in: space }, { actor: ana }))[0]?.online) {
+  await new Promise((resolve) => setTimeout(resolve, 10));
+}
+```
+
+Then the agent's `terminal` call waits on an approval (`approval.pending`) until `chat.approve`
+answers it, and `computer.asked` lists the work it was asked once it ran.
+`fakeComputer(topic, first, { workloads })` adds or replaces answers; stop it with
+`computer.worker.stop()`.
+
 ```ts
 import { computers } from "pairz/plugins/compute";
 ```
