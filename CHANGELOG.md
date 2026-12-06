@@ -17,29 +17,24 @@
   to say what it draws in (`requires: ["web-shell"]`), since `plugin.ts` is the server's. Now
   `plugin.web.ts` and `plugin.terminal.ts` give that host's plugin its fields, as `plugin.ts` does
   the server's.
-
 - **No CSS is the app's rule, said so.** AGENTS.md forbids an app's own CSS, while `@pairz/work`'s
   board has its own (columns side by side, cards dragged across them), which the toolkit has no
   piece for. The rule now says why both hold: Pairz's plugins and packages are where a missing piece
   gets built, their CSS layout-only on the theme's variables (`testing/styles.test.ts`); an app uses
   theirs, or composes the toolkit's, and reports the gap.
-
 - **An app's tests have a computer: `fakeComputer`, from `pairz/testing`.** Pairz's own fake
   computer was internal (`plugins/compute/tests/`), so an app couldn't test its agents' computer
   work offline. It's the testing entry's now: it connects on the runtime's in-process topic with a
   person's code, answers a command, files and jobs without running anything, and lists what it was
   asked, so a test sees a command wait for its person's yes.
   [A computer in tests](docs/reference/plugins/computers.md#a-computer-in-tests).
-
 - **`failure` takes the field it's about: `{ public: true, detail: { field: "name" } }`.** A refusal
   about one field needed `Object.assign(failure(…), { detail })`, so apps wrote a helper for it. Now
   `detail` is an option, the same property REST, a browser and `refusedField` read; `Object.assign`
   still works.
-
 - **A guard knows which fields an update changes.** It's told `changed` (an update's operators'
   fields; a replace's, every field), so `direct && changed?.includes("column")` keeps one field to
   the Actions while people edit the rest with plain saves, from REST, a script or a View's handler.
-
 - **A named query's input comes from its params' type.** In a plugin built by `pairz gen`, a query
   written `(orders, params: { customerId: string }) => …`, or as `{ run, allow }`, gets its `input`
   schema, as an Action does, so outside callers' params are checked. A hand-written `input` wins.
