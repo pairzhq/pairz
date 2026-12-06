@@ -110,7 +110,7 @@ import {
   where,
   withoutPatterns,
 } from "../shared/filter.ts";
-import { PATTERN_FUNCTION, scalar, sqlite, sqliteAggregates } from "./dialect.ts";
+import { each, PATTERN_FUNCTION, scalar, sqlite, sqliteAggregates } from "./dialect.ts";
 import { grouped } from "../shared/aggregate.ts";
 import { statement as checked } from "../shared/statement.ts";
 import { readApart } from "./apart.ts";
@@ -521,10 +521,9 @@ export async function sqliteStore(options: {
         Promise.resolve(
           all(
             db,
-            `SELECT * FROM main.events WHERE (id = ? OR cause = ?) AND type IN (${
-              types.map(() => "?").join(", ")
-            }) ORDER BY seq`,
-            [id, id, ...types],
+            "SELECT * FROM main.events WHERE (id = ? OR cause = ?) AND type IN " +
+              "(SELECT value FROM json_each(?)) ORDER BY seq",
+            [id, id, JSON.stringify(types)],
           ).map(event),
         ),
     };
@@ -660,9 +659,9 @@ export async function sqliteStore(options: {
         const { bind, params } = binder();
         run(
           writer,
-          `DELETE FROM main.vectors WHERE collection = ${bind(collection)} AND node IN (${
-            docs.map((doc) => bind(doc)).join(", ")
-          })${field ? ` AND field = ${bind(field)}` : ""}`,
+          `DELETE FROM main.vectors WHERE collection = ${bind(collection)} AND node IN ${
+            each(docs, bind)
+          }${field ? ` AND field = ${bind(field)}` : ""}`,
           params,
         );
         return Promise.resolve();

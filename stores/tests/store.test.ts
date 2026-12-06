@@ -781,8 +781,9 @@ const NODE_SQLITE = "node:sqlite";
  * bun:sqlite's): the store matches patterns in JavaScript, after SQL.
  */
 /**
- * A database as a Durable Object's SQL is: BEGIN, COMMIT, ROLLBACK and SAVEPOINT refused, and a
- * `transaction` of its own (here, BEGIN IMMEDIATE beneath, which the store never runs itself).
+ * A database as a Durable Object's SQL is: BEGIN, COMMIT, ROLLBACK and SAVEPOINT refused, a
+ * `transaction` of its own (here, BEGIN IMMEDIATE beneath, which the store never runs itself), and
+ * 100 parameters a statement at most.
  */
 async function ownTransactions(path: string): Promise<SqliteDatabase> {
   const db: SqliteDatabase = "Bun" in globalThis
@@ -794,7 +795,19 @@ async function ownTransactions(path: string): Promise<SqliteDatabase> {
       if (refused.test(sql)) throw new Error(`refused here: ${sql}`);
       return db.exec(sql);
     },
-    prepare: (sql) => db.prepare(sql),
+    // A statement takes 100 parameters at most.
+    prepare: (sql) => {
+      const statement = db.prepare(sql);
+      const capped = <A extends unknown[], R>(f: (...params: A) => R) => (...params: A) => {
+        if (params.length > 100) throw new Error("too many SQL variables");
+        return f.apply(statement, params);
+      };
+      return {
+        all: capped(statement.all),
+        get: capped(statement.get),
+        run: capped(statement.run),
+      };
+    },
     close: () => db.close(),
     function: db.function?.bind(db),
     async withTransaction(work) {
@@ -1037,3 +1050,23 @@ test("pglite: each collection reads as a SQL view", async () => {
   }]);
   await store.close();
 });
+
+for (const [name, make] of Object.entries(adapters)) {
+  test(`${name}: many documents' vectors go at once, and an event's of many types are found`, async () => {
+    const store = await make();
+    const { epoch } = await store.open();
+    const ids = Array.from({ length: 150 }, (_, i) => `d${i}`);
+    await store.transaction(epoch, async (tx) => {
+      await tx.insert("v", ids.map((_id) => ({ _id })));
+      for (const doc of ids) {
+        await tx.putVector({ collection: "v", doc, field: "e", embedding: [1, 0] });
+      }
+      tx.emit({ id: "root", type: "made", data: {} });
+    });
+    await store.transaction(epoch, (tx) => tx.deleteVectors("v", ids.slice(1)));
+    assertEquals((await store.nearest("v", "e", [1, 0])).map((d) => d._id), ["d0"]);
+    const types = [...Array.from({ length: 149 }, (_, i) => `other${i}`), "made"];
+    assertEquals((await store.related("root", types)).map((e) => e.id), ["root"]);
+    await store.close();
+  });
+}

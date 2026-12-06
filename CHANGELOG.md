@@ -13,6 +13,10 @@
 
 ### Fixed
 
+- **The SQLite store binds a list as one parameter wherever it takes one.** Deleting many documents'
+  vectors and finding an event's of many types bound a parameter per item, past the 100 a statement
+  a Durable Object's SQL takes. Both bind one JSON array now, read with `json_each`, as `$in`
+  already did.
 - **The SQLite store runs on a database that brings its own transactions.** A Durable Object's SQL
   refuses BEGIN, COMMIT and SAVEPOINT, so the store couldn't open on one. `SqliteDatabase` may now
   have `withTransaction(work)`, which commits what `work` wrote or rolls it back when it throws; the
