@@ -6,9 +6,20 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { init } from "./init.ts";
 import { eject, generate } from "./generate.ts";
+import { bundleTo } from "./bundle.ts";
 
 async function main(args: string[]) {
   const root = process.cwd();
+  if (args[0] === "bundle") {
+    const [, entry, ...flags] = args;
+    const out = flags[flags.indexOf("--out") + 1];
+    const known = flags.every((flag, i) =>
+      flag === "--out" || flag === "--single" || flags[i - 1] === "--out"
+    );
+    if (entry && !entry.startsWith("--") && flags.includes("--out") && out && known) {
+      return await bundleTo(root, entry, out, { single: flags.includes("--single") });
+    }
+  }
   const [command = "gen", option, name, ...rest] = args[0]?.startsWith("--")
     ? ["gen", ...args]
     : args;
@@ -26,7 +37,8 @@ async function main(args: string[]) {
     if (option === "--watch") return watchApp(root, import.meta.url);
   }
   throw new Error(
-    "Usage: pairz gen [--check | --watch | --eject [plugin]] | pairz init [dir]",
+    "Usage: pairz gen [--check | --watch | --eject [plugin]] | pairz init [dir] | " +
+      "pairz bundle <entry> --out <file.json> [--single]",
   );
 }
 
