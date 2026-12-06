@@ -13,7 +13,7 @@
  * </Split>
  * ```
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { sheet } from "./sheet.tsx";
 
@@ -41,8 +41,19 @@ const SHEET = sheet(
 );
 
 export function Split(
-  { aside, side = "end", width = "md", sticky, stacked = "aside-last", label, className, children }:
-    {
+  {
+    aside,
+    side = "end",
+    width = "md",
+    sticky,
+    stacked = "aside-last",
+    label,
+    className,
+    hidden,
+    children,
+    ...rest
+  }:
+    & {
       /** What's beside the main column. */
       aside: ReactNode;
       /** Which side it's on. */
@@ -56,12 +67,14 @@ export function Split(
       label?: string;
       className?: string;
       children?: ReactNode;
-    },
+    }
+    & Omit<ComponentProps<"div">, "className" | "children">,
 ): ReactNode {
   return (
-    <div className="pairz-split-box">
+    <div className="pairz-split-box" hidden={hidden}>
       {SHEET}
       <div
+        {...rest}
         className={cx(
           "pairz-split",
           `pairz-split-${width}`,

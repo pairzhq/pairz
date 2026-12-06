@@ -20,7 +20,7 @@
  * }))} />
  * ```
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { type IconLike, iconOf } from "./icon.tsx";
 import { sheet } from "./sheet.tsx";
@@ -75,19 +75,22 @@ a.pairz-list-group-row, button.pairz-list-group-row { cursor: pointer; }
 );
 
 export function ListGroup(
-  { items, flush, label, className }: {
-    items: ListGroupItem[];
-    /** No border of its own: inside a card. */
-    flush?: boolean;
-    /** What the list is, said to screen readers. */
-    label?: string;
-    className?: string;
-  },
+  { items, flush, label, className, ...rest }:
+    & {
+      items: ListGroupItem[];
+      /** No border of its own: inside a card. */
+      flush?: boolean;
+      /** What the list is, said to screen readers. */
+      label?: string;
+      className?: string;
+    }
+    & Omit<ComponentProps<"ul">, "className" | "children">,
 ): ReactNode {
   return (
     <ul
       className={cx("pairz-list-group", flush && "pairz-list-group-flush", className)}
       aria-label={label}
+      {...rest}
     >
       {SHEET}
       {items.map((item, i) => (

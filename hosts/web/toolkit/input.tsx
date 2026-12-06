@@ -29,6 +29,7 @@ import { sheet } from "./sheet.tsx";
 
 const RADIUS = "var(--input-radius, var(--radius-lg))";
 const RADIUS_SM = "var(--input-radius-sm, var(--radius-md))";
+const RADIUS_LG = "var(--input-radius-lg, var(--input-radius, var(--radius-lg)))";
 
 const SHEET = sheet(
   "input",
@@ -54,7 +55,7 @@ const SHEET = sheet(
   border-radius: ${RADIUS_SM}; }
 .pairz-input-sm > input { font-size: var(--input-font-size-sm, 14px); }
 .pairz-input-lg { height: var(--input-height-lg, 44px); padding: var(--input-padding-lg, 0 14px);
-  border-radius: var(--input-radius-lg, ${RADIUS}); }
+  border-radius: ${RADIUS_LG}; }
 .pairz-input-lg > input { font-size: var(--input-font-size-lg, 15px); }
 .pairz-input-end { display: flex; align-items: center; gap: 2px; }
 /* Touch screens: fields a finger finds (their text is 16px at least: the page's base) */
@@ -93,11 +94,9 @@ const SHEET = sheet(
 .pairz-input-group-sm > .pairz-input-addon:last-child {
   border-start-end-radius: ${RADIUS_SM}; border-end-end-radius: ${RADIUS_SM}; }
 .pairz-input-group-lg > .pairz-input-addon:first-child {
-  border-start-start-radius: var(--input-radius-lg, ${RADIUS});
-  border-end-start-radius: var(--input-radius-lg, ${RADIUS}); }
+  border-start-start-radius: ${RADIUS_LG}; border-end-start-radius: ${RADIUS_LG}; }
 .pairz-input-group-lg > .pairz-input-addon:last-child {
-  border-start-end-radius: var(--input-radius-lg, ${RADIUS});
-  border-end-end-radius: var(--input-radius-lg, ${RADIUS}); }
+  border-start-end-radius: ${RADIUS_LG}; border-end-end-radius: ${RADIUS_LG}; }
 /* A control in an addon is the addon: no face of its own, its outer corners the group's. */
 .pairz-input-addon:has(> :is(button, a, [role=switch])) { min-width: 0; padding: 0; border: 0;
   background: none; overflow: hidden; }

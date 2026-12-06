@@ -13,7 +13,7 @@
  * />
  * ```
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { sheet } from "./sheet.tsx";
 import { gapClass, GAPS, type Space } from "./space.tsx";
@@ -31,21 +31,24 @@ const SHEET = sheet(
 );
 
 export function Toolbar(
-  { start, grow, end, label, gap = "sm", className, children }: {
-    start?: ReactNode;
-    /** An item that takes the room left between `start` and `end` (a search field). */
-    grow?: ReactNode;
-    end?: ReactNode;
-    /** What it is, said to screen readers ("Items"). */
-    label?: string;
-    gap?: Space;
-    className?: string;
-    children?: ReactNode;
-  },
+  { start, grow, end, label, gap = "sm", className, children, ...rest }:
+    & {
+      start?: ReactNode;
+      /** An item that takes the room left between `start` and `end` (a search field). */
+      grow?: ReactNode;
+      end?: ReactNode;
+      /** What it is, said to screen readers ("Items"). */
+      label?: string;
+      gap?: Space;
+      className?: string;
+      children?: ReactNode;
+    }
+    & Omit<ComponentProps<"div">, "className" | "children">,
 ): ReactNode {
   const group = gapClass(gap);
   return (
     <div
+      {...rest}
       className={cx("pairz-toolbar", group, className)}
       {...(label ? { role: "group", "aria-label": label } : {})}
     >

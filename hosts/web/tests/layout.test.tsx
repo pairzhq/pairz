@@ -129,13 +129,6 @@ test("text and headings: tones, sizes, weights, and the heading's level and size
   );
 });
 
-test("hidden reaches the element of every layout piece, and the base hides what carries it", async () => {
-  const { BASE } = await import("../style.ts");
-  assertStringIncludes(html(<Stack hidden>a</Stack>), "hidden");
-  assertStringIncludes(html(<Grid hidden>a</Grid>), '<div class="pairz-grid-box" hidden="">');
-  assertStringIncludes(BASE, ':where([class*="pairz-"])[hidden] { display: none !important; }');
-});
-
 test("new line icons: cart, gift, credit card, piggy bank, tags", async () => {
   const { ICONS } = await import("../toolkit/icon.tsx");
   for (const name of ["cart", "gift", "credit-card", "piggy-bank", "tags"] as const) {

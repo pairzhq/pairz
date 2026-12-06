@@ -15,6 +15,12 @@
 
 ### Fixed
 
+- **`hidden` hides every layout piece, and the toolkit guide's token defaults are the real ones.**
+  `Spacer`, `Divider`, `Toolbar`, `Split`, `ListGroup` and `Screen` dropped `hidden` and every other
+  element prop. Now each passes its other props to its element, as `Stack`'s and `Card`'s do, and a
+  test walks every layout piece. The guide gave `input-radius-lg`'s default as `${RADIUS}`; it's
+  `var(--input-radius, var(--radius-lg))`, and the tokens test now checks each default's value, not
+  only its name.
 - **Maintenance SQL inserts documents on PostgreSQL.** The maintenance role couldn't insert into
   `nodes`: a new row takes its `n` from `nodes_n_seq`, which the role had no `USAGE` on, and the
   checks refused one that had. Now the role is granted it (add

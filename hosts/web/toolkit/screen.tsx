@@ -11,7 +11,7 @@
  * </Screen>
  * ```
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { sheet } from "./sheet.tsx";
 
@@ -29,15 +29,17 @@ const SHEET = sheet(
 );
 
 export function Screen(
-  { footer, className, children }: {
-    /** What sits at the window's foot (a copyright line, links). */
-    footer?: ReactNode;
-    className?: string;
-    children?: ReactNode;
-  },
+  { footer, className, children, ...rest }:
+    & {
+      /** What sits at the window's foot (a copyright line, links). */
+      footer?: ReactNode;
+      className?: string;
+      children?: ReactNode;
+    }
+    & Omit<ComponentProps<"div">, "className" | "children">,
 ): ReactNode {
   return (
-    <div className={cx("pairz-screen", className)}>
+    <div {...rest} className={cx("pairz-screen", className)}>
       {SHEET}
       <div className="pairz-screen-main">
         <div className="pairz-screen-content">{children}</div>

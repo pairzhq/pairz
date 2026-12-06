@@ -56,9 +56,10 @@ brand everywhere.
 ## Laying out a screen
 
 `Page` is a View's frame: its title, actions, description, and the width it centres at
-(`align="center"` centres the title and description too). Inside it, these place things without CSS,
-and `hidden` hides any of them. Gaps are steps of one spacing scale, `xs` (4px), `sm` (8px), `md`
-(12px), `lg` (16px), `xl` (24px), `2xl` (32px), each a token (`space-md`).
+(`align="center"` centres the title and description too). Inside it, these place things without CSS.
+Each one's other props are its element's (`id`, `aria-*`, `data-*`), and `hidden` hides any of them.
+Gaps are steps of one spacing scale, `xs` (4px), `sm` (8px), `md` (12px), `lg` (16px), `xl` (24px),
+`2xl` (32px), each a token (`space-md`).
 
 | Piece               | What it is                                                                                                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1365,7 +1366,7 @@ and `dark`. The default is Pairz's look; one that names another token follows it
 | `input-font-size-sm`         | `14px`                                                               |
 | `input-height-lg`            | `44px`                                                               |
 | `input-padding-lg`           | `0 14px`                                                             |
-| `input-radius-lg`            | `${RADIUS}`                                                          |
+| `input-radius-lg`            | `var(--input-radius, var(--radius-lg))`                              |
 | `input-font-size-lg`         | `15px`                                                               |
 | `input-addon-min-width`      | `36px`                                                               |
 | `input-addon-padding`        | `0 10px`                                                             |

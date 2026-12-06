@@ -125,21 +125,23 @@ export function Stack(
 }
 
 /** The room left in a row: what follows it goes to the row's end. */
-export function Spacer(): ReactNode {
+export function Spacer(
+  { className, ...rest }: Omit<ComponentProps<"span">, "children">,
+): ReactNode {
   return (
     <>
       {SHEET}
-      <span className="pairz-spacer" aria-hidden="true" />
+      <span aria-hidden="true" {...rest} className={cx("pairz-spacer", className)} />
     </>
   );
 }
 
 /** A line between parts: across a column, or down a row. */
-export function Divider({ className }: { className?: string }): ReactNode {
+export function Divider({ className, ...rest }: Omit<ComponentProps<"hr">, "children">): ReactNode {
   return (
     <>
       {SHEET}
-      <hr className={cx("pairz-divider", className)} />
+      <hr {...rest} className={cx("pairz-divider", className)} />
     </>
   );
 }
