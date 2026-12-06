@@ -3,8 +3,9 @@
  * (`dir`, its runtime) that serves it, beside the app's own plugins:
  *
  * - **Which org it is** (`resources.org`: its id, name, kind and address,
- *   `/o/<org>`), and **where it's served** (`page.base`: its page, its
- *   `/connect` and its socket at its address).
+ *   `/o/<org>`, where what needs no browser's session reaches it: a
+ *   computer). Where its page is served comes with each request, the base
+ *   the directory's way to it says (see routes/forward.ts).
  * - **Its cookies' names** (`resources.cookies`): identity's session goes by
  *   `s_<org>`, any other cookie by `<name>_<org>` (`visitor_<org>`), so one
  *   org's never reads another's. Today's names.
@@ -45,7 +46,6 @@ export function member(
     routes: { [HANDOFF]: enterRoute(resources, org) },
     resources: {
       org: { id: org.id, name: org.name, kind: org.kind, base },
-      page: { base },
       cookies: { names: { session: sessionOf(org.id) }, suffix: `_${org.id}` },
       ...(hosts ? { hosts } : {}),
       directory: {

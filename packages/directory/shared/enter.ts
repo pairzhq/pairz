@@ -82,7 +82,10 @@ export async function enter(
     ...(entered.staff ? { staff: true } : {}),
     ...(options.to ? { to: options.to } : {}),
   });
-  const answered = await target.fetch(onBehalf(request, `${baseOf(id)}${HANDOFF}${query}`));
+  const answered = await orgsOf(runtime).fetch(
+    onBehalf(request, `${baseOf(id)}${HANDOFF}${query}`),
+    { id, base: baseOf(id) },
+  );
   if (answered.status < 400) {
     ctx.cookies.set(CURRENT, id);
     report(runtime, id, target, true);

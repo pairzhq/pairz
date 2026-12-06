@@ -23,10 +23,18 @@
  *   target? }` (or 404), for the app's front alone (it carries the front's
  *   secret, `resources.caller.front`), on any host: the front sends a host
  *   with a target (an app's service) straight there.
+ *
+ * Each way finds the org as a unit (its id, and the base the request came
+ * under: `/o/<org>`, but at the root on a claimed host), by address and by
+ * host with `atPath` and `byHost` from `pairz`, by its cookie as the
+ * directory's runtime names it; the pool hands the request on
+ * (`orgs.fetch(request, unit)`). What's the directory's is the checks
+ * between: an org that's no longer, a suspended one, a session to enter.
  */
-import { failure, type Route, type Runtime, vouched } from "pairz";
+import { atPath, byHost, failure, type Route, type Runtime, type Unit, vouched } from "pairz";
 import { enter, landing, personIn, profileOf, report } from "../shared/enter.ts";
 import {
+  baseOf,
   CURRENT,
   json,
   navigating,
@@ -40,12 +48,16 @@ import { claimOf, infoOf } from "../shared/state.ts";
 
 type Dir = Pick<Runtime, "call" | "query" | "describe">;
 
-/** The request, answered by an org's runtime, open for it: as it came. */
-async function into(dir: Dir, org: string, request: Request): Promise<Response> {
-  const runtime = await orgsOf(dir).get(org);
-  if (!runtime) return json({ error: "No such org" }, 404);
-  report(dir, org, runtime);
-  return await runtime.fetch(request);
+/** An org by its address: `/o/<org>/…`, under `/o/<org>`. */
+const addressed = atPath("/o");
+
+/** The request, answered by the org's runtime, open for it: as it came, under the unit's base. */
+async function into(dir: Dir, unit: Unit, request: Request): Promise<Response> {
+  const orgs = orgsOf(dir);
+  const response = await orgs.fetch(request, unit);
+  const runtime = orgs.peek(unit.id);
+  if (runtime) report(dir, unit.id, runtime);
+  return response;
 }
 
 /** What answers someone signed in nowhere: the lobby the app gives (its sign-in page). */
@@ -55,12 +67,12 @@ async function lobby(dir: Dir, request: Request): Promise<Response> {
 }
 
 /** `/o/<org>` and `/o/<org>/…`: that org, by its address. */
-export const addressedRoute: Route = async (request, { runtime, params }) => {
-  const org = decodeURIComponent(params.org);
-  const info = await infoOf(runtime, runtime.describe().resources, org);
-  if (!info) return json({ error: "No such org" }, 404);
+export const addressedRoute: Route = async (request, { runtime }) => {
+  const unit = await addressed(request) as Unit | undefined;
+  const info = unit && await infoOf(runtime, runtime.describe().resources, unit.id);
+  if (!unit || !info) return json({ error: "No such org" }, 404);
   if (info.suspended) return json({ error: "This org is suspended." }, 403);
-  return await into(runtime, info.id, request);
+  return await into(runtime, unit, request);
 };
 
 /** `/*`: the org the browser is in, going in first when a page needs it to. */
@@ -68,16 +80,18 @@ export const currentRoute: Route = async (request, ctx) => {
   const { runtime, cookies } = ctx;
   const resources = runtime.describe().resources;
   const page = navigating(request);
+  // Read as the directory's runtime names its cookies (an app may rename them), under its address.
   const org = cookies.get(CURRENT);
+  const unit: Unit | undefined = org ? { id: org, base: baseOf(org) } : undefined;
   const name = org ? orgCookie(org) : undefined;
   const held = name ? cookies.get(name) : undefined;
-  const info = org && held ? await infoOf(runtime, resources, org) : null;
-  if (info && !info.suspended) {
+  const info = unit && held ? await infoOf(runtime, resources, unit.id) : null;
+  if (unit && info && !info.suspended) {
     // A page goes on only with a session that's still someone there.
     const open = page ? await orgsOf(runtime).get(info.id) : undefined;
     const good = !page ||
       !!await open?.query("credential.actor", { secret: held }).catch(() => null);
-    if (good) return await into(runtime, info.id, request);
+    if (good) return await into(runtime, unit, request);
   } else if (info && !page) {
     return json({ error: "This org is suspended." }, 403);
   }
@@ -108,7 +122,7 @@ export const resolveRoute: Route = async (request, { runtime }) => {
   return claim ? json(claim) : json({ error: "Nobody's host" }, 404);
 };
 
-/** Every host but the app's own: the org that claimed it, its routes by host alone. */
+/** Every host but the app's own: the org that claimed it, its routes by host alone, at the root. */
 export const claimedRoute: Route = async (request, ctx) => {
   const { runtime } = ctx;
   const url = new URL(request.url);
@@ -116,9 +130,10 @@ export const claimedRoute: Route = async (request, ctx) => {
     return await resolveRoute(request, ctx);
   }
   const resources = runtime.describe().resources;
-  const claim = await claimOf(runtime, resources, url.host);
-  const info = claim ? await infoOf(runtime, resources, claim.org) : null;
-  if (!info) return json({ error: "Not found" }, 404);
+  const claimed = byHost(async (host) => (await claimOf(runtime, resources, host))?.org);
+  const unit = await claimed(request) as Unit | undefined;
+  const info = unit && await infoOf(runtime, resources, unit.id);
+  if (!unit || !info) return json({ error: "Not found" }, 404);
   if (info.suspended) throw failure("forbidden", "This org is suspended.", { public: true });
-  return await into(runtime, info.id, request);
+  return await into(runtime, unit, request);
 };
