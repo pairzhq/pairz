@@ -5,14 +5,21 @@
  *
  * - `runTool`: its input checked against its schema, then run; what it
  *   returns as text (JSON unless it's text already); a throw, or input that
- *   doesn't fit, as `Error: <why>`, with the error itself beside it (and
+ *   doesn't fit, as `Error: <why>` (`toldOf`: a public failure's words, else
+ *   only that it failed, logged), with the error itself beside it (and
  *   `unchecked` when the input didn't fit: it isn't the tool's input). What
  *   input doesn't fit says is about the caller's own input: public (see the
  *   runtime's `failure`).
  * - `toolText`: what a call's result reads as to a model: its tool's
  *   `tool:<name>` View (`llm`), else the result's own text.
  */
-import type { Context, Description, Resources, Viewer } from "../../../../runtime/mod.ts";
+import {
+  type Context,
+  type Description,
+  isPublic,
+  type Resources,
+  type Viewer,
+} from "../../../../runtime/mod.ts";
 import { check } from "./agents.ts";
 import type { ActionTool, Step, Tool, ToolContext, ToolSource } from "./types.ts";
 
@@ -103,6 +110,19 @@ export async function sourcedTools(
   return found;
 }
 
+/** What a model is told of a failure whose words aren't for it. */
+export const FAILED = "Something went wrong running that tool. Try again in a moment.";
+
+/**
+ * What a failed call tells the model that made it, the app's own or one
+ * outside: a public failure's message (`failure(code, message, { public:
+ * true })`), else only that it failed. The rest is logged, never told.
+ */
+export const toldOf = (error: unknown): string =>
+  isPublic(error) && error instanceof Error && error.message
+    ? error.message.slice(0, 1_000)
+    : FAILED;
+
 /**
  * What a call ran into: its output as the agent's step keeps it, what was
  * thrown, if anything, and whether its input didn't fit the tool's schema.
@@ -125,8 +145,12 @@ export async function runTool(
     const sourced = await sourcedTools(ctx, at);
     tool = Object.hasOwn(sourced, name) ? sourced[name] : undefined;
   }
-  const failed = (error: unknown) =>
-    `Error: ${error instanceof Error ? error.message : String(error)}`;
+  const failed = (error: unknown) => {
+    if (!isPublic(error)) {
+      console.error(`The tool ${name} failed:`, error instanceof Error ? error.message : error);
+    }
+    return `Error: ${toldOf(error)}`;
+  };
   try {
     if (!tool) throw new Error(`Unknown tool "${name}"`);
     check(name, tool)(input);

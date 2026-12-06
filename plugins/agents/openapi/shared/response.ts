@@ -142,5 +142,8 @@ export function httpError(response: Response, body: unknown): Error {
   const message = `HTTP ${response.status}${
     words ? `: ${words}` : response.statusText ? ` ${response.statusText}` : ""
   }`;
-  return Object.assign(failure("http", message), { status: response.status, body });
+  return Object.assign(failure("http", message, { public: true }), {
+    status: response.status,
+    body,
+  });
 }

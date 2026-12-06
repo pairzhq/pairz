@@ -1015,7 +1015,7 @@ export async function createOwner(
     if (actor?.kind !== "system" || !actor.via || !action || !registry.labels?.elevate) return;
     const allow = registry.actions[action]?.allow;
     const said = await registry.labels.elevate(
-      actor.via as Actor,
+      actor.via,
       allow &&
         ((who, input) => allow(who, input, callerReads(who, track, undefined, load, rules))),
       rules,
@@ -1025,7 +1025,8 @@ export async function createOwner(
     const beyond = typeof said === "string" && said.trim()
       ? said
       : "what the actor it acts for may do";
-    throw forbidden(`"${action}" goes beyond ${beyond}`);
+    // Words for whoever's work asked it, a model included: what it would show, not what's there.
+    throw Object.assign(forbidden(`"${action}" goes beyond ${beyond}`), { public: true });
   }
   const callerReads = (
     actor?: Actor,

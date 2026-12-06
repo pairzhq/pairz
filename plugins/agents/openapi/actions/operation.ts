@@ -30,7 +30,9 @@ export function operationAction(
     run: async (ctx: Context, given: Record<string, unknown>) => {
       const settings = settingsOf(ctx, api);
       const base = settings.baseUrl ?? server;
-      if (!base) throw failure("invalid", `No base URL for ${api}: set its baseUrl`);
+      if (!base) {
+        throw failure("invalid", `No base URL for ${api}: set its baseUrl`, { public: true });
+      }
       const request = build(plan, given, base, settings.query);
       const hook = settings.headers;
       const headers = typeof hook === "function"
@@ -75,16 +77,19 @@ async function send(ctx: Context, settings: Settings, plan: Plan, request: Built
         "too_large",
         `The response to ${plan.method} ${plan.path} is larger than ${cap}: ask for less, ` +
           "such as a filter or a smaller page",
+        { public: true },
       );
     }
     return resultOf(bytes, response);
   } catch (error) {
     if (ctx.signal.aborted) throw ctx.signal.reason ?? error;
     if (late) {
-      throw failure("timeout", `No response from ${host} within ${duration(settings.timeout)}`);
+      throw failure("timeout", `No response from ${host} within ${duration(settings.timeout)}`, {
+        public: true,
+      });
     }
     if (typeof (error as { code?: unknown }).code === "string") throw error;
-    throw failure("unreachable", `Couldn't reach ${host}: ${(error as Error).message}`);
+    throw failure("unreachable", `Couldn't reach ${host}`, { public: true });
   } finally {
     clearTimeout(timer);
     ctx.signal.removeEventListener("abort", cancel);

@@ -201,7 +201,7 @@ each("relevant memories come up on their own, in the turn after the conversation
 });
 
 each(
-  "a failing recall goes on without memories; a failing remember is the agent's to see",
+  "a failing recall goes on without memories; a failing remember tells the agent it failed, and logs why",
   async (make) => {
     const errors: unknown[][] = [];
     const log = console.error;
@@ -216,9 +216,12 @@ each(
       assert(!toldIn(p).includes("Memories that may be relevant"));
       assert(errors.some((e) => String(e[0]).startsWith("memory: recall failed")));
       assert(errors.some((e) => String(e[1]).includes("401")));
-      // remember is a tool: its failure is the agent's to see.
+      // remember is a tool: the agent reads that it failed; the provider's words are logged, not
+      // told (only a public failure's words reach a model).
       await say("remember Ana's dog is called Rex", thread);
-      assertStringIncludes(tools.at(-1)!, "401 Unauthorized");
+      assertStringIncludes(tools.at(-1)!, "Something went wrong running that tool");
+      assert(!tools.at(-1)!.includes("401"), tools.at(-1));
+      assert(errors.some((e) => e.join(" ").includes("remember") && e.join(" ").includes("401")));
       await runtime.close();
     } finally {
       console.error = log;

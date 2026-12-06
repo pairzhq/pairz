@@ -59,6 +59,11 @@
 
 ### Fixed
 
+- **A tool's failure tells the model only a public failure's words.** An agent's turn gave the model
+  any tool error's message (a driver's, a provider's `401`, an address inside), while MCP already
+  said only that it failed. Now one rule, chat's `toldOf`, serves both: a public failure's words,
+  else "Something went wrong running that tool. Try again in a moment.", the real message logged.
+  webTools', openapi's and the declassifier's refusals, meant for the model, are public.
 - **The docs say how a tool reaches an agent.** An agent gets the tools it lists in `tools` and
   those that offer themselves (`offer`). Some of Pairz's plugins' tools offer themselves where they
   apply (boards', documents', memory's); others are listed like an app's own (a computer's

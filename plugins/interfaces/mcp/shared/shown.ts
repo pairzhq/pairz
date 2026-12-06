@@ -5,19 +5,14 @@
  * any caller (`failure(code, message, { public: true })`), else only that it
  * went wrong.
  */
-import { type Context, isPublic } from "../../../../runtime/mod.ts";
+import type { Context } from "../../../../runtime/mod.ts";
 import type { Step } from "../../../agents/chat/contract.ts";
 import type { Server } from "./settings.ts";
 
-/** What the model is told of a failure that isn't for it, and of a View that shows nothing. */
-export const FAILED = "Something went wrong running that tool. Try again in a moment.";
+/** Of a failure, what any model is told, the app's own too: chat's rule (see its tools.ts). */
+export { FAILED, toldOf } from "../../../agents/chat/contract.ts";
+/** What the model is told of a View that shows nothing. */
 export const HIDDEN = "It ran, but what it returned can't be shown.";
-
-/** What a failed call tells the caller: a public failure's message, else only that it failed. */
-export const toldOf = (error: unknown): string =>
-  isPublic(error) && error instanceof Error && error.message
-    ? error.message.slice(0, 1_000)
-    : FAILED;
 
 /**
  * What a call's result reads as to the app's agents, read as its caller: its tool's View, never

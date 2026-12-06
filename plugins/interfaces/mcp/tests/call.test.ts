@@ -209,7 +209,8 @@ test("errors: only a public one says its message; any other, coded or not, that 
     assert(!boom.text.includes("hunter2") && !boom.text.includes("10.0.0.5"));
     const { thread } = await chatOf("c");
     const [step] = await s.steps(thread);
-    assertMatch((step.toolCalls as Step[])[0].output, /^Error: connect ECONNREFUSED/);
+    // Kept as any model would read it next: that it failed (the words are logged, not kept).
+    assertEquals((step.toolCalls as Step[])[0].output, `Error: ${FAILED}`);
     assertEquals(said(await s.call("refuse", {}, { session: "c" })), "That date is in the past.");
     assertEquals(
       said(await s.call("later", {}, { session: "c" })),

@@ -3,7 +3,7 @@
  * (redirects are followed one at a time, each address checked again), within
  * a time, a size and a kind of content, and turned into text.
  */
-import { failure } from "../../../../runtime/mod.ts";
+import { refused } from "./refused.ts";
 import type { WebToolsContext } from "../contract.ts";
 import { allowed } from "./address.ts";
 import { platform } from "./resolve.ts";
@@ -24,7 +24,7 @@ const PLAIN = /^(text\/(plain|markdown|csv|xml)|application\/(json|xml|[a-z.+-]+
 async function bytesOf(response: Response, max: number): Promise<Uint8Array> {
   const declared = Number(response.headers.get("content-length"));
   const tooBig = () =>
-    failure("too_large", `The page is larger than ${(max / 1e6).toFixed(0)} MB; it isn't read`);
+    refused("too_large", `The page is larger than ${(max / 1e6).toFixed(0)} MB; it isn't read`);
   if (declared > max) throw tooBig();
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -56,7 +56,7 @@ export async function fetchPage(
   try {
     url = new URL(address);
   } catch {
-    throw failure("invalid", `"${address}" isn't a URL`);
+    throw refused("invalid", `"${address}" isn't a URL`);
   }
   const stop = new AbortController();
   let late = false;
@@ -67,14 +67,14 @@ export async function fetchPage(
   try {
     for (let hops = 0;; hops++) {
       if (!/^https?:$/.test(url.protocol)) {
-        throw failure("invalid", "Only http and https pages are read");
+        throw refused("invalid", "Only http and https pages are read");
       }
       if (url.username || url.password) {
-        throw failure("invalid", "A URL with a password isn't read");
+        throw refused("invalid", "A URL with a password isn't read");
       }
       const port = url.port ? +url.port : url.protocol === "https:" ? 443 : 80;
       if (!s.ports.has(port)) {
-        throw failure("forbidden", `Port ${port} isn't one pages are read on`);
+        throw refused("forbidden", `Port ${port} isn't one pages are read on`);
       }
       await allowed(url, s.resolve ?? platform);
       const response = await ctx.fetch(url.href, {
@@ -91,20 +91,20 @@ export async function fetchPage(
       if (response.status >= 300 && response.status < 400 && location) {
         response.body?.cancel().catch(() => {});
         if (hops >= s.redirects) {
-          throw failure("too_large", `The page redirects more than ${s.redirects} times`);
+          throw refused("too_large", `The page redirects more than ${s.redirects} times`);
         }
         url = new URL(location, url);
         continue;
       }
       if (!response.ok) {
         response.body?.cancel().catch(() => {});
-        throw failure("unreachable", `${url.host} answered HTTP ${response.status}`);
+        throw refused("unreachable", `${url.host} answered HTTP ${response.status}`);
       }
       const type = (response.headers.get("content-type") ?? "").split(";")[0].trim();
       const html = HTML.test(type), plain = PLAIN.test(type);
       if (!html && !plain) {
         response.body?.cancel().catch(() => {});
-        throw failure(
+        throw refused(
           "invalid",
           `The page is ${type || "of unknown type"}: only web pages and text are read`,
         );
@@ -123,9 +123,9 @@ export async function fetchPage(
     }
   } catch (error) {
     if (ctx.signal.aborted) throw ctx.signal.reason ?? error;
-    if (late) throw failure("timeout", `${url.host} didn't answer within ${s.timeout / 1000} s`);
+    if (late) throw refused("timeout", `${url.host} didn't answer within ${s.timeout / 1000} s`);
     if (typeof (error as { code?: unknown }).code === "string") throw error;
-    throw failure("unreachable", `Couldn't reach ${url.host}: ${(error as Error).message}`);
+    throw refused("unreachable", `Couldn't reach ${url.host}`);
   } finally {
     clearTimeout(timer);
     ctx.signal.removeEventListener("abort", cancel);

@@ -11,6 +11,7 @@ import {
   defineAction,
   defineCollection,
   definePlugin,
+  failure,
   people,
   personOf,
   type Plugin,
@@ -175,6 +176,60 @@ test("a tool's hand-written input takes no field it doesn't name, unless it says
     const told = sent[1].messages.at(-1) as { text?: string };
     assert(told.text?.includes("column"), told.text);
   } finally {
+    await rt.close();
+  }
+});
+
+test("a tool's failure tells the model a public failure's words, and of anything else only that it failed", async () => {
+  const sent: LlmRequest[] = [];
+  const moves = [
+    { name: "leaky", input: {} },
+    { name: "refusing", input: {} },
+    "Sorry.",
+  ];
+  const leaky = tool({
+    description: "Breaks inside",
+    offer: true,
+    run: () => {
+      throw new Error("connect ECONNREFUSED 10.0.0.7:5432 (user app_owner)");
+    },
+  });
+  const refusing = tool({
+    description: "Refuses",
+    offer: true,
+    run: () => {
+      throw failure("invalid", "Name the board first.", { public: true });
+    },
+  });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    plugins: [
+      models,
+      chat,
+      ...access,
+      notes({ add_note: { action: "note.add" }, leaky, refusing }, moves, sent),
+    ],
+    warn: false,
+  });
+  const errors = console.error;
+  const logged: unknown[][] = [];
+  console.error = (...args: unknown[]) => void logged.push(args);
+  try {
+    await rt.call("org.join", { person: "ana", role: "owner" });
+    const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    await rt.call("chat.send", { in: space, text: "Go." }, { actor: { ...ana, in: space } });
+    await rt.idle();
+    const told = sent.slice(1).map((r) => (r.messages.at(-1) as { text?: string }).text ?? "");
+    assert(told.every((t) => !t.includes("ECONNREFUSED")), told.join(" | "));
+    assert(
+      told.some((t) => t.includes("Something went wrong running that tool")),
+      told.join(" | "),
+    );
+    assert(told.some((t) => t.includes("Name the board first.")), told.join(" | "));
+    // What wasn't told is logged, with the tool's name.
+    assert(logged.some((args) => String(args.join(" ")).includes("leaky")));
+  } finally {
+    console.error = errors;
     await rt.close();
   }
 });
