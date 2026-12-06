@@ -76,9 +76,11 @@ and `space.roster`: its plugins, its schedules and the system.
 
 Agents act through its tool, as whoever they work for:
 
-| Tool             | What it does                                                                             | Calls |
-| ---------------- | ---------------------------------------------------------------------------------------- | ----- |
-| `request_access` | Ask the managers of a space you can't see to let the person you work for in, saying why. |       |
+| Tool             | What it does                                                                             | Calls | Offered to                          |
+| ---------------- | ---------------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `request_access` | Ask the managers of a space you can't see to let the person you work for in, saying why. |       | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It also adds rules every read and write keeps to (`guard`) and carries what a job read to what it
 writes (`labels`).

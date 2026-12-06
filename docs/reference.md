@@ -722,6 +722,13 @@ elements in the terminal, React in the browser. A name says what it shows (`book
   `shared`, `theme`. The runtime gives them no meaning. A plugin reads the kinds it understands, and
   a later plugin patches an earlier one's entries, so an app changes one agent's `effort` without
   redefining it.
+- **Tools** reach an agent two ways: it lists them in its `tools` (`agents.<name>.tools`), or a tool
+  offers itself (chat's `tool({ offer })`: `true` for every agent, a list of agents, or a function
+  of the agent and thread, which also keeps it from an agent that lists it where it says no). An
+  app's own tool is listed unless it says `offer`. Of Pairz's plugins, boards', documents',
+  memory's, history's, routines', skills', spaces' and voice's tools offer themselves where they
+  apply; computers', chat's conversation tools, webTools', openapi's and team's are listed. Each
+  plugin's reference page says whom its tools are offered to.
 - **Adapters** are implementations of a port, by port and name: `llm.openai`, `embeddings.hash`,
   `email.resend`, `email.smtp`, `email.sendmail`. A later plugin's adapter of a name replaces an
   earlier one's.

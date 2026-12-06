@@ -227,13 +227,23 @@ function callers(d: Declaration): string[] {
       }, as whoever they work for:`,
       "",
       table(
-        ["Tool", "What it does", "Calls"],
+        ["Tool", "What it does", "Calls", "Offered to"],
         d.tools.map((t) => [
           code(t.name),
           sentence(t.summary),
           called.has(t.name) ? code(called.get(t.name)!) : "",
+          t.offer === true
+            ? "every agent"
+            : Array.isArray(t.offer)
+            ? t.offer.map(code).join(", ")
+            : t.offer === "decides"
+            ? "every agent, where its `offer` says"
+            : "agents that list it",
         ]),
       ),
+      "",
+      "An agent gets a tool it lists in its `tools`, and one offered to it without being listed.",
+      "",
       "",
     );
   }

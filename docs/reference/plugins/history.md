@@ -35,9 +35,11 @@ Its named queries read for callers, as the rules let them:
 
 Agents act through its tool, as whoever they work for:
 
-| Tool   | What it does                                                                                                                                                                | Calls |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `zoom` | Open a line of the summarized conversation: zoom(id, n) with the line's id+n gives the two lines it was made from (n/2 messages each); zoom(id, 1) gives the message whole. |       |
+| Tool   | What it does                                                                                                                                                                | Calls | Offered to                          |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `zoom` | Open a line of the summarized conversation: zoom(id, n) with the line's id+n gives the two lines it was made from (n/2 messages each); zoom(id, 1) gives the message whole. |       | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 ## Where it shows
 

@@ -59,6 +59,11 @@
 
 ### Fixed
 
+- **The docs say how a tool reaches an agent.** An agent gets the tools it lists in `tools` and
+  those that offer themselves (`offer`). Some of Pairz's plugins' tools offer themselves where they
+  apply (boards', documents', memory's); others are listed like an app's own (a computer's
+  `terminal`, chat's conversation tools, webTools'). AGENTS.md and the reference say so, and each
+  plugin's reference page says whom its tools are offered to (`describe()`'s tools carry `offer`).
 - **The offline model answers at once.** `fake/echo` waited 15 ms before each word, so a long thread
   took seconds to run offline. Now it's instant; `fake({ delayMs })` still types slowly for a demo.
 - **An actor's `via` is typed.** It was one of `Actor`'s `unknown` extra fields, so reading who

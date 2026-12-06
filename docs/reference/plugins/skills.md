@@ -49,9 +49,11 @@ An agent works for a person, and calls what both may. A key calls only what its 
 
 Agents act through its tool, as whoever they work for:
 
-| Tool         | What it does                                                                                                                 | Calls |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `read_skill` | Read one of your skills (listed under Skills in your instructions): what to do, step by step, for the kind of task it's for. |       |
+| Tool         | What it does                                                                                                                 | Calls | Offered to                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `read_skill` | Read one of your skills (listed under Skills in your instructions): what to do, step by step, for the kind of task it's for. |       | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It also adds rules every read and write keeps to (`guard`).
 

@@ -46,14 +46,16 @@ An agent works for a person, and calls what both may. A key calls only what its 
 
 Agents act through its 6 tools, as whoever they work for:
 
-| Tool           | What it does                                                                                                                                                                                            | Calls          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `create_board` | Make a board in this space, for work that takes more than one step.                                                                                                                                     | `board.create` |
-| `create_card`  | Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column.                                        | `card.create`  |
-| `list_boards`  | List the boards in this conversation's space: each one's name, link, and how many cards are in each column.                                                                                             |                |
-| `move_card`    | Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later.                                            | `card.move`    |
-| `read_board`   | Read a board in this space (by its name or id; without one, the space's first): its columns in order, with their cards, each with its id, title, owner, labels, due date and a line of its description. |                |
-| `update_card`  | Change a card in this space (by its id from read_board, or its title): its title, description, assignee, labels (the whole set) or due date.                                                            | `card.update`  |
+| Tool           | What it does                                                                                                                                                                                            | Calls          | Offered to                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------- |
+| `create_board` | Make a board in this space, for work that takes more than one step.                                                                                                                                     | `board.create` | every agent, where its `offer` says |
+| `create_card`  | Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column.                                        | `card.create`  | every agent, where its `offer` says |
+| `list_boards`  | List the boards in this conversation's space: each one's name, link, and how many cards are in each column.                                                                                             |                | every agent, where its `offer` says |
+| `move_card`    | Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later.                                            | `card.move`    | every agent, where its `offer` says |
+| `read_board`   | Read a board in this space (by its name or id; without one, the space's first): its columns in order, with their cards, each with its id, title, owner, labels, due date and a line of its description. |                | every agent, where its `offer` says |
+| `update_card`  | Change a card in this space (by its id from read_board, or its title): its title, description, assignee, labels (the whole set) or due date.                                                            | `card.update`  | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It also adds rules every read and write keeps to (`guard`).
 

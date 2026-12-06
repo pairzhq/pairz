@@ -1808,7 +1808,8 @@
             "required": [
               "name"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "create_card",
@@ -1865,7 +1866,8 @@
             "required": [
               "title"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "list_boards",
@@ -1878,7 +1880,8 @@
                 "description": "Another space, by its id (your context lists them)."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "move_card",
@@ -1914,7 +1917,8 @@
               "card",
               "column"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "read_board",
@@ -1931,7 +1935,8 @@
                 "description": "Its name or id."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "update_card",
@@ -1991,7 +1996,8 @@
             "required": [
               "card"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [],
@@ -12200,7 +12206,8 @@
               "document",
               "text"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "edit_document",
@@ -12232,7 +12239,8 @@
               "old",
               "new"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "list_documents",
@@ -12245,7 +12253,8 @@
                 "description": "Another space, by its id (your context lists them)."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "read_document",
@@ -12271,7 +12280,8 @@
             "required": [
               "document"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "write_document",
@@ -12301,7 +12311,8 @@
             "required": [
               "text"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [],
@@ -13884,7 +13895,8 @@
               "id",
               "n"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -16240,7 +16252,8 @@
             "required": [
               "id"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "recall",
@@ -16264,7 +16277,8 @@
                 "description": "A memory's [id]: what was said where it was learned, instead of a search."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "remember",
@@ -16290,7 +16304,8 @@
             "required": [
               "text"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -18990,7 +19005,8 @@
             "required": [
               "routine"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "list_routines",
@@ -19003,7 +19019,8 @@
                 "description": "Another space, by its id (your context lists them)."
               }
             }
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "name_chat",
@@ -19020,7 +19037,8 @@
             "required": [
               "name"
             ]
-          }
+          },
+          "offer": "decides"
         },
         {
           "name": "schedule_routine",
@@ -19108,7 +19126,8 @@
               "text",
               "schedule"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [],
@@ -19634,7 +19653,8 @@
             "required": [
               "name"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -20974,7 +20994,8 @@
               "space",
               "reason"
             ]
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -24942,7 +24963,8 @@
             "type": "object",
             "properties": {},
             "additionalProperties": false
-          }
+          },
+          "offer": "decides"
         }
       ],
       "views": [

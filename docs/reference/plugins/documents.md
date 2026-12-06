@@ -54,13 +54,15 @@ An agent works for a person, and calls what both may. A key calls only what its 
 
 Agents act through its 5 tools, as whoever they work for:
 
-| Tool              | What it does                                                                                                                                                                       | Calls |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `append_document` | Add text to the end of a document of this space (by its title or id), after a blank line.                                                                                          |       |
-| `edit_document`   | Change part of a document of this space (by its title or id): replace text that occurs exactly once in it (old, copied exactly, with enough around it to be unique) with new text. |       |
-| `list_documents`  | List this space's documents, latest saved first: each one's title (a link to it), version, size, who saved it last and when, and how it opens.                                     |       |
-| `read_document`   | Read a document of this space, by its title or id: its text (Markdown), with its version and who saved it.                                                                         |       |
-| `write_document`  | Make a new document in this space (title and text), or, naming one with document, replace its whole text (and title, if given).                                                    |       |
+| Tool              | What it does                                                                                                                                                                       | Calls | Offered to                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `append_document` | Add text to the end of a document of this space (by its title or id), after a blank line.                                                                                          |       | every agent, where its `offer` says |
+| `edit_document`   | Change part of a document of this space (by its title or id): replace text that occurs exactly once in it (old, copied exactly, with enough around it to be unique) with new text. |       | every agent, where its `offer` says |
+| `list_documents`  | List this space's documents, latest saved first: each one's title (a link to it), version, size, who saved it last and when, and how it opens.                                     |       | every agent, where its `offer` says |
+| `read_document`   | Read a document of this space, by its title or id: its text (Markdown), with its version and who saved it.                                                                         |       | every agent, where its `offer` says |
+| `write_document`  | Make a new document in this space (title and text), or, naming one with document, replace its whole text (and title, if given).                                                    |       | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It also adds rules every read and write keeps to (`guard`).
 

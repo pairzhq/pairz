@@ -23,10 +23,12 @@ It keeps nothing of its own.
 
 Agents act through its 2 tools, as whoever they work for:
 
-| Tool         | What it does                                                              | Calls |
-| ------------ | ------------------------------------------------------------------------- | ----- |
-| `read_page`  | Reads a web page (http or https): its title, its main text and its links. |       |
-| `web_search` | Searches the web.                                                         |       |
+| Tool         | What it does                                                              | Calls | Offered to          |
+| ------------ | ------------------------------------------------------------------------- | ----- | ------------------- |
+| `read_page`  | Reads a web page (http or https): its title, its main text and its links. |       | agents that list it |
+| `web_search` | Searches the web.                                                         |       | agents that list it |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 Other plugins call it through its adapters: `search` (`duckduckgo`, `fake`, `serper`).
 

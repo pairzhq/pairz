@@ -29,10 +29,12 @@ schedules and the system. Nobody outside does.
 
 Agents act through its 2 tools, as whoever they work for:
 
-| Tool              | What it does                         | Calls |
-| ----------------- | ------------------------------------ | ----- |
-| `trips_getTrip`   | Reads a trip.                        |       |
-| `trips_listTrips` | Lists the trips that match a search. |       |
+| Tool              | What it does                         | Calls | Offered to          |
+| ----------------- | ------------------------------------ | ----- | ------------------- |
+| `trips_getTrip`   | Reads a trip.                        |       | agents that list it |
+| `trips_listTrips` | Lists the trips that match a search. |       | agents that list it |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 ## Where it shows
 

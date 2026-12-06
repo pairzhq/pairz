@@ -82,10 +82,12 @@ Only the app's own code calls `chat.erase`, `chat.import`, `chat.prune`, `chat.q
 
 Agents act through its 2 tools, as whoever they work for:
 
-| Tool                 | What it does                                                                                                                                                                                                        | Calls |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `list_conversations` | List the other conversations in this space, latest first: each one's id, how it opened, where it is now, and how many messages it has.                                                                              |       |
-| `read_conversation`  | Read what was said in another conversation (by its id, from list_conversations): its messages, oldest first, the latest `limit` of them, or those before `before` (a time from a previous read) to go further back. |       |
+| Tool                 | What it does                                                                                                                                                                                                        | Calls | Offered to          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- |
+| `list_conversations` | List the other conversations in this space, latest first: each one's id, how it opened, where it is now, and how many messages it has.                                                                              |       | agents that list it |
+| `read_conversation`  | Read what was said in another conversation (by its id, from list_conversations): its messages, oldest first, the latest `limit` of them, or those before `before` (a time from a previous read) to go further back. |       | agents that list it |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It answers 1 route over HTTP:
 

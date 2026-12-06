@@ -395,7 +395,11 @@ export default (call: { output: string }, ctx: ViewContext) =>
 export { default } from "./add_task.ts";
 ```
 
-`resources/shared.ts`, `resources/agents.ts` and `plugin.ts`:
+`resources/shared.ts`, `resources/agents.ts` and `plugin.ts`. An agent gets the tools it lists in
+`tools`, and those that offer themselves (a tool's `offer`: every agent, some, or where it says).
+Some of Pairz's plugins' tools offer themselves where they apply (boards', documents', memory's,
+routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
+`read_conversation`, webTools'); each plugin's reference page says which:
 
 ```ts
 /** The rule, at the data: a task lives in a space (its `in`), and its members reach it. */

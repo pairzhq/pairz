@@ -46,9 +46,11 @@ Only the app's own code calls `voice.admit`, `voice.hangup`, `voice.heard`, `voi
 
 Agents act through its tool, as whoever they work for:
 
-| Tool       | What it does                                                                    | Calls |
-| ---------- | ------------------------------------------------------------------------------- | ----- |
-| `end_call` | Ends the phone call once the caller has what they need and you've said goodbye. |       |
+| Tool       | What it does                                                                    | Calls | Offered to                          |
+| ---------- | ------------------------------------------------------------------------------- | ----- | ----------------------------------- |
+| `end_call` | Ends the phone call once the caller has what they need and you've said goodbye. |       | every agent, where its `offer` says |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It answers 3 routes over HTTP:
 

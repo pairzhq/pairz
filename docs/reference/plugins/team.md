@@ -56,9 +56,11 @@ Only the app's own code calls `agent.define`: its plugins, its schedules and the
 
 Agents act through its tool, as whoever they work for:
 
-| Tool            | What it does                                                                                                                                       | Calls          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `propose_agent` | Propose a new agent for a job that keeps coming back, for the person you work for to approve (they see it and answer Allow or No; the turn waits). | `agent.create` |
+| Tool            | What it does                                                                                                                                       | Calls          | Offered to          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------- |
+| `propose_agent` | Propose a new agent for a job that keeps coming back, for the person you work for to approve (they see it and answer Allow or No; the turn waits). | `agent.create` | agents that list it |
+
+An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 
 It also adds rules every read and write keeps to (`guard`).
 
