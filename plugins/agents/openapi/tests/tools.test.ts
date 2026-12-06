@@ -245,11 +245,11 @@ test("a tool of one's own is the generated one with another run, over the same A
   const { outputs } = await ask("t1?");
   assertEquals(outputs, ["Lisbon, 2 legs"]);
   assertEquals(api.seen.length, 1);
-  // Its description and input are the operation's still.
+  // Its description and input are the operation's still (closed, as every tool's input is offered).
   assertEquals(calls[0].offered, [{
     name: "trips_getTrip",
     description: "Get a trip, with its legs.",
-    input: trips.tools.getTrip.input,
+    input: { ...trips.tools.getTrip.input as object, additionalProperties: false },
   }]);
   await runtime.close();
 });
