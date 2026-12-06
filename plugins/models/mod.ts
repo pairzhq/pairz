@@ -85,7 +85,7 @@ export type { EmbeddingsAdapter } from "./shared/embed.ts";
 export type { ImageAdapter, ImageAnswer, ImageData, ImageRequest } from "./shared/image.ts";
 export type { Endpoint, Usage } from "./shared/provider.ts";
 export { EFFORTS } from "./shared/types.ts";
-/** The offline model (`"fake/echo"`), with a delay of its own for demos. */
+/** The offline model (`"fake/echo"`), instant; `fake({ delayMs })` types slowly, for demos. */
 export { fake };
 
 export const models: Plugin = definePlugin({

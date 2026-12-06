@@ -59,6 +59,8 @@
 
 ### Fixed
 
+- **The offline model answers at once.** `fake/echo` waited 15 ms before each word, so a long thread
+  took seconds to run offline. Now it's instant; `fake({ delayMs })` still types slowly for a demo.
 - **An actor's `via` is typed.** It was one of `Actor`'s `unknown` extra fields, so reading who
   brought work here (`event.actor.via.id`) needed a cast. Now `via?: Actor`.
 - **`useStanding(ctx.call)` type-checks with the app's checked names.** It took a `call` of any
