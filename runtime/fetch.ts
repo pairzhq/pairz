@@ -38,7 +38,11 @@
  *
  * **Who** a request is comes from plugins' `who`, asked in plugin order: the
  * first that answers wins; with none, `{ kind: "anonymous", id: "" }`. None
- * answers the system: nobody outside is. What they query is kept a few
+ * answers the system: nobody outside is. A request the app's front vouches
+ * for (its secret, `resources.caller.front`, see site.ts) may name the
+ * person it's for instead (`x-pairz-person`, see `PERSON`): a person, never
+ * an agent, a key or the system, asked before any `who`. Without the front's
+ * secret the header is nobody's word: ignored, and taken off the request. What they query is kept a few
  * seconds per query and params (`WHO_MS`), so a page's burst of requests
  * asks once (a stream asking again at its ping asks anew); ending an actor
  * (`disconnect`) drops what's kept for them at once, and their tickets.
@@ -60,7 +64,7 @@ import type { Actor } from "./store.ts";
 import type { Lost, Owner } from "./owner.ts";
 import { canonical, type Registry } from "./registry.ts";
 import { matchRoute, routeTable } from "./routes.ts";
-import { crossSite, hostsProblem, ownHost, siteOf } from "./site.ts";
+import { crossSite, hostsProblem, ownHost, siteOf, vouched } from "./site.ts";
 import type { Tickets } from "./tickets.ts";
 import { baseIn } from "./units.ts";
 
@@ -69,6 +73,13 @@ const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
 
 /** Where the socket is, under the app's base or not. */
 export const SOCKET = "/oxian";
+/**
+ * The header the app's front names the person a request is for in: believed
+ * only on a request carrying the front's secret, and never seen by routes.
+ */
+export const PERSON = "x-pairz-person";
+/** A person's id as a front names it: no spaces or control characters, 254 at most. */
+const PERSON_ID = /^[^\s\p{Cc}]{1,254}$/u;
 /** Where the page's client trades its cookie for a ticket. */
 const CONNECT = "/connect";
 /** Where the REST API is (see api.ts). */
@@ -391,6 +402,9 @@ export function createFetch(deps: {
     },
   };
 
+  /** The person the front named, by the request routes and `who` see (the header taken off). */
+  const fronted = new WeakMap<Request, string>();
+
   /** What `who` queried, by query and params, while it lasts. */
   const kept = new Map<string, { until: number; answer: Promise<unknown>; value?: unknown }>();
   const query = (name: string, params?: unknown): Promise<unknown> => {
@@ -422,6 +436,8 @@ export function createFetch(deps: {
    * `fresh`: what they query is asked anew, not kept.
    */
   const whoOf = async (request: Request, site: URL, fresh = false): Promise<Actor> => {
+    const named = fronted.get(request);
+    if (named) return { kind: "person", id: named };
     if (!registry.whos.length) return ANONYMOUS;
     const ctx = {
       resources,
@@ -446,14 +462,17 @@ export function createFetch(deps: {
   const within = (path: string, base: string | undefined) =>
     base && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) || "/" : path;
 
-  /** The request as routes see it: on its site, its path within the base. */
+  /** The request as routes see it: on its site, its path within the base, no front's person. */
   const innerOf = (request: Request, url: URL, site: URL, path: string): Request => {
-    if (site.host === url.host && path === url.pathname) return request;
+    const named = request.headers.has(PERSON);
+    if (site.host === url.host && path === url.pathname && !named) return request;
     const to = new URL(site);
     to.pathname = path;
+    const headers = new Headers(request.headers);
+    headers.delete(PERSON);
     const made = new Request(to, {
       method: request.method,
-      headers: request.headers,
+      headers,
       body: request.body,
       signal: request.signal,
       redirect: request.redirect,
@@ -561,6 +580,15 @@ export function createFetch(deps: {
     const base = baseIn(request) ?? fixed;
     const path = within(url.pathname, base);
     const inner = innerOf(request, url, site, path);
+    // The person the front names, on a request it vouches for; anyone else's header is nobody's.
+    const named = request.headers.get(PERSON)?.trim();
+    const secret = front();
+    if (
+      named && PERSON_ID.test(named) &&
+      vouched(request, typeof secret === "string" ? secret : undefined)
+    ) {
+      fronted.set(inner, named);
+    }
     const at = inner === request ? url : new URL(inner.url);
     // The app's own hosts are never a host route's; any other is host routes' alone.
     const own = ownHost(resources.hosts, site.host);
