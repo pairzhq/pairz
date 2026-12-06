@@ -62,4 +62,4 @@ Each plugin is laid out as an app's are, a file per declaration in `plugins/boar
 `plugins/documents/` (`collections/`, `actions/`, `resources/`, `views/web/`, `resources/web/`,
 `plugin.ts`, `lib/`), and `pairz gen` assembles them into `.pairz/build/`, which the package ships.
 After changing a declaration, run `deno run -A ../../cli/mod.ts gen` in this folder;
-`tests/assembly.test.ts` fails while the assembly is stale.
+`tests/assembly.test.ts` fails while the assembly is stale. (Its `pairz-env.d.ts` is ignored: the package ships none.)
