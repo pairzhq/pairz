@@ -44,6 +44,9 @@
 
 ### Fixed
 
+- **New developer keys start `pairz_`.** They started `cpz_`, Copilotz's prefix. Keys made before
+  work as ever (a key is found by its whole secret's hash), and a key's hint shows the prefix and
+  four characters, as before.
 - **Every named query says what it answers.** None of the 61 named queries had a `description`, so
   their reference pages, `describe()` and `GET /api/` listed them without one. Now each has a line,
   and those that were bare functions are `{ description, run }`, with the same callers as before.

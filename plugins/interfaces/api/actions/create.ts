@@ -11,7 +11,7 @@ import { defineAction, forbidden, inPerson, invalid, type Scope } from "../../..
 import { may } from "../../../access/spaces/contract.ts";
 import type { StoredKey } from "../collections/key.ts";
 import { roleOf } from "../shared/actor.ts";
-import { hash, secret } from "../shared/secret.ts";
+import { hash, PREFIX, secret } from "../shared/secret.ts";
 
 /** Names of what a key may use, exactly: `chat.send`, `message.conversation`, `thread`, `note`. */
 const names = {
@@ -72,7 +72,7 @@ export const createAction = defineAction({
       person: ctx.actor!.id,
       in: input.in,
       name,
-      hint: made.slice(0, 8),
+      hint: made.slice(0, PREFIX.length + 4),
       role,
       scope,
       at: new Date().toISOString(),
