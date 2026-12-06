@@ -99,12 +99,16 @@ async function schemasFor(root: string, selected: ReturnType<typeof folders>) {
   const name = packageName(root);
   return new Map(
     [...results].flatMap(([file, result]) =>
-      result?.schema !== undefined ? [[file, asWritten(result.schema, name)] as const] : []
+      result ? [[file, asWritten(result, name)] as const] : []
     ),
   );
 }
 
-/** Assembles an app's plugins and records its merged names. In check mode, reads only. */
+/**
+ * Assembles an app's plugins and records its merged names. In check mode, it still writes the
+ * build, which is ignored (a fresh clone has none), and fails on a stale or missing names file
+ * instead of writing it: what is committed must be current.
+ */
 export async function generate(root: string, check = false): Promise<void> {
   const selected = folders(root);
   await buildApp(root, check, selected, await schemasFor(root, selected));

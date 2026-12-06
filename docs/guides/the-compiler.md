@@ -209,9 +209,35 @@ An explicit `schema` takes precedence. Use `defineCollection({ schema })` and `I
 to share an existing schema, or to write a plugin by hand. Starting a type-only collection without
 its generated schema reports the collection name and how to fix it.
 
-Run `pairz gen --check` to catch a type edit that changes either generated schema. A conversion
-failure names the source file and field and leaves the build alone. Ejecting writes the current
-schemas into the plugin's own `mod.ts`. After ejection, maintain those schemas there.
+`pairz gen` and `pairz gen --check` stop on a conversion failure. It names the source file and field
+and leaves the build alone. Ejecting writes the current schemas into the plugin's own `mod.ts`.
+After ejection, maintain those schemas there.
+
+## A named query's input from its type
+
+Give a named query's params a type, as for an Action's `run`. In
+`plugins/orders/collections/order.ts`:
+
+```ts
+import { defineCollection } from "pairz";
+
+interface Order {
+  customerId: string;
+  shipped: boolean;
+}
+
+export default defineCollection<Order>({
+  queries: {
+    byCustomer: (orders, params: Pick<Order, "customerId">) =>
+      orders.find({ customerId: params.customerId }),
+  },
+});
+```
+
+`pairz gen` writes the query's `input` with the same type rules, comments and tags. The runtime
+checks params from outside callers, such as a browser or REST, against it: here `customerId` is
+required and other fields are refused. `describe()` lists it. A query written as `{ run, allow }`
+gets one from `run` too. Params without a type get none, and a hand-written `input` wins.
 
 ## Load a plugin
 

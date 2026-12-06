@@ -32,6 +32,16 @@ try {
     ...invalid,
     message: /action "invoice.issue" input/,
   });
+  // A query's typed params check an outside caller's, and a hand-written input wins.
+  assert.equal(await runtime.query("invoice.billed", { customerId: "west" }, caller), 1);
+  await assert.rejects(runtime.query("invoice.billed", { customerId: 1 }, caller), {
+    code: "invalid",
+    detail: { field: "customerId" },
+    message: /query "invoice.billed" params/,
+  });
+  await assert.rejects(runtime.query("order.counted", {}, caller), { code: "invalid" });
+  assert.equal(await runtime.query("order.counted", { shipped: true }, caller), 0);
+  assert.deepEqual(await runtime.query("order.latest", { limit: 1, extra: true }, caller), []);
   // These test Actions are local to this runtime, outside the app's generated names.
   // @ts-expect-error Local test Action.
   await assert.rejects(runtime.call("invoice.testInsert"), invalid);

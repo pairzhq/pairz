@@ -40,6 +40,13 @@
   fields; a replace's, every field), so `direct && changed?.includes("column")` keeps one field to
   the Actions while people edit the rest with plain saves, from REST, a script or a View's handler.
 
+- **A named query's input comes from its params' type.** In a plugin built by `pairz gen`, a query
+  written `(orders, params: { customerId: string }) => …`, or as `{ run, allow }`, gets its `input`
+  schema, as an Action does, so outside callers' params are checked. A hand-written `input` wins.
+  Outside callers sending extra or ill-typed params to a typed query are refused now, and a param
+  type the compiler can't read (`Record<string, unknown>`) asks for `input` by hand. `@pairz/work`'s
+  three queries get theirs.
+
 ### Fixed
 
 - **A fresh clone passes `npm run check`.** `pairz gen --check` failed when `.pairz/build/` was

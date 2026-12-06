@@ -11,6 +11,11 @@ import collectionDocumentPresence from "../../../../plugins/documents/collection
 import collectionDocumentVersion from "../../../../plugins/documents/collections/documentVersion.ts";
 import resourceShared from "../../../../plugins/documents/resources/shared.ts";
 import resourceTools from "../../../../plugins/documents/resources/tools.ts";
+import type { JSONSchema, QueryDef } from "pairz";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 export default definePlugin({
   name: "documents",
@@ -24,9 +29,55 @@ export default definePlugin({
     "document.save": actionDocumentSave,
   },
   collections: {
-    "document": collectionDocument,
+    "document": {
+      ...collectionDocument,
+      queries: {
+        ...collectionDocument.queries,
+        "list": withInput(collectionDocument.queries?.["list"], {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "in"
+          ],
+          "additionalProperties": false
+        }),
+        "recent": withInput(collectionDocument.queries?.["recent"], {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }),
+      },
+    },
     "documentPresence": collectionDocumentPresence,
-    "documentVersion": collectionDocumentVersion,
+    "documentVersion": {
+      ...collectionDocumentVersion,
+      queries: {
+        ...collectionDocumentVersion.queries,
+        "history": withInput(collectionDocumentVersion.queries?.["history"], {
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "document"
+          ],
+          "additionalProperties": false
+        }),
+      },
+    },
   },
   resources: {
     "shared": resourceShared,

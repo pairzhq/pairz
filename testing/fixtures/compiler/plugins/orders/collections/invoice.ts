@@ -9,5 +9,8 @@ export default defineCollection<Invoice>({
         row.customerId.toUpperCase(),
         row._id.toUpperCase(),
       ]),
+    // Typed params give the query its input.
+    billed: (invoices, params: Pick<Invoice, "customerId">) =>
+      invoices.countDocuments({ customerId: params.customerId }),
   },
 });
