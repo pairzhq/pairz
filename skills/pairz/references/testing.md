@@ -138,8 +138,7 @@ them on (`createRuntime({ ...options, store, plugins })`).
   `new Response(…)` and assert on the requests it got.
 - **A model provider** is called with the platform's `fetch`, not `ctx.fetch`. To fake one over
   HTTP, run a local server (`serve(handler)`, from `pairz/testing`, gives its `url`) and set it as
-  the provider's `baseURL`:
-  [fakes at the edges](https://pairz.ai/docs/build-compass/part-10-testing/31-fakes-at-the-edges.md).
+  the provider's `baseURL`: [the reference's tests](https://pairz.ai/docs/reference.md#tests).
 - **HTTP without a port:** `await runtime.fetch(new Request("http://localhost/…"))` answers routes,
   the REST API at `/api/` and MCP at `/mcp/<name>`. One test can then check every way in:
   [the same bookings, every way in](https://pairz.ai/docs/getting-started/06-the-same-bookings-every-way-in.md).

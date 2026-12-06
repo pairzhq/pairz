@@ -254,7 +254,6 @@ maintenance answers any, wherever it lives (`GET /maintenance/blobs/<sha256-…>
 ## Related
 
 - [Maintenance](maintenance.md): SQL over HTTP, for operators who can't reach the database.
-- [Build Compass, Chapter 5](../build-compass/part-2-your-own-plugins/05-one-store.md): what the
-  store's tables hold, and why the store has one writer at a time.
-- [Build Compass, Chapter 36](../build-compass/part-12-shipping/36-postgresql-and-blobs.md):
-  PostgreSQL and file blobs.
+- [Build Compass, Chapter 19](../build-compass/part-5-many-people-shipped/19-shipping-it.md): SQLite
+  and file blobs on one machine, PostgreSQL with a schema for the directory and one for every org,
+  and one writer at a time.
