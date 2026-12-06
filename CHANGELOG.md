@@ -1,5 +1,14 @@
 ## Unreleased
 
+### Changed
+
+- **What only the browser reads has a place in a plugin's folders: `resources/web/`.** The compiler
+  sent `views/web/` to a plugin's `web.ts` and every resource to the server's `mod.ts`, so a space's
+  tab (`spaceTabs`), the command palette's entries (`palette`), a conversation's tool Views
+  (`toolViews`), `suggestions` and `welcome` needed a plugin written by hand in the browser's list.
+  Now a resource in `resources/web/` goes to `web.ts`, as a View in `views/web/` does, and one in
+  `resources/terminal/` to `terminal.ts`. [The compiler](docs/guides/the-compiler.md).
+
 ### Fixed
 
 - **`pairz init <name>` names the app `<name>`.** Every app it made was the `orders-app` package,

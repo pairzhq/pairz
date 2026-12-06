@@ -256,9 +256,10 @@ TSX, and includes an orders plugin with a collection, query, Action, web View an
 
 In `app.ts`, list the plugins in order. In `plugins/<name>/`, each declaration is a file with a
 default export. Put a collection's type and named queries in `collections/`, business logic in
-`actions/`, and Views in `views/` (including `views/web/` and `views/terminal/`). Use `plugin.ts`
-for fields such as `requires`, `defaults` and `guard`, `lib/web/` for React components, and
-`contract.ts` for shapes other plugins import.
+`actions/`, Views in `views/` (including `views/web/` and `views/terminal/`), and what only the
+browser reads (`spaceTabs`, `palette`, `welcome`) in `resources/web/`. Use `plugin.ts` for fields
+such as `requires`, `defaults` and `guard`, `lib/web/` for React components, and `contract.ts` for
+shapes other plugins import.
 
 `pairz gen` assembles the files, writes schemas from the TypeScript types, and records the app's
 names in `pairz-env.d.ts`. Commit that declaration and ignore `.pairz/build/`. The server imports

@@ -127,7 +127,7 @@ async function buildApp(
       files.set(path, body);
     }
     for (const host of ["web", "terminal"] as const) {
-      front.push(...folder.entries[host].map((e) => e.key));
+      front.push(...folder.entries[host].flatMap((e) => e.kind === "views" ? [e.key] : []));
     }
   }
   const state = dirname(build);

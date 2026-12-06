@@ -1,8 +1,12 @@
 import { definePlugin } from "pairz";
+import resourceCommands from "../../../../plugins/orders/resources/terminal/commands.ts";
 import viewOrders from "../../../../plugins/orders/views/terminal/orders.ts";
 
 export default definePlugin({
   name: "orders-terminal",
+  resources: {
+    "commands": resourceCommands,
+  },
   views: {
     "orders": viewOrders,
   },

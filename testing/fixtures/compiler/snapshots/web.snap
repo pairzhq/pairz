@@ -1,8 +1,12 @@
 import { definePlugin } from "pairz";
+import resourceSpaceTabs from "../../../../plugins/orders/resources/web/spaceTabs.ts";
 import viewScreenOrders from "../../../../plugins/orders/views/web/screen/orders.tsx";
 
 export default definePlugin({
   name: "orders-web",
+  resources: {
+    "spaceTabs": resourceSpaceTabs,
+  },
   views: {
     "screen:orders": viewScreenOrders,
   },

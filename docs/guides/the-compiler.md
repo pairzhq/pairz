@@ -39,26 +39,32 @@ generates the modules and type-checks the app. `npm start` serves it.
 Each declaration has a default export. Its filename, without the extension, is the registry name.
 Keep named queries with the collection they read.
 
-| Path inside `plugins/orders/` | What the compiler registers                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| `collections/order.ts`        | Collection `order`, including its schema, indexes and queries                       |
-| `actions/order.ship.ts`       | Action `order.ship` (keep the dots in its filename)                                 |
-| `events/order.shipped.ts`     | Event `order.shipped`                                                               |
-| `processors/receipt.ts`       | Processor `receipt`                                                                 |
-| `schedules/dispatch.ts`       | Schedule `dispatch`                                                                 |
-| `resources/tools.ts`          | The object of entries under `resources.tools`                                       |
-| `adapters/mail/local.ts`      | `adapters.mail.local`                                                               |
-| `routes/orders.ts`            | The Route at `/orders`                                                              |
-| `views/orders.ts`             | Text View `orders`                                                                  |
-| `views/tool/ship_order.ts`    | Text View `tool:ship_order`                                                         |
-| `views/web/screen/orders.tsx` | Web View `screen:orders`                                                            |
-| `views/terminal/orders.ts`    | Terminal View `orders`                                                              |
-| `plugin.ts`                   | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
+| Path inside `plugins/orders/`    | What the compiler registers                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `collections/order.ts`           | Collection `order`, including its schema, indexes and queries                       |
+| `actions/order.ship.ts`          | Action `order.ship` (keep the dots in its filename)                                 |
+| `events/order.shipped.ts`        | Event `order.shipped`                                                               |
+| `processors/receipt.ts`          | Processor `receipt`                                                                 |
+| `schedules/dispatch.ts`          | Schedule `dispatch`                                                                 |
+| `resources/tools.ts`             | The object of entries under `resources.tools`                                       |
+| `adapters/mail/local.ts`         | `adapters.mail.local`                                                               |
+| `routes/orders.ts`               | The Route at `/orders`                                                              |
+| `views/orders.ts`                | Text View `orders`                                                                  |
+| `views/tool/ship_order.ts`       | Text View `tool:ship_order`                                                         |
+| `views/web/screen/orders.tsx`    | Web View `screen:orders`                                                            |
+| `views/terminal/orders.ts`       | Terminal View `orders`                                                              |
+| `resources/web/spaceTabs.ts`     | `resources.spaceTabs` of the web plugin, which only the browser reads               |
+| `resources/terminal/commands.ts` | `resources.commands` of the terminal plugin                                         |
+| `plugin.ts`                      | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
 
-A folder under a View's host supplies a colon in its name, including on Windows. Web and terminal
-Views can use `.ts` or `.tsx`. Put shared code and shared UI components in `lib/`. Another plugin
-imports only the plugin's `contract.ts`. The compiler skips both. A misplaced file in a declaration
-folder, a missing default export or two files giving the same host View its name stops generation.
+A View or a resource in a host's folder (`web/`, `terminal/`) goes to that host's plugin only. Put a
+resource that only the browser reads there: a space's tabs (`spaceTabs`), the command palette
+(`palette`), a conversation's tool Views (`toolViews`), `suggestions` and `welcome`. The server
+never loads it, and the app needs no plugin of its own for it. A folder under a View's host supplies
+a colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put
+shared code and shared UI components in `lib/`. Another plugin imports only the plugin's
+`contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing default
+export or two files giving the same host View its name stops generation.
 
 Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
 
@@ -224,9 +230,10 @@ export function plugins() {
 ```
 
 The browser imports `#pairz/plugins/orders/web.ts`, the terminal
-`#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations. The compiler itself
-loads the declaration modules and calls `plugins()` with no settings. Put browser work in the View
-or its handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
+`#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
+resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
+Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when present. Bun
+and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
 `deno run -A jsr:@pairz/pairz@1.0.0-rc.87/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`

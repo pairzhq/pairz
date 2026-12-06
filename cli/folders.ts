@@ -32,20 +32,24 @@ function invalid(file: string): never {
   );
 }
 
+/** Views and resources in a host's folder (`views/web/`, `resources/terminal/`) are that host's. */
+const hostOf = (kind: Primitive, folder?: string): Host | undefined =>
+  (kind === "views" || kind === "resources") && (folder === "web" || folder === "terminal")
+    ? folder
+    : undefined;
+
 function scan(folder: Folder, kind: Primitive, parts: string[] = []) {
   const dir = join(folder.source, kind, ...parts);
   for (const item of entries(dir)) {
     const file = join(dir, item.name);
-    if (item.isDirectory() && (kind === "views" || (kind === "adapters" && !parts.length))) {
+    const nested = kind === "views" ||
+      !parts.length && (kind === "adapters" || hostOf(kind, item.name));
+    if (item.isDirectory() && nested) {
       scan(folder, kind, [...parts, item.name]);
       continue;
     }
-    let host: Host = "mod";
-    let prefix = parts;
-    if (kind === "views" && (parts[0] === "web" || parts[0] === "terminal")) {
-      host = parts[0];
-      prefix = parts.slice(1);
-    }
+    const host = hostOf(kind, parts[0]) ?? "mod";
+    const prefix = host === "mod" ? parts : parts.slice(1);
     const extension = host === "mod" ? /\.ts$/ : /\.tsx?$/;
     if (!item.isFile() || !extension.test(item.name) || item.name.endsWith(".d.ts")) invalid(file);
     const stem = item.name.replace(extension, "");
