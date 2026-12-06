@@ -587,7 +587,8 @@ test("each plugin imports another only through its contract, and requires it", (
 - **An Action is for business logic,** and every way in calls it: a rule the schema can't say (done
   once, a stock that can't go below zero), writes that must agree, an effect outside. Never a
   second, looser path beside it: once a collection changes only by its Actions, refuse `direct`
-  writes to it in the guard.
+  writes to it in the guard; once a field does, refuse those that change it
+  (`direct && changed?.includes("column")`), and people edit the rest with plain saves.
 - **Rules at the data, `shared` first.** Name a collection in the `shared` resource: its documents
   live `in` a space (`field` says where else), `part` ties one to another document (a booking to its
   chat), `write: "manage"` keeps writes to managers. What `shared` can't say goes in the plugin's

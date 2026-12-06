@@ -1227,13 +1227,20 @@ export async function createOwner(
     filter?: Filter,
     reads = ruleReads,
     write?: WriteKind,
+    changed?: string[],
   ): Promise<Filter | undefined> => {
     if (actor.kind === "system" || collection.startsWith(SYSTEM)) return undefined;
     const rules: Filter[] = [];
     for (const guard of registry.guards as Guard[]) {
       const found = await guard(
         actor,
-        { collection, access, ...(write ? { write } : {}), ...(filter ? { filter } : {}) },
+        {
+          collection,
+          access,
+          ...(write ? { write } : {}),
+          ...(changed ? { changed } : {}),
+          ...(filter ? { filter } : {}),
+        },
         reads,
       );
       if (found !== undefined && found !== true) rules.push(found);
@@ -1255,6 +1262,7 @@ export async function createOwner(
     access: "read" | "write" = "read",
     direct = true,
     write?: WriteKind,
+    changed?: string[],
   ) => {
     if (!inScope(actor, access, collection)) {
       throw forbidden(
@@ -1270,6 +1278,7 @@ export async function createOwner(
           collection,
           access,
           ...(write ? { write } : {}),
+          ...(changed ? { changed } : {}),
           ...(filter ? { filter } : {}),
           ...(direct ? { direct: true } : {}),
         },
@@ -1384,9 +1393,10 @@ export async function createOwner(
         }
         case "update":
         case "replace": {
+          const changed = changedBy(op, registry.collections[op.collection]?.schema);
           const [found, all] = await Promise.all([
-            rule(actor, "write", op.collection, op.filter, reads, op.op),
-            rule(actor, "write", op.collection, undefined, reads, op.op),
+            rule(actor, "write", op.collection, op.filter, reads, op.op, changed),
+            rule(actor, "write", op.collection, undefined, reads, op.op, changed),
           ]);
           if (all) keep.set(op.collection, all);
           return found ? { ...op, filter: both(op.filter, found) } : op;
@@ -1432,7 +1442,7 @@ export async function createOwner(
     }
     const filter = "filter" in op ? op.filter : undefined;
     const write = isRead(op) ? undefined : op.op as WriteKind;
-    if (!await ruled(actor, collection, filter, access, true, write)) {
+    if (!await ruled(actor, collection, filter, access, true, write, changedBy(op, def.schema))) {
       throw forbidden(
         `No rule lets ${actor.kind} ${actor.id} ${access} "${collection}" directly: ` +
           (access === "read"
@@ -2815,6 +2825,22 @@ function outsideWrite(given: unknown): Extract<WriteOp, { collection: string }> 
     default:
       throw invalid("A write is an insert, an update, a replace or a delete.");
   }
+}
+
+/**
+ * The top-level fields a write may change, as a rule is told them (`changed`): an update's, those
+ * its operators name (`$set: { "due.day": … }` names `due`), whether or not their values differ;
+ * a replace's, every field (its schema's and the replacement's). None for other ops.
+ */
+function changedBy(op: StoreOp, schema: unknown): string[] | undefined {
+  if (op.op !== "update" && op.op !== "replace") return undefined;
+  const paths = op.op === "update"
+    ? Object.values(op.update).flatMap((fields) => Object.keys(fields ?? {}))
+    : [
+      ...Object.keys((schema as { properties?: object } | undefined)?.properties ?? {}),
+      ...Object.keys(op.doc),
+    ];
+  return [...new Set(paths.map((path) => path.split(".")[0]))].filter((f) => f !== "_id").sort();
 }
 
 /** Each warning once a process, however many runtimes start (tests start many). */

@@ -727,13 +727,30 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
 
 ### Rules: `guard` and `labels`
 
-- **`guard(actor, { collection, access, write?, filter, direct? }, ctx)`** returns the filter an
-  actor's documents must match. Reads and deletes reach only what matches it. Inserts, and what
-  updates leave, must match it. `true` restricts nothing, and `undefined` means the collection has
-  no rule. `write` says which write it's asked about (`"insert"`, `"update"`, `"replace"`,
-  `"delete"`); a rule may throw to refuse one. The owner asks it on every op an actor's work makes.
-  A collection no rule speaks for never reaches an outsider's own reads and writes (REST, the
-  socket, a View's handler).
+- **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
+  filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
+  what updates leave, must match it. `true` restricts nothing, and `undefined` means the collection
+  has no rule. `write` says which write it's asked about (`"insert"`, `"update"`, `"replace"`,
+  `"delete"`); a rule may throw to refuse one. On an update or a replace, `changed` names the
+  top-level fields it may change: an update's, those its operators name (`$set: { "due.day": … }`
+  names `due`, whether or not the value differs); a replace's, every field. The owner asks it on
+  every op an actor's work makes. `direct` marks an outsider's own read or write (REST and scripts,
+  the socket, a View's handler), asked before it runs; plugin code's (an Action's, a tool's, a
+  Processor's) isn't. A collection no rule speaks for never reaches an outsider's own reads and
+  writes.
+- **A field only Actions change:** refuse a direct write that changes it, and people edit the rest
+  with plain saves. `card.move` still sets `column`:
+
+  ```ts
+  guard: byCollection({
+    card: (_actor, { direct, changed }) => {
+      if (direct && changed?.some((field) => field === "column" || field === "order")) {
+        throw failure("forbidden", "Move a card with card.move.", { public: true });
+      }
+      return undefined; // the space's rule (`shared`) decides the rest
+    },
+  }),
+  ```
 - **`byCollection({ sale: …, item: … })`** makes a plugin's guard of a rule per collection,
   answering nothing (`undefined`) for any other.
 - **`labels`** carries what a job read (a document's space) to what it then writes, so an answer

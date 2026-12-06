@@ -36,6 +36,10 @@
   `detail` is an option, the same property REST, a browser and `refusedField` read; `Object.assign`
   still works.
 
+- **A guard knows which fields an update changes.** It's told `changed` (an update's operators'
+  fields; a replace's, every field), so `direct && changed?.includes("column")` keeps one field to
+  the Actions while people edit the rest with plain saves, from REST, a script or a View's handler.
+
 ### Fixed
 
 - **Each front end requires the plugin it draws.** `routinesWeb`, `skillsWeb`, `usageWeb`,
