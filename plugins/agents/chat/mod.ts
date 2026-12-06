@@ -147,6 +147,7 @@ import { sayAction } from "./actions/say.ts";
 import { sendAction } from "./actions/send.ts";
 import { shownAction } from "./actions/shown.ts";
 import { stopAction } from "./actions/stop.ts";
+import { toldAction } from "./actions/told.ts";
 import { approval } from "./collections/approval.ts";
 import { drafter, file } from "./collections/file.ts";
 import { grant } from "./collections/grant.ts";
@@ -231,6 +232,7 @@ export const chat: Plugin = definePlugin({
     "chat.say": sayAction,
     "chat.quiet": quietAction,
     "chat.shown": shownAction,
+    "chat.told": toldAction,
     "chat.erase": eraseAction,
     "chat.fork": forkAction,
     "chat.stop": stopAction,

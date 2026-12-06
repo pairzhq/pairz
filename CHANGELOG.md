@@ -42,6 +42,10 @@
 
 ### Fixed
 
+- **`thread.prompt` doesn't tell again what an agent was already told.** A person's read didn't
+  include what the agent was told (it's private), so its turn part repeated contexts the next call
+  wouldn't send. Now the query reads that as trusted code (`chat.told`, internal), so its turn part
+  is what the agent will be sent, and the history still leaves it out.
 - **A schema refusal says the rule its field broke.** In a closed object, a field that failed
   `minLength`, `pattern` or its type was reported as "False boolean schema."; now it reads
   `String is too short (0 < 1). (#/title)`, and a field the schema lacks `not allowed (#/due)`, the

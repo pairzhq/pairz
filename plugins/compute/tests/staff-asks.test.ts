@@ -149,14 +149,12 @@ test("staff's agent on a customer's computer that asks nothing: its owner says y
 
     // What the agent knows: whose computer it is, and that its owner says yes to each step.
     const thread = await say(s, fs, "run ls", { in: s.space });
-    const prompt = await s.rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, {
-      actor: fs,
-    });
-    const knows = prompt.turn.map((c) => c.text).find((t) =>
-      t.startsWith('<context name="computer">')
-    );
-    assertStringIncludes(knows!, "fs is here as staff, and this computer is ana's");
-    assertStringIncludes(knows!, "ana says yes, each time");
+    // Told in its turn, and kept where it was told (trusted code reads it whole).
+    const kept = (await s.rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }))
+      .history.map((m) => m.text ?? "").join("\n");
+    const knows = kept.slice(kept.indexOf('<context name="computer">'));
+    assertStringIncludes(knows, "fs is here as staff, and this computer is ana's");
+    assertStringIncludes(knows, "ana says yes, each time");
 
     // Nothing ran: ana is asked, once or no, though her computer asks nothing.
     assertEquals(ranOn(computer), []);

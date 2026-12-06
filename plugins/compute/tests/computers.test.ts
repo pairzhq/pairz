@@ -162,10 +162,16 @@ test("an agent works on its space's computer, in the space's folder, once its pe
     const tool = (name: string, input: Record<string, unknown>, actor = ana) =>
       rt.call<unknown>("test.tool", { tool: name, thread, input }, { actor });
 
-    // What the agent knows of it each turn.
-    const knows = async () =>
-      (await rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, { actor: ana }))
-        .turn.map((c) => c.text).find((text) => text.startsWith('<context name="computer">')) ?? "";
+    // What the agent knows of it each turn: what's new, as Ana reads it, else what it was told
+    // last, kept where it was told (trusted code reads that).
+    const knows = async () => {
+      const read = (actor?: Actor) =>
+        rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, actor ? { actor } : {});
+      const [told, now] = await Promise.all([read(), read(ana)]);
+      const all = [...told.history.map((m) => m.text ?? ""), ...now.turn.map((c) => c.text)]
+        .join("\n");
+      return all.slice(all.lastIndexOf('<context name="computer">'));
+    };
 
     // No computer here yet.
     assertStringIncludes(

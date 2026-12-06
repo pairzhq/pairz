@@ -12,7 +12,7 @@
 import { assert, assertEquals } from "@std/assert";
 import { type Actor, createRuntime, definePlugin } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../models/mod.ts";
+import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { chat, type Message, type Prompt } from "../../agents/chat/mod.ts";
 import { type Memory, memory, memoryExtraction } from "../../agents/memory/mod.ts";
 import { access } from "../mod.ts";
@@ -23,9 +23,13 @@ import { yesToShares } from "../../agents/tests/yes.ts";
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
 
+/** What the model was sent, each call. */
+const sent: { instructions?: string; messages: LlmMessage[] }[] = [];
+
 /** "remember x" remembers it; "recall x [in space]" recalls it and answers with it. */
 const scripted: LlmAdapter = {
-  async *generate({ messages }) {
+  async *generate({ instructions, messages }) {
+    sent.push({ instructions, messages });
     // What was said last, past what contexts add each turn.
     const last = messages.findLast((m) => !("text" in m && m.text?.startsWith("<context")))!;
     const said = "text" in last ? last.text ?? "" : "";
@@ -115,27 +119,20 @@ test("a memory stays where it was learned; recalled from there, the answer says 
       actor: ana,
     });
     const mine = await say(ana, "hello", { in: personal });
-    const told = await runtime.query<Prompt>("thread.prompt", { thread: mine, agent: "lead" }, {
-      actor: { kind: "agent", id: "lead", for: ana, in: personal },
-    });
-    assert(!told.system.join().includes("finance"), "the list stays out of the cached text");
-    assert(
-      told.turn.map((c) => c.text).join().includes("- Finance [in: finance]"),
-      JSON.stringify(told.turn),
-    );
+    // What it was told: after the conversation, out of the cached text.
+    const told = sent.at(-1)!;
+    assert(!told.instructions?.includes("finance"), "the list stays out of the cached text");
+    const turn = told.messages.at(-1)?.text ?? "";
+    assert(turn.includes("- Finance [in: finance]"), turn);
     // What comes up there by itself, from anywhere she reads: where it was learned, and the answer
     // says it drew on it.
     await say(ana, "what is the budget", { thread: mine });
-    const prompted = await runtime.query<Prompt>("thread.prompt", { thread: mine, agent: "lead" }, {
-      actor: { kind: "agent", id: "lead", for: ana, in: personal },
-    });
-    // What it was told (as the agent reads it now: without its own messages' private fields).
-    const recalled = [...prompted.history, ...prompted.turn].map((m) =>
-      "text" in m ? m.text ?? "" : ""
-    )
-      .find((t) => t.startsWith('<context name="recall">'));
-    assert(recalled?.includes("- the budget is 10k"), JSON.stringify(prompted));
-    assert(/\[m\w+\] \(learned \d{4}-\d{2}-\d{2}\)/.test(recalled!), recalled);
+    // What it was told, after the conversation.
+    const block = sent.at(-1)!.messages.at(-1)?.text ?? "";
+    const recalled = block.slice(block.indexOf('<context name="recall">'));
+    assert(block.includes('<context name="recall">'), block);
+    assert(recalled.includes("- the budget is 10k"), recalled);
+    assert(/\[m\w+\] \(learned \d{4}-\d{2}-\d{2}\)/.test(recalled), recalled);
     const answered = (await runtime.query<Message[]>("message.history", { thread: mine }, {
       actor: ana,
     })).at(-1);
@@ -228,13 +225,9 @@ test("work handed to a space for someone is theirs there: about them, with them 
       { actor: ana },
     );
     const garden = chats.find((t) => t.title === "plan the garden")!;
-    const p = await runtime.query<Prompt>("thread.prompt", { thread: garden._id, agent: "lead" }, {
-      actor: { kind: "agent", id: "lead", for: ana, in: "launch" },
-    });
-    const told = [
-      ...p.history.map((m) => "text" in m ? m.text ?? "" : ""),
-      ...p.turn.map((c) => c.text),
-    ];
+    // What it was told there stays where it was told: trusted code reads it whole.
+    const p = await runtime.query<Prompt>("thread.prompt", { thread: garden._id, agent: "lead" });
+    const told = p.history.map((m) => "text" in m ? m.text ?? "" : "");
     assert(told.some((t) => t.includes("Ana lives in Braga.")), JSON.stringify(told));
   } finally {
     await runtime.close();

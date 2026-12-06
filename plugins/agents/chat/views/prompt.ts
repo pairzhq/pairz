@@ -85,10 +85,13 @@ export function prompt(thread: Thread, ctx: ViewContext): Prompt {
     contexts.filter(([, entry]) => entry.place === place && trusted(entry) === instructions)
       .map(([key, entry]) => ({ name: key, text: ctx.show("context", { thread, key, entry }) }))
       .filter((c): c is Told => typeof c.text === "string" && c.text !== "");
-  // What it was last told of each, in the conversation it's sent.
+  // What it was last told of each, in the conversation it's sent. A reader's messages go without
+  // it (private): `thread.prompt` finds it as trusted code (`hints.told`, by message).
+  const told = (ctx.hints.told ?? {}) as Record<string, Told[]>;
   const last = new Map<string, string>();
   for (const m of history) {
-    if (m.from === name) { for (const c of (m.told ?? []) as Told[]) last.set(c.name, c.text); }
+    if (m.from !== name) continue;
+    for (const c of (m.told ?? told[m._id] ?? []) as Told[]) last.set(c.name, c.text);
   }
   const resources = toolsOf(ctx);
   const says = (tool: string) => {

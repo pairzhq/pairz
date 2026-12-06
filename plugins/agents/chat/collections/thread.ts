@@ -123,18 +123,24 @@ export const thread = defineCollection({
         } satisfies Moving;
       },
     },
-    /** Exactly what `agent` would be sent in this thread now: the `llm` View of the thread. */
+    /**
+     * What `agent` would be sent in this thread now: the `llm` View of the
+     * thread, as the asker reads it. What it was told before (`told`) is the
+     * agent's: the turn part counts it (`chat.told`), so it has only what's
+     * new, and the history goes without it, unless trusted code asks.
+     */
     prompt: {
       // People, and the agent itself.
       allow: (actor, params: { agent: string }) =>
         actor.kind === "person" || (actor.kind === "agent" && actor.id === params.agent),
       run: async (threads, params: { thread: string; agent: string }, ctx) => {
         const thread = await threads.findOne({ _id: params.thread });
-        return thread
-          ? await ctx.render("llm.thread", thread, {
-            viewer: { kind: "agent", name: params.agent },
-          })
-          : null;
+        if (!thread) return null;
+        const told = await ctx.call("chat.told", { thread: thread._id, agent: params.agent });
+        return await ctx.render("llm.thread", thread, {
+          viewer: { kind: "agent", name: params.agent },
+          hints: { told },
+        });
       },
     },
     /**
