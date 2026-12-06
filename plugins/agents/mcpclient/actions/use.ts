@@ -1,7 +1,8 @@
 /**
- * `mcp.call`: one call of a connection's tool. Recorded, so a retried turn
- * that already made it gets the result back instead of calling twice. Only
- * whom the connection is for may: its person (or an agent working for them),
+ * `mcp.use`: one call of a connection's tool (`mcp.call` is the app's own
+ * MCP server's, so an app can have both). Recorded, so a retried turn that
+ * already made it gets the result back instead of calling twice. Only whom
+ * the connection is for may: its person (or an agent working for them),
  * anyone in the space once shared; an agent only where it's connected, and
  * not one it's off for.
  */
@@ -31,7 +32,7 @@ function textOf(result: { content?: Content[]; structuredContent?: unknown }): s
     (result.structuredContent !== undefined ? JSON.stringify(result.structuredContent) : "Done.");
 }
 
-export const callAction = defineAction({
+export const useAction = defineAction({
   description: "Calls a tool of a connected MCP server",
   input: {
     type: "object",

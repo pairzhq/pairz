@@ -8,7 +8,7 @@ import { personOf } from "../../../../runtime/mod.ts";
 import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
 import type { McpTool } from "../contract.ts";
 import type { Connection } from "../collections/connection.ts";
-import { usable } from "../actions/call.ts";
+import { usable } from "../actions/use.ts";
 import { connections } from "../shared/session.ts";
 
 const toolOf = (doc: Connection, tool: McpTool): Tool => ({
@@ -17,7 +17,7 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   ...(tool.annotations ? { annotations: tool.annotations } : {}),
   run: async (args: Record<string, unknown>, ctx: ToolContext) => {
     const call = () =>
-      ctx.call<string>("mcp.call", { connection: doc._id, tool: tool.name, arguments: args });
+      ctx.call<string>("mcp.use", { connection: doc._id, tool: tool.name, arguments: args });
     try {
       return await call();
     } catch (error) {

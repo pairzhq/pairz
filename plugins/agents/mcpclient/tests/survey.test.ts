@@ -48,7 +48,7 @@ async function start(settings: Partial<McpClientSettings> = {}) {
   const connect = (url: string, name: string) =>
     rt.call<McpConnected>("mcp.connect", { url, name, space }, { actor: ana });
   const call = (connection: string) =>
-    rt.call<string>("mcp.call", { connection, tool: "whoami" }, { actor: ana });
+    rt.call<string>("mcp.use", { connection, tool: "whoami" }, { actor: ana });
   return { rt, connect, call };
 }
 

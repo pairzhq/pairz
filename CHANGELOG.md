@@ -11,6 +11,10 @@
 
 ### Fixed
 
+- **An app can serve MCP and use outside MCP servers.** `mcp` and `mcpClient` both declared
+  `mcp.call`, so a runtime with both didn't start (`Duplicate action "mcp.call"`). The client's
+  Action is now `mcp.use`; `mcp.call` stays the server's. Agents' tools need no change; app code
+  that called the client's `mcp.call` itself calls `mcp.use`.
 - **Boards' and documents' tools let errors through, as tools should.** `@pairz/work`'s tools caught
   every error and answered it as text, so a write in another space that needs the person's yes
   (`needs_approval`) never asked them, and a bug read as an answer. Now they catch nothing: a call
