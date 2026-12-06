@@ -33,6 +33,10 @@
 
 ### Fixed
 
+- **A release moves every docs page that names it.** `scripts/version.ts` listed the pages by hand
+  and missed `docs/guides/installing-a-computer.md` (its download path still said rc.64) and
+  `docs/reference/plugins.json` (rc.86 in rc.87). Now it moves the version in every page under
+  `docs/` that says it, by one rule.
 - **`hidden` hides every layout piece, and the toolkit guide's token defaults are the real ones.**
   `Spacer`, `Divider`, `Toolbar`, `Split`, `ListGroup` and `Screen` dropped `hidden` and every other
   element prop. Now each passes its other props to its element, as `Stack`'s and `Card`'s do, and a
