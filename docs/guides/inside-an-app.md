@@ -104,10 +104,12 @@ server.on(
 There are two ways to put Pairz under a prefix:
 
 - **The router finds the unit in the path.** With `atPath("/app/p")`, the unit is `/app/p/<id>/…`
-  and its base is `/app/p/<id>`.
-- **The app picks the unit itself,** say from its own session, and says where Pairz is:
+  and its base is `/app/p/<id>`. The client picks the path, so this is for units anyone may reach,
+  or ones each unit's own sign-in guards.
+- **The app picks the unit itself,** from its own session, and says where Pairz is:
   `units.fetch(request, { id: user.orgId, base: "/app" })`. Here the base is the prefix the request
-  came under. Routes see the path within it, and the page says it to its code.
+  came under. Routes see the path within it, and the page says it to its code. When the app signs
+  people in for Pairz (below), it picks the unit this way.
 
 One runtime with no pool works too: `runtime.fetch(request)`, with `page: { base: "/app" }`.
 
@@ -116,33 +118,48 @@ Units on one host share its cookies, so give each unit's cookies their own names
 
 ## Sign-in through the app's front
 
-The app already knows who's signed in. As Pairz's front, it says so, and Pairz takes the request as
-that person, with no sign-in of its own:
+The app already knows who's signed in. As Pairz's front, it can say so. Pairz then takes the request
+as that person, for one unit, with no sign-in of its own:
 
-1. The units trust the app's server as their front: `caller: { header: "x-forwarded-for", front }`,
-   where `front` is a secret (16 characters at least: a long random one).
-2. Every request the app hands Pairz carries that secret and the person its session says. With
-   `toNode`, that's an option:
+1. **The units let the app's server sign people in:**
+   `caller: { header: "x-forwarded-for", hops: 1, front, signIn: true }`. `front` is a secret of 16
+   characters at least (a long random one). It's off unless `signIn` says so.
+2. **Every request the app hands Pairz is signed** for the person and the unit its own session says.
+   With `toNode`, that's an option:
 
    ```ts
    const pairz = toNode(units.fetch, {
-     front: { secret: process.env.PAIRZ_FRONT!, person: (req) => req.user?.id },
+     front: {
+       secret: process.env.PAIRZ_FRONT!,
+       person: (req) => req.user?.id,
+       unit: (req) => req.user?.orgId,
+     },
    });
    ```
 
-   Elsewhere, `vouch(request, { secret, person })` from `pairz` makes the request.
+   Elsewhere, `await vouch(request, { secret, person, unit })` from `pairz` makes the request. Then
+   send it to that same unit: `units.fetch(signed, { id: unit, base: "/app" })`.
 
-That covers REST, Views, `/connect` and so the socket its ticket opens: they're all that person's.
-The rules:
+That covers REST, Views, `/connect` and so the socket its ticket opens: they're all that person's,
+in that unit. The rules:
 
-- **Without the secret, the person is nobody's word.** `x-pairz-person` is ignored and taken off the
-  request. `vouch` replaces whatever the client sent, so a front that vouches for every request
-  still never vouches for a person a browser named.
-- **It names a person only**, by an id with no spaces or control characters, 254 at most. It never
-  names an agent, a key or the system.
-- **Nothing outlives the front's word.** No cookie or session is made, each request is vouched for
-  anew, and a ticket is good once, for a minute. When someone signs out of the app, the app ends
-  their sockets with `runtime.disconnect({ kind: "person", id })`.
+- **Only a signature counts.** `vouch` signs the person, the unit and an expiry (60 seconds unless
+  `ttl` says, 10 minutes at most) with the secret (`x-pairz-person`, an HMAC). The runtime checks
+  the signature in constant time. An unsigned, forged, expired or other unit's header is ignored and
+  taken off the request. So a front that adds its secret and passes clients' headers on still makes
+  nobody anyone. `toNode`'s front also replaces what a client said of where it came from
+  (`x-forwarded-*`) with the socket's.
+- **A person of the front's own.** The app assigns the id: letters, digits, `_`, `-` and `.`, 128 at
+  most. In Pairz they're `front:<id>`, never a person Pairz itself signed in, a staff email or a
+  key's holder. Grant them spaces under that id.
+- **One unit.** A signature for one unit names nobody in another, whatever path or cookie the client
+  used.
+- **Nothing outlives the front's word.** No cookie or session is made, and each request is signed
+  anew. A ticket is good once, for a minute, and a REST stream asks again every 20 seconds, ending
+  once the signature has expired. The directory gives a front's person no session and no org. When
+  someone signs out of the app, the app ends them in every unit open with
+  ``units.disconnect({ kind: "person", id: `front:${user.id}` })``: their sockets, tickets and
+  streams.
 - **Dev sign-in is unchanged:** it refuses whatever a front forwards.
 - **Keep the secret the server's.** Whoever holds it can be anyone, so reach the units only through
   the front.

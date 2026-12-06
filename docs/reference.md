@@ -834,10 +834,11 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   slow client.
 - **`who`** is `(request, ctx) => actor`, from a credential its plugin knows (a session's cookie, a
   key in `Authorization`). The runtime asks each plugin's in order, and the first that answers wins.
-  A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`. Before any, a request the
-  app's front vouches for (`caller.front`) may name its person (`x-pairz-person`, `PERSON`; set with
-  `vouch(request, { secret, person })`): a person only, and without the secret the header is ignored
-  and taken off
+  A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`. Before any, where the app
+  lets its front sign people in (`caller.front` with `caller.signIn: true`), a request the front
+  signed (`await vouch(request, { secret, person, unit?, ttl? })`: an HMAC of the person, the unit
+  and an expiry, in `x-pairz-person`) is that person, `front:<id>` (`throughFront(actor)` says so),
+  in that unit alone. Any other such header is ignored and taken off
   ([sign-in through the front](guides/inside-an-app.md#sign-in-through-the-apps-front)).
 - **Cookies** are set and read by plain name through `ctx.cookies`, and the runtime names them
   (`__Host-<name>` wherever they're Secure).
@@ -996,10 +997,11 @@ The rest of `pairz`:
   sockets included, with the base it came under: the unit given, else the first `unitOf` finds
   (`atPath(prefix)`, `byHost(find)`, `byCookie(name, at?)`, or any
   `(request) => { id, base } | id`), a 404 for none. `toUnit(request, unitOf, send)` is that work
-  for any `send`, `setBase(request, base)` says a request's base for a host of its own, and
-  `UNIT_ID` is what an id read from a request may be ([many stores](guides/many-stores.md),
-  [many orgs](guides/many-orgs.md)). `createOwner` and `createExecutor` place the owner and its
-  executors apart ([topology](architecture/topology.md)).
+  for any `send`, `setUnit(request, unit)` says a request's unit and base for a host of its own,
+  `units.disconnect(actor)` ends an actor in every unit open, and `UNIT_ID` is what an id read from
+  a request may be ([many stores](guides/many-stores.md), [many orgs](guides/many-orgs.md)).
+  `createOwner` and `createExecutor` place the owner and its executors apart
+  ([topology](architecture/topology.md)).
 - **The client:** `connect(url, { key?, over?, plugins? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **Errors:** `failure(code, message, { public?, status?, detail? })`, `forbidden`, `invalid`,

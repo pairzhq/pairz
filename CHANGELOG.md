@@ -12,9 +12,9 @@
   router's work for any `send`. See the new guide, "Many stores behind one address", with a store
   per unit three ways: a SQLite file, a PostgreSQL tenant over one pool, a Durable Object.
 - **The base travels with each request.** One unit may be reached several ways (`/o/acme/…`, a host
-  it claimed), so the base a router sets on a request (`setBase`) is the one its runtime takes off
-  the path and its page tells its code; `page.base` is the default when none is set. Routes get it
-  as `ctx.base`.
+  it claimed), so the unit and base a router sets on a request (`setUnit`) is what its runtime takes
+  off the path and its page tells its code; `page.base` is the default when none is set. Routes get
+  it as `ctx.base`.
 - **`pairz/workers`: Pairz on Cloudflare Workers.** `unitObject(open)` is the Durable Object class
   whose instances are units' owners, and `unitWorker({ binding, unitOf })` the Worker that sends
   each request to its unit's object by the same `unitOf`. The object keeps which unit it is and a
@@ -32,14 +32,25 @@
   (Express's `originalUrl`) and the client's address the socket's. `toBun(fetch)` gives
   `Bun.serve`'s `fetch` and `websocket`. A route's own socket (`ctx.upgrade()`) still needs Pairz's
   listener: there it's a 501.
-- **Sign-in through the app's front.** A request the front vouches for (`caller.front`, its secret
-  compared in constant time as before) may name the person it's for in `x-pairz-person`: it's that
-  person, before any plugin's `who`, for routes, REST, `/connect` and so the socket its ticket
-  opens. Without the secret the header is ignored and taken off, so no route reads it; it names a
-  person only, never an agent, a key or the system; nothing outlives the front's word (no cookie;
-  the app ends a person's sockets with `disconnect`); dev sign-in still refuses what a front
-  forwards. `vouch(request, { secret, person? })` sets both, replacing what a client sent, and
-  `toNode`'s `front: { secret, person: (req) => … }` does it for an app's own server.
+- **Sign-in through the app's front, signed, and only where the app says.** With
+  `caller.signIn:
+  true` (off by default; it needs `caller.front`), a request carrying the front's
+  secret may be a person the front signed: `await vouch(request, { secret, person, unit?, ttl? })`
+  puts an HMAC of the person, the unit and an expiry (60 s unless `ttl` says, 10 minutes at most) in
+  `x-pairz-person`, which the runtime checks in constant time. That person is `front:<id>` (an id of
+  letters, digits, `_`, `-` and `.` the app assigns; `throughFront(actor)` says so), in that unit
+  alone, for routes, REST, `/connect` and so the socket its ticket opens, before any plugin's `who`.
+  An unsigned, forged, expired or other unit's header is ignored and taken off, so no route reads
+  it. Nothing outlives the front's word: no cookie or session is made, a REST stream ends once the
+  signature expires, the directory gives a front's person no session and no org, and
+  `units.disconnect(actor)` (new: every unit open) ends their sockets, tickets and streams at
+  sign-out. Dev sign-in still refuses what a front forwards. `toNode`'s
+  `front: { secret, person, unit }` signs for an app's own server, and replaces what a client said
+  of where it came from (`x-forwarded-*`) with the socket's. **For fronts:** a front that adds
+  `caller.front`'s secret and passes clients' headers on (a Worker's `new Request(url, request)`,
+  nginx) vouches for no person a client names; sign people in only with `vouch`.
+- **`caller.front` is checked at start, whatever plugins the app runs:** a secret under 16
+  characters stops `createRuntime`, as it already did where MCP or a site chat read it.
 - **A guide, "Pairz inside an app you already have":** units called in the process (`call`, `query`,
   `observe`, `subscribe`, `emit`, as an actor, with ids for retries, one owner per store), Pairz's
   pages from the app's own server (Hono, Express with `toNode`, Next.js route handlers and what they

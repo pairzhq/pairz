@@ -154,9 +154,10 @@ app by its host), loopback and private addresses, and `.local` names.
 
 Behind a front of the app's own, such as a Cloudflare worker, the `caller` resource's `front` secret
 says which requests the front vouches for. The host it forwards (`x-forwarded-host`) is then the
-request's. A request the front vouches for may also name the person it's for (`x-pairz-person`, set
-with `vouch`): it's that person, for routes, REST and `/connect`, with no sign-in of Pairz's own.
-Without the secret, the header is ignored and taken off. See
+request's. Where the app lets it (`caller.signIn: true`), the front may also sign people in: a
+request it signed with `vouch` (the person, the unit and an expiry, under its secret) is that
+person, `front:<id>`, for routes, REST and `/connect`, with no sign-in of Pairz's own. An unsigned,
+forged or expired header is ignored and taken off. See
 [sign-in through the app's front](inside-an-app.md#sign-in-through-the-apps-front).
 
 ## A web app on Node
