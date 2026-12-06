@@ -44,6 +44,8 @@
 
 ### Fixed
 
+- **`RecordDialog<T>` takes an `interface`.** It required `T extends Record<string, unknown>`, which
+  an interface doesn't meet, while AGENTS.md's records are interfaces. Now `T` is any object type.
 - **New developer keys start `pairz_`.** They started `cpz_`, Copilotz's prefix. Keys made before
   work as ever (a key is found by its whole secret's hash), and a key's hint shows the prefix and
   four characters, as before.

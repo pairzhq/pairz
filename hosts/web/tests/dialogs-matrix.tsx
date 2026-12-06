@@ -15,7 +15,11 @@ import { Input } from "../toolkit/input.tsx";
 import { RecordDialog } from "../toolkit/record-dialog.tsx";
 import { page } from "./page.ts";
 
-type Customer = { name: string; email?: string };
+/** An interface, as apps write a record's type: a `RecordDialog` takes one as it does a type. */
+interface Customer {
+  name: string;
+  email?: string;
+}
 const ANA = { _id: "A", name: "Ana", email: "a@example.com" };
 
 // ---- helpers (as in dialogs-timing.tsx)
