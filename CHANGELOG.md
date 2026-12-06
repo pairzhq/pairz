@@ -44,6 +44,11 @@
 
 ### Fixed
 
+- **A contact's insert is refused for what it is.** A visitor's insert from its page or over REST
+  was refused with a message about reads; now it's
+  `A contact adds to "<collection>" only through
+  Actions.`, a public refusal, wherever the write
+  comes from.
 - **A tool that is an Action is listed over MCP with the Action's description and input.**
   `tools/list` read the raw `tools` entry, so `{ action: "booking.cancel" }` went out bare and
   ChatGPT never learned its fields. Every place that lists the app's tools now resolves them one way

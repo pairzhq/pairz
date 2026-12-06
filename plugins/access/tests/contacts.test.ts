@@ -5,11 +5,13 @@
  * whole space, and so does a staff member's there; the space's people reach
  * every contact's chat, and taking a contact out cuts them off at once.
  * Every Action and query that admits people stays shut to contacts, but the
- * few opened to them.
+ * few opened to them. What a contact changes, it changes through Actions: a
+ * write of its own, from its page or over REST, is refused, and says so.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
   type Actor,
+  connect,
   createRuntime,
   defineAction,
   definePlugin,
@@ -35,7 +37,7 @@ import { access, accounts, contactOf, googleSignIn } from "../mod.ts";
 import { api, terminalPlugin, whatsapp } from "../../interfaces/mod.ts";
 import { computers } from "../../compute/mod.ts";
 import { usage } from "../../billing/mod.ts";
-import { openTo, test } from "../../../testing/mod.ts";
+import { openTo, test, TEST_ACTOR, testWho, ticketFor } from "../../../testing/mod.ts";
 import { attached } from "../../agents/tests/fixtures/files.ts";
 import { tools as spacesTools } from "../spaces/resources/tools.ts";
 
@@ -697,4 +699,67 @@ test("a collection's name is only its own: nothing objects inherit is a shared c
       );
     }
   });
+});
+
+test("a contact's own write, from its page or over REST, is refused as a write: it changes through Actions", async () => {
+  const topic = `contacts.${crypto.randomUUID()}`;
+  const notes = definePlugin({
+    name: "notes",
+    collections: {
+      note: {
+        schema: {
+          type: "object",
+          properties: { in: { type: "string" }, text: { type: "string" } },
+        },
+      },
+    },
+    resources: { shared: { note: {} } },
+  });
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    plugins: [models, chat, ...access, notes, testWho],
+    transports: [{ type: "in-process", config: { topic } }],
+  });
+  const carla: Actor = { kind: "contact", id: "c-carla-01" };
+  const page = connect({
+    transport: { type: "in-process", config: { topic } },
+    ticket: () => ticketFor(runtime, carla),
+    plugins: [],
+  });
+  try {
+    const { space: shop } = await runtime.call<{ space: string }>("space.create", {
+      name: "Shop",
+    }, { actor: ana });
+    await runtime.call("contact.start", { id: carla.id, in: shop, via: "web" });
+    await runtime.call("contact.chat", { contact: carla.id, in: shop });
+    const note = { in: shop, text: "hi" };
+    const rest = (actor: Actor) =>
+      runtime.fetch(
+        new Request("http://localhost/api/collections/note", {
+          method: "POST",
+          headers: { [TEST_ACTOR]: JSON.stringify(actor), "content-type": "application/json" },
+          body: JSON.stringify(note),
+        }),
+      );
+    // Over REST and from its page alike, refused for what it is, in words it's told.
+    const refused = 'A contact adds to "note" only through Actions.';
+    const answer = await rest(carla);
+    assertEquals([answer.status, (await answer.json()).error], [403, {
+      code: "forbidden",
+      message: refused,
+    }]);
+    await page.ready;
+    await assertRejects(() => page.db.collection("note").insertOne(note), Error, refused);
+    // A read of its own that names nothing of its own is refused as a read.
+    await assertRejects(
+      () => page.db.collection("note").find({}).toArray(),
+      Error,
+      'A contact reads "note" naming what of its own it reads',
+    );
+    // Someone in the shop writes it so.
+    assertEquals((await rest(ana)).status, 201);
+  } finally {
+    await page.close();
+    await runtime.close();
+  }
 });
