@@ -54,6 +54,9 @@
 
 ### Fixed
 
+- **`useStanding(ctx.call)` type-checks with the app's checked names.** It took a `call` of any
+  string, which a View's `call` typed by `pairz-env.d.ts` isn't, so apps wrote a bridge. It asks
+  only `org.me`, and now says so: any `call` fits.
 - **`pairz init` apps start quietly.** Node printed ".env not found" for each process when a course
   added `--env-file-if-exists`, and SQLite's ExperimentalWarning, and the server printed a URL
   object. Now the server reads `.env` when there is one, the scripts pass

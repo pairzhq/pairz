@@ -8,7 +8,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Standing } from "./orgs.ts";
 
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
+/** A call of `org.me`: any `call` fits, a View's with the app's checked Action names too. */
+type Call = <R = unknown>(action: "org.me", input?: unknown) => Promise<R>;
 
 let standing: Standing | undefined;
 let asked: Promise<Standing | undefined> | undefined;
