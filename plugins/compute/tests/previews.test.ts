@@ -6,7 +6,13 @@
  * app only sends people back to paths on the preview. A sleeping computer
  * is woken for its preview.
  */
-import { assert, assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
+import {
+  assert,
+  assertEquals,
+  assertMatch,
+  assertRejects,
+  assertStringIncludes,
+} from "@std/assert";
 import type { WorkerWorkHandler } from "@oxian/oxian-js";
 import {
   type Actor,
@@ -463,9 +469,10 @@ test("who gets in: members, or anyone with a link one; and only to paths on the 
       actor: bob,
     }).then(() => "made", (error) => (error as { code?: string }).code);
     assertEquals(elsewhere, "not_found");
-    assertStringIncludes(await tool({ job: "watch" }), "says no port");
-    assertStringIncludes(await tool({}), "Which port?");
-    assertStringIncludes(await tool({ job: "nope" }), 'no job "nope"');
+    // Refused in words the model reads (public failures), as the turn's runner tells them.
+    await assertRejects(() => tool({ job: "watch" }), Error, "says no port");
+    await assertRejects(() => tool({}), Error, "Which port?");
+    await assertRejects(() => tool({ job: "nope" }), Error, 'no job "nope"');
     // Only who may work in the space makes one.
     const refused = await rt.call("computer.preview", { in: launch, port: 1 }, { actor: eve })
       .then(() => "made", (error) => (error as { code?: string }).code);

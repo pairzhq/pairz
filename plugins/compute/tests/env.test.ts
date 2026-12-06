@@ -4,7 +4,7 @@
  * space's jobs and shells, a person's and an agent's, run with what its
  * computers get, and what's given over it; agents know the names.
  */
-import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, definePlugin } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
@@ -228,9 +228,10 @@ test("jobs and shells run with the space's environment, and what's given over it
         API_URL: "https://api.test",
         API_KEY: "sk-live-0123456789abcdef",
       });
-      // A bad name given fails the call, saying so.
-      assertStringIncludes(
-        String(await tool("start_job", { command: "x", env: { "no good": "1" } })),
+      // A bad name given fails the call, saying so (a public failure: the model reads it).
+      await assertRejects(
+        () => tool("start_job", { command: "x", env: { "no good": "1" } }),
+        Error,
         "isn't an environment variable",
       );
 

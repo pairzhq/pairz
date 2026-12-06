@@ -59,6 +59,11 @@
 
 ### Fixed
 
+- **Computers' and routines' tools let errors through too.** They caught every error and answered it
+  as text (`Couldn't make it: …`, `Error: …`), so a bug read as an answer and internal words reached
+  the model. Now they catch nothing, as boards' and documents' do: their refusals (a schedule that
+  doesn't read, a preview with no port, a computer's own answer) are public failures, told to the
+  model as they were, and anything else is the one generic line.
 - **Boards', documents' and webTools' tools can go on an MCP server.** They had no `tool:<name>`
   View, what a model outside reads of a call, so a server offering one didn't start
   (`offers "list_boards" without its tool:list_boards View`). Each now has one: its answer as said.

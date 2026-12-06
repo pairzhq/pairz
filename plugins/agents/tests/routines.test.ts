@@ -382,7 +382,7 @@ each("agents make, list and cancel routines for the person they work for", async
       `tool schedule_routine ${JSON.stringify({ text: "x", schedule: { kind: "daily" } })}`,
       thread,
     );
-    assertStringIncludes(outputs[2], "Couldn't make it: Say at what time");
+    assertStringIncludes(outputs[2], "Error: Say at what time");
     await ask(`tool cancel_routine ${JSON.stringify({ routine: "monday report" })}`, thread);
     assertEquals(outputs[3], 'Deleted "Monday report". The chats it posted in stay.');
     assertEquals(await list(s, space), []);

@@ -114,8 +114,6 @@ async function on(
         !Array.isArray(answer)
       ? { ...answer, computer: where.desk.name ?? where.desk.computer }
       : answer;
-  } catch (error) {
-    return `Error: ${error instanceof Error ? error.message : String(error)}`;
   } finally {
     await touched;
   }
@@ -637,9 +635,6 @@ async function mayOpen(
   });
 }
 
-const failure = (error: unknown) =>
-  `Error: ${error instanceof Error ? error.message : String(error)}`;
-
 /**
  * `preview`: an address for what one of the agent's jobs serves (a dev
  * server, a site), for the space's members to open, or anyone with the
@@ -668,20 +663,16 @@ tools.preview = tool({
       ...(input.port ? { port: input.port } : {}),
       ...(input.computer ? { computer: input.computer } : {}),
     };
-    try {
-      if (input.visibility !== "link") {
-        const { url } = await ctx.call<{ url: string }>("computer.preview", given);
-        return `${url}\nOnly this space's members can open it, signed in to the app.`;
-      }
-      const desk = await previewDesk(ctx, ctx.in, input);
-      if (typeof desk === "string") return desk;
-      const may = await mayOpen(ctx, desk, `publish a link anyone can open${fromOf(input)}`);
-      if (may !== true) return may;
-      const { url } = await makePreview(ctx, { ...given, visibility: "link" });
-      return `${url}\nAnyone with the link can open it.`;
-    } catch (error) {
-      return failure(error);
+    if (input.visibility !== "link") {
+      const { url } = await ctx.call<{ url: string }>("computer.preview", given);
+      return `${url}\nOnly this space's members can open it, signed in to the app.`;
     }
+    const desk = await previewDesk(ctx, ctx.in, input);
+    if (typeof desk === "string") return desk;
+    const may = await mayOpen(ctx, desk, `publish a link anyone can open${fromOf(input)}`);
+    if (may !== true) return may;
+    const { url } = await makePreview(ctx, { ...given, visibility: "link" });
+    return `${url}\nAnyone with the link can open it.`;
   },
 });
 
@@ -717,35 +708,31 @@ tools.publish = tool({
       return "What does it publish? Give its job, a preview of this space, or the port.";
     }
     const name = input.name.toLowerCase();
-    try {
-      // The preview given (one of this space's), else one made now for the job or port.
-      const label = input.preview ? /[a-z0-9]{10}-preview/.exec(input.preview)?.[0] : undefined;
-      const given = label
-        ? await ctx.db.collection<Preview>("preview").findOne({ _id: label, space })
-        : undefined;
-      if (input.preview && !given) return `There's no preview ${input.preview} in this space.`;
-      const taken = await nameTaken(ctx, name, given?._id);
-      if (taken) return taken;
-      const desk = given
-        ? (await desksIn(ctx, space)).find((d) => d.computer === given.computer) ??
-          "That preview's computer isn't in this space any more."
-        : await previewDesk(ctx, space, input);
-      if (typeof desk === "string") return desk;
-      const address = publishedUrls(name, domains)[0];
-      const from = fromOf(given ?? input);
-      const may = await mayOpen(ctx, desk, `publish ${name} at ${address}${from}`, address);
-      if (may !== true) return may;
-      const made = given?._id ?? (await makePreview(ctx, {
-        in: space,
-        desk: desk._id,
-        ...(input.job ? { job: input.job } : {}),
-        ...(input.port ? { port: input.port } : {}),
-      })).label;
-      const published = await publish(ctx, await previewToChange(ctx, made), name);
-      return `Published as ${name}, open to anyone: ${published.urls.join(" and ")}` +
-        (published.note ? `\n${published.note}` : "");
-    } catch (error) {
-      return failure(error);
-    }
+    // The preview given (one of this space's), else one made now for the job or port.
+    const label = input.preview ? /[a-z0-9]{10}-preview/.exec(input.preview)?.[0] : undefined;
+    const given = label
+      ? await ctx.db.collection<Preview>("preview").findOne({ _id: label, space })
+      : undefined;
+    if (input.preview && !given) return `There's no preview ${input.preview} in this space.`;
+    const taken = await nameTaken(ctx, name, given?._id);
+    if (taken) return taken;
+    const desk = given
+      ? (await desksIn(ctx, space)).find((d) => d.computer === given.computer) ??
+        "That preview's computer isn't in this space any more."
+      : await previewDesk(ctx, space, input);
+    if (typeof desk === "string") return desk;
+    const address = publishedUrls(name, domains)[0];
+    const from = fromOf(given ?? input);
+    const may = await mayOpen(ctx, desk, `publish ${name} at ${address}${from}`, address);
+    if (may !== true) return may;
+    const made = given?._id ?? (await makePreview(ctx, {
+      in: space,
+      desk: desk._id,
+      ...(input.job ? { job: input.job } : {}),
+      ...(input.port ? { port: input.port } : {}),
+    })).label;
+    const published = await publish(ctx, await previewToChange(ctx, made), name);
+    return `Published as ${name}, open to anyone: ${published.urls.join(" and ")}` +
+      (published.note ? `\n${published.note}` : "");
   },
 });
