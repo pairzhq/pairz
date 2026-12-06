@@ -65,6 +65,9 @@ export function setUnit(request: Request, unit: Unit | string): Request {
   return request;
 }
 
+/** The fetch handlers of runtimes a pool opened: reached with no unit, a front signs no one there. */
+export const pooled: WeakSet<object> = new WeakSet();
+
 /** The unit a router set on a request, if any. */
 export const unitIn = (request: Request): Unit | undefined => found.get(request);
 

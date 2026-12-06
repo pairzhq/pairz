@@ -54,10 +54,13 @@ export type NodeFront = {
   secret: string;
   person(req: IncomingMessage): string | undefined | Promise<string | undefined>;
   unit?(req: IncomingMessage): string | undefined | Promise<string | undefined>;
+  /**
+   * Where the request came from, when the socket's is a proxy's (behind
+   * nginx or a load balancer: Express's `req.ip`, with its `trust proxy`):
+   * the socket's address otherwise.
+   */
+  address?(req: IncomingMessage): string | undefined;
 };
-
-/** Headers a client may send to say where a request came from: as the front, the server says. */
-const FORWARDED = /^(?:forwarded|via|x-forwarded-.+|x-real-ip|true-client-ip)$/i;
 
 /** The largest frame a browser's or an executor's socket takes here, as `listen`'s. */
 const MAX_PAYLOAD = WORKER_PROTOCOL_LIMITS.maxDataPayloadBytes +
@@ -70,19 +73,11 @@ const routeSocket = () =>
   });
 
 /** Node's request as a web one: the whole path, on its host, from the socket's address. */
-function requestOf(
-  req: IncomingMessage,
-  body: boolean,
-  signal?: AbortSignal,
-  front = false,
-): Request {
+function requestOf(req: IncomingMessage, body: boolean, signal?: AbortSignal): Request {
   const headers = new Headers();
   for (let i = 0; i < req.rawHeaders.length; i += 2) {
-    // As the front, what a client said of where it came from is the server's to say.
-    if (front && FORWARDED.test(req.rawHeaders[i])) continue;
     headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
   }
-  if (front && req.socket.remoteAddress) headers.set("x-forwarded-for", req.socket.remoteAddress);
   const path = (req as { originalUrl?: string }).originalUrl ?? req.url ?? "/";
   const encrypted = (req.socket as { encrypted?: boolean }).encrypted === true;
   const url = new URL(
@@ -146,10 +141,17 @@ export function toNode(fetch: Fetch, options: { front?: NodeFront } = {}): NodeA
   const { front } = options;
   /** The request as Pairz takes it: Node's, and, through the front, the person it's for. */
   const asked = async (req: IncomingMessage, body: boolean, signal?: AbortSignal) => {
-    const request = requestOf(req, body, signal, !!front);
+    const request = requestOf(req, body, signal);
     if (!front) return request;
     const [person, unit] = [await front.person(req), await front.unit?.(req)];
-    return await vouch(request, { secret: front.secret, person, ...(unit ? { unit } : {}) });
+    // What the client said of where it came from goes (`vouch`): the server says it.
+    const address = front.address?.(req) ?? req.socket.remoteAddress;
+    return await vouch(request, {
+      secret: front.secret,
+      person,
+      ...(unit ? { unit } : {}),
+      ...(address ? { address } : {}),
+    });
   };
   const chosen = new WeakMap<IncomingMessage, string | undefined>();
   const sockets = new WebSocketServer({
@@ -229,6 +231,14 @@ function webSocketOf(socket: BunSocket, protocol: string) {
   });
 }
 
+/** The app's `Bun.serve` as Pairz's front: as `NodeFront`, from Bun's own request. */
+export type BunFront = {
+  secret: string;
+  person(request: Request): string | undefined | Promise<string | undefined>;
+  unit?(request: Request): string | undefined | Promise<string | undefined>;
+  address?(request: Request): string | undefined;
+};
+
 /** What `Bun.serve` calls for Pairz: its `fetch` (undefined once upgraded), and `websocket`. */
 export type BunAttached = {
   fetch(request: Request, server: BunServer): Promise<Response | undefined>;
@@ -244,12 +254,25 @@ export type BunAttached = {
  * app's own server (`Bun.serve({ fetch: …, websocket: pairz.websocket })`),
  * or call `pairz.fetch(request, server)` from the app's for Pairz's paths.
  */
-export function toBun(fetch: Fetch): BunAttached {
+export function toBun(fetch: Fetch, options: { front?: BunFront } = {}): BunAttached {
+  const { front } = options;
   return {
     async fetch(request: Request, server: BunServer): Promise<Response | undefined> {
-      const address = server.requestIP?.(request)?.address;
-      if (address) setClientAddress(request, address);
-      const response = await fetch(request);
+      const peer = server.requestIP?.(request)?.address;
+      if (peer) setClientAddress(request, peer);
+      // Through the front, a signed copy goes to Pairz; Bun upgrades its own request.
+      let asked = request;
+      if (front) {
+        const [person, unit] = [await front.person(request), await front.unit?.(request)];
+        const address = front.address?.(request) ?? peer;
+        asked = await vouch(request, {
+          secret: front.secret,
+          person,
+          ...(unit ? { unit } : {}),
+          ...(address ? { address } : {}),
+        });
+      }
+      const response = await fetch(asked);
       const decision = upgradeOf(response);
       if (!decision) return response.status === 101 ? routeSocket() : response;
       const protocol = decision.protocol ?? "";

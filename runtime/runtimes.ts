@@ -51,7 +51,7 @@
 import { refused } from "./fetch.ts";
 import type { Runtime } from "./runtime.ts";
 import type { Actor } from "./store.ts";
-import { findUnit, setUnit, type Unit, unitFrom, type UnitOf } from "./units.ts";
+import { findUnit, pooled, setUnit, type Unit, unitFrom, type UnitOf } from "./units.ts";
 
 /** Runtimes by id, opened when first used and closed when idle. */
 export type Runtimes = {
@@ -143,6 +143,7 @@ export function runtimes(
             // Closed while it opened: `close` closes it once it's here.
             if (cells.get(id) !== made) return runtime;
             if (runtime) {
+              pooled.add(runtime.fetch);
               live.set(id, { runtime, last: Date.now() });
               // Lost, it's forgotten `idleMs` from now, however much it's asked for meanwhile.
               void runtime.lost.then(() => {

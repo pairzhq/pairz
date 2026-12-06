@@ -9,7 +9,7 @@
  *   gives identity's `session`, see member.ts). Today's names, so nobody
  *   signs in again.
  */
-import { clientAddress, type Runtime, type Runtimes, setClientAddress } from "pairz";
+import { carryFrom, type Runtime, type Runtimes } from "pairz";
 import { settingsOf } from "./settings.ts";
 
 /** The directory's session: identity's, which the directory's runtime names `dir`. */
@@ -79,8 +79,6 @@ export function onBehalf(request: Request, path: string): Request {
   for (const [name, value] of request.headers) {
     if (!ITS_OWN.test(name)) headers.set(name, value);
   }
-  const made = new Request(new URL(path, request.url), { method: "POST", headers });
-  const address = clientAddress(request);
-  if (address) setClientAddress(made, address);
-  return made;
+  // Its address and its front's word, which routes never see as a header, go with it.
+  return carryFrom(new Request(new URL(path, request.url), { method: "POST", headers }), request);
 }

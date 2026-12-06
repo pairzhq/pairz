@@ -41,6 +41,7 @@ const app: Plugin = definePlugin({
         host: new URL(request.url).host,
         base,
         address: clientAddress(request) ?? null,
+        from: request.headers.get("x-forwarded-for"),
         actor,
       }),
   },
@@ -134,10 +135,31 @@ test("toNode: an app's own http.Server mounts Pairz under a prefix, its socket t
       });
       assertEquals(forged.actor.kind, "anonymous");
       assertEquals(forged.address, "127.0.0.1");
+      assertEquals(forged.from, "127.0.0.1");
       assertEquals(forged.host, `127.0.0.1:${fronted.port}`);
     } finally {
       fronted.server.closeAllConnections();
       await new Promise((resolve) => fronted.server.close(resolve));
+    }
+    // Behind a proxy, the socket's address is the proxy's: the app says the caller's.
+    const proxied = await server(
+      toNode(units.fetch, {
+        front: {
+          secret: SECRET,
+          person: () => "bob",
+          unit: () => "front",
+          address: (req) => req.headers["x-proxy-client"] as string | undefined,
+        },
+      }),
+    );
+    try {
+      const said = await (await fetch(`http://127.0.0.1:${proxied.port}/app/p/front/where`, {
+        headers: { "x-proxy-client": "198.51.100.5", "x-forwarded-for": "203.0.113.9" },
+      })).json();
+      assertEquals([said.from, said.actor.id], ["198.51.100.5", "front:bob"]);
+    } finally {
+      proxied.server.closeAllConnections();
+      await new Promise((resolve) => proxied.server.close(resolve));
     }
   } finally {
     await Promise.all(clients.map((c) => c.close().catch(() => {})));
@@ -181,6 +203,57 @@ test({
       assertEquals((await (await fetch(`${at}/app/p/acme/where`)).json()).base, "/app/p/acme");
       await client.ready;
       assertEquals(await client.call("who.ami", {}), { actor: ana });
+      // Bun's own server as the front: a signed copy goes to Pairz, Bun upgrades its own request.
+      const fronted = toBun(units.fetch, {
+        front: {
+          secret: SECRET,
+          person: (request) => request.headers.get("x-app-user") ?? undefined,
+          unit: () => "acme",
+        },
+      });
+      const bunFront = bun.serve({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch: (request: Request, server: unknown) => fronted.fetch(request, server as never),
+        websocket: fronted.websocket,
+      });
+      try {
+        const there = `http://127.0.0.1:${bunFront.port}/app/p/acme`;
+        const said = await (await fetch(`${there}/where`, {
+          headers: { "x-app-user": "bob", "x-forwarded-for": "203.0.113.9" },
+        })).json();
+        assertEquals([said.actor.id, said.from, said.address], [
+          "front:bob",
+          "127.0.0.1",
+          "127.0.0.1",
+        ]);
+        const ticket = async () =>
+          (await (await fetch(`${there}/connect`, {
+            method: "POST",
+            headers: { "x-app-user": "bob" },
+          })).json()).ticket;
+        const bob = connect({
+          transport: {
+            type: "websocket",
+            config: {
+              url: `ws://127.0.0.1:${bunFront.port}/app/p/acme/oxian`,
+              allowInsecureLoopback: true,
+            },
+          },
+          ticket,
+          plugins: [],
+        });
+        try {
+          await bob.ready;
+          assertEquals(await bob.call("who.ami", {}), {
+            actor: { kind: "person", id: "front:bob" },
+          });
+        } finally {
+          await bob.close().catch(() => {});
+        }
+      } finally {
+        bunFront.stop(true);
+      }
     } finally {
       await client.close().catch(() => {});
       served.stop(true);

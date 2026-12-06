@@ -57,7 +57,7 @@ import type { Hypervisor, HypervisorRequestDecision } from "@oxian/oxian-js";
 import type { Api } from "./api.ts";
 import { upgradeWebSocket } from "@oxian/oxian-js/http";
 import { adaptWebSocket } from "@oxian/oxian-js/transport";
-import { carry, clientAddress, setClientAddress } from "./address.ts";
+import { clientAddress, setClientAddress } from "./address.ts";
 import { cookieReader, cookiesFor, cookiesProblem, withCookies } from "./cookies.ts";
 import type { RouteSocket } from "./define.ts";
 import { failure } from "./errors.ts";
@@ -67,8 +67,11 @@ import type { Lost, Owner } from "./owner.ts";
 import { canonical, type Registry } from "./registry.ts";
 import { matchRoute, routeTable } from "./routes.ts";
 import {
+  carriesFront,
+  carryFrom,
   crossSite,
   frontId,
+  FRONTS,
   hostsProblem,
   ownHost,
   PERSON,
@@ -78,7 +81,7 @@ import {
 } from "./site.ts";
 import { type CallerSettings, frontProblem } from "./caller.ts";
 import type { Tickets } from "./tickets.ts";
-import { baseIn, unitIn } from "./units.ts";
+import { baseIn, pooled, unitIn } from "./units.ts";
 
 /** Who a request is when no plugin says. */
 const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
@@ -485,14 +488,18 @@ export function createFetch(deps: {
   const within = (path: string, base: string | undefined) =>
     base && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) || "/" : path;
 
-  /** The request as routes see it: on its site, its path within the base, no front's person. */
+  /**
+   * The request as routes see it: on its site, its path within the base,
+   * without the front's headers (its person, and its secret, which stays
+   * with the request: `carryFrom`).
+   */
   const innerOf = (request: Request, url: URL, site: URL, path: string): Request => {
-    const named = request.headers.has(PERSON);
-    if (site.host === url.host && path === url.pathname && !named) return request;
+    const front = request.headers.has(PERSON) || carriesFront(request);
+    if (site.host === url.host && path === url.pathname && !front) return request;
     const to = new URL(site);
     to.pathname = path;
     const headers = new Headers(request.headers);
-    headers.delete(PERSON);
+    for (const name of [PERSON, ...FRONTS]) headers.delete(name);
     const made = new Request(to, {
       method: request.method,
       headers,
@@ -503,7 +510,7 @@ export function createFetch(deps: {
     } as RequestInit);
     const original = upgradable.get(request);
     if (original) upgradable.set(made, original);
-    return carry(made, request);
+    return carryFrom(made, request);
   };
 
   /** A route's answer to a request, as whoever it is, its cookies applied. */
@@ -606,8 +613,10 @@ export function createFetch(deps: {
     // A person the front signed for this unit, where the app lets it; any other header is nobody's.
     const caller = resources.caller as CallerSettings | undefined;
     if (caller?.signIn === true && caller.front && request.headers.has(PERSON)) {
-      const signed = vouched(request, caller.front)
-        ? await signedPerson(request, caller.front, unitIn(request)?.id ?? "")
+      // The unit the router said; with none, "" (an app of one runtime), but never in a pool.
+      const unit = unitIn(request)?.id ?? (pooled.has(fetch) ? undefined : "");
+      const signed = unit !== undefined && vouched(request, caller.front)
+        ? await signedPerson(request, caller.front, unit)
         : undefined;
       if (signed) {
         fronted.set(inner, { id: frontId(signed.person), until: signed.until, at: Date.now() });

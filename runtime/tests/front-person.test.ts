@@ -48,7 +48,12 @@ const echo: Plugin = definePlugin({
   },
   routes: {
     "/me": (request, { actor }) =>
-      Response.json({ actor, headers: [...request.headers.keys()].sort() }),
+      Response.json({
+        actor,
+        headers: [...request.headers.keys()].sort(),
+        host: new URL(request.url).host,
+        from: request.headers.get("x-forwarded-for"),
+      }),
   },
 });
 
@@ -280,5 +285,114 @@ test("front sign-in: a short secret, or sign-in with no front, stops the start",
     const caller of [{ front: "too-short" }, { signIn: true }, { front: SECRET, signIn: "yes" }]
   ) {
     await assertRejects(() => app(caller), Error, "caller.", JSON.stringify(caller));
+  }
+});
+
+test("vouch: what a client said of where it came from goes; the front says it, and the front's header stays off routes", async () => {
+  const runtime = await app();
+  try {
+    const client = {
+      "x-forwarded-for": "203.0.113.9",
+      "x-forwarded-host": "evil.example",
+      forwarded: "for=203.0.113.9;host=evil.example",
+      "x-real-ip": "203.0.113.9",
+    };
+    const said = await (await runtime.fetch(
+      await vouch(at("/me", { headers: client }), {
+        secret: SECRET,
+        person: "ana",
+        address: "198.51.100.5",
+      }),
+    )).json();
+    assertEquals(said.actor, ana);
+    assertEquals(said.host, "app.example");
+    assertEquals(said.from, "198.51.100.5");
+    for (const name of ["forwarded", "x-forwarded-host", "x-real-ip", "x-pairz-front"]) {
+      assert(!said.headers.includes(name), name);
+    }
+    const unsaid = await (await runtime.fetch(
+      await vouch(at("/me", { headers: client }), { secret: SECRET }),
+    )).json();
+    assertEquals(unsaid.from, null);
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("front sign-in: the secret signs no one itself, and a unit's id is one a signature holds", async () => {
+  const runtime = await app();
+  try {
+    // A signature under the secret as it travels (not the key derived from it) is no one's.
+    const until = Date.now() + 30_000;
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(SECRET),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const raw = new Uint8Array(
+      await crypto.subtle.sign(
+        "HMAC",
+        key,
+        new TextEncoder().encode(`pairz-person\nana\n\n${until}`),
+      ),
+    );
+    const mac = btoa(String.fromCharCode(...raw)).replaceAll("+", "-").replaceAll("/", "_")
+      .replace(/=+$/, "");
+    const relayed = at("/me", {
+      headers: { "x-pairz-front": SECRET, "x-pairz-person": `ana;;${until};${mac}` },
+    });
+    assertEquals(await actorOf(runtime.fetch, relayed), ANONYMOUS);
+    // A unit's id with a ';' (or anything a router wouldn't find) is never signed.
+    await assertRejects(() => signed("/me", "ana", "a;b"), Error, "unit's id");
+  } finally {
+    await runtime.close();
+  }
+  const units = runtimes(() => app(), { unitOf: atPath("/p") });
+  try {
+    const forged = at("/me", {
+      headers: { "x-pairz-front": SECRET, "x-pairz-person": "ana;a;b;1;x" },
+    });
+    assertEquals(await actorOf((r) => units.fetch(r, "a;b"), forged), ANONYMOUS);
+  } finally {
+    await units.close();
+  }
+});
+
+test("front sign-in: in a pool, a unit's runtime reached with no unit signs no one in", async () => {
+  const units = runtimes(() => app(), { unitOf: atPath("/p") });
+  const single = await app();
+  try {
+    const runtime = (await units.get("a"))!;
+    assertEquals(await actorOf(runtime.fetch, await signed("/me", "ana", "")), ANONYMOUS);
+    // An app of one runtime: "" is its unit.
+    assertEquals(await actorOf(single.fetch, await signed("/me", "ana", "")), ana);
+  } finally {
+    await units.close();
+    await single.close();
+  }
+});
+
+test("front sign-in: a stream ends once the front's signature expired", async () => {
+  const clock = manualClock(Date.now());
+  const runtime = await app(undefined, clock);
+  try {
+    const stream = await runtime.fetch(
+      await vouch(at("/api/events", { headers: { accept: "text/event-stream" } }), {
+        secret: SECRET,
+        person: "ana",
+        ttl: 50,
+      }),
+    );
+    assertEquals(stream.status, 200);
+    const reader = stream.body!.getReader();
+    await reader.read();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    clock.advance(25_000);
+    let read = await reader.read();
+    while (!read.done) read = await reader.read();
+  } finally {
+    await runtime.close();
   }
 });

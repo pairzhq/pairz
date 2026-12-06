@@ -79,8 +79,10 @@ export { clientAddress, loopbackAddress, setClientAddress } from "./address.ts";
 export { bodyOf, jsonOf } from "./body.ts";
 export { cookieSafe, type CookieSettings } from "./cookies.ts";
 export {
+  carryFrom,
   FRONT_PERSON,
   FRONTS,
+  hasFront,
   hostMatches,
   type HostsSettings,
   loopback,
