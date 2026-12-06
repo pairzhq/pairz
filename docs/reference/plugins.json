@@ -4507,6 +4507,42 @@
               "conversation"
             ]
           }
+        },
+        {
+          "name": "read_tool_result",
+          "summary": "Read more of one of your tool results in this conversation that was cut (it ends with \"[Cut: …]\"): from offset, or from where search is found. Give call as the cut says.",
+          "title": "Read a tool result",
+          "input": {
+            "type": "object",
+            "properties": {
+              "call": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The call's id, as the cut says."
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Where to start (characters)."
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31800,
+                "description": "How much (characters; 31800 at most)."
+              },
+              "search": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "description": "Start where this is next found, at offset or after."
+              }
+            },
+            "required": [
+              "call"
+            ]
+          },
+          "offer": "decides"
         }
       ],
       "views": [
@@ -4702,6 +4738,10 @@
             "read_conversation": {
               "description": "Read what was said in another conversation (by its id, from list_conversations): its messages, oldest first, the latest `limit` of them, or those before `before` (a time from a previous read) to go further back. In this space, or another you can read.",
               "title": "Read a conversation"
+            },
+            "read_tool_result": {
+              "description": "Read more of one of your tool results in this conversation that was cut (it ends with \"[Cut: …]\"): from offset, or from where search is found. Give call as the cut says.",
+              "title": "Read a tool result"
             }
           },
           "usageNames": {

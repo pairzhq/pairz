@@ -205,6 +205,12 @@ The composer also records voice messages.
 Releases are tags. A `v1.*` tag publishes that version to JSR and npm, once the suite has passed on
 every runtime for that commit on main.
 
+**The suite runs once, on main.** Nothing else runs it: not a branch, not a pull request, not a
+local pre-check before merging. So a release is one pull request, carrying its fixes and its release
+commit together, and one squash merge: main's test run on that merge commit is the release's only
+one. Fixes merged one by one would each start a run of their own. When that run fails, the fix goes
+in the next such pull request, and the same version is tagged on its merge commit.
+
 1. **The release commit.** On a branch, one commit named "Release X.Y.Z" sets the version everywhere
    it's named:
    - `deno.json` and `package.json`;

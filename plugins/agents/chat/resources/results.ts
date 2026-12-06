@@ -14,8 +14,19 @@ const READ = { most: RESULTS.chars - 200, steps: 400 };
 export const readToolResult = tool({
   title: "Read a tool result",
   annotations: { readOnly: true },
-  // Every agent's results may be cut: it reads its own, here.
-  offer: true,
+  // Offered once one of the agent's results here was cut, and only then: an agent with no tools
+  // still only answers (its words read as they're written), and one whose results fit isn't told
+  // of a tool it can't use.
+  offer: (agent, thread, ctx) =>
+    (ctx.db.collection<Message>("message").query<Message[]>("visible", {
+      thread: thread._id,
+      agent,
+    }).value ?? []).some((m) =>
+      m.from === agent &&
+      ((m.toolCalls ?? []) as Step[]).some((c) =>
+        unfiled(String(c.output ?? ""), c.id).text.length > RESULTS.chars
+      )
+    ),
   description: "Read more of one of your tool results in this conversation that was cut " +
     '(it ends with "[Cut: …]"): from offset, or from where search is found. Give call as ' +
     "the cut says.",
