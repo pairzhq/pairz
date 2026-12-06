@@ -59,6 +59,7 @@ const remember = tool({
 });
 
 const recall = tool({
+  annotations: { readOnly: true },
   offer,
   description:
     "Search what you remember, by meaning and by words: about the people here, yourself, " +

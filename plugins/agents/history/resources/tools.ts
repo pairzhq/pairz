@@ -12,6 +12,7 @@ import { summarized } from "../shared/summarized.ts";
 import { summaryView } from "../views/summary.ts";
 
 export const zoom = tool({
+  annotations: { readOnly: true },
   // Only where there is a summary to open.
   offer: (_agent, thread, ctx) =>
     Boolean((thread as Outlined).outlined && summarized(thread._id, ctx)),

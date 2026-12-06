@@ -134,6 +134,7 @@ function cardLine(
 }
 
 const listBoards = tool({
+  annotations: { readOnly: true },
   offer: inSpace,
   description: "List the boards in this conversation's space: each one's name, link, and how " +
     "many cards are in each column. Read one with read_board." + ELSEWHERE,
@@ -174,6 +175,7 @@ const listBoards = tool({
 });
 
 const readBoard = tool({
+  annotations: { readOnly: true },
   offer: inSpace,
   description: "Read a board in this space (by its name or id; without one, the space's " +
     "first): its columns in order, with their cards, each with its id, title, owner, labels, " +

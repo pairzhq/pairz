@@ -22,6 +22,12 @@ test("an MCP server offers boards' and documents' tools", async () => {
           in: "roadmap",
           tools: { list_boards: {}, read_board: {}, list_documents: {}, read_document: {} },
         },
+        // A public server offers only tools that only read: these do.
+        open: {
+          in: "roadmap",
+          public: true,
+          tools: { list_boards: {}, read_board: {}, list_documents: {}, read_document: {} },
+        },
       },
     },
   });
@@ -31,7 +37,7 @@ test("an MCP server offers boards' and documents' tools", async () => {
   });
   try {
     // It started: without a tool's View, the MCP server refuses to (its check).
-    assertEquals(Object.keys(runtime.describe().resources.mcp ?? {}), ["roadmap"]);
+    assertEquals(Object.keys(runtime.describe().resources.mcp ?? {}), ["roadmap", "open"]);
   } finally {
     await runtime.close();
   }

@@ -268,6 +268,7 @@ async function watch(ctx: ToolContext, answer: unknown, where: Where): Promise<u
 }
 
 const listJobs = tool({
+  annotations: { readOnly: true },
   description: "Your background jobs in this space, on one of its computers: running and " +
     "finished. You're told in the chat when one you started ends: there's no need to look " +
     "here to see whether it's done.",
@@ -276,6 +277,7 @@ const listJobs = tool({
 });
 
 const jobLogs = tool({
+  annotations: { readOnly: true },
   description: "What one of your background jobs wrote (the end of it, with tail: characters). " +
     "You're told in the chat when one you started ends, with the end of its output.",
   input: {
@@ -315,6 +317,7 @@ const stopJob = tool({
 });
 
 const listFiles = tool({
+  annotations: { readOnly: true },
   description:
     "Lists a directory in this space's folder (path relative to it; default: the folder).",
   input: { type: "object", properties: { path: { type: "string" }, computer: computerChoice } },
@@ -322,6 +325,7 @@ const listFiles = tool({
 });
 
 const readFile = tool({
+  annotations: { readOnly: true },
   description: "Reads a file in this space's folder (text; base64 when it isn't). Large files " +
     "come in parts: offset and length, in bytes.",
   input: {
@@ -400,6 +404,7 @@ const browser = tool({
 });
 
 const webSearch = tool({
+  annotations: { readOnly: true, openWorld: true },
   description: "Searches the web: the top results, each a title, link and snippet. Open one with " +
     "the browser to read it.",
   input: {

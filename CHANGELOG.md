@@ -2,6 +2,11 @@
 
 ### Fixed
 
+- **Pairz's read tools say they only read, so a public MCP server offers them.** Boards'
+  `list_boards` and `read_board`, documents' `list_documents` and `read_document`, memory's
+  `recall`, history's `zoom`, routines' `list_routines`, skills' `read_skill` and a computer's
+  `list_files`, `read_file`, `list_jobs`, `job_logs` and `web_search` had no `annotations.readOnly`,
+  so a public server refused them. Now each says so.
 - **An agent hears the runtime's refusals of its call again.** Since rc.88 a model reads only a
   public failure's words, and the runtime's own refusals weren't public, so an agent calling an
   Action it may not call, or with input the Action refuses, read only "Something went wrong running
