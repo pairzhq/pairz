@@ -103,7 +103,7 @@ plugins fill.
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.88`.
+It ships with `pairz@1.0.0-rc.89`.
 
 ## Listing
 
