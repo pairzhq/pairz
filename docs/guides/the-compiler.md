@@ -69,8 +69,9 @@ of its own for it. A host's plugin takes its own fields from `plugin.web.ts` or
 plugin's front end says so there (`requires: ["web-shell"]`). A folder under a View's host supplies
 a colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put
 shared code and shared UI components in `lib/`. Another plugin imports only the plugin's
-`contract.ts`. The compiler skips both. A misplaced file in a declaration folder, a missing default
-export or two files giving the same host View its name stops generation.
+`contract.ts`. The compiler skips both, but for the `.css` files in `lib/` (see
+[A plugin package's CSS](#a-plugin-packages-css)). A misplaced file in a declaration folder, a
+missing default export or two files giving the same host View its name stops generation.
 
 Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
 
@@ -291,6 +292,30 @@ export default { orders: { title: "Orders", view: "orders.space", icon: "file", 
 
 The browser gets it with the plugin's `web.ts`: the app writes no plugin of its own for it.
 
+### A plugin package's CSS
+
+An app draws with the toolkit's pieces and writes no CSS. A plugin package that builds a piece the
+toolkit lacks keeps its layout in `.css` files in `lib/`, beside the components that use it, on the
+theme's variables. For each, `pairz gen` writes a module beside it, `lib/web/board.css` →
+`lib/web/board.css.ts`, whose default export is the file's text. The component imports it and
+renders it, and React puts it in the page once:
+
+```tsx
+import STYLE from "./board.css.ts";
+
+export const Board = () => (
+  <>
+    <style href="orders-board" precedence="pairz">{STYLE}</style>
+    <div className="orders-board">…</div>
+  </>
+);
+```
+
+The module is plain TypeScript, so every runtime and bundler imports it as it is. The file's opening
+`/** … */` comment is for whoever edits it and isn't part of the text; its other comments are. Edit
+the `.css` and commit both: `pairz gen --check` fails when a module is stale, missing, or left
+behind by a `.css` that's gone.
+
 ## Typed names
 
 Commit `pairz-env.d.ts` at the root. It augments `AppNames` in `pairz` with the Actions,
@@ -321,9 +346,9 @@ project settings. The starter's `npm run dev` runs it beside the server with Nod
 `--watch`.
 
 `pairz gen --check` writes the build directory, which you don't commit, so a fresh clone or another
-checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts` is stale or
-missing, and leaves that file as it found it. It also fails when a declaration can't be generated.
-In CI, install dependencies, then run `npm run check`.
+checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts` or a `.css` file's
+module is stale or missing, and leaves them as it found them. It also fails when a declaration can't
+be generated. In CI, install dependencies, then run `npm run check`.
 
 ## Mix generated and hand-written plugins
 

@@ -1,6 +1,6 @@
 /**
  * Plugins compose; they don't style (the product packages' neither). A
- * plugin's own CSS (its `style.ts` strings, `style={{…}}` props, SVG paint
+ * plugin's own CSS (its `.css` files, `style={{…}}` props, SVG paint
  * attributes) is only its layout, on the theme's variables, so a theme
  * rebrands every plugin. This fails on what would escape the theme on the
  * web:
@@ -129,19 +129,23 @@ const line = (source: string, at: number) => source.slice(0, at).split("\n").len
  * `stopColor` and `floodColor` attributes. (Ink's `color="cyan"`, in a
  * terminal View, is the terminal's palette, not the web's.)
  */
-export function problems(source: string): string[] {
+export function problems(source: string, stylesheet = false): string[] {
   const code = uncommented(source);
   const found: string[] = [];
   const check = (property: string, value: string, at: number) => {
     const why = problem(property, value);
     if (why) found.push(`${line(source, at)}: ${property.trim()}: ${value.trim()} (${why})`);
   };
-  for (const m of code.matchAll(/[=({,]\s*`((?:[^`\\]|\\.)*)`/g)) {
-    const css = m[1];
-    if (!/[^{}]+\{[^{}]*:[^{}]*\}/.test(css)) continue;
-    const at = m.index + m[0].indexOf("`") + 1;
+  const rules = (css: string, at: number) => {
     for (const d of css.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)(?=[;}])/gi)) {
       check(d[1], d[2], at + d.index);
+    }
+  };
+  // A .css file is a stylesheet, whole.
+  if (stylesheet) rules(code, 0);
+  else {
+    for (const m of code.matchAll(/[=({,]\s*`((?:[^`\\]|\\.)*)`/g)) {
+      if (/[^{}]+\{[^{}]*:[^{}]*\}/.test(m[1])) rules(m[1], m.index + m[0].indexOf("`") + 1);
     }
   }
   for (const m of code.matchAll(/style=\{\{([\s\S]*?)\}\}/g)) {
@@ -158,12 +162,15 @@ export function problems(source: string): string[] {
   return found;
 }
 
-/** A plugin's code: its .ts and .tsx files, but not its tests or its own theme resource. */
+/**
+ * A plugin's code and CSS: its .ts, .tsx and .css files, but not its tests, its own theme
+ * resource or the modules generated from its .css files.
+ */
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return name === "tests" ? [] : files(path);
-    if (!/\.tsx?$/.test(name) || name.endsWith(".test.ts") || name.endsWith(".test.tsx")) return [];
+    if (!/\.(tsx?|css)$/.test(name) || /\.(test\.tsx?|css\.ts)$/.test(name)) return [];
     return path.endsWith(join("resources", "theme.ts")) ? [] : [path];
   });
 }
@@ -220,12 +227,18 @@ test("the styles rule: what it allows, and what it doesn't", () => {
       "4: fill: #fff",
     ],
   );
+  // A .css file, whole: its comments ignored.
+  assertEquals(
+    problems(".a { color: var(--fg); } /* #fff */\n.b { border-radius: 6px; }\n", true)
+      .map((p) => p.split(" (")[0]),
+    ["2: border-radius: 6px"],
+  );
 });
 
 test("plugins style only their layout, on the theme's variables", () => {
   // The standard plugins, and the product packages' (packages/).
   const found = ["plugins", "packages"].flatMap((dir) => files(join(ROOT, dir))).flatMap((path) =>
-    problems(readFileSync(path, "utf8")).map((p) =>
+    problems(readFileSync(path, "utf8"), path.endsWith(".css")).map((p) =>
       `${relative(ROOT, path).split(sep).join("/")}:${p}`
     )
   );

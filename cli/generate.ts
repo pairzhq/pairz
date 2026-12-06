@@ -15,6 +15,7 @@ import { describe } from "../runtime/describe.ts";
 import { merge } from "../runtime/registry.ts";
 import type { Plugin, Plugins } from "../runtime/define.ts";
 import { schemasFromTypes } from "./input-schema.ts";
+import { writeCss } from "./css.ts";
 import { folders, modules } from "./folders.ts";
 import { appLayout, asWritten, packageName } from "./legacy.ts";
 
@@ -139,6 +140,14 @@ async function buildApp(
   }
   reconcile(build, files);
   for (const [file, body] of files) update(file, body, false);
+  // Each plugin's CSS (its lib/'s .css files), as the modules its components import: committed.
+  const plugins = join(root, "plugins");
+  const libs = existsSync(plugins)
+    ? readdirSync(plugins, { withFileTypes: true }).filter((p) => p.isDirectory())
+      .map((p) => join(plugins, p.name, "lib"))
+    : [];
+  const [stale] = writeCss(libs, check);
+  if (check && stale) throw new Error(`${stale} is stale or missing. Run pairz gen.`);
   if (existsSync(join(root, "tsx.ts")) && !process.versions.deno && !process.versions.bun) {
     await import(pathToFileURL(join(root, "tsx.ts")).href);
   }

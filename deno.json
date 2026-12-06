@@ -144,7 +144,8 @@
       "plugins/models/shared/catalog.json",
       "hosts/web/WORDS.md",
       "packages/*/WORDS.md",
-      "package-lock.json"
+      "package-lock.json",
+      "**/*.css"
     ]
   },
   "lock": false,
