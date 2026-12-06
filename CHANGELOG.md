@@ -44,6 +44,9 @@
 
 ### Fixed
 
+- **The visitors guide no longer puts `chatWeb` on a site's page.** Chat's conversation reads what a
+  visitor doesn't reach (its space, who's in it, staff notes), so a site draws its own chat, as
+  Getting Started's chapter 8 does.
 - **A contact's insert is refused for what it is.** A visitor's insert from its page or over REST
   was refused with a message about reads; now it's
   `A contact adds to "<collection>" only through

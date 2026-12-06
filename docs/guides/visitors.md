@@ -25,12 +25,17 @@ resources: {
 }
 ```
 
-The page is the app's own shell for visitors, such as a chat window. It sends with `chat.send`,
-naming no chat at first, and reads its chat's messages by `thread`:
+The page is the app's own shell for visitors, such as a chat window: a plugin whose View is
+`web.shell`. It sends with `chat.send`, naming no chat at first, and reads its chat's messages by
+`thread`. [Chapter 8](../getting-started/08-a-chat-on-your-site.md) builds one.
 
 ```tsx
-await web({ root, plugins: [siteShell, chatWeb], arrive: { name: "site" } });
+await web({ root, plugins: [siteShell], arrive: { name: "site" } });
 ```
+
+Chat's own front end, `chatWeb`, is for people who work in spaces. Its conversation, `web.thread`,
+reads what a visitor doesn't reach, such as the chat's space, who's in it and its staff notes. Shown
+to a visitor, it says "You can't see this here".
 
 ## How a visitor comes in
 
@@ -60,6 +65,9 @@ memberships, `{ member: "contact:<id>" }`. A read that names none is refused, ne
 
 A visitor writes as itself. `chat.send` and `chat.attach` let in people and contacts writing their
 own words, never an agent, so the site's agent can't speak for the visitor.
+
+What a visitor adds, it adds through Actions: an insert of its own, from its page (`insertOne`) or
+over REST, is refused (`A contact adds to "note" only through Actions.`).
 
 The site's agent answers as an agent working for the visitor, a contact. An Action its tools call
 asks its `allow` for the agent and for the visitor. So an Action that lets contacts in, such as one
