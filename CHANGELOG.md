@@ -11,6 +11,11 @@
 
 ### Fixed
 
+- **Maintenance SQL inserts documents on PostgreSQL.** The maintenance role couldn't insert into
+  `nodes`: a new row takes its `n` from `nodes_n_seq`, which the role had no `USAGE` on, and the
+  checks refused one that had. Now the role is granted it (add
+  `GRANT USAGE ON SEQUENCE app.nodes_n_seq TO runtime_maintenance;` to an existing one), and the
+  checks accept that grant alone: not `UPDATE` (`setval`), nor any other sequence.
 - **An app can serve MCP and use outside MCP servers.** `mcp` and `mcpClient` both declared
   `mcp.call`, so a runtime with both didn't start (`Duplicate action "mcp.call"`). The client's
   Action is now `mcp.use`; `mcp.call` stays the server's. Agents' tools need no change; app code

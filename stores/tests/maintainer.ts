@@ -51,6 +51,7 @@ export async function maintainer(url: string): Promise<Maintainer | undefined> {
           `GRANT SELECT ON ALL TABLES IN SCHEMA ${s} TO ${r}`,
           `ALTER DEFAULT PRIVILEGES IN SCHEMA ${s} GRANT SELECT ON TABLES TO ${r}`,
           `GRANT INSERT, UPDATE, DELETE ON ${s}.nodes, ${s}.edges, ${s}.vectors, ${s}.blobs TO ${r}`,
+          `GRANT USAGE ON SEQUENCE ${s}.nodes_n_seq TO ${r}`,
           `GRANT INSERT ON ${s}.events TO ${r}`,
           `GRANT UPDATE (value) ON ${s}.meta TO ${r}`,
         ]

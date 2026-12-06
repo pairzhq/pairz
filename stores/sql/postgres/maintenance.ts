@@ -21,8 +21,9 @@
  *   INHERIT says), owns nothing, may create nothing anywhere, and holds no
  *   privilege on any table or column outside the store's schema; inside
  *   it, SELECT on everything, INSERT, UPDATE and DELETE on documents,
- *   edges, vectors and blobs, INSERT on the log, UPDATE of meta's `value`
- *   (to hold the fence), and nothing more. It may run no SECURITY DEFINER
+ *   edges, vectors and blobs, USAGE on `nodes_n_seq` (an inserted document
+ *   takes its `n`), INSERT on the log, UPDATE of meta's `value` (to hold the
+ *   fence), and nothing more. It may run no SECURITY DEFINER
  *   function (one runs as its owner: revoke EXECUTE from PUBLIC), and the
  *   database has no `dblink` or `postgres_fdw`. The store makes no
  *   triggers: one on its tables means someone else did, and nothing runs.
@@ -196,13 +197,15 @@ SELECT DISTINCT problem FROM (
           (SELECT pg_catalog.string_agg(privilege, ', ') FROM privileges))
         OR pg_catalog.has_any_column_privilege($2::pg_catalog.name, c.oid,
           'SELECT, INSERT, UPDATE, REFERENCES'))
+  -- USAGE on the store's own nodes_n_seq is granted: an INSERT into nodes numbers its row.
   UNION ALL SELECT 'may use sequence ' || c.oid::pg_catalog.regclass::pg_catalog.text
     FROM pg_catalog.pg_class c
     WHERE c.relkind = 'S' AND c.relnamespace NOT IN (SELECT oid FROM catalogs)
       AND c.relnamespace NOT IN (SELECT oid FROM temporary)
       AND c.oid NOT IN (SELECT objid FROM extension)
       AND CASE WHEN c.relkind = 'S' THEN pg_catalog.has_sequence_privilege($2::pg_catalog.name,
-        c.oid, 'USAGE, SELECT, UPDATE') ELSE false END
+        c.oid, CASE WHEN c.relnamespace IN (SELECT oid FROM own) AND c.relname = 'nodes_n_seq'
+          THEN 'SELECT, UPDATE' ELSE 'USAGE, SELECT, UPDATE' END) ELSE false END
   UNION ALL SELECT 'may ' || p.privilege || ' ' || c.oid::pg_catalog.regclass::pg_catalog.text
     FROM pg_catalog.pg_class c, privileges p
     WHERE c.relnamespace IN (SELECT oid FROM own) AND c.relkind IN ('r', 'p', 'v', 'm', 'f')

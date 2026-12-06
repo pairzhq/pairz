@@ -223,6 +223,7 @@ rolling a write back, and says what's more:
 - any privilege on a table or a column of another schema;
 - on the store's own tables, anything beyond the grants below: no `TRIGGER`, `TRUNCATE` or
   `REFERENCES`, and on `events` only `INSERT`;
+- any privilege on a sequence beyond `USAGE` on the store's `nodes_n_seq`;
 - a large object it may read (`lo_compat_privileges`, or one granted to `PUBLIC`);
 - a `SECURITY DEFINER` function it may run, since one runs as its owner;
 - `dblink` or `postgres_fdw` in the database;
@@ -272,6 +273,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA app GRANT SELECT ON TABLES TO runtime_mainten
 -- Changing documents, edges, vectors and blobs.
 GRANT INSERT, UPDATE, DELETE ON app.nodes, app.edges, app.vectors, app.blobs
   TO runtime_maintenance;
+-- Inserting documents: a new one takes its number (n) from this sequence.
+GRANT USAGE ON SEQUENCE app.nodes_n_seq TO runtime_maintenance;
 -- Appending to the log (its own audit events), never changing it.
 GRANT INSERT ON app.events TO runtime_maintenance;
 -- Holding the fence while it writes (FOR SHARE needs it); a statement that changes meta is rolled back.
