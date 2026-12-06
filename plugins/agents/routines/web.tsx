@@ -22,7 +22,7 @@ import { routineStepView } from "./views/web/step.tsx";
 
 export const routinesWeb: Plugin = definePlugin({
   name: "routines-web",
-  requires: ["web-shell"],
+  requires: ["routines", "web-shell"],
   views: {
     routines: routinesView,
     routine: routineView,

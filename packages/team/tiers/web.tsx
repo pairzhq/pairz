@@ -34,7 +34,7 @@ import { tiersAgentView, tiersSpaceView } from "./views/web/space.tsx";
 
 export const tiersWeb: Plugin = definePlugin({
   name: "tiers-web",
-  requires: ["web-shell", "spaces-web", "team-web"],
+  requires: ["tiers", "web-shell", "spaces-web", "team-web"],
   views: {
     "tiers.org": tiersOrgView,
     "tiers.space": tiersSpaceView,

@@ -20,7 +20,7 @@ import { skillStepView } from "./views/web/step.tsx";
 
 export const skillsWeb: Plugin = definePlugin({
   name: "skills-web",
-  requires: ["web-shell"],
+  requires: ["skills", "web-shell"],
   views: {
     skills: skillsView,
     skill: skillView,

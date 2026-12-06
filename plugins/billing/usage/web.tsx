@@ -14,7 +14,7 @@ import { orgUsageView } from "./views/web/org.tsx";
 
 export const usageWeb: Plugin = definePlugin({
   name: "usage-web",
-  requires: ["web-shell"],
+  requires: ["usage", "web-shell"],
   views: { "usage.org": orgUsageView },
   resources: {
     orgSettings: { usage: { title: "Usage", view: "usage.org", icon: "chart", order: 30 } },

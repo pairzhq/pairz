@@ -1,3 +1,3 @@
 import type { Plugin } from "pairz";
 
-export default { requires: ["web-shell"] } satisfies Partial<Plugin>;
+export default { requires: ["documents", "web-shell"] } satisfies Partial<Plugin>;

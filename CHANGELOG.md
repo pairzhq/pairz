@@ -33,6 +33,10 @@
 
 ### Fixed
 
+- **Each front end requires the plugin it draws.** `routinesWeb`, `skillsWeb`, `usageWeb`,
+  `tiersWeb`, `creditsWeb`, `boardsWeb` and `documentsWeb` read their plugin's data and call its
+  Actions without requiring it, so their reference pages didn't say to add it and an app that forgot
+  it started anyway. Now each requires it, as `chatWeb` and `spacesWeb` do theirs.
 - **A release moves every docs page that names it.** `scripts/version.ts` listed the pages by hand
   and missed `docs/guides/installing-a-computer.md` (its download path still said rc.64) and
   `docs/reference/plugins.json` (rc.86 in rc.87). Now it moves the version in every page under
