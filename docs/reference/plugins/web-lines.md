@@ -19,22 +19,23 @@ import { webLines } from "pairz/plugins/interfaces";
 ## How it works
 
 Each needs the app's secret (`links`): a front door for browsers that aren't anyone, as WhatsApp's
-numbers, the phone's and MCP's servers are for theirs. A page that comes in by one
-(`web({ arrive: { name } })`, which posts to `/web/<name>`, this plugin's route) is a visitor, its
-browser keeping a secret in an httpOnly cookie (`visitor`, which this plugin's `who` reads) that is
-the same visitor while it lasts (`days`, 30). Coming in makes and keeps nothing: the secret is
-signed. Its first message makes it a contact (the contacts plugin's) in the site's space, with a
-chat of its own answered by the site's agent (`contact.sending`, chat's `contactSend` hook). New
-visitors an hour are limited by the caller's address (as the app's front says it: the `caller`
-resource, as MCP's; else as the socket's) and its wider networks (an IPv4 /24, an IPv6 /56 and /48),
-and a visitor's messages a minute and a day, its networks', and the site's (some of it kept for
-those who spoke before); past any, it's refused plainly (429), only that caller. A site may have a
-budget (what its visitors' turns cost a day, as the usage ledger prices them: `contact.spent`,
-through `modelUse`) and a challenge (an Action of the app's a newcomer passes first). Files only
-when the site takes them, transcribed only when it says. A visitor reaches what any contact does:
-their chat, never its agents' private steps, and what's shared with them. Erasing the contact ends
-its cookie and its connections with it (a processor of `contact.deleted`); what's past is collected
-every ten minutes (`contact.prune`), a contact never heard from too.
+numbers, the phone's and MCP's servers are for theirs. Without it, the sites are off (said once at
+start): `/web/<name>` answers 404. A page that comes in by one (`web({ arrive: { name } })`, which
+posts to `/web/<name>`, this plugin's route) is a visitor, its browser keeping a secret in an
+httpOnly cookie (`visitor`, which this plugin's `who` reads) that is the same visitor while it lasts
+(`days`, 30). Coming in makes and keeps nothing: the secret is signed. Its first message makes it a
+contact (the contacts plugin's) in the site's space, with a chat of its own answered by the site's
+agent (`contact.sending`, chat's `contactSend` hook). New visitors an hour are limited by the
+caller's address (as the app's front says it: the `caller` resource, as MCP's; else as the socket's)
+and its wider networks (an IPv4 /24, an IPv6 /56 and /48), and a visitor's messages a minute and a
+day, its networks', and the site's (some of it kept for those who spoke before); past any, it's
+refused plainly (429), only that caller. A site may have a budget (what its visitors' turns cost a
+day, as the usage ledger prices them: `contact.spent`, through `modelUse`) and a challenge (an
+Action of the app's a newcomer passes first). Files only when the site takes them, transcribed only
+when it says. A visitor reaches what any contact does: their chat, never its agents' private steps,
+and what's shared with them. Erasing the contact ends its cookie and its connections with it (a
+processor of `contact.deleted`); what's past is collected every ten minutes (`contact.prune`), a
+contact never heard from too.
 
 ```ts
 plugins: [models, chat, ...access, webLines]

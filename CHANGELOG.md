@@ -1,3 +1,13 @@
+## Unreleased
+
+### Fixed
+
+- **Web sites without `links` start off, as MCP's servers do, instead of stopping the app.**
+  `webLines` still refused to start when the app declared a site and no `links` ("web sites need the
+  app's secret…"). Now its sites are off: it says so once at start, `/web/<name>` answers 404, and
+  `describe` reports it as `check.off`. A site's own mistakes (no `in`, an agent the app hasn't got,
+  a limit that isn't one) still stop the app.
+
 ## 1.0.0-rc.90 — 2026-12-06
 
 ### Changed

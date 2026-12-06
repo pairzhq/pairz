@@ -28,7 +28,8 @@ resources: {
 It goes with the chat and contacts plugins: `plugins: [models, chat, ...access, webLines]`. A site's
 `agent` is one of the app's agents (else whoever answers new chats in its space), its `title` is
 what its chats are called there, and its `days` are 400 at most. A site the app can't use stops the
-app at its start, saying why.
+app at its start, saying why. Without `links`, the sites are off: the app says so once at start, and
+`/web/<name>` answers 404 until it's set.
 
 The page is the app's own shell for visitors, such as a chat window: a plugin whose View is
 `web.shell`. It sends with `chat.send`, naming no chat at first, and reads its chat's messages by

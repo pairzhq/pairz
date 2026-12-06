@@ -775,10 +775,10 @@ test("each plugin imports another only through its contract, and requires it", (
   `app.ts` lists: `pairz gen` calls `plugins()` with none, so a plugin listed only with a setting
   has no checked names. List every plugin, always: one missing a setting it needs starts with that
   part off, says so once at start, and offers nothing until it's set (Google sign-in without its
-  `clientId`, email sign-in and MCP's servers without `links`, memory extraction without its model,
-  email without an adapter it can send with; dev sign-in where `links` is public). Without a key,
-  choose what runs offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a
-  model alias that the app sets.
+  `clientId`, email sign-in, MCP's servers and web sites without `links`, memory extraction without
+  its model, email without an adapter it can send with; dev sign-in where `links` is public).
+  Without a key, choose what runs offline: the model on `"fake/echo"`, mail on the `console`
+  adapter. Agents name a model alias that the app sets.
 - **Writes that must agree use `transaction: true` for a whole Action or one `ctx.transaction` for
   part of it.** A refused write rolls it all back. It holds the store's writer, so keep slow work
   out. Another plugin's Action joins it with `tx.call` when that Action declares `transaction: true`

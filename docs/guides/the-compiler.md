@@ -266,10 +266,10 @@ The browser imports `#pairz/plugins/orders/web.ts`, the terminal
 resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
 So settings change resources (a key, an adapter, a model), never the list. A plugin missing a
 setting it needs starts with that part off and says so once at start (Google sign-in without its
-client id, email sign-in and MCP's servers without `links`), rather than being left out; without a
-key, the app chooses what runs offline (the model on `"fake/echo"`, mail on the `console` adapter).
-Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when present. Bun
-and Deno load TSX directly.
+client id, email sign-in, MCP's servers and web sites without `links`), rather than being left out;
+without a key, the app chooses what runs offline (the model on `"fake/echo"`, mail on the `console`
+adapter). Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when
+present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
 `deno run -A jsr:@pairz/pairz@1.0.0-rc.90/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
