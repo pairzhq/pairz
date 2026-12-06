@@ -44,11 +44,15 @@
   it. Nothing outlives the front's word: no cookie or session is made, a REST stream ends once the
   signature expires, the directory gives a front's person no session and no org, and
   `units.disconnect(actor)` (new: every unit open) ends their sockets, tickets and streams at
-  sign-out. Dev sign-in still refuses what a front forwards. `toNode`'s
-  `front: { secret, person, unit }` signs for an app's own server, and replaces what a client said
-  of where it came from (`x-forwarded-*`) with the socket's. **For fronts:** a front that adds
-  `caller.front`'s secret and passes clients' headers on (a Worker's `new Request(url, request)`,
-  nginx) vouches for no person a client names; sign people in only with `vouch`.
+  sign-out. Dev sign-in still refuses what a front forwards. The signature's key is derived from the
+  secret, and routes never see the front's headers (`carryFrom` keeps its word on a request a route
+  makes from another). `vouch` drops what a client said of where it came from and sets
+  `x-forwarded-for` to the `address` it's given. In a pool, a unit's runtime reached with no unit
+  signs nobody in. `toNode`'s and `toBun`'s `front: { secret, person, unit, address? }` sign for an
+  app's own server, the socket's address unless `address(req)` says (behind a proxy). **For
+  fronts:** a front that adds `caller.front`'s secret and passes clients' headers on (a Worker's
+  `new Request(url, request)`, nginx) vouches for no person a client names; sign people in only with
+  `vouch`.
 - **`caller.front` is checked at start, whatever plugins the app runs:** a secret under 16
   characters stops `createRuntime`, as it already did where MCP or a site chat read it.
 - **A guide, "Pairz inside an app you already have":** units called in the process (`call`, `query`,

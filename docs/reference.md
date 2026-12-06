@@ -836,10 +836,13 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   key in `Authorization`). The runtime asks each plugin's in order, and the first that answers wins.
   A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`. Before any, where the app
   lets its front sign people in (`caller.front` with `caller.signIn: true`), a request the front
-  signed (`await vouch(request, { secret, person, unit?, ttl? })`: an HMAC of the person, the unit
-  and an expiry, in `x-pairz-person`) is that person, `front:<id>` (`throughFront(actor)` says so),
-  in that unit alone. Any other such header is ignored and taken off
-  ([sign-in through the front](guides/inside-an-app.md#sign-in-through-the-apps-front)).
+  signed (`await vouch(request, { secret, person, unit?, ttl?, address? })`: an HMAC of the person,
+  the unit and an expiry under a key derived from the secret, in `x-pairz-person`) is that person,
+  `front:<id>` (`throughFront(actor)` says so), in that unit alone; in a pool, never with no unit.
+  Any other such header is ignored and taken off
+  ([sign-in through the front](guides/inside-an-app.md#sign-in-through-the-apps-front)). Routes
+  never see the front's headers: `vouched(request, secret)` and `hasFront(request)` read its word,
+  and `carryFrom(to, from)` keeps it (and the client's address) on a request a route makes.
 - **Cookies** are set and read by plain name through `ctx.cookies`, and the runtime names them
   (`__Host-<name>` wherever they're Secure).
 

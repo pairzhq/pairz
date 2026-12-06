@@ -23,13 +23,14 @@ const units = runtimes(async (id) =>
 );
 
 const project = (await units.get(projectId))!;
-const actor = { kind: "person", id: user.id } as const;
+// The same id the person has through the front (below): one person, one id, one record.
+const actor = { kind: "person", id: `front:${user.id}` } as const;
 
 await project.call("task.add", { title }, { actor, id: request.id }); // an Action
 const open = await project.query("task.open", {}, { actor }); // a named query
 const panel = project.observe("panel:tasks", { _id: projectId }, {
   actor,
-  viewer: { name: user.id },
+  viewer: { name: `front:${user.id}` },
 });
 await panel.ready; // panel.get() is the View, live
 await project.emit("invoice.paid", { invoice }, { actor }); // a declared event
@@ -38,9 +39,11 @@ const stop = project.subscribe((heard) => {
 });
 ```
 
-- **The same rules hold.** `actor` says who's calling. Each Action's `allow`, the collections' rules
-  and the guards apply as they would over HTTP, and the record says who did what. Without `actor`,
-  the call runs as the system: that's trusted code, for the app's own jobs.
+- **The same rules hold.** `actor` says who's calling: here `front:<id>`, the id the same person has
+  when the app signs them in through its front, so their calls, their grants and the record are one
+  person's whichever way they come. Each Action's `allow`, the collections' rules and the guards
+  apply as they would over HTTP, and the record says who did what. Without `actor`, the call runs as
+  the system: that's trusted code, for the app's own jobs.
 - **`id` makes a call safe to retry.** A call sent again with the same `id` answers from the record,
   so a retried request or job doesn't do the work twice.
 - **One process owns each unit's store.** The pool that opened a unit is its only owner.
@@ -133,27 +136,36 @@ as that person, for one unit, with no sign-in of its own:
        secret: process.env.PAIRZ_FRONT!,
        person: (req) => req.user?.id,
        unit: (req) => req.user?.orgId,
+       address: (req) => req.ip, // behind nginx or a load balancer; else the socket's
      },
    });
    ```
 
-   Elsewhere, `await vouch(request, { secret, person, unit })` from `pairz` makes the request. Then
+   `toBun(units.fetch, { front })` does the same for the app's own `Bun.serve`. Elsewhere,
+   `await vouch(request, { secret, person, unit, address })` from `pairz` makes the request. Then
    send it to that same unit: `units.fetch(signed, { id: unit, base: "/app" })`.
 
 That covers REST, Views, `/connect` and so the socket its ticket opens: they're all that person's,
 in that unit. The rules:
 
 - **Only a signature counts.** `vouch` signs the person, the unit and an expiry (60 seconds unless
-  `ttl` says, 10 minutes at most) with the secret (`x-pairz-person`, an HMAC). The runtime checks
-  the signature in constant time. An unsigned, forged, expired or other unit's header is ignored and
-  taken off the request. So a front that adds its secret and passes clients' headers on still makes
-  nobody anyone. `toNode`'s front also replaces what a client said of where it came from
-  (`x-forwarded-*`) with the socket's.
+  `ttl` says, 10 minutes at most) with a key derived from the secret (`x-pairz-person`, an HMAC).
+  The runtime checks the signature in constant time. An unsigned, forged, expired or other unit's
+  header is ignored and taken off the request. So a front that adds its secret and passes clients'
+  headers on still makes nobody anyone. Routes never see the front's headers: the secret, as it
+  travels, stays out of plugin code.
+- **Where it came from is the front's to say.** `vouch` drops what a client said (`forwarded`,
+  `x-forwarded-*`, `x-real-ip`…) and sets `x-forwarded-for` to the `address` it's given, which the
+  units read with `caller: { header: "x-forwarded-for", hops: 1 }`. `toNode` and `toBun` give the
+  socket's address, or `front.address(req)` behind a proxy (Express's `req.ip`, with its
+  `trust proxy`), so callers aren't all counted as the proxy.
 - **A person of the front's own.** The app assigns the id: letters, digits, `_`, `-` and `.`, 128 at
   most. In Pairz they're `front:<id>`, never a person Pairz itself signed in, a staff email or a
   key's holder. Grant them spaces under that id.
 - **One unit.** A signature for one unit names nobody in another, whatever path or cookie the client
-  used.
+  used. In a pool, a unit's runtime reached with no unit (its own `fetch`, not the pool's) signs
+  nobody in: say the unit (`units.fetch(request, unit)`). `""`, no unit, is only an app of one
+  runtime's.
 - **Nothing outlives the front's word.** No cookie or session is made, and each request is signed
   anew. A ticket is good once, for a minute, and a REST stream asks again every 20 seconds, ending
   once the signature has expired. The directory gives a front's person no session and no org. When
