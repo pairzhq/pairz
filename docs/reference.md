@@ -841,7 +841,7 @@ const runtime = await createRuntime({ store, plugins });
 | `cache`     | the owner's read cache (`{ documents, queries }`), or `false`                                                                     |
 | `executors` | executors in this process (1); `transports` and `key` for others to connect                                                       |
 | `metrics`   | where it records metrics (`createMetrics`)                                                                                        |
-| `clock`     | what timers run on: the system's, or `manualClock(start)` in tests                                                                |
+| `clock`     | what timers run on, not `Date` ([what it moves](#schedules)): the system's, or `manualClock(start)` in tests                      |
 | `fetch`     | what `ctx.fetch` calls outside services with                                                                                      |
 | `browsers`  | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
 
@@ -961,6 +961,16 @@ schedules: {
 - **The clock is a port:** `createRuntime({ clock })`. `manualClock(start)` moves only when a test
   says so (`advance`, `set`). A host whose clock only rings, like a Durable Object's alarm, calls
   `runtime.wake()`. `pairz.timer.lateness` measures how late occurrences were called.
+- **What the clock moves:** only timers (when they're due, `every` and `cron` counted from it,
+  retries' waits, an occurrence's due time, `ctx.scheduled.at`) and the runtime's own checks (a REST
+  stream's every 20 s, `fenceCheck`). Everything else that tells the time reads `Date`: an event's
+  `at` (its store stamps it at commit), the times plugins stamp on documents (a message's `at`), a
+  View's today (`new Date()`, `todayIn()`), expiries (signed links, tickets), and a timer's `at`
+  that code works out (`Date.now() + ms`). So a test starts the manual clock at `Date.now()`. To pin
+  now (a View that shows today), it freezes `Date` alone at the clock's start and moves both
+  together: on Node, `t.mock.timers.enable({ apis: ["Date"], now: start })` with
+  `manualClock(start)`, then `t.mock.timers.tick(ms)` and `clock.advance(ms)`. Only `Date`: the
+  runtime waits on real timers.
 
 ## Models and providers
 

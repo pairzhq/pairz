@@ -446,11 +446,19 @@ Run `npm run build` to generate and type-check changes, `npm test` after each ch
 `npm run check` before you stop. The starter checks generated files, types, unused code, lint,
 formatting and the plugin's declaration. No test needs a key or the network. Run the app as `app.ts`
 makes it, with fakes only where it meets the world: a scripted model (below);
-`createRuntime({ clock: manualClock(Date.now()) })` and `clock.advance(ms)` for time;
+`createRuntime({ clock: manualClock(Date.now()) })` and `clock.advance(ms)` for timers;
 `createRuntime({ fetch })` for what plugins call outside (`ctx.fetch`). A model provider is called
 with the platform's `fetch`, so a fake one is a local server (`serve`, from `pairz/testing`) set as
 the provider's `baseURL`. `runtime.fetch(new Request(…))` tests HTTP without a port, and
 `await runtime.idle()` waits until nothing is left to run.
+
+**Time in tests.** `manualClock` moves timers alone (when they're due, retries, `ctx.scheduled.at`).
+Everything else reads `Date`: an event's `at`, the times plugins stamp on documents, a View's today
+(`new Date()`, `todayIn()`), a timer's `at` worked out as `Date.now() + ms` (hence a clock that
+starts at `Date.now()`). To pin now (a View that shows today), freeze `Date` alone at the clock's
+start and move both together: `t.mock.timers.enable({ apis: ["Date"], now: start })` with
+`manualClock(start)`, then `t.mock.timers.tick(ms)` and `clock.advance(ms)`. Mock only `Date`: the
+runtime waits on real timers.
 
 **Mail in tests.** Trusted code sends invoices and receipts with `ctx.call("email.send", message)`.
 In a test, import `captureEmail` and `email` from `pairz/plugins/access/email`, make
