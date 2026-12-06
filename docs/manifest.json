@@ -332,6 +332,11 @@
           "title": "Chats: their lists and archive",
           "slug": "guides/chats",
           "description": "The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; and where archived chats are still found, by people and by agents."
+        },
+        {
+          "title": "Agents: their settings, tools and prompt",
+          "slug": "guides/agents",
+          "description": "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
         }
       ]
     },

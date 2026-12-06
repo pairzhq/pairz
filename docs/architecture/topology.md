@@ -82,7 +82,7 @@ a way to run.
 ## What a turn costs
 
 `deno task bench` measures the runtime's own cost per turn, with a scripted model that answers at
-once. A plain turn, one agent answering one message, makes 3 round trips to the store, 2 jobs and 10
+once. A plain turn, one agent answering one message, makes 3 round trips to the store, 2 jobs and 12
 calls from executors to the owner.
 
 | Where the executor runs        | Store  | Median | p95     |
@@ -121,8 +121,8 @@ the browser.
 
 One suite runs on all 3. Tests use `testing/mod.ts` for tests, temp files, a local server and child
 processes, instead of a runtime's own APIs. CI runs the suite on Deno, Node and Bun against
-PostgreSQL, and on Node on macOS and Windows. Front ends are `.tsx`: Deno and Bun run them as they
-are, and Node runs the npm package's JavaScript.
+PostgreSQL, and on Node on Windows. Front ends are `.tsx`: Deno and Bun run them as they are, and
+Node runs the npm package's JavaScript.
 
 Pairz is published twice, from the same sources. JSR takes the TypeScript, as `@pairz/pairz`. npm
 takes JavaScript with its types beside it, as `pairz`.

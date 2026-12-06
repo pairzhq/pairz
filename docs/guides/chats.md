@@ -32,6 +32,9 @@ In a View, the same query keeps the list live:
 const chats = ctx.db.collection("thread").query<Thread[]>("recent", { in: space }).value;
 ```
 
+`Thread` is the chat plugin's type, from `pairz/plugins/agents/chat`. With `chatChannels`,
+`channel: true` lists a space's channels alone, and `channel: false` every other thread.
+
 It answers at most `limit` chats (20 unless asked). A chat's subthreads, which agents open beside
 it, aren't listed: they show under the message that opened them. A chat's staff notes (a contact's
 chat's, see `chat.notes`) are listed beside it.
@@ -71,7 +74,8 @@ await runtime.call("chat.archive", { thread: order, archived: true }, { actor: a
 
   Left out, nothing is checked: code that archives on its own account, not for what someone saw.
 
-Archiving an archived chat, or restoring one that isn't, changes nothing.
+Archiving an archived chat, or restoring one that isn't, changes nothing. A space's starter channel
+(with `chatChannels`, the one the space opens on) stays: archiving it is refused (`invalid`).
 
 On the web, a chat's header menu, a row's menu on the Chats tab and the command palette's "Archive
 this chat" archive it. Each passes what it drew: a page, its transcript (the chat's page, its notes'
@@ -101,8 +105,8 @@ Two ways to add to a chat aren't new messages, by design:
 
 - **Importing** (`chat.import`) writes a conversation's past: an archived chat imported into stays
   archived.
-- **Forking** (`chat.fork`) makes a chat of its own: forking an archived chat starts a new one,
-  listed, and the archived one stays put away. Messages in the fork bring back the fork alone.
+- **Forking** (`chat.fork`) makes a thread of its own: the archived chat stays put away. A fork
+  isn't listed: like a subthread, it shows under the message it forked at.
 
 On the web, an archived chat's page says so, with Restore, and so does its notes' page; so do its
 row's menu and the palette. In the terminal, `/restore`.
