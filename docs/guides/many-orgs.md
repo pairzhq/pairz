@@ -79,6 +79,11 @@ const dir: Runtime = await createRuntime({
 const server = await listen(dir.fetch, { port: 8080 }); // or Deno.serve(dir.fetch)
 ```
 
+The directory is a runtime of its own, with names of its own (`org.info`, `org.create`). An app's
+checked names (`pairz-env.d.ts`) are those of its `app.ts`, the org's plugins, so where the app has
+them, `dir.query("org.info", …)` doesn't type-check: ask the directory by a plain name, once,
+`const ask = dir.query as <T>(name: string, params?: unknown) => Promise<T>;`.
+
 ## What each org's runtime gets
 
 `directory.member(dir, org)` gives each org's runtime 4 things:
