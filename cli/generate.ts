@@ -36,16 +36,15 @@ function update(file: string, body: string, check: boolean) {
   }
 }
 
-function reconcile(dir: string, files: Map<string, string>, check: boolean) {
+function reconcile(dir: string, files: Map<string, string>) {
   if (!existsSync(dir)) return;
   if (!lstatSync(dir).isDirectory()) throw new Error(`Expected a directory at ${dir}`);
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      reconcile(path, files, check);
+      reconcile(path, files);
       if (readdirSync(path).length) continue;
     } else if (files.has(path) && entry.isFile()) continue;
-    if (check) throw new Error(`Unexpected generated path ${path}. Run pairz gen.`);
     rmSync(path, { recursive: true, force: true });
   }
 }
@@ -134,8 +133,8 @@ async function buildApp(
   if (existsSync(state) && !lstatSync(state).isDirectory()) {
     throw new Error(`Expected a directory at ${state}`);
   }
-  reconcile(build, files, check);
-  for (const [file, body] of files) update(file, body, check);
+  reconcile(build, files);
+  for (const [file, body] of files) update(file, body, false);
   if (existsSync(join(root, "tsx.ts")) && !process.versions.deno && !process.versions.bun) {
     await import(pathToFileURL(join(root, "tsx.ts")).href);
   }

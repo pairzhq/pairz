@@ -42,6 +42,11 @@
 
 ### Fixed
 
+- **A fresh clone passes `npm run check`.** `pairz gen --check` failed when `.pairz/build/` was
+  absent (it's ignored: a fresh clone, or another tag checked out), so apps added
+  `"prepare": "pairz gen"`. Now it writes that build and fails only on a stale or missing
+  `pairz-env.d.ts`, which is committed, or a declaration it can't generate. CI runs `npm run check`
+  alone.
 - **`thread.prompt` doesn't tell again what an agent was already told.** A person's read didn't
   include what the agent was told (it's private), so its turn part repeated contexts the next call
   wouldn't send. Now the query reads that as trusted code (`chat.told`, internal), so its turn part

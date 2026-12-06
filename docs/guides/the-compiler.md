@@ -28,7 +28,7 @@ compiler. Open the address the server prints and sign in by name on this machine
 how many orders await shipment. It uses an in-memory store.
 
 `npm test` checks the example plugin with `describe()`. `npm run check` runs, in order:
-`pairz gen --check` (the generated files are current), `tsc --noEmit` (with `noUnusedLocals` and
+`pairz gen --check` (the committed names are current), `tsc --noEmit` (with `noUnusedLocals` and
 `noUnusedParameters` in `tsconfig.json`), `eslint .` (`typescript-eslint`'s recommended rules, and
 `@typescript-eslint/no-unused-vars` as an error; a parameter starting with `_` may go unused),
 `prettier --check .` and `npm test`. ESLint and Prettier belong to the app. `npm run build`
@@ -270,15 +270,10 @@ one at runtime. Apps without the declaration keep their string parameters.
 project settings. The starter's `npm run dev` runs it beside the server with Node's TSX loader and
 `--watch`.
 
-`pairz gen --check` compares the expected files with the build directory and the committed
-declaration. It exits with a failure on drift and leaves the files as it found them. On a fresh
-checkout the build directory is absent. In CI, install dependencies, then run:
-
-```sh
-npm run build
-git diff --exit-code -- pairz-env.d.ts
-npm run check
-```
+`pairz gen --check` writes the build directory, which you don't commit, so a fresh clone or another
+checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts` is stale or
+missing, and leaves that file as it found it. It also fails when a declaration can't be generated.
+In CI, install dependencies, then run `npm run check`.
 
 ## Mix generated and hand-written plugins
 
