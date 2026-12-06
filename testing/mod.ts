@@ -30,7 +30,7 @@ export { boundaries } from "./boundaries.ts";
  * answers its work (a command, files, jobs) without running anything, so an
  * app tests its agents' computer work, and the yes it waits for, offline.
  */
-export { fakeComputer } from "./computer.ts";
+export { type FakeComputer, fakeComputer } from "./computer.ts";
 import {
   type ActionDef,
   type Actor,

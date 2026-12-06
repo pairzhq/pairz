@@ -17,6 +17,13 @@ const read = async <T>(input: ReadableStream<Uint8Array>) =>
  * more of what it is (its version, system); `updates`: it takes updates, as
  * the built program does; `workloads`: more work it serves, or other answers.
  */
+/** A fake computer: its worker (`ready`, `stop()`), what it was asked, and the secret it keeps now. */
+export type FakeComputer = {
+  worker: ReturnType<typeof createWorker>;
+  asked: { work: string; input: Record<string, unknown> }[];
+  credential(): string;
+};
+
 export function fakeComputer(
   topic: string,
   first: string,
@@ -26,7 +33,7 @@ export function fakeComputer(
     updates?: boolean;
     workloads?: Record<string, WorkerWorkHandler>;
   } = {},
-) {
+): FakeComputer {
   const asked: { work: string; input: Record<string, unknown> }[] = [];
   /** The work it serves, once its workloads are set. */
   const served: string[] = [];
