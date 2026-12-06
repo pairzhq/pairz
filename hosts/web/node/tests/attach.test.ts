@@ -1,0 +1,150 @@
+/**
+ * Pairz in a server the app already runs: a plain `http.Server` that serves
+ * its own paths and hands Pairz's (`/app/p/<id>/…`, units by `atPath`) to
+ * `toNode`: REST, the page under its base, `/connect`, and the socket under
+ * the prefix, with the client's address the socket's; upgrades that aren't
+ * Pairz's stay the app's. On Bun, an app's own `Bun.serve` with `toBun`.
+ */
+import { createServer, type Server } from "node:http";
+import { assertEquals } from "@std/assert";
+import {
+  atPath,
+  clientAddress,
+  createRuntime,
+  defineAction,
+  definePlugin,
+  type Plugin,
+  runtimes,
+} from "../../../../runtime/mod.ts";
+import { connect } from "../../../../runtime/client.ts";
+import { memoryStore } from "../../../../stores/memory/mod.ts";
+import { runtime as which, test, testWho, ticketFor } from "../../../../testing/mod.ts";
+import { webPage } from "../../server.ts";
+import { toBun, toNode } from "../mod.ts";
+
+const ana = { kind: "person", id: "ana" } as const;
+
+const app: Plugin = definePlugin({
+  name: "app",
+  actions: {
+    "who.ami": defineAction({
+      allow: () => true,
+      input: { type: "object" },
+      run: (ctx) => ({ actor: ctx.actor }),
+    }),
+  },
+  routes: {
+    "/where": (request, { base }) =>
+      Response.json({
+        path: new URL(request.url).pathname,
+        base,
+        address: clientAddress(request) ?? null,
+      }),
+  },
+  resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
+});
+
+const pool = () =>
+  runtimes(
+    async () => await createRuntime({ store: memoryStore(), plugins: [app, testWho, webPage] }),
+    { unitOf: atPath("/app/p") },
+  );
+
+/** The app's own server: its paths, and Pairz's under /app/. */
+async function server(pairz: ReturnType<typeof toNode>): Promise<{ server: Server; port: number }> {
+  const server = createServer((req, res) => {
+    if (req.url?.startsWith("/app/")) return void pairz.request(req, res);
+    res.writeHead(200, { "content-type": "text/plain" }).end("the app's own");
+  });
+  server.on("upgrade", (req, socket, head) => {
+    if (req.url?.startsWith("/app/")) return void pairz.upgrade(req, socket, head);
+    socket.destroy();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { server, port: (server.address() as { port: number }).port };
+}
+
+test("toNode: an app's own http.Server mounts Pairz under a prefix, its socket too", async () => {
+  const units = pool();
+  const { server: http, port } = await server(toNode(units.fetch));
+  const at = `http://127.0.0.1:${port}`;
+  const clients: ReturnType<typeof connect>[] = [];
+  try {
+    assertEquals(await (await fetch(`${at}/elsewhere`)).text(), "the app's own");
+    // A route, within the unit's base, from the socket's address.
+    assertEquals(await (await fetch(`${at}/app/p/acme/where`)).json(), {
+      path: "/where",
+      base: "/app/p/acme",
+      address: "127.0.0.1",
+    });
+    // REST with a body, as the request came.
+    const runtime = (await units.get("acme"))!;
+    const called = await fetch(`${at}/app/p/acme/api/actions/who.ami`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-actor": JSON.stringify(ana) },
+      body: "{}",
+    });
+    assertEquals(await called.json(), { actor: { kind: "person", id: "ana" } });
+    // The socket under the prefix, with a ticket from the unit.
+    const client = connect({
+      transport: {
+        type: "websocket",
+        config: { url: `ws://127.0.0.1:${port}/app/p/acme/oxian`, allowInsecureLoopback: true },
+      },
+      ticket: () => ticketFor(runtime, ana),
+      plugins: [],
+    });
+    clients.push(client);
+    await client.ready;
+    assertEquals(await client.call("who.ami", {}), { actor: ana });
+    // No unit there: Pairz's 404, as it answers.
+    assertEquals((await fetch(`${at}/app/nothing`)).status, 404);
+  } finally {
+    await Promise.all(clients.map((c) => c.close().catch(() => {})));
+    http.closeAllConnections();
+    await new Promise((resolve) => http.close(resolve));
+    await units.close();
+  }
+});
+
+test({
+  name: "toBun: an app's own Bun.serve gives Pairz its requests and its socket",
+  ignore: which !== "bun",
+  fn: async () => {
+    const units = pool();
+    const pairz = toBun(units.fetch);
+    // deno-lint-ignore no-explicit-any
+    const bun = (globalThis as any).Bun;
+    const served = bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: (request: Request, server: unknown) =>
+        new URL(request.url).pathname.startsWith("/app/")
+          ? pairz.fetch(request, server as never)
+          : new Response("the app's own"),
+      websocket: pairz.websocket,
+    });
+    const client = connect({
+      transport: {
+        type: "websocket",
+        config: {
+          url: `ws://127.0.0.1:${served.port}/app/p/acme/oxian`,
+          allowInsecureLoopback: true,
+        },
+      },
+      ticket: async () => ticketFor((await units.get("acme"))!, ana),
+      plugins: [],
+    });
+    try {
+      const at = `http://127.0.0.1:${served.port}`;
+      assertEquals(await (await fetch(`${at}/x`)).text(), "the app's own");
+      assertEquals((await (await fetch(`${at}/app/p/acme/where`)).json()).base, "/app/p/acme");
+      await client.ready;
+      assertEquals(await client.call("who.ami", {}), { actor: ana });
+    } finally {
+      await client.close().catch(() => {});
+      served.stop(true);
+      await units.close();
+    }
+  },
+});

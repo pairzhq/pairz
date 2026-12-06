@@ -96,13 +96,15 @@
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "temml": "0.14.0"
+    "temml": "0.14.0",
+    "ws": "8.22.0"
   },
   "devDependencies": {
     "@std/assert": "npm:@jsr/std__assert@1.0.19",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
     "pairz": "file:.",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",

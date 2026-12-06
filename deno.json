@@ -108,7 +108,8 @@
     "temml": "npm:temml@0.14.0",
     "@xterm/xterm": "npm:@xterm/xterm@6.0.0",
     "@xterm/addon-fit": "npm:@xterm/addon-fit@0.11.0",
-    "esbuild": "npm:esbuild@0.28.2"
+    "esbuild": "npm:esbuild@0.28.2",
+    "ws": "npm:ws@8.22.0"
   },
   "compilerOptions": {
     "jsx": "react-jsx",
