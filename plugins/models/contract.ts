@@ -63,6 +63,7 @@ export type {
 export type { ModelCall, ModelUse, UseContext, UseListener } from "./shared/use.ts";
 /** Metered uses outside models (a web search) ask and tell the same listeners a model call does. */
 export { mayUse, used } from "./shared/use.ts";
+export { clipped, RESULTS, unfiled } from "./shared/results.ts";
 export type { ConnectedPlans, PlanOn, PlansConnected } from "./shared/plans.ts";
 /**
  * Which plans the person a call is for has connected now (`connectedOf`, each
