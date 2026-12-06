@@ -1,11 +1,11 @@
 ---
-title: "Chats: their lists and archive"
-description: "The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; and where archived chats are still found, by people and by agents."
+title: "Chats: their lists, archive and files"
+description: "The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them."
 section: Guides
 order: 11
 ---
 
-# Chats: their lists and archive
+# Chats: their lists, archive and files
 
 A chat is a `thread` document of the chat plugin, in a space (`in`). People find chats in lists: the
 sidebar, a space's Chats tab, the command palette, the terminal's `/threads`. Agents find them with
@@ -129,6 +129,27 @@ palette finds archived chats while searching, said so ("Archived, in Launch"). I
 An agent's `list_conversations` leaves archived chats out: it reads `thread.recent`. It still reads
 one by its id (`read_conversation`), and a message it sends there (`send_message`'s `thread`) brings
 the chat back.
+
+## Files and voice messages
+
+A message's files ride on it by name, type and size; each one's content is a `file` document of the
+chat, kept once as a blob.
+
+- **Attached first, sent with the message.** `chat.attach` uploads one file a call, of about 10 MB
+  at most, as its sender's draft, which nobody else reads. `chat.send` then names the drafts
+  (`files: [{ id }]`), and they join its conversation in its commit. The web composer uploads each
+  file as it's chosen, so sending is instant. A sender holds 20 drafts at most (the oldest beyond
+  go), and drafts no message sent within a day go too (`chat.prune`, every hour). A contact's upload
+  is let in by the app's `contactSend` hooks first.
+- **Read as whoever asks.** `file.about` says what a file is (its name, type and size), never its
+  content; `GET /files/<id>` streams the content as whoever the request is, of any size, with ranges
+  (`Range: bytes=…`, which Safari needs to seek audio). Images, audio, video and PDFs show where
+  they're linked; anything else, or `?download=1`, is saved under its name.
+- **Voice messages are transcribed before they're sent.** `chat.send` transcribes an audio file
+  first (the chat's `transcriber` setting, by default the `transcribe` model alias), and agents read
+  the transcript (`transcript`). If it fails, nothing is sent and the call fails with
+  `transcription_failed`; `transcribe: false` sends the audio as it is. A voice message may say
+  nothing else, and its file carries `voice` (its duration and loudness over time) for its player.
 
 ## Known limits
 

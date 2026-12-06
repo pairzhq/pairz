@@ -86,6 +86,8 @@ It runs on Node 24+, Deno 2.9+ and Bun.
   [Restoring a chat](docs/guides/chats.md#restoring-a-chat).
 - List archived chats → `thread.recent { archived: true }` →
   [Listing archived chats](docs/guides/chats.md#listing-archived-chats).
+- Send a file or a voice message → `chat.attach`, then `chat.send { files }` →
+  [Files and voice messages](docs/guides/chats.md#files-and-voice-messages).
 
 **Screens and dates**
 
