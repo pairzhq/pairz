@@ -15,6 +15,7 @@ import {
   definePlugin,
   type Plugin,
   type Store,
+  vouch,
 } from "../../../runtime/mod.ts";
 import { durableStore } from "../../../stores/sql/sqlite/durable.ts";
 import { durableStorage, type EmulatedStorage } from "../../../stores/tests/durable.ts";
@@ -36,10 +37,11 @@ const app = (secret: string): Plugin =>
         }
         return Response.json(await runtime.call("note.list", {}));
       },
-      "/inside": (request, { base }) =>
+      "/inside": (request, { base, actor }) =>
         Response.json({
           path: new URL(request.url).pathname,
           base,
+          actor,
           address: clientAddress(request) ?? null,
           headers: [...request.headers.keys()].sort(),
           secret,
@@ -57,9 +59,15 @@ const app = (secret: string): Plugin =>
     schedules: { "note.tick": { every: "10m", call: "note.list", input: {} } },
   });
 
+const FRONT = "the-front-secret-0123456789";
+
 const page: Plugin = definePlugin({
   name: "page",
-  resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
+  resources: {
+    page: { code: { entry: "app.js", files: { "app.js": "" } } },
+    // The app's front may sign people in, each for one unit.
+    caller: { header: "cf-connecting-ip", front: FRONT, signIn: true },
+  },
 });
 
 const opened: { id: string; secret: string }[] = [];
@@ -134,6 +142,18 @@ test("unitWorker: each unit its object, by the same ways a pool takes, under the
       .text();
   assert(html.includes(`{"base":"/s/north"}`), html);
   assertEquals(opened.map((o) => o.id).sort(), ["north", "south"]);
+
+  // A person the front signed for north is north's, and no one in south.
+  const vouched = (unit: string) =>
+    vouch(new Request(`http://app.example/s/${unit}/inside`), {
+      secret: FRONT,
+      person: "ana",
+      unit: "north",
+    });
+  const as = async (unit: string) =>
+    (await (await worker.fetch(await vouched(unit), units.env)).json()).actor;
+  assertEquals(await as("north"), { kind: "person", id: "front:ana" });
+  assertEquals((await as("south")).kind, "anonymous");
   await units.restart();
 });
 

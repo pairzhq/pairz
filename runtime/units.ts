@@ -9,7 +9,7 @@
  * A unit found is its id and its base: the path its page, its `/connect`,
  * its socket and the addresses it shows for use without a browser's session
  * (its API, its webhooks, its computers) are under, "/" at the root. The
- * base travels with each request (`setBase`), since one unit may be reached
+ * unit travels with each request (`setUnit`), since one unit may be reached
  * several ways: `/o/acme/…` under `/o/acme`, a host it claimed at the root.
  * The unit's runtime takes the base off the paths under it, and takes any
  * other path as it is.
@@ -36,8 +36,8 @@ export const UNIT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 /** A base: "/" (the root), or a path without a trailing slash (`/o/acme`). */
 const BASE = /^(\/[^/?#\s]+)+$/;
 
-/** Bases a router set on requests. */
-const bases = new WeakMap<Request, string>();
+/** The units a router found for requests. */
+const found = new WeakMap<Request, Unit>();
 
 /** A base, checked. */
 function baseFrom(base: unknown): string {
@@ -55,18 +55,22 @@ export function unitFrom(found: Unit | string): Unit {
 }
 
 /**
- * Says the path a request reached its unit under ("/": the root), for the
- * unit's runtime: it takes it off the paths under it, and its page says it.
- * Returns the request.
+ * Says the unit a request is for, and the path it reached it under ("/":
+ * the root), for the unit's runtime: it takes the base off the paths under
+ * it, its page says it, and a person its front vouches for is that unit's
+ * alone (see site.ts). Returns the request.
  */
-export function setBase(request: Request, base: string): Request {
-  bases.set(request, baseFrom(base));
+export function setUnit(request: Request, unit: Unit | string): Request {
+  found.set(request, unitFrom(unit));
   return request;
 }
 
+/** The unit a router set on a request, if any. */
+export const unitIn = (request: Request): Unit | undefined => found.get(request);
+
 /** The base a router set on a request (undefined: none set; "": the root). */
 export function baseIn(request: Request): string | undefined {
-  const base = bases.get(request);
+  const base = found.get(request)?.base;
   return base === undefined ? undefined : base === "/" ? "" : base;
 }
 

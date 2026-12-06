@@ -1,20 +1,28 @@
 /**
- * Sign-in through the app's front: a request the front vouches for (its
- * secret, `caller.front`) names the person it's for (`x-pairz-person`), and
- * the runtime takes it as that person, for routes, REST, `/connect` and the
- * socket its ticket opens. The rules: without the front's secret the header
- * is ignored and taken off; it names a person only, by an id that's one;
- * nothing outlives the front's word (no cookie, and the app ends a person's
- * sockets with `disconnect`); dev sign-in still refuses what a front
- * forwards.
+ * Sign-in through the app's front. Where the app lets it (`caller.signIn`),
+ * a request carrying the front's secret is the person the front signed for
+ * the unit it reaches (`vouch`: `x-pairz-person`, an HMAC of the person, the
+ * unit and an expiry under the secret), a person of their own namespace
+ * (`front:<id>`). The rules, each tested: off unless the app says; a front
+ * that adds its secret and passes clients' headers on vouches for nobody
+ * they name (unsigned, forged, expired); the old front header is no way
+ * around it; one unit's signature is no other's; a front's person outranks
+ * a cookie on the same request; the header never reaches routes; nothing
+ * outlives the front's word (no cookie; `disconnect` ends sockets and
+ * streams, in every unit of a pool); dev sign-in still refuses what a
+ * front forwards; a short secret, or sign-in without one, stops the start.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
   type Actor,
+  atPath,
+  byCookie,
   createRuntime,
   defineAction,
   definePlugin,
+  manualClock,
   type Plugin,
+  runtimes,
   setClientAddress,
   vouch,
 } from "../mod.ts";
@@ -26,7 +34,8 @@ import { devSignIn } from "../../plugins/access/dev/mod.ts";
 import { test } from "../../testing/mod.ts";
 
 const SECRET = "the-front-secret-0123456789";
-const ana: Actor = { kind: "person", id: "ana@example.com" };
+const ana: Actor = { kind: "person", id: "front:ana" };
+const ANONYMOUS = { kind: "anonymous", id: "" };
 
 const echo: Plugin = definePlugin({
   name: "echo",
@@ -43,42 +52,45 @@ const echo: Plugin = definePlugin({
   },
 });
 
-const app = (front: string | null = SECRET) =>
+type Caller = { front?: string; signIn?: unknown };
+
+const app = (
+  caller: Caller = { front: SECRET, signIn: true },
+  clock = manualClock(Date.now()),
+) =>
   createRuntime({
     store: memoryStore(),
+    clock,
     plugins: [
       identity,
       devSignIn,
       echo,
       definePlugin({
         name: "settings",
-        resources: front ? { caller: { header: "x-forwarded-for", front } } : {},
+        resources: { caller: { header: "cf-connecting-ip", ...caller } },
       }),
     ],
   });
 
-/** A request from the front: its secret, and what else it says. */
-const fronted = (path: string, headers: Record<string, string>, init: RequestInit = {}) =>
-  new Request(`http://app.example${path}`, {
-    ...init,
-    headers: { "x-forwarded-for": "198.51.100.7", ...headers, ...init.headers },
-  });
+const at = (path: string, init: RequestInit = {}) => new Request(`http://app.example${path}`, init);
+/** What a front sends: its secret, and the person signed for `unit` ("": an app of one runtime). */
+const signed = (path: string, person = "ana", unit = "", init: RequestInit = {}) =>
+  vouch(at(path, init), { secret: SECRET, person, unit });
+const actorOf = async (fetch: (r: Request) => Promise<Response>, request: Request) =>
+  (await (await fetch(request)).json()).actor;
 
-test("front sign-in: a vouched request is the person it names, for routes, REST and /connect", async () => {
+test("front sign-in: a signed person, for routes, REST and /connect, and nothing kept", async () => {
   const runtime = await app();
   try {
-    const front = { "x-pairz-front": SECRET, "x-pairz-person": ana.id };
-    const me = await (await runtime.fetch(fronted("/me", front))).json();
+    const me = await (await runtime.fetch(await signed("/me"))).json();
     assertEquals(me.actor, ana);
     // Routes never see the header: the actor says who.
     assert(!me.headers.includes("x-pairz-person"));
     const rest = await runtime.fetch(
-      fronted("/api/actions/who.ami", front, { method: "POST", body: "{}" }),
+      await signed("/api/actions/who.ami", "ana", "", { method: "POST", body: "{}" }),
     );
     assertEquals(await rest.json(), { actor: ana });
-    assertEquals((await (await runtime.fetch(fronted("/api/", front))).json()).actor, ana);
-    // A ticket for that person, and nothing kept: no cookie.
-    const connected = await runtime.fetch(fronted("/connect", front, { method: "POST" }));
+    const connected = await runtime.fetch(await signed("/connect", "ana", "", { method: "POST" }));
     assertEquals((await connected.json()).actor, ana);
     assertEquals(connected.headers.get("set-cookie"), null);
   } finally {
@@ -86,92 +98,160 @@ test("front sign-in: a vouched request is the person it names, for routes, REST 
   }
 });
 
-test("front sign-in: without the front's secret the header is nobody's, and taken off", async () => {
+test("front sign-in: a front that adds its secret and passes clients' headers on vouches for no one they name", async () => {
   const runtime = await app();
-  const unfronted = await app(null);
   try {
+    const good = (await signed("/me")).headers.get("x-pairz-person")!;
+    const [person, unit, until, mac] = good.split(";");
     for (
-      const [rt, headers] of [
-        [runtime, { "x-pairz-person": ana.id }],
-        [runtime, { "x-pairz-front": "a-guess-at-the-secret-000", "x-pairz-person": ana.id }],
-        // An app without a front believes no front.
-        [unfronted, { "x-pairz-front": SECRET, "x-pairz-person": ana.id }],
-      ] as const
+      const forged of [
+        "ana",
+        `ana;;${until};`,
+        `bob;${unit};${until};${mac}`,
+        `${person};${unit};${Number(until) + 1};${mac}`,
+        `${person};other;${until};${mac}`,
+        `${good};more`,
+      ]
     ) {
-      const me = await (await rt.fetch(fronted("/me", headers))).json();
-      assertEquals(me.actor, { kind: "anonymous", id: "" }, JSON.stringify(headers));
-      assert(!me.headers.includes("x-pairz-person"), me.headers.join());
-      const connected = await rt.fetch(fronted("/connect", headers, { method: "POST" }));
-      assertEquals(connected.status, 401);
+      const me = await (await runtime.fetch(
+        at("/me", { headers: { "x-pairz-front": SECRET, "x-pairz-person": forged } }),
+      )).json();
+      assertEquals(me.actor, ANONYMOUS, forged);
+      assert(!me.headers.includes("x-pairz-person"));
     }
+    // Expired: the front's word lasts as long as it said.
+    const brief = await vouch(at("/me"), { secret: SECRET, person: "ana", ttl: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assertEquals(await actorOf(runtime.fetch, brief), ANONYMOUS);
+    // Signed with another secret.
+    const other = await vouch(at("/me"), { secret: "another-front-secret-0000", person: "ana" });
+    const headers = new Headers(other.headers);
+    headers.set("x-pairz-front", SECRET);
+    assertEquals(await actorOf(runtime.fetch, at("/me", { headers })), ANONYMOUS);
   } finally {
     await runtime.close();
-    await unfronted.close();
   }
 });
 
-test("front sign-in: it names a person only, by an id that's one", async () => {
+test("front sign-in: off unless the app says, and the old front header is no way around it", async () => {
+  const off = await app({ front: SECRET });
+  const on = await app();
+  try {
+    const me = await (await off.fetch(await signed("/me"))).json();
+    assertEquals(me.actor, ANONYMOUS);
+    assert(!me.headers.includes("x-pairz-person"));
+    // The header before 1.0 carries the secret as the new one does: a signature still decides.
+    const legacy = async (person: string | undefined) => {
+      const headers = new Headers((await signed("/me")).headers);
+      headers.delete("x-pairz-front");
+      headers.set("x-copilotz-front", SECRET); // legacy name: the front's header before 1.0
+      if (person !== undefined) headers.set("x-pairz-person", person);
+      return at("/me", { headers });
+    };
+    assertEquals(await actorOf(on.fetch, await legacy(undefined)), ana);
+    assertEquals(await actorOf(on.fetch, await legacy("ana")), ANONYMOUS);
+  } finally {
+    await off.close();
+    await on.close();
+  }
+});
+
+test("front sign-in: a person of the front's own namespace, by an id the app assigns", async () => {
   const runtime = await app();
   try {
-    const as = async (person: string) =>
-      (await (await runtime.fetch(
-        fronted("/me", { "x-pairz-front": SECRET, "x-pairz-person": person }),
-      )).json()).actor;
-    // Whatever it says, it's a person: an agent's or a key's name is a person's id here.
-    assertEquals(await as("agent:concierge"), { kind: "person", id: "agent:concierge" });
-    for (const bad of ["", "   ", "ana smith", "ana\u0001", "x".repeat(255)]) {
-      assertEquals(await as(bad), { kind: "anonymous", id: "" }, JSON.stringify(bad));
+    assertEquals(await actorOf(runtime.fetch, await signed("/me", "u-42.x_y")), {
+      kind: "person",
+      id: "front:u-42.x_y",
+    });
+    // Never a Pairz sign-in's id, an email or a key's holder.
+    for (const id of ["ana@example.com", "google:113", "person:ana|key:k1", "a b"]) {
+      await assertRejects(() => signed("/me", id), Error, "person's id", id);
     }
   } finally {
     await runtime.close();
   }
 });
 
-test("front sign-in: the socket a front's ticket opens is the person's, until the app ends it", async () => {
+test("front sign-in: one unit's signature is no other's, whichever way the client names the unit", async () => {
+  const units = runtimes(() => app(), { unitOf: [atPath("/p"), byCookie("unit")] });
+  try {
+    assertEquals(await actorOf(units.fetch, await signed("/p/a/me", "ana", "a")), ana);
+    assertEquals(await actorOf(units.fetch, await signed("/p/b/me", "ana", "a")), ANONYMOUS);
+    assertEquals(await actorOf(units.fetch, await signed("/p/a/me", "ana", "")), ANONYMOUS);
+    const cookie = { headers: { cookie: "unit=b" } };
+    assertEquals(await actorOf(units.fetch, await signed("/me", "ana", "a", cookie)), ANONYMOUS);
+    assertEquals(await actorOf(units.fetch, await signed("/me", "ana", "b", cookie)), ana);
+  } finally {
+    await units.close();
+  }
+});
+
+test("front sign-in: the front's person outranks a session cookie on the same request", async () => {
   const runtime = await app();
-  const listener = await listen(runtime.fetch);
-  const front = { "x-pairz-front": SECRET, "x-pairz-person": ana.id };
+  try {
+    const signIn = await runtime.fetch(setClientAddress(
+      new Request("http://localhost/signin/dev", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Bob" }),
+      }),
+      "127.0.0.1",
+    ));
+    // The session's cookie, on this machine's host, where dev sign-in set it.
+    const cookie = signIn.headers.get("set-cookie")!.split(";")[0];
+    const local = (init: RequestInit) => new Request("http://localhost/me", init);
+    assertEquals((await actorOf(runtime.fetch, local({ headers: { cookie } }))).id, "bob");
+    const both = await vouch(local({ headers: { cookie } }), { secret: SECRET, person: "ana" });
+    assertEquals(await actorOf(runtime.fetch, both), ana);
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("front sign-in: disconnect ends a front's socket and its stream, in every unit of a pool", async () => {
+  const clock = manualClock(Date.now());
+  const units = runtimes(() => app(undefined, clock), { unitOf: atPath("/p") });
+  const listener = await listen(units.fetch);
   const ticket = async () =>
-    (await (await runtime.fetch(fronted("/connect", front, { method: "POST" }))).json()).ticket;
-  const client = connect({
-    transport: {
-      type: "websocket",
-      config: { url: `ws://127.0.0.1:${listener.port}/oxian`, allowInsecureLoopback: true },
-    },
-    ticket: (() => {
-      let given = false;
-      return () =>
-        given ? Promise.reject(new Error("the front no longer vouches")) : (given = true, ticket());
-    })(),
-    plugins: [],
-  });
+    (await (await units.fetch(await signed("/p/a/connect", "ana", "a", { method: "POST" })))
+      .json()).ticket;
+  const once = (given: () => Promise<string>) => {
+    let used = false;
+    return () => used ? Promise.reject(new Error("no more")) : (used = true, given());
+  };
+  const socket = (ticketOf: () => Promise<string>) =>
+    connect({
+      transport: {
+        type: "websocket",
+        config: { url: `ws://127.0.0.1:${listener.port}/p/a/oxian`, allowInsecureLoopback: true },
+      },
+      ticket: once(ticketOf),
+      plugins: [],
+    });
+  const client = socket(ticket);
   try {
     await client.ready;
     assertEquals(await client.call("who.ami", {}), { actor: ana });
-    // The front stops vouching: the app ends the person's sockets and tickets.
+    const stream = await units.fetch(
+      await signed("/p/a/api/events", "ana", "a", { headers: { accept: "text/event-stream" } }),
+    );
+    assertEquals(stream.status, 200);
+    const reader = stream.body!.getReader();
+    await reader.read();
     const unused = await ticket();
-    runtime.disconnect(ana);
+    // The person signs out of the app: the app ends them in every unit open.
+    units.disconnect(ana);
     await assertRejects(() => client.call("who.ami", {}));
-    const late = connect({
-      transport: {
-        type: "websocket",
-        config: { url: `ws://127.0.0.1:${listener.port}/oxian`, allowInsecureLoopback: true },
-      },
-      ticket: (() => {
-        let given = false;
-        return () =>
-          given ? Promise.reject(new Error("no more")) : (given = true, Promise.resolve(unused));
-      })(),
-      plugins: [],
-    });
+    clock.advance(25_000);
+    let read = await reader.read();
+    while (!read.done) read = await reader.read();
+    const late = socket(() => Promise.resolve(unused));
     await assertRejects(() => late.ready);
     await late.close().catch(() => {});
-    // And the next request without the front's word is nobody's.
-    assertEquals((await (await runtime.fetch(fronted("/me", {}))).json()).actor.kind, "anonymous");
   } finally {
     await client.close().catch(() => {});
     await listener.shutdown();
-    await runtime.close();
+    await units.close();
   }
 });
 
@@ -179,15 +259,14 @@ test("front sign-in: dev sign-in still refuses what a front forwards, even from 
   const runtime = await app();
   try {
     const asked = setClientAddress(
-      new Request("http://localhost/signin/dev", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-pairz-front": SECRET,
-          "x-pairz-person": ana.id,
-        },
-        body: JSON.stringify({ name: "Ana" }),
-      }),
+      await vouch(
+        new Request("http://localhost/signin/dev", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name: "Ana" }),
+        }),
+        { secret: SECRET, person: "ana" },
+      ),
       "127.0.0.1",
     );
     assertEquals((await runtime.fetch(asked)).status, 404);
@@ -196,16 +275,10 @@ test("front sign-in: dev sign-in still refuses what a front forwards, even from 
   }
 });
 
-test("vouch: the front's code says the person, or none, whatever the client sent", async () => {
-  const runtime = await app();
-  try {
-    // A browser names someone, and guesses at the secret: the front's word replaces both.
-    const sent = () =>
-      fronted("/me", { "x-pairz-person": "mallory", "x-pairz-front": "a-guess-at-the-secret-000" });
-    const as = async (request: Request) => (await (await runtime.fetch(request)).json()).actor;
-    assertEquals(await as(vouch(sent(), { secret: SECRET, person: ana.id })), ana);
-    assertEquals(await as(vouch(sent(), { secret: SECRET })), { kind: "anonymous", id: "" });
-  } finally {
-    await runtime.close();
+test("front sign-in: a short secret, or sign-in with no front, stops the start", async () => {
+  for (
+    const caller of [{ front: "too-short" }, { signIn: true }, { front: SECRET, signIn: "yes" }]
+  ) {
+    await assertRejects(() => app(caller), Error, "caller.", JSON.stringify(caller));
   }
 });

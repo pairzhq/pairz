@@ -43,26 +43,93 @@ export const FRONT_BEFORE = "x-copilotz-front"; // legacy name: the front's head
 export const FRONTS: readonly string[] = [FRONT, FRONT_BEFORE];
 
 /**
- * The header a front names the person a request is for in: believed only on
- * a request carrying its secret (see fetch.ts), and never seen by routes.
+ * The header a front signs the person a request is for in (`vouch`):
+ * believed only where the app lets its front sign people in
+ * (`caller.signIn`), on a request carrying its secret, signed for the unit
+ * it reaches and not yet expired (see fetch.ts). Routes never see it.
  */
 export const PERSON = "x-pairz-person";
 
+/** An id a front may sign: letters, digits, `_`, `-` and `.`, 128 at most. */
+export const FRONT_PERSON = /^[A-Za-z0-9_.-]{1,128}$/;
+
+/** How long a front's signature lasts unless `vouch` says (60 s), and at most (10 minutes). */
+const SIGNED_MS = 60_000;
+const SIGNED_MOST_MS = 600_000;
+
+const encoder = new TextEncoder();
+
+/** HMAC-SHA256 of what a front signs, base64url. */
+async function signed(secret: string, person: string, unit: string, until: number) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = new Uint8Array(
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      encoder.encode(`pairz-person\n${person}\n${unit}\n${until}`),
+    ),
+  );
+  return btoa(String.fromCharCode(...mac)).replaceAll("+", "-").replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
 /**
  * A request as the app's front says it: its secret, and the person it's for
- * (or none). Whatever the client sent under these headers is replaced, so a
- * front that vouches for every request still never vouches for a person a
- * browser named. For the front's own code (a proxy, the app's own server),
- * never a browser's: whoever holds the secret is believed.
+ * (or none), signed for one unit (`unit`: its id, as the app's own session
+ * says it, "" for an app of one runtime) for `ttl` ms. Whatever the client
+ * sent under these headers is replaced. For the front's own code (a proxy,
+ * the app's own server), never a browser's.
  */
-export function vouch(request: Request, front: { secret: string; person?: string }): Request {
+export async function vouch(
+  request: Request,
+  front: { secret: string; person?: string; unit?: string; ttl?: number },
+): Promise<Request> {
   const headers = new Headers(request.headers);
   for (const name of FRONTS) headers.delete(name);
+  headers.delete(PERSON);
   headers.set(FRONT, front.secret);
-  if (front.person) headers.set(PERSON, front.person);
-  else headers.delete(PERSON);
+  if (front.person) {
+    if (!FRONT_PERSON.test(front.person)) {
+      throw new Error(`vouch: a person's id is letters, digits, _, - and . (128 at most)`);
+    }
+    const unit = front.unit ?? "";
+    const until = Date.now() + Math.min(front.ttl ?? SIGNED_MS, SIGNED_MOST_MS);
+    const mac = await signed(front.secret, front.person, unit, until);
+    headers.set(PERSON, `${front.person};${unit};${until};${mac}`);
+  }
   return carry(new Request(request, { headers }), request);
 }
+
+/**
+ * The person a front signed a request for, if the signature is the
+ * secret's, for this unit (`unit`: its id, "" for none), and not expired:
+ * their id, and until when the front's word holds. Anything else: none.
+ */
+export async function signedPerson(
+  request: Request,
+  secret: string,
+  unit: string,
+): Promise<{ person: string; until: number } | undefined> {
+  const [person, said, at, mac, more] = (request.headers.get(PERSON) ?? "").split(";");
+  const until = Number(at);
+  const now = Date.now();
+  if (more !== undefined || !mac || said !== unit || !FRONT_PERSON.test(person)) return undefined;
+  if (!Number.isSafeInteger(until) || until < now || until > now + SIGNED_MOST_MS) return undefined;
+  return same(mac, await signed(secret, person, unit, until)) ? { person, until } : undefined;
+}
+
+/** The id a person a front signed in has: in a namespace of its own, `front:<id>`. */
+export const frontId = (person: string): string => `front:${person}`;
+
+/** Whether an actor is a person a front signed in (`front:<id>`): never one Pairz signed in. */
+export const throughFront = (actor: { kind: string; id: string }): boolean =>
+  actor.kind === "person" && actor.id.startsWith("front:");
 
 /** What the front said its secret is: under its header, or under the one before 1.0. */
 export const frontOf = (request: Request): string | null =>

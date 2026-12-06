@@ -10,7 +10,7 @@
  * - **The site** is decided once, first: the address as the browser asked
  *   for it, on the host the app's front says (`resources.caller.front`, see
  *   site.ts), and under the app's base: the one a router set on the
- *   request (`setBase`, see units.ts), else `resources.page.base` (`/o/<org>/x`
+ *   request (`setUnit`, see units.ts), else `resources.page.base` (`/o/<org>/x`
  *   is `/x`; a path not under it is taken as it is). Routes are given the
  *   request as that, and the base (`ctx.base`).
  * - **Routes with a host** (a preview's): every request to a host they take.
@@ -38,11 +38,13 @@
  *
  * **Who** a request is comes from plugins' `who`, asked in plugin order: the
  * first that answers wins; with none, `{ kind: "anonymous", id: "" }`. None
- * answers the system: nobody outside is. A request the app's front vouches
- * for (its secret, `resources.caller.front`, see site.ts) may name the
- * person it's for instead (`x-pairz-person`, see `PERSON`): a person, never
- * an agent, a key or the system, asked before any `who`. Without the front's
- * secret the header is nobody's word: ignored, and taken off the request. What they query is kept a few
+ * answers the system: nobody outside is. Where the app lets its front sign
+ * people in (`resources.caller.signIn`), a request carrying the front's
+ * secret may be a person the front signed for the unit it reaches and not
+ * yet expired (`x-pairz-person`, made by `vouch`, see site.ts): a person
+ * in a namespace of their own (`front:<id>`), asked before any `who`, until
+ * the owner ends them (`disconnect`). Anything else in that header is
+ * nobody's word: ignored, and taken off the request. What they query is kept a few
  * seconds per query and params (`WHO_MS`), so a page's burst of requests
  * asks once (a stream asking again at its ping asks anew); ending an actor
  * (`disconnect`) drops what's kept for them at once, and their tickets.
@@ -64,17 +66,27 @@ import type { Actor } from "./store.ts";
 import type { Lost, Owner } from "./owner.ts";
 import { canonical, type Registry } from "./registry.ts";
 import { matchRoute, routeTable } from "./routes.ts";
-import { crossSite, hostsProblem, ownHost, PERSON, siteOf, vouched } from "./site.ts";
+import {
+  crossSite,
+  frontId,
+  hostsProblem,
+  ownHost,
+  PERSON,
+  signedPerson,
+  siteOf,
+  vouched,
+} from "./site.ts";
+import { type CallerSettings, frontProblem } from "./caller.ts";
 import type { Tickets } from "./tickets.ts";
-import { baseIn } from "./units.ts";
+import { baseIn, unitIn } from "./units.ts";
 
 /** Who a request is when no plugin says. */
 const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
 
 /** Where the socket is, under the app's base or not. */
 export const SOCKET = "/oxian";
-/** A person's id as a front names it: no spaces or control characters, 254 at most. */
-const PERSON_ID = /^[^\s\p{Cc}]{1,254}$/u;
+/** Actors the owner ended, and when (`forget`): a front's person from before is no one. */
+const ENDED_MOST = 10_000;
 /** Where the page's client trades its cookie for a ticket. */
 const CONNECT = "/connect";
 /** Where the REST API is (see api.ts). */
@@ -359,7 +371,8 @@ export function checkHttp(registry: Registry): void {
   baseOf(registry.resources.page);
   linksOf(registry.resources);
   const problem = cookiesProblem(registry.resources.cookies) ??
-    hostsProblem(registry.resources.hosts);
+    hostsProblem(registry.resources.hosts) ??
+    frontProblem(registry.resources.caller as CallerSettings | undefined);
   if (problem) throw new Error(problem);
 }
 
@@ -397,8 +410,14 @@ export function createFetch(deps: {
     },
   };
 
-  /** The person the front named, by the request routes and `who` see (the header taken off). */
-  const fronted = new WeakMap<Request, string>();
+  /**
+   * The person a front signed a request for, by the request routes and `who`
+   * see (the header taken off): their id, until when the front's word holds,
+   * and when it was given.
+   */
+  const fronted = new WeakMap<Request, { id: string; until: number; at: number }>();
+  /** When the owner last ended each actor (`forget`), by `kind:id`. */
+  const ended = new Map<string, number>();
 
   /** What `who` queried, by query and params, while it lasts. */
   const kept = new Map<string, { until: number; answer: Promise<unknown>; value?: unknown }>();
@@ -420,6 +439,10 @@ export function createFetch(deps: {
     return entry.answer;
   };
   const forget = (actor: Actor) => {
+    const name = `${actor.kind}:${actor.id}`;
+    ended.delete(name);
+    ended.set(name, Date.now());
+    if (ended.size > ENDED_MOST) ended.delete(ended.keys().next().value!);
     for (const [key, entry] of kept) {
       const value = entry.value as Actor | undefined;
       if (actorish(value) && value.kind === actor.kind && value.id === actor.id) kept.delete(key);
@@ -431,8 +454,13 @@ export function createFetch(deps: {
    * `fresh`: what they query is asked anew, not kept.
    */
   const whoOf = async (request: Request, site: URL, fresh = false): Promise<Actor> => {
-    const named = fronted.get(request);
-    if (named) return { kind: "person", id: named };
+    const front = fronted.get(request);
+    if (front) {
+      // A stream asking again: the front's word expired, or the owner ended them since.
+      const over = (fresh && Date.now() > front.until) ||
+        (ended.get(`person:${front.id}`) ?? -1) >= front.at;
+      return over ? ANONYMOUS : { kind: "person", id: front.id };
+    }
     if (!registry.whos.length) return ANONYMOUS;
     const ctx = {
       resources,
@@ -575,14 +603,15 @@ export function createFetch(deps: {
     const base = baseIn(request) ?? fixed;
     const path = within(url.pathname, base);
     const inner = innerOf(request, url, site, path);
-    // The person the front names, on a request it vouches for; anyone else's header is nobody's.
-    const named = request.headers.get(PERSON)?.trim();
-    const secret = front();
-    if (
-      named && PERSON_ID.test(named) &&
-      vouched(request, typeof secret === "string" ? secret : undefined)
-    ) {
-      fronted.set(inner, named);
+    // A person the front signed for this unit, where the app lets it; any other header is nobody's.
+    const caller = resources.caller as CallerSettings | undefined;
+    if (caller?.signIn === true && caller.front && request.headers.has(PERSON)) {
+      const signed = vouched(request, caller.front)
+        ? await signedPerson(request, caller.front, unitIn(request)?.id ?? "")
+        : undefined;
+      if (signed) {
+        fronted.set(inner, { id: frontId(signed.person), until: signed.until, at: Date.now() });
+      }
     }
     const at = inner === request ? url : new URL(inner.url);
     // The app's own hosts are never a host route's; any other is host routes' alone.

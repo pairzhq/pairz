@@ -50,7 +50,8 @@
  */
 import { refused } from "./fetch.ts";
 import type { Runtime } from "./runtime.ts";
-import { findUnit, setBase, type Unit, unitFrom, type UnitOf } from "./units.ts";
+import type { Actor } from "./store.ts";
+import { findUnit, setUnit, type Unit, unitFrom, type UnitOf } from "./units.ts";
 
 /** Runtimes by id, opened when first used and closed when idle. */
 export type Runtimes = {
@@ -70,6 +71,11 @@ export type Runtimes = {
    * given, else the first `unitOf` finds. A 404 when there's none.
    */
   fetch(request: Request, unit?: Unit | string): Promise<Response>;
+  /**
+   * Ends an actor in every unit open now (`Runtime.disconnect`): their
+   * sockets, tickets and streams, as at their sign-out from the app.
+   */
+  disconnect(actor: Actor): void;
 };
 
 /** How long a runtime nobody uses stays open, unless said: 30 minutes. */
@@ -165,10 +171,13 @@ export function runtimes(
       await Promise.all([...cells.keys()].map((one) => closeOne(one, drain)));
       await Promise.all([...closing.values()]);
     },
+    disconnect(actor) {
+      for (const { runtime } of live.values()) runtime.disconnect(actor);
+    },
     fetch: (request, given) =>
       toUnit(request, given ?? ways, async (unit) => {
         const runtime = await pool.get(unit.id);
-        return runtime ? await runtime.fetch(setBase(request, unit.base)) : undefined;
+        return runtime ? await runtime.fetch(setUnit(request, unit)) : undefined;
       }),
   };
   return pool;

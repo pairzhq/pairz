@@ -50,7 +50,34 @@ import { frontOf } from "./site.ts";
  *   before it: 2). Too few hops counts a caller's own entry; too many, a
  *   proxy's address, every caller's.
  */
-export type CallerSettings = { header: string; front?: string; hops?: number };
+export type CallerSettings = {
+  header: string;
+  front?: string;
+  hops?: number;
+  /**
+   * Whether the front may sign people in (`vouch`, see site.ts): off unless
+   * said, since a front that passes clients' headers on must never make
+   * them anyone.
+   */
+  signIn?: boolean;
+};
+
+/** What's wrong with the front's secret and its sign-in, if anything: checked as the runtime starts. */
+export function frontProblem(caller: CallerSettings | undefined): string | undefined {
+  if (!caller) return undefined;
+  if (
+    caller.front !== undefined && (typeof caller.front !== "string" || caller.front.length < 16)
+  ) {
+    return "caller.front is the front's secret (16 characters at least)";
+  }
+  if (caller.signIn !== undefined && typeof caller.signIn !== "boolean") {
+    return "caller.signIn is true or false";
+  }
+  if (caller.signIn && caller.front === undefined) {
+    return "caller.signIn lets the front sign people in: give it the front's secret (front)";
+  }
+  return undefined;
+}
 
 /** How the app knows who's calling: its `caller` resource, if it has one. */
 export const callerOf = (ctx: { resources: Record<string, unknown> }): CallerSettings | undefined =>
@@ -249,11 +276,8 @@ export function callerProblem(caller: CallerSettings | undefined): string | unde
   if (caller.front === undefined && caller.hops === undefined) {
     return "caller says why its header is believed: the front's secret (front), or hops";
   }
-  if (
-    caller.front !== undefined && (typeof caller.front !== "string" || caller.front.length < 16)
-  ) {
-    return "caller.front is the front's secret (16 characters at least)";
-  }
+  const front = frontProblem(caller);
+  if (front) return front;
   if (caller.hops !== undefined && !(Number.isInteger(caller.hops) && caller.hops > 0)) {
     return "caller.hops is a whole number over 0";
   }

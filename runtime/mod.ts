@@ -11,7 +11,7 @@ export {
   byCookie,
   byHost,
   findUnit,
-  setBase,
+  setUnit,
   type Unit,
   UNIT_ID,
   type UnitOf,
@@ -79,6 +79,7 @@ export { clientAddress, loopbackAddress, setClientAddress } from "./address.ts";
 export { bodyOf, jsonOf } from "./body.ts";
 export { cookieSafe, type CookieSettings } from "./cookies.ts";
 export {
+  FRONT_PERSON,
   FRONTS,
   hostMatches,
   type HostsSettings,
@@ -86,6 +87,7 @@ export {
   nearby,
   ownHost,
   PERSON,
+  throughFront,
   vouch,
   vouched,
 } from "./site.ts";

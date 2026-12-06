@@ -27,7 +27,7 @@
  *   unit it is, and a secret of its own (`secret`: for `links`). It takes
  *   the edge's forwarding headers off, as a listener would, the address
  *   they said kept as the request's (`setClientAddress`), and the base set
- *   (`setBase`). No other process opens its storage (`fenceCheck: false`),
+ *   (`setUnit`). No other process opens its storage (`fenceCheck: false`),
  *   and it never holds requests while the runtime starts
  *   (`blockConcurrencyWhile`, under which the store's first transaction
  *   would wait for it to end): they wait for the runtime instead.
@@ -44,8 +44,8 @@ import {
   type Clock,
   createRuntime,
   type Runtime,
-  setBase,
   setClientAddress,
+  setUnit,
   toUnit,
   type UnitOf,
 } from "../../runtime/mod.ts";
@@ -205,6 +205,8 @@ export function unitObject<Env, S extends DurableStorage = DurableStorage>(
     /** The runtime as it's being made; and once made. */
     #runtime: Promise<Runtime> | undefined;
     #started: Runtime | undefined;
+    /** Which unit it is, once its runtime started. */
+    #id: string | undefined;
     #clock: ReturnType<typeof alarmClock>;
 
     constructor(state: DurableState<S>, env: Env) {
@@ -223,6 +225,7 @@ export function unitObject<Env, S extends DurableStorage = DurableStorage>(
         const id = said ?? kept;
         if (!id) throw new Error("pairz/workers: this object was never reached through unitWorker");
         if (id !== kept) await storage.put(KEPT_UNIT, id);
+        this.#id = id;
         let secret = await storage.get<string>(KEPT_SECRET);
         if (!secret) await storage.put(KEPT_SECRET, secret = newSecret());
         const app = await open({ id, env: this.#env, storage, secret });
@@ -244,7 +247,7 @@ export function unitObject<Env, S extends DurableStorage = DurableStorage>(
       for (const [name, value] of request.headers) {
         if (!OURS.includes(name) && !FORWARDING.test(name)) headers.append(name, value);
       }
-      const inner = setBase(new Request(request, { headers }), base);
+      const inner = setUnit(new Request(request, { headers }), { id: this.#id!, base });
       if (address) setClientAddress(inner, address);
       try {
         return await runtime.fetch(inner);
