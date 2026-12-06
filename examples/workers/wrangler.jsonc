@@ -1,0 +1,10 @@
+// Pairz on Workers, locally: `npm run dev` (wrangler dev, Miniflare). No account is needed.
+{
+  "name": "pairz-units",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": { "bindings": [{ "name": "UNITS", "class_name": "Units" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Units"] }],
+  "observability": { "enabled": false },
+  "send_metrics": false
+}

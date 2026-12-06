@@ -1,0 +1,20 @@
+{
+  "name": "pairz-workers-example",
+  "private": true,
+  "type": "module",
+  "description": "Pairz on Cloudflare Workers: a unit's owner per Durable Object, under /u/<id>. Local only (wrangler dev).",
+  "scripts": {
+    "build": "pairz bundle browser.tsx --out dist/page.json",
+    "dev": "npm run build && wrangler dev",
+    "smoke": "node smoke.ts"
+  },
+  "dependencies": {
+    "pairz": "file:../../dist/npm",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.171.0"
+  }
+}
