@@ -196,6 +196,12 @@ test("init uses the linked local package offline and makes a working checked Typ
   const made = JSON.parse(read(dir, "package.json"));
   assert.equal(made.name, basename(dir));
   assert.equal(made.dependencies.pairz, "^" + JSON.parse(read(root, "package.json")).version);
+  // Quiet on Node 24: the server loads .env itself (--env-file-if-exists says when there's none),
+  // and SQLite's experimental warning is off wherever the app runs.
+  for (const command of [made.scripts.start, made.scripts.test, read(dir, "dev.ts")]) {
+    assert.match(command, /--disable-warning=ExperimentalWarning/);
+    assert.doesNotMatch(command, /--env-file/);
+  }
   gen(dir, ["--check"]);
   tsc(dir);
   run(dir, "node", ["--import", "./tsx.ts", "--test", "tests/orders.test.ts"]);

@@ -68,10 +68,15 @@ The scripts, in `package.json`, each through the loader (`dev` and `start` once 
 "scripts": {
   "test": "node --import ./tsx.ts --disable-warning=ExperimentalWarning --test --test-timeout=60000 --test-concurrency=1 \"tests/*.test.ts\"",
   "check": "tsc --noEmit -p .",
-  "dev": "node --import ./tsx.ts --env-file-if-exists=.env --watch server.ts",
-  "start": "node --import ./tsx.ts server.ts"
+  "dev": "node --import ./tsx.ts --disable-warning=ExperimentalWarning --watch server.ts",
+  "start": "node --import ./tsx.ts --disable-warning=ExperimentalWarning server.ts"
 }
 ```
+
+`--disable-warning=ExperimentalWarning` quiets `node:sqlite`'s warning, which Node 24 prints at
+every start. `server.ts` loads `.env` itself, when there is one:
+`if (existsSync(".env")) process.loadEnvFile();`. Node's `--env-file-if-exists` prints a line on
+every start that has none.
 
 The layout:
 
@@ -86,11 +91,11 @@ plugins/<name>/
   lib/            what its files share
   contract.ts     what other plugins may import: shapes and small helpers, never code
   web.tsx         names its web Views; terminal.ts, its terminal ones
-server.ts         the web host: reads the environment, passes settings to plugins()
+server.ts         the web host: reads the environment (and .env), passes settings to plugins()
 tsx.ts, tsx-hooks.ts   the loader every script imports
 tests/kit.ts      the app as app.ts makes it, in memory, with a scripted model
 tests/*.test.ts
-.env              OPENAI_API_KEY=… (optional; dev reads it)
+.env              OPENAI_API_KEY=… (optional; the server reads it)
 ```
 
 It's the layout of Pairz's own plugins: a folder per primitive, one declaration per file, and

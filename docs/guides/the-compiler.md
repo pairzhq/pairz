@@ -32,7 +32,9 @@ how many orders await shipment. It uses an in-memory store.
 `noUnusedParameters` in `tsconfig.json`), `eslint .` (`typescript-eslint`'s recommended rules, and
 `@typescript-eslint/no-unused-vars` as an error; a parameter starting with `_` may go unused),
 `prettier --check .` and `npm test`. ESLint and Prettier belong to the app. `npm run build`
-generates the modules and type-checks the app. `npm start` serves it.
+generates the modules and type-checks the app. `npm start` serves it. The server loads `.env` when
+there is one, and the scripts pass Node `--disable-warning=ExperimentalWarning`, so a SQLite store
+(`node:sqlite`, still experimental on Node 24) starts quietly.
 
 ## The files and their names
 

@@ -10,9 +10,11 @@ export function template(version: string, name: string): Record<string, string> 
       imports: { "#pairz/*": "./.pairz/build/*" },
       scripts: {
         dev: "pairz gen && node dev.ts",
-        start: "pairz gen && node --import ./tsx.ts server.ts",
+        start:
+          "pairz gen && node --import ./tsx.ts --disable-warning=ExperimentalWarning server.ts",
         build: "pairz gen && tsc --noEmit",
-        test: 'node --import ./tsx.ts --test "tests/*.test.ts"',
+        test:
+          'node --import ./tsx.ts --disable-warning=ExperimentalWarning --test "tests/*.test.ts"',
         check: "pairz gen --check && tsc --noEmit && eslint . && prettier --check . && npm test",
       },
       dependencies: { pairz: `^${version}`, react: "^19.3.1", "react-dom": "^19.3.1" },
@@ -111,11 +113,15 @@ import { plugins } from "./front.ts";
 
 await web({ root: document.getElementById("app")!, plugins });
 `,
-    "server.ts": `import { createRuntime, definePlugin } from "pairz";
+    "server.ts": `import { existsSync } from "node:fs";
+import { createRuntime, definePlugin } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { bundle, listen } from "pairz/web/node";
 import { webPage } from "pairz/web/server";
 import { plugins } from "./app.ts";
+
+// This machine's settings (OPENAI_API_KEY=…), from .env when there is one.
+if (existsSync(".env")) process.loadEnvFile();
 
 const page = definePlugin({
   name: "page",
@@ -128,7 +134,7 @@ const runtime = await createRuntime({
   plugins: [...plugins(), webPage, page],
 });
 const server = await listen(runtime.fetch, { port: 8080 });
-console.log(server.url);
+console.log(\`Orders on \${server.url}\`);
 `,
     "tsx.ts": `import { register } from "node:module";
 
@@ -154,7 +160,16 @@ const children = [
   }),
   spawn(
     process.execPath,
-    ["--import", "./tsx.ts", "--import", "./front.ts", "--watch", "server.ts"],
+    [
+      "--import",
+      "./tsx.ts",
+      "--import",
+      "./front.ts",
+      // SQLite (node:sqlite) is still experimental on Node 24, and says so at every start.
+      "--disable-warning=ExperimentalWarning",
+      "--watch",
+      "server.ts",
+    ],
     {
       stdio: "inherit",
     },

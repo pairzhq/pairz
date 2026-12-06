@@ -49,6 +49,10 @@
 
 ### Fixed
 
+- **`pairz init` apps start quietly.** Node printed ".env not found" for each process when a course
+  added `--env-file-if-exists`, and SQLite's ExperimentalWarning, and the server printed a URL
+  object. Now the server reads `.env` when there is one, the scripts pass
+  `--disable-warning=ExperimentalWarning`, and it prints its address.
 - **The visitors guide no longer puts `chatWeb` on a site's page.** Chat's conversation reads what a
   visitor doesn't reach (its space, who's in it, staff notes), so a site draws its own chat, as
   Getting Started's chapter 8 does.
