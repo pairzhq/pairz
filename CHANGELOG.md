@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.88 — 2026-12-06
 
 ### Changed
 

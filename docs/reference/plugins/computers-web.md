@@ -83,7 +83,7 @@ resource kinds the app and other plugins fill.
 The runtime doesn't start without [`computers`](computers.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.87`.
+It ships with `pairz@1.0.0-rc.88`.
 
 ## Listing
 
