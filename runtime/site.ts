@@ -30,7 +30,7 @@
  *   someone it chose, or act with their cookies. Webhooks (Meta, Twilio,
  *   Stripe) send no `Origin`, and pass.
  */
-import { loopbackAddress } from "./address.ts";
+import { carry, loopbackAddress } from "./address.ts";
 
 /** The header the app's front carries its secret in. */
 export const FRONT = "x-pairz-front";
@@ -41,6 +41,28 @@ export const FRONT = "x-pairz-front";
  */
 export const FRONT_BEFORE = "x-copilotz-front"; // legacy name: the front's header before 1.0
 export const FRONTS: readonly string[] = [FRONT, FRONT_BEFORE];
+
+/**
+ * The header a front names the person a request is for in: believed only on
+ * a request carrying its secret (see fetch.ts), and never seen by routes.
+ */
+export const PERSON = "x-pairz-person";
+
+/**
+ * A request as the app's front says it: its secret, and the person it's for
+ * (or none). Whatever the client sent under these headers is replaced, so a
+ * front that vouches for every request still never vouches for a person a
+ * browser named. For the front's own code (a proxy, the app's own server),
+ * never a browser's: whoever holds the secret is believed.
+ */
+export function vouch(request: Request, front: { secret: string; person?: string }): Request {
+  const headers = new Headers(request.headers);
+  for (const name of FRONTS) headers.delete(name);
+  headers.set(FRONT, front.secret);
+  if (front.person) headers.set(PERSON, front.person);
+  else headers.delete(PERSON);
+  return carry(new Request(request, { headers }), request);
+}
 
 /** What the front said its secret is: under its header, or under the one before 1.0. */
 export const frontOf = (request: Request): string | null =>

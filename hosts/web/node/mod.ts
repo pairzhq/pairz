@@ -57,7 +57,7 @@
  * ```
  */
 export { bundle, type BundleOptions } from "./bundle.ts";
-export { type NodeAttached, toBun, toNode } from "./attach.ts";
+export { type NodeAttached, type NodeFront, toBun, toNode } from "./attach.ts";
 export {
   type App,
   type Holding,

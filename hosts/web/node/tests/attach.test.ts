@@ -23,6 +23,7 @@ import { webPage } from "../../server.ts";
 import { toBun, toNode } from "../mod.ts";
 
 const ana = { kind: "person", id: "ana" } as const;
+const SECRET = "the-front-secret-0123456789";
 
 const app: Plugin = definePlugin({
   name: "app",
@@ -41,7 +42,10 @@ const app: Plugin = definePlugin({
         address: clientAddress(request) ?? null,
       }),
   },
-  resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
+  resources: {
+    page: { code: { entry: "app.js", files: { "app.js": "" } } },
+    caller: { header: "x-forwarded-for", front: SECRET },
+  },
 });
 
 const pool = () =>
@@ -99,6 +103,28 @@ test("toNode: an app's own http.Server mounts Pairz under a prefix, its socket t
     assertEquals(await client.call("who.ami", {}), { actor: ana });
     // No unit there: Pairz's 404, as it answers.
     assertEquals((await fetch(`${at}/app/nothing`)).status, 404);
+    // The app's server as the front: the person its own session says, whatever the client sent.
+    const fronted = await server(
+      toNode(units.fetch, {
+        front: { secret: SECRET, person: (req) => req.headers["x-app-user"] as string | undefined },
+      }),
+    );
+    try {
+      const as = async (headers: Record<string, string>) =>
+        (await (await fetch(`http://127.0.0.1:${fronted.port}/app/p/front/api/actions/who.ami`, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...headers },
+          body: "{}",
+        })).json()).actor;
+      assertEquals(await as({ "x-app-user": "bob" }), { kind: "person", id: "bob" });
+      assertEquals(await as({ "x-pairz-person": "mallory", "x-pairz-front": "guess" }), {
+        kind: "anonymous",
+        id: "",
+      });
+    } finally {
+      fronted.server.closeAllConnections();
+      await new Promise((resolve) => fronted.server.close(resolve));
+    }
   } finally {
     await Promise.all(clients.map((c) => c.close().catch(() => {})));
     http.closeAllConnections();

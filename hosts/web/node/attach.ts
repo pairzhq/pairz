@@ -15,6 +15,10 @@
  *   Bun's `server.requestIP`), as `listen` says it: dev sign-in goes by it.
  * - **A route's own socket** (`ctx.upgrade()`: a voice call's relay, a
  *   preview's) needs Pairz's own listener (`listen`): here it's a 501.
+ * - **Who's signed in at the app** goes in through the front: with
+ *   `front: { secret, person: (req) => req.user?.id }`, each request carries
+ *   the units' front secret and the person the app's session says (`vouch`),
+ *   whatever the client sent in their place.
  *
  * ```ts
  * const pairz = toNode(units.fetch);
@@ -34,9 +38,20 @@ import { WebSocketServer } from "ws";
 import { WORKER_PROTOCOL_LIMITS } from "@oxian/oxian-js/protocol";
 import { adaptWebSocket } from "@oxian/oxian-js/transport";
 import { setClientAddress } from "../../../runtime/address.ts";
+import { vouch } from "../../../runtime/site.ts";
 import { upgradeOf } from "../../../runtime/fetch.ts";
 
 type Fetch = (request: Request) => Response | Promise<Response>;
+
+/**
+ * The app's server as Pairz's front: the secret the units trust
+ * (`caller.front`), and the person the app's own session says a request is
+ * (none: nobody's signed in). See `vouch`.
+ */
+export type NodeFront = {
+  secret: string;
+  person(req: IncomingMessage): string | undefined | Promise<string | undefined>;
+};
 
 /** The largest frame a browser's or an executor's socket takes here, as `listen`'s. */
 const MAX_PAYLOAD = WORKER_PROTOCOL_LIMITS.maxDataPayloadBytes +
@@ -113,7 +128,15 @@ export type NodeAttached = {
 };
 
 /** A fetch handler as an `http.Server`'s handlers (on Node, and Bun's `node:http`). */
-export function toNode(fetch: Fetch): NodeAttached {
+export function toNode(fetch: Fetch, options: { front?: NodeFront } = {}): NodeAttached {
+  const { front } = options;
+  /** The request as Pairz takes it: Node's, and, through the front, the person it's for. */
+  const asked = async (req: IncomingMessage, body: boolean, signal?: AbortSignal) => {
+    const request = requestOf(req, body, signal);
+    return front
+      ? vouch(request, { secret: front.secret, person: await front.person(req) })
+      : request;
+  };
   const chosen = new WeakMap<IncomingMessage, string | undefined>();
   const sockets = new WebSocketServer({
     noServer: true,
@@ -129,7 +152,7 @@ export function toNode(fetch: Fetch): NodeAttached {
       const ended = new AbortController();
       res.once("close", () => !res.writableFinished && ended.abort());
       try {
-        const response = await fetch(requestOf(req, true, ended.signal));
+        const response = await fetch(await asked(req, true, ended.signal));
         const decision = upgradeOf(response);
         if (decision) decision.cancel("upgrade_event_required");
         await write(res, decision || response.status === 101 ? routeSocket() : response);
@@ -140,7 +163,7 @@ export function toNode(fetch: Fetch): NodeAttached {
     },
     async upgrade(req, socket, head) {
       try {
-        const response = await fetch(requestOf(req, false));
+        const response = await fetch(await asked(req, false));
         const decision = upgradeOf(response);
         if (!decision) {
           await refuse(socket, response.status === 101 ? routeSocket() : response);

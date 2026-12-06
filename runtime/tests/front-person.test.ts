@@ -16,6 +16,7 @@ import {
   definePlugin,
   type Plugin,
   setClientAddress,
+  vouch,
 } from "../mod.ts";
 import { connect } from "../client.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
@@ -190,6 +191,20 @@ test("front sign-in: dev sign-in still refuses what a front forwards, even from 
       "127.0.0.1",
     );
     assertEquals((await runtime.fetch(asked)).status, 404);
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("vouch: the front's code says the person, or none, whatever the client sent", async () => {
+  const runtime = await app();
+  try {
+    // A browser names someone, and guesses at the secret: the front's word replaces both.
+    const sent = () =>
+      fronted("/me", { "x-pairz-person": "mallory", "x-pairz-front": "a-guess-at-the-secret-000" });
+    const as = async (request: Request) => (await (await runtime.fetch(request)).json()).actor;
+    assertEquals(await as(vouch(sent(), { secret: SECRET, person: ana.id })), ana);
+    assertEquals(await as(vouch(sent(), { secret: SECRET })), { kind: "anonymous", id: "" });
   } finally {
     await runtime.close();
   }

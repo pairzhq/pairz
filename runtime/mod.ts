@@ -85,6 +85,8 @@ export {
   loopback,
   nearby,
   ownHost,
+  PERSON,
+  vouch,
   vouched,
 } from "./site.ts";
 export { keyOf, linksOf, type LinksSettings, secretsOf, signLink, verifyLink } from "./links.ts";

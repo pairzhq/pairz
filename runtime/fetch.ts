@@ -64,7 +64,7 @@ import type { Actor } from "./store.ts";
 import type { Lost, Owner } from "./owner.ts";
 import { canonical, type Registry } from "./registry.ts";
 import { matchRoute, routeTable } from "./routes.ts";
-import { crossSite, hostsProblem, ownHost, siteOf, vouched } from "./site.ts";
+import { crossSite, hostsProblem, ownHost, PERSON, siteOf, vouched } from "./site.ts";
 import type { Tickets } from "./tickets.ts";
 import { baseIn } from "./units.ts";
 
@@ -73,11 +73,6 @@ const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
 
 /** Where the socket is, under the app's base or not. */
 export const SOCKET = "/oxian";
-/**
- * The header the app's front names the person a request is for in: believed
- * only on a request carrying the front's secret, and never seen by routes.
- */
-export const PERSON = "x-pairz-person";
 /** A person's id as a front names it: no spaces or control characters, 254 at most. */
 const PERSON_ID = /^[^\s\p{Cc}]{1,254}$/u;
 /** Where the page's client trades its cookie for a ticket. */
