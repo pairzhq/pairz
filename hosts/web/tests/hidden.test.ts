@@ -13,10 +13,11 @@ import { BASE } from "../style.ts";
 import { loadTsx } from "./load-tsx.ts";
 
 const web: Record<string, unknown> = await loadTsx(() => import("../mod.ts"));
+// Read as LF: a Windows checkout gives the guide CRLF line ends.
 const guide = readFileSync(
   new URL("../../../docs/guides/the-web-toolkit.md", import.meta.url),
   "utf8",
-);
+).replace(/\r\n/g, "\n");
 
 /** The pieces the guide's layout table names in its first column. */
 const section = guide.slice(guide.indexOf("## Laying out a screen"));
