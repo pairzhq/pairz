@@ -129,6 +129,8 @@ export default defineAction({
 });
 ```
 
+<!-- rc.88: the "Refusals are public failures" bullet below says any other error reaches a model only as "something failed". On rc.87, chat passes any tool error's message to the model; rc.88 makes it so. Keep the text; drop this note once the course is on rc.88. -->
+
 - **It's more than a save.** It reads the neighbours, takes a place between them, renumbers the
   column when there's no room left, and checks the column. That's why it's an Action, and why
   there's no `card.create` or `card.update`: those are plain saves, as in chapter 2.

@@ -137,6 +137,8 @@ export default (): string => {
 
 ### The test
 
+<!-- cleanup: chapter 15's commit loosens this test's turn-part assertion (the computer's context joins the turn part, before the date: it checks the last context). When the cleanup pass folds that into chapter 7, re-copy this excerpt from the tag. -->
+
 `tests/07-charter-today.test.ts`:
 
 ```ts

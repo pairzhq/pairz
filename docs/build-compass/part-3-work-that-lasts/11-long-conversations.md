@@ -82,6 +82,8 @@ const script = definePlugin({
 });
 ```
 
+<!-- cleanup: chapter 15's commit adds `context: { computer: null }` to this `small` plugin (the computer's context would take room in the history). When the cleanup pass folds that into chapter 11, re-copy this excerpt from the tag. -->
+
 `tests/11-long-conversations.test.ts` makes the sizes small, so a dozen messages make a long
 conversation:
 

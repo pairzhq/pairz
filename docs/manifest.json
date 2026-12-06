@@ -134,6 +134,21 @@
           "description": "Know-how an agent reads only when a task needs it, and standing instructions that run on a schedule. A skill is listed in the prompt by name and read on demand; a routine North schedules is Ana's, and runs as her, on time, on the record. Tested with a manual clock."
         },
         {
+          "title": "Ch 14: The web, safely",
+          "slug": "build-compass/part-4-agents-in-the-world/14-the-web-safely",
+          "description": "The agents search the web and read pages: Pairz's webTools, with Serper's key, else a Brave Search adapter of Compass's own, else DuckDuckGo. A page is data, never instructions; a link into the server's network is refused on every redirect; an engine's key never reaches the model."
+        },
+        {
+          "title": "Ch 15: A computer for your agents",
+          "slug": "build-compass/part-4-agents-in-the-world/15-a-computer-for-your-agents",
+          "description": "People connect a machine to a space, and its agents run commands, jobs, files and a browser there, asking first. Pairz's computers, composed: North's command waits for Ana's yes, North can't give it for her, and her yes resumes the same turn."
+        },
+        {
+          "title": "Ch 16: Tiers, and people's plans",
+          "slug": "build-compass/part-4-agents-in-the-world/16-tiers-and-peoples-plans",
+          "description": "Agents stop naming models: a tier gives each kind of work its model, chosen by the org, a space, a conversation or a person, and people's own AI plans run it before the app's key. Pairz's team, tiers and accounts, with production Compass's four tiers on OpenAI's models."
+        },
+        {
           "title": "Ch 1: One agent, one message",
           "slug": "build-compass/part-1-an-agent-of-your-own/01-one-agent-one-message",
           "description": "Compose a runtime from two of Pairz's plugins and one of your own, send an agent a message, and read the events it leaves."

@@ -196,3 +196,18 @@ tags.
     an agent reads only when a task needs it, and standing instructions that run on a schedule. A
     skill is listed in the prompt by name and read on demand; a routine North schedules is Ana's,
     and runs as her, on time, on the record. Tested with a manual clock.
+
+**Part 4: agents in the world**
+
+14. [The web, safely](build-compass/part-4-agents-in-the-world/14-the-web-safely.md): the agents
+    search the web and read pages: Pairz's webTools, with Serper's key, else a Brave Search adapter
+    of Compass's own, else DuckDuckGo. A page is data, never instructions; a link into the server's
+    network is refused on every redirect; an engine's key never reaches the model.
+15. [A computer for your agents](build-compass/part-4-agents-in-the-world/15-a-computer-for-your-agents.md):
+    people connect a machine to a space, and its agents run commands, jobs, files and a browser
+    there, asking first. Pairz's computers, composed: North's command waits for Ana's yes, North
+    can't give it for her, and her yes resumes the same turn.
+16. [Tiers, and people's plans](build-compass/part-4-agents-in-the-world/16-tiers-and-peoples-plans.md):
+    agents stop naming models: a tier gives each kind of work its model, chosen by the org, a space,
+    a conversation or a person, and people's own AI plans run it before the app's key. Pairz's team,
+    tiers and accounts, with production Compass's four tiers on OpenAI's models.
