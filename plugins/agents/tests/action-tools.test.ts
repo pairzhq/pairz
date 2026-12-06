@@ -17,7 +17,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmRequest } from "../../models/mod.ts";
-import { chat } from "../chat/mod.ts";
+import { chat, tool } from "../chat/mod.ts";
 import { access } from "../../access/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -140,4 +140,41 @@ test("a tool's own description speaks for its Action; one that names no Action d
     Error,
     `is the Action "note.ad", which no plugin declares`,
   );
+});
+
+test("a tool's hand-written input takes no field it doesn't name, unless it says so", async () => {
+  const sent: LlmRequest[] = [];
+  const ran: unknown[] = [];
+  const moves = [{ name: "add_note", input: { text: "milk", column: "done" } }, "Sorry."];
+  const add_note = tool({
+    description: "Adds a note",
+    // Not closed by hand: it's closed as it's offered and checked.
+    input: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+    run: (input) => {
+      ran.push(input);
+      return "Added.";
+    },
+  });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    plugins: [models, chat, ...access, notes({ add_note }, moves, sent)],
+    warn: false,
+  });
+  try {
+    await rt.call("org.join", { person: "ana", role: "owner" });
+    const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    await rt.call("chat.send", { in: space, text: "Note milk." }, { actor: { ...ana, in: space } });
+    await rt.idle();
+    const offered = sent[0].tools?.find((t) => t.name === "add_note");
+    assertEquals(
+      (offered?.input as { additionalProperties?: boolean }).additionalProperties,
+      false,
+    );
+    // The stray field is refused before the tool runs, and the model is told which.
+    assertEquals(ran, []);
+    const told = sent[1].messages.at(-1) as { text?: string };
+    assert(told.text?.includes("column"), told.text);
+  } finally {
+    await rt.close();
+  }
 });

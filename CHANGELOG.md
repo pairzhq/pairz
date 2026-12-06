@@ -46,6 +46,11 @@
   needed a cast). The rule, in AGENTS.md and the compiler guide: list every plugin always; without
   its key it runs offline (the model on `fake/echo`, mail on the `console` adapter). Getting
   Started's salon lists its email plugins so.
+- **A tool's input takes only the fields it names.** A hand-written tool schema left open let a
+  model pass fields the tool didn't mean to take (a card's `column` into a tool that edits its text,
+  moving it around `card.move`). Now every tool's input is closed as it's offered and checked
+  (`additionalProperties: false` on each object that names its fields, unless it says otherwise), an
+  Action's too; an outside server's tools keep their schemas.
 
 ### Fixed
 

@@ -579,7 +579,8 @@ test("each plugin imports another only through its contract, and requires it", (
 
 - **A tool can be an Action, by name:** `tools: { complete_task: { action: "task.complete" } }`
   offers the model the Action's description and input, and calls it as the agent; don't write its
-  schema twice. A tool that only saves writes the collection (`ctx.db`).
+  schema twice. A tool that only saves writes the collection (`ctx.db`). A tool's input takes only
+  the fields it names: it's closed for you, unless it says `additionalProperties`.
 - **Plain saves are collection writes.** A screen's handler writes with its View's collections
   (`ctx.db.collection("customer").insertOne(…)`, `updateOne`, `deleteOne`), a tool with `ctx.db`, a
   script with `connect()`'s `db`, REST at `/api/collections/<name>`. Each writes as its caller,

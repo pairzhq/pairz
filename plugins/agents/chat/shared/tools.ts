@@ -22,9 +22,9 @@ const made = new WeakMap<object, Record<string, Tool>>();
 /**
  * The app's tools: the `tools` resource, each entry that names an Action
  * (`{ action }`) made the tool it is, its input and description the Action's
- * (its `actions`, else `describe()`'s), its run a call of the Action. Wherever
- * the app's tools are listed or run (a turn, a prompt, MCP, a startup check),
- * they're these. An entry naming an Action no plugin declares throws.
+ * (its `actions`, else `describe()`'s), its run a call of the Action; every
+ * input `closed`. Wherever the app's tools are listed or run (a
+ * turn, a prompt, MCP, a startup check), they're these. An entry naming an Action no plugin declares throws.
  */
 export function toolsOf(app: {
   resources: Resources;
@@ -38,7 +38,8 @@ export function toolsOf(app: {
   const tools: Record<string, Tool> = {};
   for (const [name, entry] of Object.entries(entries)) {
     if (!("action" in entry) || typeof (entry as { run?: unknown }).run === "function") {
-      tools[name] = entry as Tool;
+      const tool = entry as Tool;
+      tools[name] = tool.input ? { ...tool, input: closed(tool.input) as Tool["input"] } : tool;
       continue;
     }
     const { action, description, ...rest } = entry;
@@ -47,12 +48,36 @@ export function toolsOf(app: {
     tools[name] = {
       ...rest,
       description: description ?? def.description ?? action,
-      ...(def.input ? { input: def.input as Tool["input"] } : {}),
+      ...(def.input ? { input: closed(def.input) as Tool["input"] } : {}),
       run: (input, ctx) => ctx.call(action, input),
     };
   }
   made.set(entries, tools);
   return tools;
+}
+
+/**
+ * A tool's input as it's offered and checked: each object that names its
+ * fields takes no others unless it says so (`additionalProperties`), so a
+ * model can't slip a field past what the tool means to take (a card's
+ * `column` into a tool that only edits its text). The app's own tools only:
+ * an outside server's tools (`toolSources`) keep their schemas as they are.
+ */
+export function closed(schema: unknown): unknown {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return schema;
+  const s = schema as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...s };
+  if (s.properties && typeof s.properties === "object") {
+    out.properties = Object.fromEntries(
+      Object.entries(s.properties).map(([key, value]) => [key, closed(value)]),
+    );
+    if (!("additionalProperties" in s)) out.additionalProperties = false;
+  }
+  if (s.items) out.items = Array.isArray(s.items) ? s.items.map(closed) : closed(s.items);
+  for (const key of ["anyOf", "oneOf"]) {
+    if (Array.isArray(s[key])) out[key] = (s[key] as unknown[]).map(closed);
+  }
+  return out;
 }
 
 /**
