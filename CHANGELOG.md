@@ -120,8 +120,14 @@
   writes' lane, so one statement that ran out its 30 s, and everything queued behind it, held its
   renewals past the lease's 15 s: the process heard it had lost the lease and stopped. On a
   PostgreSQL server, a pool now has a lane of its own for the lease (`leases()`, one connection,
-  opened when a lease is first taken), so a slow moment stays a slow moment. On PGlite it's the one
-  session, as before.
+  opened when a lease is first taken), so a slow moment stays a slow moment.
+- **Authorizing an executor's storage operation no longer serializes its actors.** `authorize`
+  compared the claimed actor and the job's by canonical JSON, three or more times per operation
+  (once more per level of the `via` chain), copying every object: in production, 72% of the main
+  thread during one agent's long turn. `sameJson` (runtime/registry.ts) decides the same equality
+  (key order and undefined fields don't count) in place, copying nothing and stopping at the first
+  difference; `authorize`, `within` and an update's changed fields use it. A call's fingerprint
+  still uses `canonical`. On PGlite it's the one session, as before.
 
 ## 1.0.0-rc.90 — 2026-12-06
 
