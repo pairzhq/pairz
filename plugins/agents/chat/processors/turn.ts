@@ -39,6 +39,8 @@ import { audience } from "../../../access/spaces/contract.ts";
 import { chatOf } from "../shared/chat-of.ts";
 import { noted, revived, startedWith } from "../shared/summary.ts";
 import { runTool, sourcedTools, type ToolAt, toolsOf, toolText } from "../shared/tools.ts";
+import { cutFile, filesShown, toolFiles } from "../shared/kept.ts";
+import type { File } from "../collections/file.ts";
 import {
   type Agent,
   type Prompt,
@@ -252,7 +254,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
     ...(told.length ? [{ role: "user" as const, text: told.map((c) => c.text).join("\n\n") }] : []),
   ];
   const first = step;
-  const offered = composed.tools;
+  const offered = [...composed.tools];
   const messaging = (agent.tools ?? []).includes(SEND);
   // Whom it may message, read only when it messages someone: the agents
   // working in this thread's space, and the people it has seen here.
@@ -443,6 +445,26 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
       // As later turns will see it, through its tool's View.
       conversation.push({ role: "tool", toolCallId: c.id, text: await toolText(ctx, c, viewer) });
     }
+    // A result cut this turn can be read on in it: read_tool_result, offered from the next call.
+    const reader = tools["read_tool_result"];
+    if (
+      reader && !offered.some((tool) => tool.name === "read_tool_result") &&
+      done.some((c) => cutFile(String(c.output ?? "")) !== undefined)
+    ) {
+      offered.push({
+        name: "read_tool_result",
+        description: reader.description,
+        input: reader.input ?? { type: "object", properties: {} },
+      });
+    }
+    // And the files its results name, after them, as the views show them.
+    const named = done.flatMap((c) => toolFiles(String(c.output ?? "")));
+    conversation.push(...filesShown(
+      await Promise.all(named.map(async (f) => ({
+        ...f,
+        data: (await ctx.db.collection<File>("file").findOne({ _id: f.id }))?.data,
+      }))),
+    ));
 
     // What its tools asked: each the agent's message to whom it asks, a reply to which they wait for.
     const questions = Object.entries(asks).map(([i, q]) => ({

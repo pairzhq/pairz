@@ -3,6 +3,7 @@ import type { LlmFile, LlmMessage, LlmState } from "../../../models/contract.ts"
 import { type File, FILE_CHARS, text, textual } from "../collections/file.ts";
 import { heldTold, isAnswer, type Message } from "../collections/message.ts";
 import type { AdditionShown } from "../collections/shown.ts";
+import { filesShown, toolFiles } from "../shared/kept.ts";
 import { DELEGATED, type Step, type Told } from "../shared/types.ts";
 import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
 
@@ -116,5 +117,12 @@ export function messageView(m: Message, ctx: ViewContext): LlmMessage[] {
       const shown = ctx.show(`tool:${c.name}`, c);
       return { role: "tool", toolCallId: c.id, text: typeof shown === "string" ? shown : c.output };
     }),
+    // The files its results name, shown after them: each read on its own, as attached ones are.
+    ...filesShown(
+      calls.flatMap((c) => toolFiles(String(c.output ?? ""))).map((f) => ({
+        ...f,
+        data: ctx.db.collection<File>("file").findOne({ _id: f.id }).value?.data,
+      })),
+    ),
   ];
 }

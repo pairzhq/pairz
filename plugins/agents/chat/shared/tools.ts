@@ -8,6 +8,8 @@
  *   doesn't fit, as `Error: <why>` (`toldOf`: a public failure's words, else
  *   only that it failed, logged), with the error itself beside it (and
  *   `unchecked` when the input didn't fit: it isn't the tool's input). What
+ *   it returns is kept small (`kept`): its files, and the rest of a long one,
+ *   become the conversation's files. What
  *   input doesn't fit says is about the caller's own input: public (see the
  *   runtime's `failure`).
  * - `toolText`: what a call's result reads as to a model: its tool's
@@ -21,6 +23,7 @@ import {
   type Viewer,
 } from "../../../../runtime/mod.ts";
 import { check } from "./agents.ts";
+import { kept } from "./kept.ts";
 import type { ActionTool, Step, Tool, ToolContext, ToolSource } from "./types.ts";
 
 /** Each `tools` resource's tools, made once: an Action's entry as the tool it is. */
@@ -160,7 +163,9 @@ export async function runTool(
   }
   try {
     const result = await tool.run(input as Record<string, unknown>, { ...ctx, ...at });
-    return { output: typeof result === "string" ? result : JSON.stringify(result) };
+    const output = typeof result === "string" ? result : JSON.stringify(result);
+    // Kept small: its files and the rest of a long one are the conversation's files.
+    return { output: await kept(ctx, { thread: at.thread, in: ctx.in }, at.callId, output) };
   } catch (error) {
     return { output: failed(error), error };
   }

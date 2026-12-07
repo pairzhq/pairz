@@ -12,7 +12,6 @@ import {
   type Resolved,
 } from "./choice.ts";
 import { filesFor } from "./files.ts";
-import { toolResults } from "./results.ts";
 import { calledBy } from "./provider.ts";
 import { backoff, quietly, RETRY, SILENCE, transient, wait } from "./retry.ts";
 import { keyed, mayRun, used } from "./use.ts";
@@ -318,7 +317,7 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
               info: m.info,
               ...(request.tags ? { tags: request.tags } : {}),
               instructions: request.instructions,
-              messages: filesFor(media, toolResults(messages.map(stateFor(m.id, same)))),
+              messages: filesFor(media, messages.map(stateFor(m.id, same))),
               tools: request.tools ?? [],
               signal: AbortSignal.any([ctx.signal, quiet.signal]),
             }),
