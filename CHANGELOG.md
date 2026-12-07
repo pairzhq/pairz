@@ -1,3 +1,16 @@
+## 1.0.0-rc.92 — 2026-12-07
+
+### Changed
+
+- **Memory recall on PostgreSQL ranks the vectors first.** `nearest` with pgvector read every
+  document of the collection before ranking, so a recall cost what the org's memories add up to. It
+  now ranks the vectors alone, reads and filters the documents of only the nearest (a pool of
+  `limit` × 5, at least 50, ties at its edge included), and widens the pool eightfold when the
+  filter keeps too few, until it holds every vector. Same results as before. On Compass's largest
+  org (3,237 memories), the same 20 results in 25 ms instead of 60, reading 100 documents instead of
+  3,237. Test: `stores/tests/vectors.test.ts` "nearest finds what the filter keeps far down the
+  ranking, and keeps ties in order".
+
 ## 1.0.0-rc.91 — 2026-12-07
 
 ### Added
