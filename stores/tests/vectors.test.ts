@@ -118,6 +118,43 @@ each("nearest ranks by cosine similarity, among the documents the filter keeps",
   await runtime.close();
 });
 
+each(
+  "nearest finds what the filter keeps far down the ranking, and keeps ties in order",
+  async (make) => {
+    const { runtime, near } = await start(make);
+    // 110 near the query, then 10 far ones: a filter for the far ones must look
+    // past every near one (Postgres ranks a pool of the nearest first).
+    const all: [string, number[], string][] = [];
+    for (let i = 0; i < 120; i++) {
+      const far = i >= 110;
+      const angle = (far ? 2 : 0.5) + i / 1000;
+      all.push([
+        `i${String(i).padStart(3, "0")}`,
+        [Math.cos(angle), Math.sin(angle)],
+        far ? "far" : "near",
+      ]);
+    }
+    // 60 alike, more than the first pool: ties stay in insertion order.
+    for (let i = 0; i < 60; i++) all.push([`t${String(i).padStart(2, "0")}`, [0, -1], "tie"]);
+    for (const [_id, embedding, tag] of all) {
+      await runtime.call("item.add", { _id, text: _id, tag, embedding });
+    }
+    const expected = (tag: string, limit: number, q: number[]) =>
+      all.filter((item) => item[2] === tag).map(([id, v]) => {
+        const score = (v[0] * q[0] + v[1] * q[1]) / Math.hypot(...v) / Math.hypot(...q);
+        return [id, Math.round(score * 1e5) / 1e5];
+      }).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, limit);
+    assertEquals(await near([1, 0], { tag: "far" }, 3), expected("far", 3, [1, 0]));
+    assertEquals(await near([1, 0], { tag: "far" }, 20), expected("far", 20, [1, 0]));
+    assertEquals(
+      (await near([0, -1], {}, 5)).map((r) => r[0]),
+      all.slice(120, 125).map((r) => r[0]),
+    );
+    assertEquals(await near([1, 0], { tag: "nobody" }, 3), []);
+    await runtime.close();
+  },
+);
+
 each("vectors follow their documents: set, unset, replaced, deleted", async (make) => {
   const { runtime, near } = await start(make);
   for (const [_id, embedding] of [["a", [1, 0]], ["b", [0, 1]], ["c", [1, 1]]] as const) {
