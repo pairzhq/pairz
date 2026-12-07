@@ -14,7 +14,7 @@ import type { ViewContext } from "../../../../../runtime/mod.ts";
 import { Avatar, Button, message, Notice } from "../../../../../hosts/web/mod.ts";
 import type { Member, Reached } from "../../contract.ts";
 import type { Roster } from "./agents.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { listed, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 

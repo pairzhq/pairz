@@ -43,7 +43,7 @@ import { KindField, type KindOption } from "./agent-describe.tsx";
 import { spaceStep } from "./agent-steps.tsx";
 import { agentPath, listed, type Options, shownAs } from "./agents.ts";
 import { managed, manages, type Place, placeName, placePath } from "./places.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { sayText } from "pairz/web/words";
 import { say } from "./words.ts";
 

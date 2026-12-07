@@ -26,7 +26,7 @@ import type { Shown } from "../../shared/skills.ts";
 import { DeleteSkill } from "./delete.tsx";
 import { SkillForm } from "./form.tsx";
 import { blank, matches, skillPath } from "./skills.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };

@@ -769,8 +769,6 @@ test("what the app declares is checked as it starts", async () => {
     [{ web: { site: { in: "s", files: { bytes: 50_000_000 } } } }, "10000000 at most"],
     [{ web: { site: { in: "s", files: { size: 1 } } } }, "files.size isn't one"],
     [{ web: { site: { in: "s", transcribe: "yes" } } }, "its transcribe is true or false"],
-    // Visitors' secrets are signed with the app's: a line needs it.
-    [{ web: { site: { in: "s" } } }, "the app's secret"],
     [{ web: { site: { in: "s", limits: { visitorsPerHour: 0 } } } }, "a whole number over 0"],
     [{ web: { site: { in: "s", days: 500 } } }, "400 at most"],
     [{ web: { "a b": { in: "s" } } }, "its name"],
@@ -795,6 +793,15 @@ test("what the app declares is checked as it starts", async () => {
       await started?.close();
     }
   }
+  // Visitors' secrets are signed with the app's: without it, a site isn't a mistake but off.
+  const warned: string[] = [];
+  const off = await createRuntime({
+    store: memoryStore(),
+    warn: (message) => void warned.push(message),
+    plugins: [...access, webLines, declaring({ web: { site: { in: "s" } } })],
+  });
+  await off.close();
+  assertMatch(warned.join("\n"), /web-lines: its sites are off until the links resource/);
 });
 
 test("what the page asks coming in is a small JSON object", async () => {

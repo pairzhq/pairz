@@ -9,8 +9,10 @@
  *   callers' addresses with (`resources.caller.front`, see caller.ts); then
  *   the host it forwards (`x-forwarded-host`) is the request's. Without the
  *   secret, forwarded headers are anyone's, and ignored. Routes see the
- *   request with the front's header as it came (a plugin counting callers by
- *   address checks it, `callerFrom`); one passing a request on drops it.
+ *   request without the front's header: what it said stays with the request
+ *   (`frontOf`, which `vouched` and `callerFrom` read), and a route making a
+ *   request from it keeps it with `carryFrom`; one passing a request on to
+ *   another host drops it.
  * - **The site** (`siteOf`): the address as the browser asked for it, on the
  *   host the front says. Routes match it, and cookies are named and secured
  *   by it.
@@ -30,7 +32,8 @@
  *   someone it chose, or act with their cookies. Webhooks (Meta, Twilio,
  *   Stripe) send no `Origin`, and pass.
  */
-import { loopbackAddress } from "./address.ts";
+import { carry, loopbackAddress } from "./address.ts";
+import { UNIT_ID } from "./units.ts";
 
 /** The header the app's front carries its secret in. */
 export const FRONT = "x-pairz-front";
@@ -42,9 +45,153 @@ export const FRONT = "x-pairz-front";
 export const FRONT_BEFORE = "x-copilotz-front"; // legacy name: the front's header before 1.0
 export const FRONTS: readonly string[] = [FRONT, FRONT_BEFORE];
 
-/** What the front said its secret is: under its header, or under the one before 1.0. */
+/**
+ * The header a front signs the person a request is for in (`vouch`):
+ * believed only where the app lets its front sign people in
+ * (`caller.signIn`), on a request carrying its secret, signed for the unit
+ * it reaches and not yet expired (see fetch.ts). Routes never see it.
+ */
+export const PERSON = "x-pairz-person";
+
+/** An id a front may sign: letters, digits, `_`, `-` and `.`, 128 at most. */
+export const FRONT_PERSON = /^[A-Za-z0-9_.-]{1,128}$/;
+
+/** How long a front's signature lasts unless `vouch` says (60 s), and at most (10 minutes). */
+const SIGNED_MS = 60_000;
+const SIGNED_MOST_MS = 600_000;
+
+const encoder = new TextEncoder();
+
+/** An HMAC-SHA256 key of these bytes. */
+const hmacKey = (bytes: Uint8Array<ArrayBuffer>) =>
+  crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+
+/** Signing keys by secret: each derived from it, so the secret itself signs no one. */
+const keys = new Map<string, Promise<CryptoKey>>();
+const signingKey = (secret: string) => {
+  let key = keys.get(secret);
+  if (!key) {
+    key = hmacKey(encoder.encode(secret))
+      .then((base) => crypto.subtle.sign("HMAC", base, encoder.encode("pairz-person")))
+      .then((derived) => hmacKey(new Uint8Array(derived)));
+    if (keys.size > 16) keys.delete(keys.keys().next().value!);
+    keys.set(secret, key);
+  }
+  return key;
+};
+
+/** What a front signs, HMAC-SHA256 under the key derived from its secret, base64url. */
+async function signed(secret: string, person: string, unit: string, until: number) {
+  const mac = new Uint8Array(
+    await crypto.subtle.sign(
+      "HMAC",
+      await signingKey(secret),
+      encoder.encode(`pairz-person\n${person}\n${unit}\n${until}`),
+    ),
+  );
+  return btoa(String.fromCharCode(...mac)).replaceAll("+", "-").replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+/** What a client may say of where a request came from: a front says it itself. */
+const FORWARDING =
+  /^(?:forwarded|via|x-forwarded-.+|x-real-ip|x-client-ip|x-cluster-client-ip|true-client-ip|cf-connecting-ip|fastly-client-ip)$/i;
+
+/**
+ * A request as the app's front says it: its secret, the person it's for (or
+ * none), signed for one unit (`unit`: its id, as the app's own session says
+ * it; "" for an app of one runtime, never one of a pool) for `ttl` ms, and
+ * where it came from (`address`, in `x-forwarded-for`: read it with
+ * `caller: { header: "x-forwarded-for", hops: 1 }`). Whatever the client
+ * sent under these headers, or said of where it came from (`forwarded`,
+ * `x-forwarded-*`…), goes. For the front's own code (a proxy, the app's own
+ * server), never a browser's.
+ */
+export async function vouch(
+  request: Request,
+  front: { secret: string; person?: string; unit?: string; ttl?: number; address?: string },
+): Promise<Request> {
+  const headers = new Headers();
+  for (const [name, value] of request.headers) {
+    if (!FORWARDING.test(name) && !FRONTS.includes(name) && name !== PERSON) {
+      headers.append(name, value);
+    }
+  }
+  headers.set(FRONT, front.secret);
+  if (front.address) headers.set("x-forwarded-for", front.address);
+  if (front.person) {
+    if (!FRONT_PERSON.test(front.person)) {
+      throw new Error(`vouch: a person's id is letters, digits, _, - and . (128 at most)`);
+    }
+    const unit = front.unit ?? "";
+    if (unit && !UNIT_ID.test(unit)) {
+      throw new Error(`vouch: a unit's id is letters, digits, _, - and . (128 at most)`);
+    }
+    const until = Date.now() + Math.min(front.ttl ?? SIGNED_MS, SIGNED_MOST_MS);
+    const mac = await signed(front.secret, front.person, unit, until);
+    headers.set(PERSON, `${front.person};${unit};${until};${mac}`);
+  }
+  return carry(new Request(request, { headers }), request);
+}
+
+/**
+ * The person a front signed a request for, if the signature is the
+ * secret's, for this unit (`unit`: its id, "" for none), and not expired:
+ * their id, and until when the front's word holds. Anything else: none.
+ */
+export async function signedPerson(
+  request: Request,
+  secret: string,
+  unit: string,
+): Promise<{ person: string; until: number } | undefined> {
+  const [person, said, at, mac, more] = (request.headers.get(PERSON) ?? "").split(";");
+  const until = Number(at);
+  const now = Date.now();
+  if (more !== undefined || !mac || said !== unit || !FRONT_PERSON.test(person)) return undefined;
+  if (!Number.isSafeInteger(until) || until < now || until > now + SIGNED_MOST_MS) return undefined;
+  return same(mac, await signed(secret, person, unit, until)) ? { person, until } : undefined;
+}
+
+/** The id a person a front signed in has: in a namespace of its own, `front:<id>`. */
+export const frontId = (person: string): string => `front:${person}`;
+
+/** Whether an actor is a person a front signed in (`front:<id>`): never one Pairz signed in. */
+export const throughFront = (actor: { kind: string; id: string }): boolean =>
+  actor.kind === "person" && actor.id.startsWith("front:");
+
+/** What the front said on requests the runtime took its header off (routes see these). */
+const fronted = new WeakMap<Request, string>();
+
+/**
+ * What the front said its secret is: under its header, or under the one
+ * before 1.0; on a request routes see, what it said before the runtime took
+ * the header off.
+ */
 export const frontOf = (request: Request): string | null =>
-  request.headers.get(FRONT) ?? request.headers.get(FRONT_BEFORE);
+  request.headers.get(FRONT) ?? request.headers.get(FRONT_BEFORE) ?? fronted.get(request) ?? null;
+
+/**
+ * Whether a front's header came with a request, its secret right or not:
+ * routes see it as this, never as the header (dev sign-in refuses such).
+ */
+export const hasFront = (request: Request): boolean => frontOf(request) !== null;
+
+/** Whether a request carries a front's header, for the runtime to take off. */
+export const carriesFront = (request: Request): boolean =>
+  FRONTS.some((name) => request.headers.has(name));
+
+/**
+ * A request made from another keeps where it came from: its address (as the
+ * socket said it) and its front's word, which routes never see as a header.
+ * For a route making a request on someone's behalf. Returns `to`.
+ */
+export function carryFrom(to: Request, from: Request): Request {
+  const said = frontOf(from);
+  if (said !== null && !to.headers.has(FRONT) && !to.headers.has(FRONT_BEFORE)) {
+    fronted.set(to, said);
+  }
+  return carry(to, from);
+}
 
 /** Whether two strings are the same, taking as long whatever their first difference. */
 const same = (a: string, b: string) => {

@@ -450,6 +450,7 @@ test("describe: Pairz's chat, mcp, identity, google sign-in, maintenance and api
   );
   assert(c.actions.find((a) => a.name === "chat.say")!.internal);
   assertEquals(c.schedules.map((s) => [s.name, s.when]), [
+    ["chat.keep", "once, when the runtime first starts with it"],
     ["chat.prune", "every 1h"],
     ["chat.unmark", "once, when the runtime first starts with it"],
   ]);

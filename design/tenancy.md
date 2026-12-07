@@ -110,8 +110,10 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
 
 **Each org's runtime** is the app's plugins plus `directory.member(dir, org)`, which gives it:
 
-- which org it is (`resources.org`: its id, name, kind and address) and where it's served
-  (`page.base`: `/o/<org>`, so its page, its `/connect` and its socket work at its address);
+- which org it is (`resources.org`: its id, name, kind and address, `/o/<org>`). Where it's served
+  comes with each request: the base the directory's way to it says (`/o/<org>` by its address or its
+  cookie, the root on a host it claimed), so its page, its `/connect` and its socket work there (see
+  docs/guides/many-stores.md);
 - its cookies' names (below);
 - the app's own hosts (`hosts`), so a host it claimed reaches only its host routes;
 - how it reaches the directory (`resources.directory`): invitations, leaving, renaming, claiming a

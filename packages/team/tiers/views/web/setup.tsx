@@ -16,7 +16,7 @@ import { Badge, Icon, message, Notice, Skeleton, Spinner } from "pairz/web";
 import { runs, useStanding } from "pairz/plugins/interfaces/contract";
 import type { Shown, TierShown } from "../../contract.ts";
 import { SpendNote } from "./org.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./say.ts";
 import { creditsGo, perReply, shownSaid, unitSaid } from "./words.ts";
 

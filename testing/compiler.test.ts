@@ -118,6 +118,32 @@ test("check writes the ignored build, fails on stale or missing names without wr
   assert.match(gen(dir, ["--check"], true), /default/i);
 });
 
+test("gen writes each plugin's lib/ CSS as the module beside it, which check keeps current", async () => {
+  const dir = app();
+  const css = join(dir, "plugins/orders/lib/orders.css");
+  const module = css + ".ts";
+  // Its opening doc comment is for whoever edits it; the rest is its text, as it's written.
+  writeFileSync(
+    css,
+    '/**\n * Orders\' layout.\n */\n\n.o::before { content: "`${a}` \\201C"; }\r\n',
+  );
+  gen(dir);
+  const text = (await import(pathToFileURL(module).href)).default;
+  assert.equal(text, '\n.o::before { content: "`${a}` \\201C"; }\n');
+  // A changed .css: check fails, and leaves its module as it was.
+  const written = read(dir, "plugins/orders/lib/orders.css.ts");
+  writeFileSync(css, ".o { color: var(--primary); }\n");
+  assert.match(gen(dir, ["--check"], true), /orders\.css\.ts is stale/);
+  assert.equal(read(dir, "plugins/orders/lib/orders.css.ts"), written);
+  gen(dir);
+  gen(dir, ["--check"]);
+  // A .css gone: so is its module.
+  rmSync(css);
+  assert.match(gen(dir, ["--check"], true), /orders\.css\.ts is stale/);
+  gen(dir);
+  assert.ok(!existsSync(module));
+});
+
 test("check rebuilds a changed type's schemas, and schema diagnostics leave all generated files alone", () => {
   const dir = app();
   gen(dir);

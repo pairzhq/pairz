@@ -3,7 +3,8 @@
  * the site's agent as a visitor, in a chat of their own.
  *
  * Each needs the app's secret (`links`): a front door for browsers that aren't anyone, as
- * WhatsApp's numbers, the phone's and MCP's servers are for theirs. A page that comes in by one
+ * WhatsApp's numbers, the phone's and MCP's servers are for theirs. Without it, the sites are off
+ * (said once at start): `/web/<name>` answers 404. A page that comes in by one
  * (`web({ arrive: { name } })`, which posts to `/web/<name>`, this plugin's route) is a visitor,
  * its browser keeping a secret in an httpOnly cookie (`visitor`, which this plugin's `who` reads)
  * that is the same visitor while it lasts (`days`, 30). Coming in makes and keeps nothing: the
@@ -31,7 +32,7 @@
  * }
  * ```
  */
-import { type Actor, definePlugin, type Plugin } from "../../../runtime/mod.ts";
+import { type Actor, definePlugin, linksOf, type Plugin } from "../../../runtime/mod.ts";
 import { arriveAction } from "./actions/arrive.ts";
 import { pruneAction } from "./actions/prune.ts";
 import { sendingAction } from "./actions/sending.ts";
@@ -41,7 +42,7 @@ import { visitor } from "./collections/visitor.ts";
 import { forgetProcessor } from "./processors/forget.ts";
 import { arriveRoute, VISITOR_COOKIE } from "./routes/arrive.ts";
 import { visitorsSpend } from "./resources/spend.ts";
-import { settingsProblem } from "./shared/lines.ts";
+import { settingsProblem, sitesOf } from "./shared/lines.ts";
 
 export { type DeclaredSite, WEB_LIMITS, type WebLimits, type WebSettings } from "./contract.ts";
 
@@ -64,10 +65,15 @@ export const webLines: Plugin = definePlugin({
   // Visitors' secrets and counters are nobody's to read but the system's, a contact's least.
   guard: (_actor, { collection }) =>
     SYSTEM_ONLY.includes(collection) ? { _id: { $in: [] } } : undefined,
-  // At start: the web sites the app declares, and how it knows who's calling.
+  // At start: the web sites the app declares, and how it knows who's calling. Visitors' cookies
+  // are signed with the app's secret (nothing is kept when a page comes in): without it, they're off.
   check: (merged) => {
     const problem = settingsProblem(merged.resources, merged.actions);
     if (problem) throw new Error(problem);
+    if (Object.keys(sitesOf(merged)).length && !linksOf(merged.resources)) {
+      return "its sites are off until the links resource ({ origin, secret }) is set: " +
+        "visitors' cookies are signed with its secret";
+    }
   },
   // A browser is the visitor its cookie's secret is (`contact_visitor.actor`): with this plugin
   // after identity, asked after people's sessions.

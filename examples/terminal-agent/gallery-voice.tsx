@@ -9,7 +9,7 @@ import { type ReactNode, useState } from "react";
 import { AudioPlayer, Spinner, Waveform } from "../../hosts/web/mod.ts";
 import { LIMIT, type Recording } from "../../plugins/agents/chat/views/web/record.ts";
 import { Recorder } from "../../plugins/agents/chat/views/web/recorder.tsx";
-import { STYLE } from "../../plugins/agents/chat/views/web/style.ts";
+import STYLE from "../../plugins/agents/chat/views/web/style.css.ts";
 import { VoiceFailed } from "../../plugins/agents/chat/views/web/voice-failed.tsx";
 import { VoiceNote } from "../../plugins/agents/chat/views/web/voice-note.tsx";
 import { hum } from "./hum.ts";

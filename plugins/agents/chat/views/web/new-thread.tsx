@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../../runtime/mod.ts";
 import { Button, RailItem } from "../../../../../hosts/web/mod.ts";
 import { threadsOf } from "../../shared/threads.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 /** Home, where the person works: a new chat there. */

@@ -41,7 +41,7 @@ import { SignIn, type Ways } from "./signin.tsx";
 import { answered, ticketFrom } from "./ticket.ts";
 import { inviteOf } from "./signin-email.tsx";
 import { signInPageOf } from "./signin-words.ts";
-import { BASE } from "./style.ts";
+import BASE from "./style.css.ts";
 import { ThemeContext } from "./theme/context.ts";
 import { fontsOf, fromGoogle, preloadsOf, themeCss, themeOf } from "./theme/css.ts";
 import { UpdateReady } from "./update.tsx";

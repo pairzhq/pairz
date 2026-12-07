@@ -14,7 +14,7 @@ import { Badge, Icon, NavItem, RailItem, Time } from "../../../../../hosts/web/m
 import type { Approval } from "../../collections/approval.ts";
 import { agentsShown } from "../../shared/agents.ts";
 import { asking, sentence } from "../asked.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 /** At most this many chats waiting are listed; the rest are counted. */

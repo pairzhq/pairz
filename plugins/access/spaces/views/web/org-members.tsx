@@ -36,7 +36,7 @@ import {
 import type { Member, Reached } from "../../contract.ts";
 import { nameOf } from "../../shared/names.ts";
 import { ORG } from "../../shared/reach.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { addressesOf, EMAIL, listed } from "./who.ts";
 import { say } from "./words.ts";
 

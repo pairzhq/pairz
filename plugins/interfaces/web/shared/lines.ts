@@ -159,11 +159,15 @@ export const sitesOf = (ctx: { resources: Resources }): WebSettings =>
 const orgOf = (ctx: { resources: Resources }) =>
   (ctx.resources.org as { id?: string } | undefined)?.id;
 
-/** The site `name`, ready to use; undefined when the app declares none by that name. */
+/**
+ * The site `name`, ready to use; undefined when the app declares none by that
+ * name, or has no secret (`links`) to sign its visitors' cookies with: its
+ * sites are off then.
+ */
 export function siteOf(ctx: { resources: Resources }, name: string): Site | undefined {
   const sites = sitesOf(ctx);
   const line = Object.hasOwn(sites, name) ? sites[name] : undefined;
-  if (!line) return undefined;
+  if (!line || !linksOf(ctx.resources)) return undefined;
   const { files, ...rest } = line;
   return {
     ...rest,
@@ -260,11 +264,6 @@ export function settingsProblem(
         ? "its budget needs the usage plugin, which prices what visitors' turns use"
         : undefined);
     if (problem) return `web.${name} ${problem}`;
-  }
-  // Visitors' secrets are signed with the app's secret: nothing is kept when a page comes in.
-  if (sites.length && !linksOf(resources)) {
-    return "web sites need the app's secret, which visitors' cookies are signed with: " +
-      "the links resource ({ origin, secret })";
   }
   return undefined;
 }

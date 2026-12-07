@@ -4,7 +4,7 @@ A guide for coding agents (Claude Code, Codex, Cursor, Gemini) building an app w
 whole before you write code. The last section is for work on Pairz itself.
 
 It ships in the package (`node_modules/pairz/AGENTS.md`, and `@pairz/pairz` on JSR) and goes with
-`pairz@1.0.0-rc.90`. The [reading list](llms.txt) links to every docs page in the installed package.
+`pairz@1.0.0-rc.91`. The [reading list](llms.txt) links to every docs page in the installed package.
 The same pages are online at https://pairz.ai/llms.txt. When you're unsure of a name, fetch its page
 or read the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess.
 
@@ -127,7 +127,8 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 
 **Ways in**
 
-- Serve the app on Deno, Node, Bun or Workers → `runtime.fetch`, `webPage`, `listen` →
+- Serve the app on Deno, Node, Bun or Workers → `runtime.fetch`, `webPage`, `listen`; on Workers
+  `unitObject`, `unitWorker` (`pairz/workers`) →
   [Serving on the web](docs/guides/serving-on-the-web.md).
 - Add a route or a webhook, and say who its request is → `routes`, `who` →
   [Routes](docs/guides/serving-on-the-web.md#routes).
@@ -306,14 +307,22 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 
 **Running it**
 
-- Keep the data in SQLite or PostgreSQL → `sqliteStore`, `postgresStore` →
-  [Stores](docs/operations/stores.md).
-- Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs` →
-  [Blobs](docs/operations/stores.md#blobs).
+- Keep the data in SQLite, PostgreSQL or a Durable Object → `sqliteStore`, `postgresStore`,
+  `durableStore` → [Stores](docs/operations/stores.md).
+- Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs`, `r2Blobs`
+  → [Blobs](docs/operations/stores.md#blobs).
 - Run one instance per store, and deploy without losing requests → `runtime.lost`, `serve` →
   [One instance per store](docs/architecture/topology.md#one-instance-per-store).
+- Serve many stores behind one address, a unit each (a project, a shop) →
+  `runtimes(open, { unitOf })`, `atPath`, `byHost`, `byCookie` →
+  [Many stores](docs/guides/many-stores.md#the-router).
 - Serve many orgs behind one address → `directory` (`@pairz/directory`), `runtimes` →
   [Many orgs](docs/guides/many-orgs.md#the-code).
+- Take Pairz into an app you already have: calls in the process, its own server, its sign-in →
+  `units.get(id).call`, `toNode`, `toBun`, `vouch` →
+  [Pairz inside an app](docs/guides/inside-an-app.md).
+- Build the page's code ahead (Workers) → `pairz bundle browser.tsx --out dist/page.json` →
+  [On Cloudflare Workers](docs/guides/serving-on-the-web.md#on-cloudflare-workers).
 - Run SQL against a live app → `maintenance` → [Maintenance](docs/operations/maintenance.md).
 - Send metrics to a collector → `pairz/exporters` → [Metrics](docs/operations/metrics.md).
 - Fit a container of 512 MiB → [Memory](docs/operations/memory.md).
@@ -366,7 +375,7 @@ Plugins reach each other only through the runtime, by name. One that builds on a
 Start on Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.90 init orders
+npx pairz@1.0.0-rc.91 init orders
 cd orders
 npm run check
 npm run dev
@@ -386,7 +395,7 @@ React components, and `contract.ts` for shapes other plugins import.
 names in `pairz-env.d.ts`. Commit that declaration and ignore `.pairz/build/`. The server imports
 `#pairz/plugins/<name>/mod.ts`, the browser `web.ts` and the terminal `terminal.ts` from the same
 folder. The starter's dev script watches declarations and the server. On Deno, the compiler entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.90/gen`.
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.91/gen`.
 
 Existing plugins with a hand-written `mod.ts` keep their own assembly and explicit schemas. List
 them alongside generated plugins in `app.ts`. [The compiler](docs/guides/the-compiler.md).
@@ -397,7 +406,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.90). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.91). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
@@ -775,10 +784,10 @@ test("each plugin imports another only through its contract, and requires it", (
   `app.ts` lists: `pairz gen` calls `plugins()` with none, so a plugin listed only with a setting
   has no checked names. List every plugin, always: one missing a setting it needs starts with that
   part off, says so once at start, and offers nothing until it's set (Google sign-in without its
-  `clientId`, email sign-in and MCP's servers without `links`, memory extraction without its model,
-  email without an adapter it can send with; dev sign-in where `links` is public). Without a key,
-  choose what runs offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a
-  model alias that the app sets.
+  `clientId`, email sign-in, MCP's servers and web sites without `links`, memory extraction without
+  its model, email without an adapter it can send with; dev sign-in where `links` is public).
+  Without a key, choose what runs offline: the model on `"fake/echo"`, mail on the `console`
+  adapter. Agents name a model alias that the app sets.
 - **Writes that must agree use `transaction: true` for a whole Action or one `ctx.transaction` for
   part of it.** A refused write rolls it all back. It holds the store's writer, so keep slow work
   out. Another plugin's Action joins it with `tx.call` when that Action declares `transaction: true`
@@ -939,8 +948,13 @@ Read both before the first screen.
 - **The rule is the app's.** Pairz's own plugins and product packages are where a piece the toolkit
   lacks gets built (`@pairz/work`'s board: columns side by side, cards dragged across them): their
   CSS is layout only, on the theme's variables (`testing/styles.test.ts` fails on anything else), so
-  a theme restyles them too. An app uses theirs, or composes the toolkit's (a `Grid` of `Card`s, a
-  Move to `Menu`), and reports the gap.
+  a theme restyles them too. It lives in `.css` files beside the components (a plugin package's in
+  its plugin's `lib/`), each with a generated module beside it, `x.css.ts`, whose default export is
+  its text: a component imports `./x.css.ts` and renders it with `<style href precedence>`.
+  `pairz
+  gen` writes them (Pairz's own, `scripts/describe.ts --docs`); commit them, and edit the
+  `.css`. An app uses theirs, or composes the toolkit's (a `Grid` of `Card`s, a Move to `Menu`), and
+  reports the gap.
 - **Words and formats are the app's.** The toolkit's words (`toolkit.noRows`, the date presets) are
   changed by key in the `words` resource
   ([WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md) lists them). Time zone
@@ -1089,8 +1103,8 @@ Each link is a page as Markdown. GS is Getting Started (a salon's bookings, 10 c
   [another plugin's work in one](docs/architecture/the-owner.md#another-plugins-work-in-a-transaction).
 - Schedules and a manual clock: [schedules](docs/reference.md#schedules). Fakes at the edges:
   [test without an API key](#test-without-an-api-key-the-default-loop).
-- Scripts over REST: [REST and the client](docs/guides/rest-and-the-client.md). Many orgs:
-  [many orgs](docs/guides/many-orgs.md).
+- Scripts over REST: [REST and the client](docs/guides/rest-and-the-client.md). Many stores:
+  [many stores](docs/guides/many-stores.md); many orgs: [many orgs](docs/guides/many-orgs.md).
 - Every entry point, option, event and context field: [reference](docs/reference.md). Each of
   Pairz's plugins (`chat`, `spaces`, `mcp`…): [plugins](docs/reference/plugins.md). How it runs:
   [architecture](docs/architecture.md).

@@ -9,8 +9,10 @@
  *
  * - **The site** is decided once, first: the address as the browser asked
  *   for it, on the host the app's front says (`resources.caller.front`, see
- *   site.ts), and under the app's base (`resources.page.base`: `/o/<org>/x`
- *   is `/x`). Routes are given the request as that.
+ *   site.ts), and under the app's base: the one a router set on the
+ *   request (`setUnit`, see units.ts), else `resources.page.base` (`/o/<org>/x`
+ *   is `/x`; a path not under it is taken as it is). Routes are given the
+ *   request as that, and the base (`ctx.base`).
  * - **Routes with a host** (a preview's): every request to a host they take.
  *   With the app's own hosts named (`resources.hosts`, see site.ts), a
  *   request to any other host is theirs alone (a 404 when none takes it),
@@ -36,7 +38,13 @@
  *
  * **Who** a request is comes from plugins' `who`, asked in plugin order: the
  * first that answers wins; with none, `{ kind: "anonymous", id: "" }`. None
- * answers the system: nobody outside is. What they query is kept a few
+ * answers the system: nobody outside is. Where the app lets its front sign
+ * people in (`resources.caller.signIn`), a request carrying the front's
+ * secret may be a person the front signed for the unit it reaches and not
+ * yet expired (`x-pairz-person`, made by `vouch`, see site.ts): a person
+ * in a namespace of their own (`front:<id>`), asked before any `who`, until
+ * the owner ends them (`disconnect`). Anything else in that header is
+ * nobody's word: ignored, and taken off the request. What they query is kept a few
  * seconds per query and params (`WHO_MS`), so a page's burst of requests
  * asks once (a stream asking again at its ping asks anew); ending an actor
  * (`disconnect`) drops what's kept for them at once, and their tickets.
@@ -49,7 +57,7 @@ import type { Hypervisor, HypervisorRequestDecision } from "@oxian/oxian-js";
 import type { Api } from "./api.ts";
 import { upgradeWebSocket } from "@oxian/oxian-js/http";
 import { adaptWebSocket } from "@oxian/oxian-js/transport";
-import { carry, clientAddress, setClientAddress } from "./address.ts";
+import { clientAddress, setClientAddress } from "./address.ts";
 import { cookieReader, cookiesFor, cookiesProblem, withCookies } from "./cookies.ts";
 import type { RouteSocket } from "./define.ts";
 import { failure } from "./errors.ts";
@@ -58,14 +66,30 @@ import type { Actor } from "./store.ts";
 import type { Lost, Owner } from "./owner.ts";
 import { canonical, type Registry } from "./registry.ts";
 import { matchRoute, routeTable } from "./routes.ts";
-import { crossSite, hostsProblem, ownHost, siteOf } from "./site.ts";
+import {
+  carriesFront,
+  carryFrom,
+  crossSite,
+  frontId,
+  FRONTS,
+  hostsProblem,
+  ownHost,
+  PERSON,
+  signedPerson,
+  siteOf,
+  vouched,
+} from "./site.ts";
+import { type CallerSettings, frontProblem } from "./caller.ts";
 import type { Tickets } from "./tickets.ts";
+import { baseIn, pooled, unitIn } from "./units.ts";
 
 /** Who a request is when no plugin says. */
 const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
 
 /** Where the socket is, under the app's base or not. */
 export const SOCKET = "/oxian";
+/** Actors the owner ended, and when (`forget`): a front's person from before is no one. */
+const ENDED_MOST = 10_000;
 /** Where the page's client trades its cookie for a ticket. */
 const CONNECT = "/connect";
 /** Where the REST API is (see api.ts). */
@@ -174,6 +198,20 @@ function peerOf(request: Request, info: any): string | undefined {
 }
 
 /**
+ * workerd's socket pair: its server end, accepted, and the 101 that gives the browser the other.
+ * The 101 names the protocol chosen: workerd names none by itself, and a browser that offered one
+ * drops a socket whose answer doesn't say it.
+ */
+function paired(protocol: string | undefined): { server: WebSocket; response: Response } {
+  // deno-lint-ignore no-explicit-any
+  const [client, server] = Object.values(new (globalThis as any).WebSocketPair()) as WebSocket[];
+  (server as WebSocket & { accept(): void }).accept();
+  const headers = protocol ? { "sec-websocket-protocol": protocol } : undefined;
+  const init = { status: 101, webSocket: client, headers } as ResponseInit;
+  return { server, response: new Response(null, init) };
+}
+
+/**
  * Accepts the socket an upgrade decision admitted, wherever the runtime runs:
  * - `Deno.serve(runtime.fetch)`: Deno's own upgrade of the request it gave,
  *   whichever runtime it was forwarded to (`upgradable`);
@@ -217,10 +255,9 @@ function accept(
       : plain(400, "WebSocket connection rejected");
   }
   if (typeof g.WebSocketPair === "function") {
-    const [client, server] = Object.values(new g.WebSocketPair()) as WebSocket[];
-    (server as WebSocket & { accept(): void }).accept();
+    const { server, response } = paired(protocol);
     return attach(server, () => server.close(4400, "connection_rejected"))
-      ? new Response(null, { status: 101, webSocket: client } as ResponseInit)
+      ? response
       : plain(400, "WebSocket connection rejected");
   }
   // Oxian's route upgrade, for any of its listeners: the decision is attached once the listener
@@ -284,14 +321,9 @@ function upgradeRoute(
       return { socket, response };
     }
     if (typeof g.WebSocketPair === "function") {
-      const [client, server] = Object.values(new g.WebSocketPair()) as WebSocket[];
-      (server as WebSocket & { accept(): void }).accept();
+      const { server, response } = paired(protocol);
       server.binaryType = "arraybuffer";
-      const headers = protocol ? { "sec-websocket-protocol": protocol } : undefined;
-      return {
-        socket: server as unknown as RouteSocket,
-        response: new Response(null, { status: 101, webSocket: client, headers } as ResponseInit),
-      };
+      return { socket: server as unknown as RouteSocket, response };
     }
     return upgradeWebSocket(request, protocol ? { protocol } : {});
   } catch {
@@ -342,7 +374,8 @@ export function checkHttp(registry: Registry): void {
   baseOf(registry.resources.page);
   linksOf(registry.resources);
   const problem = cookiesProblem(registry.resources.cookies) ??
-    hostsProblem(registry.resources.hosts);
+    hostsProblem(registry.resources.hosts) ??
+    frontProblem(registry.resources.caller as CallerSettings | undefined);
   if (problem) throw new Error(problem);
 }
 
@@ -368,7 +401,8 @@ export function createFetch(deps: {
   const resources = registry.resources;
   // As `checkHttp` found them, before the owner started.
   const table = routeTable(registry.routes);
-  const base = baseOf(resources.page);
+  /** The app's base when a request carries none (a router's, see units.ts). */
+  const fixed = baseOf(resources.page);
   const front = () => (resources.caller as { front?: unknown } | undefined)?.front;
   /** Which plugin set each cookie name first, and who may set it too (see cookies.ts). */
   const owners = {
@@ -378,6 +412,15 @@ export function createFetch(deps: {
       return of.includes(b) || by.includes(a) || of.some((name) => by.includes(name));
     },
   };
+
+  /**
+   * The person a front signed a request for, by the request routes and `who`
+   * see (the header taken off): their id, until when the front's word holds,
+   * and when it was given.
+   */
+  const fronted = new WeakMap<Request, { id: string; until: number; at: number }>();
+  /** When the owner last ended each actor (`forget`), by `kind:id`. */
+  const ended = new Map<string, number>();
 
   /** What `who` queried, by query and params, while it lasts. */
   const kept = new Map<string, { until: number; answer: Promise<unknown>; value?: unknown }>();
@@ -399,6 +442,10 @@ export function createFetch(deps: {
     return entry.answer;
   };
   const forget = (actor: Actor) => {
+    const name = `${actor.kind}:${actor.id}`;
+    ended.delete(name);
+    ended.set(name, Date.now());
+    if (ended.size > ENDED_MOST) ended.delete(ended.keys().next().value!);
     for (const [key, entry] of kept) {
       const value = entry.value as Actor | undefined;
       if (actorish(value) && value.kind === actor.kind && value.id === actor.id) kept.delete(key);
@@ -410,6 +457,13 @@ export function createFetch(deps: {
    * `fresh`: what they query is asked anew, not kept.
    */
   const whoOf = async (request: Request, site: URL, fresh = false): Promise<Actor> => {
+    const front = fronted.get(request);
+    if (front) {
+      // A stream asking again: the front's word expired, or the owner ended them since.
+      const over = (fresh && Date.now() > front.until) ||
+        (ended.get(`person:${front.id}`) ?? -1) >= front.at;
+      return over ? ANONYMOUS : { kind: "person", id: front.id };
+    }
     if (!registry.whos.length) return ANONYMOUS;
     const ctx = {
       resources,
@@ -430,18 +484,25 @@ export function createFetch(deps: {
     return ANONYMOUS;
   };
 
-  /** The path within the app's base, for a path under it; any other, as it is. */
-  const within = (path: string) =>
+  /** The path within the base, for a path under it; any other, as it is. */
+  const within = (path: string, base: string | undefined) =>
     base && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) || "/" : path;
 
-  /** The request as routes see it: on its site, its path within the base. */
+  /**
+   * The request as routes see it: on its site, its path within the base,
+   * without the front's headers (its person, and its secret, which stays
+   * with the request: `carryFrom`).
+   */
   const innerOf = (request: Request, url: URL, site: URL, path: string): Request => {
-    if (site.host === url.host && path === url.pathname) return request;
+    const front = request.headers.has(PERSON) || carriesFront(request);
+    if (site.host === url.host && path === url.pathname && !front) return request;
     const to = new URL(site);
     to.pathname = path;
+    const headers = new Headers(request.headers);
+    for (const name of [PERSON, ...FRONTS]) headers.delete(name);
     const made = new Request(to, {
       method: request.method,
-      headers: request.headers,
+      headers,
       body: request.body,
       signal: request.signal,
       redirect: request.redirect,
@@ -449,7 +510,7 @@ export function createFetch(deps: {
     } as RequestInit);
     const original = upgradable.get(request);
     if (original) upgradable.set(made, original);
-    return carry(made, request);
+    return carryFrom(made, request);
   };
 
   /** A route's answer to a request, as whoever it is, its cookies applied. */
@@ -457,6 +518,7 @@ export function createFetch(deps: {
     found: NonNullable<ReturnType<typeof matchRoute>>,
     request: Request,
     site: URL,
+    base: string | undefined,
   ): Promise<Response> => {
     const { entry, params } = found;
     const stateless = entry.route.crossOrigin === true;
@@ -467,6 +529,7 @@ export function createFetch(deps: {
         runtime: deps.runtime(),
         actor,
         params,
+        base: base ?? "",
         cookies: stateless ? { ...cookies, get: () => undefined } : cookies,
         upgrade: (options) => upgradeRoute(request, upgradable.get(request), options),
       });
@@ -544,14 +607,27 @@ export function createFetch(deps: {
     } catch (error) {
       return refused(error, "Something went wrong");
     }
-    const path = within(url.pathname);
+    const base = baseIn(request) ?? fixed;
+    const path = within(url.pathname, base);
     const inner = innerOf(request, url, site, path);
+    // A person the front signed for this unit, where the app lets it; any other header is nobody's.
+    const caller = resources.caller as CallerSettings | undefined;
+    if (caller?.signIn === true && caller.front && request.headers.has(PERSON)) {
+      // The unit the router said; with none, "" (an app of one runtime), but never in a pool.
+      const unit = unitIn(request)?.id ?? (pooled.has(fetch) ? undefined : "");
+      const signed = unit !== undefined && vouched(request, caller.front)
+        ? await signedPerson(request, caller.front, unit)
+        : undefined;
+      if (signed) {
+        fronted.set(inner, { id: frontId(signed.person), until: signed.until, at: Date.now() });
+      }
+    }
     const at = inner === request ? url : new URL(inner.url);
     // The app's own hosts are never a host route's; any other is host routes' alone.
     const own = ownHost(resources.hosts, site.host);
     if (own !== true) {
       const byHost = matchRoute(table, at, { hosts: true, others: own === false });
-      if (byHost) return await answer(byHost, inner, site);
+      if (byHost) return await answer(byHost, inner, site, base);
       if (own === false) return plain(404, "Not found");
     }
     if (path === SOCKET) return await socket(request, url);
@@ -571,7 +647,7 @@ export function createFetch(deps: {
       if (otherSite && !found.entry.route.crossOrigin) {
         return json({ error: "Not from this app's page" }, { status: 403 });
       }
-      return await answer(found, inner, site);
+      return await answer(found, inner, site, base);
     }
     if (otherSite) return json({ error: "Not from this app's page" }, { status: 403 });
     if ((request.method === "GET" || request.method === "HEAD") && path === "/health") {

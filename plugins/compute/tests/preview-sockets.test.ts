@@ -29,7 +29,7 @@ import { type Asked, echoServer } from "./echo-socket.ts";
 import { until } from "./program-setup.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
-const FRONT = "front-secret";
+const FRONT = "the-front-secret-0123";
 
 /** A browser's WebSocket, here through the app's front (which says the preview's host). */
 type Client = new (

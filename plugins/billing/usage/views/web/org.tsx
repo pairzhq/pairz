@@ -78,7 +78,7 @@ import {
   type Total,
   usd,
 } from "./numbers.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 import { formatDate, formatNumber, formatTime } from "../../../../../hosts/web/mod.ts";
 import { nameOf as personName } from "../../../../access/spaces/contract.ts";

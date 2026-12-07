@@ -1,16 +1,18 @@
 {
   "name": "@pairz/pairz",
-  "version": "1.0.0-rc.90",
+  "version": "1.0.0-rc.91",
   "exports": {
     ".": "./runtime/mod.ts",
     "./gen": "./cli/mod.ts",
     "./stores/memory": "./stores/memory/mod.ts",
     "./stores/sqlite": "./stores/sql/sqlite/mod.ts",
+    "./stores/durable": "./stores/sql/sqlite/durable.ts",
     "./stores/postgres": "./stores/sql/postgres/mod.ts",
     "./stores/latency": "./stores/latency/mod.ts",
     "./blobs/files": "./stores/blobs/files/mod.ts",
     "./blobs/http": "./stores/blobs/http/mod.ts",
     "./blobs/gcs": "./stores/blobs/gcs/mod.ts",
+    "./blobs/r2": "./stores/blobs/r2/mod.ts",
     "./plugins/models": "./plugins/models/mod.ts",
     "./plugins/models/contract": "./plugins/models/contract.ts",
     "./plugins/agents": "./plugins/agents/mod.ts",
@@ -60,6 +62,7 @@
     "./web/theme": "./hosts/web/theme/css.ts",
     "./web/export": "./hosts/web/export.ts",
     "./web/node": "./hosts/web/node/mod.ts",
+    "./workers": "./hosts/workers/mod.ts",
     "./terminal": "./hosts/terminal/mod.ts",
     "./exporters": "./exporters/mod.ts",
     "./describe": "./runtime/describe.ts",
@@ -105,7 +108,8 @@
     "temml": "npm:temml@0.14.0",
     "@xterm/xterm": "npm:@xterm/xterm@6.0.0",
     "@xterm/addon-fit": "npm:@xterm/addon-fit@0.11.0",
-    "esbuild": "npm:esbuild@0.28.2"
+    "esbuild": "npm:esbuild@0.28.2",
+    "ws": "npm:ws@8.22.0"
   },
   "compilerOptions": {
     "jsx": "react-jsx",
@@ -120,7 +124,8 @@
   },
   "exclude": [
     "dist/",
-    "testing/fixtures/compiler/"
+    "testing/fixtures/compiler/",
+    "examples/workers/"
   ],
   "publish": {
     "exclude": [
@@ -144,7 +149,8 @@
       "plugins/models/shared/catalog.json",
       "hosts/web/WORDS.md",
       "packages/*/WORDS.md",
-      "package-lock.json"
+      "package-lock.json",
+      "**/*.css"
     ]
   },
   "lock": false,

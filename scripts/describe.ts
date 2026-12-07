@@ -14,11 +14,12 @@
  * (`packages/<name>`'s) into `docs/reference/plugins/<name>.md`,
  * with `docs/reference/plugins.json` beside them (the hub's seed): each in
  * the layer scripts/describe/catalog.ts says, and those moving to Compass
- * left out.
+ * left out. First, each `.css` file's module beside it (cli/css.ts, as
+ * `pairz gen` writes a plugin's), which the plugins' components import.
  */
 import { parseArgs } from "@std/cli";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "../runtime/mod.ts";
 import {
@@ -29,6 +30,7 @@ import {
 } from "../runtime/describe.ts";
 import { LAYERS, type Placed } from "./describe/catalog.ts";
 import { page } from "./describe/markdown.ts";
+import { writeCss } from "../cli/css.ts";
 import { found, urlOf } from "./describe/sources.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -251,6 +253,7 @@ async function formatted(files: Record<string, string>): Promise<Record<string, 
 }
 
 async function docs(check: boolean) {
+  const css = writeCss(["plugins", "hosts", "packages"].map((dir) => join(ROOT, dir)), check);
   const version = readJson(join(ROOT, "deno.json")).version as string;
   const npm = readJson(join(ROOT, "package.json")).name as string;
   const { found: all, unplaced } = await catalog();
@@ -354,6 +357,7 @@ async function docs(check: boolean) {
     }.`,
   );
   if (problems.length) console.error(`Not listable as they are: ${problems.join(", ")}.`);
+  stale.push(...css.map((path) => relative(ROOT, path)));
   if (check && stale.length) {
     console.error(`Stale: ${stale.join(", ")}. Run: deno run -A scripts/describe.ts --docs`);
     Deno.exit(1);

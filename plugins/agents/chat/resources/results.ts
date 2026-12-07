@@ -1,11 +1,12 @@
 /**
  * `read_tool_result`: the rest of one of the agent's own tool results in this
- * conversation, which a call shows cut (`RESULTS.chars`, models' `results.ts`):
- * from an offset, or from where a word is found. It reads the result as a call
- * shows it, files taken out, so its offsets are the cut's.
+ * conversation, which was kept cut (`RESULTS.chars`, `kept`): from an offset,
+ * or from where a word is found. It reads the whole of it from the file it was
+ * kept in, so its offsets are the cut's.
  */
-import { RESULTS, unfiled } from "../../../models/contract.ts";
+import { type File, text as textOf } from "../collections/file.ts";
 import type { Message } from "../collections/message.ts";
+import { cutFile, RESULTS } from "../shared/kept.ts";
 import { type Step, tool } from "../shared/types.ts";
 
 /** The most one read returns (characters: under the cut, with its first line), and the steps it looks back through. */
@@ -23,9 +24,7 @@ export const readToolResult = tool({
       agent,
     }).value ?? []).some((m) =>
       m.from === agent &&
-      ((m.toolCalls ?? []) as Step[]).some((c) =>
-        unfiled(String(c.output ?? ""), c.id).text.length > RESULTS.chars
-      )
+      ((m.toolCalls ?? []) as Step[]).some((c) => cutFile(String(c.output ?? "")) !== undefined)
     ),
   description: "Read more of one of your tool results in this conversation that was cut " +
     '(it ends with "[Cut: …]"): from offset, or from where search is found. Give call as ' +
@@ -58,7 +57,11 @@ export const readToolResult = tool({
     );
     const step = steps.flatMap((m) => (m.toolCalls ?? []) as Step[]).find((c) => c.id === id);
     if (!step) return `Error: no result of a call "${id}" of yours in this conversation.`;
-    const { text } = unfiled(String(step.output ?? ""), id);
+    const whole = cutFile(String(step.output ?? ""));
+    if (!whole) return `The result of "${id}" wasn't cut: it's all in the conversation.`;
+    const file = await ctx.db.collection<File>("file").findOne({ _id: whole });
+    if (!file) return `Error: the whole result of "${id}" isn't kept anymore.`;
+    const text = textOf(file.data);
     let from = Math.max(0, Math.min(Number(offset ?? 0), text.length));
     if (search !== undefined) {
       const found = text.indexOf(String(search), from);

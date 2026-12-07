@@ -15,7 +15,7 @@ import { agentsShown } from "../../../chat/contract.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { peopleOf } from "../../shared/scope.ts";
 import { MemoryList, type Named } from "./list.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../../../../access/spaces/contract.ts";
 

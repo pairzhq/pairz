@@ -149,7 +149,7 @@ ana sees: Tue 10:00, Wed 15:00
 
 ## Install and run
 
-Start a new app with `npx pairz@1.0.0-rc.90 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.91 init orders`. The starter includes the compiler, a
 plugin, a web page and tests. [Start an app](docs/guides/the-compiler.md#start-an-app).
 
 To add the runtime to an existing project:
@@ -157,7 +157,7 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.90   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.91   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
@@ -170,9 +170,10 @@ Save the example as `salon.ts`, and run it with an OpenAI key:
 OPENAI_API_KEY=sk-… node salon.ts    # or bun salon.ts, or deno run -A salon.ts
 ```
 
-On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.90"`) so the
+On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.91"`) so the
 imports read the same everywhere. Pairz runs on Node 24+, Deno 2.9+ and Bun, and it's built on web
-standards for Cloudflare Workers and the browser.
+standards, for the browser too. Cloudflare Workers runs it with each unit's owner in a Durable
+Object (`pairz/workers`).
 
 ## How it works
 
@@ -305,6 +306,8 @@ theme.
   [chats](docs/guides/chats.md), [visitors](docs/guides/visitors.md),
   [a public MCP server](docs/guides/public-mcp-server.md),
   [the REST API and the client](docs/guides/rest-and-the-client.md),
+  [many stores behind one address](docs/guides/many-stores.md),
+  [Pairz inside an app you already have](docs/guides/inside-an-app.md),
   [many orgs behind one address](docs/guides/many-orgs.md),
   [agents on people's own plans](docs/guides/agents-on-peoples-plans.md) and
   [installing a computer](docs/guides/installing-a-computer.md).

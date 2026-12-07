@@ -16,7 +16,7 @@ import { notesOf } from "../../shared/notes.ts";
 import { outsideIn, talk } from "./conversation.tsx";
 import { takeOpened } from "./lane.ts";
 import { NotesEmpty, NotesLoading, OnlyTeam } from "./notes-lane.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 export const notesView = (chat: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {

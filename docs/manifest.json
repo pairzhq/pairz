@@ -284,6 +284,16 @@
           "description": "The runtime answers HTTP itself: runtime.fetch, plugins' routes and who, the page on Node and in the browser, sign-in and its page's words, and apps with no page at all."
         },
         {
+          "title": "Many stores behind one address",
+          "slug": "guides/many-stores",
+          "description": "Units: what one store holds, the app's to choose (an org, a project, a shop). One router sends each request to its unit's runtime, by path, host or cookie, and a unit's store is a SQLite file, a PostgreSQL tenant or a Durable Object on Cloudflare Workers. The directory is the case where units are orgs."
+        },
+        {
+          "title": "Pairz inside an app you already have",
+          "slug": "guides/inside-an-app",
+          "description": "Take Pairz into an app that has its own server and data: call its units in the process (no HTTP), with the same rules, safe retries and one owner per store; serve its pages and socket from the app's own server (Hono, Express, Next.js route handlers) under a prefix; and sign people in through the app's own session, as its front."
+        },
+        {
           "title": "Many orgs behind one address",
           "slug": "guides/many-orgs",
           "description": "One app, many orgs: a directory runtime signs people in and knows their orgs, and each org is a runtime of its own, opened when used and closed when idle."
@@ -741,7 +751,7 @@
         {
           "title": "Topology and runtimes",
           "slug": "architecture/topology",
-          "description": "Where the owner, its executors, plugins' workers and browsers run, one instance per store and what a second one does, what a turn costs, many runtimes behind one address, and the JavaScript runtimes Pairz runs on."
+          "description": "Where the owner, its executors, plugins' workers and browsers run, one instance per store and what a second one does, what a turn costs, many units' runtimes behind one address, and the JavaScript runtimes Pairz runs on, Workers included."
         }
       ]
     }

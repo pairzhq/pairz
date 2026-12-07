@@ -27,7 +27,7 @@ import { addStep, byName } from "./add.tsx";
 import { ChatRow, rowLatest } from "./chat-row.tsx";
 import { byDay, type Listed, matches } from "./listed.ts";
 import { Shelf } from "./shelf.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

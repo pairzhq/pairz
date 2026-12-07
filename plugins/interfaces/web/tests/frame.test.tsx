@@ -18,7 +18,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../../testing/mod.ts";
 import type { OrgsShown } from "../shared/orgs.ts";
 import type { ShellSettings } from "../shared/sidebar.ts";
-import { STYLE } from "../shared/style.ts";
+import STYLE from "../shared/style.css.ts";
 import { followsLink, Frame, type Orgs } from "../views/frame.tsx";
 
 const noCall = () => Promise.resolve({} as never);

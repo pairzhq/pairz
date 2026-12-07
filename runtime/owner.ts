@@ -89,6 +89,7 @@ import {
   json,
   merge,
   queriesOf,
+  sameJson,
   schemaFailure,
   unknown,
   unprivate,
@@ -1127,9 +1128,8 @@ export async function createOwner(
           ...actor,
         });
       } else {
-        const changed = Object.keys(after).filter((key) =>
-          canonical(after[key]) !== canonical(before[key])
-        ).sort();
+        const changed = Object.keys(after).filter((key) => !sameJson(after[key], before[key]))
+          .sort();
         const removed = Object.keys(before).filter((key) => !(key in after)).sort();
         tx.emit({
           type: `${collection}.updated`,
@@ -1898,15 +1898,20 @@ export async function createOwner(
     }
     return waiting.promise;
   };
-  /** Whether `actor` is `given`, or acts (through `ctx.as()`, `via`) within its job. */
-  const within = (actor: Actor | undefined, given: string): boolean =>
-    !!actor && (canonical(actor) === given || within(actor.via, given));
+  /**
+   * Whether `actor` is `given`, or acts (through `ctx.as()`, `via`) within its job. Compared in
+   * place (`sameJson`), not serialized: this runs on every storage op a job sends.
+   */
+  const within = (actor: Actor | undefined, given: Actor): boolean => {
+    for (let at = actor; at; at = at.via) if (sameJson(at, given)) return true;
+    return false;
+  };
   const authorize = async (request: OpRequest, job: string, trusted: boolean) => {
     const given = await authority(job);
     const claimed = request.actor;
-    if (canonical(claimed ?? null) === canonical(given)) return;
+    if (sameJson(claimed ?? null, given)) return;
     // Trusted code may act for others, and says in whose job it did.
-    if (trusted && (!given || within(claimed, canonical(given)))) return;
+    if (trusted && (!given || within(claimed, given))) return;
     throw internal("forbidden", "This job can't act as that");
   };
 

@@ -24,8 +24,10 @@ Actions, Views and rules.
 ## HTTP is the runtime's
 
 `runtime.fetch` takes a web-standard `Request` and answers a `Response`, for every request the app
-gets. A host only calls it: `Deno.serve(runtime.fetch)`, `listen(runtime.fetch)` on Node and Bun, or
-`export default { fetch: runtime.fetch }` on Cloudflare Workers. Tests need no listener at all.
+gets. A host only calls it: `Deno.serve(runtime.fetch)`, or `listen(runtime.fetch)` on Node and Bun.
+On Cloudflare Workers the owner runs in a Durable Object, which the Worker sends requests to
+(`pairz/workers`). A router in front of many units' runtimes calls theirs (`runtimes(…).fetch`).
+Tests need no listener at all.
 
 The runtime answers its own paths, then plugins' routes:
 

@@ -28,7 +28,7 @@ import type { Account, AccountSection, ProviderShown } from "../../contract.ts";
 import { ProviderCard } from "./card.tsx";
 import { ConnectDialog } from "./connect.tsx";
 import { DisconnectDialog } from "./disconnect.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { failedWhy, say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

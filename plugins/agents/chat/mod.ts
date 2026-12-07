@@ -140,6 +140,7 @@ import { moveAction } from "./actions/move.ts";
 import { renameAction } from "./actions/rename.ts";
 import { notesAction } from "./actions/notes.ts";
 import { unmarkAction } from "./actions/unmark.ts";
+import { keepAction } from "./actions/keep.ts";
 import { openAction } from "./actions/open.ts";
 import { pruneAction } from "./actions/prune.ts";
 import { quietAction } from "./actions/quiet.ts";
@@ -235,6 +236,7 @@ export const chat: Plugin = definePlugin({
     "chat.archive": archiveAction,
     "chat.notes": notesAction,
     "chat.unmark": unmarkAction,
+    "chat.keep": keepAction,
     "chat.import": importAction,
     "chat.approve": approveAction,
     "chat.forgetGrant": forgetGrantAction,
@@ -246,6 +248,8 @@ export const chat: Plugin = definePlugin({
     "chat.prune": { every: "1h", call: "chat.prune", input: {} },
     // The old marks come off once, as the runtime first starts with this release (a deploy).
     "chat.unmark": { once: true, call: "chat.unmark", input: {}, retries: 5 },
+    // Tool results saved before results were kept small are kept small, once (a deploy).
+    "chat.keep": { once: true, call: "chat.keep", input: {}, retries: 5 },
   },
   resources: {
     // Agents' own: the latest chats where they work (or another space they reach), and reading one.

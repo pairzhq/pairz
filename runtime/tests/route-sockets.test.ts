@@ -91,3 +91,50 @@ test({
     }
   },
 });
+
+test("on workerd, the runtime's socket and a route's say the protocol they chose in their 101", async () => {
+  // workerd's pair and its Response, which takes a 101 and a socket: what's answered is kept.
+  const g = globalThis as Record<string, unknown>;
+  const real = { Response: g.Response, WebSocketPair: g.WebSocketPair };
+  const answered: ResponseInit[] = [];
+  class End extends EventTarget {
+    readyState = 1;
+    binaryType = "blob";
+    protocol = "";
+    accept() {}
+    send() {}
+    close() {}
+  }
+  g.WebSocketPair = function () {
+    return { 0: new End(), 1: new End() };
+  };
+  g.Response = class extends (real.Response as typeof Response) {
+    constructor(body?: BodyInit | null, init?: ResponseInit) {
+      if (init?.status === 101) answered.push(init);
+      super(body, init?.status === 101 ? { status: 200, headers: init.headers } : init);
+    }
+  };
+  const rt = await createRuntime({ store: memoryStore(), plugins: [sockets] });
+  try {
+    const upgrade = (path: string, protocols: string) =>
+      rt.fetch(
+        new Request(`http://localhost${path}`, {
+          headers: {
+            upgrade: "websocket",
+            connection: "Upgrade",
+            "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+            "sec-websocket-version": "13",
+            "sec-websocket-protocol": protocols,
+          },
+        }),
+      );
+    // The page's client offers oxian's protocol (its ticket comes in its first frame).
+    await upgrade("/oxian", "oxian.worker.v1");
+    await upgrade("/echo", "echo.v1, echo.v2");
+    const chosen = answered.map((init) => new Headers(init.headers).get("sec-websocket-protocol"));
+    assertEquals(chosen, ["oxian.worker.v1", "echo.v2"]);
+  } finally {
+    Object.assign(g, real);
+    await rt.close();
+  }
+});

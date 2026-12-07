@@ -27,7 +27,7 @@ import type { ShownCall } from "../../../../agents/chat/contract.ts";
 import type { Entry, Job, JobsLogs, SearchResult } from "../../shared/workloads.ts";
 import { listOf, type Outcome, outcome, terminalCall, took } from "./calls.ts";
 import { lineDiff } from "./diff.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 const str = (value: unknown) => typeof value === "string" ? value : "";

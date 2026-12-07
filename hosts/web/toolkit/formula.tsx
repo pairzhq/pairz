@@ -10,7 +10,7 @@
  */
 import { type ReactNode, useMemo } from "react";
 import { cx } from "./cx.ts";
-import { FORMULA_STYLE } from "./formula-style.ts";
+import FORMULA_STYLE from "./formula-style.css.ts";
 import { mathml } from "./mathml.ts";
 import { useTemml } from "./temml.ts";
 import { sheet } from "./sheet.tsx";

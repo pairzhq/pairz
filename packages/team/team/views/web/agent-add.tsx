@@ -15,7 +15,7 @@ import { KnownAgents } from "./agent-known.tsx";
 import { NewAgent } from "./agent-new.tsx";
 import type { Options } from "./agents.ts";
 import { manages, type Place, placeName } from "./places.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import type { KindOption } from "./agent-describe.tsx";
 
 /** A kind of work as the tiers' `modelChoice.offered` answers it. */

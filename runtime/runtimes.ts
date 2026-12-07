@@ -33,14 +33,25 @@
  * process is up, and may stop this one in `open`:
  * `runtime.lost.then(() => process.exit(1))`.
  *
+ * `fetch(request)` is the pool as the app's fetch handler: the unit the
+ * request is for (`unitOf`, ways tried in order, see units.ts) gets it,
+ * untouched, sockets included, with the base it came under; no unit, or one
+ * `open` says isn't, is a 404. `fetch(request, unit)` sends it to a unit the
+ * caller found itself (a directory, after its own checks). A way that throws
+ * a `failure` is answered by its code (a suspended org's 403).
+ *
  * ```ts
- * const orgs = runtimes(async (id) => {
- *   const org = await dir.query("org.info", { org: id });
- *   return org ? await createRuntime({ store: await storeOf(org), plugins: [...app, member(dir, org)] }) : undefined;
- * }, { idleMs: 30 * 60_000 });
+ * const units = runtimes(
+ *   async (id) => await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), plugins }),
+ *   { unitOf: atPath("/s") },
+ * );
+ * Deno.serve(units.fetch);
  * ```
  */
+import { refused } from "./fetch.ts";
 import type { Runtime } from "./runtime.ts";
+import type { Actor } from "./store.ts";
+import { findUnit, pooled, setUnit, type Unit, unitFrom, type UnitOf } from "./units.ts";
 
 /** Runtimes by id, opened when first used and closed when idle. */
 export type Runtimes = {
@@ -55,6 +66,16 @@ export type Runtimes = {
    * `Runtime.close`); without an id, every one, and the pool opens no more.
    */
   close(id?: string, options?: { drain?: number }): Promise<void>;
+  /**
+   * Answers a request with its unit's runtime, opened if it isn't: the unit
+   * given, else the first `unitOf` finds. A 404 when there's none.
+   */
+  fetch(request: Request, unit?: Unit | string): Promise<Response>;
+  /**
+   * Ends an actor in every unit open now (`Runtime.disconnect`): their
+   * sockets, tickets and streams, as at their sign-out from the app.
+   */
+  disconnect(actor: Actor): void;
 };
 
 /** How long a runtime nobody uses stays open, unless said: 30 minutes. */
@@ -62,9 +83,14 @@ const IDLE_MS = 30 * 60_000;
 
 export function runtimes(
   open: (id: string) => Promise<Runtime | undefined>,
-  options: { idleMs?: number } = {},
+  options: {
+    idleMs?: number;
+    /** Which unit a request is for: one way, or several tried in order (see units.ts). */
+    unitOf?: UnitOf | readonly UnitOf[];
+  } = {},
 ): Runtimes {
   const idleMs = options.idleMs ?? IDLE_MS;
+  const ways = options.unitOf ?? [];
   if (!(typeof idleMs === "number" && idleMs > 0)) {
     throw new Error("runtimes: idleMs is a number of milliseconds over 0");
   }
@@ -104,7 +130,7 @@ export function runtimes(
   }, Math.max(10, Math.min(idleMs, 60_000)));
   (sweep as { unref?: () => void }).unref?.();
 
-  return {
+  const pool: Runtimes = {
     get(id) {
       if (stopped) return Promise.reject(new Error("runtimes: closed"));
       const kept = live.get(id);
@@ -117,6 +143,7 @@ export function runtimes(
             // Closed while it opened: `close` closes it once it's here.
             if (cells.get(id) !== made) return runtime;
             if (runtime) {
+              pooled.add(runtime.fetch);
               live.set(id, { runtime, last: Date.now() });
               // Lost, it's forgotten `idleMs` from now, however much it's asked for meanwhile.
               void runtime.lost.then(() => {
@@ -145,5 +172,38 @@ export function runtimes(
       await Promise.all([...cells.keys()].map((one) => closeOne(one, drain)));
       await Promise.all([...closing.values()]);
     },
+    disconnect(actor) {
+      for (const { runtime } of live.values()) runtime.disconnect(actor);
+    },
+    fetch: (request, given) =>
+      toUnit(request, given ?? ways, async (unit) => {
+        const runtime = await pool.get(unit.id);
+        return runtime ? await runtime.fetch(setUnit(request, unit)) : undefined;
+      }),
   };
+  return pool;
+}
+
+/**
+ * A router's work, whatever runs the units: the unit `unitOf` finds for
+ * the request (or the unit given), and `send`'s answer for it. A 404 when
+ * there's no unit, or `send` says there's none (undefined); what a way or
+ * `send` throws, by its code (`failure`'s: a 403, a 404…; else a 500).
+ * `runtimes(…).fetch` is it, with the pool's runtimes; `unitWorker` from
+ * `pairz/workers`, with Durable Objects.
+ */
+export async function toUnit(
+  request: Request,
+  unitOf: Unit | string | UnitOf | readonly UnitOf[],
+  send: (unit: Unit) => Promise<Response | undefined>,
+): Promise<Response> {
+  try {
+    const unit = typeof unitOf === "function" || Array.isArray(unitOf)
+      ? await findUnit(request, unitOf as UnitOf | readonly UnitOf[])
+      : unitFrom(unitOf as Unit | string);
+    const answer = unit && await send(unit);
+    return answer ?? refused({ code: "not_found" }, "Not found");
+  } catch (error) {
+    return refused(error, "Couldn't reach it");
+  }
 }

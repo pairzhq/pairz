@@ -11,7 +11,7 @@
  * can't be told from this machine: dev sign-in refuses to start in an app
  * with a public origin.
  */
-import { clientAddress, loopback, loopbackAddress } from "../../../../runtime/mod.ts";
+import { clientAddress, hasFront, loopback, loopbackAddress } from "../../../../runtime/mod.ts";
 
 /**
  * Headers a proxy adds to say whom it forwards for, or that it did:
@@ -25,6 +25,7 @@ const FORWARDING =
 
 /** Whether a request says a proxy forwarded it (see `FORWARDING`). */
 export const forwarded = (request: Request): boolean =>
+  hasFront(request) ||
   [...request.headers.keys()].some((name) => FORWARDING.test(name.toLowerCase()));
 
 /** Whether a request is this machine's, to this machine (see above). */

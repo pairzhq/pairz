@@ -705,6 +705,12 @@ export type RouteContext = {
   actor: Actor;
   /** The pattern's named groups (`:name`) and wildcards (`0`…), as the URL has them (still encoded). */
   params: Record<string, string>;
+  /**
+   * The path the app is under for this request: the base a router set on it
+   * (`/o/acme`, see units.ts), else `page.base`; "" at the root. The request's
+   * own path is already within it.
+   */
+  base: string;
   /** The request's cookies, and this route's to set and clear on its response. */
   cookies: Cookies;
   /**

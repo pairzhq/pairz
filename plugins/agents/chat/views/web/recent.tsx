@@ -12,7 +12,7 @@ import { Icon, NavItem, openPalette, Skeleton, Time } from "../../../../../hosts
 import { channels, threadsOf } from "../../shared/threads.ts";
 import { addStep, byName, threadPath } from "./add.tsx";
 import { type Listed, titleOf } from "./listed.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 /** How many show under a space. */

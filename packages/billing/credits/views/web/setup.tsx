@@ -11,7 +11,7 @@ import type { ViewContext } from "pairz";
 import { message, Notice, Skeleton } from "pairz/web";
 import type { BillingState } from "./numbers.ts";
 import { PlanOffers } from "./plan.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import type { Call } from "./types.ts";
 
 export const billingSetupView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (

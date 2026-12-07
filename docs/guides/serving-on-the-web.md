@@ -17,8 +17,11 @@ the app gets. A host knows no plugin:
 ```ts
 Deno.serve({ port: 8080 }, runtime.fetch); // Deno
 const server = await listen(runtime.fetch, { port: 8080 }); // Node and Bun: pairz/web/node
-export default { fetch: runtime.fetch }; // workerd (Cloudflare Workers)
 ```
+
+On Cloudflare Workers the owner lives in a Durable Object, through `pairz/workers` (see
+[On Cloudflare Workers](#on-cloudflare-workers)). A store has one owner, and a Worker runs in many
+isolates, so `export default { fetch: runtime.fetch }` alone would start an owner in each.
 
 What it answers comes from the app's plugins. The same call serves a signed-in workspace, a public
 site where visitors chat with an agent, or a WhatsApp app with no page at all:
@@ -62,14 +65,17 @@ const relay = definePlugin({
 ```
 
 A route gets the request as the browser sent it, on the site it asked for. The app's base is taken
-off its path: under an org's `/o/acme`, the path `/o/acme/x` is `/x` (the `page.base` resource).
+off its path: under an org's `/o/acme`, the path `/o/acme/x` is `/x`. The base is the one a router
+in front set on the request (see [many stores behind one address](many-stores.md)), else the
+`page.base` resource.
 
-Beside the request, a route gets 5 things:
+Beside the request, a route gets 6 things:
 
 - `runtime`, the runtime as trusted code. What it calls runs as the system, or as the actor it
   names.
 - `actor`, who the request is.
 - `params`, the pattern's parameters: `/hooks/whatsapp/:name` gives `params.name`.
+- `base`, the path the app is under for this request (`/o/acme`), or `""` at the root.
 - `cookies`, the request's cookies, and the route's to set and clear.
 - `upgrade`, which takes the request's WebSocket (see [Apps without a page](#apps-without-a-page)).
 
@@ -148,7 +154,11 @@ app by its host), loopback and private addresses, and `.local` names.
 
 Behind a front of the app's own, such as a Cloudflare worker, the `caller` resource's `front` secret
 says which requests the front vouches for. The host it forwards (`x-forwarded-host`) is then the
-request's.
+request's. Where the app lets it (`caller.signIn: true`), the front may also sign people in: a
+request it signed with `vouch` (the person, the unit and an expiry, under its secret) is that
+person, `front:<id>`, for routes, REST and `/connect`, with no sign-in of Pairz's own. An unsigned,
+forged or expired header is ignored and taken off. See
+[sign-in through the app's front](inside-an-app.md#sign-in-through-the-apps-front).
 
 ## A web app on Node
 
@@ -223,7 +233,8 @@ The page plugin serves 4 kinds of things:
 - the page itself, for any other GET a browser navigates to.
 
 Its `page` resource is `{ code, title?, lang?, assets?, base? }`. `code` is the bundle, or a
-function that bundles it once, so remote executors never hold it.
+function that bundles it once, so remote executors never hold it. `base` is where the app is under
+its host when no router says, such as a proxy's prefix.
 
 `listen` serves any fetch handler with Node's HTTP server, through Oxian's Node adapter, sockets
 included. It tells the runtime the address each request came from. Bun runs it too.
@@ -231,6 +242,25 @@ included. It tells the runtime the address each request came from. Bun runs it t
 On Deno, `Deno.serve({ hostname, port }, runtime.fetch)` is the whole host, and `deno bundle` makes
 the code, as `examples/terminal-agent/web.ts` does. The Node example is `examples/web-node/`, run
 with `node examples/web-node/server.ts`.
+
+## On Cloudflare Workers
+
+On Workers, the owner lives in a Durable Object, and the Worker sends it the requests. That's
+`pairz/workers`:
+
+- `unitObject` is the Durable Object class. It runs one unit's runtime, with its store on the
+  object's own SQLite (`durableStore`, from `pairz/stores/durable`) and its timers on the object's
+  alarm.
+- `unitWorker` is the Worker. It sends each request to its unit's object, by the same `unitOf` as a
+  pool of runtimes, and one unit for the whole app is `unitOf: () => "app"`.
+
+workerd can't bundle while it serves, so the page's code is built ahead:
+`pairz bundle browser.tsx --out dist/page.json` writes what `page.code` takes, and the Worker
+imports it. Blobs go to R2 (`r2Blobs`, from `pairz/blobs/r2`).
+
+`wrangler dev` runs it on this machine with no account, and `examples/workers` is such an app.
+[Many stores behind one address](many-stores.md#a-durable-object-each-on-cloudflare-workers) has the
+code, its `wrangler.jsonc`, and what's different there.
 
 ## Signing in
 
@@ -501,6 +531,10 @@ and take its tickets from `/connect` with `ticketFor(runtime, actor)`.
 
 ## Related
 
+- [Many stores behind one address](many-stores.md): one `fetch` for many units, on SQLite,
+  PostgreSQL or Durable Objects.
+- [Pairz inside an app you already have](inside-an-app.md): calls in the process, the app's own
+  server (`toNode`, `toBun`), and sign-in through its front.
 - [Many orgs behind one address](many-orgs.md): one `fetch` for every org.
 - [Visitors](visitors.md): a public site where anyone chats with the app's agent.
 - [The REST API and the client](rest-and-the-client.md): `/api/`, and scripts that use it.

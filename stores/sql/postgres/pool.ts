@@ -25,6 +25,13 @@ export type PostgresPool = {
   readonly writes: Ominipg;
   /** Where committed state is read. */
   readonly reads: Ominipg;
+  /**
+   * Where the store's lease is renewed (lease.ts): one connection of its own on
+   * a server, opened when a lease is first taken, so a slow statement, and the
+   * queue behind it, never holds up a renewal (and stops the process). On
+   * PGlite, the same session.
+   */
+  leases(): Promise<Ominipg>;
   /** Closes every connection. The stores on it go first. */
   close(): Promise<void>;
 };
@@ -55,16 +62,20 @@ export async function postgresPool(options: {
       throw error;
     }
   }
+  let leases: Promise<Ominipg> | undefined;
   let closed: Promise<void> | undefined;
   return {
     url: options.url,
     server,
     writes,
     reads,
+    leases: () => leases ??= server ? connect(1) : Promise.resolve(writes),
     close: () =>
       closed ??= (async () => {
         await writes.close();
         if (reads !== writes) await reads.close();
+        const lane = await leases?.catch(() => undefined);
+        if (lane && lane !== writes) await lane.close();
       })(),
   };
 }

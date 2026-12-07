@@ -32,8 +32,9 @@
  *   waited for: the colours paint first, and the host applies the fonts'
  *   stylesheet as it starts. Anything else there is a 404.
  *
- * Where the app is under its host (`page.base`, an org's `/o/<org>`), the page
- * says to its code (`appBase()`), and its `/connect` and socket follow it.
+ * Where the app is under its host for this request (`ctx.base`: the base a
+ * router set, an org's `/o/<org>`, else `page.base`), the page says to its
+ * code (`appBase()`), and its `/connect` and socket follow it.
  * The code is bundled once, on its first request (`code` may be a function):
  * remote executors never hold it.
  */
@@ -71,9 +72,11 @@ export type PageSettings = {
    */
   assets?: Record<string, Asset>;
   /**
-   * Where the app is under its host, when it isn't the root (an org's
-   * `/o/<org>`): the runtime answers there too, and the page tells its code
-   * (`appBase()`), so its `/connect`, its socket and the addresses it shows work.
+   * Where the app is under its host, when it isn't the root and no router
+   * says (a proxy's prefix, `/app`): the runtime answers there too, and the
+   * page tells its code (`appBase()`), so its `/connect`, its socket and the
+   * addresses it shows work. A router in front of many units says each
+   * request's own instead (`runtimes(open, { unitOf })`, see units.ts).
    */
   base?: string;
 };
@@ -107,7 +110,7 @@ const installable = (title: string) =>
  * (`interactive-widget`, where browsers take it). Zoom stays: nothing caps
  * the scale, so people can still pinch to read.
  */
-const html = (page: PageSettings, theme: Theme | undefined, entry: string) => {
+const html = (page: PageSettings, theme: Theme | undefined, entry: string, base: string) => {
   const title = quoted(page.title ?? "Pairz");
   return `<!doctype html>
 <html lang="${quoted(page.lang ?? "en")}">
@@ -117,7 +120,7 @@ const html = (page: PageSettings, theme: Theme | undefined, entry: string) => {
 ${look(theme)}${installable(title)}<title>${title}</title>
 <script id="pairz-config" type="application/json">${
     // Escaped, so nothing in it can end the script.
-    JSON.stringify(page.base ? { base: page.base } : {}).replaceAll("<", "\\u003c")}</script>
+    JSON.stringify(base ? { base } : {}).replaceAll("<", "\\u003c")}</script>
 </head>
 <body>
 <div id="app"></div>
@@ -255,7 +258,7 @@ export const webPage: Plugin = definePlugin({
         },
       });
     },
-    "/*": async (request, { runtime }) => {
+    "/*": async (request, { runtime, base }) => {
       const path = new URL(request.url).pathname;
       if (
         request.method !== "GET" || !navigating(request) ||
@@ -264,7 +267,7 @@ export const webPage: Plugin = definePlugin({
         return json({ error: "Not found" }, 404);
       }
       const served = of(runtime);
-      return new Response(html(served.page, served.theme, (await served.code()).entry), {
+      return new Response(html(served.page, served.theme, (await served.code()).entry, base), {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
     },

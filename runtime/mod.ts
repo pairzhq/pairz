@@ -5,7 +5,17 @@ export interface AppDocuments {}
 export type { AppName, LocalQuery, ViewName } from "./names.ts";
 export * from "./define.ts";
 export { createRuntime, type Runtime } from "./runtime.ts";
-export { type Runtimes, runtimes } from "./runtimes.ts";
+export { type Runtimes, runtimes, toUnit } from "./runtimes.ts";
+export {
+  atPath,
+  byCookie,
+  byHost,
+  findUnit,
+  setUnit,
+  type Unit,
+  UNIT_ID,
+  type UnitOf,
+} from "./units.ts";
 export {
   type Bytes,
   createOwner,
@@ -69,12 +79,18 @@ export { clientAddress, loopbackAddress, setClientAddress } from "./address.ts";
 export { bodyOf, jsonOf } from "./body.ts";
 export { cookieSafe, type CookieSettings } from "./cookies.ts";
 export {
+  carryFrom,
+  FRONT_PERSON,
   FRONTS,
+  hasFront,
   hostMatches,
   type HostsSettings,
   loopback,
   nearby,
   ownHost,
+  PERSON,
+  throughFront,
+  vouch,
   vouched,
 } from "./site.ts";
 export { keyOf, linksOf, type LinksSettings, secretsOf, signLink, verifyLink } from "./links.ts";

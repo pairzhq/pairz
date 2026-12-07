@@ -21,8 +21,11 @@ const TYPES: Record<string, string> = {
 /** A scalar type's JSON types, booleans included (read as 1 and 0). */
 const KINDS: Record<string, string> = { ...TYPES, boolean: "IN ('true','false')" };
 
-/** Values bound as one JSON array, read back as rows of `value`. */
-const each = (values: unknown[], bind: Bind) =>
+/**
+ * Values bound as one JSON array, read back as rows of `value`: one parameter however many there
+ * are (a Durable Object's SQL takes 100 a statement).
+ */
+export const each = (values: unknown[], bind: Bind) =>
   `(SELECT value FROM json_each(${bind(JSON.stringify(values))}))`;
 
 const typeOf = (value: unknown) =>

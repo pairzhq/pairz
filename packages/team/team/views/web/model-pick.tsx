@@ -17,7 +17,7 @@ import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { message } from "pairz/web";
 import { ModelPicker, type Paid } from "./model-picker.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

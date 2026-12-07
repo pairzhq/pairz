@@ -13,7 +13,7 @@ plugin Pairz ships has [a page of its own](reference/plugins.md), read from the 
 
 ## Install
 
-Start a new app with `npx pairz@1.0.0-rc.90 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.91 init orders`. The starter includes the compiler, a
 plugin, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder, and
 pins `pairz` to the exact version that made it. [Start an app](guides/the-compiler.md#start-an-app).
 
@@ -22,18 +22,18 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.90   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.91   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
 `deno add jsr:@pairz/pairz` gets an older version. At 1.0, stable installs drop `@next` and the
 version.
 
-On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.90"`), and the imports
+On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.91"`), and the imports
 read the same everywhere. 3 pieces need a package of their own, installed beside it: `esbuild` to
 bundle the page's code on Node (`bundle`), `@electric-sql/pglite` for PostgreSQL in the process, and
 `@types/react` for the front ends' types. A product's plugins are packages of their own too, at
-Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.90`): see
+Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.91`): see
 [Product packages](#product-packages).
 
 ## Entry points
@@ -45,11 +45,13 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz`                             | the runtime: `createRuntime`, `definePlugin`, `defineAction`, the access helpers (`people`, `inPerson`, `grant`…), `connect` (the client)…                |
 | `pairz/stores/memory`               | `memoryStore()`: in memory, the reference every store is held to                                                                                          |
 | `pairz/stores/sqlite`               | `sqliteStore({ path })`: one file, on `node:sqlite` or `bun:sqlite`                                                                                       |
+| `pairz/stores/durable`              | `durableStore(ctx.storage)`: a Durable Object's own SQLite, a unit's store on Cloudflare Workers                                                          |
 | `pairz/stores/postgres`             | `postgresStore({ url, schema, tenant })` (a server, or PGlite in the process), `postgresPool`, `copyTenant`, `exportTenant`, `dropTenant`                 |
 | `pairz/stores/latency`              | `withLatency(store, ms)`: a store with round trips, to measure                                                                                            |
 | `pairz/blobs/files`                 | `fileBlobs({ dir })`: large values as files                                                                                                               |
 | `pairz/blobs/http`                  | `httpBlobs({ url, headers })`: large values in a bucket (S3, GCS, R2…)                                                                                    |
 | `pairz/blobs/gcs`                   | `gcsBlobs({ bucket, prefix })`: large values in Google Cloud Storage, as the instance's service account                                                   |
+| `pairz/blobs/r2`                    | `r2Blobs(env.BUCKET)`: large values in an R2 bucket, through a Worker's binding                                                                           |
 | `pairz/plugins/models`              | `models`: language models, embeddings, transcription and images, with the models.dev catalog                                                              |
 | `pairz/plugins/agents`              | `chat` and its `tool`, `history`, `memory`, `memoryExtraction`, `skills`, `routines`, `openapi`, `webTools`, `mcpClient` (outside MCP servers' tools)     |
 | `pairz/plugins/agents/web`          | their web front ends: `chatWeb`, `memoryWeb`, `skillsWeb`, `routinesWeb`; `chatChannels` (a space's chats as channels) and `chatChannelsPtBR`             |
@@ -79,7 +81,8 @@ The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 | `pairz/web/widget`                  | the widget host: an app's web Views inside an outside assistant (MCP Apps, ChatGPT)                                                                       |
 | `pairz/web/theme`                   | `themeOf(plugins)`: the app's theme, for the page's first paint                                                                                           |
 | `pairz/web/export`                  | table and document files on a server or in a browser: `exportFile`, `tablePdf`, `documentPdf`, `pdfImage`, `bars`, `barcodePng`                           |
-| `pairz/web/node`                    | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `bundle` (the browser's code, with esbuild)                                          |
+| `pairz/web/node`                    | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `toNode`/`toBun` (Pairz in the app's own server), `bundle`                           |
+| `pairz/workers`                     | `unitObject` (a unit's owner as a Durable Object), `unitWorker` (the Worker that sends it requests), `alarmClock`                                         |
 | `pairz/terminal`                    | the terminal host, `terminal({ runtime, me })`, and its toolkit                                                                                           |
 | `pairz/exporters`                   | `otlp`, `exposition`: metrics out, the OpenTelemetry way                                                                                                  |
 | `pairz/testing`                     | one test API for Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`, `testWho`, `ticketFor`, `openTo`, `boundaries`, `fakeComputer`, `createWorker`… |
@@ -100,7 +103,7 @@ point ([`@pairz/pairz`'s docs](https://jsr.io/@pairz/pairz/doc)).
 ## Product packages
 
 What a product does its own way, rather than what every app needs, is a package of its own, released
-with Pairz at its version: `@pairz/work@1.0.0-rc.90` goes with `pairz@1.0.0-rc.90`. Each has the
+with Pairz at its version: `@pairz/work@1.0.0-rc.91` goes with `pairz@1.0.0-rc.91`. Each has the
 same entry points, its plugins (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for plugins built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
@@ -818,7 +821,8 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   (`/hooks/whatsapp/:name`), or by a whole pattern with a host
   (`https://*-preview.example.com/:path*`), which takes every request to a host it matches, whatever
   its path. `null` removes an earlier plugin's route. Its `ctx` has `runtime` (trusted code),
-  `actor` (who the request is), `params`, `cookies` and `upgrade`. Routes deal with HTTP, and
+  `actor` (who the request is), `params`, `base` (the path the app is under for this request: a
+  router's, else `page.base`; `""` at the root), `cookies` and `upgrade`. Routes deal with HTTP, and
   Actions do the work. A thrown `failure`'s code answers as its status: 400, 401, 403, 404, 429,
   else 500.
 - **A route's WebSocket:** `ctx.upgrade({ protocol? })` takes the request's upgrade and gives
@@ -830,7 +834,15 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   slow client.
 - **`who`** is `(request, ctx) => actor`, from a credential its plugin knows (a session's cookie, a
   key in `Authorization`). The runtime asks each plugin's in order, and the first that answers wins.
-  A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`.
+  A request nobody's `who` answers is `{ kind: "anonymous", id: "" }`. Before any, where the app
+  lets its front sign people in (`caller.front` with `caller.signIn: true`), a request the front
+  signed (`await vouch(request, { secret, person, unit?, ttl?, address? })`: an HMAC of the person,
+  the unit and an expiry under a key derived from the secret, in `x-pairz-person`) is that person,
+  `front:<id>` (`throughFront(actor)` says so), in that unit alone; in a pool, never with no unit.
+  Any other such header is ignored and taken off
+  ([sign-in through the front](guides/inside-an-app.md#sign-in-through-the-apps-front)). Routes
+  never see the front's headers: `vouched(request, secret)` and `hasFront(request)` read its word,
+  and `carryFrom(to, from)` keeps it (and the client's address) on a request a route makes.
 - **Cookies** are set and read by plain name through `ctx.cookies`, and the runtime names them
   (`__Host-<name>` wherever they're Secure).
 
@@ -983,9 +995,16 @@ new SQLite file, a dropped schema) and create another. In a pool of `runtimes()`
 
 The rest of `pairz`:
 
-- **Running many:** `runtimes(open)`, a pool of runtimes by id, each opened on first use and closed
-  when idle ([many orgs](guides/many-orgs.md)). `createOwner` and `createExecutor` place the owner
-  and its executors apart ([topology](architecture/topology.md)).
+- **Running many:** `runtimes(open, { unitOf? })`, a pool of units' runtimes by id, each opened on
+  first use and closed when idle. Its `fetch(request, unit?)` sends a request to its unit's runtime,
+  sockets included, with the base it came under: the unit given, else the first `unitOf` finds
+  (`atPath(prefix)`, `byHost(find)`, `byCookie(name, at?)`, or any
+  `(request) => { id, base } | id`), a 404 for none. `toUnit(request, unitOf, send)` is that work
+  for any `send`, `setUnit(request, unit)` says a request's unit and base for a host of its own,
+  `units.disconnect(actor)` ends an actor in every unit open, and `UNIT_ID` is what an id read from
+  a request may be ([many stores](guides/many-stores.md), [many orgs](guides/many-orgs.md)).
+  `createOwner` and `createExecutor` place the owner and its executors apart
+  ([topology](architecture/topology.md)).
 - **The client:** `connect(url, { key?, over?, plugins? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **Errors:** `failure(code, message, { public?, status?, detail? })`, `forbidden`, `invalid`,

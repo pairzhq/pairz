@@ -84,7 +84,7 @@ below follow the course repository and its hand-written plugin assembly.
 
 ## What you need
 
-- Node 24 or newer (the guide uses Node; Pairz also runs on Deno, Bun and Cloudflare Workers).
+- Node 24 or newer (the guide uses Node; Pairz also runs on Deno and Bun).
 - An OpenAI API key is optional. Without one, agents answer with Pairz's offline fake model, and
   every test in the guide runs without a key.
 - The track and its course are built on Pairz `1.0.0-rc.29`, and install that version. To move your
@@ -95,7 +95,7 @@ below follow the course repository and its hand-written plugin assembly.
 ```sh
 mkdir compass && cd compass
 npm init -y && npm pkg set type=module
-npm install pairz@1.0.0-rc.90 react@19 react-dom@19
+npm install pairz@1.0.0-rc.91 react@19 react-dom@19
 npm install -D typescript @types/node @types/react @types/react-dom esbuild
 ```
 

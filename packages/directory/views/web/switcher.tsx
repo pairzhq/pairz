@@ -63,7 +63,7 @@ import {
   useStanding,
 } from "pairz/plugins/interfaces/contract";
 import { standingName } from "./lists.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

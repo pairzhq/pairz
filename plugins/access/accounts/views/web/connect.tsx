@@ -31,7 +31,7 @@ import {
   Skeleton,
 } from "../../../../../hosts/web/mod.ts";
 import type { Account, Connecting, ProviderShown } from "../../contract.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { landed, say, shortAddress } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

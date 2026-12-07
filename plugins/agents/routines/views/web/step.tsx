@@ -13,7 +13,7 @@ import type { ShownCall } from "../../../chat/contract.ts";
 import type { Routine } from "../../collections/routine.ts";
 import { describe, localZone } from "../../shared/schedule.ts";
 import { routinePath } from "./routines.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { nameOf, namesIn } from "../../../../access/spaces/contract.ts";
 
 export const routineStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): ReactNode => {

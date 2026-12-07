@@ -122,8 +122,9 @@ test("the front's forwarded host counts only with its secret", async () => {
       path: "/a",
       label: "abc123",
     });
-    // A route sees the request as the front sent it, its header too: what plugins that count
-    // callers by address go by (`callerFrom`). One passing a request on drops it (previews).
+    // A route sees the request as the front sent it, but the front's header: its secret stays
+    // out of plugin code, and what it said stays with the request, which plugins that count
+    // callers by address go by (`callerFrom`, `vouched`).
     const seen = await serve(
       new Request("https://app-xyz.run.test/headers", {
         headers: { "x-pairz-front": FRONT, "x-forwarded-host": "app.test" },
@@ -131,7 +132,7 @@ test("the front's forwarded host counts only with its secret", async () => {
     );
     const names = await seen.json();
     assertEquals([names.includes("x-pairz-front"), names.includes("x-forwarded-host")], [
-      true,
+      false,
       true,
     ]);
     // Without the secret (or with another), forwarded headers are anyone's: ignored.

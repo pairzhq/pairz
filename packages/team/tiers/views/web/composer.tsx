@@ -15,7 +15,7 @@ import type { ViewContext } from "pairz";
 import { Menu, type MenuItem, toast } from "pairz/web";
 import { runs, useStanding } from "pairz/plugins/interfaces/contract";
 import type { Shown } from "../../contract.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { say } from "./say.ts";
 import { bySaid, shownSaid, tierPriceSaid } from "./words.ts";
 

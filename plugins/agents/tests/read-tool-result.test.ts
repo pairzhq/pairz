@@ -5,7 +5,6 @@
  */
 import { assertEquals } from "@std/assert";
 import { test } from "../../../testing/mod.ts";
-import { RESULTS } from "../../models/contract.ts";
 import { readToolResult } from "../chat/resources/results.ts";
 import type { Thread } from "../chat/collections/thread.ts";
 
@@ -18,6 +17,9 @@ const seeing = (messages: unknown[]) => ({
 
 const offer = readToolResult.offer as Offer;
 const thread = { _id: "t" } as Thread;
+/** A result as `kept` keeps it, cut: its start, and where its whole text is. */
+const cut = `${"x".repeat(100)}\n[Cut: this result is 40000 characters, in file t:file.ab12, ` +
+  `and these are the first 32000. read_tool_result with call "c1" and offset 32000 reads on.]`;
 const step = (from: string, output: string) => ({
   _id: `${from}-${output.length}`,
   from,
@@ -29,22 +31,22 @@ test("read_tool_result: not offered with nothing cut, nor for another agent's cu
   assertEquals(offer("north", thread, seeing([])), false);
   assertEquals(offer("north", thread, seeing([step("north", "short")])), false);
   assertEquals(
-    offer("north", thread, seeing([step("south", "x".repeat(RESULTS.chars + 1))])),
+    offer("north", thread, seeing([step("south", cut)])),
     false,
   );
 });
 
 test("read_tool_result: offered once one of the agent's own results here was cut", () => {
   assertEquals(
-    offer("north", thread, seeing([step("north", "x".repeat(RESULTS.chars + 1))])),
+    offer("north", thread, seeing([step("north", cut)])),
     true,
   );
 });
 
-test("read_tool_result: a screenshot alone isn't a cut (its image goes as a file)", () => {
+test("read_tool_result: a screenshot alone isn't a cut (its image is a file)", () => {
   const shot = JSON.stringify({
     mime: "image/png",
-    dataUrl: `data:image/png;base64,${"A".repeat(RESULTS.chars * 4)}`,
+    dataUrl: "[file c1-1.png: image/png, 1.7 MB, id t:file.cd34]",
   });
   assertEquals(offer("north", thread, seeing([step("north", shot)])), false);
 });

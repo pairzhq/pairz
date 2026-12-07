@@ -46,6 +46,25 @@ export const canonical = (value: unknown): string =>
   );
 
 /**
+ * Whether two JSON values are equal as `canonical` sees them (key order and
+ * undefined fields don't count), compared in place: nothing is serialized or
+ * copied, and the first difference ends it.
+ */
+export function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    const other = b as unknown[];
+    return a.length === other.length && a.every((v, i) => sameJson(v ?? null, other[i] ?? null));
+  }
+  const x = a as Record<string, unknown>, y = b as Record<string, unknown>;
+  const keys = Object.keys(x).filter((k) => x[k] !== undefined);
+  if (keys.length !== Object.keys(y).filter((k) => y[k] !== undefined).length) return false;
+  return keys.every((k) => Object.hasOwn(y, k) && sameJson(x[k], y[k]));
+}
+
+/**
  * A copy of `value` without the private fields at these (dotted) paths: a
  * collection's (see `CollectionDef.private`) or an Action's (`ActionDef.private`).
  */

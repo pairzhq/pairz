@@ -23,7 +23,7 @@ import {
 import type { Member, Reached } from "../../contract.ts";
 import type { Roster } from "./agents.tsx";
 import { InviteDialog } from "./invite-dialog.tsx";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
 import { byKind, peopleIn, roleName, spaceName, whoOf } from "./who.ts";
 import { say } from "./words.ts";

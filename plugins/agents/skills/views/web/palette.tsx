@@ -23,7 +23,7 @@ import {
 import type { Shown } from "../../shared/skills.ts";
 import { SkillForm } from "./form.tsx";
 import { blank, skillPath, skillsTab } from "./skills.ts";
-import { STYLE } from "./style.ts";
+import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };

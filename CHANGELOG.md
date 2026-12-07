@@ -1,3 +1,134 @@
+## 1.0.0-rc.91 — 2026-12-07
+
+### Added
+
+- **Many stores behind one address, for any unit.** A unit is what one store holds, the app's to
+  choose (an org, a project, a shop). `runtimes(open, { unitOf })` now routes: its
+  `fetch(request, unit?)` sends each request, sockets included, to its unit's runtime, opened if it
+  isn't, with the base it came under; no unit is a 404, and a way's `failure` answers by its code.
+  `unitOf` is one way or several tried in order: `atPath("/s")` (`/s/<id>/…`, under `/s/<id>`),
+  `byHost(find)` (at the root), `byCookie(name, at?)`, or any function. An id read from a request is
+  one a path, a cookie and a file name hold (`UNIT_ID`). `toUnit(request, unitOf, send)` is the
+  router's work for any `send`. See the new guide, "Many stores behind one address", with a store
+  per unit three ways: a SQLite file, a PostgreSQL tenant over one pool, a Durable Object.
+- **The base travels with each request.** One unit may be reached several ways (`/o/acme/…`, a host
+  it claimed), so the unit and base a router sets on a request (`setUnit`) is what its runtime takes
+  off the path and its page tells its code; `page.base` is the default when none is set. Routes get
+  it as `ctx.base`.
+- **`pairz/workers`: Pairz on Cloudflare Workers.** `unitObject(open)` is the Durable Object class
+  whose instances are units' owners, and `unitWorker({ binding, unitOf })` the Worker that sends
+  each request to its unit's object by the same `unitOf`. The object keeps which unit it is and a
+  secret of its own (`open` gets it, for `links`), takes the client's address from
+  `cf-connecting-ip`, runs its timers on its alarm (`alarmClock`, which also keeps it up while work
+  is pending), and never holds requests in `blockConcurrencyWhile`. `pairz/stores/durable`
+  (`durableStore(ctx.storage)`) is the SQLite store on the object's own database, and
+  `pairz/blobs/r2` (`r2Blobs(env.BUCKET)`) keeps blobs in R2. `examples/workers` runs under
+  `wrangler dev`, and CI runs its smoke test (no Cloudflare account): sign-in, calls over REST and
+  the socket, two units apart, a restart.
+- **Pairz in a server the app already runs: `toNode` and `toBun`** (`pairz/web/node`).
+  `toNode(fetch)` gives an `http.Server`'s handlers, `request(req, res)` and
+  `upgrade(req, socket, head)`, so Express, Fastify or a plain server mounts Pairz under a prefix:
+  its REST API, its pages and its own socket (`/oxian`), with the whole path as the browser asked it
+  (Express's `originalUrl`) and the client's address the socket's. `toBun(fetch)` gives
+  `Bun.serve`'s `fetch` and `websocket`. A route's own socket (`ctx.upgrade()`) still needs Pairz's
+  listener: there it's a 501.
+- **Sign-in through the app's front, signed, and only where the app says.** With
+  `caller.signIn:
+  true` (off by default; it needs `caller.front`), a request carrying the front's
+  secret may be a person the front signed: `await vouch(request, { secret, person, unit?, ttl? })`
+  puts an HMAC of the person, the unit and an expiry (60 s unless `ttl` says, 10 minutes at most) in
+  `x-pairz-person`, which the runtime checks in constant time. That person is `front:<id>` (an id of
+  letters, digits, `_`, `-` and `.` the app assigns; `throughFront(actor)` says so), in that unit
+  alone, for routes, REST, `/connect` and so the socket its ticket opens, before any plugin's `who`.
+  An unsigned, forged, expired or other unit's header is ignored and taken off, so no route reads
+  it. Nothing outlives the front's word: no cookie or session is made, a REST stream ends once the
+  signature expires, the directory gives a front's person no session and no org, and
+  `units.disconnect(actor)` (new: every unit open) ends their sockets, tickets and streams at
+  sign-out. Dev sign-in still refuses what a front forwards. The signature's key is derived from the
+  secret, and routes never see the front's headers (`carryFrom` keeps its word on a request a route
+  makes from another). `vouch` drops what a client said of where it came from and sets
+  `x-forwarded-for` to the `address` it's given. In a pool, a unit's runtime reached with no unit
+  signs nobody in. `toNode`'s and `toBun`'s `front: { secret, person, unit, address? }` sign for an
+  app's own server, the socket's address unless `address(req)` says (behind a proxy). **For
+  fronts:** a front that adds `caller.front`'s secret and passes clients' headers on (a Worker's
+  `new Request(url, request)`, nginx) vouches for no person a client names; sign people in only with
+  `vouch`.
+- **`caller.front` is checked at start, whatever plugins the app runs:** a secret under 16
+  characters stops `createRuntime`, as it already did where MCP or a site chat read it.
+- **A guide, "Pairz inside an app you already have":** units called in the process (`call`, `query`,
+  `observe`, `subscribe`, `emit`, as an actor, with ids for retries, one owner per store), Pairz's
+  pages from the app's own server (Hono, Express with `toNode`, Next.js route handlers and what they
+  can't do), the prefix and the unit, and sign-in through the front.
+- **`pairz bundle <entry> --out <file.json> [--single]`** writes the browser's code, bundled ahead
+  of time, as the JSON a page's `code` takes: for a host that can't bundle as it serves (Workers).
+
+### Changed
+
+- **The directory finds an org as any router finds a unit, and forwards with `orgs.fetch`.** By
+  address with `atPath("/o")` and by a claimed host with `byHost`, the org's checks between, then
+  `orgs.fetch(request, unit)`; its own forwarding code is gone. Each request carries its base, so an
+  org's runtime no longer sets `page.base` (`resources.org.base` stays, for computers). On a host an
+  org claimed, its routes now get requests at the root, with no base.
+- **A plugin's CSS is `.css` files, and the compiler makes them modules.** Pairz's plugins and
+  product packages kept their layout as template strings in 20 `style.ts` files. Now each is a
+  `.css` file beside the components, and a generated `x.css.ts` beside it exports its text: the
+  components import that and render it as before (`<style href precedence>`), so every runtime, npm,
+  JSR and bundler imports plain TypeScript. `pairz gen` writes them for the `.css` files in each
+  plugin's `lib/` (as `@pairz/work`'s), and `scripts/describe.ts --docs` for Pairz's own; `--check`
+  fails when one is stale or missing. A file's opening `/** … */` comment is its documentation, left
+  out of the text. The CSS rendered is byte for byte what it was.
+
+### Fixed
+
+- **The docs say plainly how Cloudflare Workers runs Pairz.** They showed
+  `export default { fetch:
+  runtime.fetch }` for workerd, which would start an owner in every
+  isolate of an app that keeps data. Workers runs Pairz with the owner in a Durable Object, through
+  `pairz/workers` (above).
+- **The SQLite store's module says no `import … from "node:process"`, even in a string.** Its read
+  apart, a child process's code, began with one, which a scan of a Workers bundle took for an import
+  (the module itself loads `node:process` only when it starts a read). The child uses the global
+  `process`, as Node, Deno and Bun all have.
+- **The SQLite store binds a list as one parameter wherever it takes one.** Deleting many documents'
+  vectors and finding an event's of many types bound a parameter per item, past the 100 a statement
+  a Durable Object's SQL takes. Both bind one JSON array now, read with `json_each`, as `$in`
+  already did.
+- **The SQLite store runs on a database that brings its own transactions.** A Durable Object's SQL
+  refuses BEGIN, COMMIT and SAVEPOINT, so the store couldn't open on one. `SqliteDatabase` may now
+  have `withTransaction(work)`, which commits what `work` wrote or rolls it back when it throws; the
+  store uses it for `open` and every transaction, else BEGIN IMMEDIATE as before.
+- **On workerd, the page's socket names the protocol it chose.** The runtime's own socket answered
+  its 101 without `Sec-WebSocket-Protocol`, so Chrome refused it and the page reconnected over and
+  over. Now it says it, as a route's own socket already did: both take workerd's pair one way.
+- **Web sites without `links` start off, as MCP's servers do, instead of stopping the app.**
+  `webLines` still refused to start when the app declared a site and no `links` ("web sites need the
+  app's secret…"). Now its sites are off: it says so once at start, `/web/<name>` answers 404, and
+  `describe` reports it as `check.off`. A site's own mistakes (no `in`, an agent the app hasn't got,
+  a limit that isn't one) still stop the app.
+
+- **A tool's result is kept small where it's saved, so a conversation with big screenshots opens.**
+  rc.89 shrank results only on their way to a model: what was saved kept a browser's screenshots as
+  base64 (one conversation held 27.7 million characters of them), and every read of it sent them
+  whole, past the host's 16 MB limit and its deadline. Now `runTool`, which both an agent's turn and
+  MCP's `call` go through, keeps each result small as it's saved: an image, PDF, audio or video in a
+  data URL becomes a private file of the conversation, named in the result by a line, and the model
+  sees it after the results (one over ~3.7 MB is named as too large); text over 32,000 characters
+  keeps its start, the whole of it a file `read_tool_result` reads on, in the same turn too (it was
+  offered only from the next). rc.89's step at the model call is gone. `chat.keep`, run once on
+  deploy and by maintenance (`dryRun` says what it would do), keeps results saved before small.
+- **A slow statement no longer costs a process its store's lease.** The lease was renewed on the
+  writes' lane, so one statement that ran out its 30 s, and everything queued behind it, held its
+  renewals past the lease's 15 s: the process heard it had lost the lease and stopped. On a
+  PostgreSQL server, a pool now has a lane of its own for the lease (`leases()`, one connection,
+  opened when a lease is first taken), so a slow moment stays a slow moment.
+- **Authorizing an executor's storage operation no longer serializes its actors.** `authorize`
+  compared the claimed actor and the job's by canonical JSON, three or more times per operation
+  (once more per level of the `via` chain), copying every object: in production, 72% of the main
+  thread during one agent's long turn. `sameJson` (runtime/registry.ts) decides the same equality
+  (key order and undefined fields don't count) in place, copying nothing and stopping at the first
+  difference; `authorize`, `within` and an update's changed fields use it. A call's fingerprint
+  still uses `canonical`. On PGlite it's the one session, as before.
+
 ## 1.0.0-rc.90 — 2026-12-06
 
 ### Changed

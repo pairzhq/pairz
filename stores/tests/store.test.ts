@@ -8,6 +8,8 @@ import type { Doc, Filter, FindOptions, IndexSpec, Store, Update } from "../../r
 import { type Pipeline, plan } from "../../runtime/aggregate.ts";
 import { memoryStore } from "../memory/mod.ts";
 import { sqliteStore } from "../sql/sqlite/mod.ts";
+import { durableStore } from "../sql/sqlite/durable.ts";
+import { durableStorage } from "./durable.ts";
 import { postgresStore } from "../sql/postgres/mod.ts";
 import { env, tempDir, tempFile, temporary, test } from "../../testing/mod.ts";
 import { pooled } from "./pooled.ts";
@@ -23,6 +25,10 @@ const schema = () => `t_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`
 const adapters: Record<string, () => Store | Promise<Store>> = {
   memory: () => memoryStore(),
   sqlite: () => sqliteStore({ path: temp() }),
+  // A database that refuses BEGIN and COMMIT and brings its own transactions (a Durable Object's).
+  "sqlite, its own transactions": () => sqliteStore({ path: temp(), open: ownTransactions }),
+  // A Durable Object's storage, as workerd answers its SQL (emulated: see durable.ts).
+  "durable object": async () => await durableStore(await durableStorage(temp())),
   pglite: () => postgresStore({ url: ":memory:" }),
   // A tenant of a schema it shares with another, which must never show.
   "pglite tenant": () => pooled(":memory:"),
@@ -778,6 +784,50 @@ const NODE_SQLITE = "node:sqlite";
  * The runtime's SQLite, as a database that can't register functions (as
  * bun:sqlite's): the store matches patterns in JavaScript, after SQL.
  */
+/**
+ * A database as a Durable Object's SQL is: BEGIN, COMMIT, ROLLBACK and SAVEPOINT refused, a
+ * `transaction` of its own (here, BEGIN IMMEDIATE beneath, which the store never runs itself), and
+ * 100 parameters a statement at most.
+ */
+async function ownTransactions(path: string): Promise<SqliteDatabase> {
+  const db: SqliteDatabase = "Bun" in globalThis
+    ? new (await import(BUN_SQLITE)).Database(path, { create: true })
+    : new (await import(NODE_SQLITE)).DatabaseSync(path);
+  const refused = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
+  return {
+    exec: (sql) => {
+      if (refused.test(sql)) throw new Error(`refused here: ${sql}`);
+      return db.exec(sql);
+    },
+    // A statement takes 100 parameters at most.
+    prepare: (sql) => {
+      const statement = db.prepare(sql);
+      const capped = <A extends unknown[], R>(f: (...params: A) => R) => (...params: A) => {
+        if (params.length > 100) throw new Error("too many SQL variables");
+        return f.apply(statement, params);
+      };
+      return {
+        all: capped(statement.all),
+        get: capped(statement.get),
+        run: capped(statement.run),
+      };
+    },
+    close: () => db.close(),
+    function: db.function?.bind(db),
+    async withTransaction(work) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const done = await work();
+        db.exec("COMMIT");
+        return done;
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+}
+
 async function functionless(path: string): Promise<SqliteDatabase> {
   const db: SqliteDatabase = "Bun" in globalThis
     ? new (await import(BUN_SQLITE)).Database(path, { create: true })
@@ -1004,3 +1054,23 @@ test("pglite: each collection reads as a SQL view", async () => {
   }]);
   await store.close();
 });
+
+for (const [name, make] of Object.entries(adapters)) {
+  test(`${name}: many documents' vectors go at once, and an event's of many types are found`, async () => {
+    const store = await make();
+    const { epoch } = await store.open();
+    const ids = Array.from({ length: 150 }, (_, i) => `d${i}`);
+    await store.transaction(epoch, async (tx) => {
+      await tx.insert("v", ids.map((_id) => ({ _id })));
+      for (const doc of ids) {
+        await tx.putVector({ collection: "v", doc, field: "e", embedding: [1, 0] });
+      }
+      tx.emit({ id: "root", type: "made", data: {} });
+    });
+    await store.transaction(epoch, (tx) => tx.deleteVectors("v", ids.slice(1)));
+    assertEquals((await store.nearest("v", "e", [1, 0])).map((d) => d._id), ["d0"]);
+    const types = [...Array.from({ length: 149 }, (_, i) => `other${i}`), "made"];
+    assertEquals((await store.related("root", types)).map((e) => e.id), ["root"]);
+    await store.close();
+  });
+}

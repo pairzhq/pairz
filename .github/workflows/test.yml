@@ -58,6 +58,24 @@ jobs:
           node scripts/npm/smoke.ts
           node scripts/npm/shims.ts --smoke
 
+  # Pairz on Cloudflare Workers, on workerd as `wrangler dev` runs it (Miniflare: no account):
+  # examples/workers' smoke, on the npm package built here. Only this job installs wrangler.
+  workers:
+    name: workers (wrangler dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/npm/build.ts
+      - working-directory: examples/workers
+        run: |
+          npm install --no-audit --no-fund
+          npm run smoke
+
   # The tests, each runtime's files in shards: Node's by its own `--test-shard`, Deno's and
   # Bun's by every n-th file of the same list (Deno's `exclude` left out, as `deno test` does).
   test:
