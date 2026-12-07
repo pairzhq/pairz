@@ -49,6 +49,8 @@ async function start(): Promise<{ child: ChildProcess; log: () => string }> {
     {
       env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" },
       stdio: ["ignore", "pipe", "pipe"],
+      // Its own process group: npx, wrangler and workerd stop together (`stop`).
+      detached: process.platform !== "win32",
     },
   );
   child.stdout!.on("data", (chunk) => log += chunk);
@@ -66,9 +68,19 @@ async function start(): Promise<{ child: ChildProcess; log: () => string }> {
 async function stop(child: ChildProcess) {
   if (child.exitCode !== null) return;
   const exited = new Promise((resolve) => child.once("exit", resolve));
-  child.kill("SIGTERM");
+  // The whole group: killing npx alone leaves wrangler and workerd running, holding the
+  // smoke's pipes open, so the smoke never exits (CI then waits out its timeout).
+  const kill = (signal: NodeJS.Signals) => {
+    try {
+      if (process.platform !== "win32" && child.pid) process.kill(-child.pid, signal);
+      else child.kill(signal);
+    } catch { /* already gone */ }
+  };
+  kill("SIGTERM");
   await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5_000))]);
-  if (child.exitCode === null) child.kill("SIGKILL");
+  kill("SIGKILL");
+  child.stdout?.destroy();
+  child.stderr?.destroy();
 }
 
 /** A page, as a browser navigating asks for it (fetch would say `sec-fetch-mode: cors`). */
@@ -162,3 +174,5 @@ try {
 } finally {
   await stop(wrangler.child);
 }
+// Done, whatever still holds the loop (a socket wrangler left half-open): the smoke says so and ends.
+process.exit(process.exitCode ?? 0);
