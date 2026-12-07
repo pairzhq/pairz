@@ -95,12 +95,22 @@ export const args = (): string[] => runtime === "deno" ? [...g.Deno.args] : g.pr
 
 // What tests make, gone when each test ends, and (for what's made outside one) when the
 // process does. Deno's test runner fires no `unload`.
+// On Windows a file still open (an emulated Durable Object's SQLite, say) can't go: its
+// folder waits for the next sweep, and at the process's end is left to the system's.
 const made: string[] = [];
-function sweep() {
-  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+function sweep(last = false) {
+  for (const dir of made.splice(0)) {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code !== "EPERM" && code !== "EBUSY") throw error;
+      if (!last) made.push(dir);
+    }
+  }
 }
-if (runtime === "deno") globalThis.addEventListener("unload", sweep);
-else g.process?.on?.("exit", sweep);
+if (runtime === "deno") globalThis.addEventListener("unload", () => sweep(true));
+else g.process?.on?.("exit", () => sweep(true));
 
 /** A new, empty temporary directory, removed when the process ends. */
 export const tempDir = (): string => {
