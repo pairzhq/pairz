@@ -93,6 +93,11 @@ const notInserted = (docs: [string, Doc][], inserted: [string, string][]) => {
 const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 /** Numbered parameters ($1, $2, …) in the order they are bound. */
+/** `nearest` ranks a pool of `limit × NEAR_POOL` vectors (at least NEAR_MIN) first, NEAR_WIDEN times wider each time the filter leaves too few. */
+const NEAR_POOL = 5;
+const NEAR_MIN = 50;
+const NEAR_WIDEN = 8;
+
 const binder = () => {
   const params: unknown[] = [];
   const bind: Bind = (value) => `$${params.push(value)}`;
@@ -422,14 +427,38 @@ export async function postgresStore(options: {
           }`;
         const limit = options.limit ?? 10;
         if (pgvector) {
-          const q = `${bind(JSON.stringify(query))}::vector`;
-          const rows = await run(
-            db,
-            `SELECT n.doc, 1 - (v.embedding <=> ${q}) AS score ${join} AND vector_dims(v.embedding) ` +
-              `= ${bind(query.length)} ORDER BY v.embedding <=> ${q}, n.n LIMIT ${bind(limit)}`,
-            params,
-          );
-          return rows.map((row) => ({ ...(row.doc as Doc), _score: Number(row.score) }));
+          // Rank the vectors alone first, then read and filter only the documents
+          // of the nearest: reading every document before ranking cost ~0.7 s at
+          // 3,000 memories, ranking alone ~20 ms. The pool is every vector as near
+          // as the `pool`-th (ties included), so anything outside it ranks after
+          // all of it: when the filter keeps `limit` of the pool, they are the
+          // answer. Else a wider pool, until it holds every vector.
+          for (let pool = Math.max(limit * NEAR_POOL, NEAR_MIN);; pool *= NEAR_WIDEN) {
+            const p = binder();
+            const q = `${p.bind(JSON.stringify(query))}::vector`;
+            const c = named(collection, p.bind);
+            const rows = await run(
+              db,
+              `WITH d AS MATERIALIZED (SELECT v.node, v.embedding <=> ${q} AS dist FROM ` +
+                `${t("vectors")} v WHERE v.tenant = ${T} AND v.collection = ${c} AND v.field = ` +
+                `${p.bind(field)} AND vector_dims(v.embedding) = ${p.bind(query.length)}), ` +
+                `cut AS (SELECT dist FROM d ORDER BY dist LIMIT 1 OFFSET ${p.bind(pool - 1)}), ` +
+                `pool AS (SELECT node, dist FROM d WHERE NOT EXISTS (SELECT 1 FROM cut) OR ` +
+                `dist <= (SELECT dist FROM cut)) ` +
+                `SELECT (SELECT count(*) FROM pool) AS pooled, (SELECT count(*) FROM d) AS total, ` +
+                `r.doc, r.score FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT n.doc, 1 - p.dist ` +
+                `AS score FROM pool p JOIN ${t("nodes")} n ON n.tenant = ${T} AND n.collection = ` +
+                `${c} AND n.id = p.node WHERE ${
+                  where(options.filter ?? {}, postgres, p.bind, scalars.get(collection))
+                } ORDER BY p.dist, n.n LIMIT ${p.bind(limit)}) r ON TRUE`,
+              p.params,
+            );
+            const found = rows.filter((row) => row.doc != null);
+            const { pooled, total } = rows[0] ?? { pooled: 0, total: 0 };
+            if (found.length >= limit || Number(pooled) >= Number(total)) {
+              return found.map((row) => ({ ...(row.doc as Doc), _score: Number(row.score) }));
+            }
+          }
         }
         const rows = await run(db, `SELECT n.doc, v.embedding ${join} ORDER BY n.n`, params);
         return rows.flatMap((row) => {
