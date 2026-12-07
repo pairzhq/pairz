@@ -160,7 +160,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 20 Actions, people may call 12; agents may call 4; contacts may call 2; someone signed out
+Of its 21 Actions, people may call 12; agents may call 4; contacts may call 2; someone signed out
 may call none.
 
 | Action             | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                                                        |
@@ -170,6 +170,7 @@ may call none.
 | `chat.attach`      | yes    | no    | yes     | no     | yes | yes     | no          | Uploads a file to send: a draft that a message of yours sends, by its id.                                           |
 | `chat.forgetGrant` | yes    | no    | no      | no     | no  | no      | no          | Takes back what you let an agent do without asking.                                                                 |
 | `chat.fork`        | yes    | yes   | no      | no     | yes | yes     | no          | Forks a chat at one of its messages; with `again`, the agents it was for answer it again there.                     |
+| `chat.keep`        | no     | no    | no      | no     | no  | no      | yes         | Keeps tool results saved before small: their files and long text become files.                                      |
 | `chat.move`        | yes    | no    | no      | no     | no  | no      | no          | Moves a conversation, with everything in it, to another space.                                                      |
 | `chat.notes`       | yes    | yes   | no      | no     | yes | yes     | no          | The notes beside a chat shared outside its space, made the first time.                                              |
 | `chat.open`        | yes    | yes   | no      | no     | yes | yes     | no          | Opens an empty chat in a space.                                                                                     |
@@ -206,6 +207,7 @@ What each Action takes (`plugins.json` has each whole schema):
 | `chat.forgetGrant` | `grant`                              |                                                                                                                                      |
 | `chat.fork`        | `thread`, `message`                  | `again`                                                                                                                              |
 | `chat.import`      | `thread`, `messages`                 | `in`, `title`, `agents`, `at`                                                                                                        |
+| `chat.keep`        |                                      | `dryRun`, `batch`                                                                                                                    |
 | `chat.move`        | `thread`, `to`                       |                                                                                                                                      |
 | `chat.notes`       | `thread`                             |                                                                                                                                      |
 | `chat.open`        | `in`                                 | `thread`, `agents`, `title`, `renamable`, `channel`, `starter`                                                                       |
@@ -266,7 +268,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.90`.
+It ships with `pairz@1.0.0-rc.91`.
 
 ## What it does on its own
 
@@ -274,6 +276,8 @@ Some of its work starts without a caller: an event, or the time.
 
 - `chat.failed` runs on `processor.failed`.
 - `chat.turn` runs on `turn.requested` or `wait.updated`.
+- `chat.keep` calls `chat.keep`, once, when the runtime first starts with it. Keeps tool results
+  saved before small: their files and long text become files.
 - `chat.prune` calls `chat.prune`, every 1h. Drops files uploaded to send that no message sent
   within a day.
 - `chat.unmark` calls `chat.unmark`, once, when the runtime first starts with it. Takes the old

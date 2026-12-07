@@ -149,6 +149,27 @@ for (const [db, url] of Object.entries(databases)) {
       assertEquals(rows, [{ holder: "another" }]);
     }));
 
+  // Compass, 7 Dec 2026: a 30 s statement held the writes' lane, the renewals queued behind it, and
+  // the app lost its lease and stopped. On a server it's renewed on a connection of its own.
+  if (db === "postgres") {
+    test(`lease (${db}): it's renewed while statements hang on the writes' lane`, () =>
+      withPool(url, async (pool, schema) => {
+        const lost: string[] = [];
+        const held = await lease(pool, { schema, ttlMs: 600, lost: (why) => lost.push(why) });
+        // Every write connection busy for 3 s (five times its time), and one more queued behind.
+        const hung = [0, 1, 2].map(() => pool.writes.query("SELECT pg_sleep(3)"));
+        await sleep(2_000);
+        const { rows } = await pool.reads.query(
+          `SELECT until > now() AS held FROM "${schema}".runtime_lease`,
+        );
+        assertEquals(rows, [{ held: true }], "still renewed, past its time");
+        assertEquals(lost, []);
+        await Promise.all(hung);
+        await held.release();
+        assertEquals(lost, []);
+      }));
+  }
+
   test(`lease (${db}): one let go is gone, though a renewal was under way`, () =>
     withPool(url, async (pool, schema) => {
       for (let i = 0; i < 5; i++) {

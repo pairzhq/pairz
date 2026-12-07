@@ -67,7 +67,8 @@ export async function lease(pool: PostgresPool, options: LeaseOptions): Promise<
   const ttl = options.ttlMs ?? 15_000;
   const revision = options.revision ?? 0;
   const holder = crypto.randomUUID();
-  const db = pool.writes;
+  // Its own lane: a slow statement on the writes' would hold up its renewal past its time.
+  const db = await pool.leases();
   const schema = options.schema ?? "public";
   const quoted = `"${schema.replaceAll('"', '""')}"`;
   const table = `${quoted}.${LEASE_TABLE}`;

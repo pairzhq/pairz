@@ -24,9 +24,7 @@ export const readToolResult = tool({
       agent,
     }).value ?? []).some((m) =>
       m.from === agent &&
-      ((m.toolCalls ?? []) as Step[]).some((c) =>
-        cutFile(String(c.output ?? "")) !== undefined
-      )
+      ((m.toolCalls ?? []) as Step[]).some((c) => cutFile(String(c.output ?? "")) !== undefined)
     ),
   description: "Read more of one of your tool results in this conversation that was cut " +
     '(it ends with "[Cut: …]"): from offset, or from where search is found. Give call as ' +

@@ -16,14 +16,14 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.90 init orders
+npx pairz@1.0.0-rc.91 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.90"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.91"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
@@ -273,7 +273,7 @@ adapter). Put browser work in the View or its handlers. Node loads the app's `ts
 present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.90/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.91/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
 

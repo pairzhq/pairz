@@ -75,6 +75,12 @@ export const keepAction = defineAction({
           `${before} characters${dryRun ? "" : ` to ${now}`}`,
       );
     }
-    return { dryRun, steps, results, characters: { before, ...(dryRun ? {} : { after: now }) }, touched };
+    return {
+      dryRun,
+      steps,
+      results,
+      characters: { before, ...(dryRun ? {} : { after: now }) },
+      touched,
+    };
   },
 });

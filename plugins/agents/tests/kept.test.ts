@@ -142,18 +142,24 @@ test("chat.keep keeps results saved before small, once", async () => {
   const { thread } = await ask("Hi");
   // A step as rc.89 saved it: the screenshot's base64 in its output.
   const old = JSON.stringify({ dataUrl: `data:image/png;base64,${SMALL}` });
-  await runtime.call("test.seed", { message: {
-    _id: `${thread}:old`,
-    thread,
-    from: "north",
-    to: [],
-    private: true,
-    toolCalls: [{ id: "c9", name: "screenshot", input: {}, output: old }],
-    at: new Date().toISOString(),
-  } });
-  const dry = await runtime.call<{ steps: number; results: number }>("chat.keep", { dryRun: true }, {
-    actor: maintainer,
+  await runtime.call("test.seed", {
+    message: {
+      _id: `${thread}:old`,
+      thread,
+      from: "north",
+      to: [],
+      private: true,
+      toolCalls: [{ id: "c9", name: "screenshot", input: {}, output: old }],
+      at: new Date().toISOString(),
+    },
   });
+  const dry = await runtime.call<{ steps: number; results: number }>(
+    "chat.keep",
+    { dryRun: true },
+    {
+      actor: maintainer,
+    },
+  );
   assertEquals([dry.steps, dry.results], [1, 1]);
   const done = await runtime.call<{ steps: number }>("chat.keep", {}, { actor: maintainer });
   assertEquals(done.steps, 1);

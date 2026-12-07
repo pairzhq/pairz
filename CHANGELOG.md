@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.91 — 2026-12-07
 
 ### Added
 
@@ -105,6 +105,23 @@
   app's secret…"). Now its sites are off: it says so once at start, `/web/<name>` answers 404, and
   `describe` reports it as `check.off`. A site's own mistakes (no `in`, an agent the app hasn't got,
   a limit that isn't one) still stop the app.
+
+- **A tool's result is kept small where it's saved, so a conversation with big screenshots opens.**
+  rc.89 shrank results only on their way to a model: what was saved kept a browser's screenshots as
+  base64 (one conversation held 27.7 million characters of them), and every read of it sent them
+  whole, past the host's 16 MB limit and its deadline. Now `runTool`, which both an agent's turn and
+  MCP's `call` go through, keeps each result small as it's saved: an image, PDF, audio or video in a
+  data URL becomes a private file of the conversation, named in the result by a line, and the model
+  sees it after the results (one over ~3.7 MB is named as too large); text over 32,000 characters
+  keeps its start, the whole of it a file `read_tool_result` reads on, in the same turn too (it was
+  offered only from the next). rc.89's step at the model call is gone. `chat.keep`, run once on
+  deploy and by maintenance (`dryRun` says what it would do), keeps results saved before small.
+- **A slow statement no longer costs a process its store's lease.** The lease was renewed on the
+  writes' lane, so one statement that ran out its 30 s, and everything queued behind it, held its
+  renewals past the lease's 15 s: the process heard it had lost the lease and stopped. On a
+  PostgreSQL server, a pool now has a lane of its own for the lease (`leases()`, one connection,
+  opened when a lease is first taken), so a slow moment stays a slow moment. On PGlite it's the one
+  session, as before.
 
 ## 1.0.0-rc.90 — 2026-12-06
 
