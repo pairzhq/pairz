@@ -12,8 +12,9 @@ export function llmsTxt(): string {
     "",
     "## Start here",
     "",
-    "- [AGENTS.md](AGENTS.md): Start an app and write a plugin, from its data to its tests.",
-    "- [Find it](AGENTS.md#find-it-what-an-app-needs-and-where-its-documented): Find an API by the job it does.",
+    "- [AGENTS.md](AGENTS.md): The map for coding agents: how Pairz works, the loop, the rules, and where each is documented.",
+    "- [A plugin, end to end](docs/guides/the-compiler.md#a-plugin-end-to-end): Write a plugin, from its data to its tests.",
+    "- [Find it, by job](docs/reference.md#find-it-by-job): Find an API by the job it does.",
     "",
   ];
   for (const { title, items } of manifest.sections) {

@@ -257,7 +257,7 @@ export interface Tally {
 export default defineCollection<Tally>({});
 ```
 
-`plugins/board/processors/tally.ts`, AGENTS.md's Processor, for cards:
+`plugins/board/processors/tally.ts`, reference.md's Processor (`processors/tally.ts`), for cards:
 
 ```ts
 import type { ProcessorDef } from "pairz";
@@ -292,7 +292,7 @@ export default {
 - **It runs after the commit, as the event's actor.** The tally's write is on the record as Ana's,
   caused by her move.
 - **At least once.** A Processor is retried until it succeeds. A retry after its `$inc` committed
-  would count twice. That's AGENTS.md's pattern, and the challenge below makes it exact.
+  would count twice. That's reference.md's pattern, and the challenge below makes it exact.
 
 `plugins/board/plugin.ts` now holds both rules:
 

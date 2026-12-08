@@ -1,12 +1,13 @@
 /**
- * AGENTS.md, the guide an app's coding agent reads (it ships in the npm and
- * JSR packages): what it names is there. Each `pairz…` it imports from or
- * names is an entry point, and each value it imports is exported there; each
+ * AGENTS.md, the map an app's coding agent reads (it ships in the npm and
+ * JSR packages): what it names is there. Each `pairz…` it names is an entry
+ * point, and each value imported in the plugin and tests it starts agents
+ * from (the compiler guide's "A plugin, end to end") is exported there; each
  * product package it names is one; each docs page it links is in
  * docs/manifest.json (the site answers any other path with its home page, so
- * a wrong slug wouldn't 404); each file it links is in the repository; it
- * installs this version; and the checks its last section gives are the
- * repository's.
+ * a wrong slug wouldn't 404), with the heading it names; each file it links
+ * is in the repository; it installs this version; and the checks its last
+ * section gives are the repository's.
  */
 import { assertEquals, assertNotEquals } from "@std/assert";
 import { existsSync, readFileSync } from "node:fs";
@@ -20,6 +21,8 @@ const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 const guide = read("AGENTS.md");
+/** The plugin, end to end, and its tests, which AGENTS.md starts agents from. */
+const example = read("docs/guides/the-compiler.md");
 const deno = JSON.parse(read("deno.json")) as {
   version: string;
   exports: Record<string, string>;
@@ -29,10 +32,13 @@ const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, s
 /** The file of an entry point, `pairz` or `pairz/<path>`; undefined for none. */
 const entry = (spec: string): string | undefined => deno.exports[`.${spec.slice("pairz".length)}`];
 
-test("AGENTS.md imports what Pairz's entry points export", async () => {
+test("AGENTS.md, and the plugin it starts from, import what Pairz's entry points export", async () => {
   const wrong: string[] = [];
-  const imports = guide.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"(pairz[^"]*)"/g);
+  const imports = [guide, example].join("\n")
+    .matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"(pairz[^"]*)"/g);
+  let seen = 0;
   for (const [, typeOnly, names, spec] of imports) {
+    seen++;
     const file = entry(spec);
     if (!file) {
       wrong.push(`${spec}: not an entry point`);
@@ -56,6 +62,7 @@ test("AGENTS.md imports what Pairz's entry points export", async () => {
     const said = existsSync(own) ? JSON.parse(readFileSync(own, "utf8")).name : undefined;
     if (said !== `@pairz/${name}`) wrong.push(`@pairz/${name}: not a product package`);
   }
+  assertNotEquals(seen, 0);
   assertEquals(wrong, []);
 });
 

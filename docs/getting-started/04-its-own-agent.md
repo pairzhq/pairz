@@ -29,7 +29,8 @@ one.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md ("A plugin, end to end" and "Test without an API key") and
+Read node_modules/pairz/AGENTS.md ("Test without an API key"),
+node_modules/pairz/docs/guides/the-compiler.md ("A plugin, end to end") and
 node_modules/pairz/docs/reference/plugins/chat.md.
 Give the salon an agent, the concierge, answering the desk's chats. Its tools list the free slots,
 list the bookings, book in the chat it works in, and cancel: cancel is booking.cancel itself, as a
@@ -135,9 +136,9 @@ threw would sink the agent's turn. The rest is short text with the ids a model a
 
 ### A model you can script
 
-`tests/kit.ts` gets AGENTS.md's scripted model: it plays a list of moves, one per call, and keeps
-what each call sent it. `start({ moves })` points the `concierge` alias at it, with a provider and
-an adapter of the test's own. The app's code doesn't change:
+`tests/kit.ts` gets the-compiler.md's scripted model ("Its tests, offline"): it plays a list of
+moves, one per call, and keeps what each call sent it. `start({ moves })` points the `concierge`
+alias at it, with a provider and an adapter of the test's own. The app's code doesn't change:
 
 ```ts
 const script = definePlugin({

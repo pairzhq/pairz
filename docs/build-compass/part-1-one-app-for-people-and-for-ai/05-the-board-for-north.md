@@ -30,8 +30,8 @@ act on.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md ("A plugin, end to end"; "Rules: do this, not that" on tools,
-Views and where an agent works), reference.md ("Who, for whom, where"; "Contexts") and the chat
+Read node_modules/pairz/AGENTS.md ("Rules: do this, not that" on tools, Views and where an agent
+works), the-compiler.md ("A plugin, end to end"), reference.md ("Who, for whom, where"; "Contexts") and the chat
 plugin page. Give the board plugin @pairz/work's six tools: list_boards and read_board, which
 only say which board; create_board, create_card and update_card as plain saves through ctx.db
 where the chat is (or an `in` its work reaches, checked with workIn); and move_card as
@@ -219,7 +219,7 @@ export default function board(item: { _id: string }, ctx: ViewContext): string {
 }
 ```
 
-`plugins/board/views/tool/read_board.ts` is AGENTS.md's tool View:
+`plugins/board/views/tool/read_board.ts` is the-compiler.md's tool View ("A plugin, end to end"):
 
 ```ts
 import type { ViewContext } from "pairz";

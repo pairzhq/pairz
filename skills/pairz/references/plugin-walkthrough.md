@@ -1,8 +1,9 @@
 # A plugin, step by step
 
-For a new app, start with the generated plugin in `node_modules/pairz/AGENTS.md` (“A plugin, end to
-end”). This walkthrough uses the hand-written alternative, with explicit schemas and a `mod.ts` for
-assembly.
+For a new app, start with the generated plugin in the compiler guide,
+`node_modules/pairz/docs/guides/the-compiler.md`
+([“A plugin, end to end”](https://pairz.ai/docs/guides/the-compiler.md#a-plugin-end-to-end)). This
+walkthrough uses the hand-written alternative, with explicit schemas and a `mod.ts` for assembly.
 
 ## 1. The project
 

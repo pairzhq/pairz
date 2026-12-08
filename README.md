@@ -320,15 +320,16 @@ theme.
   its executors, the store, events and Views, the ways in, and the invariants.
 - **[Design records](design/)** hold the decisions behind plugins, Views, access, work (who, for
   whom, where), memory and tenancy.
-- **[AGENTS.md](AGENTS.md)** is the guide for coding agents (Claude Code, Codex, Cursor, Gemini)
-  building an app with Pairz. It ships in the package.
+- **[AGENTS.md](AGENTS.md)** is the map for coding agents (Claude Code, Codex, Cursor, Gemini)
+  building an app with Pairz: short, with a link to the docs page for each job. It ships in the
+  package, with the docs.
 
 ## For coding agents
 
 Claude Code, Codex, Cursor, Gemini CLI and GitHub Copilot building an app with Pairz read
-[AGENTS.md](AGENTS.md), which ships in the package. The same guidance comes as an Agent Skill,
-[`pairz`](skills/pairz/SKILL.md): short up front, with a walkthrough, the rules and testing in files
-the agent reads when it needs them.
+[AGENTS.md](AGENTS.md), a short map that ships in the package with the docs it points to. The same
+guidance comes as an Agent Skill, [`pairz`](skills/pairz/SKILL.md): short up front, with a
+walkthrough, the rules and testing in files the agent reads when it needs them.
 
 ```sh
 npx skills add pairzhq/pairz                                # the skill, for any agent

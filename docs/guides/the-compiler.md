@@ -1,6 +1,6 @@
 ---
 title: "The compiler: plugins from folders"
-description: "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand."
+description: "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. A whole plugin, end to end, and its tests without an API key."
 section: Guides
 order: 10
 ---
@@ -213,6 +213,25 @@ An explicit `schema` takes precedence. Use `defineCollection({ schema })` and `I
 to share an existing schema, or to write a plugin by hand. Starting a type-only collection without
 its generated schema reports the collection name and how to fix it.
 
+Schema first, the same way: `schema` to `defineCollection`, `input` to `defineAction`. Use
+`as const` on a schema kept in a variable, so `Infer` reads its literals. Name each field and its
+type, say what's required, and close it (`additionalProperties: false`), as the compiler's schemas
+are.
+
+```ts
+import { defineCollection, type Infer } from "pairz";
+
+const schema = {
+  type: "object",
+  properties: { code: { type: "string", minLength: 1 } },
+  required: ["code"],
+  additionalProperties: false,
+} as const;
+
+export type Product = Infer<typeof schema>;
+export default defineCollection({ schema });
+```
+
 `pairz gen` and `pairz gen --check` stop on a conversion failure. It names the source file and field
 and leaves the build alone. Ejecting writes the current schemas into the plugin's own `mod.ts`.
 After ejection, maintain those schemas there.
@@ -264,18 +283,28 @@ export function plugins() {
 
 The browser imports `#pairz/plugins/orders/web.ts`, the terminal
 `#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
-resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings.
-So settings change resources (a key, an adapter, a model), never the list. A plugin missing a
-setting it needs starts with that part off and says so once at start (Google sign-in without its
-client id, email sign-in, MCP's servers and web sites without `links`), rather than being left out;
-without a key, the app chooses what runs offline (the model on `"fake/echo"`, mail on the `console`
-adapter). Put browser work in the View or its handlers. Node loads the app's `tsx.ts` loader when
-present. Bun and Deno load TSX directly.
+resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings
+([settings are resources](#settings-are-resources-not-code)). Put browser work in the View or its
+handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
 `deno run -A jsr:@pairz/pairz@1.0.0-rc.93/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
+
+### Settings are resources, not code
+
+`app.ts` reads no environment. The server, the terminal or a test reads it and passes settings to
+`plugins(settings)`. Settings choose resources (a key, an adapter, a model), never which plugins
+`app.ts` lists: the compiler calls `plugins()` with none, so a plugin listed only with a setting has
+no checked names.
+
+List every plugin, always. One missing a setting it needs starts with that part off, says so once at
+start, and offers nothing until it's set: Google sign-in without its client id, email sign-in, MCP's
+servers and web sites without `links`, memory extraction without its model, email without an adapter
+it can send with, dev sign-in where `links` is public. Without a key, the app chooses what runs
+offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a model alias
+(`model: "helper"`), and the app sets what it means.
 
 ### What the browser reads besides Views
 
@@ -366,3 +395,284 @@ To take over the orders plugin, run `npx pairz gen --eject orders`. It writes th
 in `plugins/orders/` with local imports and gives that plugin a specific mapping in `package.json`.
 Existing `#pairz` imports keep working. Commit these files and the regenerated names. `--eject` with
 no plugin takes over all generated plugins.
+
+## A plugin, end to end
+
+A collection, a tool that adds to it, an Action for what's more than a save, a View for the model, a
+rule and an agent: `plugins/tasks/`, a file each.
+
+Each path below is relative to `plugins/tasks/` until `app.ts`. The compiler names each declaration
+from its file ([the files and their names](#the-files-and-their-names)). The example adds tasks to
+the starter's orders app.
+
+`collections/task.ts` declares the document and its open-tasks query. The plugin sets who may call
+the query in `plugin.ts`.
+
+```ts
+import { defineCollection } from "pairz";
+
+export interface Task {
+  /** @minLength 1 */
+  title: string;
+  done?: boolean;
+  in: string;
+}
+
+export default defineCollection<Task>({
+  queries: {
+    open: (tasks) => tasks.find({ done: { $ne: true } }).toArray(),
+  },
+});
+```
+
+`resources/tools.ts`: a plain save, so the tool writes the collection itself (as its agent, for the
+person it works for, under the rules):
+
+```ts
+import { failure } from "pairz";
+import { tool } from "pairz/plugins/agents";
+
+export default {
+  // A plain save: the tool writes the collection, under the rules, as its agent's person.
+  add_task: tool({
+    description: "Adds a task to this chat's space",
+    input: { type: "object", properties: { title: { type: "string" } }, required: ["title"] },
+    run: async ({ title }, ctx) => {
+      if (!ctx.in) throw failure("invalid", "Add tasks in a space.", { public: true });
+      const { insertedId } = await ctx.db.collection("task").insertOne({ title, in: ctx.in });
+      return { task: insertedId };
+    },
+  }),
+  // An Action, as a tool: its description and input are the Action's.
+  complete_task: { action: "task.complete" },
+};
+```
+
+`actions/task.complete.ts`: completing a task holds a rule the schema can't say, so it's an Action,
+the one way every caller completes one:
+
+```ts
+import { defineAction, failure } from "pairz";
+
+/** Done once, by whoever reaches the task: a rule the schema can't say, so an Action. */
+export default defineAction({
+  description: "Marks a task done, once",
+  run: async (ctx, { task }: { task: string }) => {
+    const tasks = ctx.db.collection("task");
+    // The filter holds the rule: of two at once, one completes it.
+    const { matchedCount } = await tasks
+      .updateOne({ _id: task, done: { $ne: true } }, { $set: { done: true } });
+    if (matchedCount) return { done: task };
+    // Not one they reach, or done already: say which.
+    if (!await tasks.findOne({ _id: task })) {
+      throw failure("not_found", `No task ${task} here.`, { public: true });
+    }
+    throw failure("invalid", "That task is done already.", { public: true });
+  },
+});
+```
+
+`views/tasks.ts` shows the records the viewer can reach, with the ids a model needs to complete
+them.
+
+```ts
+import type { ViewContext } from "pairz";
+import type { Task } from "../collections/task.ts";
+
+export default function tasks(_: unknown, ctx: ViewContext) {
+  const read = ctx.db.collection("task").query<(Task & { _id: string })[]>("open");
+  const open = read.value ?? [];
+  return open.length ? open.map((t) => `- ${t.title} (${t._id})`).join("\n") : "No tasks.";
+}
+```
+
+`views/tool/add_task.ts` shows the list after a save. A failure passes its words to the model.
+
+```ts
+import type { ViewContext } from "pairz";
+
+export default (call: { output: string }, ctx: ViewContext) =>
+  call.output.startsWith("Error:") ? call.output : ctx.show("tasks", {});
+```
+
+`views/tool/complete_task.ts` shows the same list after completion.
+
+```ts
+export { default } from "./add_task.ts";
+```
+
+`resources/shared.ts`, `resources/agents.ts` and `plugin.ts`. An agent gets the tools it lists in
+`tools`, and those that offer themselves (a tool's `offer`: every agent, some, or where it says).
+Some of Pairz's plugins' tools offer themselves where they apply (boards', documents', memory's,
+routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
+`read_conversation`, webTools'); each plugin's reference page says which:
+
+```ts
+/** The rule, at the data: a task lives in a space (its `in`), and its members reach it. */
+export default { task: {} };
+```
+
+```ts
+export default {
+  helper: {
+    default: true,
+    instructions: "Keep tasks.",
+    model: "helper",
+    tools: ["add_task", "complete_task"],
+  },
+};
+```
+
+```ts
+import { people, type Plugin } from "pairz";
+
+export default { requires: ["chat", "spaces"], defaults: { allow: people } } satisfies Partial<
+  Plugin
+>;
+```
+
+`app.ts` lists the plugins and sets the model alias the agent names. Without a key it's
+`"fake/echo"`, Pairz's offline model: it echoes what it's told, and calls a tool, with no input,
+when the message names it ("add task" for `add_task`).
+
+```ts
+import { definePlugin, type Plugin } from "pairz";
+import { models } from "pairz/plugins/models";
+import { chat } from "pairz/plugins/agents";
+import { access, devSignIn } from "pairz/plugins/access";
+import orders from "#pairz/plugins/orders/mod.ts";
+import tasks from "#pairz/plugins/tasks/mod.ts";
+
+export function plugins(settings: { openai?: string } = {}): Plugin[] {
+  const provider = settings.openai ? { openai: { apiKey: settings.openai } } : {};
+  const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
+  const app = definePlugin({ name: "app-settings", resources: { provider, model } });
+  // Settings change resources, never the list: `pairz gen` reads it with none.
+  return [models, chat, ...access, devSignIn, orders, tasks, app];
+}
+```
+
+[Its tests](#its-tests-offline) run it without a key.
+
+## Its tests, offline
+
+No test needs an API key or the network. Each runs the app as `app.ts` makes it, with fakes only
+where it meets the world: here a scripted model, an `LlmAdapter` that plays its moves in order, one
+per call, and keeps what each call sent it. The other fakes (a manual clock, a fake `fetch`, a mail
+capture, HTTP without a port) are in [the reference's tests](../reference.md#tests). Run `npm test`
+after each change, and `npm run check` before you stop.
+
+`tests/kit.ts`:
+
+```ts
+import { createRuntime, definePlugin } from "pairz";
+import { memoryStore } from "pairz/stores/memory";
+import type { LlmAdapter, LlmRequest } from "pairz/plugins/models";
+import { plugins } from "../app.ts";
+
+export type Move = string | { tool: string; input?: Record<string, unknown> };
+
+/** A model that plays its moves in order, one per call, and keeps what each call sent it. */
+export function scripted(moves: Move[]) {
+  const sent: LlmRequest[] = [];
+  const adapter: LlmAdapter = {
+    async *generate(request) {
+      sent.push(request);
+      const move = moves.shift();
+      if (move === undefined) throw new Error(`The script has no move for call ${sent.length}.`);
+      if (typeof move === "string") yield { type: "text", text: move };
+      else {
+        const call = { id: `call-${sent.length}`, name: move.tool, input: move.input ?? {} };
+        yield { type: "tool_call", call };
+      }
+    },
+  };
+  return { adapter, sent };
+}
+
+/** The app, in memory, with the `helper` alias on a script. */
+export async function start(moves: Move[] = []) {
+  const store = memoryStore();
+  const helper = scripted(moves);
+  const script = definePlugin({
+    name: "test-script",
+    resources: { provider: { script: { adapter: "script" } }, model: { helper: "script/helper" } },
+    adapters: { llm: { script: helper.adapter } },
+  });
+  const runtime = await createRuntime({ store, plugins: [...plugins(), script] });
+  return { runtime, store, helper };
+}
+```
+
+`tests/tasks.test.ts`:
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Actor, personOf } from "pairz";
+import { start } from "./kit.ts";
+
+test("the agent adds a task for Ana; she completes it, once", async () => {
+  const { runtime, store, helper } = await start([
+    { tool: "add_task", input: { title: "Bo" } },
+    "Done.",
+  ]);
+  try {
+    const ana: Actor = { kind: "person", id: "ana" };
+    const { space } = await runtime.call<{ space: string }>("space.personal", {}, { actor: ana });
+    const here: Actor = { ...ana, in: space };
+    await runtime.call("chat.send", { in: space, text: "Add Bo." }, { actor: here });
+    await runtime.idle();
+    const made = (await store.events(0)).find((e) => e.type === "task.created");
+    assert.equal(personOf(made?.actor), "ana"); // the record: written for Ana…
+    assert.equal(made?.actor?.kind, "agent"); // …by the agent
+    const task = made!.data._id as string;
+    const listing = `- Bo (${task})`;
+    assert.equal(helper.sent[1].messages.at(-1)?.text, listing); // what the model read
+    const seen = await runtime.observe<string>("tasks", {}, { actor: here }).ready;
+    assert.deepEqual(seen, { status: "ready", value: listing }); // what Ana sees
+    // Completing it is business logic: once, and refused after.
+    await runtime.call("task.complete", { task }, { actor: here });
+    await assert.rejects(runtime.call("task.complete", { task }, { actor: here }), /done already/);
+  } finally {
+    await runtime.close();
+  }
+});
+```
+
+Test what callers may not do as well: call as someone else, and `assert.rejects`. And a test that
+reads each of the app's plugins as a tool does (`pairz/describe`), and fails on what it finds wrong
+(a schema that names no fields, a route outside the plugin's name), `tests/describe.test.ts`:
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { describe } from "pairz/describe";
+import tasks from "#pairz/plugins/tasks/mod.ts";
+
+// Each of the app's own plugins, as a tool reads it: no schema that names no fields, no route
+// outside its name, no setting outside its contract.
+for (const plugin of [tasks]) {
+  test(`${plugin.name} describes itself without problems`, async () => {
+    assert.deepEqual((await describe(plugin)).listing.problems, []);
+  });
+}
+```
+
+And one that holds the app's plugins to their boundaries (`pairz/testing`'s `boundaries`: one
+imports another only through its `contract.ts`, and only one it `requires`),
+`tests/boundaries.test.ts`:
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { boundaries } from "pairz/testing";
+import { plugins } from "../app.ts";
+
+test("each plugin imports another only through its contract, and requires it", () => {
+  assert.deepEqual(
+    boundaries({ root: new URL("../plugins/", import.meta.url), plugins: plugins() }),
+    [],
+  );
+});
+```

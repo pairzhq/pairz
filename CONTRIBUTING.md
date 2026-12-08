@@ -131,6 +131,9 @@ gathers them, as `plugins/agents/web.tsx` does.
 
 Tests sit next to their theme, in `plugins/<theme>/tests/`.
 
+`@pairz/work`'s plugins are laid out as an app's, and `pairz gen` assembles them: after changing
+one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`.
+
 A plugin reaches another only through the runtime, by name. A plugin that builds on another says so
 (`requires: ["chat"]`), and imports only its `contract.ts`: the shapes of its documents and resource
 kinds, its Actions' inputs and outputs, and declaration helpers such as chat's `tool()`. Never its
@@ -223,7 +226,7 @@ one. Fixes merged one by one would each start a run of their own. When that run 
 in the next such pull request, and the same version is tagged on its merge commit.
 
 1. **The release commit.** On a branch, one commit named "Release X.Y.Z" sets the version everywhere
-   it's named:
+   it's named (`node scripts/version.ts X.Y.Z` moves it in all of these):
    - `deno.json` and `package.json`;
    - `package-lock.json`, in its 2 places;
    - the computer program's version files: `plugins/compute/computers/program/version.ts`, the
@@ -277,6 +280,18 @@ A version with a pre-release part, such as `-rc.32`, goes to npm's `next` tag, s
 
 A release whose commit failed its tests on main publishes nothing. It's fixed on main, and the fixed
 commit is tagged (the tag moved, while no registry has the version yet).
+
+## The docs
+
+After changing docs, run `python3 scripts/docs-index.py && deno fmt docs`: it remakes
+`docs/manifest.json`, which the website and `llms.txt` read, and the tracks' chapter lists.
+`node scripts/llms.ts` remakes `llms.txt`.
+
+[AGENTS.md](AGENTS.md) is a short map for coding agents: how Pairz works, the loop, the rules in a
+line each, and where each is documented. A rule's detail, a recipe or an example goes in the docs
+page its line links to, not in AGENTS.md. `testing/agents-md.test.ts` checks its imports, its links
+(each to a docs page in `docs/manifest.json`, or a heading there), its version, and the checks its
+last section gives.
 
 ## Designs
 

@@ -340,8 +340,8 @@ after Ana sends an empty brief, the next conversation's prompt says nothing abou
 4. **A View reads; its component holds the hooks** (AGENTS.md: "A View is a function the runtime
    runs again, not a component"). `panel:brief` reads; `BriefForm` holds `useStanding` and
    `useFormState`.
-5. **The toolkit's `Form`, not a listener on the page's submit** (AGENTS.md, "Common mistakes": "a
-   form part listening for the DOM's `submit` (`Form` and `useFormSubmit`)").
+5. **The toolkit's `Form`, not a listener on the page's submit** (a-business-apps-screens.md,
+   "Common mistakes": "a form part listening for the DOM's `submit` (`Form` and `useFormSubmit`)").
 6. **Names match the reference and the `.d.ts`, not memory:** `inPerson`, `orgPeople`, `org.join`,
    `org.me`, `useStanding`, `runs`, `Form`, `useFormState`, and `must` and `ORG` from spaces'
    contract (check these two in its `.d.ts`: the reference doesn't list them yet).

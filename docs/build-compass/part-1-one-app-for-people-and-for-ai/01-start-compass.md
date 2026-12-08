@@ -285,9 +285,9 @@ Compass's own:
 
 ### The tests
 
-`tests/kit.ts` is AGENTS.md's kit: a scripted model that plays its moves in order and keeps what
-each call sent it, and `start`, which runs the app as `app.ts` makes it, in memory, with the `north`
-alias on the script. Compass adds two helpers, returned by `start`:
+`tests/kit.ts` is the-compiler.md's kit ("Its tests, offline"): a scripted model that plays its
+moves in order and keeps what each call sent it, and `start`, which runs the app as `app.ts` makes
+it, in memory, with the `north` alias on the script. Compass adds two helpers, returned by `start`:
 
 ```ts
 /** Someone with an account (`ana` is Ana), working in their Personal space: their `in`. */
@@ -379,10 +379,10 @@ Ana's `chat.send` is one job on the record: `action.started`, the new thread, he
 `turn.requested`, after Ana's call has completed. The test keeps the Action and message events and
 checks that order.
 
-`tests/describe.test.ts` and `tests/boundaries.test.ts` are AGENTS.md's, listing `compass`. The
-first reads each of the app's own plugins as a tool would, and fails on a problem it finds, such as
-a schema that names no fields. The second fails when a plugin imports another's code instead of its
-`contract.ts`, or uses a plugin it doesn't require.
+`tests/describe.test.ts` and `tests/boundaries.test.ts` are the-compiler.md's, listing `compass`.
+The first reads each of the app's own plugins as a tool would, and fails on a problem it finds, such
+as a schema that names no fields. The second fails when a plugin imports another's code instead of
+its `contract.ts`, or uses a plugin it doesn't require.
 
 ### What Pairz guarantees
 

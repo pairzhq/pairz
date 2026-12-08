@@ -2,7 +2,8 @@
 
 Every test runs the app as `app.ts` makes it, with fakes only where it meets the world: a scripted
 model, a manual clock, a fake `fetch`. None needs an API key or the network. Run `npm test` after
-every change, and `npm run check` before you stop. AGENTS.md ("Test without an API key") is the
+every change, and `npm run check` before you stop. AGENTS.md ("Test without an API key") and the
+compiler guide's [tests](https://pairz.ai/docs/guides/the-compiler.md#its-tests-offline) are the
 source of truth for the installed version.
 
 ## The kit: the app, in memory, with a scripted model

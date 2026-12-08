@@ -185,7 +185,7 @@ with CSS of its own.
 
 ### The card's dialog
 
-`plugins/board/views/web/dialog/card.tsx` is AGENTS.md's form in a dialog:
+`plugins/board/views/web/dialog/card.tsx` is a-business-apps-screens.md's form in a dialog:
 
 ```tsx
 /** What the form says of a field the schema refuses: the schema's own words are for developers. */
@@ -335,9 +335,9 @@ It also presses "Make a board" and Delete, and checks that the record names Ana 
    The look is the theme; the layout is `Grid`, `Stack` and `Card`.
 5. **A delete asks first** (AGENTS.md: "A delete that asks first"): `useConfirm` with `danger` and a
    `toast`, never `window.confirm`.
-6. **The dialog saves `change.update`, not the whole record** (AGENTS.md: "Common mistakes"), and
-   closes after the save answered. Names match the reference and the `.d.ts`, not memory:
-   `RecordDialog`, `useConfirm`, `Menu`, `spaceTabs`.
+6. **The dialog saves `change.update`, not the whole record** (a-business-apps-screens.md: "Common
+   mistakes"), and closes after the save answered. Names match the reference and the `.d.ts`, not
+   memory: `RecordDialog`, `useConfirm`, `Menu`, `spaceTabs`.
 
 ## Check it works
 

@@ -161,9 +161,9 @@ holds it. And Pairz's boards start with six columns, from Backlog to Done; Compa
 
 ## Review it
 
-1. **The host chooses the plugin; settings don't** (AGENTS.md: "Settings are resources, not code…
-   never which plugins `app.ts` lists"). `plugins(settings, board)` takes the board as an argument;
-   the server reads the environment.
+1. **The host chooses the plugin; settings don't** (the-compiler.md: "Settings are resources, not
+   code… never which plugins `app.ts` lists"). `plugins(settings, board)` takes the board as an
+   argument; the server reads the environment.
 2. **Same names, same contract** (AGENTS.md: "Plugins reach each other only through the runtime, by
    name"). Nothing that called the board changed.
 3. **A public server offers only tools that read** (public-mcp-server.md). Both boards' read tools
