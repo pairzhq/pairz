@@ -7,7 +7,7 @@
  * an app's own `message` View replaces the plugin's.
  */
 import { assert, assertEquals } from "@std/assert";
-import { definePlugin, type ViewContext } from "../../../../runtime/mod.ts";
+import { definePlugin, manualClock, type ViewContext } from "../../../../runtime/mod.ts";
 import type { LlmAdapter, LlmMessage } from "../../../models/mod.ts";
 import { type Addition, type Message, tool } from "../../../agents/chat/mod.ts";
 import { test } from "../../../../testing/mod.ts";
@@ -15,6 +15,9 @@ import { buttons, carousel, text, type WaPart } from "../contract.ts";
 import { ana, said, type Setup, setup, statuses, threadsOf } from "./setup.ts";
 
 const CARLA = "5511911112222";
+
+/** The slow tool's run: when it started, and what lets it finish. */
+let working: { started: PromiseWithResolvers<void>; done: PromiseWithResolvers<void> } | undefined;
 
 /** What each model call was sent, latest last. */
 const asked: LlmMessage[][] = [];
@@ -60,13 +63,14 @@ const booking = definePlugin({
       peek: { order: 40 },
     },
     tools: {
-      // A step that takes a while: long enough that WhatsApp would hide "typing…".
+      // A step that takes a while: until the test lets it go (`working`).
       slow: tool({
         offer: true,
         description: "Works for a while",
         input: { type: "object", properties: {} },
-        run: async (_input, ctx) => {
-          await ctx.call("test.typed", { seconds: 30 });
+        run: async () => {
+          working?.started.resolve();
+          await working?.done.promise;
           return "worked";
         },
       }),
@@ -288,15 +292,32 @@ test("a delivery tried again sends only what didn't go", async () => {
 });
 
 test('"typing…" stays up while an agent works, and nothing says "please wait"', async () => {
-  await run(async (s) => {
+  const clock = manualClock(Date.now());
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
+  await setup(async (s) => {
     await open(s);
     await write(s, "hello");
     assertEquals(s.graph.typing(), 1);
-    // A step after WhatsApp would have hidden it: shown again.
-    await write(s, "please work on it");
+    // A step that takes a while: every 20 s of it, before WhatsApp hides it (25 s), it's shown
+    // again (once its step shows as live).
+    working = { started: Promise.withResolvers(), done: Promise.withResolvers() };
+    const wrote = write(s, "please work on it");
+    await working.started.promise;
+    assertEquals(s.graph.typing(), 2);
+    for (let i = 0; i < 10 && s.graph.typing() < 3; i++) {
+      clock.advance(20_000);
+      await pause();
+    }
+    assertEquals(s.graph.typing(), 3);
+    working.done.resolve();
+    await wrote;
+    // Its answer went: not shown again.
+    clock.advance(25_000);
+    await s.runtime.idle();
     assertEquals(s.graph.typing(), 3);
     assertEquals(s.graph.texts(CARLA), ["heard Carla: hello", "done working"]);
-  });
+  }, { plugins: [booking], llm: sales, clock });
+  working = undefined;
 });
 
 test("an app's own message View is how its messages show on WhatsApp", async () => {

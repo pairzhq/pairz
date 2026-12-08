@@ -100,7 +100,11 @@ that runs again knows it (`ctx.retry`). Its nested calls are named under the eve
 Processor, so running again finds the ones it completed instead of running them twice.
 
 An owner that closes gives running deliveries 5 seconds to finish. One that doesn't finish keeps its
-cursor before its event, so the next owner delivers it again.
+cursor before its event, so the next owner delivers it again. That counts as a try: the first event
+each Processor is given back at start, the one that held its cursor, may be what a stop or a crash
+cut short, so delivering it again is on the record as `processor.retried` (after `restart`). After 3
+tries it's `processor.failed` (code `interrupted`), and the cursor moves on: a delivery that never
+finishes, one that crashes the app, isn't started again at every start.
 
 ## Timers and schedules
 

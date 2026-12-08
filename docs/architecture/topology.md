@@ -84,8 +84,14 @@ a way to run.
 ## What a turn costs
 
 `deno task bench` measures the runtime's own cost per turn, with a scripted model that answers at
-once. A plain turn, one agent answering one message, makes 3 round trips to the store, 2 jobs and 12
-calls from executors to the owner.
+once. A plain turn, one agent answering one message, makes 3 round trips to the store, 2 jobs and 13
+calls from executors to the owner (one writes its first words as they come).
+
+That's the runtime and chat alone. With the plugins a full app lists (history, memory, spaces,
+WhatsApp, push…: `bench/ops/app.ts`), a plain turn makes 70 to 80 calls and 8 jobs, whatever the
+conversation's length, and each tool step adds about 3 calls and no job. `bench/ops/budget.test.ts`
+holds them under ceilings, and so does `bench/ops/page.test.tsx` for showing a conversation (about
+13 calls for 20 messages).
 
 | Where the executor runs        | Store  | Median | p95     |
 | ------------------------------ | ------ | ------ | ------- |

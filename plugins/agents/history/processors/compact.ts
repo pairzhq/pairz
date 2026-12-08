@@ -242,16 +242,23 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
 }
 
 /**
- * Adds a message to the tail (numbering it, when shared) and moves the
- * outline: past the tail's maximum, the oldest leave it, each summarized as
- * it does, shared ones in the thread's tree and steps in their agent's.
+ * Adds a message to the tail (numbering it, when shared), with the steps of
+ * its turn not weighed yet (they don't each run it: see `compactor`), or a
+ * waiting turn's steps, and moves the outline: past the tail's maximum, the
+ * oldest leave it, each summarized as it does, shared ones in the thread's
+ * tree and steps in their agent's.
  */
-async function compact(ctx: Context, m: Message, config: Required<HistorySettings>) {
+async function compact(ctx: Context, event: Event, config: Required<HistorySettings>) {
+  const doc = event.data.doc as Pick<Message, "_id" | "thread" | "at" | "turn">;
+  // A message, or a turn's wait (`<turn>:wait`).
+  const m = event.type === "message.created" ? event.data.doc as Message : undefined;
+  const turn = m ? m.turn : doc._id.slice(0, -":wait".length);
+  const thread = doc.thread;
   const outlines = ctx.db.collection<Outline>("outline");
   const nodes = ctx.db.collection<Summary>("summary");
   const messages = ctx.db.collection<Message>("message");
-  const state: Outline = await outlines.findOne({ _id: m.thread }) ?? {
-    _id: m.thread,
+  const state: Outline = await outlines.findOne({ _id: thread }) ?? {
+    _id: thread,
     count: 0,
     lines: [],
     bytes: 0,
@@ -260,22 +267,34 @@ async function compact(ctx: Context, m: Message, config: Required<HistorySetting
     tailAt: [],
     // Made with the thread's first message, it has weighed them all; made later
     // (history added to an app, a thread from before), it hasn't.
-    complete: !await messages.findOne({ thread: m.thread, at: { $lt: m.at } }),
+    complete: !await messages.findOne({ thread, at: { $lt: doc.at } }),
   };
-  if (state.last === m._id) return; // Committed before this delivery was retried.
+  if (m && state.last === m._id) return; // Committed before this delivery was retried.
+  // What's new, read whole (events go without private fields: what it was told, its state), as
+  // trusted code: the message, and its turn's steps not in the tail (nor gone from it), oldest
+  // first.
+  const known = new Set(state.tailIds ?? []);
+  const since = state.tailAt[0] ?? "";
+  const system = ctx.as().db.collection<Message>("message");
+  const read = turn
+    ? await system.find({ turn }, { sort: { at: 1 } })
+    : [await system.findOne({ _id: m!._id }) ?? m!];
+  const batch = read.filter((r) =>
+    !known.has(r._id) && (r.private === true && r.turn ? r.at >= since : r._id === m?._id)
+  );
+  if (m && !known.has(m._id) && !read.some((r) => r._id === m._id)) batch.push(m);
+  if (!batch.length) return;
   const at = new Date().toISOString();
-  const step = m.private === true;
-  const index = state.count;
   const made = new Map<string, Summary>();
   const treeOf = (agent?: string): Tree => ({
     ...(agent ? { agent } : {}),
     get: async (level, i) =>
-      made.get(node(m.thread, level, i, agent)) ??
-        await nodes.findOne({ _id: node(m.thread, level, i, agent) }),
+      made.get(node(thread, level, i, agent)) ??
+        await nodes.findOne({ _id: node(thread, level, i, agent) }),
     put: (level, i, line, message) => {
       const doc: Summary = {
-        _id: node(m.thread, level, i, agent),
-        thread: m.thread,
+        _id: node(thread, level, i, agent),
+        thread,
         level,
         index: i,
         text: line,
@@ -290,13 +309,18 @@ async function compact(ctx: Context, m: Message, config: Required<HistorySetting
   });
   const shared = treeOf();
 
-  // The tail grows by what this message costs a prompt; past its maximum, the oldest leave it.
-  const count = step ? index : index + 1;
-  const tail = [...state.tail, await weightOf(ctx, m)];
-  const tailAt = [...state.tailAt, m.at];
+  // The tail grows by what each costs a prompt; past its maximum, the oldest leave it.
+  const isStep = batch.map((b) => b.private === true);
+  const count = state.count + isStep.filter((step) => !step).length;
+  const tail = [
+    ...state.tail,
+    ...await Promise.all(batch.map((b, i) => weightOf(isStep[i] ? ctx.as() : ctx, b))),
+  ];
+  const tailAt = [...state.tailAt, ...batch.map((b) => b.at)];
   // Which messages they are (before summaries waited, every one had its line already).
-  const tailIds = [...(state.tailIds ?? state.tail.map(() => "")), m._id];
-  const tailSteps = [...(state.tailSteps ?? state.tail.map(() => false)), step];
+  const tailIds = [...(state.tailIds ?? state.tail.map(() => "")), ...batch.map((b) => b._id)];
+  const tailSteps = [...(state.tailSteps ?? state.tail.map(() => false)), ...isStep];
+  const newest = batch.at(-1)!.at;
   let tailTokens = tail.reduce((a, b) => a + b, 0);
   // The newest shared messages stay whole (with a file a few answers might need), and so does
   // what came after them.
@@ -308,7 +332,7 @@ async function compact(ctx: Context, m: Message, config: Required<HistorySetting
   if (tailTokens > config.tail[1]) {
     while (tailTokens > config.tail[0] && tail.length > 1 && !kept()) {
       // In messages' own time: what was written up to this one was thought with the old start.
-      cutAt = m.at;
+      cutAt = newest;
       tailTokens -= tail.shift()!;
       const when = tailAt.shift()!;
       if (when > gone) gone = when;
@@ -382,12 +406,12 @@ async function compact(ctx: Context, m: Message, config: Required<HistorySetting
     // The thread says so once, so unsummarized threads never look for an outline.
     if (hasLines({ boundary, steps }) && !hasLines(state)) {
       await tx.db.collection("thread").updateOne(
-        { _id: m.thread },
+        { _id: thread },
         { $set: { outlined: true } },
         w0,
       );
     }
-    await tx.db.collection("outline").replaceOne({ _id: m.thread }, {
+    await tx.db.collection("outline").replaceOne({ _id: thread }, {
       count,
       lines,
       bytes,
@@ -398,20 +422,31 @@ async function compact(ctx: Context, m: Message, config: Required<HistorySetting
       tailIds,
       tailSteps,
       ...(Object.keys(steps).length ? { steps } : {}),
-      last: m._id,
+      ...(m ? { last: m._id } : state.last ? { last: state.last } : {}),
       ...(state.complete ? { complete: true } : {}),
       ...(cutAt ? { cutAt } : {}),
     }, { upsert: true, ...w0 });
   });
 }
 
+/**
+ * An agent's steps don't each run it: a turn's steps would be a job each, and
+ * an outline written each time. They're weighed with what the turn writes
+ * after them: its answer, its wait for replies, and every tenth step (its id
+ * `<turn>:10`, `:20`…), so a long tool loop that takes the tail past its
+ * budget has the older conversation cut while it runs, as a prompt built
+ * again mid-turn (a retry) reads it. The loop's own steps stay whole, as what
+ * comes after the newest shared messages always does.
+ */
 export const compactor: ProcessorDef = {
-  on: "message.created",
-  key: (event: Event) => String((event.data.doc as Message).thread),
-  run: async (ctx, event) => {
-    // Events go without private fields (what it was told, its state): read it whole.
-    const sent = event.data.doc as Message;
-    const m = await ctx.db.collection<Message>("message").findOne({ _id: sent._id }) ?? sent;
-    await compact(ctx, m, settingsOf(ctx));
+  on: ["message.created", "wait.created"],
+  where: {
+    $or: [
+      { "doc.private": { $ne: true } },
+      { "doc.turn": { $exists: false } },
+      { "doc._id": { $regex: ":[1-9][0-9]*0$" } },
+    ],
   },
+  key: (event: Event) => String((event.data.doc as Message).thread),
+  run: (ctx, event) => compact(ctx, event, settingsOf(ctx)),
 };

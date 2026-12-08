@@ -277,6 +277,28 @@ each("a tool closing cut short runs again as itself in the next runtime", async 
   await next.runtime.close();
 });
 
+each("a turn cut short at every start stops after its third try, and says so", async (place) => {
+  let thread = "";
+  for (let start = 1; start <= 3; start++) {
+    const started = Promise.withResolvers<void>();
+    const it = await open(place, { hold: () => (started.resolve(), new Promise(() => {})) });
+    if (start === 1) thread = (await send(it.runtime)).thread;
+    await started.promise;
+    await it.runtime.close({ drain: 0 });
+  }
+  // A fourth start doesn't try again: the turn answers that it was interrupted.
+  const next = await open(place);
+  await next.runtime.idle();
+  assertEquals(next.asked(), 0);
+  assertEquals(await said(next.runtime, thread), [
+    "ana: A seat, please.",
+    `clerk (step) Booking it.: book 1 → ${CUT_SHORT}`,
+    "clerk (failed): clerk failed: it was interrupted before it could finish, so it stopped. " +
+    "Try again.",
+  ]);
+  await next.runtime.close();
+});
+
 test("memory: a tool its executor's crash cut short runs again as itself", async () => {
   const key = crypto.randomUUID();
   const store = memoryStore();

@@ -164,8 +164,9 @@ Three parts make a place work, and the words for them:
 - **Live state is data.** A collection with `durable: false` lives in the owner's memory: no store,
   no events, gone on restart; in a transaction its writes apply after the store commits. Chat's
   `live` collection holds what each running turn is writing (its step's text, its tool calls),
-  written at most every 50 ms and removed in the commit that writes what it became: a screen never
-  shows both, or neither. No frames, no `replaces` keys, nothing held by the host.
+  written at most every 150 ms (a step's first words at once) and removed in the commit that writes
+  what it became: a screen never shows both, or neither. No frames, no `replaces` keys, nothing held
+  by the host.
 
 ### The terminal
 

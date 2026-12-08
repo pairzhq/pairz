@@ -125,14 +125,6 @@ export const reads = definePlugin({
         return file._id;
       },
     }),
-    // "Typing…" shown a while ago, for every chat being answered.
-    "test.typed": defineAction({
-      input: { type: "object" },
-      run: (ctx, input: { seconds: number }) =>
-        ctx.db.collection("whatsapp_typing").updateMany({}, {
-          $set: { shown: new Date(Date.now() - input.seconds * 1000).toISOString() },
-        }),
-    }),
     // A message in a chat, as trusted code writes one (one its contact doesn't read, maybe): an
     // agent's unless it says whose (`from`), to one or to several (`to`, an array).
     "test.said": defineAction({

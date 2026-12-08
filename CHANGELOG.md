@@ -1,3 +1,56 @@
+## Unreleased
+
+### Changed
+
+- **An agent's tool steps start no jobs of their own.** Each step ran 2 Processors: history weighed
+  it and rewrote the thread's outline, and WhatsApp's "typing…" looked for a chat to show it in,
+  whatever the conversation. Now:
+  - **History** weighs a turn's steps with what the turn writes after them: its answer, its wait for
+    replies, and every tenth step (`<turn>:10`, `:20`…), each read with its turn. So a long tool
+    loop that takes the tail past its budget still has the older conversation cut while it runs, as
+    a prompt built again mid-turn reads it. The loop's own steps stay whole, as before.
+  - **WhatsApp** shows "typing…" again on a timer: every 20 seconds (WhatsApp hides it after 25),
+    while one of the chat's agents has a step under way, until something goes back to the phone, for
+    up to 5 minutes after their message. `whatsapp.typing` is now that timer's Action, and
+    `whatsapp_typing` keeps no `shown`.
+
+  On Compass's plugins, offline: a step costs about 3 calls to the owner instead of 7, and no job
+  instead of 2; a 20-step turn 158 calls, 9 jobs and 67 transactions instead of 234, 48 and 86. A
+  tool turn (2 steps) 99 calls and 8 jobs instead of 102 and 10.
+- **A turn's live document is written at most every 150 ms, instead of 50,** and a step's first
+  words at once, so they show as soon as they come. A 2.3-second streamed answer makes 109 calls
+  instead of 128, and an open conversation page reads 339 documents for it instead of 605 (355
+  instead of 1,324 at 1,000 messages). A plain turn makes one call more (93 → 94), when its answer
+  comes in one piece: its first words, written as they come.
+- **Showing a conversation reads, in one go, whether agents still wait on the messages to you in
+  it** (`message.questions`): one read of the waits for all of them, instead of one for each. The
+  web's conversation View makes 14 calls instead of 33 (20 messages to the person). Same questions,
+  in the same order; the View now runs again when a wait on any of them changes.
+
+### Fixed
+
+- **A Processor delivery cut short at every start isn't started forever.** A stop or a crash in the
+  middle of a delivery left it before its Processor's cursor, so each start delivered it again, and
+  none counted as a try: a turn that crashed the app (or ran past every deploy) ran again at each
+  start. Now the first event each Processor is given back at start, the one that held its cursor,
+  counts: it's on the record as `processor.retried` (after `restart`), and after 3 tries it's
+  `processor.failed`, code `interrupted`, and the cursor moves on. A turn that fails so tells the
+  conversation: "… failed: it was interrupted before it could finish, so it stopped. Try again."
+  Tests: `runtime/tests/close.test.ts`, `plugins/agents/tests/resume.test.ts`.
+- **`deno task bench`'s "approval" scenario finishes.** Its agent asked the person with
+  `send_message`, which since 1.0.0-rc.72 doesn't wait (a word to a person in their chat goes on):
+  its scripted model sent again at every step, in a turn with no `maxSteps`, until the process ran
+  out of memory. Its tool now asks with `ctx.ask`, and the turn waits for the yes and goes on, as
+  approvals do.
+
+### Added
+
+- **Budgets of calls to the owner.** `bench/ops/budget.test.ts` holds a full app's plain turn (about
+  70 calls, 8 jobs, with a conversation empty or of 300 messages) and a 20-step turn (135 calls, 9
+  jobs) under ceilings about 20% above, and `bench/ops/page.test.tsx` showing a 20-message
+  conversation (13 calls). On 1.0.0-rc.92 the 20-step turn made 211 calls and 48 jobs, and the page
+  21 calls.
+
 ## 1.0.0-rc.92 — 2026-12-07
 
 ### Changed

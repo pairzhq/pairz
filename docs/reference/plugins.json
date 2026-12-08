@@ -14063,14 +14063,35 @@
       ],
       "listens": [
         "message.created",
-        "thread.deleted"
+        "thread.deleted",
+        "wait.created"
       ],
       "processors": [
         {
           "name": "history.compact",
           "on": [
-            "message.created"
+            "message.created",
+            "wait.created"
           ],
+          "where": {
+            "$or": [
+              {
+                "doc.private": {
+                  "$ne": true
+                }
+              },
+              {
+                "doc.turn": {
+                  "$exists": false
+                }
+              },
+              {
+                "doc._id": {
+                  "$regex": ":[1-9][0-9]*0$"
+                }
+              }
+            ]
+          },
           "keyed": true
         },
         {
@@ -27132,8 +27153,7 @@
           "fields": [
             "number",
             "wamid",
-            "at",
-            "shown"
+            "at"
           ],
           "schema": {
             "type": "object",
@@ -27146,16 +27166,12 @@
               },
               "at": {
                 "type": "string"
-              },
-              "shown": {
-                "type": "string"
               }
             },
             "required": [
               "number",
               "wamid",
-              "at",
-              "shown"
+              "at"
             ]
           },
           "durable": false,
@@ -27602,6 +27618,25 @@
           "helper": "people"
         },
         {
+          "name": "whatsapp.typing",
+          "summary": "Shows \"typing…\" again on WhatsApp while an agent works on the chat",
+          "input": {
+            "type": "object",
+            "properties": {
+              "thread": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "thread"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "whatsapp.unlink",
           "summary": "Unlinks your phone from a WhatsApp number",
           "input": {
@@ -27894,19 +27929,6 @@
           "where": {
             "doc.private": {
               "$ne": true
-            }
-          },
-          "keyed": true
-        },
-        {
-          "name": "whatsapp.typing",
-          "on": [
-            "message.created"
-          ],
-          "where": {
-            "doc.private": true,
-            "doc.turn": {
-              "$exists": true
             }
           },
           "keyed": true

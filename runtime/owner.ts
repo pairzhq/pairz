@@ -347,9 +347,10 @@ const HOLD_IDLE_MS = 5_000;
 const CURSOR_FLUSH_MS = 200;
 const DAY = 86_400_000;
 /**
- * A Processor delivery is tried this many times before `processor.failed`;
- * once, when its failure is `final` (it was tried again already, as long as
- * it should be).
+ * A Processor delivery is tried this many times before `processor.failed`,
+ * a start that delivers again what a stop or a crash cut short counting as a
+ * try; once, when its failure is `final` (it was tried again already, as long
+ * as it should be).
  */
 const DELIVERY_ATTEMPTS = 3;
 /** How long a closing owner waits for running deliveries to finish, by default (ms). */
@@ -2352,18 +2353,85 @@ export async function createOwner(
   };
 
   /** Delivers an event to a Processor: false when closing cut it short (it isn't done). */
-  const deliver = async (name: string, event: Event, recovered: boolean, lane: string) => {
+  const deliver = async (
+    name: string,
+    event: Event,
+    recovered: boolean,
+    lane: string,
+    held: boolean,
+  ) => {
     const stop = new AbortController();
     active.set(lane, stop);
     try {
-      return await attempts(name, event, recovered, stop.signal);
+      return await attempts(name, event, recovered, stop.signal, held);
     } finally {
       if (active.get(lane) === stop) active.delete(lane);
     }
   };
 
-  const attempts = async (name: string, event: Event, recovered: boolean, stop: AbortSignal) => {
-    for (let attempt = 1;; attempt++) {
+  /**
+   * Puts a delivery's failed try on the record: the try that follows it
+   * (`processor.retried`, after what), or, last, its failure.
+   */
+  const tried = (
+    name: string,
+    event: Event,
+    attempt: number,
+    error: unknown,
+    after: "failed" | "lost" | "restart",
+    last: boolean,
+  ) =>
+    commit((tx) =>
+      Promise.resolve(tx.emit({
+        id: `${event.id}:${name}:${last ? "failed" : `retry:${attempt + 1}`}`,
+        type: last ? "processor.failed" : "processor.retried",
+        // A final failure carries what failed, and for whom, so a processor can answer for it.
+        data: last
+          ? {
+            processor: name,
+            event: event.id,
+            type: event.type,
+            data: event.data,
+            ...(event.actor ? { actor: event.actor } : {}),
+            error: failure(error),
+            attempts: attempt,
+          }
+          : {
+            processor: name,
+            event: event.id,
+            attempt: attempt + 1,
+            after,
+            error: failure(error),
+          },
+        cause: event.id,
+      })), { cursors: false }).catch(() => {});
+
+  const attempts = async (
+    name: string,
+    event: Event,
+    recovered: boolean,
+    stop: AbortSignal,
+    held: boolean,
+  ) => {
+    let attempt = 1;
+    // What held a Processor's cursor back at start may be what a stop or a crash cut short:
+    // each start that delivers it again is a try, on the record, so a delivery that never
+    // finishes isn't started again at every start, forever.
+    if (held) {
+      const before = (await store.related(event.id, ["processor.retried"]))
+        .filter((e) => e.data.processor === name).length + 1;
+      const error = Object.assign(
+        new Error(
+          `It didn't finish: a stop or a crash cut it short (try ${before} of ${DELIVERY_ATTEMPTS})`,
+        ),
+        { code: "interrupted" },
+      );
+      const last = before >= DELIVERY_ATTEMPTS;
+      await tried(name, event, before, error, "restart", last);
+      if (last) return true;
+      attempt = before + 1;
+    }
+    for (;; attempt++) {
       try {
         const full = await whole(event);
         await run({
@@ -2381,30 +2449,7 @@ export async function createOwner(
         // A stopped delivery is over, and so is one whose failure says trying again won't help.
         const last = attempt >= DELIVERY_ATTEMPTS || stop.aborted ||
           (error as { final?: boolean }).final === true;
-        await commit((tx) =>
-          Promise.resolve(tx.emit({
-            id: `${event.id}:${name}:${last ? "failed" : `retry:${attempt + 1}`}`,
-            type: last ? "processor.failed" : "processor.retried",
-            // A final failure carries what failed, and for whom, so a processor can answer for it.
-            data: last
-              ? {
-                processor: name,
-                event: event.id,
-                type: event.type,
-                data: event.data,
-                ...(event.actor ? { actor: event.actor } : {}),
-                error: failure(error),
-                attempts: attempt,
-              }
-              : {
-                processor: name,
-                event: event.id,
-                attempt: attempt + 1,
-                after,
-                error: failure(error),
-              },
-            cause: event.id,
-          })), { cursors: false }).catch(() => {});
+        await tried(name, event, attempt, error, after, last);
         if (last) return true;
         await new Promise((resolve) => {
           const timer = setTimeout(resolve, 200 * attempt);
@@ -2421,6 +2466,8 @@ export async function createOwner(
 
   // Events routed while recovering may have been handled before the restart.
   let recovering = false;
+  /** The Processors given back, while recovering, the event that held their cursor (the first). */
+  const heldBack = new Set<string>();
   /**
    * Gives an event to the Processors that want it. One read back from the log
    * goes to those whose cursor is before it; one just committed (`live`) is
@@ -2445,9 +2492,12 @@ export async function createOwner(
       if (!inflight.has(name)) inflight.set(name, new Set());
       inflight.get(name)!.add(event.seq);
       seen.set(name, Math.max(seen.get(name) ?? 0, event.seq));
+      // Read back at start, the first event it wants is the one that held its cursor back.
+      const held = retry && !live && !heldBack.has(name);
+      if (held) heldBack.add(name);
       const tail = track(lane.tail.then(async () => {
         // One not delivered stays in flight: its Processor's cursor never moves past it.
-        if (draining.signal.aborted || !await deliver(name, event, retry, key)) return;
+        if (draining.signal.aborted || !await deliver(name, event, retry, key, held)) return;
         inflight.get(name)!.delete(event.seq);
         advance(name);
       })).finally(() => {

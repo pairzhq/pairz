@@ -72,7 +72,7 @@ It ships with `pairz@1.0.0-rc.92`.
 
 Some of its work starts without a caller: an event, or the time.
 
-- `history.compact` runs on `message.created`.
+- `history.compact` runs on `message.created` or `wait.created`.
 - `history.erase` runs on `thread.deleted`.
 
 ## Listing

@@ -83,6 +83,7 @@ import { numberAction, receiveAction } from "./actions/hook.ts";
 import { linkAction, moveAction, unlinkAction } from "./actions/link.ts";
 import { blockAction, setAction } from "./actions/set.ts";
 import { templateAction } from "./actions/template.ts";
+import { typingAction } from "./actions/typing.ts";
 import { code } from "./collections/code.ts";
 import { number } from "./collections/number.ts";
 import { phone } from "./collections/phone.ts";
@@ -98,7 +99,6 @@ import { undelivered } from "./events/undelivered.ts";
 import { forgetProcessor } from "./processors/forget.ts";
 import { receiveProcessor } from "./processors/receive.ts";
 import { replyProcessor, undeliveredProcessor } from "./processors/reply.ts";
-import { typingProcessor } from "./processors/typing.ts";
 import { hookRoute } from "./routes/hook.ts";
 import { messageView } from "./views/message.ts";
 import { rules } from "./shared/rules.ts";
@@ -137,12 +137,12 @@ export const whatsapp: Plugin = definePlugin({
     "whatsapp.set": setAction,
     "whatsapp.block": blockAction,
     "whatsapp.template": templateAction,
+    "whatsapp.typing": typingAction,
   },
   processors: {
     "whatsapp.receive": receiveProcessor,
     "whatsapp.reply": replyProcessor,
     "whatsapp.undelivered": undeliveredProcessor,
-    "whatsapp.typing": typingProcessor,
     "whatsapp.forget": forgetProcessor,
   },
   // WhatsApp's Views: what a message is there (a feature's additions bring their own).
