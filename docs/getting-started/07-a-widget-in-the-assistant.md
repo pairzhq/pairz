@@ -1,6 +1,6 @@
 ---
 title: "Chapter 7: A widget in the assistant"
-description: "The desk's Bookings View, drawn inside ChatGPT and Claude under the tool's answer, with what it reads answered ahead as the conversation's contact. Its buttons are the same Actions, and only the widget may press them."
+description: "The desk's bookings, drawn inside ChatGPT and Claude under the tool's answer, with what it reads answered ahead as the conversation's contact. Its buttons are the same Actions, and only the widget may press them."
 section: Getting Started
 order: 70
 status: stable
@@ -8,7 +8,8 @@ status: stable
 
 # Chapter 7: A widget in the assistant
 
-> Part 2, the ways in · Requires: Chapter 6 · Code: `chapter-7`
+> Chapter 7 · Code: `chapter-7` · Reference: [mcp](../reference/plugins/mcp.md),
+> [Views](../reference.md#views), [the web toolkit](../guides/the-web-toolkit.md)
 
 ## The pain
 
@@ -18,49 +19,66 @@ the user is, and its own copy of the booking screen.
 
 ## The problem
 
-You already have a booking screen: the desk's Bookings View. The assistant should draw that one, as
-the conversation's customer sees it, with its buttons calling the same Actions. And the model must
-not be able to press those buttons itself: they're the person's.
+You already have a booking screen: the desk's `Salon`. The assistant should draw it, as the
+conversation's customer sees it, with its buttons calling the same Actions. And the model must not
+be able to press those buttons itself: they're the person's.
+
+## The request
+
+```text
+Read node_modules/pairz/AGENTS.md and node_modules/pairz/docs/reference/plugins/mcp.md (widgets).
+Draw the bookings inside ChatGPT and Claude, under book's and my_bookings' answers: a web View that
+shows Salon as the conversation's contact sees it, booking into the conversation's chat. Its Book and
+Cancel buttons are booking.make and booking.cancel, which only the widget may call. Bundle its page
+as one file, for the server and the tests. Test what an answer carries, and the buttons' grant.
+```
 
 ## The solution
 
-A widget plugin, a page to draw it in, and a few words in the MCP server's settings.
+A View, a page to draw it in, and a few words in the MCP server's settings.
 
 ### The View, a third time
 
-The widget is a View of bookings' web front end, next to the desk's tab (`web.tsx`). Its item is the
-tool's call, and its chat is the conversation's:
+`views/web/widget/bookings.tsx` is the View `widget:bookings`. Its item is the tool's call, and its
+chat is the conversation's (`ctx.hints.thread`):
 
 ```tsx
-/** In an assistant: the tool's call is the item, and its chat is the conversation's. */
-export const bookingsWidget: Plugin = definePlugin({
-  name: "bookings-widget",
-  views: {
-    "bookings.widget": (_call: unknown, ctx: Ctx) =>
-      salon(ctx, "Your bookings", { thread: ctx.hints.thread as string }),
-  },
-});
+export default function bookings(_call: unknown, ctx: ViewContext) {
+  const thread = ctx.hints.thread as string;
+  return (
+    <Salon
+      title="Your bookings"
+      bookings={ctx.db.collection("booking").query<Listed[]>("list").value ?? []}
+      free={ctx.db.collection("slot_taken").query<Free[]>("free").value ?? []}
+      book={(slot) => ctx.call("booking.make", { slot, thread })}
+      cancel={(slot) => ctx.call("booking.cancel", { slot })}
+    />
+  );
+}
 ```
 
-It's the same `salon()` as the desk's: the same two named queries, the same buttons. A booking made
-from it goes in the conversation's chat.
+It's the same `Salon` as the desk's, and the same two named queries. A booking made from it goes in
+the conversation's chat.
 
 ### The page it's drawn in
 
-`widget.tsx` is the widget's code, for the assistant's sandbox:
+`widget.tsx` is the widget's page, for the assistant's sandbox. It loads the bookings plugin's front
+end, the same `web.ts` the desk's page loads:
 
 ```tsx
-await widget({ plugins: [bookingsWidget], root: document.getElementById("app")! });
+// The widget's page, in an assistant's sandbox: it draws the View a tool's answer names.
+await widget({ plugins: [bookings], root: document.getElementById("app")! });
 ```
 
-`server.ts` bundles it into one file and hands it to the app as `widgets`, a new setting:
+`widgets.ts` bundles it into one file, for the server and the tests alike, and the app takes it as a
+new setting, `widgets`:
 
 ```ts
-// What an assistant draws under a tool's answer: the same View as the web's.
-widgets: widgetsOf({
+/** What an assistant draws under a tool's answer: widget.tsx, as one file, and the Views it draws. */
+export const widgets = widgetsOf({
   code: () => bundle(new URL("./widget.tsx", import.meta.url), { split: false }),
-  plugins: [bookingsWidget],
-}),
+  plugins: [bookings],
+});
 ```
 
 ### Which tools draw it
@@ -69,10 +87,10 @@ The MCP server's settings say which tools come with the widget, and which Action
 
 ```ts
 tools: {
-  list_slots: { annotations: { readOnly: true } },
-  book: { widget: "bookings.widget", invoking: "Booking…", invoked: "Booked." },
-  my_bookings: { annotations: { readOnly: true }, widget: "bookings.widget" },
+  list_slots: {},
+  my_bookings: { widget: "widget:bookings" },
   cancel_booking: {},
+  book: { widget: "widget:bookings", invoking: "Booking…", invoked: "Booked." },
   // What the widget's buttons do: the same Actions, never the model's to call.
   book_slot: { action: "booking.make", title: "Book a slot" },
   cancel_slot: { action: "booking.cancel", title: "Cancel a booking" },
@@ -81,81 +99,109 @@ tools: {
 
 - **`widget`** draws the View under that tool's answer. `invoking` and `invoked` are what ChatGPT
   shows while it runs and after.
-- **`{ action }` entries** are tools only the widget may call. Each comes with a grant for this
-  conversation: without it, or with another conversation's, the call is refused.
+- **`{ action }` entries** are tools only the widget may call. Each answer comes with a grant for
+  its conversation: without it, or with another conversation's, the call is refused.
 
 ### Answered ahead
 
 A widget can't wait for a round trip before it draws. So the tool's answer carries, beside the text
 the model reads, what the widget needs: the View, the call, and **what the View reads, already
-answered, as the conversation's contact**. That's why the View reads in its own body, through named
-queries, since chapter 3. A read inside a component would never reach the answer.
+answered, as the conversation's contact**. That's why a View reads in its own body, through named
+queries: a read inside a component would never reach the answer.
 
 Nothing is pushed to a widget afterwards. It shows what came with the answer, and after a button it
-reads again, through the server's `pairz_read`, as the same contact.
-
-The server draws the widget's View ahead, on Node, so it loads `web.tsx`: that's what `tsx.ts` was
-for.
+reads again, through the server's `pairz_read`, as the same contact. The server draws the View ahead
+on Node, so it loads `.tsx`: the starter's `tsx.ts` loader is what lets it.
 
 ### Tests
 
-`tests/mcp.test.ts` books from one conversation and checks what came with the answer:
+`tests/07-a-widget-in-the-assistant.test.ts` books from one conversation and checks what came with
+the answer:
 
 ```ts
 // What the View reads, answered already: only this conversation's booking.
 const value = (query: string) => widget.reads.find(([key]) => key.includes(query))![1].value;
-assert.deepEqual((value("reached") as { label: string }[]).map((b) => b.label), ["Wed 15:00"]);
+assert.deepEqual(
+  (value("list") as { label: string }[]).map((b) => b.label),
+  ["Wed 15:00"],
+);
 ```
 
 Then it presses Book, with and without the grant:
 
 ```ts
-// Its Book button: the same Action, as the contact, with the widget's grant.
+// Its Book button: booking.make, as the conversation's contact, in its chat, with the grant.
 const pressed = await one.call(widget.tools["booking.make"], {
   slot: "thu-09",
   thread: widget.hints.thread,
   _grant: widget.grant,
 });
 assert.equal(pressed.text, "Done in the widget.");
-```
-
-```ts
+assert.equal((await one.call("my_bookings")).text, "Thu 09:00 (thu-09), for Assistant");
 // Without the grant, the model can't press it.
 const forged = await one.call(widget.tools["booking.make"], {
   slot: "tue-11",
   thread: widget.hints.thread,
 });
 assert.ok(forged.failed);
+assert.match(forged.text!, /only the widget calls it/);
 ```
 
-The payoff test from chapter 6 gains a step: the widget's Book button, for Thu 09:00, "for
-Assistant" on the desk's tab, `contact by mcp` in the record. Its rules test presses the widget's
-Cancel on Bia's booking, with a real grant, and is refused.
+Another conversation's grant is refused the same way, and the desk sees the widget's booking with
+every other: `contact by mcp` in the record.
 
-## Run it
+## Review it
 
-With `npm run dev`, `tools/list` now says which tools draw a widget, and which only the widget may
-call (each tool's `_meta`, shortened):
+- **The widget is the same component,** `Salon`, read through the same named queries. No second
+  booking screen, no `fetch` in the widget.
+- **The buttons are `{ action }` tools,** visible to the widget alone, and the model's text carries
+  no grant (the test checks it).
+- **The View reads in its body.** A read moved into a component would leave the widget blank: the
+  answer carries only what the View read.
+- **One bundle, made once,** in `widgets.ts`, used by the server and the tests.
+- **Names match the reference and the `.d.ts`, not memory:** `widgetsOf`, `widget`, the `widget`,
+  `invoking` and `invoked` settings, the `pairz/widget` key of an answer's `_meta`.
+
+## Check it works
+
+`npm run check` ends with `ℹ pass 20`. The chapter's test:
+
+```sh
+node --import ./tsx.ts --test tests/07-a-widget-in-the-assistant.test.ts
+```
 
 ```text
-book {"openai/toolInvocation/invoking": "Booking…", "openai/toolInvocation/invoked": "Booked.", "ui": {"visibility": ["model", "app"], "resourceUri": "ui://salon/widget-d0b39dc8903c.html"}, "openai/outputTemplate": "ui://salon/widget-d0b39dc8903c.html", ...}
-book_slot {"ui": {"visibility": ["app"]}, "openai/widgetAccessible": true, "openai/visibility": "private", ...}
-pairz_read {"ui": {"visibility": ["app"]}, "openai/widgetAccessible": true, "openai/visibility": "private", ...}
+✔ the widget comes with what it reads, answered as the conversation's contact (166.261416ms)
+✔ its buttons are the same Actions, pressed with the widget's grant, never by the model (65.697625ms)
 ```
 
-And `book` answers with the text the model reads, and, apart from it, the widget's snapshot:
+And a run. With `npm run dev`, `tools/list` now says which tools draw a widget, and which only the
+widget may call (each tool's `_meta`, without its `securitySchemes`):
+
+```text
+list_slots {"ui": {"visibility": ["model", "app"]}, "openai/widgetAccessible": true}
+my_bookings {"ui": {"visibility": ["model", "app"], "resourceUri": "ui://salon/widget-3943347d4daf.html"}, "openai/outputTemplate": "ui://salon/widget-3943347d4daf.html", "openai/widgetAccessible": true}
+cancel_booking {"ui": {"visibility": ["model", "app"]}, "openai/widgetAccessible": true}
+book {"openai/toolInvocation/invoking": "Booking…", "openai/toolInvocation/invoked": "Booked.", "ui": {"visibility": ["model", "app"], "resourceUri": "ui://salon/widget-3943347d4daf.html"}, "openai/outputTemplate": "ui://salon/widget-3943347d4daf.html", "openai/widgetAccessible": true}
+book_slot {"ui": {"visibility": ["app"]}, "openai/widgetAccessible": true, "openai/visibility": "private"}
+cancel_slot {"ui": {"visibility": ["app"]}, "openai/widgetAccessible": true, "openai/visibility": "private"}
+pairz_read {"ui": {"visibility": ["app"]}, "openai/widgetAccessible": true, "openai/visibility": "private"}
+```
+
+And `book` answers with the text the model reads and, apart from it, the widget's part of `_meta`
+(`pairz/widget`, here without `item` and `reads`):
 
 ```text
 {
- "view": "bookings.widget",
+ "view": "widget:bookings",
  "hints": {
-  "thread": "mcp-1517b62fda12a6bf81e7ea53b192e0d1"
+  "thread": "mcp-33f2efadb31855d8c6bf40089d93e98c"
  },
  "viewer": {
   "kind": "contact",
-  "name": "contact:c-4e058c80d2e49690a9280da0"
+  "name": "contact:c-1b3d3b0af39591475c23f939"
  },
- "grant": "g2.c-4e058c80d2e49690a9280da0.to89oa.d82d8a7b2e83f8ca94b32f1dbce5c5ae",
+ "grant": "g2.c-1b3d3b0af39591475c23f939.tpm4fo.ce3c7e744ec8a3f5b36797368257d9df",
  "tools": {
   "booking.make": "book_slot",
   "booking.cancel": "cancel_slot"
@@ -164,27 +210,21 @@ And `book` answers with the text the model reads, and, apart from it, the widget
 }
 ```
 
-(`item` and `reads`, the call and the two queries' answers, are left out here.) And `npm test`:
-
-```text
-✔ the widget: its template, and what it reads, answered as the conversation's contact (114.080333ms)
-```
-
-This chapter's widget is checked through the protocol, offline. It hasn't been drawn in a real
-ChatGPT or Claude host yet.
+The widget is checked here through the protocol, offline. Draw it in ChatGPT or Claude through a
+tunnel (chapter 5) to see it.
 
 ## What this unlocks
 
-- **Your screen, inside the assistant.** The desk's View, drawn for the customer, under the answer
-  that booked it.
+- **Your screen, inside the assistant.** The desk's component, drawn for the customer, under the
+  answer that booked it.
 - **Buttons that are still Actions.** Same rules, same record, and a grant keeps the model's hands
   off them.
-- **Nothing new to keep in sync.** One View, three places: the desk, the site (chapter 8), the
+- **Nothing new to keep in sync.** One component, three places: the desk, the site (chapter 8), the
   assistant.
 
 ## Your challenge
 
-Give `cancel_booking` the widget too, then test that the snapshot after a cancel no longer reads the
-cancelled booking.
+Give `cancel_booking` the widget too, then test, in a file of your own, that the answer after a
+cancel no longer reads the cancelled booking.
 
 Next, the salon's own site gets a chat.
