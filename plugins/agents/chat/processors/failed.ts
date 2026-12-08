@@ -70,19 +70,27 @@ const failed = async (system: Context, event: Event) => {
 /** What anyone in the chat reads of a failure, a customer too. */
 const FAILED = "something went wrong, so it couldn't answer. Try again in a moment.";
 
+/**
+ * What anyone in the chat reads when its turn never finished: the app stopped
+ * (or crashed) while it ran, and it was started again a few times, in vain.
+ */
+const INTERRUPTED = "it was interrupted before it could finish, so it stopped. Try again.";
+
 /** What anyone in the chat reads when its models spent their whole output limit thinking. */
 const OUT_OF_ROOM =
   "it ran out of room while thinking, so it couldn't answer. Try again, or ask for less at once.";
 
 /**
  * What went wrong, as people are told it: a missing key says who can add one,
- * models that thought to their limit say so; anything else (a provider's
- * refusal and its body, a network error) is for whoever runs the app, and
- * stays in the `processor.failed` event.
+ * models that thought to their limit say so, and so does a turn cut short too
+ * often; anything else (a provider's refusal and its body, a network error) is
+ * for whoever runs the app, and stays in the `processor.failed` event.
  */
 const toldOf = (error: { message?: string; code?: string }) =>
   error.code === "key_missing" && error.message
     ? error.message
     : error.code === "out_of_room"
     ? OUT_OF_ROOM
+    : error.code === "interrupted"
+    ? INTERRUPTED
     : FAILED;

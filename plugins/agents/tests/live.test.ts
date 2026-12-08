@@ -4,11 +4,18 @@
  * writes what it became, so an observed View never shows both, or neither.
  */
 import { assert, assertEquals } from "@std/assert";
-import { createRuntime, definePlugin, type ViewContext } from "../../../runtime/mod.ts";
+import {
+  type Context,
+  createRuntime,
+  definePlugin,
+  type ViewContext,
+} from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat, type Live, type Message, tool } from "../chat/mod.ts";
+import { LIVE_MS, liveWriter } from "../chat/shared/live.ts";
+import type { Turn } from "../chat/shared/types.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -21,7 +28,7 @@ const slow: LlmAdapter = {
       return;
     }
     for (const piece of ["It is", " sunny", " in Lisbon."]) {
-      await pause(120);
+      await pause(LIVE_MS * 2);
       yield { type: "text", text: piece };
     }
   },
@@ -40,7 +47,7 @@ const app = definePlugin({
       weather: tool({
         description: "The weather in a city",
         input: { type: "object", properties: { city: { type: "string" } }, required: ["city"] },
-        run: async ({ city }) => (await pause(120), `Sunny in ${city}`),
+        run: async ({ city }) => (await pause(LIVE_MS * 2), `Sunny in ${city}`),
       }),
     },
   },
@@ -165,4 +172,30 @@ test("a model whose computer is waking says so in the live document, until it's 
   } finally {
     await runtime.close();
   }
+});
+
+test("a step's first words are written at once; what follows waits for the next write", async () => {
+  const writes: string[] = [];
+  const ctx = {
+    db: {
+      collection: () => ({
+        replaceOne: (_filter: unknown, doc: { text: string }) => {
+          writes.push(doc.text);
+          return Promise.resolve();
+        },
+      }),
+    },
+  } as unknown as Context;
+  const live = liveWriter(ctx, { thread: "t", agent: "lead" } as Turn, "run");
+  live.begin();
+  live.text("It is");
+  live.text(" sunny");
+  // Stopped before its timer: only the first words went, and with no wait.
+  await live.settle();
+  assertEquals(writes, ["It is"]);
+  // The rest go together, at most every LIVE_MS.
+  live.text(" in Lisbon.");
+  live.text(" Warm.");
+  await pause(LIVE_MS * 3);
+  assertEquals(writes, ["It is", "It is sunny in Lisbon. Warm."]);
 });

@@ -188,8 +188,9 @@ export async function setup(
       tools: {
         search: tool({
           description: "Looks for trips",
+          // Longer than a live document waits to show its calls (LIVE_MS).
           run: async () => {
-            await sleep(80);
+            await sleep(300);
             return "três viagens";
           },
         }),

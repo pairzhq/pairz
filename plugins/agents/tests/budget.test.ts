@@ -286,3 +286,129 @@ test("summarized: after a cut, a model's state from before it goes; its newer st
     await runtime.close();
   }
 });
+
+test("summarized: a long tool loop is weighed every tenth step, so the older conversation is cut while it runs", async () => {
+  // Three long requests answered, then a turn of 25 fetches, about 1,000 tokens each, on a tail
+  // of 2,500 to 5,000: its steps don't each run the compactor, but its tenth and twentieth do.
+  const summarized: string[] = [];
+  let cutWhileRunning = false;
+  const script: LlmAdapter = {
+    async *generate({ connection, messages }) {
+      if (connection.model === "cheap") {
+        summarized.push(text(messages.at(-1)!));
+        yield { type: "text", text: `S${summarized.length}` };
+        return;
+      }
+      const asked = messages.findLast((m) => m.role === "user")!;
+      if (!text(asked).includes("go")) return yield { type: "text", text: "ok" };
+      const fetched = messages.filter((m) => m.role === "tool").length;
+      if (fetched < 25) {
+        yield { type: "tool_call", call: { id: `f${fetched}`, name: "fetch", input: {} } };
+        return;
+      }
+      // Before its answer is written (which weighs the rest), the oldest requests left as lines.
+      for (let i = 0; i < 250 && !summarized.length; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      cutWhileRunning = summarized.length > 0;
+      yield { type: "text", text: "ok" };
+    },
+  };
+  const app = definePlugin({
+    name: "app",
+    resources: {
+      provider: { script: { adapter: "script" } },
+      agents: { agent: { instructions: "Help.", model: "script/main", tools: ["fetch"] } },
+      tools: { fetch: tool({ description: "Fetches.", run: () => `page ${"x".repeat(4_000)}` }) },
+      history: { summarizer: "script/cheap", tail: [2_500, 5_000] },
+    },
+    adapters: { llm: { script } },
+  });
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    plugins: [models, chat, history, app],
+  });
+  try {
+    let thread: string | undefined;
+    for (const words of ["first", "second", "third", "go"]) {
+      thread = (await runtime.call<{ thread: string }>("chat.send", {
+        thread,
+        text: words === "go" ? "go" : `${words}: ${"lorem ipsum ".repeat(150)}`,
+        from: "ana",
+      })).thread;
+      await runtime.idle();
+    }
+    assert(cutWhileRunning, "the oldest requests were summarized before the turn answered");
+    assertStringIncludes(summarized[0], "Compaction: compress message 0");
+    const p = await runtime.query<Prompt>("thread.prompt", { thread, agent: "agent" });
+    assertStringIncludes(said(p.history), "Earlier in this conversation, summarized");
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("summarized: a turn's steps are weighed once, with its wait or its answer", async () => {
+  // Three fetches, then a call that asks ana and waits; her yes resumes the turn, which answers.
+  const script: LlmAdapter = {
+    async *generate({ messages }) {
+      const fetched = messages.filter((m) => m.role === "tool").length;
+      if (fetched < 3) {
+        yield { type: "tool_call", call: { id: `f${fetched}`, name: "fetch", input: {} } };
+      } else if (fetched === 3) {
+        yield { type: "tool_call", call: { id: "ask", name: "approve", input: {} } };
+      } else yield { type: "text", text: "ok" };
+    },
+  };
+  const app = definePlugin({
+    name: "app",
+    resources: {
+      provider: { script: { adapter: "script" } },
+      agents: {
+        agent: { instructions: "Help.", model: "script/main", tools: ["fetch", "approve"] },
+      },
+      tools: {
+        fetch: tool({ description: "Fetches.", run: () => "page" }),
+        approve: tool({
+          description: "Asks first.",
+          run: (_input, ctx) =>
+            ctx.answer
+              ? `yes from ${ctx.answer.from}`
+              : (ctx.ask?.({ to: "ana", text: "May I?" }), "asked"),
+        }),
+      },
+      history: { summarizer: "script/cheap" },
+    },
+    adapters: { llm: { script } },
+  });
+  const store = memoryStore();
+  const runtime = await createRuntime({ store, plugins: [models, chat, history, app] });
+  const tail = async (thread: string) =>
+    ((await store.findOne("outline", { _id: thread }))?.tailIds ?? []) as string[];
+  const steps = async (thread: string) =>
+    (await store.find("message", { thread, private: true })).map((m) => m._id as string);
+  try {
+    const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+      text: "go",
+      from: "ana",
+    });
+    await runtime.idle();
+    // Waiting: its four steps are in the tail, each once.
+    const waited = await steps(thread);
+    assertEquals(waited.length, 4);
+    assertEquals(
+      (await tail(thread)).filter((id) => waited.includes(id)).toSorted(),
+      waited.toSorted(),
+    );
+    const [question] = await store.find("message", { thread, to: "ana" });
+    await runtime.call("chat.send", { thread, text: "yes", from: "ana", replyTo: question._id });
+    await runtime.idle();
+    // Answered: the step it took once resumed too, and nothing twice.
+    const all = await steps(thread);
+    assertEquals(all.length, 5);
+    const ids = await tail(thread);
+    assertEquals(ids.length, new Set(ids).size);
+    assert(all.every((id) => ids.includes(id)), `${JSON.stringify(ids)}`);
+  } finally {
+    await runtime.close();
+  }
+});

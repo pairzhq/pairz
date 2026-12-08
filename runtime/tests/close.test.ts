@@ -3,7 +3,8 @@
  * host closing an idle org, or moving one); running Processor deliveries get
  * a while to finish (`drain`) and nothing new starts; what didn't finish
  * keeps its Processor's cursor before it, so the next runtime delivers it
- * again, as a retry.
+ * again, as a retry: a try, so one cut short at every start fails on its
+ * third.
  */
 import { assert, assertEquals } from "@std/assert";
 import { type Actor, createRuntime, definePlugin, type Store } from "../mod.ts";
@@ -145,5 +146,70 @@ for (const [name, place] of Object.entries(places)) {
     assertEquals(second.runs, { slow: [true], next: [false] });
     assertEquals((await store.events(0)).filter((e) => e.type === "work.went").length, 1);
     await b.close();
+  });
+
+  test(`${name}: a delivery cut short at every start fails on its third try, and what came after goes on`, async () => {
+    const open = place();
+    const plugin = (runs: string[]) =>
+      definePlugin({
+        name: "work",
+        events: { "work.go": { schema: { type: "object" } } },
+        processors: {
+          // Each event its own lane: one hangs past any drain, the other is done at once.
+          "work.slow": {
+            on: "work.go",
+            run: async (ctx, event) => {
+              runs.push(`${event.data.name}${ctx.retry ? " again" : ""}`);
+              if (event.data.hang) await new Promise((resolve) => setTimeout(resolve, 5_000));
+            },
+          },
+        },
+      });
+    const tried: string[] = [];
+    for (let start = 1; start <= 3; start++) {
+      const runs: string[] = [];
+      const rt = await createRuntime({ store: await open(), plugins: [plugin(runs)] });
+      if (start === 1) {
+        await rt.emit("work.go", { name: "hangs", hang: true });
+        await rt.emit("work.go", { name: "quick" });
+      }
+      while (runs.length < 2) await new Promise((resolve) => setTimeout(resolve, 10));
+      await rt.close({ drain: 50 });
+      tried.push(...runs.toSorted());
+    }
+    // The one that hangs holds the cursor back: what came after it runs again at each start too.
+    assertEquals(tried, [
+      "hangs",
+      "quick",
+      "hangs again",
+      "quick again",
+      "hangs again",
+      "quick again",
+    ]);
+    const runs: string[] = [];
+    const store = await open();
+    const rt = await createRuntime({ store, plugins: [plugin(runs)] });
+    await rt.idle();
+    // A fourth start doesn't run it: it failed, on the record, and its cursor moved past it.
+    assertEquals(runs, ["quick again"]);
+    const events = await store.events(0);
+    assertEquals(
+      events.filter((e) => e.type === "processor.retried").map((
+        e,
+      ) => [e.data.attempt, e.data.after]),
+      [[2, "restart"], [3, "restart"]],
+    );
+    const failed = events.filter((e) => e.type === "processor.failed");
+    assertEquals(
+      failed.map((e) => [e.data.data, e.data.attempts, (e.data.error as { code: string }).code]),
+      [[{ name: "hangs", hang: true }, 3, "interrupted"]],
+    );
+    await rt.close();
+    // And the next start gives nothing back.
+    const quiet: string[] = [];
+    const after = await createRuntime({ store: await open(), plugins: [plugin(quiet)] });
+    await after.idle();
+    assertEquals(quiet, []);
+    await after.close();
   });
 }

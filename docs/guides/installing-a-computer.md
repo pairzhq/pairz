@@ -33,7 +33,7 @@ An app serves it from there by default. It can also serve a folder of its own, o
 import { computerDownloads } from "pairz/plugins/compute/downloads";
 
 plugins: [...plugins, await computerDownloads()], // this Pairz's release
-plugins: [...plugins, await computerDownloads({ dir: "dist/computer/1.0.0-rc.92" })], // its own: /computer/download/
+plugins: [...plugins, await computerDownloads({ dir: "dist/computer/1.0.0-rc.93" })], // its own: /computer/download/
 plugins: [...plugins, await computerDownloads({ url: "https://downloads.example.com/computer/" })], // or elsewhere
 ```
 

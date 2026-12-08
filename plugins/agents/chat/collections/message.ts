@@ -252,9 +252,14 @@ export const message = defineCollection({
           },
           { sort: { at: -1 }, limit: 20 },
         );
-        const waits = ctx.db.collection("wait");
-        const open = await Promise.all(asked.map((m) => waits.findOne({ waitingFor: m._id })));
-        return asked.filter((_, i) => open[i]);
+        if (!asked.length) return [];
+        // The waits on any of them, in one read.
+        const open = new Set(
+          (await ctx.db.collection<{ waitingFor: string[] }>("wait")
+            .find({ waitingFor: { $in: asked.map((m) => m._id) } }))
+            .flatMap((w) => w.waitingFor),
+        );
+        return asked.filter((m) => open.has(m._id));
       },
     },
   },

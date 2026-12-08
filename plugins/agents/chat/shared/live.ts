@@ -1,7 +1,8 @@
 /**
  * Writing a turn's `live` document as it streams: at most every LIVE_MS, one
- * write at a time. It is there from the step's start (an agent at work,
- * before its first token). Before the commit that writes what the step
+ * write at a time, but a step's first words at once, so they show as soon as
+ * they come. It is there from the step's start (an agent at work, before its
+ * first token). Before the commit that writes what the step
  * became, it stops (`settle`), and that commit removes the document (`done`).
  * When the model's call breaks and is tried again (`retry`), it says when,
  * and keeps what it showed until the new attempt writes something. While
@@ -15,8 +16,8 @@ import type { Live, LiveCall } from "../collections/live.ts";
 import { NO_ANSWER, now } from "./agents.ts";
 import type { Turn } from "./types.ts";
 
-/** How often a turn's live document is written, at most (ms). */
-export const LIVE_MS = 50;
+/** How often a turn's live document is written, at most (ms): a few times a second. */
+export const LIVE_MS = 150;
 
 export type LiveWriter = {
   /** A step starts: the document shows the agent at work. */
@@ -76,6 +77,12 @@ export function liveWriter(
     dirty = true;
     timer ??= setTimeout(write, LIVE_MS);
   };
+  /** Writes what's there now: the step's first words wait for no timer. */
+  const atOnce = () => {
+    clearTimeout(timer);
+    dirty = true;
+    write();
+  };
 
   /** After a retry, what the new attempt writes replaces what the broken one did. */
   const over = () => {
@@ -88,8 +95,10 @@ export function liveWriter(
     begin: soon,
     text(delta) {
       over();
+      const first = !doc.text;
       doc.text += delta;
-      soon();
+      if (first) atOnce();
+      else soon();
     },
     retry({ attempt, wait, reason }) {
       doc.retry = { attempt, at: new Date(Date.now() + wait).toISOString(), reason };

@@ -426,7 +426,8 @@ each("without start, a new Processor hears the log from its first event, as befo
   try {
     await runtime.call("message.add", { text: "new" });
     await runtime.idle();
-    assertEquals(heard, ["old", "older", "new"]);
+    // Each event its own lane: they run side by side, in no set order.
+    assertEquals(heard.toSorted(), ["new", "old", "older"]);
   } finally {
     await runtime.close();
   }

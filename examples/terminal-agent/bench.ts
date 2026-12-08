@@ -8,7 +8,8 @@
  *
  * Scenarios: one agent answering (plain, and with a tool call); three agents
  * answering one message in parallel; an agent asking another in a subthread
- * and waiting for its reply; an agent asking the person for approval.
+ * and waiting for its reply; an agent whose tool asks the person for approval,
+ * waiting for their yes.
  *
  * `--remote` runs the executor in another process, over Oxian's WebSocket transport.
  * `--ledger` adds the usage plugin, so every model call is also recorded.
@@ -35,7 +36,8 @@ const rtt = Number(args.rtt ?? 0);
 /**
  * Instant models. `fake` echoes or calls the tool it is asked for; `echo`
  * answers; `lead` asks the helper in a subthread, then answers its reply;
- * `asker` asks the person for approval, then answers theirs.
+ * `asker` calls `approve`, which asks the person and waits, then answers
+ * once the call has their yes.
  */
 const echo = fake({ delayMs: 0 });
 const answers: LlmAdapter = {
@@ -53,9 +55,9 @@ const answers: LlmAdapter = {
           : send({ to: "helper", text: "check this", in: "subthread" });
         return;
       case "asker":
-        yield text === "user: yes"
+        yield last.role === "tool"
           ? { type: "text", text: "done" }
-          : send({ to: "user", text: "May I?" });
+          : { type: "tool_call", call: { id: crypto.randomUUID(), name: "approve", input: {} } };
         return;
       case "echo":
         yield { type: "text", text: "ok" };
@@ -90,9 +92,19 @@ const bench = definePlugin({
       c: agent("echo"),
       lead: agent("lead", ["send_message"]),
       helper: agent("echo"),
-      asker: agent("asker", ["send_message"]),
+      asker: agent("asker", ["approve"]),
     },
-    tools: { roll_dice: tool({ description: "Roll a die.", run: () => 4 }) },
+    tools: {
+      roll_dice: tool({ description: "Roll a die.", run: () => 4 }),
+      // A person's yes, asked for in the turn: it waits, and runs again with their answer.
+      approve: tool({
+        description: "Asks the person before going on.",
+        run: (_input, ctx) =>
+          ctx.answer ? `${ctx.answer.from}: ${ctx.answer.text}` : (
+            ctx.ask?.({ to: "user", text: "May I?" }), "asked"
+          ),
+      }),
+    },
   },
   adapters: { llm: { instant } },
 });
@@ -156,7 +168,7 @@ const say = (input: Record<string, unknown>): Exchange => async (runtime, thread
   return sent.thread;
 };
 
-/** The person asks; the agent asks them back; they approve. */
+/** The person asks; the agent's tool asks them for a yes, and its turn waits; they approve. */
 const approval: Exchange = async (runtime, thread) => {
   thread = await say({ text: "go", to: ["asker"] })(runtime, thread);
   const messages = await runtime.query<Message[]>("message.history", { thread });

@@ -43,6 +43,12 @@ catalog loaded. It runs the app in a process of its own, in a few seconds, as pa
 bounds are about twice what it measured: a test that fails there found a leak or a module graph that
 grew, not noise. [Memory](docs/operations/memory.md) has what was measured.
 
+`bench/ops/budget.test.ts` (and `page.test.tsx`, on Deno and Bun) holds a full app's requests to
+budgets of executor→owner calls and jobs: a plain turn, a turn of 20 tool steps, and showing a
+20-message conversation. The counts don't depend on timing, and the ceilings are about 20% above
+what was measured: one that fails found work a request didn't do before, such as a read for each
+message or a job for each step.
+
 The models plugin has 2 suites of its own:
 
 - `plugins/models/tests/providers.test.ts` checks each adapter against a local server speaking that
@@ -82,7 +88,8 @@ hosts/          the places the app is used in: terminal (the Ink host and its to
                 assets; and node/, listening and bundling on Node)
 testing/        one test API for Deno, Node and Bun; the layers' import rules (boundaries.test.ts);
                 plugins' CSS keeps to the theme (styles.test.ts)
-bench/          memory/: the docs app's shape held to a memory budget (budget.test.ts)
+bench/          memory/: the docs app's shape held to a memory budget (budget.test.ts); ops/: a
+                full app's turns and conversation page held to budgets of calls to the owner
 design/         agreed designs
 docs/           Getting Started, Build Compass, the guides, operations, the reference (its
                 plugins' pages generated) and the architecture; manifest.json, which the website

@@ -55,6 +55,7 @@ import { fetchMedia, markRead } from "../shared/graph.ts";
 import { type Connected, connected, send } from "../shared/number.ts";
 import { mediaOf, tapOf, type WaMessage, wordsOf } from "../shared/payload.ts";
 import { MAX_FILE_BYTES } from "../shared/settings.ts";
+import { AGAIN, typingTimer } from "../shared/typing.ts";
 import { may } from "../../../access/spaces/contract.ts";
 import { CONTACT } from "../../../access/contacts/contract.ts";
 import { GAP, QUIET } from "../collections/number.ts";
@@ -530,7 +531,7 @@ const digest = async (text: string) =>
  * Says what a message brings, as them (`as`), in `thread`: as the reply to
  * what it quotes, else what `chat.send` finds it answers, a tap with what it meant and
  * the addition it was in. "Typing…" is kept up while agents answer it (see
- * processors/typing.ts).
+ * actions/typing.ts).
  */
 async function written(
   ctx: Context,
@@ -542,12 +543,14 @@ async function written(
 ) {
   const { replyTo, key } = await answered(ctx, thread, message);
   const tap = tapOf(message);
-  const at = new Date().toISOString();
+  const at = Date.now();
   await ctx.as().db.collection("whatsapp_typing").replaceOne(
     { _id: thread },
-    { number: on.number._id, wamid: message.id, at, shown: at },
+    { number: on.number._id, wamid: message.id, at: new Date(at).toISOString() },
     { upsert: true },
   );
+  // Shown again while an agent works on it, before WhatsApp hides it.
+  await ctx.schedule("whatsapp.typing", { thread }, { at: at + AGAIN, id: typingTimer(thread) });
   return await as.call("chat.send", {
     thread,
     ...brings,

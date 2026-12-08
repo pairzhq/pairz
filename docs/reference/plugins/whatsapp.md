@@ -92,14 +92,14 @@ It keeps 10 collections, 3 of them on the record.
 | `whatsapp_sent`     | records, appended and never changed | `message`, `thread`, `key`, `wamid`, `at`                                                                                                   |
 | `whatsapp_template` | documents                           | `thread`, `template`, `name`, `language`, `components`, `at`                                                                                |
 | `whatsapp_thread`   | documents                           | `number`, `phone`, `person`, `contact`, `at`                                                                                                |
-| `whatsapp_typing`   | in memory, gone on restart          | `number`, `wamid`, `at`, `shown`                                                                                                            |
+| `whatsapp_typing`   | in memory, gone on restart          | `number`, `wamid`, `at`                                                                                                                     |
 
 The access rules cover `whatsapp_number`: each document is in a space, and only those who reach the
 space reach it.
 
 ## What it lets callers do
 
-Of its 12 Actions, people may call 10; agents may call 1; contacts and someone signed out may call
+Of its 13 Actions, people may call 10; agents may call 1; contacts and someone signed out may call
 none.
 
 | Action                 | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                                               |
@@ -118,13 +118,14 @@ none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `whatsapp.number` and `whatsapp.receive`: its plugins, its schedules
-and the system.
+Only the app's own code calls `whatsapp.number`, `whatsapp.receive` and `whatsapp.typing`: its
+plugins, its schedules and the system.
 
 | Action the app calls | What it does                                                          |
 | -------------------- | --------------------------------------------------------------------- |
 | `whatsapp.number`    | Which number a webhook path is, and what checks Meta's calls to it.   |
 | `whatsapp.receive`   | A delivery from Meta to a number's webhook, signed: what people sent. |
+| `whatsapp.typing`    | Shows "typing…" again on WhatsApp while an agent works on the chat.   |
 
 What each Action takes (`plugins.json` has each whole schema):
 
@@ -140,6 +141,7 @@ What each Action takes (`plugins.json` has each whole schema):
 | `whatsapp.receive`     | `number`, `payload`                |                                                                 |
 | `whatsapp.set`         | `number`                           | `open`, `agent`, `gap`, `rate`, `quiet`, `language`, `fallback` |
 | `whatsapp.template`    | `thread`, `template`               | `params`, `components`, `id`, `from`                            |
+| `whatsapp.typing`      | `thread`                           |                                                                 |
 | `whatsapp.unlink`      | `number`                           |                                                                 |
 | `whatsapp.webhook`     | `number`                           |                                                                 |
 
@@ -190,7 +192,7 @@ It also reads `additions`, `links` and `spaces`, resource kinds the app and othe
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md) and
 [`contacts`](contacts.md): add them too.
 
-It ships with `pairz@1.0.0-rc.92`.
+It ships with `pairz@1.0.0-rc.93`.
 
 ## What it does on its own
 
@@ -199,7 +201,6 @@ Some of its work starts without a caller: an event, or the time.
 - `whatsapp.forget` runs on `contact.deleted`.
 - `whatsapp.receive` runs on `whatsapp.received`.
 - `whatsapp.reply` runs on `message.created`.
-- `whatsapp.typing` runs on `message.created`.
 - `whatsapp.undelivered` runs on `whatsapp.undelivered`.
 - It emits `whatsapp.received`. Someone sent a connected WhatsApp number a message.
 - It emits `whatsapp.undelivered`. A message a connected WhatsApp number sent wasn't delivered.
