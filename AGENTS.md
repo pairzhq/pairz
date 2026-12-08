@@ -4,7 +4,7 @@ A guide for coding agents (Claude Code, Codex, Cursor, Gemini) building an app w
 whole before you write code. The last section is for work on Pairz itself.
 
 It ships in the package (`node_modules/pairz/AGENTS.md`, and `@pairz/pairz` on JSR) and goes with
-`pairz@1.0.0-rc.92`. The [reading list](llms.txt) links to every docs page in the installed package.
+`pairz@1.0.0-rc.93`. The [reading list](llms.txt) links to every docs page in the installed package.
 The same pages are online at https://pairz.ai/llms.txt. When you're unsure of a name, fetch its page
 or read the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess.
 
@@ -375,7 +375,7 @@ Plugins reach each other only through the runtime, by name. One that builds on a
 Start on Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.92 init orders
+npx pairz@1.0.0-rc.93 init orders
 cd orders
 npm run check
 npm run dev
@@ -395,7 +395,7 @@ React components, and `contract.ts` for shapes other plugins import.
 names in `pairz-env.d.ts`. Commit that declaration and ignore `.pairz/build/`. The server imports
 `#pairz/plugins/<name>/mod.ts`, the browser `web.ts` and the terminal `terminal.ts` from the same
 folder. The starter's dev script watches declarations and the server. On Deno, the compiler entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.92/gen`.
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.93/gen`.
 
 Existing plugins with a hand-written `mod.ts` keep their own assembly and explicit schemas. List
 them alongside generated plugins in `app.ts`. [The compiler](docs/guides/the-compiler.md).
@@ -406,7 +406,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.92). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.93). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
