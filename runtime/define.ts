@@ -847,12 +847,19 @@ export const definePlugin = (plugin: Plugin): Plugin => plugin;
 /**
  * A plugin's guard, by collection: each collection's rule (`{ sale: … }`), and no
  * rule (`undefined`) for any other collection, so other plugins' rules decide
- * those. A large rule goes in a file of its own (`lib/guards/sale.ts`).
+ * those. A large rule goes in a file of its own (`lib/guards/sale.ts`). It says
+ * which collections it rules (`collections`), so `describe` can list them.
  */
-export const byCollection = (rules: Record<string, Guard>): Guard => (actor, operation, ctx) =>
-  Object.hasOwn(rules, operation.collection)
-    ? rules[operation.collection](actor, operation, ctx)
-    : undefined;
+export const byCollection = (
+  rules: Record<string, Guard>,
+): Guard & { readonly collections: string[] } =>
+  Object.assign(
+    ((actor, operation, ctx) =>
+      Object.hasOwn(rules, operation.collection)
+        ? rules[operation.collection](actor, operation, ctx)
+        : undefined) as Guard,
+    { collections: Object.keys(rules).sort() },
+  );
 
 /** The document type of a type-first collection declaration, for the app's generated names. */
 export type DocumentOf<D> = D extends CollectionOptions<infer T> ? DocumentFields<T> : never;

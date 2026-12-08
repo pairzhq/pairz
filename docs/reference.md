@@ -941,7 +941,9 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
   }),
   ```
 - **`byCollection({ sale: …, item: … })`** makes a plugin's guard of a rule per collection,
-  answering nothing (`undefined`) for any other.
+  answering nothing (`undefined`) for any other. It names them (`collections`), so `describe` lists
+  them (`guards`), and so does the app's
+  [`SURFACE.md`](guides/the-compiler.md#reviewing-a-change-the-surface-first).
 - **`labels`** carries what a job read (a document's space) to what it then writes, so an answer
   drawn from a space not everyone sees is marked. Work done for someone from their own Personal
   space carries nothing: it's theirs.
@@ -1472,6 +1474,8 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Watch and check](guides/the-compiler.md#watch-and-check).
 - Check generated files in CI → `pairz gen --check` →
   [Watch and check](guides/the-compiler.md#watch-and-check).
+- Review what a change did to who may do what → `SURFACE.md`'s diff →
+  [Reviewing a change: the surface first](guides/the-compiler.md#reviewing-a-change-the-surface-first).
 - Take over a plugin's assembly → `pairz gen --eject [plugin]` →
   [Mix generated and hand-written plugins](guides/the-compiler.md#mix-generated-and-hand-written-plugins).
 - Validate an Action's annotated input → `defineAction({ run })`, `pairz gen` →

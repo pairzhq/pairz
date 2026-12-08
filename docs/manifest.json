@@ -231,7 +231,7 @@
         {
           "title": "The compiler: plugins from folders",
           "slug": "guides/the-compiler",
-          "description": "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. A whole plugin, end to end, and its tests without an API key."
+          "description": "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. Review a change by its SURFACE.md diff first. A whole plugin, end to end, and its tests without an API key."
         },
         {
           "title": "Chats: their lists, archive and files",

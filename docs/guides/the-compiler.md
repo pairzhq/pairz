@@ -1,6 +1,6 @@
 ---
 title: "The compiler: plugins from folders"
-description: "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. A whole plugin, end to end, and its tests without an API key."
+description: "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. Review a change by its SURFACE.md diff first. A whole plugin, end to end, and its tests without an API key."
 section: Guides
 order: 10
 ---
@@ -28,13 +28,13 @@ compiler. Open the address the server prints and sign in by name on this machine
 how many orders await shipment. It uses an in-memory store.
 
 `npm test` checks the example plugin with `describe()`. `npm run check` runs, in order:
-`pairz gen --check` (the committed names are current), `tsc --noEmit` (with `noUnusedLocals` and
-`noUnusedParameters` in `tsconfig.json`), `eslint .` (`typescript-eslint`'s recommended rules, and
-`@typescript-eslint/no-unused-vars` as an error; a parameter starting with `_` may go unused),
-`prettier --check .` and `npm test`. ESLint and Prettier belong to the app. `npm run build`
-generates the modules and type-checks the app. `npm start` serves it. The server loads `.env` when
-there is one, and the scripts pass Node `--disable-warning=ExperimentalWarning`, so a SQLite store
-(`node:sqlite`, still experimental on Node 24) starts quietly.
+`pairz gen --check` (the committed names and `SURFACE.md` are current), `tsc --noEmit` (with
+`noUnusedLocals` and `noUnusedParameters` in `tsconfig.json`), `eslint .` (`typescript-eslint`'s
+recommended rules, and `@typescript-eslint/no-unused-vars` as an error; a parameter starting with
+`_` may go unused), `prettier --check .` and `npm test`. ESLint and Prettier belong to the app.
+`npm run build` generates the modules and type-checks the app. `npm start` serves it. The server
+loads `.env` when there is one, and the scripts pass Node `--disable-warning=ExperimentalWarning`,
+so a SQLite store (`node:sqlite`, still experimental on Node 24) starts quietly.
 
 ## The files and their names
 
@@ -375,9 +375,10 @@ project settings. The starter's `npm run dev` runs it beside the server with Nod
 `--watch`.
 
 `pairz gen --check` writes the build directory, which you don't commit, so a fresh clone or another
-checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts` or a `.css` file's
-module is stale or missing, and leaves them as it found them. It also fails when a declaration can't
-be generated. In CI, install dependencies, then run `npm run check`.
+checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts`, `SURFACE.md`
+([the surface first](#reviewing-a-change-the-surface-first)) or a `.css` file's module is stale or
+missing, and leaves them as it found them. It also fails when a declaration can't be generated. In
+CI, install dependencies, then run `npm run check`.
 
 In `pairz-env.d.ts`, the check compares the app's own names: those of its plugins in `plugins/`,
 each named as its folder (generated or written by hand), and their Views. An installed package's
@@ -385,6 +386,149 @@ names, and those of a plugin written elsewhere (in `app.ts`), are compared only 
 has them, so a newer Pairz that adds an Action or a collection doesn't fail an app's check. Run
 `pairz gen` after an update to type the new names. A name a package removes still fails the check
 until you do.
+
+## Reviewing a change: the surface first
+
+`pairz gen` writes `SURFACE.md` at the app's root: what the app's own plugins let callers do, read
+from their declarations (`describe`, from `pairz/describe`), a fact a line. Commit it. Then any
+change to who may do what shows as that file's diff, in GitHub or any review tool, with nothing to
+set up. `pairz gen --check` fails when it's stale or missing, and says to run `pairz gen`, so a
+change can't pass `npm run check` without it.
+
+Reviewing a change, an agent's or a person's, read `SURFACE.md`'s diff first: what the change did to
+who may do what, in a few lines. Then open only the code behind its risky lines.
+
+For each of the app's plugins, by name, its sections come riskiest first:
+
+1. **Who may do what:** each Action and named query, with whom its `allow` lets in (person · agent ·
+   contact · public · key: ✓, ✗ or "depends on input"), and the tool that gives it to agents. An
+   event outsiders may emit is there too.
+2. **Goes past the caller:** the Actions and Processors that run as a named grant (`as`), and the
+   `.as(…)` and `grant(…)` calls in the plugin's own files. `.as()` is the system, which no rule
+   restricts.
+3. **Rules:** the collections its `guard` rules (`byCollection`'s keys), a `who` of its own, and its
+   `shared` entries with their options (`part`, `write: "manage"`).
+4. **Data:** each collection, whether its schema is closed, and its fields: their type, and whether
+   each is required or private.
+5. **What reacts:** each Processor, the events it hears and its grant; each schedule.
+6. **Routes:** each path and the methods its code names.
+7. **Tools for agents:** the Action each calls, and whom it's offered to.
+8. **Settings it reads:** the resource kinds, and their keys, that the plugin's code reads.
+
+An empty section says `none`. Only the app's own plugins are there: those named as their folder in
+`plugins/`, as the names check compares. Pairz's plugins and installed packages' have their own
+reference pages, so a newer Pairz doesn't change the file. It holds no dates or versions, and the
+same app always writes the same file. It's generated, so formatters leave it alone: the starter's
+`.prettierignore` lists it, and an app on `deno fmt` adds it to `fmt.exclude` (`deno fmt` would wrap
+its long lines).
+
+### An example: a card moves
+
+A boards plugin before the change:
+
+```markdown
+## `boards`
+
+### Who may do what
+
+- Action `card.create`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓ · tool `create_card`
+- query `card.open`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+
+### Goes past the caller
+
+- none
+
+### Rules
+
+- guard on `card`
+- shared `card`: in a space
+
+### Data
+
+- `card`: closed schema
+- `card.board`: string, required
+- `card.column`: string, required
+- `card.in`: string, required
+- `card.title`: string, required
+
+### What reacts
+
+- none
+
+### Routes
+
+- none
+
+### Tools for agents
+
+- `create_card`: calls Action `card.create` · only for agents that list it
+
+### Settings it reads
+
+- none
+```
+
+The change adds `actions/card.move.ts`, which the plugin's `defaults: { allow: people }` opens to
+people and their agents, a `move_card` tool for it, and `processors/notify.ts`, which tells a card's
+board when it moves:
+
+```ts
+import type { ProcessorDef } from "pairz";
+
+export default {
+  on: "card.updated",
+  as: "boards.notify",
+  run: async (ctx, event) => {
+    // …
+  },
+} satisfies ProcessorDef;
+```
+
+`pairz gen` leaves this diff in `SURFACE.md`:
+
+```diff
+ - Action `card.create`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓ · tool `create_card`
++- Action `card.move`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓ · tool `move_card`
+ - query `card.open`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+@@
+ ### Goes past the caller
+
+-- none
++- Processor `notify` runs as grant `boards.notify`
+@@
+ ### What reacts
+
+-- none
++- Processor `notify`: hears `card.updated` · runs as grant `boards.notify`
+@@
+ - `create_card`: calls Action `card.create` · only for agents that list it
++- `move_card`: calls Action `card.move` · only for agents that list it
+```
+
+Read it as a reviewer: an agent may move a card for its person, through `move_card`; would you
+approve that? The Processor runs as a grant, past the mover's reach, on every card change: open
+`processors/notify.ts` and check that what it tells stays within what each reader may see. The rest
+of the change is code the surface says nothing new about.
+
+### What it doesn't show
+
+- **What happens inside.** It shows declarations, not what `run` reads, writes or sends. Edge cases
+  stay the reviewer's job: the surface says where to look, not that the code is right.
+- **`allow` beyond the made-up callers.** Each `allow` is asked about a person, an agent, a contact,
+  someone signed out and a key, each with a minimal input. "Depends on input" means it reads the
+  input to decide: read that `allow`. A routine and the maintenance key are on the plugin's
+  declaration (`describe`), not here.
+- **What the scan of its files misses.** `.as(…)`, `grant(…)` and `resources.<kind>.<key>` are found
+  in the plugin's own folder, as text, tests left out: a grant whose name is a variable shows as
+  written (`grant(name)`); code outside the folder (a package, a `lib/` at the app's root) isn't
+  read; a resource read through a variable or destructured (`const { orders } = ctx.resources`)
+  isn't found.
+- **A guard's collections, unless `byCollection` made it.** Another guard is one function, listed as
+  one; the collections it rules are in its code.
+- **Nested fields.** A collection's top-level fields are listed, not what's inside them.
+
+A command that compares two commits' surfaces (`pairz surface --diff <ref>`) may come later. For
+now, the committed file's diff is the diff.
 
 ## Mix generated and hand-written plugins
 

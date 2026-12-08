@@ -132,7 +132,8 @@ gathers them, as `plugins/agents/web.tsx` does.
 Tests sit next to their theme, in `plugins/<theme>/tests/`.
 
 `@pairz/work`'s plugins are laid out as an app's, and `pairz gen` assembles them: after changing
-one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`.
+one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`, and commit its `SURFACE.md` too
+(`packages/work/tests/assembly.test.ts` checks both).
 
 A plugin reaches another only through the runtime, by name. A plugin that builds on another says so
 (`requires: ["chat"]`), and imports only its `contract.ts`: the shapes of its documents and resource

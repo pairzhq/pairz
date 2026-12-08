@@ -56,7 +56,7 @@ export default [
 ];
 `,
     ".prettierrc.json": json({ printWidth: 100 }),
-    ".prettierignore": ".pairz/\npairz-env.d.ts\npackage-lock.json\n",
+    ".prettierignore": ".pairz/\npairz-env.d.ts\nSURFACE.md\npackage-lock.json\n",
     ".gitignore": "node_modules/\n.pairz/build/\n.env\n",
     "app.ts": `import { identity } from "pairz/plugins/access/identity";
 import { devSignIn } from "pairz/plugins/access/dev";

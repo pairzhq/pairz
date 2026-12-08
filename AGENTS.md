@@ -74,9 +74,11 @@ node_modules/pairz/llms.txt lists the installed guides.
 ## Test without an API key: the default loop
 
 Run `npm run build` after editing declarations, `npm test` after each change, and `npm run check`
-before you stop. No test needs a key or the network: run the app as `app.ts` makes it, with fakes
-only where it meets the world. Check what the model read, the record, what a person sees, and what
-callers may not do.
+before you stop. Reviewing a change, yours or another's, read the diff of `SURFACE.md` (which
+`pairz gen` writes) first: what it did to who may do what
+([the surface first](docs/guides/the-compiler.md#reviewing-a-change-the-surface-first)). No test
+needs a key or the network: run the app as `app.ts` makes it, with fakes only where it meets the
+world. Check what the model read, the record, what a person sees, and what callers may not do.
 
 - **The model:** a scripted `LlmAdapter` on the agents' alias, over `memoryStore()`. To run the app
   without a key, the alias is `"fake/echo"`.

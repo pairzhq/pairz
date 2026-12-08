@@ -1,5 +1,28 @@
 ## Unreleased
 
+### Added
+
+- **`SURFACE.md`: what a change did to who may do what, as a diff.** A reviewer, or a review agent,
+  should first read what a change did to who may do what, then open only the code behind the risky
+  lines. An app is declarations, so `pairz gen` now writes `SURFACE.md` at its root, from
+  `describe`, for the app's own plugins (those named as their folder in `plugins/`, as `gen --check`
+  compares names; never Pairz's or an installed package's). For each, a fact a line, riskiest first:
+  who may call each Action and named query (person · agent · contact · public · key: ✓, ✗ or
+  "depends on input") and the tool that gives it to agents; what goes past the caller (an `as` grant
+  on an Action or a Processor, and the `.as(…)` and `grant(…)` calls in the plugin's files); its
+  rules (a `byCollection` guard's collections, `shared` entries); its data (collections, closed or
+  not, and their fields); what reacts (Processors, schedules); routes; tools for agents and whom
+  they're offered to; and the resource kinds and keys its code reads. Sorted, with no dates or
+  versions, so the same app always writes the same file. Commit it: `pairz gen --check` fails when
+  it's stale or missing, and says to run `pairz gen`, so any pull request that changes the surface
+  shows it as a diff, in any review tool. **After updating, run `pairz gen` once and commit
+  `SURFACE.md`.** The compiler guide's
+  [Reviewing a change: the surface first](docs/guides/the-compiler.md#reviewing-a-change-the-surface-first)
+  has an example, a diff, and what it doesn't show: what happens inside an Action, and edge cases,
+  stay the reviewer's. `byCollection`'s guard names its collections (`collections`), which
+  `describe` lists (`guards`). `@pairz/work` commits its own. Tests: `cli/tests/surface.test.ts`,
+  `testing/compiler.test.ts`, `packages/work/tests/assembly.test.ts`.
+
 ### Changed
 
 - **A release whose computer program didn't change waits for no Mac.** The publish workflow made

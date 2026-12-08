@@ -139,6 +139,67 @@ test("check compares the app's own names, and not a name a newer Pairz adds", ()
   assert.equal(read(dir, "pairz-env.d.ts"), names);
 });
 
+test("gen writes SURFACE.md of the app's own plugins, the same each run, and check keeps it current", () => {
+  const dir = app();
+  gen(dir);
+  const surface = read(dir, "SURFACE.md");
+  assert.equal(surface, read(fixture, "snapshots/surface.snap"));
+  // The plugins in plugins/, generated or by hand; not Pairz's identity, which app.ts lists first.
+  assert.match(surface, /^## `manual`$/m);
+  assert.doesNotMatch(surface, /identity|person\.rename/);
+  const written = statSync(join(dir, "SURFACE.md")).mtimeMs;
+  gen(dir);
+  gen(dir, ["--check"]);
+  assert.equal(statSync(join(dir, "SURFACE.md")).mtimeMs, written);
+  // An Action added: check fails until gen runs, then the file has it, and what its code does as a
+  // grant.
+  writeFileSync(
+    join(dir, "plugins/orders/actions/order.cancel.ts"),
+    `import { defineAction, grant, inPerson } from "pairz";
+
+export default defineAction({
+  allow: inPerson,
+  run: (ctx, { id }: { id: string }) =>
+    ctx.as(grant("orders.cancel")).db.collection("order").deleteOne({ _id: id }),
+});
+`,
+  );
+  assert.match(gen(dir, ["--check"], true), /is stale or missing\. Run pairz gen\./);
+  gen(dir);
+  gen(dir, ["--check"]);
+  const added = read(dir, "SURFACE.md");
+  assert.ok(added.includes(
+    "- Action `order.cancel`: person ✓ · agent ✗ · contact ✗ · public ✗ · key ✗\n",
+  ));
+  assert.ok(added.includes(
+    '- `actions/order.cancel.ts`: `.as(grant("orders.cancel"))`\n',
+  ));
+  // Committed without it: check fails, and leaves it as it was.
+  writeFileSync(join(dir, "SURFACE.md"), surface);
+  assert.match(gen(dir, ["--check"], true), /SURFACE\.md is stale or missing\. Run pairz gen\./);
+  assert.equal(read(dir, "SURFACE.md"), surface);
+  // A change no name shows: who may ship an order. The names pass; the surface doesn't.
+  gen(dir);
+  const ship = "plugins/orders/actions/order.ship.ts";
+  writeFileSync(
+    join(dir, ship),
+    read(dir, ship).replace(
+      'import { defineAction } from "pairz";',
+      'import { defineAction, inPerson } from "pairz";',
+    )
+      .replace(
+        "export default defineAction({",
+        "export default defineAction({\n  allow: inPerson,",
+      ),
+  );
+  assert.match(gen(dir, ["--check"], true), /SURFACE\.md is stale/);
+  gen(dir);
+  assert.match(
+    read(dir, "SURFACE.md"),
+    /^- Action `order\.ship`: person ✓ · agent ✗ · contact ✗ · public ✗ · key ✗ · tool `ship_order`$/m,
+  );
+});
+
 test("gen writes each plugin's lib/ CSS as the module beside it, which check keeps current", async () => {
   const dir = app();
   const css = join(dir, "plugins/orders/lib/orders.css");
