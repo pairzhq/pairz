@@ -264,11 +264,13 @@ in the next such pull request, and the same version is tagged on its merge commi
 The tag runs `.github/workflows/publish.yml`. It checks that the tag names the version `deno.json`,
 `package.json` and the computer program say. It checks that the commit is on main and that its test
 run there passed, waiting while it runs; it runs no tests of its own. It makes the tag's GitHub
-release with the computer program: built on a Mac, or the last release's binaries when the program
-hasn't changed. Then it publishes to JSR (`@pairz/pairz`) and to npm (`pairz`), both through
-GitHub's OIDC, with no token. Last, on each registry, the names the packages had before the rename:
-re-exports of the new ones at the same version, built by `scripts/npm/shims.ts` (its `--smoke`
-installs them in an app that only says the old names, and runs it).
+release with the computer program: the last release's binaries, taken on Linux, when the program
+hasn't changed (a Linux job compares its `source` with that release's manifest first), or built and
+signed on a Mac when it has. So only a changed program waits for a Mac runner. Then it publishes to
+JSR (`@pairz/pairz`) and to npm (`pairz`), both through GitHub's OIDC, with no token. Last, on each
+registry, the names the packages had before the rename: re-exports of the new ones at the same
+version, built by `scripts/npm/shims.ts` (its `--smoke` installs them in an app that only says the
+old names, and runs it).
 
 A version with a pre-release part, such as `-rc.32`, goes to npm's `next` tag, so
 `npm install pairz` keeps the last stable one.

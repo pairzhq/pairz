@@ -317,7 +317,9 @@ async function buildCore(out: string) {
     engines: root.engines,
     // Imported for what it does alone (`import "./polyfills.js"`): a bundler keeps it.
     sideEffects: ["./hosts/web/polyfills.js"],
-    bin: { pairz: js(deno.exports["./gen"]) },
+    // The command, as npm writes its path: `cli/mod.js`, not `./cli/mod.js`, which `npm publish`
+    // rewrites, saying it "was invalid and removed".
+    bin: { pairz: js(deno.exports["./gen"]).replace(/^\.\//, "") },
     types: types(deno.exports["."]),
     exports: {
       ...Object.fromEntries(

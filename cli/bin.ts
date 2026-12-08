@@ -8,7 +8,11 @@ import { init } from "./init.ts";
 import { eject, generate } from "./generate.ts";
 import { bundleTo } from "./bundle.ts";
 
+const USAGE = "Usage: pairz gen [--check | --watch | --eject [plugin]] | pairz init [dir] | " +
+  "pairz bundle <entry> --out <file.json> [--single]";
+
 async function main(args: string[]) {
+  if (args[0] === "--help" || args[0] === "-h") return console.log(USAGE);
   const root = process.cwd();
   if (args[0] === "bundle") {
     const [, entry, ...flags] = args;
@@ -36,10 +40,7 @@ async function main(args: string[]) {
     if (!option || option === "--check") return await generate(root, option === "--check");
     if (option === "--watch") return watchApp(root, import.meta.url);
   }
-  throw new Error(
-    "Usage: pairz gen [--check | --watch | --eject [plugin]] | pairz init [dir] | " +
-      "pairz bundle <entry> --out <file.json> [--single]",
-  );
+  throw new Error(USAGE);
 }
 
 try {

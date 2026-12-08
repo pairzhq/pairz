@@ -28,6 +28,13 @@
 # The names Pairz's packages had before its rename publish last, on each registry, at the same
 # version: each is a re-export of its new package (scripts/npm/shims.ts), so apps that import them
 # keep working through 1.x. Each publishes on its own, as the product packages do.
+#
+# Only a changed computer program needs a Mac: its macOS binaries are signed there. A Linux job
+# decides first, comparing the program's `source` (`scripts/computer/build.ts --source`) with the
+# last release's manifest. When they're the same, the release is made on Linux with that release's
+# binaries; when they differ (or there's no release before), it's made on a Mac, which builds and
+# signs them. So a release whose program didn't change never waits for a Mac runner (rc.93's was
+# cancelled after 15 minutes in the queue for one).
 name: Publish
 
 on:
@@ -124,31 +131,68 @@ jobs:
           echo "::error::its Test run on main didn't finish within an hour"
           exit 1
 
-  computer:
-    name: The release, with the computer program
-    needs: [version, tested]
-    # macOS binaries are signed (ad hoc) on a Mac; Bun builds the others there too.
-    runs-on: macos-latest
-    permissions:
-      contents: write
+  program:
+    name: Whether the computer program changed
+    needs: version
+    runs-on: ubuntu-latest
+    outputs:
+      last: ${{ steps.program.outputs.last }}
+      changed: ${{ steps.program.outputs.changed }}
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
-      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci --no-audit --no-fund
-      - name: Build it, or take the last release's when it's the same program
+      - id: program
+        name: Its source, against the last release's manifest
         run: |
           last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[]
             | select(.draft | not) | select(.tag_name != \"$TAG\")
             | select(.tag_name | startswith(\"v1.\"))
             | select(any(.assets[]; .name == \"manifest.json\"))][0].tag_name // empty")
+          source=$(node scripts/computer/build.ts --source)
+          said=""
           if [ -n "$last" ]; then
-            node scripts/computer/build.ts --reuse "https://github.com/$GITHUB_REPOSITORY/releases/download/$last/"
+            said=$(curl -sfL "https://github.com/$GITHUB_REPOSITORY/releases/download/$last/manifest.json" | jq -r '.source // empty')
+          fi
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          if [ -n "$said" ] && [ "$said" = "$source" ]; then
+            echo "The program is $last's ($source): its binaries, on Linux"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "The program changed since ${last:-no release} ($source, was ${said:-none}): built on a Mac"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  computer:
+    name: The release, with the computer program
+    needs: [version, tested, program]
+    # A changed program is built on a Mac, where its macOS binaries are signed (ad hoc); Bun builds
+    # the others there too. An unchanged one is the last release's binaries, taken on Linux.
+    runs-on: ${{ needs.program.outputs.changed == 'true' && 'macos-latest' || 'ubuntu-latest' }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.version.outputs.version }}
+      LAST: ${{ needs.program.outputs.last }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      # --reuse checks the source again: on Linux, a program that isn't the last release's fails
+      # here (macOS binaries are signed on a Mac) instead of publishing something else.
+      - name: Build it, or take the last release's when it's the same program
+        run: |
+          if [ -n "$LAST" ]; then
+            node scripts/computer/build.ts --reuse "https://github.com/$GITHUB_REPOSITORY/releases/download/$LAST/"
           else
             node scripts/computer/build.ts
           fi
