@@ -18,6 +18,24 @@ app's own CSS: its print layout.
 import { Button, DataTable, Field, Input, Page, Stack, Toolbar } from "pairz/web";
 ```
 
+The pieces, by job:
+
+- **Layout:** `Page`, `Screen`, `Stack`, `Grid`, `GridItem`, `Toolbar`, `Split`, `Card`,
+  `ListGroup`, `Tabs`, `Divider`, `Spacer`, `Heading`, `Text`.
+- **Fields:** `Form`, `Field`, `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`,
+  `Picker`, `MultiPicker`, `Autocomplete`, `TagsInput`, `FileInput`, `RowsEditor`, `DatePicker`,
+  `DateRangePicker`, `DateTimePicker`, `TimeFields`, `Calendar`.
+- **Actions and overlays:** `Button`, `IconButton`, `Menu`, `Popover`, `Dialog`, `Drawer`,
+  `Tooltip`, `toast` and `Toasts`; `useConfirm` and `ConfirmDialog` to ask first; `RecordDialog` to
+  add or edit a record.
+- **Data:** `DataTable` (with `tableAddress`, `tableQuery`), `Pagination`, `DetailList`, `Badge`,
+  `Chip`, `Avatar`, `Notice`, `EmptyState`, `Skeleton`, `Spinner`, `Kbd`, `Time`, `LongText`,
+  `Markdown`.
+- **An app's own frame:** `AppBar`, `TopBar`, `TileGrid`, `LiveClock`, `Logo`, `Icon` (`drawing`: an
+  app's own glyph).
+- **Paper and files:** `NoPrint`, `PrintOnly`, `Barcode`, `download`, `exportFile`; on a server,
+  `documentPdf` from `pairz/web/export`. **Keys:** `useShortcuts`, `shortcutLabel`.
+
 ## Theming without CSS
 
 A theme is a `theme` resource (see

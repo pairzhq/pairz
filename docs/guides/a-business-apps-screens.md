@@ -1,6 +1,6 @@
 ---
 title: "A business app's screens"
-description: "The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS."
+description: "The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS, and the common mistakes."
 section: Guides
 order: 9
 ---
@@ -12,8 +12,9 @@ dates, a home page of places, a printed document or two. This guide builds them 
 staff: its customers, their visits, and the services it offers. Each recipe is whole files, in the
 place they go, and each compiles against `pairz@1.0.0-rc.93`.
 
-The pieces themselves (every prop, every token) are in [the web toolkit](the-web-toolkit.md). This
-guide is how to put them together.
+The pieces themselves (every prop, every token) are in [the web toolkit](the-web-toolkit.md), and
+their names in the types: `node_modules/pairz/hosts/web/toolkit/*.d.ts`, and the theme's,
+`node_modules/pairz/hosts/web/theme/default.d.ts`. This guide is how to put them together.
 
 ## The rules every screen keeps
 
@@ -22,7 +23,11 @@ guide is how to put them together.
   fetching in effects, no polling, no refresh button. A handler (a click, a submit) saves with the
   View's collections (`insertOne`, `updateOne`, `deleteOne`), as the person, under the rules (one
   must speak for the collection) and the schema; what's more than a save is an Action, called with
-  `ctx.call`. A View never writes while it renders.
+  `ctx.call`. A View never writes while it renders. Suggestions as someone types come from an
+  unrecorded Action (`record: false`, with an `allow`) that runs the query.
+- **A View is a function the runtime runs again, not a component:** no hooks, no state. A form's
+  draft, a chosen file and `useShortcuts` live in a component the View returns. `ctx.show` goes in
+  its body only ([a View inside a View](#a-view-inside-a-view)).
 - **Screens read named queries.** In the browser, a View's own `find` reaches only a collection a
   rule speaks for (the `shared` resource, or a `guard`); any other answers `forbidden`, and the part
   says "You can't see this here". A named query with an `allow` (`people`) runs on the server, as
@@ -36,15 +41,20 @@ guide is how to put them together.
   business logic.
 - **The toolkit, and no CSS.** Screens are made of `pairz/web`'s pieces, layout included (`Page`,
   `Stack`, `Grid`, `Toolbar`, `Split`, `Card`). The look is the app's theme. No stylesheet, no
-  `style={{…}}` for looks, no rules on the toolkit's `.pairz-*` classes. A printed document's print
-  layout is the one exception. What the toolkit lacks is a gap to report, not a reason for CSS.
-  (Pairz's own plugins and packages, `@pairz/work`'s board among them, are where such a piece gets
-  built, with layout-only CSS on the theme's variables: use theirs.)
+  `style={{…}}` for looks, no rules on the toolkit's `.pairz-*` classes, no restyled copy of a
+  piece. `className` may name an element for a test, never restyle it. A printed document's print
+  layout (`@media print` rules beside it) is the one exception. What the toolkit lacks is a gap to
+  report, not a reason for CSS. (Pairz's own plugins and packages, `@pairz/work`'s board among them,
+  are where such a piece gets built, with layout-only CSS on the theme's variables: use theirs.)
 - **Settings are resources.** The time zone, the date formats and the words are the app's, never the
-  browser's locale.
+  browser's locale. The toolkit's own words (`toolkit.noRows`, the date presets) change by key in
+  the `words` resource ([WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md)
+  lists them).
 - **The schema checks every save.** A form helps people fill it in (`required`, `type="email"`). The
   schema checks the save again, for every caller, and names the field it refuses; an Action checks
-  what a schema can't say. Either refusal is what the form shows.
+  what a schema can't say. Either refusal is what the form shows. A record whose fields the server
+  sets (who made it, when, a number in a sequence) keeps an Action: a browser's View doesn't know
+  who's looking.
 
 ## Files and names
 
@@ -1602,6 +1612,40 @@ until it's there. Don't restyle the toolkit (a stylesheet of the app's own, over
 classes), or copy a workaround written for an older release without checking this one: since rc.54
 the toolkit has `Screen`, typed range ends, seconds in day-times, `hidden` on layout pieces, fields
 that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own words and previews.
+
+## Common mistakes
+
+- Stylesheets of the app's own, inline styles for looks, or overrides of `.pairz-*`, instead of the
+  toolkit and the theme; components several screens share copied into each, instead of one in
+  `lib/`. Hand-made `<table>`s of fields (use `DataTable` with fields in cells, or `RowsEditor`), a
+  hidden `<input type="file">` behind buttons (`FileInput`), the browser's `datetime-local`
+  (`DateTimePicker`), a `document` key listener (`useShortcuts`), a form part listening for the
+  DOM's `submit` (`Form` and `useFormSubmit`).
+- One big `web.tsx`; a View that holds state or hooks; a screen fetching `/api/queries/…` from an
+  effect instead of reading `ctx.db` in the View; a browser View's `find` on a collection no rule
+  speaks for, instead of a named query; `ctx.show` in a row's `render`.
+- An Action that only saves what a form gives it (`customer.save`), where the collection write does.
+  A refusal returned as a value (`{ ok: false }`) instead of a thrown public `failure`: the REST API
+  answers 200 and a script believes it worked. A second Action, or a second input shape, for
+  scripts.
+- A table's page, sort and filters kept in component state: Back and a closed dialog lose them. Keep
+  them in the address.
+- Forms as pages, a capability reachable only by an Action no screen calls, a disabled placeholder
+  for a field that should work. Open every screen in a browser and use it, not only its tests.
+- A save per field on blur, racing the next one: keep a record's edits together and send them once
+  (Save, or a row's Update and Enter).
+- Dates in the browser's locale (`toLocaleString`, `<input type="date">`) or as ISO timestamps given
+  to a picker; a function `format` on a range people type into (it can't be read back: use a
+  pattern); a pattern with a two-digit year (`yy`: `patternProblem` says so) or fields that run
+  together (`yyyy/dM`) where people type; a record's date-time saved unchanged without its seconds.
+- A delete with no question, or `window.confirm`; a record dialog that saves the whole record
+  (`$set` of every field) instead of `change.update`, writing back fields nobody touched; a
+  `ConfirmDialog` reused for another record without a new `key`.
+- A `controlWidth` from rc.52–53 or from a CSS-grid habit. Both `labelWidth` and `controlWidth` are
+  shares of the whole row: `"33.33%"` and `"66.67%"` fill it.
+- A workaround copied from an older release: since rc.54 the toolkit has `Screen`, typed range ends,
+  seconds, `hidden` on `Stack`, `Grid`, `Card` and text, fields that fit table cells, `detailOpen`,
+  `Toolbar grow`, a file field's own words and picture previews.
 
 ## Related
 

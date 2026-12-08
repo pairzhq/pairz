@@ -10,6 +10,7 @@ order: 1
 This page lists what Pairz gives you to import, and what a plugin may declare. It says what each
 piece is, not why it's built that way: [the architecture](architecture.md) says how it runs. Every
 plugin Pairz ships has [a page of its own](reference/plugins.md), read from the plugin itself.
+[Find it, by job](#find-it-by-job), at the end, finds an API by what it does.
 
 ## Install
 
@@ -304,9 +305,9 @@ north for ana, note.clear: forbidden
 system, for one reason: `ctx.as(grant("availability"))`. What it does is recorded as the grant,
 `via` whose work it was and `in` where. A Processor that acts on its own, for nobody, declares its
 grant ([`as`](#processors)), with no `via`. The owner counts a grant's ops in `pairz.elevated.ops`,
-by grant. A model never holds one: your code decides what leaves it. Pairz's own are
-`chat.hand-over`, `chat.hand-back`, `web.budget`, and `push`, which the push plugin's Processors run
-as.
+by grant. A model never holds one: your code decides what leaves it. Keys stay in code too: never in
+an Action's input (inputs are recorded), never with a model. Pairz's own are `chat.hand-over`,
+`chat.hand-back`, `web.budget`, and `push`, which the push plugin's Processors run as.
 
 ```ts
 run: (ctx) => ctx.as(grant("availability")).call("slots.all", { in: ctx.in }),
@@ -368,6 +369,10 @@ runtime. An explicit schema wins, and `Infer<typeof schema>` names its document 
 with `/** @format date-time */` for timestamps. The compiler refuses `Date` because documents travel
 as JSON. [A collection from its type](guides/the-compiler.md#a-collection-from-its-type).
 
+A schema says what a document is, and every write keeps to it. Generated object schemas are closed.
+One written by hand names each field and its type, says what's required, and closes itself
+(`additionalProperties: false`).
+
 | Field     | What it does                                                                                |
 | --------- | ------------------------------------------------------------------------------------------- |
 | `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave     |
@@ -392,8 +397,9 @@ as JSON. [A collection from its type](guides/the-compiler.md#a-collection-from-i
   what's in the subset, its limits, and the folded copy.
 - **Updates:** `$set`, `$setOnInsert` (only when an upsert makes the document), `$unset`, `$inc`,
   `$mul`, `$min`, `$max`, `$push` and `$addToSet` (each with `$each`), `$pull`; `upsert`. An update
-  needs its operators: one with none is refused, as MongoDB refuses it (`replaceOne` replaces a
-  document). It's checked against the schema as MongoDB's `$jsonSchema` validator checks with
+  needs its operators: one from plugin code with none is refused, as MongoDB refuses it
+  (`replaceOne` replaces a document); REST's `PATCH` and a View's `updateOne` take plain fields, and
+  set them. It's checked against the schema as MongoDB's `$jsonSchema` validator checks with
   `validationLevel: "strict"`: what it sets must fit each field, it can't set a field the schema
   doesn't allow or unset a required one, and the documents it leaves (an upsert's new one too) must
   be valid. What fails changes nothing (`invalid`, naming the field).
@@ -475,6 +481,21 @@ Every recorded call is on the record (`action.started`, then `action.completed` 
 retryable by id, and everything it causes is its caller's, where its caller is. Queries, Views and
 startup checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`)
 reads as them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
+
+#### Plain saves and Actions
+
+A plain save is a collection write. A screen's handler writes with its View's collections
+(`ctx.db.collection("customer").insertOne(…)`, `updateOne`, `deleteOne`), a tool with `ctx.db`, a
+script with `connect()`'s `db`, REST at `/api/collections/<name>`. Each writes as its caller, under
+the rules, checked against the schema, and on the record as theirs. Don't write an Action that only
+saves what it's given.
+
+An Action is for business logic, and every way in calls it: a rule the schema can't say (done once,
+a stock that can't go below zero), writes that must agree (one transaction), an effect outside (a
+message, a payment). Never a second, looser path beside it: once a collection changes only by its
+Actions, refuse `direct` writes to it in the guard; once a field does, refuse those that change it
+(`direct && changed?.includes("column")`, see [rules](#rules-guard-and-labels)), and people edit the
+rest with plain saves. Named queries and Views read, and never write while they render.
 
 #### Nested calls and retries
 
@@ -642,12 +663,30 @@ The literal in `as` declares the grant, just as `grant("inventory-adjust")` name
 Action's lifecycle events name the caller. Its writes name the system grant, with the caller in
 `via`, the place in `in`, and the Action's call id as their cause.
 
+In a plugin built by `pairz gen`, the Action is a file of its own, `actions/stock.issue.ts`, with
+the check and the stock rule in the plugin's `lib/`:
+
+```ts
+import { defineAction } from "pairz";
+import { canUse, issueOne } from "../lib/inventory.ts";
+
+export default defineAction({
+  as: "inventory-adjust",
+  transaction: true,
+  run: (ctx, { product }: { product: string }) => issueOne(ctx.db, product, ctx.in),
+  allow: canUse("inventory"),
+});
+```
+
+`canUse` checks the caller before the grant. The writes record the grant and who called it. A throw
+rolls them back. If every inventory Action shares the check, move it to `defaults.allow`.
+
 `transaction: true` opens a transaction on a direct call and joins an existing one through
 `tx.call`. A throw rolls back the writes. A recorded failure still has its own failure record.
 Nested `ctx.transaction` joins it. Inside it, `ctx.call` can call Actions declaring either
-`transaction: true` or `atomic: true`. Streams, fetches and worker calls are refused there. Use
-`atomic: true` alone to let an Action join a caller's transaction while keeping ordinary calls as
-they were. A read-only query or View can't start a transactional Action.
+`transaction: true` or `atomic: true`. Streams, fetches and worker calls are refused there: keep
+slow work out of it. Use `atomic: true` alone to let an Action join a caller's transaction while
+keeping ordinary calls as they were. A read-only query or View can't start a transactional Action.
 
 A transaction also holds writes to collections declared `durable: false`: its reads see them, and
 they take effect only when the durable commit does, so a failed write rolls back both kinds (with
@@ -657,7 +696,11 @@ is kept as the identity that made it, the grant included.
 
 ### Processors
 
-What happens when events happen: ordered per key, at least once, from a durable cursor.
+What happens when events happen: ordered per key, at least once, from a durable cursor. What must
+happen with a write goes in its transaction (`ctx.transaction`); what follows it (a count, a
+message, a call outside) is a Processor. It hears the events it names after they commit, at least
+once and in order, and runs as their actor. A collection's `<name>.updated` event holds
+`{ _id, doc, changed, removed }`, so `where` wakes it only for what it's about.
 
 | Field   | What it does                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------- |
@@ -697,6 +740,23 @@ delivery doesn't move it later. It covers the first run only. A saved position i
 downtime, a Processor still gets every event it missed, at least once. So an effect that mustn't
 happen late checks `event.at` itself. Each store has its own log, so in a pool of runtimes each
 starts at its own end, when it's first opened with the Processor.
+
+In a plugin built by `pairz gen`, a Processor is a file of `processors/`. `processors/tally.ts`:
+
+```ts
+import type { ProcessorDef } from "pairz";
+
+/** Once a task is done, its space's tally counts it: after the commit, retried until it's done. */
+export default {
+  on: "task.updated",
+  where: { changed: "done", "doc.done": true },
+  run: async (ctx, event) => {
+    const space = (event.data.doc as { in: string }).in;
+    await ctx.db.collection("tally")
+      .updateOne({ _id: space }, { $inc: { done: 1 } }, { upsert: true });
+  },
+} satisfies ProcessorDef;
+```
 
 ### Events a plugin declares
 
@@ -848,17 +908,25 @@ REST API at `/api/`) and plugins' routes. Hosts only listen: `Deno.serve(runtime
 
 ### Rules: `guard` and `labels`
 
+- **`shared` first.** Name a collection in the access plugin's `shared` resource, and its rules
+  cover it: each document lives `in` a space (`field` says where else), `part` ties one to another
+  shared document (a booking to its chat, `{ booking: { part: "thread" } }`), and `write: "manage"`
+  keeps writes to the space's managers. What `shared` can't say goes in the plugin's `guard` (in
+  `plugin.ts`): `byCollection({ sale: …, item: … })`, a rule for each collection it rules and none
+  for any other, its larger rules in `lib/guards/<collection>.ts`. Don't filter by who's asking
+  inside an Action (`find({ owner: ctx.actor.id })`): it holds on that one path only, and for an
+  agent `ctx.actor.id` is the agent's.
 - **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
   filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
   what updates leave, must match it. `true` restricts nothing, and `undefined` means the collection
   has no rule. `write` says which write it's asked about (`"insert"`, `"update"`, `"replace"`,
-  `"delete"`); a rule may throw to refuse one. On an update or a replace, `changed` names the
-  top-level fields it may change: an update's, those its operators name (`$set: { "due.day": … }`
-  names `due`, whether or not the value differs); a replace's, every field. The owner asks it on
-  every op an actor's work makes. `direct` marks an outsider's own read or write (REST and scripts,
-  the socket, a View's handler), asked before it runs; plugin code's (an Action's, a tool's, a
-  Processor's) isn't. A collection no rule speaks for never reaches an outsider's own reads and
-  writes.
+  `"delete"`); a rule may throw to refuse one, so people may add and change documents but not delete
+  them. On an update or a replace, `changed` names the top-level fields it may change: an update's,
+  those its operators name (`$set: { "due.day": … }` names `due`, whether or not the value differs);
+  a replace's, every field. The owner asks it on every op an actor's work makes. `direct` marks an
+  outsider's own read or write (REST and scripts, the socket, a View's handler), asked before it
+  runs; plugin code's (an Action's, a tool's, a Processor's) isn't. A collection no rule speaks for
+  never reaches an outsider's own reads and writes.
 - **A field only Actions change:** refuse a direct write that changes it, and people edit the rest
   with plain saves. `card.move` still sets `column`:
 
@@ -1217,17 +1285,27 @@ Every edge of an app is a port a test replaces, and the app under test is the on
   agent's alias at it (`model: { north: "script/north" }`): a later plugin patches that one entry.
   Offline, the models plugin's own `"fake/echo"` answers, and `"hash/words"` embeds.
 - **The clock:** `createRuntime({ clock: manualClock(start) })` moves only when the test says
-  (`advance(ms)`, `set(time)`). `runtime.idle()` waits for Processors and due timers.
+  (`advance(ms)`, `set(time)`). `runtime.idle()` waits for Processors and due timers. It moves
+  timers alone: to pin today, mock `Date` too ([what the clock moves](#schedules)).
 - **Outside services:** `createRuntime({ fetch })` is what `ctx.fetch` calls (web tools, email,
   payments). The models plugin calls its provider with the platform's own `fetch`, so a fake
   provider is a local server (`serve`) at the provider's `baseURL`.
 - **Mail:** `captureEmail()`, from `pairz/plugins/access/email`, as the `email` adapter: its
-  `messages` are what was sent ([the capture adapter](reference/plugins/email.md)).
+  `messages` are what was sent ([the capture adapter](reference/plugins/email.md)). In development,
+  `resources.email.capture.directory` keeps each message as an `.eml` file.
+- **HTTP:** `runtime.fetch(new Request("http://localhost/…"))` answers routes, the REST API and MCP
+  with no port.
 - **Who calls:** `testWho` believes the `x-test-actor` header, `ticketFor(runtime, actor)` gives an
   in-process client its ticket, and `openTo(actor, plugins)` lists what a kind of caller is let
-  into.
+  into. Test what callers may not do as well as what they may: call as someone else, and expect the
+  refusal.
+- **The declarations:** `describe(plugin)`'s `listing.problems` (from `pairz/describe`) and
+  `boundaries` (from `pairz/testing`) hold the app's own plugins to their declarations and imports,
+  a test each.
 
 `pairz/testing` runs one suite on Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`.
+[Its tests, offline](guides/the-compiler.md#its-tests-offline) has a whole kit on these fakes
+(`tests/kit.ts`), and a plugin's tests on it.
 
 ```ts
 import type { LlmAdapter, LlmRequest } from "pairz/plugins/models/contract";
@@ -1372,3 +1450,331 @@ From the [product packages](#product-packages):
   [`stripeWebhook`](reference/plugins/stripe-webhook.md).
 
 [Installing a computer](guides/installing-a-computer.md) covers what an app serves for computers.
+
+## Find it, by job
+
+What an app needs, a line each: the job, the API that does it, and the page that has it. GS is
+[Getting Started](getting-started.md), a salon's bookings in 10 chapters.
+
+**Starting and checking an app**
+
+- Start a checked TypeScript app → `pairz init [dir]` →
+  [Start an app](guides/the-compiler.md#start-an-app).
+- Assemble plugins from declarations → `pairz gen` →
+  [The files and their names](guides/the-compiler.md#the-files-and-their-names).
+- Declare what the browser reads besides Views (`spaceTabs`, `suggestions`, `welcome`) →
+  `resources/web/` →
+  [What the browser reads besides Views](guides/the-compiler.md#what-the-browser-reads-besides-views).
+- Load only one host's declarations → `#pairz/plugins/<name>/web.ts` →
+  [Load a plugin](guides/the-compiler.md#load-a-plugin).
+- Catch misspelled registry names → `AppNames` → [Typed names](guides/the-compiler.md#typed-names).
+- Keep generated files current → `pairz gen --watch` →
+  [Watch and check](guides/the-compiler.md#watch-and-check).
+- Check generated files in CI → `pairz gen --check` →
+  [Watch and check](guides/the-compiler.md#watch-and-check).
+- Take over a plugin's assembly → `pairz gen --eject [plugin]` →
+  [Mix generated and hand-written plugins](guides/the-compiler.md#mix-generated-and-hand-written-plugins).
+- Validate an Action's annotated input → `defineAction({ run })`, `pairz gen` →
+  [An Action's input from its type](guides/the-compiler.md#an-actions-input-from-its-type).
+- Validate collection writes from a document type → `defineCollection<Order>({ indexes, queries })`
+  → [A collection from its type](guides/the-compiler.md#a-collection-from-its-type).
+- Read a typed document by collection name → `ctx.db.collection("order")` →
+  [Collections](#collections).
+- Test without an API key → a scripted `LlmAdapter`, `memoryStore` →
+  [Its tests, offline](guides/the-compiler.md#its-tests-offline).
+
+**Actions, access and mail**
+
+- Call an Action that takes nothing → `defineAction({ run })` →
+  [Actions with no parameters](#actions-with-no-parameters).
+- Type an Action's parameters from its fields → `defineAction({ input, run })` →
+  [A grant and a transaction for the whole Action](#a-grant-and-a-transaction-for-the-whole-action).
+- Share caller rules across a plugin → `definePlugin({ defaults: { allow } })` →
+  [One permission check for Actions and queries](#one-permission-check-for-actions-and-queries).
+- Check a person's permission before an Action runs → `async allow(actor, input, ctx)` →
+  [One permission check for Actions and queries](#one-permission-check-for-actions-and-queries).
+- Record writes under a named grant → `defineAction({ as: "inventory-adjust" })` →
+  [A grant and a transaction for the whole Action](#a-grant-and-a-transaction-for-the-whole-action).
+- Run an Action in one transaction → `defineAction({ transaction: true })` →
+  [A grant and a transaction for the whole Action](#a-grant-and-a-transaction-for-the-whole-action).
+- Make the people who run a single-org app its owners → the `orgPeople` resource →
+  [The org's people](#the-orgs-people).
+- Act on events on the app's own authority, for nobody → a Processor's `as: "order-review"` →
+  [Processors](#processors).
+- Add a Processor that ignores the events already logged → its `start: "now"` →
+  [Processors](#processors).
+- Test mail without sending it → `captureEmail()` →
+  [Mail in tests: the capture adapter](reference/plugins/email.md#mail-in-tests-the-capture-adapter).
+- Open development mail as files → `resources.email.capture.directory` →
+  [Mail in tests: the capture adapter](reference/plugins/email.md#mail-in-tests-the-capture-adapter).
+- Send a receipt or build its MIME source → `email.send`, `mime(message, from)` →
+  [Mail in tests: the capture adapter](reference/plugins/email.md#mail-in-tests-the-capture-adapter).
+- Limit reads and writes at the data → `resources.shared`, `guard`, `byCollection` →
+  [Rules: `guard` and `labels`](#rules-guard-and-labels).
+- Group several writes inside an Action → `ctx.transaction`, `tx.call` →
+  [A grant and a transaction for the whole Action](#a-grant-and-a-transaction-for-the-whole-action).
+- Make nested calls safe to retry → `ctx.call`, `ctx.retry`, `ctx.branch(key)` →
+  [Nested calls and retries](#nested-calls-and-retries).
+- Read a named query as its caller → `collection.query`, `runtime.query` →
+  [Collections](#collections).
+- Do something after a write commits (a count, a message, a call outside) → a Processor's `on`,
+  `where` → [Processors](#processors).
+- Run an Action at a time, by cron or every so long → `schedules`, `ctx.schedule` →
+  [Schedules](#schedules).
+- Hear the record live, or keep a View live → `runtime.subscribe`, `runtime.observe` →
+  [The runtime](#the-runtime).
+
+**Agents and models**
+
+- Give an agent instructions, a model and tools → `resources.agents` (the `Agent` type) →
+  [An agent's settings](guides/agents.md#an-agents-settings).
+- Set a provider's key and the model aliases agents name, with models to fall back on →
+  `resources.provider`, `resources.model`, a list in `model` →
+  [Models and providers](#models-and-providers).
+- Offer an Action as a tool, with its description and input → `tools: { name: { action } }` →
+  [Its tools](guides/agents.md#its-tools).
+- Write a tool in code, and know where it runs, for whom and in which chat → `tool()`, `ToolContext`
+  (`in`, `thread`, `agent`, `callId`, `ask`) → [Its tools](guides/agents.md#its-tools).
+- Say what a model reads after a call → a `tool:<name>` View →
+  [What a model reads of a call](guides/agents.md#what-a-model-reads-of-a-call).
+- Add to agents' prompts (a charter, today's date) → the `context` resource, `context:<name>` Views
+  → [Contexts](guides/agents.md#contexts).
+- Read the exact prompt an agent is sent, in a test → `thread.prompt` →
+  [Reading the prompt](guides/agents.md#reading-the-prompt).
+- Summarize long chats, and remember across them → `history`, `memory`, `memoryExtraction` →
+  [history](reference/plugins/history.md), [memory](reference/plugins/memory.md).
+- Give agents know-how, or run them on a schedule → `skills`, `routines` →
+  [skills](reference/plugins/skills.md), [routines](reference/plugins/routines.md).
+- Turn an API's spec into tools, read the web, or use an outside MCP server's tools → `openapi`,
+  `webTools`, `mcpClient` → [openapi](reference/plugins/openapi.md),
+  [webTools](reference/plugins/webTools.md), [mcpClient](reference/plugins/mcpClient.md).
+
+**Chats**
+
+- Archive a chat, for everyone who sees it → `chat.archive { thread, archived: true }` →
+  [Archiving a chat](guides/chats.md#archiving-a-chat).
+- Restore an archived chat → `chat.archive { thread, archived: false }`, or a new message →
+  [Restoring a chat](guides/chats.md#restoring-a-chat).
+- List archived chats → `thread.recent { archived: true }` →
+  [Listing archived chats](guides/chats.md#listing-archived-chats).
+- Send a file or a voice message → `chat.attach`, then `chat.send { files }` →
+  [Files and voice messages](guides/chats.md#files-and-voice-messages).
+
+**Ways in**
+
+- Serve the app on Deno, Node, Bun or Workers → `runtime.fetch`, `webPage`, `listen`; on Workers
+  `unitObject`, `unitWorker` (`pairz/workers`) → [Serving on the web](guides/serving-on-the-web.md).
+- Add a route or a webhook, and say who its request is → `routes`, `who` →
+  [Routes](guides/serving-on-the-web.md#routes).
+- Sign people in with Google, an email, or a username and password → `googleSignIn`, `emailSignIn`,
+  `passwordSignIn` → [Signing in](guides/serving-on-the-web.md#signing-in).
+- Set or read a cookie in a route → the route's `cookies` →
+  [Cookies](guides/serving-on-the-web.md#cookies).
+- An app of routes alone, with no page → `runtime.fetch` →
+  [Apps without a page](guides/serving-on-the-web.md#apps-without-a-page).
+- Open the app's tools to ChatGPT, Claude and any MCP client (each caller a contact: no sign-in, and
+  a developer key doesn't make one a person) → `mcp`, `resources.mcp` →
+  [mcp](reference/plugins/mcp.md), [GS 5](getting-started/05-chatgpt-claude-and-gemini-over-mcp.md).
+- A read-only MCP server anyone may call → `resources.mcp` with `public: true` →
+  [A public MCP server](guides/public-mcp-server.md).
+- Draw a web View inside ChatGPT and Claude → `pairz/web/widget` →
+  [GS 7](getting-started/07-a-widget-in-the-assistant.md).
+- A chat with the app's agents on a public site → `webLines` → [Visitors](guides/visitors.md).
+- WhatsApp and phone calls → `whatsapp`, `voice` → [whatsapp](reference/plugins/whatsapp.md),
+  [voice](reference/plugins/voice.md).
+- Call the app from a script or another service → `connect`, `/api/` →
+  [The endpoints](guides/rest-and-the-client.md#the-endpoints),
+  [The client](guides/rest-and-the-client.md#the-client).
+- Give people developer keys, scoped to one space → `api`, `api_key.create` →
+  [Keys](guides/rest-and-the-client.md#keys),
+  [What a key can't call](guides/rest-and-the-client.md#what-a-key-cant-call).
+- Say what a refusal is over HTTP → `failure(code, message, { public: true })` →
+  [Errors](guides/rest-and-the-client.md#errors).
+- Notify people's devices when something waits on them → `push` → [push](reference/plugins/push.md).
+
+**Screens and dates**
+
+- UI components several screens or plugins share → `lib/web/` (the plugin's, or the app's) →
+  [Shared UI: an app's own components](guides/a-business-apps-screens.md#shared-ui-an-apps-own-components).
+- Change the app's look without CSS → the `theme` resource (`light`, `dark`, `tokens`) →
+  [Theming without CSS](guides/the-web-toolkit.md#theming-without-css).
+- Lay out a screen, or a whole-window page such as sign-in → `Page`, `Stack`, `Grid`, `Screen` →
+  [Laying out a screen](guides/the-web-toolkit.md#laying-out-a-screen).
+- Tabs, menus, drawers, notices and empty states → `Tabs`, `Menu`, `Drawer`, `Notice`, `EmptyState`
+  → [More pieces](guides/the-web-toolkit.md#more-pieces).
+- Say a save worked, or show an app's own icon → `toast`, `Toasts`; `Icon` →
+  [Bars, tiles and toasts](guides/the-web-toolkit.md#bars-tiles-and-toasts),
+  [Icons](guides/the-web-toolkit.md#icons).
+- A page a route serves before sign-in → `routePage` (`pairz/web/server`) →
+  [A route's own page](guides/the-web-toolkit.md#a-routes-own-page).
+- The app's own frame: a home of tiles, an app bar → `web.shell`, `TopBar`, `AppBar`, `TileGrid` →
+  [The frame and its home](guides/a-business-apps-screens.md#the-frame-and-its-home).
+- A list with search, filters and paging kept in the address → `DataTable`, `tableAddress` →
+  [A list](guides/a-business-apps-screens.md#a-list-search-filters-paging-and-exports).
+- Add or edit a record in a dialog at its own address → `dialog:<name>`, `RecordDialog`, `go(back)`
+  → [A form in a dialog](guides/a-business-apps-screens.md#a-form-in-a-dialog).
+- Show another plugin's View inside a View → `ctx.show`, `LazyView` →
+  [A View inside a View](guides/a-business-apps-screens.md#a-view-inside-a-view).
+- Upload a picture through an Action → `FileInput`, a `data:` address, the Action's `private` →
+  [Files and pictures](guides/a-business-apps-screens.md#files-and-pictures).
+- Staff sign-in in the app's look → `passwordSignIn`, `signInPage` →
+  [Sign-in](guides/a-business-apps-screens.md#sign-in).
+- Keyboard shortcuts on a screen → `useShortcuts`, `shortcutLabel` →
+  [Keyboard shortcuts](guides/a-business-apps-screens.md#keyboard-shortcuts).
+- A piece the toolkit lacks → compose, then report the gap →
+  [When the toolkit lacks something](guides/a-business-apps-screens.md#when-the-toolkit-lacks-something).
+- Build a form with labelled inputs → `Form`, `Field`, `Input` →
+  [Forms](guides/the-web-toolkit.md#forms).
+- Ask before deleting → `useConfirm`, `ConfirmDialog` →
+  [Confirming an action](guides/the-web-toolkit.md#confirming-an-action).
+- Add or edit a record in a dialog with field errors → `RecordDialog`, `RecordChange` →
+  [A record in a dialog](guides/the-web-toolkit.md#a-record-in-a-dialog).
+- Show a server's refused field under its input → `form.error(name)`, `refusedField` →
+  [Showing a refused field](guides/the-web-toolkit.md#showing-a-refused-field).
+- Search, sort and page a list → `DataTable`, `tableAddress`, `tableQuery` →
+  [Tables and their files](guides/the-web-toolkit.md#tables-and-their-files).
+- Choose a day, time or range → `DatePicker`, `DateTimePicker`, `DateRangePicker` →
+  [Dates](guides/the-web-toolkit.md#dates).
+- Filter a report by a date range to the second → `DateRangePicker seconds` →
+  [Date ranges with seconds](guides/the-web-toolkit.md#date-ranges-with-seconds).
+- Read and check a typed or pasted date-time → `parseDayTime`, `patternProblem`, `dayTimePattern` →
+  [Reading typed dates and times](guides/the-web-toolkit.md#reading-typed-dates-and-times).
+- Turn a local wall-clock time into an instant in a time zone → `dateOfDayTime` →
+  [Reading typed dates and times](guides/the-web-toolkit.md#reading-typed-dates-and-times).
+- Save from a View handler → `ctx.db.collection(name).insertOne/updateOne/deleteOne` →
+  [The rules every screen keeps](guides/a-business-apps-screens.md#the-rules-every-screen-keeps).
+
+**Files, exports and paper**
+
+- Export a table to CSV/JSON/SQL/PDF with totals → `DataTable tableExportOptions/formats/footerRows`
+  → [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Share a custom file format across screens → `TableExportFormats`, `TableExportFormat` →
+  [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Choose the order and labels of available formats → `exportChoices` →
+  [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Project rows and totals by column key → `tableSheet`, `TableExportSheet`, `ExportCell` →
+  [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Make an attachment or download a table → `exportTableFile`, `downloadTableFile`,
+  `TableExportOptions` → [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Choose a CSV dialect or SQL target → `csv` (`quote`, `delimiter`, `lineEnding`, `finalNewline`,
+  `header`), `values`, `tableName` →
+  [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Put New or Print beside the table controls → `DataTable toolbarContent` →
+  [A toolbar of your own](guides/the-web-toolkit.md#a-toolbar-of-your-own).
+- Show a page-size menu with one choice → `DataTable/Pagination showSinglePageSize` →
+  [A toolbar of your own](guides/the-web-toolkit.md#a-toolbar-of-your-own).
+- Print or email a table with aligned totals and a logo → `TablePdfOptions` (`size`, `columns`,
+  `titleLines`, `subtitle`, `headerImage`) →
+  [Printing a table](guides/the-web-toolkit.md#printing-a-table).
+- Place a transparent PNG or a JPEG on an invoice → `pdfImage`, `PdfImage`, `drawDocumentPdf` →
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- Print a barcode on paper or screen → `drawDocumentPdf`, `ProductBarcode`, `barcodeBars`,
+  `BarcodeOptions` →
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- Make a barcode PNG for a product label or email → `barcodePng` →
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- Encode a retail symbol or a Code 39 shelf label → `ean8`, `ean13`, `code39` (`format`, `check`) →
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- Compute or verify a product's EAN check digit → `eanDigits` →
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- Print a screen → `NoPrint`, `PrintOnly` → [Printing](guides/the-web-toolkit.md#printing).
+- Build a PDF on the server → `documentPdf` from `pairz/web/export` →
+  [PDFs on a server](guides/the-web-toolkit.md#pdfs-on-a-server).
+- Read a file without loading it in a list → `projection`, `runtime.bytes` →
+  [Pictures in a list](guides/a-business-apps-screens.md#pictures-in-a-list).
+
+**Computers and plans**
+
+- Let people install the computer program from the app → `computerDownloads` →
+  [Installing a computer](guides/installing-a-computer.md).
+- Ask a person before an agent runs a command → the approvals →
+  [Permissions](guides/agents-on-peoples-plans.md#permissions-one-approval-system).
+- What happens when a person's plan hits its limit →
+  [A plan at its limit](guides/agents-on-peoples-plans.md#a-plan-at-its-limit).
+- Run a tier's models on each person's plans → `harness` on a provider, `modelChoice.harnesses`,
+  `connectedPlans` →
+  [A tier's models on people's plans](guides/agents-on-peoples-plans.md#a-tiers-models-on-peoples-plans).
+- Use members' subscriptions whenever possible, with a tier's fallbacks on them →
+  `tiers.plansFirst`, a tier's `fallbacks` →
+  [Subscriptions whenever possible](guides/agents-on-peoples-plans.md#subscriptions-whenever-possible).
+- Run a model a plan names its own way (Cursor's) → `serves` (`CURSOR_NAMES`) →
+  [Cursor's names for models](guides/agents-on-peoples-plans.md#cursors-names-for-models).
+- Offer a tier's models by how each is paid for → `models.offered` with `plans`, `model.pick`'s
+  `plans` → [Choosing a tier's models](guides/agents-on-peoples-plans.md#choosing-a-tiers-models).
+- See what a chain would try for someone → `models.check` with `harnesses` →
+  [A tier's models on people's plans](guides/agents-on-peoples-plans.md#a-tiers-models-on-peoples-plans).
+- Run agents on a person's Grok plan → `grok-plan`, engine `grok` →
+  [The providers](guides/agents-on-peoples-plans.md#the-providers).
+- Run agents on a person's Cursor plan → `cursor-plan`, engine `cursor` (Cursor's SDK, with Node) →
+  [The providers](guides/agents-on-peoples-plans.md#the-providers).
+- Connect a person's plans without a terminal → the connect flow, `/accounts?connect=<plan>` →
+  [Connecting plans: one flow](guides/agents-on-peoples-plans.md#connecting-plans-one-flow).
+- Ready a computer for plans (woken, updated, checked) → `computer.prepare` →
+  [Readying a computer](guides/agents-on-peoples-plans.md#readying-a-computer).
+- Install a missing plan CLI, then sign in → `computer.engine.login` (`install: true`) →
+  [A missing CLI](guides/agents-on-peoples-plans.md#a-missing-cli).
+- Check that a person's plan answers → `llm.test` →
+  [A test, on the plan](guides/agents-on-peoples-plans.md#a-test-on-the-plan).
+- Show a person's plans, what each pays for → Your AI, `accountSections` (`plans: true`),
+  `planList`, `models.plans` → [Your AI](guides/agents-on-peoples-plans.md#your-ai).
+- Show a person's computers → `/computers` (`computers`), `computer.yours` →
+  [Your computers](guides/agents-on-peoples-plans.md#your-computers).
+- Ask about plans in the app's welcome → `computer.plans.welcome` →
+  [Your AI](guides/agents-on-peoples-plans.md#your-ai).
+- Sign a plan out on one computer → `computer.engine.logout` →
+  [Signing out](guides/agents-on-peoples-plans.md#signing-out).
+- Share a computer signed in to a plan → `computer.share` (`plan_signed_in`) →
+  [Signing out](guides/agents-on-peoples-plans.md#signing-out).
+- Keep a cloud computer's installed CLIs across sleep → `startPool` (its home: `<disk>/home`) →
+  [What a cloud computer keeps](guides/agents-on-peoples-plans.md#what-a-cloud-computer-keeps).
+- Keep cloud computers on the app's release → `offerUpdate` (a pool's `ready`) →
+  [What a cloud computer keeps](guides/agents-on-peoples-plans.md#what-a-cloud-computer-keeps).
+- Say a plan's computer is waking, and how long → `computerWake.estimate`, the `waking` chunk →
+  [Waking a computer](guides/agents-on-peoples-plans.md#waking-a-computer).
+- Price a tier at what the person would run → `TierShown.yours`, `ModelShown.plan` →
+  [What a plan costs](guides/agents-on-peoples-plans.md#what-a-plan-costs).
+- Show what a cloud computer costs → `computer.cost`, `computerWake.prices` →
+  [What a plan costs](guides/agents-on-peoples-plans.md#what-a-plan-costs).
+
+**Running it**
+
+- Keep the data in SQLite, PostgreSQL or a Durable Object → `sqliteStore`, `postgresStore`,
+  `durableStore` → [Stores](operations/stores.md).
+- Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs`, `r2Blobs`
+  → [Blobs](operations/stores.md#blobs).
+- Run one instance per store, and deploy without losing requests → `runtime.lost`, `serve` →
+  [One instance per store](architecture/topology.md#one-instance-per-store).
+- Serve many stores behind one address, a unit each (a project, a shop) →
+  `runtimes(open, { unitOf })`, `atPath`, `byHost`, `byCookie` →
+  [Many stores](guides/many-stores.md#the-router).
+- Serve many orgs behind one address → `directory` (`@pairz/directory`), `runtimes` →
+  [Many orgs](guides/many-orgs.md#the-code).
+- Take Pairz into an app you already have: calls in the process, its own server, its sign-in →
+  `units.get(id).call`, `toNode`, `toBun`, `vouch` → [Pairz inside an app](guides/inside-an-app.md).
+- Build the page's code ahead (Workers) → `pairz bundle browser.tsx --out dist/page.json` →
+  [On Cloudflare Workers](guides/serving-on-the-web.md#on-cloudflare-workers).
+- Run SQL against a live app → `maintenance` → [Maintenance](operations/maintenance.md).
+- Send metrics to a collector → `pairz/exporters` → [Metrics](operations/metrics.md).
+- Fit a container of 512 MiB → [Memory](operations/memory.md).
+- Meter model use, and charge for it → `usage`; `credits`, `stripe` (`@pairz/billing`) →
+  [usage](reference/plugins/usage.md), [credits](reference/plugins/credits.md).
+
+**Learning by building**
+
+- A plugin: [GS 1](getting-started/01-one-booking.md). People, contacts, spaces, the rules:
+  [GS 2](getting-started/02-who-sees-what.md). The web:
+  [GS 3](getting-started/03-its-own-web-page.md). An agent and its tools:
+  [GS 4](getting-started/04-its-own-agent.md). MCP:
+  [GS 5](getting-started/05-chatgpt-claude-and-gemini-over-mcp.md). One test, every way in:
+  [GS 6](getting-started/06-the-same-bookings-every-way-in.md). Widgets:
+  [GS 7](getting-started/07-a-widget-in-the-assistant.md). A site's chat:
+  [GS 8](getting-started/08-a-chat-on-your-site.md). WhatsApp:
+  [GS 9](getting-started/09-whatsapp.md). Shipping (SQLite, PostgreSQL, sign-in by email):
+  [GS 10](getting-started/10-shipping-the-salon.md).
+- A whole plugin and its tests: [a plugin, end to end](guides/the-compiler.md#a-plugin-end-to-end).
+- A container of 512 MiB or less (Deno 2.9+, `--max-semi-space-size=2`, SQLite's cache, each plugin
+  from its own entry point): [memory](operations/memory.md).
+- How Processors run: [the architecture's events](architecture/events.md#processors). Another
+  plugin's work in a transaction:
+  [the owner](architecture/the-owner.md#another-plugins-work-in-a-transaction). How it all runs:
+  [the architecture](architecture.md).

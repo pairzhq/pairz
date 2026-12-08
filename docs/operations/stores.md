@@ -251,6 +251,11 @@ store that already holds blobs keeps them in its `blobs` table, where the runtim
 once `blobs` is set. Choose before the store fills. `store.blob(id)` reads those the store keeps;
 maintenance answers any, wherever it lives (`GET /maintenance/blobs/<sha256-…>`).
 
+**Common mistakes:** a list reading pictures whole, instead of leaving them out with a `projection`
+([pictures in a list](../guides/a-business-apps-screens.md#pictures-in-a-list)); a key in an
+Action's input or in a field that isn't `private`; a route reading before it checks who asks;
+counting on a delete to erase a file.
+
 ## Related
 
 - [Maintenance](maintenance.md): SQL over HTTP, for operators who can't reach the database.

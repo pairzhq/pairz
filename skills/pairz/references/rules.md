@@ -2,7 +2,8 @@
 
 [SKILL.md](../SKILL.md) lists them in a line each. Here is why each one holds, and what it looks
 like in code. The installed version's AGENTS.md ("Rules: do this, not that", in
-`node_modules/pairz/AGENTS.md`) is the source of truth: where this file differs, follow it.
+`node_modules/pairz/AGENTS.md`) lists them too, each linking the docs page that holds its detail:
+those are the source of truth. Where this file differs, follow them.
 
 ## Plain saves are collection writes; Actions are for business logic
 

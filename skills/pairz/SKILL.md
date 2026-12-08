@@ -16,8 +16,9 @@ over MCP. Every way in calls the same Actions, under the same rules, and every w
 record of who did what, for whom.
 
 The guide that ships with the installed version is the source of truth:
-`node_modules/pairz/AGENTS.md` ([on GitHub](https://github.com/pairzhq/pairz/blob/main/AGENTS.md)).
-Where it and this skill differ, it wins. When you're unsure of a name, read the package's types
+`node_modules/pairz/AGENTS.md` ([on GitHub](https://github.com/pairzhq/pairz/blob/main/AGENTS.md)),
+a short map, and the docs pages it links (`node_modules/pairz/docs/`). Where they and this skill
+differ, they win. When you're unsure of a name, read the package's types
 (`node_modules/pairz/**/*.d.ts`) or its docs page. Don't guess.
 
 ## When to use this skill

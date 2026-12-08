@@ -269,7 +269,9 @@ Each way to sign in is a plugin. Add the ones the app uses.
 - **By name, on this machine** (`devSignIn`). It's for trying an app out. The socket's address and
   the host must both be this machine's (`localhost`, a name under it, or a loopback address), with
   no header a proxy adds. In an app whose `links` origin is public it's off: its route answers 404,
-  and the app says so at start.
+  and the app says so at start. Online, keep the `links` secret (32 bytes or more) the same across
+  restarts: MCP's conversations are named with it, and a new one starts them over (unless the old
+  one stays, as `links.previous`).
 - **With Google** (`googleSignIn`). Give the `google` resource your OAuth `clientId`, and the page
   shows Google's button.
 - **With an email and a password** (`emailSignIn`). It needs `email`, which says how mail goes, and

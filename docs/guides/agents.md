@@ -1,6 +1,6 @@
 ---
 title: "Agents: their settings, tools and prompt"
-description: "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+description: "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
 section: Guides
 order: 12
 ---
@@ -90,8 +90,14 @@ A tool's `run` gets the input and a context: the plugin code's `Context`
   yes). The turn waits for the reply, then the call runs again with `answer` (`{ from, text }`).
   Over MCP there's no turn to wait, and `ask` is absent.
 
+An Action as a tool is the way to offer it: don't write its schema twice. A tool that only saves
+writes the collection itself, with `ctx.db`, as its agent for its person, under the rules
+([plain saves](../reference.md#plain-saves-and-actions)). A tool's input takes only the fields it
+names: it's closed for you, unless it says `additionalProperties`.
+
 `allow` holds for tools: every Action a tool calls asks it of the agent and of its person. A tool
-offered to contacts or the public goes past no one's reach unless it says so with a grant, in code.
+offered to contacts or the public goes past no one's reach unless it says so with a grant, in code
+([who sees an agent's work](#who-sees-an-agents-work)).
 
 A tool's other fields: **`offer`** gives it to agents that don't list it (`true`, a list of agents,
 or a function of the agent and the chat that decides, for those that list it too); **`title`** is
@@ -116,6 +122,44 @@ export const bookView = (call: { output: string }, ctx: ViewContext) =>
 
 Give every tool its View: short text, with the ids the model needs next. An MCP server that offers a
 tool without its View doesn't start.
+
+## Who sees an agent's work
+
+**An agent tells a conversation only what everyone in it could see.** Its work reads only what both
+its asker and the place its answer goes reach:
+
+- in a space: that space, and what it draws on;
+- in a customer's chat: what that customer reaches (a space drawing on another with
+  `contacts: "read"` lets them read that one);
+- in its person's own Personal space: all they reach.
+
+So an answer never shows anyone what they couldn't see. Writing anywhere whose readers don't all
+reach that bound is refused with `needs_approval`, and the turn asks its person: yes this once, for
+this conversation, for the routine that set it going, or no. On a yes, the work runs again. In code,
+don't catch it: let it through to the turn. A tool that turns errors into words for the model lets
+that one pass:
+
+```ts
+try {
+  await ctx.call("note.post", { text });
+  return "Posted.";
+} catch (error) {
+  if ((error as { code?: string }).code === "needs_approval") throw error; // the turn asks its person
+  return `Couldn't post it: ${(error as Error).message}`;
+}
+```
+
+**A tool that goes past its caller, offered to a contact or the public, is a declassifier:** one
+that reads through a grant, an internal Action or a read its caller couldn't make. Scope it to them
+(their own bookings, never any record), take no free-form query that could widen it, and return only
+what they may see. In a customer's chat, an Action people call that goes past its caller is refused;
+an internal Action (no `allow` of its own or inherited) runs as its tool chose. What the app's own
+rules do there on their own (moving the chat to people after an agent's reply) is a Processor with
+its grant (`as`), not code in the agent's turn. The public (`publicCallers`, `{ kind: "public" }`)
+reads only spaces that have it as a viewer, and writes nothing.
+
+[spaces](../reference/plugins/spaces.md) keeps the rule; [chat](../reference/plugins/chat.md) asks
+the person.
 
 ## The prompt is a View
 
@@ -182,7 +226,7 @@ isn't told again (the query counts what was told, `chat.told`). What it was told
 so a person's read of the history goes without it.
 
 A test reads it with no model at all, or reads what a scripted model was sent (`sent`, in
-[AGENTS.md's kit](../../AGENTS.md#test-without-an-api-key-the-default-loop)):
+[the compiler guide's kit](the-compiler.md#its-tests-offline)):
 
 ```ts
 const { thread } = await runtime.call<{ thread: string }>("chat.send", { in: space, text: "Hi" }, {
