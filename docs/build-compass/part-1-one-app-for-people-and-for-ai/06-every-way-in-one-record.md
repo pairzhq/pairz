@@ -302,9 +302,9 @@ own assistant, acting as them over MCP and on the record as them, isn't covered 
    caller, so the public sees only the space it views. No `ctx.as()`, no grant.
 3. **Every tool a server offers has its `tool:<name>` View** (AGENTS.md: "An MCP server that offers
    a tool without its View doesn't start"). The board's, from chapter 5.
-4. **Scripts use the same Actions, and fail loudly** (AGENTS.md, "Common mistakes": "A refusal
-   returned as a value… A second Action, or a second input shape, for scripts"). `move.ts` calls
-   `card.move`, and a refusal is a non-2xx it exits on.
+4. **Scripts use the same Actions, and fail loudly** (a-business-apps-screens.md, "Common mistakes":
+   "A refusal returned as a value… A second Action, or a second input shape, for scripts").
+   `move.ts` calls `card.move`, and a refusal is a non-2xx it exits on.
 5. **No code says who acted** (AGENTS.md: "The record and bytes"). The test reads it from
    `store.events`.
 6. **Names match the reference and the `.d.ts`, not memory:**

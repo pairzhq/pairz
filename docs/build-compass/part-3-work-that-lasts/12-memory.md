@@ -184,8 +184,9 @@ Two kinds of memory, two ways the record names them:
 
 1. **Settings depend on the environment only in the settings plugin** (AGENTS.md: "Settings are
    resources, not code"). The embedder and the extractor change with the key; no plugin reads it.
-2. **The list doesn't change with the key** (AGENTS.md: settings "choose resources…, never which
-   plugins `app.ts` lists"). `memoryExtraction` is always listed; the key chooses its extractor.
+2. **The list doesn't change with the key** (the-compiler.md: settings "choose resources…, never
+   which plugins `app.ts` lists"). `memoryExtraction` is always listed; the key chooses its
+   extractor.
 3. **The rule at the data is the plugin's own** (AGENTS.md: "Rules at the data, `shared` first"). No
    `shared` entry for `memory`: the plugin has it.
 4. **Pairz's plugins offer their tools; you list your own.** No memory tools in the agents' lists.

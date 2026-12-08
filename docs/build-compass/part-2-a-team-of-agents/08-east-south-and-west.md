@@ -184,8 +184,8 @@ model; not every refusal starts with `Error:`.
 
 1. **Agents name a model alias, and the app sets it** (AGENTS.md: "Settings are resources, not code…
    Agents name a model alias that the app sets").
-2. **An agent's tools are names of the `tools` resource** (AGENTS.md's agent, in "A plugin, end to
-   end"). No tool code in this diff.
+2. **An agent's tools are names of the `tools` resource** (the-compiler.md's agent, in "A plugin,
+   end to end"). No tool code in this diff.
 3. **What an agent is told is true.** No tool is named in its instructions or the charter that it
    doesn't have: the cut lines come back with their tools.
 4. **An agent tells a conversation only what everyone in it could see** (AGENTS.md, the rule of the
