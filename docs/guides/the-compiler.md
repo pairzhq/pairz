@@ -350,6 +350,13 @@ checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts
 module is stale or missing, and leaves them as it found them. It also fails when a declaration can't
 be generated. In CI, install dependencies, then run `npm run check`.
 
+In `pairz-env.d.ts`, the check compares the app's own names: those of its plugins in `plugins/`,
+each named as its folder (generated or written by hand), and their Views. An installed package's
+names, and those of a plugin written elsewhere (in `app.ts`), are compared only as far as the file
+has them, so a newer Pairz that adds an Action or a collection doesn't fail an app's check. Run
+`pairz gen` after an update to type the new names. A name a package removes still fails the check
+until you do.
+
 ## Mix generated and hand-written plugins
 
 A plugin with its own `mod.ts` uses its own assembly. Import it as usual and list it beside

@@ -12,6 +12,8 @@
  * - **The browser's code** bundles from the installed package
  *   (`pairz/web/node`'s `bundle`), split as on Deno, the web host's
  *   polyfills kept (the package's `sideEffects`).
+ * - **The command:** its bin as `npm publish` leaves it, `pairz --help`, and a
+ *   starter app made with `pairz init` that passes `pairz gen --check`.
  * - **The product packages** built beside it (`dist/packages/<name>/`, by
  *   `npm run build`), when there are: packed and installed with it, together,
  *   from their tarballs; an org's runtime with a plugin of each (a board, an
@@ -322,6 +324,19 @@ try {
   run("npx", ["tsc", "-p", "."], dir);
   step("the browser's code, bundled from the package");
   process.stdout.write(run("node", ["bundle.ts"], dir));
+  step("the command: its bin, as npm publishes it, and `pairz --help`");
+  // `npm pkg fix` is what `npm publish` does to package.json. A bin it rewrites, it says it removed
+  // (1.0.0-rc.93's `./cli/mod.js`).
+  const published = join(dir, "published");
+  const packed = readFileSync(join(installed, "package.json"), "utf8");
+  mkdirSync(published);
+  writeFileSync(join(published, "package.json"), packed);
+  run("npm", ["pkg", "fix", "--loglevel=error"], published);
+  const [before, after] = [packed, readFileSync(join(published, "package.json"), "utf8")]
+    .map((text) => JSON.stringify(JSON.parse(text).bin));
+  if (before !== after) throw new Error(`npm publishes the bin ${before} as ${after}`);
+  const help = run("npx", ["--no-install", "pairz", "--help"], dir);
+  if (!help.startsWith("Usage: pairz")) throw new Error(`pairz --help said: ${help}`);
   step("the installed bin starts an app with checked registry names");
   const starter = join(dir, "starter");
   mkdirSync(starter);

@@ -118,6 +118,27 @@ test("check writes the ignored build, fails on stale or missing names without wr
   assert.match(gen(dir, ["--check"], true), /default/i);
 });
 
+test("check compares the app's own names, and not a name a newer Pairz adds", () => {
+  const dir = app();
+  gen(dir);
+  const names = read(dir, "pairz-env.d.ts");
+  // Made on a Pairz before identity's `person.rename` and its `credential` collection.
+  const older = names.replace('"person.rename" | ', "").replace('"credential" | ', "")
+    .replace('"credential.actor" | ', "").replace('      "credential": "identity";\n', "");
+  assert.notEqual(older, names);
+  writeFileSync(join(dir, "pairz-env.d.ts"), older);
+  gen(dir, ["--check"]);
+  assert.equal(read(dir, "pairz-env.d.ts"), older);
+  // A name of the app's own that's stale (its Action, renamed) still fails it.
+  writeFileSync(join(dir, "pairz-env.d.ts"), older.replace('"order.ship"', '"order.send"'));
+  assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale/);
+  // So does one missing (the hand-written plugin's View), and gen writes them all.
+  writeFileSync(join(dir, "pairz-env.d.ts"), older.replace('"order.history" | ', ""));
+  assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale/);
+  gen(dir);
+  assert.equal(read(dir, "pairz-env.d.ts"), names);
+});
+
 test("gen writes each plugin's lib/ CSS as the module beside it, which check keeps current", async () => {
   const dir = app();
   const css = join(dir, "plugins/orders/lib/orders.css");

@@ -1,3 +1,30 @@
+## Unreleased
+
+### Changed
+
+- **A release whose computer program didn't change waits for no Mac.** The publish workflow made
+  every release on macOS, though only a changed program is built there (its macOS binaries are
+  signed on a Mac): 1.0.0-rc.93's was cancelled after 15 minutes in the queue for a Mac runner, with
+  the program unchanged. Now a Linux job compares the program's `source`
+  (`scripts/computer/build.ts --source`) with the last release's manifest first. The same program is
+  that release's binaries, taken on Linux; a changed one is built and signed on a Mac, as before.
+
+### Fixed
+
+- **`pairz gen --check` doesn't fail an app because Pairz added a name.** It compared the whole
+  committed `pairz-env.d.ts`, installed packages' names too, so a release that added one
+  (1.0.0-rc.91's `chat.keep`) made every app's file stale, and `npm run check` failed until
+  `pairz gen` ran. Now it compares the app's own names whole: those of its plugins in `plugins/`,
+  each named as its folder, and their Views. An installed package's names, and those of a plugin
+  written elsewhere, are compared only as far as the file has them. `pairz gen` still writes them
+  all, and a name a package removes still fails the check. Test: `testing/compiler.test.ts`.
+- **The npm package's bin is written as npm keeps it:** `cli/mod.js`, not `./cli/mod.js`, which
+  `npm publish` rewrote, warning that `"bin[pairz]" script name cli/mod.js was invalid and removed`.
+  It wasn't removed (`npx pairz` works from 1.0.0-rc.93), but the warning said it was. The old
+  `copilotz` package's bin likewise. `pairz --help` now prints the usage and exits 0, and the npm
+  smoke test checks both: the bin as `npm pkg fix` (what `npm publish` does) leaves it, and
+  `pairz --help` from the installed package.
+
 ## 1.0.0-rc.93 — 2026-12-08
 
 ### Changed

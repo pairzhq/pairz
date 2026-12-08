@@ -220,7 +220,8 @@ function build(out: string): Map<string, string> {
           type: "module",
           engines: npm.engines,
           sideEffects: false,
-          ...(shim.home === ROOT ? { bin: { copilotz: "./gen.js" } } : {}),
+          // As npm writes a bin's path (scripts/npm/build.ts says why).
+          ...(shim.home === ROOT ? { bin: { copilotz: "gen.js" } } : {}),
           types: "./mod.d.ts",
           exports,
           dependencies: { [shim.now]: version },
