@@ -326,7 +326,7 @@ The new test, and the totals:
 ℹ fail 0
 ```
 
-Every tag of Part 1 passes on a fresh checkout (`npm install && npm run check`):
+Every tag of Part 1 passes on a fresh checkout (`npm ci && npm run check`):
 
 ```text
 chapter-0: README only

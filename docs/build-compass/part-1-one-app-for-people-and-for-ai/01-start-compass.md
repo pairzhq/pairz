@@ -43,8 +43,7 @@ Give your coding agent this:
 Run `npx pairz@next init compass`, then read compass/node_modules/pairz/AGENTS.md, the-compiler.md
 ("Start an app", "The files and their names"), reference.md ("Who, for whom, where") and the
 plugin pages chat, models, spaces, dev-sign-in, chat-web, spaces-web and terminal-shell.
-Git-ignore package-lock.json. Remove the orders example. Add a `compass` plugin whose resources/agents.ts
-declares North (model alias `north`, answers new chats). app.ts: models, chat, ...access,
+Remove the orders example. Add a `compass` plugin whose resources/agents.ts declares North (model alias `north`, answers new chats). app.ts: models, chat, ...access,
 devSignIn, compass, then a settings plugin that sets the aliases north, east, south, west and
 cheap (`fake/echo` without a key). Serve it on the web (webShell, chatWeb, spacesWeb) and in the
 terminal, and give the project its own AGENTS.md. Test: Ana's message gets North's reply, on the
@@ -62,9 +61,10 @@ What should come back, file by file. The course's `chapter-1` tag has all of it:
 
 ### package.json
 
-`init compass` names the app `compass` and asks for `"pairz": "^1.0.0-rc.90"`. The course
-git-ignores `package-lock.json`, so `npm install` gets the newest 1.x, and adds one script,
-`terminal`:
+`init compass` names the app `compass`, asks for the Pairz it installed as a range of Pairz 1, and
+writes `package-lock.json`, which the course commits: each chapter's lockfile pins what it was
+checked with, so `npm ci` installs exactly that, and `npm update` moves to the newest Pairz 1. The
+course adds one script, `terminal`:
 
 ```json
 "scripts": {
@@ -78,7 +78,7 @@ git-ignores `package-lock.json`, so `npm install` gets the newest 1.x, and adds 
 ```
 
 - **`pairz gen` writes the plugins' assembly,** into `.pairz/build/`, which is git-ignored. On a
-  fresh clone, `gen --check` writes what's missing, so `npm install && npm run check` passes.
+  fresh clone, `gen --check` writes what's missing, so `npm ci && npm run check` passes.
 - **`--disable-warning=ExperimentalWarning`** is the template's: SQLite (`node:sqlite`) is still
   experimental on Node 24, and would say so at every start.
 
@@ -417,12 +417,12 @@ a schema that names no fields. The second fails when a plugin imports another's 
 ## Check it works
 
 ```sh
-npm install
 npm run check
 ```
 
-`check` runs `pairz gen --check` (the generated files are current), `tsc`, ESLint, Prettier, then
-the tests. Its last lines:
+On a fresh clone of the tag, run `npm ci` first: it installs the lockfile's versions. `check` runs
+`pairz gen --check` (the generated files are current), `tsc`, ESLint, Prettier, then the tests. Its
+last lines:
 
 ```text
 ✔ Ana writes in her Personal space; North answers, for her, on the record (98.310542ms)

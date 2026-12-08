@@ -113,23 +113,25 @@ Chapter 1 starts the app with Pairz's template:
 npx pairz@next init compass
 ```
 
-npm's `next` tag is Pairz 1.0's release candidate, `1.0.0-rc.90` as this is written. Once 1.0 ships,
-it's `npx pairz@latest`. The app asks for `"pairz": "^1.0.0-rc.90"` in `package.json`, and
-`package-lock.json` is git-ignored, so `npm install` gets the newest 1.x.
+`next` is Pairz 1's newest release candidate; once 1.0 ships, it's `npx pairz@latest`.
 
 The code at the end of each chapter is a tag of the course repository, `copilotzhq/compass-course`,
-on its `pairz-1.0` branch: `chapter-1`, `chapter-2`…, after `chapter-0`, its README. To start a
-chapter where the last one ended:
+on its `pairz-1.0` branch: `chapter-0` is its README, and `chapter-1` to `chapter-20` follow the
+chapters. Each chapter's `package-lock.json` pins the Pairz and the packages it was checked with, so
+`npm ci` installs exactly those. To start a chapter where the last one ended:
 
 ```sh
 git clone https://github.com/copilotzhq/compass-course && cd compass-course
 git switch -c my-chapter-2 chapter-1
-npm install
+npm ci
 npm run check
 ```
 
-`npm run check` checks the generated files, types, lint and formatting, then runs the tests,
-offline. `npm run dev` serves Compass on the web, and `npm run terminal` opens it in your terminal.
+`npm run check` generates the plugins' entry points (`.pairz/build/`, which isn't committed) before
+it checks the generated files, types, lint and formatting, then runs the tests, offline.
+`npm update` moves the app to the newest Pairz 1; if `npm run check` then says the generated names
+are stale, `npx pairz gen` writes them again. `npm run dev` serves Compass on the web, and
+`npm run terminal` opens it in your terminal.
 
 A plugin that's missing a setting starts with that part off, and says so once at start. The tests
 and the terminal run with no key and no public address, so from chapter 6 on they print lines such

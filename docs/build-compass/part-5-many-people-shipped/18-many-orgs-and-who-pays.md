@@ -47,8 +47,9 @@ Twelve files change: `git diff chapter-17 chapter-18`.
 
 ### The host
 
-`host/compass.ts` is new: production Compass's host, trimmed. It's the whole app's `fetch`, and it
-owns the runtimes. Each org's runtime:
+`package.json` adds `@pairz/directory` and `@pairz/billing`, at Pairz's range, and
+`package-lock.json` with them. `host/compass.ts` is new: production Compass's host, trimmed. It's
+the whole app's `fetch`, and it owns the runtimes. Each org's runtime:
 
 ```ts
 /** Each org's runtime, opened on its first use, closed once nobody's used it a while. */

@@ -127,9 +127,9 @@ With a key, there's one change in behaviour: until someone picks a tier, the tea
 
 ### Composed, and configured
 
-`package.json` adds `@pairz/team`, at Pairz's range. `app.ts` adds `accounts`, `team` and `tiers`
-after `devSignIn`, in production's order, and the settings plugin gives the tiers and, when it's
-set, the key that seals people's sign-ins at rest:
+`package.json` adds `@pairz/team`, at Pairz's range, and `package-lock.json` with it. `app.ts` adds
+`accounts`, `team` and `tiers` after `devSignIn`, in production's order, and the settings plugin
+gives the tiers and, when it's set, the key that seals people's sign-ins at rest:
 
 ```ts
 // The team's model tiers, as the key allows (plugins/compass/lib/tiers.ts).

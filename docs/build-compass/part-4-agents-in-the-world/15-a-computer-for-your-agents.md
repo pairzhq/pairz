@@ -262,7 +262,7 @@ On the web, with no key and no machine connected (`COMPASS_OWNERS=ana npm run de
 space has a Computer tab: "No computer here yet. Connect one, and agents in your chats run commands
 and jobs, read and write files, browse and search on it, in a folder of its own. They ask before
 they change anything." Its "Connect a computer" dialog gives one line to run on the machine. From a
-run on rc.87, so it names that release; yours names the one you run:
+run on an earlier release, so it names that one; yours names the one you run:
 
 ```text
 Connect your own machine to Personal
