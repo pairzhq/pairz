@@ -8,7 +8,8 @@ assembly.
 
 For a manual setup, install `pairz@next` and React on Node 24+. Node runs `.ts` files as they are,
 so there's no build step, but `tsc` and the editor need to know imports end in `.ts`. This
-`tsconfig.json` comes from [Build Compass, "What you need"](https://pairz.ai/docs/build-compass.md):
+`tsconfig.json` works (`pairz init` writes one of its own:
+[start an app](https://pairz.ai/docs/guides/the-compiler.md)):
 
 ```json
 {
@@ -326,9 +327,9 @@ Write `tests/kit.ts` and the first tests as [testing](testing.md) shows, and run
 - **Customers:** contacts, spaces and who sees what,
   [chapter 2](https://pairz.ai/docs/getting-started/02-who-sees-what.md).
 - **Processors:**
-  [chats that name themselves](https://pairz.ai/docs/build-compass/part-2-your-own-plugins/06-chats-that-name-themselves.md).
+  [a tally kept by a Processor](https://pairz.ai/docs/build-compass/part-1-one-app-for-people-and-for-ai/03-moving-a-card.md).
   **Schedules:**
-  [routines on a schedule](https://pairz.ai/docs/build-compass/part-8-skills-and-routines/27-routines-on-a-schedule.md).
+  [skills and routines](https://pairz.ai/docs/build-compass/part-3-work-that-lasts/13-skills-and-routines.md).
 - **Shipping** on SQLite or PostgreSQL, with sign-in by email:
   [chapter 10](https://pairz.ai/docs/getting-started/10-shipping-the-salon.md).
 - **Every option and context field:** [the reference](https://pairz.ai/docs/reference.md).

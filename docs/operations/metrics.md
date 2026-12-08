@@ -100,5 +100,5 @@ Metrics are for dashboards and alerts. The usage ledger stays the record for bil
 
 ## In Build Compass
 
-[Chapter 37](../build-compass/part-12-shipping/37-watching-it-run.md) gives Compass a meter, reads
-the numbers at `/metrics` and in the terminal, and sends them to an OpenTelemetry collector.
+[Chapter 19](../build-compass/part-5-many-people-shipped/19-shipping-it.md) gives Compass one meter
+for every org, and sends the numbers to an OpenTelemetry collector when an endpoint is set.

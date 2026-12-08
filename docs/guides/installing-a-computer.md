@@ -119,6 +119,6 @@ line from an org says (`--folder acme`), or else for the app's host.
 
 ## In Build Compass
 
-[Chapter 38](../build-compass/part-12-shipping/38-a-computer-for-your-agents.md) connects a machine
-to Compass, where North gets a terminal, jobs, files, a browser and web search, and asks before it
-runs anything.
+[Chapter 15](../build-compass/part-4-agents-in-the-world/15-a-computer-for-your-agents.md) connects
+a machine to Compass, where its agents get a terminal, jobs, files and a browser, and ask before
+they change anything.

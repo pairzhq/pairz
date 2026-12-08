@@ -1251,8 +1251,8 @@ export function scripted(moves: (string | { tool: string; input?: Record<string,
 }
 ```
 
-[Fakes at the edges](build-compass/part-10-testing/31-fakes-at-the-edges.md) builds a whole kit on
-them.
+[Build Compass](build-compass/part-1-one-app-for-people-and-for-ai/01-start-compass.md#the-tests)
+builds a whole kit on them, which later chapters extend.
 
 ## Table exports, PDF images and barcodes
 

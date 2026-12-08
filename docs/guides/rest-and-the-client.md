@@ -189,6 +189,6 @@ are in its own space.
 
 ## In Build Compass
 
-[Chapter 33](../build-compass/part-11-other-ways-in/33-the-rest-api.md) moves a card from a script
-over the REST API, and [Chapter 34](../build-compass/part-11-other-ways-in/34-the-client.md) watches
-the board with the client.
+[Chapter 6](../build-compass/part-1-one-app-for-people-and-for-ai/06-every-way-in-one-record.md)
+moves a card from a script over the REST API with a developer key, and watches the board with the
+client.

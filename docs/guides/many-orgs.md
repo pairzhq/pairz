@@ -145,5 +145,5 @@ org switcher, the org's page and staff's console. Without it, the shell shows no
 - `examples/terminal-agent/orgs.ts` runs it on Deno, with each org a tenant of one PostgreSQL
   schema, and staff's operations.
 
-[Build Compass, Chapter 41](../build-compass/part-13-from-one-person-to-many/41-many-orgs-and-billing.md)
+[Build Compass, Chapter 18](../build-compass/part-5-many-people-shipped/18-many-orgs-and-who-pays.md)
 builds it step by step, with each org's usage priced in that org alone.
