@@ -10,10 +10,10 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Shown } from "../tiers/mod.ts";
-import { moved, OrgAgents, SpendNote, TierEditor } from "../tiers/views/web/org.tsx";
-import { SpaceTier } from "../tiers/views/web/space.tsx";
-import { Team, type TeamAgent } from "../tiers/views/web/team.tsx";
+import type { Shown } from "../mod.ts";
+import { moved, OrgAgents, SpendNote, TierEditor } from "../lib/web/org.tsx";
+import { SpaceTier } from "../lib/web/space.tsx";
+import { Team, type TeamAgent } from "../lib/web/team.tsx";
 import {
   bySaid,
   creditsGo,
@@ -22,7 +22,7 @@ import {
   perReply,
   providerSaid,
   tierPriceSaid,
-} from "../tiers/views/web/words.ts";
+} from "../lib/web/words.ts";
 import { test } from "pairz/testing";
 
 const call = () => Promise.resolve({} as never);

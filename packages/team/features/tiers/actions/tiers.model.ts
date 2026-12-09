@@ -13,7 +13,7 @@
  * the plans its person has connected now, in the plans' order, and the
  * models those that said so run: `{ model: chain, harnesses, served? }`
  * (none for a turn that's nobody's), and the models feature runs each model
- * on them before its API, model by model (see shared/plans.ts). Where the
+ * on them before its API, model by model (see lib/plans.ts). Where the
  * org uses members' subscriptions whenever possible (its `plansFirst`),
  * every model on their plans first, then the tier's `fallbacks` on their
  * plans only: `{ …, plansFirst: true, planFallbacks? }`. Asking which they
@@ -21,24 +21,14 @@
  */
 import { defineAction, personOf } from "pairz";
 import { connectedOf } from "pairz/features/models/contract";
-import { harnessesOf, plansOf } from "../shared/plans.ts";
-import { levelsOf, orgTiersOf } from "../shared/shown.ts";
-import { entryOf, kindOf, onPlans, tierIn } from "../shared/tiers.ts";
+import { harnessesOf, plansOf } from "../lib/plans.ts";
+import { levelsOf, orgTiersOf } from "../lib/shown.ts";
+import { entryOf, kindOf, onPlans, tierIn } from "../lib/tiers.ts";
 
-export const modelAction = defineAction({
+export default defineAction({
   description: "The model chain an agent thinks with in a conversation",
   record: false,
-  input: {
-    type: "object",
-    properties: {
-      agent: { type: "string" },
-      space: { type: "string" },
-      thread: { type: "string" },
-    },
-    required: ["agent"],
-    additionalProperties: false,
-  },
-  run: async (ctx, input) => {
+  run: async (ctx, input: { agent: string; space?: string; thread?: string }) => {
     if (!Object.keys(ctx.resources.tiers ?? {}).length) return null;
     const person = personOf(ctx.actor);
     const system = ctx.as();

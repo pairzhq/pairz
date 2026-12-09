@@ -9,9 +9,9 @@
  * `tiers.cap`, `tiers.plansFirst`, `tiers.save`, `tiers.order`,
  * `tiers.remove`, `tiers.restore`, `tiers.kind`).
  */
-export type { By, Choice, Kind, Tier } from "./shared/tiers.ts";
-export type { HarnessShown } from "./shared/plans.ts";
-export type { ModelChoice } from "./collections/choice.ts";
+export type { By, Choice, Kind, Tier } from "./lib/tiers.ts";
+export type { HarnessShown } from "./lib/plans.ts";
+export type { ModelChoice } from "./collections/modelChoice.ts";
 export type {
   AgentNow,
   CreditsShown,
@@ -21,7 +21,7 @@ export type {
   Shown,
   TierShown,
   TypicalMessage,
-} from "./shared/shown.ts";
+} from "./lib/shown.ts";
 
 /**
  * A `planTier` resource: the Action saying which tier the org's plan gives its

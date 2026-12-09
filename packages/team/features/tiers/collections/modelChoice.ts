@@ -25,44 +25,30 @@
  *   order, it runs (what a test of it tries).
  */
 import { defineCollection, forbidden, people, type ReadContext } from "pairz";
-import { harnessesShown } from "../shared/plans.ts";
-import { agentAt, shownAt } from "../shared/shown.ts";
+import { harnessesShown } from "../lib/plans.ts";
+import { agentAt, shownAt } from "../lib/shown.ts";
 
-const choiceSchema = {
-  type: "object",
-  properties: {
-    /** The space or conversation it's for, or the person whose default it is; none: the org's. */
-    space: { type: "string" },
-    thread: { type: "string" },
-    person: { type: "string" },
-    /** A tier by its name; none: the one above. */
-    tier: { type: "string" },
-    /** The org's: the highest tier its members may choose; none: any. */
-    cap: { type: "string" },
-    /** The org's: its members use only its default; no space, conversation or person chooses. */
-    fixed: { type: "boolean" },
-    /**
-     * The org's: every model of a chain on a member's plans before any on
-     * credits, then the tier's fallbacks on their plans; none: model by
-     * model, in the tier's order.
-     */
-    plansFirst: { type: "boolean" },
-    at: { type: "string" },
-  },
-  required: ["at"],
-} as const;
-
-export type ModelChoice = {
-  _id: string;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface ModelChoiceFields {
+  // The space or conversation it's for, or the person whose default it is; none: the org's.
   space?: string;
   thread?: string;
   person?: string;
+  // A tier by its name; none: the one above.
   tier?: string;
+  // The org's: the highest tier its members may choose; none: any.
   cap?: string;
+  // The org's: its members use only its default; no space, conversation or person chooses.
   fixed?: boolean;
+  // The org's: every model of a chain on a member's plans before any on credits, then the
+  // tier's fallbacks on their plans; none: model by model, in the tier's order.
   plansFirst?: boolean;
   at: string;
-};
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
+
+export type ModelChoice = ModelChoiceFields & { _id: string };
 
 /** Only someone who reaches the space or the conversation reads what it chose: the rules say. */
 async function reached(ctx: ReadContext, where: { space?: string; thread?: string }) {
@@ -74,13 +60,14 @@ async function reached(ctx: ReadContext, where: { space?: string; thread?: strin
   }
 }
 
-export const modelChoice = defineCollection({
-  schema: choiceSchema,
+export default defineCollection<ModelChoiceFields>({
   queries: {
     offered: {
       description: "The org's tiers, what each level chose, and what applies where the asker is",
       allow: people,
-      run: async (_, params: { space?: string; thread?: string }, ctx) => {
+      // Its params untyped: a type would give the query an `input` it has never had.
+      run: async (_, given, ctx) => {
+        const params = given as { space?: string; thread?: string };
         const where = {
           ...(params.space ? { space: params.space } : {}),
           ...(params.thread ? { thread: params.thread } : {}),
@@ -92,7 +79,8 @@ export const modelChoice = defineCollection({
     agent: {
       description: "One agent where the asker is: its kind, the tier in force and its chain",
       allow: people,
-      run: async (_, params: { agent: string; space?: string; thread?: string }, ctx) => {
+      run: async (_, given, ctx) => {
+        const params = given as { agent: string; space?: string; thread?: string };
         const where = {
           ...(params.space ? { space: params.space } : {}),
           ...(params.thread ? { thread: params.thread } : {}),

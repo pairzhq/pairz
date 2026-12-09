@@ -22,7 +22,7 @@ import { chat } from "pairz/features/agents";
 import { access } from "pairz/features/access";
 import { usage } from "pairz/features/billing";
 import { team } from "../features/team/mod.ts";
-import { type Shown, tiers } from "../tiers/mod.ts";
+import { type Shown, tiers } from "../features/tiers/mod.ts";
 import { test } from "pairz/testing";
 
 const ana: Actor = { kind: "person", id: "ana" };

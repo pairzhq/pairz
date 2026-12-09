@@ -38,7 +38,7 @@
  *   model on their plans before any on credits, then the tier's `fallbacks`
  *   (one model per maker) on their plans only. A tier names models; an
  *   entry naming a plan (`claude-plan/…`) stands for its model on plans
- *   only. `plansFor` (shared/plans.ts) is what a turn goes with, and
+ *   only. `plansFor` (lib/plans.ts) is what a turn goes with, and
  *   `models.check` what a chain would try.
  *
  * Its queries (`modelChoice.offered`, `modelChoice.agent`) show the tiers
@@ -74,45 +74,13 @@
  * })]
  * ```
  */
-import { defineFeature, type Feature } from "pairz";
-import {
-  capAction,
-  checkFallback,
-  chooseAction,
-  kindAction,
-  orderAction,
-  plansFirstAction,
-  removeAction,
-  restoreAction,
-  saveAction,
-} from "./actions/choose.ts";
-import { modelAction } from "./actions/model.ts";
-import { modelChoice } from "./collections/choice.ts";
-import { tierKind, tierTemplate } from "./collections/template.ts";
-import { appTiersOf } from "./shared/tiers.ts";
+import type { Feature } from "pairz";
+import { checkFallback } from "./lib/choices.ts";
+import { appTiersOf } from "./lib/tiers.ts";
 
-export * from "./contract.ts";
-
-export const tiers: Feature = defineFeature({
-  name: "tiers",
+export default {
   // Its choices are an org's, its spaces' and its conversations', changed by who runs them.
   requires: ["chat", "spaces"],
-  collections: { modelChoice, tierTemplate, tierKind },
-  actions: {
-    "tiers.model": modelAction,
-    "tiers.choose": chooseAction,
-    "tiers.cap": capAction,
-    "tiers.plansFirst": plansFirstAction,
-    "tiers.save": saveAction,
-    "tiers.order": orderAction,
-    "tiers.remove": removeAction,
-    "tiers.restore": restoreAction,
-    "tiers.kind": kindAction,
-  },
-  resources: {
-    // Chat asks it which model chain each agent thinks with.
-    agentModel: { tiers: { action: "tiers.model" } },
-  },
   // Every tier has a title, models that can be called as configured, and fallbacks a plan runs.
   async check(merged) {
     for (const [name, tier] of Object.entries(appTiersOf(merged))) {
@@ -131,6 +99,4 @@ export const tiers: Feature = defineFeature({
       }
     }
   },
-});
-
-export default tiers;
+} satisfies Partial<Feature>;

@@ -23,4 +23,5 @@
  */
 export * from "./features/team/contract.ts";
 export { team } from "./features/team/mod.ts";
-export * from "./tiers/mod.ts";
+export * from "./features/tiers/contract.ts";
+export { tiers } from "./features/tiers/mod.ts";

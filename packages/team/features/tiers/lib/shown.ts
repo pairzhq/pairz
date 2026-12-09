@@ -29,7 +29,6 @@ import {
   type By,
   type Choice,
   entryOf,
-  type Kind,
   kindOf,
   kindsIn,
   type Levels,

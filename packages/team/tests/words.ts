@@ -6,7 +6,7 @@
 import { writeFileSync } from "node:fs";
 import { keyed, wordsList } from "pairz/testing/words";
 import { PHRASES } from "../features/team/lib/web/words.ts";
-import { PHRASES as TIERS } from "../tiers/views/web/say.ts";
+import { PHRASES as TIERS } from "../features/tiers/lib/web/say.ts";
 
 export function wordsDoc(): string {
   const words = Object.assign(

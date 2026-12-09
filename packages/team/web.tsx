@@ -11,4 +11,4 @@
  * ```
  */
 export { teamWeb } from "./features/team/web.ts";
-export { tiersWeb } from "./tiers/web.tsx";
+export { tiersWeb } from "./features/tiers/web.ts";
