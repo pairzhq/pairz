@@ -6,13 +6,13 @@
  * non-HTML pages.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { createRuntime, defineAction, defineFeature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter, type LlmMessage } from "../../../models/mod.ts";
-import usage from "../../../billing/usage/mod.ts";
-import { chat, type Message, type Step } from "../../chat/mod.ts";
+import { createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
+import usage from "../../billing/usage/mod.ts";
+import { chat, type Message, type Step } from "../../agents/chat/mod.ts";
 import { webTools, type WebToolsSettings } from "../mod.ts";
-import { blocked } from "../shared/address.ts";
+import { blocked } from "../lib/address.ts";
 import {
   acceptLanguage,
   isChallenge,
@@ -21,8 +21,8 @@ import {
   profiles,
   regionOf,
   unwrap,
-} from "../adapters/duckduckgo.ts";
-import { test } from "../../../../testing/mod.ts";
+} from "../lib/duckduckgo.ts";
+import { test } from "../../../testing/mod.ts";
 
 type Call = { name: string; input: Record<string, unknown> };
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response>;

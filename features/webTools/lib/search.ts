@@ -4,9 +4,9 @@
  * (one `search` query) is told to the ledger, which prices it from the app's
  * `cost` and `price` resources by subject (`"serper": { queries: 0.001, per: 1 }`).
  */
-import type { Context } from "../../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import { refused } from "./refused.ts";
-import { mayUse, used } from "../../../models/contract.ts";
+import { mayUse, used } from "../../models/contract.ts";
 import type { SearchAdapter, SearchResult } from "../contract.ts";
 import { settingsOf } from "./settings.ts";
 

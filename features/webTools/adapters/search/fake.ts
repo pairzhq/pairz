@@ -1,7 +1,7 @@
 /** An offline search engine for tests and demos: `count` results made from the query. */
-import type { SearchAdapter } from "../contract.ts";
+import type { SearchAdapter } from "../../contract.ts";
 
-export const fake: SearchAdapter = {
+export default {
   subject: "fake",
   search: ({ query, count }) =>
     Promise.resolve(Array.from({ length: Math.min(count, 3) }, (_, i) => ({
@@ -9,4 +9,4 @@ export const fake: SearchAdapter = {
       url: `https://example.com/${encodeURIComponent(query)}/${i + 1}`,
       snippet: `About ${query}, number ${i + 1}.`,
     }))),
-};
+} satisfies SearchAdapter;

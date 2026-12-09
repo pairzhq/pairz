@@ -1,5 +1,5 @@
 /** The web tools' settings, with their defaults. */
-import type { Context } from "../../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import type { WebToolsSettings } from "../contract.ts";
 
 export const USER_AGENT =

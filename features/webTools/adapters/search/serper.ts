@@ -1,10 +1,10 @@
 /** Serper.dev's Google search API as the `search` port: one POST, its key in `X-API-KEY`. */
-import { refused } from "../shared/refused.ts";
-import type { SearchAdapter } from "../contract.ts";
+import { refused } from "../../lib/refused.ts";
+import type { SearchAdapter } from "../../contract.ts";
 
 type Organic = { title?: string; link?: string; snippet?: string };
 
-export const serper: SearchAdapter = {
+export default {
   subject: "serper",
   async search({ connection, query, count, language, country, fetch, signal }) {
     if (!connection.apiKey) throw refused("key_missing", "There's no key for the search engine");
@@ -30,4 +30,4 @@ export const serper: SearchAdapter = {
       snippet: r.snippet ?? "",
     }));
   },
-};
+} satisfies SearchAdapter;
