@@ -12,18 +12,12 @@ import { defineAction } from "pairz";
 import { type Agent, agentsOf } from "pairz/features/agents/contract";
 import { ORG } from "pairz/features/access/contract";
 import type { AgentDoc } from "../collections/agent.ts";
-import { definitionOf } from "../shared/definition.ts";
+import { definitionOf } from "../lib/definition.ts";
 
-export const defineAgentsAction = defineAction({
+export default defineAction({
   description: "What agents people made are, by name: those the asker meets",
-  input: {
-    type: "object",
-    properties: { names: { type: "array", items: { type: "string" } } },
-    required: ["names"],
-    additionalProperties: false,
-  },
   record: false,
-  run: async (ctx, input) => {
+  run: async (ctx, input: { names: string[] }) => {
     const found: Record<string, Agent> = {};
     if (!input.names.length) return found;
     const declared = agentsOf(ctx);

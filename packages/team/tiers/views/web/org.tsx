@@ -43,7 +43,7 @@ import {
   Skeleton,
 } from "pairz/web";
 import { runs } from "pairz/features/interfaces/contract";
-import type { ModelPick } from "../../../team/contract.ts";
+import type { ModelPick } from "../../../features/team/contract.ts";
 import type { ModelShown, Shown, TierShown } from "../../contract.ts";
 import { say } from "./say.ts";
 import STYLE from "./style.css.ts";

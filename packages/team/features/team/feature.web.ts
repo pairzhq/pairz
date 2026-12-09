@@ -18,27 +18,6 @@
  * await web({ features: [webShell, chatWeb, spacesWeb, teamWeb], root });
  * ```
  */
-import { defineFeature, type Feature } from "pairz";
-import { agentView } from "./views/web/agent.tsx";
-import { agentAddView } from "./views/web/agent-add.tsx";
-import { agentOrgView } from "./views/web/agent-org.tsx";
-import { agentPaletteView } from "./views/web/agent-palette.tsx";
-import { modelPickView } from "./views/web/model-pick.tsx";
+import type { Feature } from "pairz";
 
-export const teamWeb: Feature = defineFeature({
-  name: "team-web",
-  requires: ["team", "web-shell"],
-  views: {
-    agent: agentView,
-    "agent.add": agentAddView,
-    "agent.org": agentOrgView,
-    "agent.palette": agentPaletteView,
-    "model.pick": modelPickView,
-  },
-  resources: {
-    spaceInvite: {
-      agents: { title: "Agents", view: "agent.add", order: 20, personal: true },
-    },
-    palette: { agents: { view: "agent.palette", order: 25 } },
-  },
-});
+export default { requires: ["team", "web-shell"] } satisfies Partial<Feature>;

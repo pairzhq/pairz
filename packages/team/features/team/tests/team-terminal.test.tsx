@@ -10,7 +10,7 @@ import { memoryStore } from "pairz/stores/memory";
 import models, { type LlmAdapter, type LlmMessage } from "pairz/features/models";
 import { chat } from "pairz/features/agents";
 import { chatTerminal } from "pairz/features/agents/terminal";
-import { team } from "../team/mod.ts";
+import { team } from "../mod.ts";
 import { terminalFeature } from "pairz/features/interfaces";
 import { terminalShell } from "pairz/features/interfaces/terminal";
 import { plain, terminal } from "pairz/terminal";

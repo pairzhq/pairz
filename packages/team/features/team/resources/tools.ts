@@ -12,7 +12,7 @@
 import { type Context, personOf } from "pairz";
 import { ask, tool, type ToolContext } from "pairz/features/agents/contract";
 import { ORG } from "pairz/features/access/contract";
-import { instructionsLimitOf } from "../shared/limits.ts";
+import { instructionsLimitOf } from "../lib/limits.ts";
 
 /** Whether the person runs the org, or manages the space: what they could do themselves. */
 async function mayMake(ctx: Context, person: string, where: string): Promise<boolean> {
@@ -27,7 +27,7 @@ async function mayMake(ctx: Context, person: string, where: string): Promise<boo
   return seat?.role === "manager";
 }
 
-export const proposeAgent = tool({
+const proposeAgent = tool({
   title: "Propose an agent",
   description: "Propose a new agent for a job that keeps coming back, for the person you work " +
     "for to approve (they see it and answer Allow or No; the turn waits). Give it a short name, " +
@@ -99,3 +99,6 @@ export const proposeAgent = tool({
     return `Made @${agent}: it works in ${place} now. Hand it the work with send_message.`;
   },
 });
+
+// Agents propose agents, for their person to approve (an app gives it to those it lets).
+export default { propose_agent: proposeAgent };

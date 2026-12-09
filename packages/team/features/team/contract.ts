@@ -7,5 +7,5 @@
  * model is chosen with, for other front ends' pages.
  */
 export type { AgentDoc } from "./collections/agent.ts";
-export type { ModelPick } from "./views/web/model-pick.tsx";
-export { INSTRUCTIONS_LIMIT, type TeamSettings } from "./shared/limits.ts";
+export type { ModelPick } from "./lib/web/model-pick.tsx";
+export { INSTRUCTIONS_LIMIT, type TeamSettings } from "./lib/limits.ts";

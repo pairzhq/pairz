@@ -23,7 +23,7 @@ import { sqliteStore } from "pairz/stores/sqlite";
 import models, { type LlmAdapter, type ModelUse } from "pairz/features/models";
 import type { PlansConnected } from "pairz/features/models/contract";
 import { chat, type Message } from "pairz/features/agents";
-import { team } from "../team/mod.ts";
+import { team } from "../features/team/mod.ts";
 import { type AgentNow, type HarnessShown, type Shown, tiers } from "../tiers/mod.ts";
 import { plansFor } from "../tiers/shared/plans.ts";
 import { ORG } from "pairz/features/access/contract";

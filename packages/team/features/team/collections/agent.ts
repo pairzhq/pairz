@@ -25,7 +25,7 @@
  */
 import { defineCollection, type Infer, people } from "pairz";
 import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/features/agents/contract";
-import { definitionOf } from "../shared/definition.ts";
+import { definitionOf } from "../lib/definition.ts";
 import { ORG } from "pairz/features/access/contract";
 
 const agentSchema = {
@@ -75,7 +75,7 @@ const agentSchema = {
   required: ["name", "instructions", "at"],
 } as const;
 
-export const agent = defineCollection({
+export default defineCollection({
   schema: agentSchema,
   queries: {
     known: {

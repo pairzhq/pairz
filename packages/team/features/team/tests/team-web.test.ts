@@ -5,15 +5,8 @@
  */
 import { assertEquals } from "@std/assert";
 import type { Agent } from "pairz/features/agents";
-import {
-  agentPath,
-  found,
-  handleOf,
-  listed,
-  shownAs,
-  usualTools,
-} from "../team/views/web/agents.ts";
-import { managed, manages, placeName, placePath } from "../team/views/web/places.ts";
+import { agentPath, found, handleOf, listed, shownAs, usualTools } from "../lib/web/agents.ts";
+import { managed, manages, placeName, placePath } from "../lib/web/places.ts";
 import { test } from "pairz/testing";
 
 test("what a new agent is called by, as agent.create makes it, and its page", () => {

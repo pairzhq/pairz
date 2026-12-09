@@ -22,47 +22,10 @@
  * features: [models, chat, ...access, team, app]
  * ```
  */
-import { defineFeature, failure, type Feature } from "pairz";
-import {
-  createAgentAction,
-  deleteAgentAction,
-  draftAgentAction,
-  resetAgentAction,
-  restoreAgentAction,
-  sketchAgentAction,
-  updateAgentAction,
-} from "./actions/agent.ts";
-import { defineAgentsAction } from "./actions/define.ts";
-import { agent } from "./collections/agent.ts";
-import { proposeAgent } from "./resources/propose.ts";
+import { failure, type Feature } from "pairz";
 
-export * from "./contract.ts";
-
-export const team: Feature = defineFeature({
-  name: "team",
+export default {
   requires: ["chat"],
-  collections: { agent },
-  actions: {
-    "agent.create": createAgentAction,
-    "agent.update": updateAgentAction,
-    "agent.delete": deleteAgentAction,
-    "agent.draft": draftAgentAction,
-    "agent.sketch": sketchAgentAction,
-    "agent.restore": restoreAgentAction,
-    "agent.reset": resetAgentAction,
-    "agent.define": defineAgentsAction,
-  },
-  resources: {
-    // Its settings: how long an agent's instructions may be (shared/limits.ts).
-    team: {},
-    // Agents propose agents, for their person to approve (an app gives it to those it lets).
-    tools: { propose_agent: proposeAgent },
-    // Chat asks it what an agent not in the app's code is.
-    agentSources: { team: { action: "agent.define" } },
-    // With the access feature: an agent belongs where it was made, its managers change it,
-    // and it's read where it works.
-    shared: { agent: { member: "agent", write: "manage" } },
-  },
   // An agent is a member of spaces, with its tools and model: its Actions check what it's given.
   guard: (_actor, { collection, access, direct }) => {
     if (collection === "agent" && direct && access === "write") {
@@ -70,6 +33,4 @@ export const team: Feature = defineFeature({
     }
     return undefined;
   },
-});
-
-export default team;
+} satisfies Partial<Feature>;

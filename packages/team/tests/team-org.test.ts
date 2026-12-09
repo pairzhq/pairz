@@ -15,7 +15,7 @@ import { type Agent, chat, type Team } from "pairz/features/agents";
 import { tool } from "pairz/features/agents/contract";
 import { access } from "pairz/features/access";
 import { ORG } from "pairz/features/access/contract";
-import { team } from "../team/mod.ts";
+import { team } from "../features/team/mod.ts";
 import { tiers } from "../tiers/mod.ts";
 import { tempFile, test } from "pairz/testing";
 
