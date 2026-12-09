@@ -13,17 +13,34 @@
  * const { person } = await runtime.call("email.invite", { email: "ana@example.com" });
  * ```
  */
-// The email and password-sign-in features moved to features/email/ and features/password-sign-in/:
-// these lines keep the old entry points working until they go.
+// Moved to features/email/, features/email-sign-in/ and features/password-sign-in/: this file
+// keeps the old entry points working until they go.
 export {
   type CapturedMail,
   captureEmail,
   email,
+  type EmailAdapter,
+  type EmailAttachment,
+  type EmailMessage,
+  type EmailSettings,
   mime,
   quotedPrintable,
+  type SendmailSettings,
+  type SmtpSettings,
   typeOf,
 } from "../../email/mod.ts";
-export * from "./contract.ts";
-export { emailSignIn } from "./sign-in.ts";
-export { hashPassword, passwordSignIn, verifyPassword } from "../../password-sign-in/mod.ts";
-export { INVITE_FRAGMENT } from "./actions/invite.ts";
+export {
+  emailSignIn,
+  type EmailSignInHost,
+  type EmailSignInMessages,
+  type EmailSignInSettings,
+  type EmailWords,
+  INVITE_FRAGMENT,
+  type SignedInByEmail,
+} from "../../email-sign-in/mod.ts";
+export {
+  hashPassword,
+  passwordSignIn,
+  type PasswordSignInSettings,
+  verifyPassword,
+} from "../../password-sign-in/mod.ts";

@@ -7,8 +7,8 @@
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 
-// A counter of the limits (see lib/limits.ts): sign-ins that count keep their own, this shape.
-export interface RateFields {
+// A counter of the limits (see lib/limits.ts).
+interface RateFields {
   /** @integer */
   count?: number;
   /** @integer */
