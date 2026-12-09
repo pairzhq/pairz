@@ -24,6 +24,12 @@ export type Infer<S> = S extends JSONSchema ? FromSchema<S> : never;
 export type { JSONSchema };
 
 /**
+ * Any JSON value. In a typed Action input or document, a field of this type takes anything
+ * (`pairz gen` writes `{}`, and `{ type: "array" }` for `Json[]`), where `unknown` is an error.
+ */
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+/**
  * A named kind of declaration (agents, tools, …) mapped by name. Opaque to the
  * runtime. A later feature patches an earlier one's entries: objects merge field
  * by field, `null` removes, anything else replaces.

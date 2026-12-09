@@ -149,10 +149,7 @@ function collectionSchema(
   const args = node.typeArguments ?? [];
   if (!symbol) return;
   if (
-    symbol.name === "Infer" && args[0] && api.isTypeQueryNode(args[0]) &&
-    symbol.declarations?.some((d) =>
-      /[/\\]runtime[/\\]define(?:\.d)?\.ts$/.test(d.getSourceFile().fileName)
-    )
+    pairz(symbol, "Infer") && args[0] && api.isTypeQueryNode(args[0])
   ) {
     const schema = constValue(checker.getTypeFromTypeNode(args[0]), args[0], r);
     if (schema && typeof schema === "object" && !Array.isArray(schema)) return schema as Schema;
@@ -189,6 +186,13 @@ function collectionSchema(
   const alias = symbol.declarations?.find(api.isTypeAliasDeclaration);
   if (alias && !alias.typeParameters) return collectionSchema(alias.type, r, seen);
 }
+
+/** Pairz's own declaration of `name` (Infer, Json): in its runtime's define module. */
+const pairz = (symbol: ts.Symbol, name: string) =>
+  symbol.name === name &&
+  !!symbol.declarations?.some((d) =>
+    /[/\\]runtime[/\\]define(?:\.d)?\.ts$/.test(d.getSourceFile().fileName)
+  );
 
 function documented(
   schema: Schema,
@@ -279,6 +283,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
   let embedded = 0;
 
   function convert(type: ts.Type, path: string, node?: ts.TypeNode): Schema {
+    if (type.aliasSymbol && pairz(type.aliasSymbol, "Json")) return {};
     if (active.has(type)) throw new Error(`${path}: recursive type ${checker.typeToString(type)}`);
     active.add(type);
     try {
@@ -300,6 +305,8 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         }
         if (!api.isTypeReferenceNode(written)) break;
         const name = r.symbolAt(written.typeName);
+        // Any JSON value, on purpose: no constraint (where `unknown` is an error).
+        if (name && pairz(name, "Json")) return {};
         if (!name || names.has(name)) break;
         names.add(name);
         const alias = name.declarations?.find(api.isTypeAliasDeclaration);
@@ -356,6 +363,8 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     if (type.flags & F.Boolean) return { type: "boolean" };
     const value = literal(type, r);
     if (value === null) return { type: "null" };
+    // A string literal is an enum of one, typed, as a union of them is.
+    if (typeof value === "string") return { type: "string", enum: [value] };
     if (value !== undefined) return { const: value };
     if (type.flags & F.String) return { type: "string" };
     if (type.flags & F.Number) return { type: "number" };
@@ -380,7 +389,10 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
       }
       const values = others.map((t) => literal(t, r));
       const order = (a: unknown, b: unknown) => compare(JSON.stringify(a), JSON.stringify(b));
-      if (!boolean && values.every((v) => v !== undefined)) return { enum: values.sort(order) };
+      if (!boolean && values.every((v) => v !== undefined)) {
+        const strings = values.every((v) => typeof v === "string");
+        return { ...(strings ? { type: "string" as const } : {}), enum: values.sort(order) };
+      }
       return {
         anyOf: [
           ...boolean ? [{ type: "boolean" as const }] : [],
@@ -440,14 +452,13 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
           : api.isTypeReferenceNode(node)
           ? node.typeArguments?.[0]
           : undefined);
-      return {
-        type: "array",
-        items: convert(
-          checker.getTypeArguments(type as ts.TypeReference)[0],
-          `${path}[]`,
-          itemNode,
-        ),
-      };
+      const items = convert(
+        checker.getTypeArguments(type as ts.TypeReference)[0],
+        `${path}[]`,
+        itemNode,
+      );
+      // An array of any JSON value (`Json[]`) is just an array.
+      return { type: "array", ...(Object.keys(items).length ? { items } : {}) };
     }
     if ((type.symbol?.flags ?? 0) & api.SymbolFlags.Class) {
       return fail(`class instance ${checker.typeToString(type)}`);
@@ -484,17 +495,26 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     if (indexes.some((i) => !(i.keyType.flags & F.String))) {
       return fail("only string index signatures can be generated");
     }
+    // A Record's keys alone (`Record<string, T>`) have no `properties`; `{}` keeps them empty.
+    const named = entries.length || !indexes.length
+      ? { properties: Object.fromEntries(entries) }
+      : {};
     // `[key: string]: unknown` (or `& Record<string, unknown>`) leaves it open: any other field.
     if (indexes.length && indexes[0].type.flags & F.Unknown) {
+      return { type: "object", ...named, ...(required.length ? { required } : {}) };
+    }
+    // `Record<string, never>`: no field at all (an Action that takes nothing).
+    if (indexes.length && indexes[0].type.flags & F.Never) {
       return {
         type: "object",
-        ...(entries.length ? { properties: Object.fromEntries(entries) } : {}),
+        ...named,
         ...(required.length ? { required } : {}),
+        additionalProperties: false,
       };
     }
     return {
       type: "object",
-      properties: Object.fromEntries(entries),
+      ...named,
       ...(required.length ? { required } : {}),
       additionalProperties: indexes.length
         ? convert(

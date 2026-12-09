@@ -103,13 +103,15 @@ test("one program reads the Actions, their imports, descriptions and constraints
   assert.deepEqual(fields.coupon, { type: ["string", "null"], maxLength: 40 });
   assert.deepEqual(fields.seats, { type: ["integer", "null"], minimum: 0 });
   assert.deepEqual(fields.tags, { type: ["array", "null"], items: { type: "string" } });
-  assert.deepEqual(fields.status, { enum: ["draft", "sent"] });
+  // String literals carry their type, one of them an enum of one.
+  assert.deepEqual(fields.status, { type: "string", enum: ["draft", "sent"] });
+  assert.deepEqual(fields.channel, { type: "string", enum: ["web"] });
+  // Any JSON value, on purpose: no constraint.
+  assert.deepEqual(fields.extras, {});
+  assert.deepEqual(fields.history, { type: "array" });
   assert.deepEqual(fields.canceled, { type: "null" });
-  assert.deepEqual(fields.weights, {
-    type: "object",
-    properties: {},
-    additionalProperties: { type: "number" },
-  });
+  // A Record's keys alone: no `properties`.
+  assert.deepEqual(fields.weights, { type: "object", additionalProperties: { type: "number" } });
 
   const p = generated(results, product).properties!;
   assert.deepEqual(p.original, productSchema);
@@ -281,7 +283,7 @@ test("collections keep nested ids, omit the runtime id, and respect explicit dec
   assert.equal(results.get(action), undefined);
 });
 
-test("an index signature of unknown leaves a document or an input open, as a hand-written schema does", async () => {
+test("an index signature of unknown leaves a document or an input open; of never, closes one with no field", async () => {
   const dir = tempDir();
   const collection = join(dir, "contact.ts");
   const action = join(dir, "contact.note.ts");
@@ -298,10 +300,26 @@ test("an index signature of unknown leaves a document or an input open, as a han
       context?: { id: string } & Record<string, unknown>;
     }) {} }`,
   );
-  const results = await schemasFromTypes([{ file: collection, kind: "collections" }, {
-    file: action,
-    kind: "actions",
-  }], { ts });
+  const nothing = join(dir, "contact.ping.ts");
+  const empty = join(dir, "contact.touch.ts");
+  writeFileSync(nothing, "export default { run(_ctx: unknown, _: Record<string, never>) {} }");
+  writeFileSync(empty, "export default { run(_ctx: unknown, _: {}) {} }");
+  const results = await schemasFromTypes([
+    { file: collection, kind: "collections" },
+    {
+      file: action,
+      kind: "actions",
+    },
+    { file: nothing, kind: "actions" },
+    { file: empty, kind: "actions" },
+  ], { ts });
+  // An Action that takes nothing: Record<string, never>. `{}` keeps its empty properties.
+  assert.deepEqual(generated(results, nothing), { type: "object", additionalProperties: false });
+  assert.deepEqual(generated(results, empty), {
+    type: "object",
+    properties: {},
+    additionalProperties: false,
+  });
   const document = generated(results, collection);
   assert.deepEqual(document, {
     type: "object",
@@ -428,6 +446,7 @@ test({
       'import type {SchemaDraft} from "schemaTypes"; export default {run(_ctx: unknown, draft: SchemaDraft) {}}',
     );
     assert.deepEqual(generated(await inputSchemas([file]), file), {
+      type: "string",
       enum: ["2019-09", "2020-12", "4", "7"],
     });
   },

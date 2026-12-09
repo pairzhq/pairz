@@ -143,14 +143,17 @@ import-map aliases it cannot resolve on its own.
 | The type says                                                     | The schema checks                                                                              |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `string`, `number`, `boolean`, `null`                             | A value of that JSON type                                                                      |
-| `"ship"`, `1 \| 2`, `true`                                        | A constant or an enum                                                                          |
+| `"ship"`, `"ship" \| "collect"`                                   | One of those strings: `type: "string"` and an `enum`                                           |
+| `1 \| 2`, `true`                                                  | An enum, or a constant                                                                         |
 | `field?: T`, `field: T \| undefined`                              | The field may be omitted                                                                       |
 | `T \| null`                                                       | `type: [T, "null"]`, with `T`'s constraints: a `T` or an explicit `null`                       |
 | `T[]`, `readonly T[]`, `[string, number?]`                        | Array items, or the length and each position of a tuple. A trailing rest has its own item type |
 | `Date`                                                            | Generation fails. Use `string` with `/** @format date-time */` for a JSON timestamp            |
 | Objects, intersections of object types, `Pick`, `Omit`, `Partial` | Named fields and which ones are required. Extra fields are refused                             |
-| `Record<string, T>`                                               | Any string key, with its value checked against `T`                                             |
+| `Record<string, T>`                                               | Any string key, with its value checked against `T` (no `properties`)                           |
+| `Record<string, never>`                                           | No field at all: the input of an Action that takes nothing                                     |
 | `[key: string]: unknown`, `& Record<string, unknown>`             | An open object: its named fields checked, any other field taken (no `additionalProperties`)    |
+| `Json`, `Json[]` (from `pairz`)                                   | Any JSON value (`{}`), or an array of them (`type: "array"`)                                   |
 | A union of objects                                                | The input must fit at least one complete variant (`anyOf`)                                     |
 
 The description comes from the field or its type. A comment on the field takes precedence. Write
@@ -178,6 +181,10 @@ need a hand-written schema too. The error names the Action and the path, such as
 `input.lines[].quantity`. Specify `input` by hand for such a type, for constraints the type and tags
 cannot express, to share a schema, or in a feature with a hand-written `mod.ts`. An explicit `input`
 always wins.
+
+`unknown` is an error on purpose: a field that takes anything is easy to leave by accident. Say so
+with `Json`, Pairz's type for any JSON value (`import type { Json } from "pairz"`): `data: Json`
+takes any value, `items: Json[]` any array.
 
 An open object is how a document with fields of its own making is written: give its type an
 `unknown` index signature (`interface Contact { in: string; [field: string]: unknown }`). Its named

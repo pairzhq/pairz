@@ -14,6 +14,11 @@
 - **Open objects from types:** an `unknown` index signature (`[field: string]: unknown`, or
   `& Record<string, unknown>`) gives an object schema without `additionalProperties`, its named
   fields checked and any other taken, for a collection's documents and an Action's input alike.
+- **`Json`, Pairz's type for any JSON value:** a field typed `Json` takes any value (`{}` in its
+  generated schema), `Json[]` any array (`type: "array"`). `unknown` stays an error, so that a field
+  that takes anything is one someone meant.
+- **`Record<string, never>` is an Action input with no field:**
+  `{ type: "object", additionalProperties: false }`.
 - **Pairz's own features move to folders of their own,** built by the compiler: `identity`,
   `contacts` and `dev-sign-in` first, at `pairz/features/identity`, `pairz/features/contacts` (and
   `/web`) and `pairz/features/dev-sign-in`. `pairz/features/access` and its entries export them as
@@ -24,6 +29,9 @@
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
   beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
   `type: ["integer", "null"]`. What it accepts is the same; run `pairz gen` to update the build.
+- **A string literal, or a union of them, is `{ type: "string", enum: [...] }`** in a generated
+  schema, one literal an enum of one (it was `const`). Model providers' tool schemas want the type.
+- **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
 
 ### Fixed
 
