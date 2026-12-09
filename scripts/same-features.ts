@@ -32,8 +32,14 @@
  *
  * Prints each difference, by feature and path, and exits 1 on any, on a
  * baseline feature or export the working tree lacks, and on a feature it
- * adds. `--dump <root>` prints one tree's reading as JSON (what each side
- * runs).
+ * adds. A tree that can't be read (an entry that doesn't import, `deno doc`
+ * failing) is no difference: it prints what failed and exits 2. `--dump
+ * <root>` prints one tree's reading as JSON (what each side runs).
+ *
+ * Both trees are read from their real paths: a workspace's members (the
+ * packages, resolving `pairz` to the tree's own) are found only when the
+ * root's path and theirs agree, and the system's temporary folder may be a
+ * link (`/var` to `/private/var` on macOS).
  */
 import { parseArgs } from "@std/cli";
 import { existsSync } from "node:fs";
@@ -187,7 +193,7 @@ async function dump(root: string): Promise<Dump> {
     stderr: "piped",
   }).output();
   if (!doc.success) {
-    out.failures.push(`deno doc failed: ${new TextDecoder().decode(doc.stderr)}`);
+    out.failures.push(`deno doc failed: ${errorOf(new TextDecoder().decode(doc.stderr))}`);
   } else {
     const nodes = JSON.parse(new TextDecoder().decode(doc.stdout)).nodes as Record<
       string,
@@ -271,12 +277,18 @@ export function differences(a: unknown, b: unknown, path = ""): string[] {
   return [`${path || "(whole)"}: ${short(a)} → ${short(b)}`];
 }
 
+/** A tool's output from its first error on, without colors or the warnings before it. */
+function errorOf(text: string): string {
+  // deno-lint-ignore no-control-regex
+  const plain = text.replace(/\x1b\[[0-9;]*m/g, "").trim();
+  const at = plain.search(/^error/m);
+  return at < 0 ? plain : plain.slice(at);
+}
+
 /** What differs between two readings, by feature; only `names` when given. */
 export function compare(before: Dump, now: Dump, names: string[] = []): string[] {
   const out: string[] = [];
   const wanted = (name: string) => !names.length || names.includes(name);
-  for (const failure of now.failures) out.push(`working tree: ${failure}`);
-  for (const failure of before.failures) out.push(`baseline: ${failure}`);
   const all = new Set([...Object.keys(before.features), ...Object.keys(now.features)]);
   for (const name of [...all].sort().filter(wanted)) {
     const [was, is] = [before.features[name], now.features[name]];
@@ -331,18 +343,24 @@ async function run(command: string, args: string[], cwd: string): Promise<string
 /** One tree's reading, by this script run there (`--dump`), with that tree's own config. */
 async function read(root: string): Promise<Dump> {
   const script = join(root, "scripts/same-features.ts");
-  const text = await run(
-    Deno.execPath(),
-    ["run", "-A", "--config", join(root, "deno.json"), script, "--dump", root],
-    root,
-  );
-  return JSON.parse(text);
+  try {
+    const text = await run(
+      Deno.execPath(),
+      ["run", "-A", "--config", join(root, "deno.json"), script, "--dump", root],
+      root,
+    );
+    return JSON.parse(text);
+  } catch (error) {
+    return { features: {}, exports: {}, failures: [errorOf((error as Error).message)] };
+  }
 }
 
 /** The baseline's files, from git, in a new folder under `tmp`. */
 async function extract(ref: string, tmp?: string): Promise<{ dir: string; commit: string }> {
   const commit = (await run("git", ["rev-parse", "--verify", `${ref}^{commit}`], ROOT)).trim();
-  const dir = await Deno.makeTempDir({ ...(tmp ? { dir: tmp } : {}), prefix: "same-features-" });
+  const dir = await Deno.realPath(
+    await Deno.makeTempDir({ ...(tmp ? { dir: tmp } : {}), prefix: "same-features-" }),
+  );
   const git = new Deno.Command("git", {
     args: ["archive", "--format=tar", commit],
     cwd: ROOT,
@@ -379,19 +397,27 @@ if (import.meta.main) {
   }
   const names = args._.map(String);
   const { dir, commit } = await extract(args.base, args.tmp);
-  let found: string[];
-  let count = 0;
+  const base = `${args.base} (${commit.slice(0, 8)})`;
+  let before: Dump, now: Dump;
   try {
-    const [before, now] = await Promise.all([read(dir), read(ROOT)]);
-    count = Object.keys(before.features).filter((n) => !names.length || names.includes(n)).length;
-    found = compare(before, now, names);
+    [before, now] = await Promise.all([read(dir), read(await Deno.realPath(ROOT))]);
   } finally {
     await Deno.remove(dir, { recursive: true });
   }
-  const base = `${args.base} (${commit.slice(0, 8)})`;
+  const unread = [[`the baseline, ${base}`, before], ["the working tree", now]] as const;
+  if (unread.some(([, tree]) => tree.failures.length)) {
+    for (const [tree, { failures }] of unread) {
+      if (failures.length) console.error(`Can't read ${tree}:\n${failures.join("\n")}\n`);
+    }
+    console.error("Nothing compared: fix what can't be read, then run this again.");
+    Deno.exit(2);
+  }
+  const count = Object.keys(before.features).filter((n) => !names.length || names.includes(n))
+    .length;
+  const found = compare(before, now, names);
   if (found.length) {
     console.log(found.join("\n"));
-    console.error(`\n${found.length} differences from ${base}.`);
+    console.error(`\n${found.length} difference${found.length === 1 ? "" : "s"} from ${base}.`);
     Deno.exit(1);
   }
   console.error(`${count} features, the same as ${base}.`);
