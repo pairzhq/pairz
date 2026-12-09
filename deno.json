@@ -183,6 +183,7 @@
       "**/tests/",
       "**/*.test.ts",
       "**/*.test.tsx",
+      "!features/models/actions/llm.test.ts",
       "examples/",
       "scripts/",
       ".github/",

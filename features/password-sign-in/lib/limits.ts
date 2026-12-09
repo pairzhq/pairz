@@ -81,7 +81,7 @@ export async function aTry(
   ctx: Context,
   asker: Asker,
   counting: Counting,
-  now = Date.now(),
+  now: number = Date.now(),
 ): Promise<void> {
   if (asker.address) await take(ctx, counting, "address", asker.address, now);
   if (asker.account) await take(ctx, counting, "tries", asker.account, now);
