@@ -1,4 +1,4 @@
-import type { Resources } from "../../../../runtime/mod.ts";
+import type { Resources } from "../../../runtime/mod.ts";
 import type { McpClientSettings } from "../contract.ts";
 
 export type Settings = McpClientSettings & {
@@ -21,6 +21,8 @@ export const settingsOf = (ctx: { resources: Resources }): Settings => {
   };
 };
 
+// Its Routes' addresses, as their files say them: routes/oauth/mcp-client.json.ts and
+// routes/mcp-client/callback.ts.
 export const METADATA_PATH = "/oauth/mcp-client.json";
 export const CALLBACK_PATH = "/mcp-client/callback";
 

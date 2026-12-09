@@ -6,14 +6,14 @@
  */
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import process from "node:process";
-import { type Actor, createRuntime, defineFeature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models from "../../../models/mod.ts";
-import { chat } from "../../chat/mod.ts";
-import { access } from "../../../access/mod.ts";
-import { accounts } from "../../../access/accounts/mod.ts";
-import { webTools } from "../../webtools/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models from "../../models/mod.ts";
+import { chat } from "../../agents/chat/mod.ts";
+import { access } from "../../access/mod.ts";
+import { accounts } from "../../access/accounts/mod.ts";
+import { webTools } from "../../webTools/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { mcpClient, type McpClientSettings, type McpConnected } from "../mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

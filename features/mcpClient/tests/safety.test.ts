@@ -4,15 +4,15 @@
  * (the `mcp` feature) beside the client.
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import { type Actor, createRuntime, defineFeature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models from "../../../models/mod.ts";
-import { chat } from "../../chat/mod.ts";
-import { access } from "../../../access/mod.ts";
-import { accounts } from "../../../access/accounts/mod.ts";
-import { webTools } from "../../webtools/mod.ts";
-import { test, TEST_ACTOR, testWho } from "../../../../testing/mod.ts";
-import { said, setup } from "../../../interfaces/mcp/tests/setup.ts";
+import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models from "../../models/mod.ts";
+import { chat } from "../../agents/chat/mod.ts";
+import { access } from "../../access/mod.ts";
+import { accounts } from "../../access/accounts/mod.ts";
+import { webTools } from "../../webTools/mod.ts";
+import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
+import { said, setup } from "../../interfaces/mcp/tests/setup.ts";
 import { mcpClient } from "../mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

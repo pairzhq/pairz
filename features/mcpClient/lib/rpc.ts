@@ -5,7 +5,7 @@
  * before: `initialize`, maybe a session). Nothing is kept between uses: a
  * handshake server gets a session per use, ended after.
  */
-import { failure } from "../../../../runtime/mod.ts";
+import { failure } from "../../../runtime/mod.ts";
 import { parts, textOf } from "./http.ts";
 
 export const MODERN = "2026-07-28";

@@ -3,8 +3,8 @@
  * internal address (webtools' guard), redirects checked one by one (and only
  * followed for a GET), within a timeout. Responses are read up to a cap.
  */
-import { type Context, failure } from "../../../../runtime/mod.ts";
-import { allowed } from "../../webtools/contract.ts";
+import { type Context, failure } from "../../../runtime/mod.ts";
+import { allowed } from "../../webTools/contract.ts";
 import { resolve } from "./resolve.ts";
 import type { Settings } from "./settings.ts";
 

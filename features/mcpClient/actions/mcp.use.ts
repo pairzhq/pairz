@@ -6,20 +6,10 @@
  * anyone in the space once shared; an agent only where it's connected, and
  * not one it's off for.
  */
-import { type Context, defineAction, failure, personOf } from "../../../../runtime/mod.ts";
-import { may } from "../../../access/spaces/contract.ts";
-import type { Connection } from "../collections/connection.ts";
-import { connections, using } from "../shared/session.ts";
-import { settingsOf } from "../shared/settings.ts";
-
-export async function usable(ctx: Context, doc: Connection): Promise<boolean> {
-  const actor = ctx.actor;
-  const person = personOf(actor);
-  if (!actor || !person) return false;
-  if (actor.kind === "agent" && (ctx.in !== doc.in || doc.off?.includes(actor.id))) return false;
-  if (doc.person === person) return await may(ctx, "read", doc.in);
-  return !!doc.shared && await may(ctx, "read", doc.in);
-}
+import { defineAction, failure, personOf } from "../../../runtime/mod.ts";
+import { connections, using } from "../lib/session.ts";
+import { settingsOf } from "../lib/settings.ts";
+import { usable } from "../lib/usable.ts";
 
 type Content = { type: string; text?: string };
 
@@ -32,20 +22,16 @@ function textOf(result: { content?: Content[]; structuredContent?: unknown }): s
     (result.structuredContent !== undefined ? JSON.stringify(result.structuredContent) : "Done.");
 }
 
-export const useAction = defineAction({
+export default defineAction({
   description: "Calls a tool of a connected MCP server",
-  input: {
-    type: "object",
-    properties: {
-      connection: { type: "string", maxLength: 64 },
-      tool: { type: "string", maxLength: 500 },
-      arguments: { type: "object" },
-    },
-    required: ["connection", "tool"],
-    additionalProperties: false,
-  },
   allow: (actor) => !!personOf(actor),
-  run: async (ctx, input): Promise<string> => {
+  run: async (ctx, input: {
+    /** @maxLength 64 */
+    connection: string;
+    /** @maxLength 500 */
+    tool: string;
+    arguments?: Record<string, unknown>;
+  }): Promise<string> => {
     const doc = await connections(ctx).findOne({ _id: input.connection });
     if (!doc || !await usable(ctx, doc)) {
       throw failure("not_found", "No such connection here", { public: true });

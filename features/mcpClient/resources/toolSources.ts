@@ -4,12 +4,12 @@
  * work for them; a shared one is anyone's in its space. When a call needs a
  * sign-in (or more access), its person is asked to, and the call runs again.
  */
-import { personOf } from "../../../../runtime/mod.ts";
-import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
+import { personOf } from "../../../runtime/mod.ts";
+import type { Tool, ToolContext, ToolSource } from "../../agents/chat/contract.ts";
 import type { McpTool } from "../contract.ts";
-import type { Connection } from "../collections/connection.ts";
-import { usable } from "../actions/use.ts";
-import { connections } from "../shared/session.ts";
+import type { Connection } from "../collections/mcpConnection.ts";
+import { usable } from "../lib/usable.ts";
+import { connections } from "../lib/session.ts";
 
 const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   description: tool.description,
@@ -36,7 +36,7 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   },
 });
 
-export const connectionTools: ToolSource = {
+const connectionTools: ToolSource = {
   async tools({ agent }, ctx) {
     if (!ctx.in || !personOf(ctx.actor)) return {};
     const found = await connections(ctx).find({ in: ctx.in });
@@ -55,3 +55,5 @@ export const connectionTools: ToolSource = {
     return tools;
   },
 };
+
+export default { mcp: connectionTools };

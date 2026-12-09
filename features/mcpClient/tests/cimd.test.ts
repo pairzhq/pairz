@@ -6,16 +6,16 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createServer } from "node:http";
 import process from "node:process";
-import { type Actor, createRuntime, defineFeature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models from "../../../models/mod.ts";
-import { chat, type Message, type Step } from "../../chat/mod.ts";
-import { access } from "../../../access/mod.ts";
-import { accounts } from "../../../access/accounts/mod.ts";
-import { webTools } from "../../webtools/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models from "../../models/mod.ts";
+import { chat, type Message, type Step } from "../../agents/chat/mod.ts";
+import { access } from "../../access/mod.ts";
+import { accounts } from "../../access/accounts/mod.ts";
+import { webTools } from "../../webTools/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected } from "../mod.ts";
-import { metadataRoute } from "../routes/oauth.ts";
+import metadataRoute from "../routes/oauth/mcp-client.json.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const APP = "https://app.pairz.test";

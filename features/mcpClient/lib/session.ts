@@ -3,7 +3,7 @@
  * the server refuses it, one refresh at a time, never over a newer one) and a
  * session with its server.
  */
-import { type Context, failure } from "../../../../runtime/mod.ts";
+import { type Context, failure } from "../../../runtime/mod.ts";
 import {
   type AccountProvider,
   expiresOf,
@@ -11,8 +11,8 @@ import {
   SKEW,
   tokens,
   unseal,
-} from "../../../access/accounts/contract.ts";
-import type { Connection } from "../collections/connection.ts";
+} from "../../access/accounts/contract.ts";
+import type { Connection } from "../collections/mcpConnection.ts";
 import { guarded } from "./http.ts";
 import { open, type Session, type Unauthorized } from "./rpc.ts";
 import { settingsOf } from "./settings.ts";

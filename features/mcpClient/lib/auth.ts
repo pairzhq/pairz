@@ -3,7 +3,7 @@
  * protected resource metadata (RFC 9728), its authorization server's metadata
  * (RFC 8414, then OpenID discovery), PKCE required, and a client id.
  */
-import { failure } from "../../../../runtime/mod.ts";
+import { failure } from "../../../runtime/mod.ts";
 import { textOf } from "./http.ts";
 
 export type AuthServer = {

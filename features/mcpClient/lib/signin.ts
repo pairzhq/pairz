@@ -1,5 +1,5 @@
 /** Starting a sign-in at a server's authorization server, and finishing it. */
-import { type Context, failure } from "../../../../runtime/mod.ts";
+import { type Context, failure } from "../../../runtime/mod.ts";
 import {
   challenge,
   codeWord,
@@ -8,9 +8,11 @@ import {
   random,
   seal,
   tokens,
-} from "../../../access/accounts/contract.ts";
+} from "../../access/accounts/contract.ts";
 import type { McpConnected } from "../contract.ts";
-import type { Connection, Flow, Registration } from "../collections/connection.ts";
+import type { Connection } from "../collections/mcpConnection.ts";
+import type { Flow } from "../collections/mcpFlow.ts";
+import type { Registration } from "../collections/mcpRegistration.ts";
 import { discover, register } from "./auth.ts";
 import { guarded } from "./http.ts";
 import { open, type Unauthorized } from "./rpc.ts";
