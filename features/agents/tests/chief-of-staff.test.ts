@@ -13,7 +13,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { type Approval, chat, type Message } from "../chat/mod.ts";
 import { routines } from "../routines/mod.ts";
-import type { Routine } from "../routines/collections/routine.ts";
+import type { Routine } from "../../routines/contract.ts";
 import { access } from "../../access/mod.ts";
 import { join } from "../../access/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
