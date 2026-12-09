@@ -68,11 +68,12 @@ the command palette (`palette`), a conversation's tool Views (`toolViews`), `sug
 feature takes its own fields from `feature.web.ts` or `feature.terminal.ts`, as the server's does
 from `feature.ts`: a front end that draws in another feature's front end says so there
 (`requires: ["web-shell"]`). A folder under a View's host supplies a colon in its name, including on
-Windows. Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI components in
-`lib/`. Other features import only a feature's `contract.ts`. The compiler skips both, but for the
-`.css` files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A misplaced file in
-a declaration folder, a missing default export or two files giving the same host View its name stops
-generation.
+Windows, and a folder under `routes/` a segment of its path: `routes/orders/open.ts` is the Route at
+`/orders/open`. Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI
+components in `lib/`. Other features import only a feature's `contract.ts`. The compiler skips both,
+but for the `.css` files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A
+misplaced file in a declaration folder, a missing default export or two files giving the same host
+View its name stops generation.
 
 Give the orders feature a shared caller rule in `features/orders/feature.ts`:
 
@@ -540,6 +541,20 @@ To take over the orders feature, run `npx pairz gen --eject orders`. It writes t
 points in `features/orders/` with local imports and gives that feature a specific mapping in
 `package.json`. Existing `#pairz` imports keep working. Commit these files and the regenerated
 names. `--eject` with no feature takes over all generated features.
+
+## A package of features
+
+A package that ships features rather than an app, such as a product package, runs
+`pairz gen --package` where its `features/` folder is. It writes each feature's entry points into
+the feature's own folder, to commit with it: `features/orders/mod.ts`, and `web.ts` or `terminal.ts`
+when the feature has Views, resources or fields for that host. Each exports the feature by name, its
+name in camel case (`orders-web` is `ordersWeb`), and by default; `mod.ts` re-exports the feature's
+`contract.ts`, and the doc comment `feature.ts` opens with goes above the export. A package exports
+these files (`"./orders": "./features/orders/mod.ts"`), and needs no `app.ts`, names file or
+`SURFACE.md`. The files import `pairz` by name, or by a path when the package is Pairz itself
+(`--runtime runtime/mod.ts`). `pairz gen --package --check` writes nothing and fails while an entry
+is stale, missing or left behind. A feature folder with a `mod.ts` the compiler didn't write is
+assembled by hand and left alone; a feature's `tests/` folder is its tests, not declarations.
 
 ## A feature, end to end
 

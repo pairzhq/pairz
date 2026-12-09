@@ -86,6 +86,7 @@
     "web": "deno run -A --unstable-no-legacy-abort --env-file=.env examples/terminal-agent/web.ts",
     "web:node": "node examples/web-node/server.ts",
     "build:npm": "node scripts/npm/build.ts",
+    "gen:features": "deno run -A cli/mod.ts gen --package --runtime runtime/mod.ts",
     "unmark": "deno run --allow-env --allow-net --allow-read --allow-write --allow-sys --allow-ffi scripts/unmark.ts"
   },
   "imports": {

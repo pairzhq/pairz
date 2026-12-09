@@ -62,6 +62,8 @@ export interface Order {
   priority: 1 | 2 | 3;
   status?: "draft" | "sent";
   approved: boolean;
+  rush?: boolean;
+  gift?: boolean | null;
   prepaid?: true;
   discount: number | null;
   reason: string | undefined;

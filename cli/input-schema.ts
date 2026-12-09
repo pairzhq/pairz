@@ -40,8 +40,11 @@ async function appCompiler(file: string): Promise<TS> {
           stdio: ["ignore", "pipe", "pipe"],
         }),
       );
-      const pkg = graph.npmPackages?.[graph.modules?.[0]?.npmPackage];
-      if (pkg?.name !== "typescript") throw new Error("No app TypeScript installation");
+      // The graph may hold more than TypeScript: a JSX import source the config names (React).
+      const pkg = (graph.modules ?? []).map((m: { npmPackage?: string }) =>
+        graph.npmPackages?.[m.npmPackage ?? ""]
+      ).find((p: { name?: string } | undefined) => p?.name === "typescript");
+      if (!pkg) throw new Error("No app TypeScript installation");
       return (await import(`npm:typescript@${pkg.version}`)).default;
     }
     const entry = fromApp.resolve("typescript");
@@ -357,14 +360,21 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     if (type.isUnion()) {
       const variants = type.types.filter((t) => !(t.flags & F.Undefined));
       if (variants.length === 1) return convert(variants[0], path, node);
-      const values = variants.map((t) => literal(t, r));
+      // The checker spells `boolean` as `false | true`: an optional or nullable one is a boolean.
+      const boolean = variants.filter((t) => t.flags & F.BooleanLiteral).length === 2;
+      const others = boolean ? variants.filter((t) => !(t.flags & F.BooleanLiteral)) : variants;
+      if (boolean && !others.length) return { type: "boolean" };
+      const values = others.map((t) => literal(t, r));
       const order = (a: unknown, b: unknown) => compare(JSON.stringify(a), JSON.stringify(b));
-      if (values.every((v) => v !== undefined)) return { enum: values.sort(order) };
+      if (!boolean && values.every((v) => v !== undefined)) return { enum: values.sort(order) };
       const nodes = node && api.isUnionTypeNode(node) ? node.types : [];
       return {
-        anyOf: variants.map((t) =>
-          convert(t, path, nodes.find((n) => checker.getTypeFromTypeNode(n) === t))
-        ).sort(order),
+        anyOf: [
+          ...boolean ? [{ type: "boolean" as const }] : [],
+          ...others.map((t) =>
+            convert(t, path, nodes.find((n) => checker.getTypeFromTypeNode(n) === t))
+          ),
+        ].sort(order),
       };
     }
     if (type.getCallSignatures().length || type.getConstructSignatures().length) {

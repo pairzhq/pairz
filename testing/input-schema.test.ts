@@ -96,6 +96,9 @@ test("one program reads the Actions, their imports, descriptions and constraints
   assert.deepEqual(fields.receipt, { type: "string", format: "email" });
   assert.deepEqual(fields.priority, { enum: [1, 2, 3] });
   assert.deepEqual(fields.prepaid, { const: true });
+  assert.deepEqual(fields.approved, { type: "boolean" });
+  assert.deepEqual(fields.rush, { type: "boolean" });
+  assert.deepEqual(fields.gift, { anyOf: [{ type: "boolean" }, { type: "null" }] });
   assert.deepEqual(fields.status, { enum: ["draft", "sent"] });
   assert.deepEqual(fields.canceled, { type: "null" });
   assert.deepEqual(fields.weights, {

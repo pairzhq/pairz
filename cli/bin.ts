@@ -5,10 +5,11 @@ import { regenerate } from "./run.ts";
 import { resolve } from "node:path";
 import process from "node:process";
 import { init } from "./init.ts";
-import { eject, generate } from "./generate.ts";
+import { eject, generate, generatePackage } from "./generate.ts";
 import { bundleTo } from "./bundle.ts";
 
-const USAGE = "Usage: pairz gen [--check | --watch | --eject [feature]] | pairz init [dir] | " +
+const USAGE = "Usage: pairz gen [--check | --watch | --eject [feature]] | " +
+  "pairz gen --package [--runtime <path>] [--check] | pairz init [dir] | " +
   "pairz bundle <entry> --out <file.json> [--single]";
 
 async function main(args: string[]) {
@@ -23,6 +24,21 @@ async function main(args: string[]) {
     if (entry && !entry.startsWith("--") && flags.includes("--out") && out && known) {
       return await bundleTo(root, entry, out, { single: flags.includes("--single") });
     }
+  }
+  // A package's features, each entry written into its folder: Pairz's own name the runtime's path.
+  const flags = args[0] === "gen" ? args.slice(1) : args;
+  if (flags.includes("--package")) {
+    const runtime = flags[flags.indexOf("--runtime") + 1];
+    const known = flags.every((flag, i) =>
+      ["--package", "--check", "--runtime"].includes(flag) || flags[i - 1] === "--runtime"
+    );
+    if (known && (!flags.includes("--runtime") || (runtime && !runtime.startsWith("--")))) {
+      return await generatePackage(root, {
+        check: flags.includes("--check"),
+        ...flags.includes("--runtime") ? { runtime } : {},
+      });
+    }
+    throw new Error(USAGE);
   }
   const [command = "gen", option, name, ...rest] = args[0]?.startsWith("--")
     ? ["gen", ...args]

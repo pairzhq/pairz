@@ -1,3 +1,22 @@
+## Unreleased
+
+### Added
+
+- **`pairz gen --package`: a package of features, rather than an app.** Each feature's entry points
+  go into its own folder, to commit with it (`features/<name>/mod.ts`, and `web.ts` or `terminal.ts`
+  when it has something there), exporting the feature by name (`ordersWeb`) and by default, and
+  re-exporting its `contract.ts`. `--runtime <path>` imports the runtime by path (Pairz itself),
+  `--check` fails while an entry is stale.
+  [A package of features](docs/guides/the-compiler.md#a-package-of-features).
+- **A folder under `routes/` is a segment of the path:** `routes/orders/open.ts` is `/orders/open`.
+
+### Fixed
+
+- **An optional or nullable `boolean` is a boolean in a generated schema,** not
+  `enum: [false, true]`.
+- **`pairz gen` finds a Deno app's TypeScript without `node_modules` when another npm package, such
+  as React, comes first in the app's module graph.**
+
 ## 1.0.0-rc.96 — 2026-12-09
 
 ### Changed
