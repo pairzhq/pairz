@@ -13,9 +13,8 @@
  * ours, a plan the app no longer has) answers 200.
  */
 import type { Route } from "pairz";
-import type { Fact } from "../shared/events.ts";
-import { verified } from "../shared/events.ts";
-import { settingsOf } from "../shared/settings.ts";
+import { settingsOf } from "../../../stripe/contract.ts";
+import { type Fact, verified } from "../../lib/events.ts";
 
 const answer = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), {
@@ -23,7 +22,7 @@ const answer = (status: number, body: unknown = {}) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-export const webhookRoute: Route = async (request, { runtime, params }) => {
+const webhook: Route = async (request, { runtime, params }) => {
   if (request.method !== "POST") return answer(405, { error: "Only POST" });
   const resources = runtime.describe().resources;
   const settings = settingsOf({ resources });
@@ -70,3 +69,5 @@ export const webhookRoute: Route = async (request, { runtime, params }) => {
     return answer(500, { error: "Try again" });
   }
 };
+
+export default webhook;

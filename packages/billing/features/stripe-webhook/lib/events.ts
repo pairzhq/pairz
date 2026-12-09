@@ -3,7 +3,7 @@
  * a signature checked, then an event read as a fact for `billing.apply`, which
  * knows nothing of Stripe. Pure, apart from the clock and the crypto.
  */
-import type { PaymentFact, PeriodFact, PlanFact } from "../../credits/contract.ts";
+import type { PaymentFact, PeriodFact, PlanFact } from "../../../credits/contract.ts";
 
 const TOLERANCE_SECONDS = 300;
 

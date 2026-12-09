@@ -9,20 +9,16 @@
  * it comes to lands in the org, as `billing.apply`, under the event's id.
  */
 import { defineAction, invalid } from "pairz";
-import { stripeCall } from "../shared/api.ts";
-import { type Fact, factOf, factOfDispute } from "../shared/events.ts";
-import { settingsOf } from "../shared/settings.ts";
+import { settingsOf, stripeCall } from "../../stripe/contract.ts";
+import { type Fact, factOf, factOfDispute } from "../lib/events.ts";
 
-export const factAction = defineAction({
+export default defineAction({
   description: "What a Stripe event comes to for an org: facts for billing.apply, or none",
   record: false,
-  input: {
-    type: "object",
-    properties: { seller: { type: "string" }, event: { type: "object" } },
-    required: ["seller", "event"],
-    additionalProperties: false,
-  },
-  run: async (ctx, input): Promise<{ fact: Fact | null }> => {
+  run: async (
+    ctx,
+    input: { seller: string; event: Record<string, unknown> },
+  ): Promise<{ fact: Fact | null }> => {
     const seller = settingsOf(ctx).sellers[input.seller];
     if (!seller) throw invalid(`No seller "${input.seller}"`);
     // deno-lint-ignore no-explicit-any

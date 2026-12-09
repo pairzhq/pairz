@@ -22,5 +22,6 @@
  * `@pairz/billing/contract`.
  */
 export * from "./credits/mod.ts";
-export { API_VERSION, EVENTS, stripe, stripeWebhook } from "./stripe/mod.ts";
-export type { Seller, StripeSettings } from "./stripe/mod.ts";
+export { API_VERSION, stripe } from "./features/stripe/mod.ts";
+export type { Seller, StripeSettings } from "./features/stripe/mod.ts";
+export { EVENTS, stripeWebhook } from "./features/stripe-webhook/mod.ts";
