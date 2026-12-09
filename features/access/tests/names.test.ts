@@ -12,7 +12,7 @@ import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat, type Prompt } from "../../agents/chat/mod.ts";
 import { memory } from "../../agents/memory/mod.ts";
-import { line, peopleOf } from "../../agents/memory/shared/scope.ts";
+import { line, peopleOf } from "../../memory/lib/scope.ts";
 import { access, identity, idsIn, nameOf, namesOf, withNames } from "../mod.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
