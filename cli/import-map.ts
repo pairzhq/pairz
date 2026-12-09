@@ -1,6 +1,6 @@
 /** Module resolution for a Deno app checked by the generator's TypeScript program. */
 import { execFileSync } from "node:child_process";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type ts from "typescript";
@@ -13,6 +13,7 @@ type Dependency = {
   type?: { specifier?: string };
   code?: { specifier?: string };
 };
+type NpmPackage = { name: string; localPath?: string; dependencies?: string[] };
 type Module = {
   specifier: string;
   local?: string;
@@ -20,6 +21,20 @@ type Module = {
   npmPackage?: string;
   typesDependency?: { dependency?: { specifier?: string } };
 };
+
+/**
+ * A name the import map sends to a `.ts` file (a package's bare `pairz`, its workspace's runtime)
+ * resolves as that file, but the import didn't say `.ts`: TypeScript asserts it did ("Debug
+ * Failure") unless `allowImportingTsExtensions` is on. Only a written extension counts.
+ */
+function asWritten(
+  specifier: string,
+  resolved: ts.ResolvedModuleWithFailedLookupLocations,
+): ts.ResolvedModuleWithFailedLookupLocations {
+  const { resolvedModule } = resolved;
+  if (!resolvedModule?.resolvedUsingTsExtension || /\.[cm]?tsx?$/.test(specifier)) return resolved;
+  return { ...resolved, resolvedModule: { ...resolvedModule, resolvedUsingTsExtension: false } };
+}
 
 /** Deno resolves its own graph (including scope, workspace, JSR redirects and npm versions).
  * The checker reads the cached sources under their original URLs, with their original extensions.
@@ -31,7 +46,7 @@ function denoHost(api: typeof ts, config: string, files: string[], options: ts.C
   const graph: {
     modules: Module[];
     redirects: Record<string, string>;
-    npmPackages?: Record<string, { name: string; localPath?: string }>;
+    npmPackages?: Record<string, NpmPackage>;
   } = JSON.parse(
     execFileSync(process.execPath, [
       "info",
@@ -44,6 +59,13 @@ function denoHost(api: typeof ts, config: string, files: string[], options: ts.C
   );
   const modules = new Map(graph.modules.map((m) => [m.specifier, m]));
   const lookup = (url?: string) => url && modules.get(graph.redirects[url] ?? url);
+  const npm = graph.npmPackages ?? {};
+  // A file in Deno's npm cache imports its package's dependencies, as Deno chose their versions.
+  const ownerOf = (file: string) =>
+    Object.values(npm).find(({ localPath }) => {
+      const path = localPath && relative(localPath, file);
+      return path && !path.startsWith("..") && !isAbsolute(path);
+    });
   const host = api.createCompilerHost(options);
   const cached = host.readFile;
   host.readFile = (path) => cached(modules.get(path)?.local ?? path);
@@ -54,34 +76,36 @@ function denoHost(api: typeof ts, config: string, files: string[], options: ts.C
   );
   host.resolveModuleNameLiterals = (names, file, redirected, opts, source) => {
     const parent = modules.get(file) ?? modules.get(pathToFileURL(file).href);
-    return names.map((name) => {
-      const resolveName = (specifier: string, from = file) =>
-        api.resolveModuleName(
-          specifier,
-          from,
-          opts,
-          host,
-          cache,
-          redirected,
-          api.getModeForUsageLocation(source, name, opts),
-        );
+    return names.map((name) => asWritten(name.text, resolveOne(name)));
+    function resolveOne(name: ts.StringLiteralLike) {
+      const resolveName = (
+        specifier: string,
+        from = file,
+        mode = api.getModeForUsageLocation(source, name, opts),
+      ) => api.resolveModuleName(specifier, from, opts, host, cache, redirected, mode);
+      const inPackage = (pkg: NpmPackage, suffix: string) => {
+        if (!pkg.localPath) return resolveName(pkg.name + suffix);
+        // Self-reference honors the package's exports. Older packages declare "types" at their root,
+        // which only a CommonJS lookup reads from a folder (json-schema-to-ts, behind `Infer`).
+        const own = resolveName(pkg.name + suffix, join(pkg.localPath, "package.json"));
+        if (own.resolvedModule) return own;
+        return resolveName(join(pkg.localPath, suffix), file, api.ModuleKind.CommonJS);
+      };
       const dep = parent?.dependencies?.find((d) => d.specifier === name.text);
-      if (!dep) return resolveName(name.text);
+      if (!dep) {
+        const bare = /^(@[^/]+\/[^/]+|[^./@][^/]*)(\/.*)?$/.exec(name.text);
+        const id = bare && ownerOf(file)?.dependencies?.find((d) => d.startsWith(bare[1] + "@"));
+        return id && npm[id] ? inPackage(npm[id], bare[2] ?? "") : resolveName(name.text);
+      }
       const target = dep.type?.specifier ?? dep.code?.specifier;
       if (!target) return resolveName(name.text); // An alias supplied only by tsconfig.
       const module = lookup(target);
       if (!module) return { resolvedModule: undefined };
       const types = lookup(module.typesDependency?.dependency?.specifier) || module;
       if (types.npmPackage) {
-        const pkg = graph.npmPackages?.[types.npmPackage];
+        const pkg = npm[types.npmPackage];
         const suffix = types.specifier.slice(("npm:/" + types.npmPackage).length);
-        if (pkg?.localPath) {
-          // Self-reference honors the package's exports. Older packages declare "types" at their root.
-          const own = resolveName(pkg.name + suffix, join(pkg.localPath, "package.json"));
-          if (own.resolvedModule) return own;
-          return resolveName(join(pkg.localPath, suffix));
-        }
-        return resolveName((pkg?.name ?? name.text) + suffix);
+        return pkg ? inPackage(pkg, suffix) : resolveName(name.text + suffix);
       }
       if (types.specifier.startsWith("file:")) return resolveName(fileURLToPath(types.specifier));
       if (!types.local) return resolveName(name.text);
@@ -91,7 +115,7 @@ function denoHost(api: typeof ts, config: string, files: string[], options: ts.C
           extension: extname(new URL(types.specifier).pathname) || ".ts",
         },
       };
-    });
+    }
   };
   return host;
 }
@@ -141,7 +165,8 @@ export function importMapHost(api: typeof ts, files: string[], options: ts.Compi
       scope === from.href ||
       scope.endsWith("/") && from.href.startsWith(scope)
     ).map((s) => s.imports).concat([imports]);
-    return names.map((name) => {
+    return names.map((name) => asWritten(name.text, resolveOne(name)));
+    function resolveOne(name: ts.StringLiteralLike) {
       let specifier = name.text;
       const key = normalized(specifier, from);
       for (const table of tables) {
@@ -174,7 +199,7 @@ export function importMapHost(api: typeof ts, files: string[], options: ts.Compi
         redirected,
         api.getModeForUsageLocation(source, name, opts),
       );
-    });
+    }
   };
   return host;
 }

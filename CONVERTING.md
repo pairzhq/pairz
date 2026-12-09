@@ -217,6 +217,9 @@ deno run -A ../../cli/mod.ts gen --package        # then --check
 rm -rf node_modules
 ```
 
+A package needs no `tsconfig.json` for this: the compiler reads its bare `pairz`, which the
+workspace sends to `runtime/mod.ts`, without `allowImportingTsExtensions`.
+
 `packages/work` uses app mode (`pairz gen`, `.pairz/build/`, `app.ts`, `SURFACE.md`). Moving it to
 package mode is part of the packages group: its generated features come out the same.
 

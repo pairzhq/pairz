@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -512,4 +512,47 @@ test("Deno import-map aliases resolve relative to the map and name missing impor
     (await inputSchemas([file], { ts })).get(file)?.error ?? "",
     /customer\.ts:1:\d+.*app\/missing\.ts/,
   );
+});
+
+test("a bare name the import map sends to a .ts file is read without allowImportingTsExtensions", async () => {
+  // A package's `pairz`, its workspace's runtime: a value import of it used to crash TypeScript.
+  const dir = tempDir();
+  writeFileSync(join(dir, "deno.json"), JSON.stringify({ imports: { kit: "./kit/mod.ts" } }));
+  mkdirSync(join(dir, "kit"));
+  writeFileSync(
+    join(dir, "kit/mod.ts"),
+    "export const defineAction = <T>(def: T) => def;\nexport type Customer = { name: string };",
+  );
+  const file = join(dir, "order.ts");
+  writeFileSync(
+    file,
+    `import { type Customer, defineAction } from "kit";
+    export default defineAction({ run(_: unknown, input: Customer) {} });`,
+  );
+  assert.deepEqual(generated(await inputSchemas([file], { ts }), file).properties, {
+    name: { type: "string" },
+  });
+});
+
+test({
+  name: "Deno reads an npm package's types through its own dependencies, from Deno's cache",
+  ignore: runtime !== "deno",
+  async fn() {
+    // json-schema-to-ts declares `types` without `exports`, and imports ts-algebra.
+    const dir = tempDir();
+    writeFileSync(
+      join(dir, "deno.json"),
+      JSON.stringify({ imports: { schemaTypes: "npm:json-schema-to-ts@3.1.1" }, lock: false }),
+    );
+    const file = join(dir, "routine.post.ts");
+    writeFileSync(
+      file,
+      `import type { FromSchema } from "schemaTypes";
+      const POST = { enum: ["new", "same"] } as const;
+      export default { run(_: unknown, input: { post?: FromSchema<typeof POST> }) {} }`,
+    );
+    assert.deepEqual(generated(await inputSchemas([file], { ts }), file).properties, {
+      post: { type: "string", enum: ["new", "same"] },
+    });
+  },
 });
