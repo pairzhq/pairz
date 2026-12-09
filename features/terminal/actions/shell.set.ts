@@ -1,7 +1,10 @@
-/** `shell.set`: changes where a person is; `null` removes a field. */
-import { defineAction } from "../../../../runtime/mod.ts";
+/**
+ * `shell.set`: changes where a person is; `null` removes a field. Its input
+ * stays written by hand: what's open, or `null`, is an `anyOf` a type can't say.
+ */
+import { defineAction } from "../../../runtime/mod.ts";
 
-export const setAction = defineAction({
+export default defineAction({
   description: "Changes a person's shell state: what's open, what was listed",
   input: {
     type: "object",

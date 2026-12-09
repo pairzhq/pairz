@@ -3,7 +3,7 @@
  * nested ones indented. Every kind prints something, so a feature writes a
  * View only where this isn't good enough.
  */
-import { dim, short } from "../../../../hosts/terminal/contract.ts";
+import { dim, short } from "../../../hosts/terminal/contract.ts";
 
 function lines(value: unknown, indent: string): string[] {
   if (value === null || value === undefined) return [`${indent}${dim("—")}`];
@@ -24,4 +24,6 @@ function lines(value: unknown, indent: string): string[] {
   );
 }
 
-export const defaultView = (item: unknown): string => lines(item, "").join("\n");
+const defaultView = (item: unknown): string => lines(item, "").join("\n");
+
+export default defaultView;

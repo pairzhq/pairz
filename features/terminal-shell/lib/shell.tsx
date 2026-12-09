@@ -7,10 +7,10 @@
  */
 import { Box, Text } from "ink";
 import type { ReactNode } from "react";
-import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Notices, Printed, ShellState } from "../../../../hosts/terminal/contract.ts";
-import { Composer } from "../../../../hosts/terminal/composer.tsx";
-import { Scrollback } from "../../../../hosts/terminal/scrollback.tsx";
+import type { ViewContext } from "../../../runtime/mod.ts";
+import type { Notices, Printed, ShellState } from "../../../hosts/terminal/contract.ts";
+import { Composer } from "../../../hosts/terminal/composer.tsx";
+import { Scrollback } from "../../../hosts/terminal/scrollback.tsx";
 
 export const shellView = (item: { person: string }, ctx: ViewContext<ReactNode>) => {
   const state = ctx.db.collection<ShellState>("shell").query<ShellState>("mine", {

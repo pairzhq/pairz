@@ -7,15 +7,15 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { Writable } from "node:stream";
 import { Text } from "ink";
-import { createRuntime, defineFeature, type Feature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../../models/mod.ts";
-import { chat } from "../../../agents/chat/mod.ts";
-import { chatTerminal } from "../../../agents/chat/terminal.ts";
-import { terminalFeature } from "../mod.ts";
-import { terminalShell } from "../terminal.ts";
-import { command, plain, terminal } from "../../../../hosts/terminal/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import { createRuntime, defineFeature, type Feature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models, { type LlmAdapter } from "../../models/mod.ts";
+import { chat } from "../../agents/chat/mod.ts";
+import { chatTerminal } from "../../agents/chat/terminal.ts";
+import terminalFeature from "../mod.ts";
+import { terminalShell } from "../../terminal-shell/mod.ts";
+import { command, plain, terminal } from "../../../hosts/terminal/mod.ts";
+import { test } from "../../../testing/mod.ts";
 
 const words: LlmAdapter = {
   async *generate() {
