@@ -20,6 +20,12 @@ type Result = Generated & { error?: never } | { error: string; schema?: never; q
 type Source = { file: string; kind: "actions" | "collections" };
 type Options = { tsconfig?: string; ts?: TS };
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+const order = (a: unknown, b: unknown) => compare(JSON.stringify(a), JSON.stringify(b));
+type JSONType = Extract<Schema["type"], string>;
+/** A `type` list's order when the union isn't written out. */
+const KINDS = ["string", "number", "integer", "boolean", "object", "array"];
+/** Keywords that apply to `null` too: `T | null` keeps them in T's own `anyOf` branch. */
+const EVERY_TYPE = ["enum", "const", "anyOf", "oneOf", "allOf", "not", "$ref", "if"];
 
 async function appCompiler(file: string): Promise<TS> {
   try {
@@ -280,6 +286,8 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
   const { api, checker } = r;
   const F = api.TypeFlags;
   const active = new Set<ts.Type>();
+  // Schemas embedded as written (`Infer<typeof schema>`): a union never merges one into a type list.
+  const asWritten = new WeakSet<Schema>();
   let embedded = 0;
 
   function convert(type: ts.Type, path: string, node?: ts.TypeNode): Schema {
@@ -359,10 +367,64 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
       const resolved = type.aliasSymbol ?? type.symbol;
       if (!kept && resolved) names.add(resolved);
       for (const name of [...names].reverse()) schema = documented(schema, name, r, path);
+      if (kept) asWritten.add(schema);
       return schema;
     } finally {
       active.delete(type);
     }
+  }
+
+  /**
+   * A union that isn't only literals, its members in the order written (sorted when the union
+   * isn't written out, as through a generic): kinds alone (`string`, `Record<string, unknown>`,
+   * `Json[]`, `null`) are one `type` list, null last; `T | null` is `type: [T, "null"]` with T's
+   * constraints beside it, unless T is an object or an embedded schema; anything else is an
+   * `anyOf`.
+   */
+  function union(members: (ts.Type | "boolean")[], path: string, node?: ts.TypeNode): Schema {
+    const leaves = (n?: ts.TypeNode): ts.TypeNode[] =>
+      !n
+        ? []
+        : api.isParenthesizedTypeNode(n)
+        ? leaves(n.type)
+        : api.isUnionTypeNode(n)
+        ? n.types.flatMap(leaves)
+        : [n];
+    const nodes = leaves(node);
+    const places = members.map((m) =>
+      nodes.findIndex((n) =>
+        m === "boolean"
+          ? n.kind === api.SyntaxKind.BooleanKeyword
+          : checker.getTypeFromTypeNode(n) === m
+      )
+    );
+    const written = places.every((at) => at >= 0);
+    const parts = members.map((m, i) => ({
+      at: places[i],
+      schema: m === "boolean"
+        ? { type: "boolean" as const }
+        : convert(m, path, places[i] >= 0 ? nodes[places[i]] : undefined),
+    }));
+    const schemas = written
+      ? parts.sort((a, b) => a.at - b.at).map((p) => p.schema)
+      : parts.map((p) => p.schema).sort(order);
+    const kindOf = (s: Schema) =>
+      Object.keys(s).length === 1 && typeof s.type === "string" && !asWritten.has(s)
+        ? s.type
+        : undefined;
+    const kinds = schemas.map(kindOf);
+    if (kinds.every((k) => k) && new Set(kinds).size === kinds.length) {
+      const named = (kinds as string[]).filter((k) => k !== "null");
+      if (!written) named.sort((a, b) => KINDS.indexOf(a) - KINDS.indexOf(b));
+      return { type: [...named, ...named.length < kinds.length ? ["null"] : []] as JSONType[] };
+    }
+    const [inner, ...more] = schemas.filter((s) => kindOf(s) !== "null");
+    if (
+      !more.length && schemas.length === 2 && typeof inner.type === "string" &&
+      inner.type !== "object" && !asWritten.has(inner) &&
+      !Object.keys(inner).some((k) => EVERY_TYPE.includes(k))
+    ) return { ...inner, type: [inner.type, "null"] };
+    return { anyOf: schemas };
   }
 
   function shape(type: ts.Type, path: string, node?: ts.TypeNode): Schema {
@@ -384,30 +446,12 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
       const boolean = variants.filter((t) => t.flags & F.BooleanLiteral).length === 2;
       const others = boolean ? variants.filter((t) => !(t.flags & F.BooleanLiteral)) : variants;
       if (boolean && !others.length) return { type: "boolean" };
-      const nodes = node && api.isUnionTypeNode(node) ? node.types : [];
-      const nodeOf = (t: ts.Type) => nodes.find((n) => checker.getTypeFromTypeNode(n) === t);
-      // `T | null`, of one type: `type: [T, "null"]`, as a schema written by hand says it.
-      const kept = others.filter((t) => !(t.flags & F.Null));
-      if (kept.length < others.length && kept.length === (boolean ? 0 : 1)) {
-        const inner = boolean
-          ? { type: "boolean" as const }
-          : convert(kept[0], path, nodeOf(kept[0]));
-        if (typeof inner.type === "string" && !("enum" in inner) && !("const" in inner)) {
-          return { ...inner, type: [inner.type, "null"] };
-        }
-      }
       const values = others.map((t) => literal(t, r));
-      const order = (a: unknown, b: unknown) => compare(JSON.stringify(a), JSON.stringify(b));
       if (!boolean && values.every((v) => v !== undefined)) {
         const strings = values.every((v) => typeof v === "string");
         return { ...(strings ? { type: "string" as const } : {}), enum: values.sort(order) };
       }
-      return {
-        anyOf: [
-          ...boolean ? [{ type: "boolean" as const }] : [],
-          ...others.map((t) => convert(t, path, nodeOf(t))),
-        ].sort(order),
-      };
+      return union([...boolean ? ["boolean" as const] : [], ...others], path, node);
     }
     if (type.getCallSignatures().length || type.getConstructSignatures().length) {
       return fail("functions cannot be sent as JSON");

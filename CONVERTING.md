@@ -126,7 +126,12 @@ does this:
   - A string literal or a union of them gives `{ type: "string", enum: [...] }`; a single literal
     gives an enum of one.
   - `T | null` gives `type: [T, "null"]`, with T's constraints alongside. `@integer` on
-    `number | null` gives `type: ["integer", "null"]`.
+    `number | null` gives `type: ["integer", "null"]`. An object or null (`Open | null`) gives
+    `anyOf: [T, { type: "null" }]`, in the order written: `null | Template` puts null first.
+  - Kinds alone are one `type` list, in the order written, null last:
+    `string | Record<string, unknown> | Json[]` gives `{ type: ["string", "object", "array"] }`.
+  - Any other union is an `anyOf`, in the order written. To constrain one member, tag a named type
+    for it (`/** @maxItems 100 */ type InOrder = Param[]`): tags on the field apply to the field.
   - `Json` (from the runtime) gives `{}`, any JSON value, and `Json[]` gives `{ type: "array" }`.
     `unknown` is an error on purpose, so use `Json` where the old schema says `{}`.
 - **Closed objects:** an object with no index signature is closed (`additionalProperties: false`).
@@ -139,7 +144,9 @@ does this:
   `& Record<string, unknown>`. `Record<string, unknown>` alone gives `{ type: "object" }`. For
   examples, see `features/identity/collections/` and `features/contacts/collections/contact.ts`.
 - **A schema constant, embedded:** `field: Infer<typeof CONST>` or `field?: Infer<typeof CONST>`
-  gives `CONST` exactly as it is written, a bare `{ enum: [...] }` included.
+  gives `CONST` exactly as it is written, a bare `{ enum: [...] }` included. In a union it stays a
+  branch of its own: `Infer<typeof LATEST> | null` gives `anyOf: [LATEST, { type: "null" }]`, as
+  `chat.archive`'s `latest` and boards' `orNull(…)` say it.
 - **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
   almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
   see `features/contacts/actions/contact.start.ts`.
@@ -152,14 +159,12 @@ does this:
 A named query keeps its params untyped and casts them inside (`params as { secret: string }`). Typed
 params would give the query an `input` it never had.
 
-**Coverage:** of the 292 Action inputs and 91 collection schemas across the features and packages,
-279 and 89 can be written as types that give the same schema.
+**Coverage:** each of the 292 Action inputs and 91 collection schemas across the features and
+packages can be written as a type that gives the same schema (a bare enum through
+`Infer<typeof CONST>`).
 
 **Always hand-written**, each for that one declaration (counts are over all features and packages):
 
-- `anyOf`: 8 (`chat.archive`, `shell.set`, `whatsapp.set`, `whatsapp.template`, `whatsapp_number`,
-  team's `agent`), which is 6 inputs and 2 collections;
-- type unions without `null` (`type: ["string", "object", "array"]`): 7, in `models`;
 - bare-`*` and host Routes: 9, in `chat`, `maintenance`, `mcp`, `whatsapp`, `computers` and
   `directory`, which keep all their Routes in `feature.ts`;
 - `workers`, `labels`, `check`, `who`, `guard`, `defaults`, `requires`: always in `feature.ts`;
