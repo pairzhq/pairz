@@ -3,7 +3,7 @@
  * Billing page offers only those (credits' `pay.sellable`).
  */
 import { defineAction } from "pairz";
-import type { Plan } from "../../../credits/contract.ts";
+import type { Plan } from "../../credits/contract.ts";
 import { fresh } from "../lib/pay.ts";
 import { sellerFor, settingsOf } from "../lib/settings.ts";
 

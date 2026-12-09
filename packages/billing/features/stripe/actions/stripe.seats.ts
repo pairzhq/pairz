@@ -3,7 +3,7 @@
  * subscription's seats to the org's people, less those waived.
  */
 import { defineAction } from "pairz";
-import { billableSeats, type Plan } from "../../../credits/contract.ts";
+import { billableSeats, type Plan } from "../../credits/contract.ts";
 import { stripeCall } from "../lib/api.ts";
 import { settingsOf } from "../lib/settings.ts";
 

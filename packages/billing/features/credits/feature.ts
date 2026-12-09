@@ -1,0 +1,37 @@
+/**
+ * Credits: what an org has to spend, and the check that stops it at its limit.
+ * Built on the usage ledger, whose prices it counts.
+ *
+ * - **The org pays.** Its plan (`billingPlan`), credits (`credit`) and payments
+ *   (`payment`) are its own rows. A plan's terms are data, so a contract is a
+ *   record, not code. Nothing asks a payment provider what an org has.
+ * - **Balance:** credits less what the ledger charged since its plan began,
+ *   walked day by day (lib/walk.ts), so usage from before never counts, and
+ *   credits lapse on their day. Own keys and subscriptions are charged nothing.
+ * - **The check** (`billing.check`, named by the `spending` resource, which
+ *   whatever spends reads): `room` is the smaller of balance and budget left,
+ *   in the owner's memory, so asking costs no database read, and each use takes
+ *   its price off. Memory can only say yes: before anyone's stopped, it's worked
+ *   out again from what's kept.
+ * - **By hand now, by provider later:** staff change plans, give credits, waive
+ *   and record payments (`billing.setPlan`, `billing.grant`, `billing.waive`,
+ *   `billing.pay`); a provider's webhook calls
+ *   `billing.apply` with its own event id, which lands in the same place.
+ * - **`enforce`** off: nothing starts and nobody's stopped; staff can prepare.
+ * - **Who a plan is for** (`for`: personal or team orgs): an org of the other
+ *   kind isn't offered it and can't be moved to it, by anyone. A plan can name
+ *   the model tier its agents use while the org hasn't chosen one (`models`,
+ *   read through `billing.tier`, the `planTier` resource); what credits it
+ *   gives, through `billing.credits` (`planCredits`), for pages that say how
+ *   far they go.
+ *
+ *   features: [models, usage, credits, …]
+ *   resources: {
+ *     billing: {
+ *       plans: { team: { title: "Team", credits: { perSeat: 10 }, for: "team", models: "advanced" } },
+ *     },
+ *   }
+ */
+import type { Feature } from "pairz";
+
+export default { requires: ["usage"] } satisfies Partial<Feature>;

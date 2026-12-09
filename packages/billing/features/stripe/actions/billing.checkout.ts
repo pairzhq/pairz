@@ -9,7 +9,7 @@
  * and only the webhook is signed.
  */
 import { defineAction, failure, inPerson, invalid } from "pairz";
-import { billableSeats, orgKind, type PlanTerms, unfit } from "../../../credits/contract.ts";
+import { billableSeats, orgKind, type PlanTerms, unfit } from "../../credits/contract.ts";
 import { stripeCall } from "../lib/api.ts";
 import { fresh, orgOf, planOf, runsIt } from "../lib/pay.ts";
 import { sellerFor, settingsOf } from "../lib/settings.ts";
