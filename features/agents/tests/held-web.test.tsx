@@ -22,7 +22,7 @@ import { type Listed, matches, threadTitle, titleOf } from "../chat/views/web/li
 import { recentView } from "../chat/views/web/recent.tsx";
 import { chatPaletteView } from "../chat/views/web/palette.tsx";
 import { messageView as whatsAppView } from "../../interfaces/whatsapp/views/message.ts";
-import { messageView as voiceView } from "../../interfaces/voice/views/message.ts";
+import voiceView from "../../voice/views/voice.message.ts";
 
 const at = new Date().toISOString();
 
