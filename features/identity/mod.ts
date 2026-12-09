@@ -156,8 +156,72 @@ export const identity: Feature = defineFeature({
     },
   },
   collections: {
-    "credential": collectionCredential,
-    "person": collectionPerson,
+    "credential": {
+      ...collectionCredential,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "session"
+            ]
+          },
+          "person": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "person"
+        ]
+      },
+    },
+    "person": {
+      ...collectionPerson,
+      schema: {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "at": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "named": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+    },
   },
   routes: {
     "/me": routeMe,

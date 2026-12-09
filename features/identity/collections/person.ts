@@ -1,25 +1,21 @@
 /** People: who signs in. Their id is what everything they do records. */
-import { defineCollection, type Infer } from "../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-// Written by hand: the schema leaves its documents open (no `additionalProperties: false`),
-// which a type can't say.
-const personSchema = {
-  type: "object",
-  properties: {
-    name: { type: "string" },
-    email: { type: "string" },
-    picture: { type: "string" },
-    /** Where each sign-in method knows them: `{ google: "1234" }`. */
-    accounts: { type: "object", additionalProperties: { type: "string" } },
-    /** When they last chose their name, or none (`person.rename`): sign-ins leave it so. */
-    named: { type: "string" },
-    at: { type: "string" },
-  },
-  required: ["at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface PersonFields {
+  name?: string;
+  email?: string;
+  picture?: string;
+  // Where each sign-in method knows them: `{ google: "1234" }`.
+  accounts?: Record<string, string>;
+  // When they last chose their name, or none (`person.rename`): sign-ins leave it so.
+  named?: string;
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export default defineCollection({
-  schema: personSchema,
+export default defineCollection<PersonFields>({
   indexes: [["email"]],
   queries: {
     /** What a sign-in verified about someone (name, email, picture), for the host: no `allow`. */
@@ -41,4 +37,4 @@ export default defineCollection({
   },
 });
 
-export type Person = Infer<typeof personSchema> & { _id: string };
+export type Person = PersonFields & { _id: string };

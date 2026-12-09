@@ -14191,16 +14191,25 @@
           "summary": "",
           "kind": "documents",
           "fields": [
+            "at",
+            "expires",
+            "hint",
             "kind",
             "person",
-            "hint",
-            "expires",
-            "staff",
-            "at"
+            "staff"
           ],
           "schema": {
             "type": "object",
             "properties": {
+              "at": {
+                "type": "string"
+              },
+              "expires": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              },
               "kind": {
                 "type": "string",
                 "enum": [
@@ -14210,23 +14219,14 @@
               "person": {
                 "type": "string"
               },
-              "hint": {
-                "type": "string"
-              },
-              "expires": {
-                "type": "string"
-              },
               "staff": {
                 "type": "boolean"
-              },
-              "at": {
-                "type": "string"
               }
             },
             "required": [
+              "at",
               "kind",
-              "person",
-              "at"
+              "person"
             ]
           },
           "durable": true,
@@ -14252,35 +14252,35 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "name",
-            "email",
-            "picture",
             "accounts",
+            "at",
+            "email",
+            "name",
             "named",
-            "at"
+            "picture"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "name": {
-                "type": "string"
-              },
-              "email": {
-                "type": "string"
-              },
-              "picture": {
-                "type": "string"
-              },
               "accounts": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "string"
                 }
               },
+              "at": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
               "named": {
                 "type": "string"
               },
-              "at": {
+              "picture": {
                 "type": "string"
               }
             },

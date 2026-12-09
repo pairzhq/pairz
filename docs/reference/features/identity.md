@@ -45,8 +45,8 @@ It keeps 2 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                |
 | ------------ | --------- | ----------------------------------------------------- |
-| `credential` | documents | `kind`, `person`, `hint`, `expires`, `staff`, `at`    |
-| `person`     | documents | `name`, `email`, `picture`, `accounts`, `named`, `at` |
+| `credential` | documents | `at`, `expires`, `hint`, `kind`, `person`, `staff`    |
+| `person`     | documents | `accounts`, `at`, `email`, `name`, `named`, `picture` |
 
 Its named queries read for callers, as the rules let them:
 

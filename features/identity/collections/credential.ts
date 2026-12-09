@@ -3,29 +3,25 @@
  * sign-in. Only a hash of each secret is kept: the secret is shown once,
  * when it's made. Deleting one revokes it.
  */
-import { defineCollection, type Infer } from "../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 import { hash } from "../lib/secret.ts";
 
-// Written by hand: the schema leaves its documents open (no `additionalProperties: false`),
-// which a type can't say.
-const credentialSchema = {
-  type: "object",
-  properties: {
-    kind: { type: "string", enum: ["session"] },
-    /** Whom it proves. */
-    person: { type: "string" },
-    /** The first characters of its secret, to tell sessions apart. */
-    hint: { type: "string" },
-    expires: { type: "string" },
-    /** A session of platform staff's, who reach the whole org. */
-    staff: { type: "boolean" },
-    at: { type: "string" },
-  },
-  required: ["kind", "person", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface CredentialFields {
+  kind: "session";
+  // Whom it proves.
+  person: string;
+  // The first characters of its secret, to tell sessions apart.
+  hint?: string;
+  expires?: string;
+  // A session of platform staff's, who reach the whole org.
+  staff?: boolean;
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export default defineCollection({
-  schema: credentialSchema,
+export default defineCollection<CredentialFields>({
   indexes: [["person"]],
   queries: {
     /** Who a secret proves, if anyone: a person. Identity's `who` asks it for a session cookie. */
@@ -43,4 +39,4 @@ export default defineCollection({
   },
 });
 
-export type Credential = Infer<typeof credentialSchema> & { _id: string };
+export type Credential = CredentialFields & { _id: string };
