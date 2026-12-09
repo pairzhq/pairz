@@ -26,6 +26,13 @@
 
 ### Changed
 
+- **`connect(url, { over: "http" })` reads and watches with `QUERY`.** Its `find`, `findOne`,
+  `countDocuments`, named queries and watches send their JSON as a `QUERY`'s body, not in the
+  address. Where the platform's `fetch` can't send a `QUERY`, and once a server answers one with 405
+  or 501 (a Pairz from before it, or a proxy that drops it), it asks as before: a collection's
+  `GET`, a query's `POST`, a `GET` to watch
+  ([The client](docs/guides/rest-and-the-client.md#the-client)). Test:
+  `hosts/web/node/tests/client-api.test.ts`.
 - **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose
   `allow` admits the caller, asked as `describe` asks it (or may, depending on the input), and for a
   key, those its scope names too. A collection whose rule plainly lets nothing through (a field

@@ -254,6 +254,11 @@ Over the socket, it asks `/connect` for a ticket, with the key as its `Authoriza
 then a frame, and watches are pushed. Over HTTP, each line is a request, and a watch is a
 server-sent stream.
 
+Over HTTP, its reads and watches are `QUERY`s, their JSON in the body. Where the platform's `fetch`
+can't send one, and once a server answered one with 405 or 501 (a Pairz from before `QUERY`, or a
+proxy that drops it), it asks as before: a collection's `GET`, a query's `POST`, and a `GET` to
+watch.
+
 Its collections have `find` (then `.toArray()`), `findOne`, `countDocuments`, `insertOne`,
 `updateOne`, `replaceOne`, `deleteOne`, a named `query`, and `watch(filter, options?, onChange)`.
 
