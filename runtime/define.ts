@@ -30,6 +30,13 @@ export type { JSONSchema };
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 /**
+ * No fields: only `{}`. `pairz gen` writes
+ * `{ type: "object", properties: {}, additionalProperties: false }` for it, the schema an Action
+ * without an input parameter gets (`Record<string, never>` gives it without `properties`).
+ */
+export type NoFields = Record<string, never>;
+
+/**
  * A named kind of declaration (agents, tools, …) mapped by name. Opaque to the
  * runtime. A later feature patches an earlier one's entries: objects merge field
  * by field, `null` removes, anything else replaces.

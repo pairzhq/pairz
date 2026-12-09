@@ -790,3 +790,26 @@ test("unions: kinds are one type list; an object or embedded schema with null, a
     value: { type: ["string", "number", "null"] },
   });
 });
+
+test("NoFields is an input with no field, as an Action without an input parameter gets", async () => {
+  const dir = tempDir();
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const head = `import type { NoFields } from ${JSON.stringify(define)};\n`;
+  const empty = join(dir, "computer.engines.ts");
+  const nested = join(dir, "computer.claim.ts");
+  writeFileSync(empty, `${head}export default { run(_ctx: unknown, _: NoFields) {} }`);
+  writeFileSync(
+    nested,
+    `${head}export default { run(_ctx: unknown, input: { names?: NoFields; at: string }) {} }`,
+  );
+  const results = await inputSchemas([empty, nested], { ts });
+  const none = { type: "object", properties: {}, additionalProperties: false };
+  assert.deepEqual(generated(results, empty), none);
+  assert.deepEqual(generated(results, nested).properties, { names: none, at: { type: "string" } });
+  const check = validator(generated(results, empty), "computer.engines");
+  check({});
+  assert.throws(() => check({ any: 1 }), { code: "invalid" });
+});

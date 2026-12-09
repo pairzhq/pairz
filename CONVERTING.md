@@ -137,7 +137,9 @@ does this:
 - **Closed objects:** an object with no index signature is closed (`additionalProperties: false`).
   Its properties and `required` are sorted, and `?` makes a property optional. An Action that takes
   nothing (`{ type: "object", additionalProperties: false }`) types its input
-  `Record<string, never>`; `{}` gives the same with `properties: {}`, as 6 old schemas have it.
+  `Record<string, never>`. For the same with `properties: {}`, as 6 old schemas have it, type it
+  `NoFields` (from the runtime). Don't write `{}`, which `deno lint` refuses (`ban-types`). Leaving
+  `run`'s input parameter out gives the same schema too, but then a call may omit the input as well.
 - **`Record<string, T>`** gives `{ type: "object", additionalProperties: T }`, with no `properties`.
 - **Open objects:** an `unknown` index signature makes an object open (no `additionalProperties`),
   as every Pairz collection is. Write `[field: string]: unknown` in the type, or

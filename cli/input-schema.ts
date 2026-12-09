@@ -193,7 +193,7 @@ function collectionSchema(
   if (alias && !alias.typeParameters) return collectionSchema(alias.type, r, seen);
 }
 
-/** Pairz's own declaration of `name` (Infer, Json): in its runtime's define module. */
+/** Pairz's own declaration of `name` (Infer, Json, NoFields): in its runtime's define module. */
 const pairz = (symbol: ts.Symbol, name: string) =>
   symbol.name === name &&
   !!symbol.declarations?.some((d) =>
@@ -324,6 +324,10 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         const name = r.symbolAt(written.typeName);
         // Any JSON value, on purpose: no constraint (where `unknown` is an error).
         if (name && pairz(name, "Json")) return {};
+        // No fields, as the runtime's own input for an Action that takes none.
+        if (name && pairz(name, "NoFields")) {
+          return { type: "object", properties: {}, additionalProperties: false };
+        }
         if (!name || names.has(name)) break;
         names.add(name);
         const alias = name.declarations?.find(api.isTypeAliasDeclaration);

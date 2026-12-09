@@ -154,6 +154,7 @@ import-map aliases it cannot resolve on its own.
 | Objects, intersections of object types, `Pick`, `Omit`, `Partial` | Named fields and which ones are required. Extra fields are refused                             |
 | `Record<string, T>`                                               | Any string key, with its value checked against `T` (no `properties`)                           |
 | `Record<string, never>`                                           | No field at all: the input of an Action that takes nothing                                     |
+| `NoFields` (from `pairz`)                                         | No field at all, with `properties: {}`: what an Action without an input parameter gets         |
 | `[key: string]: unknown`, `& Record<string, unknown>`             | An open object: its named fields checked, any other field taken (no `additionalProperties`)    |
 | `Json`, `Json[]` (from `pairz`)                                   | Any JSON value (`{}`), or an array of them (`type: "array"`)                                   |
 | A union of objects, any other union                               | The input must fit at least one complete variant (`anyOf`), in the order written               |
