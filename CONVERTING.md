@@ -175,7 +175,9 @@ params would give the query an `input` it never had.
   compiler ignores it, apart from its `.css`.
 - `contract.ts` is the feature's public API: document types, resource shapes, constants, helpers,
   and every value the old entry exported that isn't the feature (`hash`, `verify`, `hookRoute`,
-  `startPool`), re-exported from `lib/`. The generated `mod.ts` re-exports it whole.
+  `startPool`), re-exported from `lib/`. The generated `mod.ts` re-exports it whole. What only the
+  browser loads (React hooks, calls over HTTP) goes in `contract.web.ts`, which only the generated
+  `web.ts` re-exports, so the server's entry stays free of it: see `directory`'s.
 - The old names (`usageFeature`, `terminalFeature`, `accessTerminal`, `chatChannelsPtBR`) are
   aliases in the forwarding files only, never at the new entry.
 - `terminal`: the new entry's `terminal` is the feature. The terminal host's `terminal` function

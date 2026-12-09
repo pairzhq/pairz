@@ -42,7 +42,9 @@
   names who it was (`org.delete` takes the org's name as they typed it, `confirm`). The routes that
   called them as the system are gone (`/console/orgs`, `/console/orgs/:org`,
   `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an org's SQL download
-  stays, at `/console/orgs/:org/export`.
+  stays, at `/console/orgs/:org/export`. A feature's `contract.web.ts` is what only the browser
+  loads, re-exported by its `web.ts` alone: directory's browser half is there, so `@pairz/directory`
+  loads none of it on the server.
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
   beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
   `type: ["integer", "null"]`. What it accepts is the same; run `pairz gen` to update the build.

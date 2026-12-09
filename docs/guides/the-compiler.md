@@ -564,10 +564,12 @@ A package that ships features rather than an app, such as a product package, run
 `pairz gen --package` where its `features/` folder is. It writes each feature's entry points into
 the feature's own folder, to commit with it: `features/orders/mod.ts`, and `web.ts` or `terminal.ts`
 when the feature has Views, resources or fields for that host. Each exports the feature by name, its
-name in camel case (`orders-web` is `ordersWeb`), and by default; `mod.ts` re-exports the feature's
-`contract.ts`, and the doc comment `feature.ts` opens with goes above the export. A package exports
-these files (`"./orders": "./features/orders/mod.ts"`), and needs no `app.ts`, names file or
-`SURFACE.md`. The files import `pairz` by name, or by a path when the package is Pairz itself
+name in camel case (`orders-web` is `ordersWeb`), and by default; each re-exports the feature's
+`contract.ts`, and the doc comment `feature.ts` opens with goes above the export. What only the
+browser loads (hooks, calls to the server) goes in `contract.web.ts`, which only `web.ts`
+re-exports, so the server's entry loads none of it. A package exports these files
+(`"./orders": "./features/orders/mod.ts"`), and needs no `app.ts`, names file or `SURFACE.md`. The
+files import `pairz` by name, or by a path when the package is Pairz itself
 (`--runtime runtime/mod.ts`). `pairz gen --package --check` writes nothing and fails while an entry
 is stale, missing or left behind. A feature folder with a `mod.ts` the compiler didn't write is
 assembled by hand and left alone; a feature's `tests/` folder is its tests, not declarations.

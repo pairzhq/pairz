@@ -1,7 +1,7 @@
 /**
  * The directory's contract (`@pairz/directory/contract`): what other
  * features' front ends use of it in the browser. See
- * features/directory/contract.ts.
+ * features/directory/contract.web.ts.
  */
 export {
   answerOrgInvite,
@@ -31,4 +31,4 @@ export {
   updateOrg,
   useOrgs,
   useSwitching,
-} from "./features/directory/contract.ts";
+} from "./features/directory/contract.web.ts";

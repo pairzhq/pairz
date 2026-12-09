@@ -5,7 +5,8 @@
  * - `stores/` and `exporters/`, the ports' implementations (where the runtime
  *   keeps things; where measurements go): the runtime.
  * - `features/`, the standard features: the runtime, the hosts' toolkits, their
- *   own files, and other features' `contract.ts` (shapes, no code). One feature
+ *   own files, and other features' `contract.ts` (shapes, no code), or a web
+ *   side's own, `contract.web.ts`. One feature
  *   reaches another only through the runtime, by name: its Actions, the
  *   resource kinds it reads, its events. The web host's toolkit is
  *   `hosts/web/mod.ts`, nothing deeper (plus `hosts/web/words.ts`, the words
@@ -36,6 +37,8 @@ const LAYERS = ["runtime", "stores", "exporters", "features", "hosts"];
 /** The core, tests included: none of it imports a package. */
 const CORE = [...LAYERS, "testing"];
 const PACKAGES = join(ROOT, "packages");
+/** A feature's public API: every side's, and its web side's own. */
+const CONTRACTS = ["contract.ts", "contract.web.ts"];
 
 /** The code files under `dir`, tests too when asked. */
 function files(dir: string, tests = false): string[] {
@@ -141,7 +144,7 @@ function broken(from: string, to: string): string | undefined {
   if (gathering(from)) {
     // Its features' contracts: in the theme's folder, or one of their own (features/<name>/).
     const feature = dirname(dirname(to));
-    return basename(to) === "contract.ts" && (feature === dirname(from) || feature === "features")
+    return CONTRACTS.includes(basename(to)) && (feature === dirname(from) || feature === "features")
       ? undefined
       : "a theme's contract.ts gathers its features' contract.ts, nothing else";
   }
@@ -158,7 +161,7 @@ function broken(from: string, to: string): string | undefined {
   if (top !== "features") return `a feature imports the runtime, hosts and contracts, not ${top}/`;
   const theirs = featureOf(to);
   if (theirs === mine) return undefined;
-  if (theirs && to === join(theirs, "contract.ts")) return undefined;
+  if (theirs && CONTRACTS.some((name) => to === join(theirs, name))) return undefined;
   return "another feature's code: call it by name, or import its contract.ts";
 }
 
@@ -238,7 +241,7 @@ function within(home: string, from: string, to: string): string | undefined {
     return "a file outside the package: import pairz's entry points";
   }
   if (gathering(from)) {
-    return basename(to) === "contract.ts"
+    return CONTRACTS.includes(basename(to))
       ? undefined
       : "a package's contract.ts gathers its features' contract.ts, nothing else";
   }
@@ -248,7 +251,7 @@ function within(home: string, from: string, to: string): string | undefined {
   const theirs = featureOf(to);
   if (theirs === mine) return undefined;
   if (!theirs) return "the package's own entry points: a feature imports its own files";
-  return to === join(theirs, "contract.ts")
+  return CONTRACTS.some((name) => to === join(theirs, name))
     ? undefined
     : "another feature's code: call it by name, or import its contract.ts";
 }

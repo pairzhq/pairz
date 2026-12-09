@@ -16,6 +16,11 @@ const primitives = [
   "views",
 ] as const;
 type Primitive = typeof primitives[number];
+/**
+ * A feature's public API, which the compiler skips: `contract.ts`, every side's, and
+ * `contract.web.ts`, what only its web side exports (what loads only in the browser).
+ */
+const CONTRACTS = ["contract.ts", "contract.web.ts"];
 type Entry = { file: string; kind: Primitive; key: string; port?: string };
 type Host = "mod" | "web" | "terminal";
 type Folder = {
@@ -118,7 +123,8 @@ export function folders(root: string, pkg = false): Folder[] {
     for (const item of entries(source)) {
       const file = join(source, item.name);
       if (
-        item.name === "lib" && item.isDirectory() || item.name === "contract.ts" && item.isFile()
+        item.name === "lib" && item.isDirectory() ||
+        CONTRACTS.includes(item.name) && item.isFile()
       ) continue;
       if (
         pkg && (item.name === "tests" && item.isDirectory() ||
@@ -163,9 +169,9 @@ const docOf = (file?: string) =>
  *
  * In a package (`pkg`), they're entry points a package exports, written into the feature's folder:
  * each starts with `GENERATED` and how to `regenerate` them, re-exports the feature's
- * `contract.ts`, and exports the feature by name (`identifierOf`, with its fields file's doc) as
- * well as by default. A host with nothing of its own gets none, and no document types augment the
- * app's.
+ * `contract.ts` (and `web.ts` its `contract.web.ts`), and exports the feature by name
+ * (`identifierOf`, with its fields file's doc) as well as by default. A host with nothing of its
+ * own gets none, and no document types augment the app's.
  */
 export function modules(
   folder: Folder,
@@ -175,7 +181,6 @@ export function modules(
   pkg?: { regenerate: string },
 ): Map<string, string> {
   const runtime = JSON.stringify(from);
-  const contract = join(folder.source, "contract.ts");
   const files = new Map<string, string>();
   for (const host of ["mod", "web", "terminal"] as const) {
     const own = host === "mod" ? folder.name : folder.name + "-" + host;
@@ -278,8 +283,16 @@ export function modules(
       );
     }
     const doc = pkg && docOf(folder.fields[host]);
-    const contracted = pkg && existsSync(contract)
-      ? [`export * from ${JSON.stringify(specifier(relative(dest, contract)))};`, ""]
+    // Every side's contract, and the web side's own: what only the browser loads stays out of mod.ts.
+    const contracts = (host === "web" ? CONTRACTS : CONTRACTS.slice(0, 1))
+      .map((name) => join(folder.source, name)).filter((file) => existsSync(file));
+    const contracted = pkg && contracts.length
+      ? [
+        ...contracts.map((file) =>
+          `export * from ${JSON.stringify(specifier(relative(dest, file)))};`
+        ),
+        "",
+      ]
       : [];
     const body = pkg
       ? [

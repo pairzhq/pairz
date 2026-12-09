@@ -1,7 +1,8 @@
 /**
  * `pairz gen --package`: a package of features (Pairz's own, a product
  * package's) gets each feature's entry modules in its own folder, committed:
- * named exports, its contract re-exported, the runtime by path or by name,
+ * named exports, its contracts re-exported (its web side's by web.ts alone),
+ * the runtime by path or by name,
  * and a check that fails while one is stale. These features declare no
  * Action or collection, so no TypeScript compiler is needed.
  */
@@ -26,6 +27,7 @@ const FILES = {
   "features/sign-in/feature.ts":
     '/** Sign-in: people say who they are. */\nexport default { requires: ["identity"] };\n',
   "features/sign-in/contract.ts": 'export const COOKIE = "session";\n',
+  "features/sign-in/contract.web.ts": "export const signedIn = () => true;\n",
   "features/sign-in/routes/signin/dev.ts": "export default () => new Response();\n",
   "features/sign-in/routes/me.ts": "export default () => new Response();\n",
   "features/sign-in/routes/hooks/[name].ts": "export default () => new Response();\n",
@@ -53,6 +55,8 @@ test("a package's feature gets its entries in its folder: by name, with its cont
     /^import \{ defineFeature, type Feature \} from "\.\.\/\.\.\/runtime\/mod.ts";$/m,
   );
   assert.match(mod, /^export \* from "\.\/contract.ts";$/m);
+  // What only the browser loads stays out of the server's entry.
+  assert.doesNotMatch(mod, /contract\.web\.ts/);
   assert.match(
     mod,
     /\/\*\* Sign-in: people say who they are\. \*\/\nexport const signIn: Feature = defineFeature\(\{/,
@@ -66,6 +70,7 @@ test("a package's feature gets its entries in its folder: by name, with its cont
   assert.match(mod, /"context:who": viewContextWho,/);
   assert.doesNotMatch(mod, /AppDocuments|tests\//);
   const web = read(root, "features/sign-in/web.ts");
+  assert.match(web, /^export \* from "\.\/contract.ts";\nexport \* from "\.\/contract.web.ts";$/m);
   assert.match(
     web,
     /export const signInWeb: Feature = defineFeature\(\{\n {2}name: "sign-in-web",/,

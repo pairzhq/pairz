@@ -11,6 +11,7 @@ import viewOrgsRail from "./views/web/orgs.rail.tsx";
 import viewOrgsSwitcher from "./views/web/orgs.switcher.tsx";
 
 export * from "./contract.ts";
+export * from "./contract.web.ts";
 
 /**
  * The directory's web front end, for apps that serve many orgs behind one
