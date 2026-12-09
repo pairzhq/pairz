@@ -14,10 +14,11 @@ interface PhoneFields {
   // The chat their calls go to; a new one past the line's gap.
   thread?: string;
   at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
 }
 
-// Open, as the old schema was: a document may hold other fields.
-export default defineCollection<PhoneFields & Record<string, unknown>>({
+export default defineCollection<PhoneFields>({
   events: false,
   private: ["phone"],
   indexes: [["contact"]],

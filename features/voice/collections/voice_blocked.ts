@@ -22,10 +22,11 @@ interface BlockFields {
   key: string;
   until?: string;
   at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
 }
 
-// Open, as the old schema was: a document may hold other fields.
-export default defineCollection<BlockFields & Record<string, unknown>>({
+export default defineCollection<BlockFields>({
   events: false,
   private: ["key"],
   indexes: [["key"]],

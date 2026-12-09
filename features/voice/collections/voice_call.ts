@@ -55,10 +55,11 @@ interface CallFields {
   at: string;
   started?: string;
   over?: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
 }
 
-// Open, as the old schema was: a document may hold other fields.
-export default defineCollection<CallFields & Record<string, unknown>>({
+export default defineCollection<CallFields>({
   events: false,
   private: ["from", "ticket"],
   indexes: [["line", "at"], ["thread"], ["contact"]],
