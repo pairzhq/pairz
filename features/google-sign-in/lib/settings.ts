@@ -1,5 +1,5 @@
 /** Google sign-in's settings: the `google` resource, which the app sets. */
-import type { Resources } from "../../../../runtime/mod.ts";
+import type { Resources } from "../../../runtime/mod.ts";
 
 export type GoogleSettings = {
   /** Your OAuth client's id (or several): tokens issued for another app are refused. */

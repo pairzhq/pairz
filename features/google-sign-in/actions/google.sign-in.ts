@@ -4,23 +4,17 @@
  * first time. Called by the host for a connection that isn't anyone yet,
  * so as the system; the host sets the session as a cookie.
  */
-import { defineAction } from "../../../../runtime/mod.ts";
-import type { Person } from "../../../identity/contract.ts";
-import type { GoogleKeys } from "../adapters/keys.ts";
-import { verify } from "../shared/jwt.ts";
-import { settingsOf } from "../shared/settings.ts";
+import { defineAction } from "../../../runtime/mod.ts";
+import type { Person } from "../../identity/contract.ts";
+import type { GoogleKeys } from "../lib/keys.ts";
+import { verify } from "../lib/jwt.ts";
+import { settingsOf } from "../lib/settings.ts";
 
-export const signInAction = defineAction({
+export default defineAction({
   description: "Signs in with a Google ID token: the person, and a new session",
   // Unrecorded: its input is the ID token and its result the session's secret.
   record: false,
-  input: {
-    type: "object",
-    properties: { idToken: { type: "string" } },
-    required: ["idToken"],
-    additionalProperties: false,
-  },
-  run: async (ctx, input) => {
+  run: async (ctx, input: { idToken: string }) => {
     const port = Object.values(ctx.adapters.googleKeys ?? {})[0] as GoogleKeys | undefined;
     if (!port) throw new Error("No googleKeys adapter");
     const { clientId } = settingsOf(ctx);

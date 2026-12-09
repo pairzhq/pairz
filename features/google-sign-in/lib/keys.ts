@@ -3,7 +3,7 @@
  * kept as long as its Cache-Control says. It calls out with the `fetch` it is
  * given (`ctx.fetch`). Offline hosts replace it with their own (`adapters: { googleKeys: { default: { keys } } }`).
  */
-import type { Jwk } from "../shared/jwt.ts";
+import type { Jwk } from "./jwt.ts";
 
 export type GoogleKeys = { keys(fetch?: typeof globalThis.fetch): Promise<Jwk[]> };
 
