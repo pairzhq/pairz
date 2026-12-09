@@ -16,7 +16,7 @@
  *
  * ```ts
  * features: [...features, await computerDownloads()]
- * features: [...features, await computerDownloads({ dir: "dist/computer/1.0.0-rc.95" })]
+ * features: [...features, await computerDownloads({ dir: "dist/computer/1.0.0-rc.96" })]
  * features: [...features, await computerDownloads({ url: "https://downloads.example.com/computer/" })]
  * ```
  */
