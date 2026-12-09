@@ -9,11 +9,11 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
 import { merge } from "../../../runtime/registry.ts";
-import { type Member, nameOf, namesIn, type Reached } from "../spaces/contract.ts";
-import { spacesWeb } from "../spaces/web.tsx";
+import { type Member, nameOf, namesIn, type Reached } from "../../spaces/contract.ts";
+import { spacesWeb } from "../../spaces/web.ts";
 import { contactsWeb } from "../../contacts/web.ts";
-import { membersView } from "../spaces/views/web/members.tsx";
-import { SpaceHeader } from "../spaces/views/web/header.tsx";
+import { membersView } from "../../spaces/lib/web/members.tsx";
+import { SpaceHeader } from "../../spaces/lib/web/header.tsx";
 import { test } from "../../../testing/mod.ts";
 
 const ANA = "google:113900649446232449762";

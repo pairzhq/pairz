@@ -40,7 +40,7 @@ import { computers } from "../../compute/mod.ts";
 import { usage } from "../../billing/mod.ts";
 import { openTo, test, TEST_ACTOR, testWho, ticketFor } from "../../../testing/mod.ts";
 import { attached } from "../../agents/tests/fixtures/files.ts";
-import { tools as spacesTools } from "../../access/spaces/resources/tools.ts";
+import spacesTools from "../../spaces/resources/tools.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
