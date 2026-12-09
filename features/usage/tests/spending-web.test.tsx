@@ -6,7 +6,7 @@ import { assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
-import { failedOwn } from "../../agents/chat/views/web/message.tsx";
+import { failedOwn } from "../../chat/lib/web/message.tsx";
 import { paidBy } from "../lib/web/org.tsx";
 
 const call = () => Promise.resolve({} as never);

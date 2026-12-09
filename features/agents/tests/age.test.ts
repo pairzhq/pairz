@@ -11,7 +11,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { chat, type Message, type Prompt } from "../chat/mod.ts";
 import { history } from "../history/mod.ts";
-import { ageStart } from "../chat/shared/lineage.ts";
+import { ageStart } from "../../chat/lib/lineage.ts";
 import { test } from "../../../testing/mod.ts";
 
 const HOUR = 3_600_000;

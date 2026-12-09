@@ -1,0 +1,21 @@
+/**
+ * `chat.prune`: files uploaded to send (`chat.attach`) that no message sent
+ * within a day go. Chat's schedule calls it every hour; nobody outside may.
+ */
+import { defineAction } from "../../../runtime/mod.ts";
+
+/** How long a draft waits to be sent. */
+const DRAFT_MS = 86_400_000;
+
+export default defineAction({
+  description: "Drops files uploaded to send that no message sent within a day",
+  record: false,
+  run: async (ctx, _input: Record<string, never>) => {
+    const before = new Date(Date.now() - DRAFT_MS).toISOString();
+    const { deletedCount } = await ctx.as().db.collection("file").deleteMany({
+      draft: { $exists: true },
+      at: { $lt: before },
+    });
+    return { gone: deletedCount };
+  },
+});
