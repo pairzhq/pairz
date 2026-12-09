@@ -10,7 +10,7 @@ import { assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import { createRuntime } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { identity } from "../../../../features/access/identity/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { serve } from "../serve.ts";
 

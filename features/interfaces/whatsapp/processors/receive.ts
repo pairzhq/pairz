@@ -57,7 +57,7 @@ import { mediaOf, tapOf, type WaMessage, wordsOf } from "../shared/payload.ts";
 import { MAX_FILE_BYTES } from "../shared/settings.ts";
 import { AGAIN, typingTimer } from "../shared/typing.ts";
 import { may } from "../../../access/spaces/contract.ts";
-import { CONTACT } from "../../../access/contacts/contract.ts";
+import { CONTACT } from "../../../contacts/contract.ts";
 import { GAP, QUIET } from "../collections/number.ts";
 import { CUSTOMERS, type Lines } from "../shared/customers.ts";
 

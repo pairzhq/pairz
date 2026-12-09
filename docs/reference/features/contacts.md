@@ -80,7 +80,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required        | Optional                   |
 | ---------------- | --------------- | -------------------------- |
-| `contact.chat`   | `contact`, `in` | `thread`, `agent`, `title` |
+| `contact.chat`   | `contact`, `in` | `agent`, `thread`, `title` |
 | `contact.forget` | `contact`       | `chats`                    |
 | `contact.start`  | `in`, `via`     | `id`, `name`               |
 

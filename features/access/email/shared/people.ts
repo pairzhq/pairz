@@ -7,7 +7,7 @@
  * had none), and the session it ends with.
  */
 import type { Context } from "../../../../runtime/mod.ts";
-import type { Person } from "../../identity/contract.ts";
+import type { Person } from "../../../identity/contract.ts";
 import type { Login } from "../collections/login.ts";
 import { newToken } from "./codes.ts";
 

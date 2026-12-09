@@ -134,6 +134,14 @@ gathers them, as `features/agents/web.tsx` does.
 
 Tests sit next to their theme, in `features/<theme>/tests/`.
 
+Features are moving out of their themes to folders of their own, `features/<name>/`, laid out as an
+app's (see [the compiler](docs/guides/the-compiler.md#a-package-of-features)), with their tests in
+`features/<name>/tests/`. `pairz gen --package` writes their entry points (`mod.ts`, `web.ts`,
+`terminal.ts`) into each folder: after changing one, run `deno task gen:features`, and commit what
+it writes (`deno task gen:features --check` fails while it's stale). Their themes still export them,
+by the names they had. `deno run -A scripts/same-features.ts` checks that every feature is what it
+was on `origin/main`.
+
 `@pairz/work`'s features are laid out as an app's, and `pairz gen` assembles them: after changing
 one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`, and commit its `SURFACE.md` too
 (`packages/work/tests/assembly.test.ts` checks both).

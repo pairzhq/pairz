@@ -6,8 +6,8 @@
  * in the browser; features reach the rest by name, through the runtime.
  */
 export * from "./spaces/contract.ts";
-export * from "./identity/contract.ts";
-export * from "./contacts/contract.ts";
+export * from "../identity/contract.ts";
+export * from "../contacts/contract.ts";
 export * from "./accounts/contract.ts";
 export * from "./email/contract.ts";
 // Both say `Profile`: a person's in the app is spaces'; who an account is there, accounts'.

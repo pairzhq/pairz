@@ -9,7 +9,7 @@ import { assert, assertEquals } from "@std/assert";
 import { createRuntime, defineAction, defineFeature, people } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { identity } from "../../../../features/access/identity/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen, type Listener } from "../serve.ts";
 

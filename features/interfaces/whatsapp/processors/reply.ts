@@ -44,7 +44,7 @@ import {
   isAnswer,
   type Message,
 } from "../../../agents/chat/contract.ts";
-import { CONTACT } from "../../../access/contacts/contract.ts";
+import { CONTACT } from "../../../contacts/contract.ts";
 import { type WhatsAppPhone, WINDOW } from "../collections/phone.ts";
 import type { WhatsAppSent } from "../collections/sent.ts";
 import type { WhatsAppTemplated } from "../collections/template.ts";

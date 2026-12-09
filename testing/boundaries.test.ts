@@ -10,7 +10,8 @@
  *   resource kinds it reads, its events. The web host's toolkit is
  *   `hosts/web/mod.ts`, nothing deeper (plus `hosts/web/words.ts`, the words
  *   and formats, which draws nothing, so code that isn't React can use it). A
- *   theme's `contract.ts` gathers its features' contracts, and nothing else.
+ *   theme's `contract.ts` gathers its features' contracts (in its folder, or
+ *   in one of their own, `features/<name>/`), and nothing else.
  * - `hosts/`, the media the app is used through (a terminal): the runtime.
  * - `packages/`, the product features (see design/features.md): a package
  *   imports Pairz by its public entry points alone (`pairz`,
@@ -119,7 +120,9 @@ function broken(from: string, to: string): string | undefined {
     return top === "runtime" ? undefined : `${area}/ imports only the runtime, not ${top}/`;
   }
   if (gathering(from)) {
-    return basename(to) === "contract.ts" && dirname(dirname(to)) === dirname(from)
+    // Its features' contracts: in the theme's folder, or one of their own (features/<name>/).
+    const feature = dirname(dirname(to));
+    return basename(to) === "contract.ts" && (feature === dirname(from) || feature === "features")
       ? undefined
       : "a theme's contract.ts gathers its features' contract.ts, nothing else";
   }

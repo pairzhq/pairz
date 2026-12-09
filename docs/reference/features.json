@@ -8905,6 +8905,10 @@
           "input": {
             "type": "object",
             "properties": {
+              "agent": {
+                "type": "string",
+                "minLength": 1
+              },
               "contact": {
                 "type": "string",
                 "minLength": 1
@@ -8917,10 +8921,6 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
-              },
-              "agent": {
-                "type": "string",
-                "minLength": 1
               },
               "title": {
                 "type": "string",
@@ -8944,11 +8944,11 @@
           "input": {
             "type": "object",
             "properties": {
-              "contact": {
-                "type": "string"
-              },
               "chats": {
                 "type": "boolean"
+              },
+              "contact": {
+                "type": "string"
               }
             },
             "required": [
@@ -8983,14 +8983,14 @@
                 "type": "string",
                 "minLength": 1
               },
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
               "via": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 40
-              },
-              "name": {
-                "type": "string",
-                "maxLength": 120
               }
             },
             "required": [
@@ -14383,13 +14383,13 @@
           "input": {
             "type": "object",
             "properties": {
-              "person": {
-                "type": "string"
-              },
               "email": {
                 "type": "string"
               },
               "name": {
+                "type": "string"
+              },
+              "person": {
                 "type": "string"
               },
               "picture": {
@@ -14439,11 +14439,11 @@
           "input": {
             "type": "object",
             "properties": {
-              "person": {
-                "type": "string"
-              },
               "ms": {
                 "type": "number"
+              },
+              "person": {
+                "type": "string"
               },
               "staff": {
                 "type": "boolean"

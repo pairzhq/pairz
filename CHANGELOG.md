@@ -9,6 +9,10 @@
   `--check` fails while an entry is stale.
   [A package of features](docs/guides/the-compiler.md#a-package-of-features).
 - **A folder under `routes/` is a segment of the path:** `routes/orders/open.ts` is `/orders/open`.
+- **Pairz's own features move to folders of their own,** built by the compiler: `identity`,
+  `contacts` and `dev-sign-in` first, at `pairz/features/identity`, `pairz/features/contacts` (and
+  `/web`) and `pairz/features/dev-sign-in`. `pairz/features/access` and its entries export them as
+  before. `hash` is in identity's contract now. Nothing they declare changes.
 
 ### Fixed
 

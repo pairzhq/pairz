@@ -26,8 +26,8 @@ import { models } from "../../features/models/mod.ts";
 import { catalog } from "../../features/models/shared/choice.ts";
 import { chat, tool } from "../../features/agents/chat/mod.ts";
 import { spaces } from "../../features/access/spaces/mod.ts";
-import { identity } from "../../features/access/identity/mod.ts";
-import { contacts } from "../../features/access/contacts/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { contacts } from "../../features/contacts/mod.ts";
 import { mcp } from "../../features/interfaces/mcp/mod.ts";
 
 const CALLS = Number(process.argv[2] ?? 200);

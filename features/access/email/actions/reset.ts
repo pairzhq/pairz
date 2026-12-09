@@ -16,7 +16,7 @@
  * hold codes and passwords, and answers sessions.
  */
 import { defineAction, failure } from "../../../../runtime/mod.ts";
-import type { Person } from "../../identity/contract.ts";
+import type { Person } from "../../../identity/contract.ts";
 import type { Code } from "../collections/code.ts";
 import type { Login } from "../collections/login.ts";
 import { CODE_MINUTES, codeText, newCode, newToken, redeem, seal } from "../shared/codes.ts";

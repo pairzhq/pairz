@@ -32,15 +32,17 @@
  * sign-in's routes.
  */
 import type { Feature } from "../../runtime/mod.ts";
-import { contacts } from "./contacts/mod.ts";
-import { identity } from "./identity/mod.ts";
+import { contacts } from "../contacts/mod.ts";
+import { identity } from "../identity/mod.ts";
 import { spaces } from "./spaces/mod.ts";
 
 export * from "./spaces/mod.ts";
-export * from "./identity/mod.ts";
-export * from "./contacts/mod.ts";
+// Identity, contacts and dev sign-in are features of their own now (features/<name>/), still
+// exported here, by the names they had.
+export * from "../identity/mod.ts";
+export * from "../contacts/mod.ts";
 export * from "./google/mod.ts";
-export * from "./dev/mod.ts";
+export * from "../dev-sign-in/mod.ts";
 export * from "./email/mod.ts";
 export * from "./accounts/mod.ts";
 

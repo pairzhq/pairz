@@ -23,7 +23,7 @@ import {
   type Route,
   type RouteContext,
 } from "../../../../runtime/mod.ts";
-import { signedIn } from "../../identity/contract.ts";
+import { signedIn } from "../../../identity/contract.ts";
 
 /** A refusal's status, by its code. */
 const STATUS: Record<string, number> = {

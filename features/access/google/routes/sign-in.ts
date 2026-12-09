@@ -6,7 +6,7 @@
  * script loads. Anyone may ask it, and browsers keep it five minutes.
  */
 import { jsonOf, type Route } from "../../../../runtime/mod.ts";
-import { signedIn } from "../../identity/contract.ts";
+import { signedIn } from "../../../identity/contract.ts";
 import { settingsOf } from "../shared/settings.ts";
 
 const json = (value: unknown, status = 200) =>

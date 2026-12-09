@@ -17,7 +17,7 @@
  */
 import { defineAction, failure, people } from "../../../../runtime/mod.ts";
 import type { Thread } from "../../../agents/chat/contract.ts";
-import { CONTACT } from "../../../access/contacts/contract.ts";
+import { CONTACT } from "../../../contacts/contract.ts";
 import { may } from "../../../access/spaces/contract.ts";
 import type { WhatsAppThread } from "../collections/thread.ts";
 import { connected } from "../shared/number.ts";

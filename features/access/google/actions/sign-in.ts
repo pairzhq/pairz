@@ -5,7 +5,7 @@
  * so as the system; the host sets the session as a cookie.
  */
 import { defineAction } from "../../../../runtime/mod.ts";
-import type { Person } from "../../identity/contract.ts";
+import type { Person } from "../../../identity/contract.ts";
 import type { GoogleKeys } from "../adapters/keys.ts";
 import { verify } from "../shared/jwt.ts";
 import { settingsOf } from "../shared/settings.ts";

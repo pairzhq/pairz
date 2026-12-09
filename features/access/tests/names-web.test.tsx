@@ -11,7 +11,7 @@ import type { ViewContext } from "../../../runtime/mod.ts";
 import { merge } from "../../../runtime/registry.ts";
 import { type Member, nameOf, namesIn, type Reached } from "../spaces/contract.ts";
 import { spacesWeb } from "../spaces/web.tsx";
-import { contactsWeb } from "../contacts/web.tsx";
+import { contactsWeb } from "../../contacts/web.ts";
 import { membersView } from "../spaces/views/web/members.tsx";
 import { SpaceHeader } from "../spaces/views/web/header.tsx";
 import { test } from "../../../testing/mod.ts";
