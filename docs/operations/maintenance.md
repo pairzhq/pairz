@@ -207,7 +207,7 @@ never runs in a schema other tenants share.
 
 PGlite, in the app's process, runs it as its one session, where it reaches no other schema.
 
-An org's runtime behind a directory, one with `directory.member`, doesn't serve maintenance at all:
+An org's runtime behind a directory, one with `directoryMember`, doesn't serve maintenance at all:
 one key would reach every org.
 
 Operations, named queries and blobs work everywhere, the memory store too, and need no role.

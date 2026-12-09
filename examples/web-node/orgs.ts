@@ -3,7 +3,7 @@
  * design/tenancy.md and the directory feature): a directory runtime signs
  * people in and knows their orgs, and its `fetch` is the whole app; each org
  * is a runtime of its own (app.ts's features, the page, and
- * `directory.member`), opened when first used and closed when idle
+ * `directoryMember`), opened when first used and closed when idle
  * (`runtimes`), in memory here. The directory hands each request it doesn't
  * answer itself, sockets included, to its org's runtime. Sign in by name on
  * this machine (`ana@example.com`): the first page makes your personal org;
@@ -23,7 +23,7 @@ import {
 } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { devSignIn, identity } from "../../features/access/mod.ts";
-import { directory, type OrgInfo } from "@pairz/directory";
+import { directory, directoryMember, type OrgInfo } from "@pairz/directory";
 import { type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
 import { bundle, listen } from "../../hosts/web/node/mod.ts";
@@ -56,7 +56,7 @@ const orgs = runtimes(async (id) => {
   if (!stores.has(id)) stores.set(id, memoryStore());
   return await createRuntime({
     store: stores.get(id)!,
-    features: [...features, ...page, directory.member(dir, org)],
+    features: [...features, ...page, directoryMember(dir, org)],
     executors: 2,
     browsers: { pool: visitors },
   });

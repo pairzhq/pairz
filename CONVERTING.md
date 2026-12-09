@@ -195,6 +195,13 @@ Both are in `directory`, group 7's, and both change what it declares on purpose:
    included). Expected: those Actions' `allow` under `directory: describe actions[…]`, and nothing
    else.
 
+   The console Routes that only called those Actions are gone: staff's console calls the Actions
+   over the directory's REST API, as the staff member. Expected, too: the Routes `/console/orgs`,
+   `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes` and `/console/codes/revoke`
+   gone from `directory: describe routes[…]` and `directory: data routes`, the download of an org's
+   rows in their place as `/console/orgs/:org/export`, and `directory: describe listing.problems`,
+   which names the routes not under `/directory`.
+
 List both in your report, as differences you expected and checked.
 
 ## Tests

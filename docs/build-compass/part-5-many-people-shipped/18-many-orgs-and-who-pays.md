@@ -62,7 +62,7 @@ const orgs = runtimes(async (id) => {
       ...features(config.settings),
       ...(config.extra ?? []),
       ...page,
-      directory.member(dir, org),
+      directoryMember(dir, org),
     ],
   });
 });
@@ -91,8 +91,8 @@ const dir = await createRuntime({
 });
 ```
 
-- **Every org runs the same list,** `features(settings)`, with the page and `directory.member`,
-  which tells it which org it is, its address (`/o/<org>`) and its cookies.
+- **Every org runs the same list,** `features(settings)`, with the page and `directoryMember`, which
+  tells it which org it is, its address (`/o/<org>`) and its cookies.
 - **Sign-in moves to the directory.** The directory lists chapter 17's `signIns`, with
   `signInSettings` and `links` in its own feature, and the org runtimes no longer list them:
   `features()` drops `...signIns`, and the settings feature drops `signInSettings`. An org's runtime
@@ -257,7 +257,7 @@ assert.match(refused.replies[0]?.text ?? "", /^This org is out of credits\./);
 3. **Sign-in where people sign in** (many-orgs.md: the directory signs people in). The directory
    lists `signIns`; no org runtime does, so none serves a `/signin` of its own.
 4. **Money settings are data, in one place:** `BILLING` and `MARGIN`.
-5. **Names match the reference and the `.d.ts`, not memory:** `runtimes`, `directory.member`,
+5. **Names match the reference and the `.d.ts`, not memory:** `runtimes`, `directoryMember`,
    `org.create { name, kind, by }`, `usage.activity`, `orgSettings`.
 
 ## Check it works
