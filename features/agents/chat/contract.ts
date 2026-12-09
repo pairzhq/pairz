@@ -29,6 +29,8 @@ export { notesOf } from "./shared/notes.ts";
  * the person to send (`handDraft(thread, text)`).
  */
 export { handDraft } from "./views/web/handed.ts";
+/** How a page shows threads, as chats or as channels (the `threads` resource). */
+export type { ThreadsSettings } from "./shared/threads.ts";
 export type { Wait } from "./collections/wait.ts";
 export type {
   ActionTool,
