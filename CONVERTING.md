@@ -1,196 +1,263 @@
-# Converting a feature to its own folder
+# Converting features to their own folders
 
-Temporary, for this branch: the recipe for moving Pairz's features out of their themes, one feature
-(with its web and terminal sides) per agent. `identity`, `contacts` and `dev-sign-in` are done: read
-`features/identity/`, `features/contacts/` and `features/dev-sign-in/` before you start, and copy
-what they do.
+Temporary, for this branch. This is the recipe for moving Pairz's features, and the packages'
+features, out of their themes. Each agent works in its own worktree, branched from
+`refactor/features-convention`, and converts its group's features one at a time (see
+[the groups](#the-groups)). `identity`, `contacts` and `dev-sign-in` are done: read
+`features/identity/`, `features/contacts/` and `features/dev-sign-in/` before you start.
 
 ## The rules
 
 - **Nothing a feature declares changes:** its name, Actions, collections, queries, events, Views,
-  schemas, indexes, flags, and who may call what. `scripts/same-features.ts` proves it; a difference
-  it reports is a bug in your conversion, never something to explain away.
-- **One folder per feature, named as the feature:** `features/<name>/` (`dev-sign-in`, not `dev`). A
-  file that defines several features becomes one folder for each. A host feature (`<name>-web`,
-  `<name>-terminal`) isn't a folder: it's the web or terminal side of `features/<name>/`.
-- **Every public name stays:** whatever the old entry exported is still exported there, by the same
-  name, and from the new entry `pairz/features/<name>` too.
-- Code that isn't a declaration goes in `lib/`. What other features may import goes in
-  `contract.ts`.
-- Touch only your feature's folder, the lines of its theme and of `deno.json`/`package.json` that
-  name it, and the imports of the files it moved. Don't regenerate or commit `docs/reference/` or
-  `CHANGELOG.md`: the merge does that once.
+  schemas, indexes, flags, and who may call what. `scripts/same-features.ts` proves it. A difference
+  it reports is a bug in your conversion, not something to explain away. The one exception is
+  `directory`: losing its `member` field is expected (see [names](#contracts-and-names)).
+- **One folder per feature, named after the feature:** `features/<name>/`, so `dev-sign-in`, not
+  `dev`, and `mcpClient` as it is spelled. A package's features go in
+  `packages/<pkg>/features/<name>/`. A file that defines several features becomes one folder for
+  each. A host side (`<name>-web`, `<name>-terminal`) isn't a folder of its own: it is the web or
+  terminal side of `features/<name>/`.
+- **The new entry exports the feature by the camelCase of its name** (`usage`, `terminal`,
+  `chatChannelsPtBr`, `spacesTerminal`), and by default. There is no other name and no alias there.
+  The old entries keep their old names until the end of the refactor, through the files you leave at
+  the old path.
+- Code that isn't a declaration goes in `lib/`. A feature's public API, for apps and for other
+  features alike, is its `contract.ts`.
 
-## Steps
+## Working in parallel: what you touch
 
-1. Check the [blocked list](#blocked-a-decision-first). If your feature is there, stop.
+Other agents are converting other features at the same time. To keep merges clean:
+
+- **You touch** your features' new folders, their old folders (which end up holding only forwarding
+  files, see step 7), the tests you move, and the import lines that named files you moved (in tests,
+  `examples/`, `bench/`, `scripts/`, `testing/`).
+- **You don't touch** `deno.json` or `package.json` `exports`, `docs/reference/`, `CHANGELOG.md`, or
+  a theme's shared files (`features/<theme>/mod.ts`, `web.tsx`, `terminal.ts`, `contract.ts`). The
+  forwarding files keep all of those working. Your report lists what to add to them, and the
+  coordinator merges it.
+- The packages group owns `packages/`. It edits a package's own `mod.ts`, `web.tsx` and
+  `contract.ts` directly, with no forwarding files. Each package keeps its entries (`.`, `./web`,
+  `./contract`), and those files re-export the generated ones, as `packages/work/mod.ts` does.
+- If you can't avoid a shared file, change only the lines that name your features, and say so in
+  your report.
+
+## Steps, for each feature
+
+1. Measure the old code first (see [the report](#your-report)).
 2. `git mv` each file to its place in `features/<name>/` (the mapping is below), so history follows.
 3. Split files that declare several things into one file per declaration, each with a default
-   export. Shared code (old `shared/`, helpers several files use) goes to `lib/`.
-4. Turn hand-written Action inputs into types on `run`'s second parameter where the generated schema
-   would be identical (see [Types](#types-that-match-the-old-schemas)); keep the rest explicit.
-5. Write `feature.ts` (and `feature.web.ts`, `feature.terminal.ts`) with the feature's own fields
-   and the old `defineFeature`'s doc comment on top.
-6. Run `deno task gen:features`. It writes `mod.ts` (and `web.ts`, `terminal.ts`) into the folder.
-   Commit them; never edit them.
-7. Point the theme at the new folder: its `mod.ts`, `web.tsx`, `terminal.ts` and `contract.ts`
-   re-export the new files (see `features/access/mod.ts`). Old entry keys in `deno.json` that
-   pointed into the old folder now point at the new files.
-8. Add the new entries to `deno.json` `exports`, and the same lines in the same order to
-   `package.json`: `./features/<name>` → `./features/<name>/mod.ts`, plus `/web` and `/terminal`
-   when generated. Put them after the theme's last key.
-9. Move the tests (see [Tests](#tests)), fix every import of the old paths
-   (`git grep -n "<theme>/<old-folder>/"`), and run [the checks](#checks).
-10. Commit: one commit per feature, its message ending with the co-author line the branch uses.
+   export. Shared code (the old `shared/`, helpers several files use) goes to `lib/`.
+4. Give the declarations types (see [types](#types-that-match-the-old-schemas)):
+   - Action inputs become the type of `run`'s second parameter.
+   - Collections use `defineCollection<T>`.
+   - Keep a hand-written schema only where the type can't say it.
+5. Write `feature.ts`, plus `feature.web.ts` or `feature.terminal.ts` if needed, with the feature's
+   own fields. Put the old `defineFeature`'s doc comment on top.
+6. Run `deno task gen:features`. In a package, see [packages](#packages). It writes `mod.ts`, and
+   `web.ts` and `terminal.ts` when there is something for them, into the folder. Commit them and
+   never edit them.
+7. Forward from the old path. For each old file that other files import (`mod.ts`, `web.tsx`,
+   `terminal.ts`, `contract.ts`, a file like `channels.ts` that a theme imports), leave a file at
+   the same path that only re-exports the new folder's entries. For example,
+   `features/access/spaces/mod.ts`:
+
+   ```ts
+   // Moved to features/spaces/: this file keeps the old entry points working until they go.
+   export * from "../../spaces/mod.ts";
+   export { spacesTerminal as accessTerminal } from "../../spaces/terminal.ts"; // an old name
+   ```
+
+   - Re-export `default` (`export { default } from …`) if the old file had one.
+   - Keep each name the old file exported: `same-features` checks every entry's exports.
+   - A forwarding file may contain only `export … from` lines, and only from a feature folder's
+     `mod.ts`, `web.ts`, `terminal.ts` or `contract.ts`. `testing/boundaries.test.ts` allows exactly
+     that.
+8. Move the tests (see [tests](#tests)) and fix every import of a moved file (`git grep` the old
+   path).
+9. Run [the checks](#checks), then commit. Use one commit per feature, with the branch's co-author
+   line.
 
 ## Where each file goes
 
-| Old                                                       | New, in `features/<name>/`                                        |
-| --------------------------------------------------------- | ----------------------------------------------------------------- |
-| `defineFeature({ name, requires, guard, who, check, … })` | `feature.ts`: `export default { … } satisfies Partial<Feature>`   |
-| An Action `"person.rename": { … }`                        | `actions/person.rename.ts`: `export default defineAction({ … })`  |
-| A collection `person` with its queries                    | `collections/person.ts`: `export default defineCollection({ … })` |
-| An event, Processor or schedule `x`                       | `events/x.ts`, `processors/x.ts`, `schedules/x.ts`                |
-| A resource kind `names` (its object of entries)           | `resources/names.ts`                                              |
-| An adapter `adapters.mail.local`                          | `adapters/mail/local.ts`                                          |
-| A Route `/signin/dev`                                     | `routes/signin/dev.ts` (a folder is a path segment)               |
-| A View `context:notes`                                    | `views/context/notes.ts` (a folder is a colon)                    |
-| `<name>-web`'s own fields, Views, resources               | `feature.web.ts`, `views/web/…`, `resources/web/…`                |
-| `<name>-terminal`'s                                       | `feature.terminal.ts`, `views/terminal/…`, `resources/terminal/…` |
-| `shared/*.ts`, helpers                                    | `lib/*.ts`                                                        |
-| `contract.ts`                                             | `contract.ts`                                                     |
-| `features/<theme>/tests/<name>.test.ts`                   | `tests/<name>.test.ts`                                            |
+| Old                                                       | New, in `features/<name>/`                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `defineFeature({ name, requires, guard, who, check, … })` | `feature.ts`: `export default { … } satisfies Partial<Feature>`    |
+| An Action `"person.rename": { … }`                        | `actions/person.rename.ts`: `export default defineAction({ … })`   |
+| A collection `person` with its queries                    | `collections/person.ts`: `export default defineCollection<T>({…})` |
+| An event, Processor or schedule `x`                       | `events/x.ts`, `processors/x.ts`, `schedules/x.ts`                 |
+| A resource kind `names` (its object of entries)           | `resources/names.ts`                                               |
+| An adapter `adapters.mail.local`                          | `adapters/mail/local.ts`                                           |
+| A Route `/signin/dev`                                     | `routes/signin/dev.ts` (a folder is a path segment)                |
+| A Route `/hooks/voice/:name/over`                         | `routes/hooks/voice/[name]/over.ts` (`[name]` is `:name`)          |
+| A Route `/files/:path*`                                   | `routes/files/[...path].ts`                                        |
+| A View `context:notes`                                    | `views/context/notes.ts` (a folder is a colon)                     |
+| `<name>-web`'s own fields, Views, resources               | `feature.web.ts`, `views/web/…`, `resources/web/…`                 |
+| `<name>-terminal`'s                                       | `feature.terminal.ts`, `views/terminal/…`, `resources/terminal/…`  |
+| `shared/*.ts`, helpers                                    | `lib/*.ts`                                                         |
+| `contract.ts`                                             | `contract.ts`                                                      |
+| `features/<theme>/tests/<name>.test.ts`                   | `tests/<name>.test.ts`                                             |
 
-A host feature with no fields of its own still gets a `feature.web.ts` (`export default {}`) when
-its old declaration had a doc comment: the generated export carries it, and the reference pages read
-it.
+Some special cases:
+
+- A host side with no fields of its own still gets a `feature.web.ts` (`export default {}`) if its
+  old declaration had a doc comment. The generated export carries the comment, and the reference
+  pages read it.
+- A feature that isn't a host side can't take `.tsx` View files; its Views must be `.ts`. This
+  affects `web-shell` and `terminal-shell`. Give each View a `.ts` file that re-exports the
+  component from `lib/` (`export { shellView as default } from "../lib/shell.tsx";`), as the old
+  `mod.ts` did.
+- A Route with a bare `*` or a host (`/files/*`, `/o/:org/*`, `*://*:*/*`) can't be a file name. A
+  feature with one keeps **all** its Routes in `feature.ts`, because a `routes/` folder would
+  replace them. The same holds for every kind: it lives in folders or in `feature.ts`, never both.
 
 ## Types that match the old schemas
 
-The compiler's schema from a type must equal the old one, key for key (order aside). Compare the
-generated `mod.ts` with the old `input` before you delete it. What the type reader does:
+The schema generated from a type must equal the old one key for key, though key order doesn't
+matter. Compare the generated `mod.ts` with the old schema before you delete it. The type reader
+does this:
 
-- `string`, `number`, `boolean`, literals (`"a" | "b"` is `enum`, sorted; `true` is `const`),
-  arrays, tuples, `T | null` (`anyOf`), `Record<string, T>`.
-- Every object is closed (`additionalProperties: false`), its properties and `required` sorted. `?`
-  is optional; everything else is required.
-- A `/** doc */` comment on a property is its `description`. Prose that wasn't a description in the
-  old schema goes in a `//` comment, and tags alone in their own `/** */` (see
-  `features/contacts/actions/contact.start.ts`).
-- Tags, one per line: `@minLength`, `@maxLength`, `@pattern`, `@format`, `@minimum`, `@maximum`,
+- **Basic types:**
+  - `string`, `number`, `boolean` and arrays map directly, and so does `Record<string, T>`.
+  - `T | null` gives `type: [T, "null"]`, with T's constraints alongside.
+  - `@integer` on `number | null` gives `type: ["integer", "null"]`.
+- **Closed objects:** an object with no index signature is closed (`additionalProperties: false`).
+  Its properties and `required` are sorted, and `?` makes a property optional.
+- **Open objects:** an `unknown` index signature makes an object open (no `additionalProperties`),
+  as every Pairz collection is. Write `[field: string]: unknown` in the type, or
+  `& Record<string,
+  unknown>`. `Record<string, unknown>` alone gives `{ type: "object" }`. For an
+  example, see `features/contacts/collections/contact.ts`.
+- **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
+  almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
+  see `features/contacts/actions/contact.start.ts`.
+- **Tags**, one per line: `@minLength`, `@maxLength`, `@pattern`, `@format`, `@minimum`, `@maximum`,
   `@exclusiveMinimum`, `@exclusiveMaximum`, `@minItems`, `@maxItems`, `@uniqueItems`, `@default`,
-  `@examples`, `@type integer`.
+  `@examples`, `@integer`.
+- **The `_id` field:** leave the top-level `_id` out of a document type. Export
+  `type X = XFields & { _id: string }` if the old type had it.
 
-Keep the explicit `input` (or `schema`) when the old one has any of these, since a type can't say
-it:
+A named query keeps its params untyped and casts them inside (`params as { secret: string }`). Typed
+params would give the query an `input` it never had.
 
-- an open object (no `additionalProperties: false`), anywhere in it;
-- `type: ["string", "null"]` (a type gives `anyOf`), `oneOf`, `allOf`, `not`, `$ref`, `title`,
-  `multipleOf`, `minProperties`;
-- `{ type: "boolean", enum: [true] }` (a type gives `const`), `additionalProperties: {…}` without
-  `properties: {}` (a type adds it);
-- an integer that may be null (`@type integer` on `number | null` gives `multipleOf: 1`);
-- a `@pattern` containing `*/`, or with spaces at either end.
+**Waiting on a decision.** For now, keep the hand-written schema of any declaration whose old schema
+contains one of these:
 
-A collection's schema stays hand-written, with `Infer` for its document type (see
-`features/identity/collections/person.ts`): Pairz's collections leave their documents open, and a
-generated one is closed.
+- `{ type: "string", enum: [...] }`, because a type gives `enum` without `type` (and `const` for a
+  single value);
+- `{ type: "object", additionalProperties: {…} }` without `properties`, because `Record<string, T>`
+  adds `properties: {}`;
+- `{ type: "object", additionalProperties: false }` with no `properties`, meaning an Action that
+  takes nothing;
+- `{}` or `{ type: "array" }` without `items` (`unknown`, `unknown[]`).
 
-A named query keeps its params untyped, cast inside (`params as { secret: string }`): typed params
-give the query an `input` it never had. Type them only when the old query had that `input`.
+These changes would make them expressible. If they land, this list shrinks.
 
-## `lib/`, contracts and public names
+**Always hand-written**, each for that one declaration (counts are over all features and packages):
+
+- `anyOf`: 8 (`chat.archive`, `shell.set`, `whatsapp.set`, `whatsapp.template`, `whatsapp_number`,
+  team's `agent`);
+- type unions without `null` (`type: ["string", "object", "array"]`): 7, in `models`;
+- bare-`*` and host Routes: 9, in `chat`, `maintenance`, `mcp`, `whatsapp`, `computers` and
+  `directory`, which keep all their Routes in `feature.ts`;
+- `workers`, `labels`, `check`, `who`, `guard`, `defaults`, `requires`: always in `feature.ts`;
+- feature factories (`openapi(…)`, `computerDownloads(…)`, directory's `member`): functions in
+  `lib/`, exported from the feature's `contract.ts`. `openapi` has no feature of its own, so leave
+  it in `features/agents/openapi/`.
+
+## Contracts and names
 
 - `lib/` holds everything that isn't a declaration: helpers, shared types, React components. The
-  compiler ignores it (but for its `.css`).
-- `contract.ts` is what other features may import: document types, resource shapes, constants,
-  declaration helpers. The generated `mod.ts` re-exports it whole.
-- A value the old entry exported that isn't the feature (`hash`, `verify`, `hookRoute`) is exported
-  from `contract.ts`, re-exported from `lib/` (`export { hash } from "./lib/secret.ts"`). This lets
-  other features import it too, which is still to be decided: until then, do as `identity` does.
-- The new entry exports the feature as its name in camel case (`devSignIn`, `contactsWeb`), and by
-  default. If the old name differs, the feature is [blocked](#blocked-a-decision-first).
-- A theme's `contract.ts` re-exports `../<name>/contract.ts`; `testing/boundaries.test.ts` allows
-  that and nothing else.
+  compiler ignores it, apart from its `.css`.
+- `contract.ts` is the feature's public API: document types, resource shapes, constants, helpers,
+  and every value the old entry exported that isn't the feature (`hash`, `verify`, `hookRoute`,
+  `startPool`), re-exported from `lib/`. The generated `mod.ts` re-exports it whole.
+- The old names (`usageFeature`, `terminalFeature`, `accessTerminal`, `chatChannelsPtBR`) are
+  aliases in the forwarding files only, never at the new entry.
+- `terminal`: the new entry's `terminal` is the feature. The terminal host's `terminal` function
+  stays exported from the old entry (`features/interfaces/terminal/mod.ts`); keep it out of the
+  feature's contract.
+- `directory`: `member` is no longer a field of the feature. Put it in `lib/` and export it from
+  directory's `contract.ts` as `directoryMember`, since it makes the `directory-member` feature.
+  `packages/directory/mod.ts` exports both, with no `Object.assign`. `same-features` reports
+  `directory: data … member` as the one expected difference.
+- A theme's `contract.ts` may re-export `../<name>/contract.ts`.
 
 ## Tests
 
-- A test of this feature moves to `features/<name>/tests/`. A test of several features stays in its
-  theme. Shared helpers (`features/access/tests/join.ts`) stay put; import them by path.
-- Imports: the feature from `../mod.ts`, the rest of its old theme from `../../<theme>/mod.ts`.
-  Tests may import anything.
+- A test of one feature moves to `features/<name>/tests/`. A test of several features stays where it
+  is. Shared helpers (`features/access/tests/join.ts`) stay put; import them by path.
+- Imports: the feature from `../mod.ts`, everything else from where it now is. Tests may import
+  anything.
 - The compiler skips `tests/`.
+
+## Packages
+
+In `packages/<pkg>/`, features go in `features/<name>/` and import `pairz` by name. To generate
+them, run `deno run -A ../../cli/mod.ts gen --package` there. Without `node_modules`, the compiler
+can't find TypeScript in a package. Lend it the cached copy, then remove it:
+
+```sh
+mkdir -p node_modules && ln -s ~/Library/Caches/deno/npm/registry.npmjs.org/typescript/6.0.3 node_modules/typescript
+deno run -A ../../cli/mod.ts gen --package        # then --check
+rm -rf node_modules
+```
+
+`packages/work` uses app mode (`pairz gen`, `.pairz/build/`, `app.ts`, `SURFACE.md`). Moving it to
+package mode is part of the packages group: its generated features come out the same.
 
 ## Checks
 
-All must pass before you commit:
+All of these must pass before each commit. `BASE` is the commit your branch started from:
 
 ```sh
-deno task gen:features --check
-deno run -A scripts/same-features.ts <name> [<name>-web] [<name>-terminal]   # those it has
+BASE=$(git merge-base HEAD refactor/features-convention)
+deno task gen:features --check                      # and, in a package, gen --package --check
+deno run -A scripts/same-features.ts --base "$BASE" <name> [<name>-web] [<name>-terminal]
+deno run -A scripts/same-features.ts --base "$BASE" # all of them, before your last commit
 deno fmt --check
 deno lint <the files you touched>
 deno task check
-deno test -A --unstable-no-legacy-abort features/<name> features/<theme> <tests that import what moved>
+deno test -A --unstable-no-legacy-abort features/<name> <the tests you moved or touched>
 deno test -A testing/boundaries.test.ts
-deno run -A scripts/describe.ts --docs --check
 ```
 
-`same-features` also fails when an old entry lost an export. If `describe.ts --docs --check` says a
-reference page is stale, run it without `--check` and read the diff: properties in a new order are
-expected (a generated schema is sorted); anything else is a difference to fix. Then restore
-`docs/reference/` (`git checkout docs/reference`): the merge regenerates it.
+`same-features` exits with 1 on a difference and 2 when a tree can't be read (it says what failed).
+Fix both. Don't run `describe.ts --docs`: field order in the reference changes with sorted schemas,
+and the merge regenerates it once.
 
-## What stays hand-written
+## Your report
 
-These have no file convention. Keep them in `feature.ts`, as they were:
+For each feature:
 
-- Routes with parameters or wildcards (`/accounts/callback/:provider`, `/files/*`, `*://*:*/*`). A
-  feature with one keeps **all** its routes in `feature.ts`: a `routes/` folder would replace them.
-  The same goes for any kind: it's in folders or in `feature.ts`, never both.
-- `workers`, `labels`, `check`, `defaults`, `who`, `guard`, `requires`.
-- A function that makes a feature (`computerDownloads(…)`): it stays a function, in `lib/`, exported
-  from `contract.ts`.
+- **What was done:**
+  - the new folder;
+  - the forwarding files left behind;
+  - what stayed hand-written and why;
+  - anything unexpected.
+- **Size before and after**, as `scripts/feature-size.ts` measures it. Run it on the old paths at
+  `BASE`, then on the new folder plus the old paths (the forwarding files):
 
-## Blocked: a decision first
+  ```sh
+  deno run -A scripts/feature-size.ts --ref "$BASE" features/access/spaces
+  deno run -A scripts/feature-size.ts features/spaces features/access/spaces
+  ```
 
-Don't convert these yet; each waits on a decision:
+  It prints files, lines and hand-written schema nodes. The pilot went from 21 files, 1007 lines and
+  53 nodes to 32 files, 950 lines and 15 nodes.
+- **What to merge into the shared files:**
+  - the `deno.json`/`package.json` exports to add
+    (`"./features/<name>": "./features/<name>/mod.ts"`, plus `/web` and `/terminal`);
+  - the CHANGELOG line;
+  - any shared file you had to touch.
 
-- **Exported under another name:** `chat-channels-pt-br` (`chatChannelsPtBR`), `spaces-terminal`
-  (`accessTerminal`), `usage` (`usageFeature`), `terminal` (`terminalFeature`; `terminal` is also
-  the terminal host's function, which a generated `terminal` would shadow).
-- **More than a feature:** `directory` is `Feature & { member }`.
-- **Packages:** `packages/work` already uses the convention through `pairz gen` (app mode). Moving
-  it, and `packages/billing`, `team` and `directory`, to `pairz gen --package` is one task for
-  later.
+## The groups
 
-## Who does what
-
-| Feature (and its sides)           | Now in                              | Size | Notes                                           |
-| --------------------------------- | ----------------------------------- | ---- | ----------------------------------------------- |
-| `chat` (`-web`, `-terminal`)      | `features/agents/chat/`             | L    | `/files/*` route, `check`                       |
-| `chat-channels`                   | `features/agents/chat/channels.ts`  | S    | resources only                                  |
-| `history`                         | `features/agents/history/`          | S    |                                                 |
-| `memory` (`-web`, `-terminal`)    | `features/agents/memory/`           | M    |                                                 |
-| `memory-extraction`               | `features/agents/memory/mod.ts`     | S    | its own folder                                  |
-| `routines` (`-web`)               | `features/agents/routines/`         | M    |                                                 |
-| `skills` (`-web`)                 | `features/agents/skills/`           | M    |                                                 |
-| `mcpClient`                       | `features/agents/mcpclient/`        | M    | folder `features/mcpClient/`                    |
-| `webTools`                        | `features/agents/webtools/`         | S    | folder `features/webTools/`                     |
-| `models`                          | `features/models/`                  | M    | already its own folder; 7 inputs stay explicit  |
-| `spaces` (`-web`)                 | `features/access/spaces/`           | L    | `labels`; `-terminal` blocked                   |
-| `accounts` (`-web`)               | `features/access/accounts/`         | L    | `:provider` route                               |
-| `email`                           | `features/access/email/mod.ts`      | S    | adapter                                         |
-| `email-sign-in`                   | `features/access/email/`            | L    | 9 routes                                        |
-| `password-sign-in`                | `features/access/email/password.ts` | M    |                                                 |
-| `google-sign-in`                  | `features/access/google/`           | M    | `verify` is public                              |
-| `usage` (`-web`, `-terminal`)     | `features/billing/usage/`           | M    | blocked (name)                                  |
-| `computers` (`-web`, `-terminal`) | `features/compute/computers/`       | L    | wildcard routes, `workers`, `computerDownloads` |
-| `api` (`-web`)                    | `features/interfaces/api/`          | S    |                                                 |
-| `maintenance`                     | `features/interfaces/maintenance/`  | S    | `/maintenance/*` route                          |
-| `mcp`                             | `features/interfaces/mcp/`          | M    | `/mcp/*` route                                  |
-| `push` (`-web`)                   | `features/interfaces/push/`         | M    |                                                 |
-| `terminal`, `terminal-shell`      | `features/interfaces/terminal/`     | M    | `terminal` blocked (name)                       |
-| `voice`                           | `features/interfaces/voice/`        | L    | `:name` routes                                  |
-| `web-shell`, `web-lines`          | `features/interfaces/web/`          | M    | `/web/:name` route                              |
-| `whatsapp` (`-web`)               | `features/interfaces/whatsapp/`     | L    | `/hooks/whatsapp/*` route, 10 collections       |
+| Group | Features, in order                                                                                                                            | Now in                                                                       |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1     | `computers` (and `-web`, `-terminal`); `computerDownloads` and the program pool go into its contract                                          | `features/compute/`                                                          |
+| 2     | `history`, `chat-channels`, `chat-channels-pt-br`, `chat` (and `-web`, `-terminal`)                                                           | `features/agents/chat/`, `history/`                                          |
+| 3     | `webTools`, `memory-extraction`, `memory` (and `-web`, `-terminal`), `skills` (`-web`), `routines` (`-web`), `mcpClient`                      | `features/agents/`                                                           |
+| 4     | `spaces` (and `-web`, `-terminal`), `accounts` (`-web`)                                                                                       | `features/access/`                                                           |
+| 5     | `google-sign-in`, `email`, `password-sign-in`, `email-sign-in`, `usage` (and `-web`, `-terminal`), `models`                                   | `features/access/email/`, `google/`, `features/billing/`, `features/models/` |
+| 6     | `maintenance`, `api` (`-web`), `push` (`-web`), `terminal`, `terminal-shell`, `web-shell`, `web-lines`, `mcp`, `voice`, `whatsapp` (`-web`)   | `features/interfaces/`                                                       |
+| 7     | `packages/work` to package mode, then `stripe`, `stripe-webhook`, `team` (`-web`), `tiers` (`-web`), `credits` (`-web`), `directory` (`-web`) | `packages/`                                                                  |
