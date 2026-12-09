@@ -13,10 +13,16 @@ import type { ViewContext } from "pairz";
 import { setWords } from "pairz/web/words";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import type { ConsoleOrg, GiftCode, Orgs } from "../contract.ts";
-import { codeStatus, dayOf, dollarsOf, newCodeOf, statusOf } from "../views/web/codes.ts";
-import { standingName } from "../views/web/lists.ts";
-import { orgView } from "../views/web/org.tsx";
-import { NewOrg, orgsPalette, OrgSwitcher } from "../views/web/switcher.tsx";
+import {
+  codeStatus,
+  dayOf,
+  dollarsOf,
+  newCodeOf,
+  statusOf,
+} from "../features/directory/lib/web/codes.ts";
+import { standingName } from "../features/directory/lib/web/lists.ts";
+import { orgView } from "../features/directory/lib/web/org.tsx";
+import { NewOrg, orgsPalette, OrgSwitcher } from "../features/directory/lib/web/switcher.tsx";
 import {
   consoleView,
   DeleteDialog,
@@ -25,9 +31,14 @@ import {
   RenameDialog,
   Row,
   SuspendDialog,
-} from "../views/web/console.tsx";
-import { NewCode, Revoke, Row as CodeRow, ShownOnce } from "../views/web/console-codes.tsx";
-import { say } from "../views/web/words.ts";
+} from "../features/directory/lib/web/console.tsx";
+import {
+  NewCode,
+  Revoke,
+  Row as CodeRow,
+  ShownOnce,
+} from "../features/directory/lib/web/console-codes.tsx";
+import { say } from "../features/directory/lib/web/words.ts";
 import { wordsDoc } from "./words.ts";
 
 const noCall = () => Promise.resolve({} as never);

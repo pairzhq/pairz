@@ -1,9 +1,7 @@
 /**
- * The directory feature's contract: what other features' front ends use of it
- * in the browser, its browser half (views/web/orgs.ts): the person's orgs
- * and invitations, going between them, and staff's console. They reach the
- * rest over HTTP, at the directory's routes (`/orgs`, `/console/orgs`,
- * `/console/codes`). Its own front end (web.tsx) is built on the same.
+ * The directory's contract (`@pairz/directory/contract`): what other
+ * features' front ends use of it in the browser. See
+ * features/directory/contract.ts.
  */
 export {
   answerOrgInvite,
@@ -33,4 +31,4 @@ export {
   updateOrg,
   useOrgs,
   useSwitching,
-} from "./views/web/orgs.ts";
+} from "./features/directory/contract.ts";

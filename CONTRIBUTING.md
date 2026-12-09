@@ -142,9 +142,11 @@ it writes (`deno task gen:features --check` fails while it's stale). Their theme
 by the names they had. `deno run -A scripts/same-features.ts` checks that every feature is what it
 was on `origin/main`.
 
-`@pairz/work`'s features are laid out as an app's, and `pairz gen` assembles them: after changing
-one, run `deno run -A ../../cli/mod.ts gen` in `packages/work`, and commit its `SURFACE.md` too
-(`packages/work/tests/assembly.test.ts` checks both).
+The product packages' features (`packages/<name>/features/<feature>/`) are laid out the same way,
+and `pairz gen --package` writes their entry points into their folders: after changing one, run
+`deno run -A ../../cli/mod.ts gen --package` in its package, and commit what it writes (CI runs it
+with `--check` in each package). Each package's own entries (`mod.ts`, `web.tsx`, `contract.ts`)
+re-export them.
 
 A feature reaches another only through the runtime, by name. A feature that builds on another says
 so (`requires: ["chat"]`), and imports only its `contract.ts`: the shapes of its documents and
@@ -154,8 +156,8 @@ Never its code. Features that would share code are one feature, as `models` is.
 Features' CSS is only layout, on the theme's variables. `testing/styles.test.ts` fails otherwise. It
 lives in `.css` files beside the components, each with its generated module, `x.css.ts` (the text
 the components import): edit the `.css`, then run `deno run -A scripts/describe.ts --docs`, which
-writes them (`pairz gen` does, in `packages/work`), and commit both. `deno fmt` leaves `.css` files
-as they're written.
+writes them (`pairz gen --package` does, in a package), and commit both. `deno fmt` leaves `.css`
+files as they're written.
 
 The style is factories and plain data, with no classes.
 

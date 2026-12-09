@@ -9,7 +9,7 @@ import { type Actor, createRuntime, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import models, { type LlmAdapter } from "pairz/features/models";
 import { type Agent, chat, type Message } from "pairz/features/agents";
-import { team } from "../team/mod.ts";
+import { team } from "../features/team/mod.ts";
 import { access } from "pairz/features/access";
 import { join } from "./join.ts";
 import { test } from "pairz/testing";

@@ -1457,7 +1457,7 @@ From the [product packages](#product-packages):
   [`tiers`](reference/features/tiers.md) ([web](reference/features/tiers-web.md)).
 - **`@pairz/directory`:** [`directory`](reference/features/directory.md)
   ([web](reference/features/directory-web.md)) and what each org gets of it,
-  [`directory.member`](reference/features/directory-member.md).
+  [`directoryMember`](reference/features/directory-member.md).
 - **`@pairz/billing`:** [`credits`](reference/features/credits.md)
   ([web](reference/features/credits-web.md)), [`stripe`](reference/features/stripe.md),
   [`stripeWebhook`](reference/features/stripe-webhook.md).

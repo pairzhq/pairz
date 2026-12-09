@@ -32,7 +32,7 @@ import {
   postgresStore,
 } from "../../stores/sql/postgres/mod.ts";
 import { devSignIn, googleSignIn, identity } from "../../features/access/mod.ts";
-import { directory, type Operations, type OrgInfo } from "@pairz/directory";
+import { directory, directoryMember, type Operations, type OrgInfo } from "@pairz/directory";
 import { type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
 import { features } from "./app.ts";
@@ -102,7 +102,7 @@ const orgs = runtimes(async (id) => {
         name: "computers-here",
         resources: { computers: { url: `http://127.0.0.1:${port}` } },
       }),
-      directory.member(dir, org),
+      directoryMember(dir, org),
     ],
     executors: 2,
   });

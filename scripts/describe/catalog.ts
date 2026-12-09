@@ -161,7 +161,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   documentsWeb: work,
   directory: directory,
   directoryWeb: directory,
-  "directory.member": {
+  directoryMember: {
     ...directory,
     make: (member) =>
       (member as (dir: unknown, org: unknown) => Feature)(
@@ -169,7 +169,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
         { id: "acme", name: "Acme", kind: "team" },
       ),
     example:
-      "The directory gives each org's runtime this feature: `directory.member(dir, org)`. This page describes it for an org named Acme.",
+      "The directory gives each org's runtime this feature: `directoryMember(dir, org)`. This page describes it for an org named Acme.",
   },
   credits: billing,
   creditsWeb: billing,

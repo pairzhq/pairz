@@ -10,5 +10,5 @@
  * await web({ features: [webShell, chatWeb, spacesWeb, teamWeb, tiersWeb], root });
  * ```
  */
-export { teamWeb } from "./team/web.tsx";
-export { tiersWeb } from "./tiers/web.tsx";
+export { teamWeb } from "./features/team/web.ts";
+export { tiersWeb } from "./features/tiers/web.ts";
