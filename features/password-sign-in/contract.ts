@@ -33,6 +33,6 @@ export type PasswordSignInSettings = {
 
 export { hashPassword, noPassword, readable, same, stale, verifyPassword } from "./lib/password.ts";
 export { passwordIn } from "./lib/inputs.ts";
-export { type Asker, aTry, type Counting, type Kind, SAID, take } from "./lib/limits.ts";
+export { type Asker, aTry, type Counting, SAID, take } from "./lib/limits.ts";
 export { keepPerson, sessionFor } from "./lib/people.ts";
-export { step, type StepOptions } from "./lib/step.ts";
+export { step } from "./lib/step.ts";

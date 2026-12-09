@@ -7,9 +7,6 @@
  */
 import { failure } from "../../../runtime/mod.ts";
 
-/** An identifier's input schema. */
-export const IDENTIFIER = { type: "string", minLength: 1, maxLength: 200 } as const;
-
 /** The longest identifier kept, once read. */
 const LONGEST = 120;
 
