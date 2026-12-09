@@ -46,7 +46,7 @@ It keeps 1 collection, on the record: every change to it is an event.
 
 | Collection | Kept as   | Fields                    |
 | ---------- | --------- | ------------------------- |
-| `contact`  | documents | `in`, `via`, `name`, `at` |
+| `contact`  | documents | `at`, `in`, `name`, `via` |
 
 The access rules cover `contact`: each document is in a space, and only those who reach the space
 reach it.

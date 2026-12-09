@@ -133,7 +133,31 @@ export const contacts: Feature = defineFeature({
     },
   },
   collections: {
-    "contact": collectionContact,
+    "contact": {
+      ...collectionContact,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "in",
+          "via"
+        ]
+      },
+    },
   },
   resources: {
     "context": resourceContext,

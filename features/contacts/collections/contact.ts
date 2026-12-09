@@ -7,28 +7,24 @@
  * the agent working for them (it's shared with them on its own, as their
  * chats are), and no one else's.
  */
-import { defineCollection, type Infer, people } from "../../../runtime/mod.ts";
+import { defineCollection, people } from "../../../runtime/mod.ts";
 import { namesOf } from "../../access/spaces/contract.ts";
 import { CONTACT } from "../contract.ts";
 
-// Written by hand: the schema leaves its documents open (no `additionalProperties: false`),
-// which a type can't say.
-const contactSchema = {
-  type: "object",
-  properties: {
-    /** The space of the line it first came by. */
-    in: { type: "string" },
-    /** Where it first came from: `whatsapp`, `voice`, `mcp`, `web`. */
-    via: { type: "string" },
-    /** What it's called: its WhatsApp profile's name. */
-    name: { type: "string" },
-    at: { type: "string" },
-  },
-  required: ["in", "via", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface ContactFields {
+  // The space of the line it first came by.
+  in: string;
+  // Where it first came from: `whatsapp`, `voice`, `mcp`, `web`.
+  via: string;
+  // What it's called: its WhatsApp profile's name.
+  name?: string;
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export default defineCollection({
-  schema: contactSchema,
+export default defineCollection<ContactFields>({
   queries: {
     /**
      * Names by id (`{ ids }`, each `contact:<id>`), as the asker reads them:
@@ -57,4 +53,4 @@ export default defineCollection({
   },
 });
 
-export type Contact = Infer<typeof contactSchema> & { _id: string };
+export type Contact = ContactFields & { _id: string };

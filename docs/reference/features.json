@@ -8837,31 +8837,31 @@
           "summary": "",
           "kind": "documents",
           "fields": [
+            "at",
             "in",
-            "via",
             "name",
-            "at"
+            "via"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "in": {
+              "at": {
                 "type": "string"
               },
-              "via": {
+              "in": {
                 "type": "string"
               },
               "name": {
                 "type": "string"
               },
-              "at": {
+              "via": {
                 "type": "string"
               }
             },
             "required": [
+              "at",
               "in",
-              "via",
-              "at"
+              "via"
             ]
           },
           "durable": true,
