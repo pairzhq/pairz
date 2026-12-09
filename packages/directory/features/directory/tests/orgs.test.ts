@@ -145,6 +145,11 @@ test("orgs: sign in, make and enter orgs, invite, staff, remove, suspend", async
     const after = await (await bob.send("GET", "/orgs")).json();
     assertEquals(after.orgs.map((o: { name: string }) => o.name), ["bob"]);
 
+    // No such org to suspend or rename: a 404.
+    const nope = { org: "nope", suspended: true };
+    assertEquals((await sam.send("POST", "/api/actions/org.suspend", nope)).status, 404);
+    const unnamed = { org: "nope", name: "Nope" };
+    assertEquals((await sam.send("POST", "/api/actions/org.rename", unnamed)).status, 404);
     // Suspended, Acme lets nobody in, by its address either.
     await sam.send("POST", "/api/actions/org.suspend", { org: acme.id, suspended: true });
     assertEquals((await ana.send("POST", "/orgs/enter", { org: acme.id })).status, 403);
