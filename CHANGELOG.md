@@ -39,9 +39,10 @@
   `@pairz/directory`'s, **which breaks**: `directory.member` is `directoryMember(dir, org)`, and
   staff's console calls `org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`,
   `code.list`, `code.create` and `code.revoke` over the REST API as the staff member, so the record
-  names who it was. The routes that called them as the system are gone (`/console/orgs`,
-  `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an
-  org's SQL download stays, at `/console/orgs/:org/export`.
+  names who it was (`org.delete` takes the org's name as they typed it, `confirm`). The routes that
+  called them as the system are gone (`/console/orgs`, `/console/orgs/:org`,
+  `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an org's SQL download
+  stays, at `/console/orgs/:org/export`.
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
   beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
   `type: ["integer", "null"]`. What it accepts is the same; run `pairz gen` to update the build.

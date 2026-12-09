@@ -386,6 +386,9 @@ export const directory: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "confirm": {
+            "type": "string"
+          },
           "org": {
             "type": "string"
           }

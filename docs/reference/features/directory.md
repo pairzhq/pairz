@@ -151,7 +151,7 @@ What each Action takes (`features.json` has each whole schema):
 | `invite.org`    | `org`                                 |                              |
 | `invite.send`   | `by`, `email`, `org`, `role`          | `from`                       |
 | `org.create`    | `by`, `name`                          | `id`, `kind`                 |
-| `org.delete`    | `org`                                 |                              |
+| `org.delete`    | `org`                                 | `confirm`                    |
 | `org.enter`     | `org`, `person`                       | `email`, `staff`             |
 | `org.leave`     | `org`, `person`                       |                              |
 | `org.list`      |                                       | `limit`, `skip`              |

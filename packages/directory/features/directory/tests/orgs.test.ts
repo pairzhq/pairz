@@ -189,11 +189,12 @@ test("orgs: staff move an org's rows, export them, and delete the org", async ()
     const exported = await sam.send("GET", `/console/orgs/${acme.id}/export`);
     assertEquals(await exported.text(), `-- ${acme.id}\n`);
     assert(exported.headers.get("content-disposition")!.includes(`${acme.id}.sql`));
-    // Deleted (the console asks for its exact name first), only by staff; then nobody's in it.
-    const remove = (who: typeof sam) =>
-      who.send("POST", "/api/actions/org.delete", { org: acme.id });
-    assertEquals((await remove(ana)).status, 403);
-    assertEquals((await remove(sam)).status, 200);
+    // Deleted only by staff, and only when its name is typed; then nobody's in it.
+    const remove = (who: typeof sam, confirm: string) =>
+      who.send("POST", "/api/actions/org.delete", { org: acme.id, confirm });
+    assertEquals((await remove(ana, "Acme")).status, 403);
+    assertEquals((await remove(sam, "acme")).status, 400);
+    assertEquals((await remove(sam, "Acme")).status, 200);
     assertEquals(done, [`move ${acme.id} acme`, `drop ${acme.id}`]);
     const orgs = await (await ana.send("GET", "/orgs")).json();
     assertEquals(orgs.orgs.map((o: { name: string }) => o.name), ["ana"]);

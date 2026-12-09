@@ -204,7 +204,9 @@ Both are in `directory`, group 7's, and both change what it declares on purpose:
    `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes` and `/console/codes/revoke`
    gone from `directory: describe routes[…]` and `directory: data routes`, the download of an org's
    rows in their place as `/console/orgs/:org/export`, and `directory: describe listing.problems`,
-   which names the routes not under `/directory`.
+   which names the routes not under `/directory`. The route checked the org's name staff typed
+   before deleting it; `org.delete` checks it now, so its input takes it: expected,
+   `directory: describe actions[org.delete].input.properties.confirm`.
 
 List both in your report, as differences you expected and checked.
 

@@ -352,10 +352,10 @@ export const exportOrgUrl = (org: string): string =>
 
 /**
  * Deletes an org for good, its rows with it. Its exact name confirms it: the
- * console asks for it (`name`) before it lets anyone delete.
+ * console asks for it (`name`), and the directory refuses any other.
  */
-export async function deleteOrg(org: string, _name: string): Promise<void> {
-  await ask("org.delete", { org });
+export async function deleteOrg(org: string, name: string): Promise<void> {
+  await ask("org.delete", { org, confirm: name });
 }
 
 /** A gift code as staff's console lists it: never the code itself, which is only kept hashed. */

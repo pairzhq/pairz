@@ -43,11 +43,15 @@ export async function moveRows(ctx: Context, org: string, to: OrgInfo["placement
   return true;
 }
 
-/** Drops an org's rows (`operations.drop`), the org closed first: nothing of it is kept. */
-export async function dropRows(ctx: Context, org: string): Promise<void> {
+/**
+ * Drops an org's rows (`operations.drop`), the org closed first: nothing of it is kept, so its
+ * name, typed (`confirm`), must say which.
+ */
+export async function dropRows(ctx: Context, org: string, confirm?: string): Promise<void> {
   const info = await infoOf(ctx, org);
   const { drop } = settingsOf(ctx).operations ?? {};
   if (!drop) throw unavailable("This app doesn't delete orgs");
+  if (confirm !== info.name) throw invalid("Type the org's name to delete it");
   await orgsIn(ctx.resources).close(info.id);
   await drop(info);
 }
