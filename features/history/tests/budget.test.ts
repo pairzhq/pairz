@@ -8,12 +8,12 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createRuntime, defineAction, defineFeature, type Store } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Prompt, tool } from "../chat/mod.ts";
-import { history, type Summary } from "../history/mod.ts";
-import { IMAGE, PAGE, pagesOf, weigh } from "../history/shared/weight.ts";
-import { windowStart } from "../chat/shared/lineage.ts";
+import { chat, type Prompt, tool } from "../../agents/chat/mod.ts";
+import { history, type Summary } from "../mod.ts";
+import { IMAGE, PAGE, pagesOf, weigh } from "../lib/weight.ts";
+import { windowStart } from "../../agents/chat/shared/lineage.ts";
 import { test } from "../../../testing/mod.ts";
-import { attached } from "./fixtures/files.ts";
+import { attached } from "../../agents/tests/fixtures/files.ts";
 
 const text = (m: LlmMessage) => m.text ?? "";
 const said = (messages: LlmMessage[]) => messages.map(text).join("\n");

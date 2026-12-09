@@ -1,6 +1,6 @@
 /** How history is summarized (the `history` resource, which an app patches): the model, a line's size, and the tail's and outline's budgets. */
-import type { Resources } from "../../../../runtime/mod.ts";
-import type { ModelRef } from "../../../models/contract.ts";
+import type { Resources } from "../../../runtime/mod.ts";
+import type { ModelRef } from "../../models/contract.ts";
 
 export type HistorySettings = {
   /** The model that writes summary lines (`"provider/model"`, …): a fast, cheap one does well. */

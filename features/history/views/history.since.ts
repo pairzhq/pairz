@@ -5,12 +5,12 @@
  * A thread whose outline came later (or has none yet) gets chat's own window
  * (`undefined`); `null` while the outline is still being read.
  */
-import type { ViewContext } from "../../../../runtime/mod.ts";
+import type { ViewContext } from "../../../runtime/mod.ts";
 import type { Outline } from "../collections/outline.ts";
-import type { Outlined } from "../shared/lines.ts";
-import { hasLines } from "../shared/summarized.ts";
+import type { Outlined } from "../lib/lines.ts";
+import { hasLines } from "../lib/summarized.ts";
 
-export const sinceView = (thread: Outlined, ctx: ViewContext): string | null | undefined => {
+export default (thread: Outlined, ctx: ViewContext): string | null | undefined => {
   const state = ctx.db.collection<Outline>("outline").findOne({ _id: thread._id });
   if (state.status !== "ready") return null;
   const outline = state.value;

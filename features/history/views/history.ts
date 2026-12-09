@@ -1,12 +1,12 @@
-import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { LlmMessage } from "../../../models/contract.ts";
-import type { Message } from "../../chat/contract.ts";
+import type { ViewContext } from "../../../runtime/mod.ts";
+import type { LlmMessage } from "../../models/contract.ts";
+import type { Message } from "../../agents/chat/contract.ts";
 import type { Line, Outline } from "../collections/outline.ts";
 import type { Summary } from "../collections/summary.ts";
-import { node, type Outlined } from "../shared/lines.ts";
-import { hasLines } from "../shared/summarized.ts";
-import { summaryView } from "./summary.ts";
-import { idsIn, namesIn, withNames } from "../../../access/spaces/contract.ts";
+import { node, type Outlined } from "../lib/lines.ts";
+import { hasLines } from "../lib/summarized.ts";
+import summaryView from "./summary.ts";
+import { idsIn, namesIn, withNames } from "../../access/spaces/contract.ts";
 
 const HEADER = "Earlier in this conversation, summarized, oldest first. Each line is id+n|text: " +
   "the n messages from id on; a line whose id starts with s is your own steps (your tool calls " +
@@ -19,7 +19,7 @@ const HEADER = "Earlier in this conversation, summarized, oldest first. Each lin
  * an outline, every message. With `from` (where the agent's window by age
  * starts), only lines whose newest message is that new.
  */
-export function historyView(
+export default function historyView(
   { thread, messages, from }: { thread: Outlined; messages: Message[]; from?: string },
   ctx: ViewContext,
 ): LlmMessage[] {

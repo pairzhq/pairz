@@ -2,16 +2,16 @@
  * `zoom`: opens a summary line into the two it was made from, down to the
  * message whole; a line of the agent's own steps (`s…`), down to the step.
  */
-import type { Context } from "../../../../runtime/mod.ts";
-import type { LlmMessage } from "../../../models/contract.ts";
-import { type Message, tool } from "../../chat/contract.ts";
+import type { Context } from "../../../runtime/mod.ts";
+import type { LlmMessage } from "../../models/contract.ts";
+import { type Message, tool } from "../../agents/chat/contract.ts";
 import type { Summary } from "../collections/summary.ts";
-import { lineOf, node, type Outlined, stepOf } from "../shared/lines.ts";
-import { namesFor } from "../../../access/spaces/contract.ts";
-import { summarized } from "../shared/summarized.ts";
-import { summaryView } from "../views/summary.ts";
+import { lineOf, node, type Outlined, stepOf } from "../lib/lines.ts";
+import { namesFor } from "../../access/spaces/contract.ts";
+import { summarized } from "../lib/summarized.ts";
+import summaryView from "../views/summary.ts";
 
-export const zoom = tool({
+const zoom = tool({
   annotations: { readOnly: true },
   // Only where there is a summary to open.
   offer: (_agent, thread, ctx) =>
@@ -35,6 +35,9 @@ export const zoom = tool({
   },
   run: (input, ctx) => open(ctx, ctx.thread, input, ctx.agent),
 });
+
+// Agents' own: opening a summary line.
+export default { zoom };
 
 /** Runs `zoom` for a thread: in its tree, or (`s…`) in the calling agent's tree of its steps. */
 async function open(

@@ -5,16 +5,16 @@
  * thread's tree, numbered as it came; a step in its agent's own tree, numbered
  * as it leaves, which only that agent is sent and opens.
  */
-import type { Context, Event, ProcessorDef } from "../../../../runtime/mod.ts";
-import type { Completion, LlmMessage } from "../../../models/contract.ts";
-import type { Message } from "../../chat/contract.ts";
+import { type Context, defineProcessor, type Event } from "../../../runtime/mod.ts";
+import type { Completion, LlmMessage } from "../../models/contract.ts";
+import type { Message } from "../../agents/chat/contract.ts";
 import type { Line, Outline, Steps } from "../collections/outline.ts";
 import type { Summary } from "../collections/summary.ts";
-import { type HistorySettings, settingsOf } from "../shared/settings.ts";
-import { clip, cut, lineOf, node, size, stepOf } from "../shared/lines.ts";
-import { hasLines } from "../shared/summarized.ts";
-import { weightOf } from "../shared/weight.ts";
-import { namesFor } from "../../../access/spaces/contract.ts";
+import { type HistorySettings, settingsOf } from "../lib/settings.ts";
+import { clip, cut, lineOf, node, size, stepOf } from "../lib/lines.ts";
+import { hasLines } from "../lib/summarized.ts";
+import { weightOf } from "../lib/weight.ts";
+import { namesFor } from "../../access/spaces/contract.ts";
 
 /** Shared messages that always stay whole, however much they weigh: the newest ones. */
 const KEPT = 4;
@@ -438,7 +438,7 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
  * again mid-turn (a retry) reads it. The loop's own steps stay whole, as what
  * comes after the newest shared messages always does.
  */
-export const compactor: ProcessorDef = {
+export default defineProcessor({
   on: ["message.created", "wait.created"],
   where: {
     $or: [
@@ -449,4 +449,4 @@ export const compactor: ProcessorDef = {
   },
   key: (event: Event) => String((event.data.doc as Message).thread),
   run: (ctx, event) => compact(ctx, event, settingsOf(ctx)),
-};
+});

@@ -1,4 +1,4 @@
-import type { ViewContext } from "../../../../runtime/mod.ts";
+import type { ViewContext } from "../../../runtime/mod.ts";
 import type { Outline } from "../collections/outline.ts";
 
 /** Whether anything left a thread's tail as a line: a shared message, or an agent's step. */

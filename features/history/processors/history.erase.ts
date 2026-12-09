@@ -1,7 +1,7 @@
 /** A chat erased (`thread.deleted`): its summaries go with it, and what was shown of them. */
-import type { ProcessorDef } from "../../../../runtime/mod.ts";
+import { defineProcessor } from "../../../runtime/mod.ts";
 
-export const eraser: ProcessorDef = {
+export default defineProcessor({
   on: "thread.deleted",
   key: (event) => String(event.data._id),
   run: async (ctx, event) => {
@@ -11,4 +11,4 @@ export const eraser: ProcessorDef = {
       await tx.db.collection("outline").deleteMany({ _id: thread });
     });
   },
-};
+});
