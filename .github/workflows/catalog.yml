@@ -22,7 +22,7 @@ jobs:
           deno-version: v2.x
       - run: deno task catalog
       - name: Tests that read the catalog
-        run: deno test -A --unstable-no-legacy-abort features/models/tests/choice.test.ts features/billing/tests/usage.test.ts
+        run: deno test -A --unstable-no-legacy-abort features/models/tests/choice.test.ts features/usage/tests/usage.test.ts
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: catalog/refresh
