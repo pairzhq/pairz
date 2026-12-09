@@ -170,6 +170,8 @@ same (a bare enum, as a union of literals).
 
 **Always hand-written**, each for that one declaration (counts are over all features and packages):
 
+- an event's `schema` (`events/x.ts`) and a tool's `input` (`tool()` in a resource): the compiler
+  reads neither from a type;
 - bare-`*` and host Routes: 9, in `chat`, `maintenance`, `mcp`, `whatsapp`, `computers` and
   `directory`, which keep all their Routes in `feature.ts`;
 - `workers`, `labels`, `check`, `who`, `guard`, `defaults`, `requires`: always in `feature.ts`;
