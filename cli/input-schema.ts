@@ -288,10 +288,12 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     active.add(type);
     try {
       // A mapped or intersected property can have a different type than its declaration.
-      // Only reuse that declaration's schema when it still describes this value.
+      // Only reuse that declaration's schema when it still describes this value. An optional one
+      // adds `undefined`; to a type TypeScript can't read (an `Infer` without its types), `any`.
       const declared = node && checker.getTypeFromTypeNode(node);
       const matches = declared === type || (declared && type.isUnion() &&
-        checker.getNullableType(declared, F.Undefined) === type);
+        checker.getNullableType(declared, F.Undefined) === type) ||
+        (declared && declared.flags & F.Any && type.flags & F.Any);
       let written = matches ? node : undefined;
       const names = new Set<ts.Symbol>();
       // Primitive aliases disappear from the checked type. Read their docs from the annotation.
@@ -301,6 +303,13 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
           (api.isTypeOperatorNode(written) && written.operator === api.SyntaxKind.ReadonlyKeyword)
         ) {
           written = written.type;
+          continue;
+        }
+        // `T | undefined` says what `field?: T` does: the value is a T.
+        const defined = api.isUnionTypeNode(written) &&
+          written.types.filter((t) => t.kind !== api.SyntaxKind.UndefinedKeyword);
+        if (defined && defined.length === 1) {
+          written = defined[0];
           continue;
         }
         if (!api.isTypeReferenceNode(written)) break;

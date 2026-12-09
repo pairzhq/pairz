@@ -190,11 +190,12 @@ An open object is how a document with fields of its own making is written: give 
 `unknown` index signature (`interface Contact { in: string; [field: string]: unknown }`). Its named
 fields are checked as usual, and other fields are kept as they come.
 
-A field or a list can embed a collection's type (`Infer<typeof schema>`); its `$defs` and `$ref`s
-carry over. On Deno, `gen` resolves type imports through the app's module graph, its import map
-included; an import it can't resolve is reported at the import. A bare name the map sends to a `.ts`
-file (a workspace package's `pairz`) needs no `allowImportingTsExtensions`, and an npm package's own
-dependencies come from Deno's cache, so `Infer` reads its schema's type without `node_modules`.
+A field or a list can embed a collection's type (`Infer<typeof schema>`), optional or not; the
+schema is written as it is, and its `$defs` and `$ref`s carry over. On Deno, `gen` resolves type
+imports through the app's module graph, its import map included; an import it can't resolve is
+reported at the import. A bare name the map sends to a `.ts` file (a workspace package's `pairz`)
+needs no `allowImportingTsExtensions`, and an npm package's own dependencies come from Deno's cache,
+so `Infer` reads its schema's type without `node_modules`.
 
 ## A collection from its type
 

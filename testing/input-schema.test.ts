@@ -556,3 +556,55 @@ test({
     });
   },
 });
+
+test("an optional field typed Infer<typeof schema> gets that schema, as a required one does", async () => {
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  // With the app's types resolved (its deno.json), and without them (`Infer` is then `any`).
+  for (const config of [true, false]) {
+    const dir = tempDir();
+    if (config) {
+      writeFileSync(
+        join(dir, "deno.json"),
+        JSON.stringify({
+          imports: { "json-schema-to-ts": "npm:json-schema-to-ts@3.1.1" },
+          lock: false,
+        }),
+      );
+    }
+    const head = `import type { Infer } from ${JSON.stringify(define)};
+    const POST = { enum: ["new", "same"] } as const;
+    type Post = Infer<typeof POST>;`;
+    const action = join(dir, "routine.create.ts");
+    const collection = join(dir, "routine.ts");
+    writeFileSync(
+      action,
+      `${head}
+      export default { run(_: unknown, input: { post?: Infer<typeof POST>; again?: Post | undefined;
+        always: Infer<typeof POST> }) {} }`,
+    );
+    writeFileSync(
+      collection,
+      `${head}
+      interface Routine { post?: Post; [field: string]: unknown }
+      export default defineCollection<Routine>({});`,
+    );
+    const results = await schemasFromTypes([
+      { file: action, kind: "actions" },
+      { file: collection, kind: "collections" },
+    ], { ts });
+    const post = { enum: ["new", "same"] };
+    assert.deepEqual(generated(results, action), {
+      type: "object",
+      properties: { again: post, always: post, post },
+      required: ["always"],
+      additionalProperties: false,
+    }, `with deno.json: ${config}`);
+    assert.deepEqual(generated(results, collection), {
+      type: "object",
+      properties: { post },
+    }, `with deno.json: ${config}`);
+  }
+});

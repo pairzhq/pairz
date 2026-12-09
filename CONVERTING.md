@@ -138,6 +138,8 @@ does this:
   as every Pairz collection is. Write `[field: string]: unknown` in the type, or
   `& Record<string, unknown>`. `Record<string, unknown>` alone gives `{ type: "object" }`. For
   examples, see `features/identity/collections/` and `features/contacts/collections/contact.ts`.
+- **A schema constant, embedded:** `field: Infer<typeof CONST>` or `field?: Infer<typeof CONST>`
+  gives `CONST` exactly as it is written, a bare `{ enum: [...] }` included.
 - **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
   almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
   see `features/contacts/actions/contact.start.ts`.
