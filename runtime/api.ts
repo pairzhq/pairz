@@ -7,7 +7,9 @@
  *
  * - `GET /api/collections/<name>?filter=<json>&sort=<json>&limit=&skip=`:
  *   `find`; `&count=true`, how many match; `GET …/<id>`: one, by id (404
- *   when it isn't there, or not where the caller reaches).
+ *   when it isn't there, or not where the caller reaches). `QUERY` on the
+ *   collection, with `{ filter, sort, limit, skip, count }` as the body,
+ *   answers what that GET does.
  * - `POST /api/collections/<name>`: inserts the body (201, with where it is).
  * - `PATCH …/<id>`: updates it: the body is an update document, or plain
  *   fields to set (`$set`). `PUT …/<id>`: replaces it. `DELETE …/<id>`:
@@ -17,17 +19,23 @@
  * - `POST /api/actions/<name>`: calls an Action, the body its input; an
  *   `Idempotency-Key` is the call's id, the caller's own (sent again, it
  *   answers what the first did, without doing it twice).
- * - `GET /api/queries/<collection>.<query>?params=<json>`, or `POST` with
- *   the params as the body: runs a named query.
- * - `GET /api/views/<name>?item=<json>`: what a View shows, rendered here.
+ * - `GET /api/queries/<collection>.<query>?params=<json>`, or `QUERY` or
+ *   `POST` with the params as the body: runs a named query.
+ * - `GET /api/views/<name>?item=<json>`, or `QUERY` with the item as the
+ *   body: what a View shows, rendered here.
  * - `POST /api/events/<type>`: emits a declared event (204). An actor with a
  *   scope (a key) emits nothing.
  * - `GET /api/events`: what happens, as it commits, of what the caller may
  *   see (see `follow`).
- * - **A watch:** any GET above asking for `Accept: text/event-stream` gets
- *   its result, then each new result after a commit that changes it, as
- *   server-sent events (`data:` each result, `event: failed` a failure).
+ * - **A watch:** any GET or QUERY above asking for `Accept:
+ *   text/event-stream` gets its result, then each new result after a commit
+ *   that changes it, as server-sent events (`data:` each result, `event:
+ *   failed` a failure).
  * - `GET /api/`: the reference: what this caller may use.
+ *
+ * **QUERY** is HTTP's safe method with a body: a read, like GET, whose JSON
+ * goes in the body instead of the address. Nothing takes it for a write: any
+ * site may send one (see `crossSite`), and it never calls an Action.
  *
  * **Writes from outside** (see `admitted` and `writeOutside`, owner.ts): a
  * collection reaches an outsider only where a rule speaks for it (for
@@ -113,7 +121,7 @@ export const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers":
     "authorization, content-type, accept, idempotency-key, last-event-id",
-  "access-control-allow-methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+  "access-control-allow-methods": "GET, QUERY, POST, PATCH, PUT, DELETE, OPTIONS",
   "access-control-max-age": "86400",
 };
 
@@ -197,9 +205,13 @@ export type Api = {
   close(): void;
 };
 
-/** Whether a request asks to watch: `Accept: text/event-stream`. */
+/** Whether a request is a read with a body: HTTP's `QUERY`. */
+const querying = (request: Request) => request.method === "QUERY";
+
+/** Whether a request asks to watch: a GET or QUERY with `Accept: text/event-stream`. */
 const watching = (request: Request) =>
-  request.method === "GET" && /\btext\/event-stream\b/i.test(request.headers.get("accept") ?? "");
+  (request.method === "GET" || querying(request)) &&
+  /\btext\/event-stream\b/i.test(request.headers.get("accept") ?? "");
 
 /** A search parameter's JSON, or `fallback` when it isn't there. */
 function param<T>(url: URL, name: string, fallback: T): T {
@@ -212,13 +224,47 @@ function param<T>(url: URL, name: string, fallback: T): T {
   }
 }
 
-/** A search parameter that's a whole number of at least 0, if it's there. */
-function whole(url: URL, name: string): number | undefined {
-  const given = url.searchParams.get(name);
-  if (given === null) return undefined;
-  const n = Number(given);
-  if (!Number.isInteger(n) || n < 0) throw fault("invalid", `\`${name}\` is a whole number.`);
-  return n;
+/** A whole number of at least 0 (a search parameter's text, or a body's number), if given. */
+function whole(given: unknown, name: string): number | undefined {
+  if (given === undefined) return undefined;
+  const n = typeof given === "string" ? Number(given) : given;
+  if (!Number.isInteger(n) || (n as number) < 0) {
+    throw fault("invalid", `\`${name}\` is a whole number.`);
+  }
+  return n as number;
+}
+
+/**
+ * What a read of a collection asks: a GET's search parameters (JSON where
+ * they're objects), or a QUERY's body, `{ filter, sort, limit, skip, count }`.
+ */
+async function asked(request: Request, url: URL) {
+  if (!querying(request)) {
+    const search = url.searchParams;
+    return {
+      filter: param(url, "filter", {}),
+      sort: search.has("sort") ? param(url, "sort", {}) : undefined,
+      limit: search.get("limit") ?? undefined,
+      skip: search.get("skip") ?? undefined,
+      count: search.get("count") === "true",
+    };
+  }
+  const { filter = {}, sort, limit, skip, count, ...rest } = object(
+    await bodyJson(request),
+    "A QUERY's body",
+  );
+  if (Object.keys(rest).length) {
+    throw fault(
+      "invalid",
+      `A collection's QUERY takes filter, sort, limit, skip and count: not ${
+        Object.keys(rest).join(", ")
+      }.`,
+    );
+  }
+  if (count !== undefined && typeof count !== "boolean") {
+    throw fault("invalid", "`count` is true or false.");
+  }
+  return { filter, sort, limit, skip, count: count === true };
 }
 
 /** A plain object (a filter, a document), or a refusal saying what `what` is. */
@@ -587,6 +633,32 @@ export function createApi(env: ApiEnv): Api {
   ): Promise<Response> => {
     if (!name) throw fault("not_found", "Name a collection: /api/collections/<name>.");
     const one = id !== undefined;
+    const DOCUMENT = "GET, PATCH, PUT, DELETE";
+    if (request.method === "GET" || (querying(request) && !one)) {
+      let op: ReadOp = { op: "findOne", collection: name, filter: { _id: id }, options: {} };
+      if (!one) {
+        const read = await asked(request, url);
+        const filter = object(read.filter, "`filter`") as Filter;
+        const [limit, skip] = [whole(read.limit, "limit"), whole(read.skip, "skip")];
+        const options: FindOptions = {
+          ...(read.sort !== undefined
+            ? { sort: object(read.sort, "`sort`") as FindOptions["sort"] }
+            : {}),
+          ...(limit !== undefined ? { limit } : {}),
+          ...(skip !== undefined ? { skip } : {}),
+        };
+        op = read.count
+          ? { op: "count", collection: name, filter }
+          : { op: "find", collection: name, filter, options };
+      }
+      if (watching(request)) {
+        await env.admitted(actor, op);
+        return watched(env.watch({ op }, actor), actor, again);
+      }
+      const value = await env.read(actor, op);
+      if (one && value === null) throw fault("not_found", `No "${name}" ${id} where you reach.`);
+      return json(value);
+    }
     const filter: Filter = one ? { _id: id } : object(param(url, "filter", {}), "`filter`");
     const upsert = url.searchParams.get("upsert") === "true";
     const at = (result: unknown, count: "matchedCount" | "deletedCount") => {
@@ -596,29 +668,8 @@ export function createApi(env: ApiEnv): Api {
       return json(result);
     };
     switch (request.method) {
-      case "GET": {
-        const options: FindOptions = {
-          ...(url.searchParams.has("sort")
-            ? { sort: object(param(url, "sort", {}), "`sort`") as FindOptions["sort"] }
-            : {}),
-          ...(whole(url, "limit") !== undefined ? { limit: whole(url, "limit") } : {}),
-          ...(whole(url, "skip") !== undefined ? { skip: whole(url, "skip") } : {}),
-        };
-        const op: ReadOp = one
-          ? { op: "findOne", collection: name, filter, options: {} }
-          : url.searchParams.get("count") === "true"
-          ? { op: "count", collection: name, filter }
-          : { op: "find", collection: name, filter, options };
-        if (watching(request)) {
-          await env.admitted(actor, op);
-          return watched(env.watch({ op }, actor), actor, again);
-        }
-        const value = await env.read(actor, op);
-        if (one && value === null) throw fault("not_found", `No "${name}" ${id} where you reach.`);
-        return json(value);
-      }
       case "POST": {
-        if (one) throw allowOnly("GET, PATCH, PUT, DELETE", "A document");
+        if (one) throw allowOnly(DOCUMENT, "A document");
         const doc = object(await bodyJson(request), "A document");
         const done = await env.write(actor, {
           op: "insert",
@@ -664,8 +715,8 @@ export function createApi(env: ApiEnv): Api {
         );
       default:
         throw one
-          ? allowOnly("GET, PATCH, PUT, DELETE", "A document")
-          : allowOnly("GET, POST, PATCH, PUT, DELETE", "A collection");
+          ? allowOnly(DOCUMENT, "A document")
+          : allowOnly("GET, QUERY, POST, PATCH, PUT, DELETE", "A collection");
     }
   };
 
@@ -684,8 +735,8 @@ export function createApi(env: ApiEnv): Api {
     }
     let params: unknown;
     if (request.method === "GET") params = param(url, "params", {});
-    else if (request.method === "POST") params = await bodyJson(request);
-    else throw allowOnly("GET, POST", "A query");
+    else if (querying(request) || request.method === "POST") params = await bodyJson(request);
+    else throw allowOnly("GET, QUERY, POST", "A query");
     if (watching(request)) {
       if (!await env.askable(actor, collection, query, params)) {
         throw fault("forbidden", `${actor.kind} ${actor.id} may not run "${name}".`);
@@ -695,7 +746,7 @@ export function createApi(env: ApiEnv): Api {
     return json(await env.owner().query(name, params, { actor }));
   };
 
-  /** `/api/views/<name>?item=<json>`: what it shows, once or watched. */
+  /** `/api/views/<name>?item=<json>` (or the item as a QUERY's body): what it shows, once or watched. */
   const views = async (
     request: Request,
     url: URL,
@@ -703,9 +754,9 @@ export function createApi(env: ApiEnv): Api {
     again: () => Promise<Actor>,
     name: string,
   ): Promise<Response> => {
-    if (request.method !== "GET") throw allowOnly("GET", "A View");
+    if (request.method !== "GET" && !querying(request)) throw allowOnly("GET, QUERY", "A View");
     if (!registry.views[name] || name === READ_VIEW) throw fault("not_found", `No View "${name}".`);
-    const item = param<unknown>(url, "item", {});
+    const item = querying(request) ? await bodyJson(request) : param<unknown>(url, "item", {});
     const observation = env.owner().observe(name, item, { actor, viewer: viewerOf(actor) });
     const first = await observation.ready;
     if (first.status === "failed") {

@@ -1,3 +1,19 @@
+## Unreleased
+
+### Added
+
+- **`QUERY` on the REST API: a read with a body.** HTTP's safe method with a body
+  ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008)) reads as `GET` does, with its JSON in the
+  body instead of the address: `QUERY /api/collections/<name>` with
+  `{ filter, sort, limit, skip, count }`, `QUERY /api/queries/<c>.<q>` with the params, and
+  `QUERY /api/views/<name>` with the item. It answers what the `GET` answers, under the same rules,
+  scope and errors, and with `Accept: text/event-stream` it's a watch. A collection's body refuses
+  any other field. It's never a write: it calls no Action, the cross-site rule lets any site send
+  one, as a `GET`, and the API's CORS lists it. Node 24, Deno, Bun, workerd (from v1.20250624.0) and
+  browsers send and take it
+  ([QUERY: a read with a body](docs/guides/rest-and-the-client.md#query-a-read-with-a-body)). Test:
+  `runtime/tests/api.test.ts`.
+
 ## 1.0.0-rc.96 — 2026-12-09
 
 ### Changed

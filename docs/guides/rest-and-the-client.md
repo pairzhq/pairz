@@ -25,17 +25,18 @@ scope, and the rules.
 
 ```
 GET    /api/collections/<name>?filter=<json>&sort=<json>&limit=&skip=   find (&count=true: how many)
+QUERY  /api/collections/<name>         the same, { filter, sort, limit, skip, count } as the body
 GET    /api/collections/<name>/<id>                                      findOne
 POST   /api/collections/<name>                                           insert
 PATCH  /api/collections/<name>/<id>    an update document, or the fields to set ($set)
 PUT    /api/collections/<name>/<id>    replace           DELETE /api/collections/<name>/<id>
 POST   /api/actions/<name>             call (Idempotency-Key: the call's id, the caller's own)
-GET    /api/queries/<c>.<q>?params=<json>, or POST with the params as the body
-GET    /api/views/<name>?item=<json>   a View, rendered by the runtime
+GET    /api/queries/<c>.<q>?params=<json>, or QUERY or POST with the params as the body
+GET    /api/views/<name>?item=<json>, or QUERY with the item as the body: a View, rendered
 POST   /api/events/<type>              emit (a scoped caller emits nothing)
 GET    /api/events                     what happens, of what the caller reaches
 GET    /api/                           the reference: what this caller may use
-any GET with Accept: text/event-stream: the result, then each new result after a commit
+any GET or QUERY with Accept: text/event-stream: the result, then each new result after a commit
 ```
 
 `PATCH`, `PUT` and `DELETE` also work on the collection itself, with `?filter=<json>` in place of an
@@ -52,6 +53,40 @@ did, without doing it twice.
 A watch is server-sent events: `data:` with each result as JSON, `event: failed` with a failure, and
 `event: revoked` when the key is revoked or the session ends. Watches and `GET /api/events` are for
 someone: an anonymous caller gets a 401.
+
+## QUERY: a read with a body
+
+`QUERY` is HTTP's safe method with a body ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008)). It
+reads as `GET` does, but its JSON goes in the body instead of the address. So a long filter fits,
+and it stays out of logs that keep addresses.
+
+```sh
+curl -X QUERY https://app.example.com/api/collections/booking \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{ "filter": { "status": "open" }, "sort": { "_id": 1 }, "limit": 20 }'
+```
+
+It answers what the `GET` answers, under the same rules, scope and errors, and with
+`Accept: text/event-stream` it's a watch. A collection's body takes `filter`, `sort`, `limit`,
+`skip` and `count`, and refuses any other field. A query's body is its params, and a View's its
+item. A document by id (`…/<id>`) has no `QUERY`: `GET` it.
+
+Nothing takes a `QUERY` for a write. It never calls an Action and has no `Idempotency-Key`. Any site
+may send one, as with `GET`: a browser sends it to another site only after a preflight, and never
+with the page's cookies.
+
+Where `QUERY` works:
+
+| Where                                               | `QUERY` with a body                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Node 24's `node:http` (`listen`, `toNode`), `fetch` | yes (llhttp 9.2, and Node 22.2's `req.method`)                                            |
+| `Deno.serve`, Deno's `fetch`                        | yes                                                                                       |
+| Bun: `Bun.serve`, its `node:http`, its `fetch`      | yes                                                                                       |
+| Cloudflare Workers: `new Request`, `fetch`          | from workerd v1.20250624.0; whether Cloudflare's edge passes one to a Worker is unchecked |
+| Browsers' `fetch`                                   | yes; to another origin after a preflight, which the API answers                           |
+
+Write it `QUERY`: `fetch` uppercases only the six common methods, and a server takes `query` for
+another method.
 
 ## What an outsider may touch
 

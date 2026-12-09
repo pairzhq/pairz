@@ -717,3 +717,91 @@ test("REST: nobody holds a stream anonymously: following events, or a watch", as
     await watched.body?.cancel();
   });
 });
+
+test("REST: QUERY is a read with a body: what the GET forms answer, under the same rules", async () => {
+  await setup(async ({ rt, as }) => {
+    await rt.call("note.put", { _id: "b1", owner: "bob", text: "bob's" });
+    await rt.call("note.put", { _id: "a1", owner: "ana", text: "a", secret: "s3cr3t" });
+    await rt.call("note.put", { _id: "a2", owner: "ana", text: "b" });
+    await rt.call("note.put", { _id: "a3", owner: "ana", text: "c" });
+    const query = (actor: Actor | null, path: string, body?: unknown, headers = {}) =>
+      as(actor, path, { method: "QUERY", body: JSON.stringify(body ?? {}), headers });
+    const same = async (path: string, search: string, body: unknown) =>
+      assertEquals(
+        await (await query(ana, path, body)).json(),
+        await (await as(ana, `${path}?${search}`)).json(),
+        JSON.stringify(body),
+      );
+    // A collection's find, count and paging, as GET's search says them.
+    await same("/api/collections/note", `filter=${q({ owner: "ana" })}&sort=${q({ text: -1 })}`, {
+      filter: { owner: "ana" },
+      sort: { text: -1 },
+    });
+    await same("/api/collections/note", `sort=${q({ text: 1 })}&skip=1&limit=1`, {
+      sort: { text: 1 },
+      skip: 1,
+      limit: 1,
+    });
+    assertEquals(await (await query(ana, "/api/collections/note", { count: true })).json(), 3);
+    // Hers alone, never a private field, and only where a rule speaks.
+    const hers = await (await query(ana, "/api/collections/note", {})).json() as Note[];
+    assertEquals(hers.map((n) => n.text).sort(), ["a", "b", "c"]);
+    assert(!JSON.stringify(hers).includes("s3cr3t"));
+    for (
+      const body of [{ filter: { secret: "s3cr3t" } }, { sort: { secret: 1 } }]
+    ) {
+      assertEquals(await said(await query(ana, "/api/collections/note", body)), [
+        403,
+        "forbidden",
+      ]);
+    }
+    assertEquals(await said(await query(ana, "/api/collections/log")), [403, "forbidden"]);
+    assertEquals(await said(await query(ana, "/api/collections/nope")), [404, "not_found"]);
+    // Its body is checked as the search is.
+    for (
+      const body of [{ limit: -1 }, { skip: 1.5 }, { count: "yes" }, { filter: [] }, { fitler: {} }]
+    ) {
+      assertEquals(
+        await said(await query(ana, "/api/collections/note", body)),
+        [400, "invalid"],
+        JSON.stringify(body),
+      );
+    }
+    // A query's params and a View's item, in the body; a scope checked as for a GET.
+    await same("/api/queries/note.mine", `params=${q({})}`, {});
+    assertEquals(await said(await query(reader, "/api/queries/note.mine")), [403, "forbidden"]);
+    assertEquals(await (await query(reader, "/api/views/note.count")).json(), "3 notes");
+    // Never a write: not an Action's call, an event, an insert, nor a document's.
+    const call = await query(ana, "/api/actions/note.add", { text: "x" });
+    assertEquals([call.status, call.headers.get("allow")], [405, "POST"]);
+    assertEquals(await said(await query(ana, "/api/events/note.seen")), [405, "method"]);
+    const doc = await query(ana, "/api/collections/note/a1");
+    assertEquals([doc.status, doc.headers.get("allow")], [405, "GET, PATCH, PUT, DELETE"]);
+    assertEquals((await rt.query<Note[]>("note.all")).length, 4);
+    // A watch, as a GET's: and nobody holds one anonymously.
+    const watch = { accept: "text/event-stream" };
+    const shown = follow(
+      await query(ana, "/api/collections/note", { filter: { text: "d" } }, watch),
+      (events) => events.length >= 2,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await rt.call("note.add", { text: "d" }, { actor: ana });
+    assertEquals((await shown).map((e) => (e.data as Note[]).length), [0, 1]);
+    const ran = await query(ana, "/api/queries/note.mine", {}, watch);
+    assertEquals((await follow(ran, (events) => events.length >= 1))[0].event, "message");
+    assertEquals(
+      await said(await query(null, "/api/collections/note", {}, watch)),
+      [401, "unauthorized"],
+    );
+    // A browser may send it from any site: it changes nothing. A POST from there is refused.
+    const elsewhere = { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" };
+    assertEquals((await query(ana, "/api/collections/note", {}, elsewhere)).status, 200);
+    assertEquals(
+      (await as(ana, "/api/queries/note.mine", { ...json("POST", {}), headers: elsewhere }))
+        .status,
+      403,
+    );
+    const preflight = await as(null, "/api/collections/note", { method: "OPTIONS" });
+    assertMatch(preflight.headers.get("access-control-allow-methods")!, /\bQUERY\b/);
+  });
+});

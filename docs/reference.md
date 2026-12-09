@@ -1085,6 +1085,8 @@ The rest of `pairz`:
   ([topology](architecture/topology.md)).
 - **The client:** `connect(url, { key?, over?, features? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
+- **The REST API:** `/api/`, answered by `runtime.fetch`. Its reads take `GET`, or `QUERY` with
+  their JSON as the body ([QUERY](guides/rest-and-the-client.md#query-a-read-with-a-body)).
 - **Errors:** `failure(code, message, { public?, status?, detail? })`, `forbidden`, `invalid`,
   `isPublic`. Only a public error's words reach a caller outside or a model, with its `detail`
   (strings: `{ field: "name" }`, the field a form shows it by). `forbidden` and `invalid` are

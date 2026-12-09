@@ -41,7 +41,8 @@ Who a request is comes from features' `who`, asked in the order the app lists th
 answers wins: identity reads the session cookie, the api feature a `Authorization: Bearer` key, a
 site chat its visitor's cookie. When none answers, the caller is anonymous,
 `{ kind: "anonymous", id: "" }`. No request is ever the system. A request that may change something,
-sent by a page of another site without an `Authorization` header, is refused with a 403.
+sent by a page of another site without an `Authorization` header, is refused with a 403. `GET`,
+`HEAD`, `OPTIONS` and `QUERY` change nothing.
 
 ## The browser's socket
 
@@ -69,16 +70,20 @@ always find room.
 
 The REST API at `/api/` is the same contract over plain HTTP:
 
-- `GET`, `POST`, `PATCH`, `PUT` and `DELETE` on `/api/collections/<name>`, for collections a rule
-  speaks for;
+- `GET`, `QUERY`, `POST`, `PATCH`, `PUT` and `DELETE` on `/api/collections/<name>`, for collections
+  a rule speaks for;
 - `POST /api/actions/<name>`, whose `Idempotency-Key` header is the call's id, so a call sent again
   answers what the first did;
 - `/api/queries/<collection>.<query>`, `/api/views/<name>` and `POST /api/events/<type>`;
 - `GET /api/events`, what commits, of what the caller may see;
 - `GET /api/`, what this caller may use.
 
-Any `GET` with `Accept: text/event-stream` becomes a watch: its result, then a new one after each
-commit that changes it. A stream asks `who` again every 20 seconds, so a revoked key ends it.
+`QUERY` is HTTP's safe method with a body: the read a `GET` makes, with its JSON in the body instead
+of the address. It's never a write: it calls no Action, and any site may send one.
+
+Any `GET` or `QUERY` with `Accept: text/event-stream` becomes a watch: its result, then a new one
+after each commit that changes it. A stream asks `who` again every 20 seconds, so a revoked key ends
+it.
 
 A developer key is its person, with the key's id and a `scope` that lists exactly what it may use.
 Its `in` is the key's own space, and it reaches what its membership there and its person both reach.

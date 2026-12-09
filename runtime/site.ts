@@ -25,8 +25,8 @@
  *   preview's), and one for every other host (`*`) takes none.
  * - **Other sites** (`crossSite`): a browser says where a request comes from
  *   (`Origin` on every POST, `Sec-Fetch-Site`). A request that may change
- *   something (anything but GET, HEAD and OPTIONS), sent from a page of
- *   another site, is refused unless it carries its own credential
+ *   something (anything but GET, HEAD, OPTIONS and QUERY), sent from a page
+ *   of another site, is refused unless it carries its own credential
  *   (`Authorization`, which no other site can make a browser send). So
  *   another site can't make its visitors arrive here, sign them in as
  *   someone it chose, or act with their cookies. Webhooks (Meta, Twilio,
@@ -317,12 +317,16 @@ export function nearby(hostname: string): boolean {
   return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
 }
 
-/** Methods that change nothing, which any site may send. */
-const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
+/**
+ * Methods that change nothing, which any site may send. QUERY is HTTP's safe
+ * read with a body: a page sends one to another site only after a preflight,
+ * and never with its cookies unless that site's answer lets it.
+ */
+const SAFE = new Set(["GET", "HEAD", "OPTIONS", "QUERY"]);
 
 /**
  * Whether a request is another site's, and refused: it may change something
- * (not GET, HEAD or OPTIONS), carries no `Authorization`, and its browser
+ * (not GET, HEAD, OPTIONS or QUERY), carries no `Authorization`, and its browser
  * says it comes from elsewhere: `Sec-Fetch-Site` other than `same-origin`
  * (or `none`, typed by the person), or an `Origin` that isn't `site`'s host
  * over https (http only to this machine or one on its network). A sibling
