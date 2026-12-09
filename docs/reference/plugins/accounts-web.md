@@ -62,7 +62,7 @@ plugins fill.
 The runtime doesn't start without [`accounts`](accounts.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.93`.
+It ships with `pairz@1.0.0-rc.94`.
 
 ## Listing
 
