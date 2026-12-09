@@ -36,10 +36,9 @@
  * first time, without doing it twice. Reads take at most the settings'
  * `limit` rows and `timeout` ms, and may ask for less.
  */
-import { invalid, redacted, type Resources, type Route } from "../../../../runtime/mod.ts";
+import { invalid, redacted, type Resources, type Route } from "../../../runtime/mod.ts";
 import type { MaintenanceActor, MaintenanceLog, MaintenanceSettings } from "../contract.ts";
-import { isRead, READS } from "../actions/read.ts";
-import { isWrite, WRITES } from "../actions/write.ts";
+import { isRead, isWrite, READS, WRITES } from "./ops.ts";
 
 // The settings (the `maintenance` resource), with their defaults, checked.
 

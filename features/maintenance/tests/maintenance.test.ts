@@ -17,14 +17,14 @@ import {
   invalid,
   type Runtime,
   type Store,
-} from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { sqliteStore } from "../../../../stores/sql/sqlite/mod.ts";
-import { postgresStore } from "../../../../stores/sql/postgres/mod.ts";
-import { env, tempFile, test } from "../../../../testing/mod.ts";
-import { maintainer } from "../../../../stores/tests/maintainer.ts";
+} from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
+import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
+import { env, tempFile, test } from "../../../testing/mod.ts";
+import { maintainer } from "../../../stores/tests/maintainer.ts";
 import { isMaintenance, maintenance, type MaintenanceLog } from "../mod.ts";
-import { sameKey, weak } from "../resources/routes.ts";
+import { sameKey, weak } from "../lib/serve.ts";
 
 const KEY = "mk_Zq8vT2xLp9WcR4nY7bH3kJ6dF1sA5gE0uM";
 const NEXT = "mk_7Hw2Qe9Rt4Yu1Io8Pa3Sd6Fg0Jk5Lz2Xc";

@@ -8,19 +8,13 @@
  * (as `runtime.query` does with no actor), so its `allow` isn't asked; it
  * checks its params itself, as it does for any caller.
  */
-import { defineAction, type Doc, type Filter, type Pipeline } from "../../../../runtime/mod.ts";
+import { defineAction, type Doc, type Filter, type Pipeline } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../contract.ts";
-import { needs, own } from "../shared/ops.ts";
-
-/** The reads it runs, by their MongoDB names. */
-export const READS = ["find", "findOne", "countDocuments", "aggregate"] as const;
-
-export const isRead = (op: string): op is typeof READS[number] =>
-  (READS as readonly string[]).includes(op);
+import { needs, own, READS } from "../lib/ops.ts";
 
 const object = { type: "object" } as const;
 
-export const readAction = defineAction({
+export default defineAction({
   description: "One collection read (find…aggregate) or named query, for the app's operators.",
   input: {
     type: "object",

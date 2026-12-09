@@ -6,27 +6,13 @@
  * events say `via` the maintenance actor), so no rule keeps it from a
  * document; its call, with what it was asked, is on the record too.
  */
-import { defineAction, type Doc, type Filter } from "../../../../runtime/mod.ts";
+import { defineAction, type Doc, type Filter } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../contract.ts";
-import { needs, own } from "../shared/ops.ts";
-
-/** The writes it runs, by their MongoDB names. */
-export const WRITES = [
-  "insertOne",
-  "insertMany",
-  "updateOne",
-  "updateMany",
-  "replaceOne",
-  "deleteOne",
-  "deleteMany",
-] as const;
-
-export const isWrite = (op: string): op is typeof WRITES[number] =>
-  (WRITES as readonly string[]).includes(op);
+import { needs, own, WRITES } from "../lib/ops.ts";
 
 const object = { type: "object" } as const;
 
-export const writeAction = defineAction({
+export default defineAction({
   description: "One collection operation (insertOne…deleteMany), for the app's operators.",
   input: {
     type: "object",
