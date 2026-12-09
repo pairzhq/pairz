@@ -54,7 +54,7 @@ You set it in `resources.memory`.
 
 The runtime doesn't start without [`memory`](memory.md) and [`models`](models.md): add them too.
 
-It ships with `pairz@1.0.0-rc.94`.
+It ships with `pairz@1.0.0-rc.95`.
 
 ## What it does on its own
 

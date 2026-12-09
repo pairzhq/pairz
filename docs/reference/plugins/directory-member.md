@@ -60,7 +60,7 @@ Nothing to set. It reads `hosts`, resource kinds the app and other plugins fill.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships in a package of its own, `@pairz/directory@1.0.0-rc.94`, for `pairz` `1.0.0-rc.94`: install
+It ships in a package of its own, `@pairz/directory@1.0.0-rc.95`, for `pairz` `1.0.0-rc.95`: install
 it beside `pairz`.
 
 ## Listing

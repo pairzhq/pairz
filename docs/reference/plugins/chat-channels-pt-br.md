@@ -46,7 +46,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.94`.
+It ships with `pairz@1.0.0-rc.95`.
 
 ## Listing
 

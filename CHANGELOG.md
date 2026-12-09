@@ -1,3 +1,18 @@
+## 1.0.0-rc.95 — 2026-12-09
+
+### Changed
+
+- **AGENTS.md and the docs: three rules agents got wrong in a business app built on rc.94.** Docs
+  only; no code changes. **Guards:** once a collection changes only by its Actions, refuse `direct`
+  writes, not every write. An Action's own writes aren't `direct`, so it still writes as its caller,
+  under the rules. Never a bare `ctx.as()` around an Action's writes to get past the app's own
+  guard: the rules then never see the person. **The record:** `record: false` is for reads and
+  working state (suggestions, a cart's edits), never for the business event itself, like a sale. To
+  keep a password or a large field off the record, name it in `private`. **Record dialogs:** a
+  record's add or edit dialog is a `RecordDialog`, whose `onSave` saves the change or calls the
+  Action that does. AGENTS.md's rules, the reference's "Plain saves and Actions" and `record` row,
+  and the screens guide's common mistakes say so.
+
 ## 1.0.0-rc.94 — 2026-12-08
 
 ### Added

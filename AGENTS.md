@@ -2,7 +2,7 @@
 
 A map for coding agents (Claude Code, Codex, Cursor, Gemini) building an app with Pairz: read it
 whole, then the page it links for the job at hand, before you write code. It goes with
-`pairz@1.0.0-rc.94` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
+`pairz@1.0.0-rc.95` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
 links (`node_modules/pairz/docs/`, listed in [llms.txt](llms.txt)). Unsure of a name? Read its page
 or the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess. As an Agent Skill:
 `npx skills add pairzhq/pairz`.
@@ -44,7 +44,7 @@ the runtime, by name: one that builds on another says so (`requires: ["chat"]`) 
 ## Start a project
 
 ```sh
-npx pairz@1.0.0-rc.94 init orders && cd orders     # Node 24 or newer
+npx pairz@1.0.0-rc.95 init orders && cd orders     # Node 24 or newer
 npm run check && npm run dev
 ```
 
@@ -60,7 +60,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.94). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.95). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
@@ -102,7 +102,7 @@ A line each. Each name links the detail and the code.
   Action that only saves what it's given.
 - **[An Action is for business logic](docs/reference.md#plain-saves-and-actions),** and every way in
   calls it. Never a second, looser path: once a collection changes only by its Actions, refuse
-  direct writes to it.
+  `direct` writes to it, not every write: an Action still writes as its caller, under the rules.
 - **[A schema says what a document is, and every write keeps to it.](docs/reference.md#collections)**
 - **[A collection's schema from its type](docs/guides/the-compiler.md#a-collection-from-its-type),**
   and an Action's input from `run`'s.
@@ -116,6 +116,9 @@ A line each. Each name links the detail and the code.
   typed `run` for the rest, `as` for a grant.
 - **[Writes that must agree use `transaction: true`](docs/reference.md#a-grant-and-a-transaction-for-the-whole-action)**
   for a whole Action, or one `ctx.transaction` for part of it.
+- **[Every business write is on the record.](docs/reference.md#actions)** `record: false` is for
+  reads and working state (suggestions, a cart's edits); never for the event itself, like a sale. To
+  keep a password or a large field off the record, name it in `private`.
 - **[A Processor, for what follows a commit](docs/reference.md#processors):** a count, a message, a
   call outside.
 - **[Errors for callers are `failure(code, message, { public: true })`](docs/guides/rest-and-the-client.md#errors),**
@@ -123,7 +126,8 @@ A line each. Each name links the detail and the code.
 - **[Who acts](docs/reference.md#who-for-whom-where):** `personOf(ctx.actor)`, not `ctx.actor.id`.
   Where: `ctx.in`. A tool works where its chat is.
 - **[Going past the actor's reach is a named grant](docs/reference.md#who-may-call-allow).** Keys
-  stay in code: never in Action inputs, never with a model.
+  stay in code: never in Action inputs, never with a model. Never a bare `ctx.as()` around an
+  Action's writes to get past the app's own guard: the rules then never see the person.
 - **[Settings are resources, not code.](docs/guides/the-compiler.md#settings-are-resources-not-code)**
   `app.ts` reads no environment; settings choose resources, never which plugins it lists. Agents
   name a model alias that the app sets.
@@ -157,6 +161,9 @@ Read [A business app's screens](docs/guides/a-business-apps-screens.md) and
   live in one it returns.
 - **[Validation errors come from where the write is checked](docs/guides/a-business-apps-screens.md#a-form-in-a-dialog);**
   fields the server sets keep an Action.
+- **[A record's add or edit dialog is a `RecordDialog`](docs/guides/the-web-toolkit.md#a-record-in-a-dialog),**
+  not a `Dialog` and `Form` of the app's own: its `onSave` saves the change, or calls the Action
+  that does.
 - **[Toolkit first](docs/guides/a-business-apps-screens.md#when-the-toolkit-lacks-something):** no
   CSS of the app's own; a missing piece is a gap to report. Words, time zone and date formats are
   the app's settings, never the browser's locale.

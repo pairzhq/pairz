@@ -10,7 +10,7 @@ order: 9
 A back-office app is mostly screens: lists to search and export, forms that add and change records,
 dates, a home page of places, a printed document or two. This guide builds them for the salon's
 staff: its customers, their visits, and the services it offers. Each recipe is whole files, in the
-place they go, and each compiles against `pairz@1.0.0-rc.94`.
+place they go, and each compiles against `pairz@1.0.0-rc.95`.
 
 The pieces themselves (every prop, every token) are in [the web toolkit](the-web-toolkit.md), and
 their names in the types: `node_modules/pairz/hosts/web/toolkit/*.d.ts`, and the theme's,
@@ -1638,6 +1638,12 @@ that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own words and
   to a picker; a function `format` on a range people type into (it can't be read back: use a
   pattern); a pattern with a two-digit year (`yy`: `patternProblem` says so) or fields that run
   together (`yyyy/dM`) where people type; a record's date-time saved unchanged without its seconds.
+- A record dialog of the app's own (a `Dialog`, a `Form` and its own Save) instead of
+  `RecordDialog`, whose `onSave` can call an Action as well as save. A business Action marked
+  `record: false`, to keep a password off the record: the sale, or the save, is then on no record;
+  `private: ["password"]` keeps the call and leaves the field out. A guard that refuses every write
+  by a person, so that each Action has to run as the system (`ctx.as()`) and the rules never see who
+  acted: refuse `direct` writes instead.
 - A delete with no question, or `window.confirm`; a record dialog that saves the whole record
   (`$set` of every field) instead of `change.update`, writing back fields nobody touched; a
   `ConfirmDialog` reused for another record without a new `key`.
