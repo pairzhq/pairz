@@ -39,7 +39,7 @@ import { accent as cyan, type Commands, dim, red, terminal } from "../../hosts/t
 import { chatTerminal, memoryTerminal } from "../../features/agents/terminal.ts";
 import { usageTerminal } from "../../features/billing/terminal.ts";
 import { accessTerminal } from "../../features/access/spaces/terminal.ts";
-import { computersTerminal } from "../../features/compute/computers/terminal.ts";
+import { computersTerminal } from "../../features/computers/terminal.ts";
 import app, { EXECUTORS, features, KEY_FILE } from "./app.ts";
 
 const args = parseArgs(Deno.args, {

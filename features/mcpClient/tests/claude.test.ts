@@ -17,7 +17,7 @@ import { chat, type Message, type Step } from "../../agents/chat/mod.ts";
 import { access } from "../../access/mod.ts";
 import { accounts } from "../../access/accounts/mod.ts";
 import { computers } from "../../compute/mod.ts";
-import { startComputer } from "../../compute/computers/program/computer.ts";
+import { startComputer } from "../../computers/lib/program/computer.ts";
 import { webTools } from "../../webTools/mod.ts";
 import { host, tempDir, test } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected } from "../mod.ts";

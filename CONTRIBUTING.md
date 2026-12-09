@@ -241,9 +241,9 @@ in the next such pull request, and the same version is tagged on its merge commi
    it's named (`node scripts/version.ts X.Y.Z` moves it in all of these):
    - `deno.json` and `package.json`;
    - `package-lock.json`, in its 2 places;
-   - the computer program's version files: `features/compute/computers/program/version.ts`, the
-     example in `features/compute/computers/resources/downloads.ts`, and
-     `features/compute/tests/program-platform.test.ts`;
+   - the computer program's version files: `features/computers/lib/program/version.ts`, the example
+     in `features/computers/lib/downloads.ts`, and
+     `features/computers/tests/program-platform.test.ts`;
    - the README's Deno install line, the versions in [AGENTS.md](AGENTS.md), and the reference's
      install line and product packages' example ([docs/reference.md](docs/reference.md));
    - the docs' commands that install or run a release (the compiler's guide, the business screens'
@@ -257,8 +257,8 @@ in the next such pull request, and the same version is tagged on its merge commi
    workflow on the merge commit.
 3. **The plans' CLIs, live, before tagging.** The suite checks how the computer program answers each
    CLI's permission requests against recorded ones
-   (`features/compute/tests/engine-permissions.test.ts`), with no CLI or plan. This checks the CLIs
-   themselves, on a machine where Your AI signed them in, by hand:
+   (`features/computers/tests/engine-permissions.test.ts`), with no CLI or plan. This checks the
+   CLIs themselves, on a machine where Your AI signed them in, by hand:
 
    ```sh
    node scripts/engines-check.ts --from ~/Computer/<app>   # --only claude,codex; --model codex=<model>

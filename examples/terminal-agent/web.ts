@@ -25,8 +25,8 @@ import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { devSignIn, email, emailSignIn, googleSignIn } from "../../features/access/mod.ts";
 import { type Asset, type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
-import { computerDownloads } from "../../features/compute/computers/resources/downloads.ts";
-import { VERSION } from "../../features/compute/computers/program/version.ts";
+import { computerDownloads } from "../../features/computers/mod.ts";
+import { VERSION } from "../../features/computers/lib/program/version.ts";
 import { features } from "./app.ts";
 import { harbor } from "./brands.ts";
 

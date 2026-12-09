@@ -21,7 +21,7 @@ its previews and what it publishes included.
 
 ## Where the program comes from
 
-People's computers run the computer program, `features/compute/computers/program/`. It's a single
+People's computers run the computer program, `features/computers/lib/program/`. It's a single
 executable for macOS, Linux and Windows.
 
 Each Pairz release on GitHub has it, tagged `v<version>`. A release holds a binary per platform,

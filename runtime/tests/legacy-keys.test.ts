@@ -11,7 +11,7 @@
 import { assert, assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { keyOf, secretsOf, signLink, verifyLink } from "../mod.ts";
 import * as accounts from "../../features/accounts/lib/seal.ts";
-import * as environment from "../../features/compute/computers/shared/seal.ts";
+import * as environment from "../../features/computers/lib/seal.ts";
 import { test } from "../../testing/mod.ts";
 
 const encoder = new TextEncoder();

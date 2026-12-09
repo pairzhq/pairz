@@ -83,7 +83,7 @@
     "chat": "deno run -A --unstable-no-legacy-abort --env-file=.env examples/terminal-agent/chat.ts",
     "test": "deno test -A --unstable-no-legacy-abort",
     "check": "deno check .",
-    "computer": "deno run -A features/compute/computers/program/main.ts",
+    "computer": "deno run -A features/computers/lib/program/main.ts",
     "executor": "deno run -A --env-file=.env examples/terminal-agent/executor.ts",
     "bench": "deno run -A --unstable-no-legacy-abort examples/terminal-agent/bench.ts",
     "catalog": "deno run --allow-net=models.dev --allow-read=features/models/lib/catalog.json --allow-write=features/models/lib/catalog.json scripts/catalog.ts",
