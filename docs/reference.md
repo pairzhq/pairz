@@ -471,7 +471,7 @@ hand-written `input` always wins. With a hand-written `mod.ts`, supply `input` y
 | `allow`       | who may call it (see [Who may call](#who-may-call-allow)); falls back to the plugin's `defaults.allow`, then internal |
 | `run`         | `(ctx, input) => result`: what it does                                                                                |
 | `description` | what it does, for people and for tools that list Actions                                                              |
-| `record`      | `false`: unrecorded. It runs inline in its caller's job, with no events and no commit of its own                      |
+| `record`      | `false`: unrecorded, for reads and working state: inline in its caller's job, no events/commit                        |
 | `private`     | fields its calls are recorded without, as dot paths, in its input and its result                                      |
 | `atomic`      | `true`: it does only what commits with a transaction, so another's `tx.call` runs it there                            |
 | `as`          | a named system grant for `run`, e.g. `"inventory-adjust"`                                                             |
@@ -493,7 +493,8 @@ saves what it's given.
 An Action is for business logic, and every way in calls it: a rule the schema can't say (done once,
 a stock that can't go below zero), writes that must agree (one transaction), an effect outside (a
 message, a payment). Never a second, looser path beside it: once a collection changes only by its
-Actions, refuse `direct` writes to it in the guard; once a field does, refuse those that change it
+Actions, refuse `direct` writes to it in the guard (an Action's own writes aren't `direct`, so it
+still writes as its caller, under the rules); once a field does, refuse those that change it
 (`direct && changed?.includes("column")`, see [rules](#rules-guard-and-labels)), and people edit the
 rest with plain saves. Named queries and Views read, and never write while they render.
 
