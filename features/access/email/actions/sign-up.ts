@@ -21,21 +21,17 @@ import { defineAction, failure } from "../../../../runtime/mod.ts";
 import type { Code } from "../collections/code.ts";
 import type { Login } from "../collections/login.ts";
 import { CODE_MINUTES, codeText, newCode, newToken, redeem, seal } from "../shared/codes.ts";
-import {
-  ADDRESS,
-  CODE,
-  codeIn,
-  EMAIL,
-  emailIn,
-  HOST,
-  NAME,
-  PASSWORD,
-  passwordIn,
-} from "../shared/inputs.ts";
-import { aSend, aTry, byEmail } from "../shared/limits.ts";
+import { ADDRESS, CODE, codeIn, EMAIL, emailIn, HOST, NAME, PASSWORD } from "../shared/inputs.ts";
+import { aSend, byEmail } from "../shared/limits.ts";
 import { deliver, mustSend } from "../shared/mail.ts";
-import { hashPassword } from "../shared/password.ts";
-import { keepPassword, keepPerson, personFor, sessionFor } from "../shared/people.ts";
+import { keepPassword, personFor } from "../shared/people.ts";
+import {
+  aTry,
+  hashPassword,
+  keepPerson,
+  passwordIn,
+  sessionFor,
+} from "../../../password-sign-in/contract.ts";
 import { linksFor, signInOf } from "../shared/settings.ts";
 
 /** How long a sign-up waits for its address to be confirmed, and how many at once. */

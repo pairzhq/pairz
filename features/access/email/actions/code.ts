@@ -26,9 +26,10 @@ import type { Code } from "../collections/code.ts";
 import type { Login } from "../collections/login.ts";
 import { CODE_MINUTES, codeText, newCode, newToken, redeem, seal } from "../shared/codes.ts";
 import { ADDRESS, CODE, codeIn, EMAIL, emailIn, HOST, NAME } from "../shared/inputs.ts";
-import { aSend, aTry, byEmail } from "../shared/limits.ts";
+import { aSend, byEmail } from "../shared/limits.ts";
 import { deliver, mustSend } from "../shared/mail.ts";
-import { keepPerson, personFor, sessionFor } from "../shared/people.ts";
+import { personFor } from "../shared/people.ts";
+import { aTry, keepPerson, sessionFor } from "../../../password-sign-in/contract.ts";
 import { linksFor, signInOf } from "../shared/settings.ts";
 import { WRONG_CODE } from "./sign-up.ts";
 

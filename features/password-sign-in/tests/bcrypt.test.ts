@@ -8,9 +8,11 @@
 import { assertEquals, assertMatch } from "@std/assert";
 import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, email, emailSignIn, verifyPassword } from "../mod.ts";
-import { bcrypt } from "../email/shared/bcrypt.ts";
-import { PI_HEX } from "../email/shared/pi.ts";
+import { access, emailSignIn } from "../../access/mod.ts";
+import { email } from "../../email/mod.ts";
+import { verifyPassword } from "../mod.ts";
+import { bcrypt } from "../lib/bcrypt.ts";
+import { PI_HEX } from "../lib/pi.ts";
 import { test } from "../../../testing/mod.ts";
 
 /** Hashes and the passwords they were made from. */

@@ -18,9 +18,9 @@
  *   (`password.change`, with the one they have); an admin sets one
  *   (`password.set`). Either ends their other sessions.
  *
- * It shares email sign-in's password hashing (PBKDF2-SHA256 in stages) and
- * its limits: tries at an identifier, and what one caller asks, in 15
- * minutes (`passwordSignIn.limits`). Hashes are a private field; Actions
+ * Email sign-in shares its password hashing (PBKDF2-SHA256 in stages) and
+ * its limits, from its contract: here, tries at an identifier, and what one
+ * caller asks, in 15 minutes (`passwordSignIn.limits`). Hashes are a private field; Actions
  * whose input or answer holds a secret are unrecorded; only the system
  * reads its collections. Its routes: `GET /signin/password` (it's here, for
  * the page, which then offers it) and `POST /signin/password`, which sets the
@@ -34,37 +34,14 @@
  * await runtime.call("password.set", { person: "emp-7", identifier: "ana", password, name: "Ana" });
  * ```
  */
-import { defineFeature, type Feature } from "../../../runtime/mod.ts";
-import { passwordChangeAction, passwordSignInAction } from "./actions/password-sign-in.ts";
-import {
-  passwordImportAction,
-  passwordRemoveAction,
-  passwordSetAction,
-} from "./actions/password-accounts.ts";
-import { passwordPruneAction } from "./actions/prune.ts";
-import { passwordLogin } from "./collections/password-login.ts";
-import { rate } from "./collections/rate.ts";
-import { passwordChangeRoute, passwordRoute } from "./routes/password.ts";
+import type { Feature } from "../../runtime/mod.ts";
 
 /** Only the system reads or writes these: identifiers' hashes, and counters. */
 const SYSTEM_ONLY = ["password_login", "password_rate"];
 
-export const passwordSignIn: Feature = defineFeature({
-  name: "password-sign-in",
+export default {
   requires: ["identity"],
-  collections: { password_login: passwordLogin, password_rate: rate },
-  actions: {
-    "password.sign-in": passwordSignInAction,
-    "password.change": passwordChangeAction,
-    "password.set": passwordSetAction,
-    "password.import": passwordImportAction,
-    "password.remove": passwordRemoveAction,
-    "password.prune": passwordPruneAction,
-  },
-  schedules: { "password.prune": { every: "10m", call: "password.prune", input: {} } },
-  routes: { "/signin/password": passwordRoute, "/signin/password/change": passwordChangeRoute },
-  resources: { passwordSignIn: {} },
   // Nobody but the system reads or writes them: every actor's ops find nothing.
   guard: (_actor, { collection }) =>
     SYSTEM_ONLY.includes(collection) ? { _id: { $in: [] } } : undefined,
-});
+} satisfies Partial<Feature>;

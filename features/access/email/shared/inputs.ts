@@ -1,13 +1,11 @@
 /**
  * What email sign-in's Actions take, read one way everywhere: an address
- * (trimmed, lowercased, shaped like one), a password (8 characters at
- * least, taken as typed), a code (its six digits, whatever spaces or dashes
- * came with them), and the caller's network address as the route counted it.
+ * (trimmed, lowercased, shaped like one), a password (taken as typed; a new
+ * one's length is password sign-in's `passwordIn`), a code (its six digits,
+ * whatever spaces or dashes came with them), and the caller's network
+ * address as the route counted it.
  */
 import { failure } from "../../../../runtime/mod.ts";
-
-/** The shortest password taken. */
-export const MIN_PASSWORD = 8;
 
 /** Input schemas the Actions share. */
 export const EMAIL = { type: "string", minLength: 3, maxLength: 254 } as const;
@@ -30,16 +28,6 @@ export function emailIn(text: string): string {
     });
   }
   return email;
-}
-
-/** A new password, refused when it's too short. */
-export function passwordIn(password: string): string {
-  if (password.length < MIN_PASSWORD) {
-    throw failure("invalid", `Use at least ${MIN_PASSWORD} characters for your password.`, {
-      public: true,
-    });
-  }
-  return password;
 }
 
 /** A code's six digits, whatever spaces or dashes came with them; else none. */

@@ -20,20 +20,17 @@ import type { Person } from "../../../identity/contract.ts";
 import type { Code } from "../collections/code.ts";
 import type { Login } from "../collections/login.ts";
 import { CODE_MINUTES, codeText, newCode, newToken, redeem, seal } from "../shared/codes.ts";
-import {
-  ADDRESS,
-  CODE,
-  codeIn,
-  EMAIL,
-  emailIn,
-  HOST,
-  PASSWORD,
-  passwordIn,
-} from "../shared/inputs.ts";
-import { aSend, aTry, byEmail } from "../shared/limits.ts";
+import { ADDRESS, CODE, codeIn, EMAIL, emailIn, HOST, PASSWORD } from "../shared/inputs.ts";
+import { aSend, byEmail } from "../shared/limits.ts";
 import { deliver, mustSend } from "../shared/mail.ts";
-import { hashPassword } from "../shared/password.ts";
-import { keepPassword, keepPerson, personFor, sessionFor } from "../shared/people.ts";
+import { keepPassword, personFor } from "../shared/people.ts";
+import {
+  aTry,
+  hashPassword,
+  keepPerson,
+  passwordIn,
+  sessionFor,
+} from "../../../password-sign-in/contract.ts";
 import { linksFor } from "../shared/settings.ts";
 import { WRONG_CODE } from "./sign-up.ts";
 

@@ -13,8 +13,8 @@
  * const { person } = await runtime.call("email.invite", { email: "ana@example.com" });
  * ```
  */
-// The email feature moved to features/email/: these lines keep the old entry points working
-// until they go.
+// The email and password-sign-in features moved to features/email/ and features/password-sign-in/:
+// these lines keep the old entry points working until they go.
 export {
   type CapturedMail,
   captureEmail,
@@ -25,6 +25,5 @@ export {
 } from "../../email/mod.ts";
 export * from "./contract.ts";
 export { emailSignIn } from "./sign-in.ts";
-export { passwordSignIn } from "./password.ts";
-export { hashPassword, verifyPassword } from "./shared/password.ts";
+export { hashPassword, passwordSignIn, verifyPassword } from "../../password-sign-in/mod.ts";
 export { INVITE_FRAGMENT } from "./actions/invite.ts";

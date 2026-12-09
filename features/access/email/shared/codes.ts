@@ -7,7 +7,7 @@
  */
 import { type Context, keyOf, type LinksSettings, secretsOf } from "../../../../runtime/mod.ts";
 import type { Code } from "../collections/code.ts";
-import { same } from "./password.ts";
+import { same } from "../../../password-sign-in/contract.ts";
 
 /** How long a code works (minutes), and an invitation's link (hours). */
 export const CODE_MINUTES = 15;

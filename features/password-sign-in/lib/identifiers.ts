@@ -5,7 +5,7 @@
  * (`passwordSignIn.ignore`: `".-/"` for a CPF typed with its dots), the same
  * wherever it comes from: the sign-in form, `password.set`, an import.
  */
-import { failure } from "../../../../runtime/mod.ts";
+import { failure } from "../../../runtime/mod.ts";
 
 /** An identifier's input schema. */
 export const IDENTIFIER = { type: "string", minLength: 1, maxLength: 200 } as const;

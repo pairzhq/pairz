@@ -1,9 +1,9 @@
 /**
- * The email sign-in features' contract: what other features may import: the
- * shape of their settings. They reach the rest by name: `email.invite`,
- * `email.import`, `password.set`, `password.import`. The email port's
- * shapes (a message, an adapter, its settings) are the email feature's, in
- * features/email/.
+ * The email sign-in feature's contract: what other features may import: the
+ * shape of its settings. They reach the rest by name: `email.invite`,
+ * `email.import`. The email port's shapes (a message, an adapter, its
+ * settings) are the email feature's, in features/email/, and password
+ * sign-in's settings its own, in features/password-sign-in/.
  */
 export type {
   EmailAdapter,
@@ -13,6 +13,7 @@ export type {
   SendmailSettings,
   SmtpSettings,
 } from "../../email/contract.ts";
+export type { PasswordSignInSettings } from "../../password-sign-in/contract.ts";
 
 /**
  * One message the sign-in sends, as words with blanks: `{app}`, `{email}`,
@@ -83,21 +84,3 @@ export type EmailSignInSettings = {
 
 /** What a sign-in that ends signed in answers (the route sets the session in its cookie). */
 export type SignedInByEmail = { person: string; session: string; new?: boolean };
-
-/**
- * The `passwordSignIn` resource: how people sign in by an identifier (a
- * username, a badge number, a CPF) and a password.
- */
-export type PasswordSignInSettings = {
-  /**
-   * Characters an identifier is read without, wherever it's typed or set:
-   * `".-/"` for a CPF typed with its dots. Spaces never count, nor case.
-   */
-  ignore?: string;
-  /**
-   * How much one identifier, and one caller, may try (`too_many` past it):
-   * tries at an identifier's password in 15 minutes (`tries`, 10), and all
-   * one caller asks in 15 minutes (`address`, 30).
-   */
-  limits?: { tries?: number; address?: number };
-};

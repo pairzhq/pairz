@@ -16,7 +16,8 @@ import {
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, passwordSignIn } from "../mod.ts";
+import { access } from "../../access/mod.ts";
+import { passwordSignIn } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 /** Test-only: what an actor's own work reads of the feature's records (nothing). */

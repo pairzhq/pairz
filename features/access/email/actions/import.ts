@@ -3,7 +3,7 @@
  * another app with their password as it was hashed there: the person (by the
  * id the importer chose), their address confirmed, and their login with
  * that hash, kept as it is (legacy `salt:hash` hex, bcrypt's `$2a$`, `$2b$`
- * or `$2y$`, or ours: see shared/password.ts). It's made again our way, the
+ * or `$2y$`, or ours: see password sign-in's lib/password.ts). It's made again our way, the
  * first time they sign in. Run again, it updates what it made; an address that's someone else's
  * already is refused. The system's alone (a migration), and unrecorded: its
  * input holds the hash.
@@ -11,8 +11,7 @@
 import { defineAction, failure } from "../../../../runtime/mod.ts";
 import type { Login } from "../collections/login.ts";
 import { EMAIL, emailIn, NAME } from "../shared/inputs.ts";
-import { readable } from "../shared/password.ts";
-import { keepPerson } from "../shared/people.ts";
+import { keepPerson, readable } from "../../../password-sign-in/contract.ts";
 
 export const importAction = defineAction({
   description: "Brings in a person with a confirmed address and their password's hash as it is",

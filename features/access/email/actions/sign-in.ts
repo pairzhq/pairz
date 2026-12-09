@@ -14,10 +14,16 @@ import type { Code } from "../collections/code.ts";
 import type { Login } from "../collections/login.ts";
 import { issue } from "../shared/codes.ts";
 import { ADDRESS, EMAIL, emailIn, HOST, PASSWORD } from "../shared/inputs.ts";
-import { aSend, aTry, byEmail } from "../shared/limits.ts";
+import { aSend, byEmail } from "../shared/limits.ts";
 import { mail } from "../shared/mail.ts";
-import { hashPassword, noPassword, stale, verifyPassword } from "../shared/password.ts";
-import { sessionFor } from "../shared/people.ts";
+import {
+  aTry,
+  hashPassword,
+  noPassword,
+  sessionFor,
+  stale,
+  verifyPassword,
+} from "../../../password-sign-in/contract.ts";
 import { linksFor } from "../shared/settings.ts";
 
 const WRONG = "That email and password don't match.";

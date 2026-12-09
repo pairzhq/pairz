@@ -20,11 +20,17 @@
  * Steps that send mail say the host the page was served on (`host`), for
  * what's said there (`emailSignIn.hosts`). Signed in, a route sets the
  * session's cookie (identity's `signedIn`); refusals are said as
- * shared/step.ts says.
+ * password sign-in's `step` says.
  */
 import type { Route } from "../../../../runtime/mod.ts";
-import { json, step } from "../shared/step.ts";
+import { step } from "../../../password-sign-in/contract.ts";
 import { signInOf } from "../shared/settings.ts";
+
+/** What a route answers in JSON is someone's: never kept. */
+const json = (value: unknown) =>
+  new Response(JSON.stringify(value), {
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
 
 const signInStep = step("email.sign-in", ["email", "password"], { signs: true, host: true });
 

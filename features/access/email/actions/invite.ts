@@ -24,11 +24,17 @@ import { type Context, defineAction, failure } from "../../../../runtime/mod.ts"
 import type { Code } from "../collections/code.ts";
 import type { Login } from "../collections/login.ts";
 import { LINK_HOURS, newToken, seal, sealsOf, tokenText } from "../shared/codes.ts";
-import { ADDRESS, EMAIL, emailIn, HOST, NAME, PASSWORD, passwordIn } from "../shared/inputs.ts";
-import { aTry, byEmail } from "../shared/limits.ts";
+import { ADDRESS, EMAIL, emailIn, HOST, NAME, PASSWORD } from "../shared/inputs.ts";
+import { byEmail } from "../shared/limits.ts";
 import { mail, originFor } from "../shared/mail.ts";
-import { hashPassword } from "../shared/password.ts";
-import { keepPassword, keepPerson, personFor, sessionFor } from "../shared/people.ts";
+import { keepPassword, personFor } from "../shared/people.ts";
+import {
+  aTry,
+  hashPassword,
+  keepPerson,
+  passwordIn,
+  sessionFor,
+} from "../../../password-sign-in/contract.ts";
 import { linksFor } from "../shared/settings.ts";
 
 /** Where in the page's address a link carries its token. */

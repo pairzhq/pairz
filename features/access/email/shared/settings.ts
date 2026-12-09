@@ -1,18 +1,13 @@
 /**
- * The sign-in features' settings, as each reads its own resource: what email
- * sign-in says and allows (`emailSignIn`), with its messages' blanks filled,
- * and how password sign-in reads identifiers (`passwordSignIn`).
+ * Email sign-in's settings, as it reads its own resource: what it says and
+ * allows (`emailSignIn`), with its messages' blanks filled.
  */
 import { failure, linksOf, type LinksSettings, type Resources } from "../../../../runtime/mod.ts";
-import type { EmailSignInSettings, EmailWords, PasswordSignInSettings } from "../contract.ts";
+import type { EmailSignInSettings, EmailWords } from "../contract.ts";
 
 /** What email sign-in says and allows: the `emailSignIn` resource. */
 export const signInOf = (ctx: { resources: Resources }): EmailSignInSettings =>
   ctx.resources.emailSignIn as EmailSignInSettings;
-
-/** How people sign in by an identifier: the `passwordSignIn` resource. */
-export const passwordOf = (ctx: { resources: Resources }): PasswordSignInSettings =>
-  (ctx.resources.passwordSignIn ?? {}) as PasswordSignInSettings;
 
 /** The app's `links` (its origin, and the secret codes are kept under): without them, it's off. */
 export const linksFor = (ctx: { resources: Resources }): LinksSettings => {
