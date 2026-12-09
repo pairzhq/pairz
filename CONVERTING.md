@@ -10,8 +10,8 @@ features, out of their themes. Each agent works in its own worktree, branched fr
 
 - **Nothing a feature declares changes:** its name, Actions, collections, queries, events, Views,
   schemas, indexes, flags, and who may call what. `scripts/same-features.ts` proves it. A difference
-  it reports is a bug in your conversion, not something to explain away. The one exception is
-  `directory`: losing its `member` field is expected (see [names](#contracts-and-names)).
+  it reports is a bug in your conversion, not something to explain away. The only expected
+  differences are `directory`'s (see [the exceptions](#the-two-expected-differences)).
 - **One folder per feature, named after the feature:** `features/<name>/`, so `dev-sign-in`, not
   `dev`, and `mcpClient` as it is spelled. A package's features go in
   `packages/<pkg>/features/<name>/`. A file that defines several features becomes one folder for
@@ -23,6 +23,11 @@ features, out of their themes. Each agent works in its own worktree, branched fr
   the old path.
 - Code that isn't a declaration goes in `lib/`. A feature's public API, for apps and for other
   features alike, is its `contract.ts`.
+- **A Route calls as its caller:** `ctx.runtime.call(action, input, { actor: ctx.actor })`. Who may
+  call is the Action's `allow`, not a check in the Route. Only a sign-in (which proves who someone
+  is) and a webhook (which checks a provider's signature) call as the system. Keep that as you move
+  Routes; the one place that breaks it is fixed by group 7 (see
+  [the exceptions](#the-two-expected-differences)).
 
 ## Working in parallel: what you touch
 
@@ -117,16 +122,22 @@ matter. Compare the generated `mod.ts` with the old schema before you delete it.
 does this:
 
 - **Basic types:**
-  - `string`, `number`, `boolean` and arrays map directly, and so does `Record<string, T>`.
-  - `T | null` gives `type: [T, "null"]`, with T's constraints alongside.
-  - `@integer` on `number | null` gives `type: ["integer", "null"]`.
+  - `string`, `number`, `boolean` and arrays map directly.
+  - A string literal or a union of them gives `{ type: "string", enum: [...] }`; a single literal
+    gives an enum of one.
+  - `T | null` gives `type: [T, "null"]`, with T's constraints alongside. `@integer` on
+    `number | null` gives `type: ["integer", "null"]`.
+  - `Json` (from the runtime) gives `{}`, any JSON value, and `Json[]` gives `{ type: "array" }`.
+    `unknown` is an error on purpose, so use `Json` where the old schema says `{}`.
 - **Closed objects:** an object with no index signature is closed (`additionalProperties: false`).
-  Its properties and `required` are sorted, and `?` makes a property optional.
+  Its properties and `required` are sorted, and `?` makes a property optional. An Action that takes
+  nothing (`{ type: "object", additionalProperties: false }`) types its input
+  `Record<string, never>`; `{}` gives the same with `properties: {}`, as 6 old schemas have it.
+- **`Record<string, T>`** gives `{ type: "object", additionalProperties: T }`, with no `properties`.
 - **Open objects:** an `unknown` index signature makes an object open (no `additionalProperties`),
   as every Pairz collection is. Write `[field: string]: unknown` in the type, or
-  `& Record<string,
-  unknown>`. `Record<string, unknown>` alone gives `{ type: "object" }`. For an
-  example, see `features/contacts/collections/contact.ts`.
+  `& Record<string, unknown>`. `Record<string, unknown>` alone gives `{ type: "object" }`. For
+  examples, see `features/identity/collections/` and `features/contacts/collections/contact.ts`.
 - **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
   almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
   see `features/contacts/actions/contact.start.ts`.
@@ -139,23 +150,13 @@ does this:
 A named query keeps its params untyped and casts them inside (`params as { secret: string }`). Typed
 params would give the query an `input` it never had.
 
-**Waiting on a decision.** For now, keep the hand-written schema of any declaration whose old schema
-contains one of these:
-
-- `{ type: "string", enum: [...] }`, because a type gives `enum` without `type` (and `const` for a
-  single value);
-- `{ type: "object", additionalProperties: {…} }` without `properties`, because `Record<string, T>`
-  adds `properties: {}`;
-- `{ type: "object", additionalProperties: false }` with no `properties`, meaning an Action that
-  takes nothing;
-- `{}` or `{ type: "array" }` without `items` (`unknown`, `unknown[]`).
-
-These changes would make them expressible. If they land, this list shrinks.
+**Coverage:** of the 292 Action inputs and 91 collection schemas across the features and packages,
+279 and 89 can be written as types that give the same schema.
 
 **Always hand-written**, each for that one declaration (counts are over all features and packages):
 
 - `anyOf`: 8 (`chat.archive`, `shell.set`, `whatsapp.set`, `whatsapp.template`, `whatsapp_number`,
-  team's `agent`);
+  team's `agent`), which is 6 inputs and 2 collections;
 - type unions without `null` (`type: ["string", "object", "array"]`): 7, in `models`;
 - bare-`*` and host Routes: 9, in `chat`, `maintenance`, `mcp`, `whatsapp`, `computers` and
   `directory`, which keep all their Routes in `feature.ts`;
@@ -176,11 +177,25 @@ These changes would make them expressible. If they land, this list shrinks.
 - `terminal`: the new entry's `terminal` is the feature. The terminal host's `terminal` function
   stays exported from the old entry (`features/interfaces/terminal/mod.ts`); keep it out of the
   feature's contract.
-- `directory`: `member` is no longer a field of the feature. Put it in `lib/` and export it from
-  directory's `contract.ts` as `directoryMember`, since it makes the `directory-member` feature.
-  `packages/directory/mod.ts` exports both, with no `Object.assign`. `same-features` reports
-  `directory: data … member` as the one expected difference.
 - A theme's `contract.ts` may re-export `../<name>/contract.ts`.
+
+## The two expected differences
+
+Both are in `directory`, group 7's, and both change what it declares on purpose:
+
+1. **`member` is no longer a field of the feature.** Put it in `lib/` and export it from directory's
+   `contract.ts` as `directoryMember` (the camelCase of the `directory-member` feature it makes).
+   `packages/directory/mod.ts` exports both, with no `Object.assign`. Expected: `member` gone from
+   `directory: data`.
+2. **The console Routes call as the staff member.** `packages/directory/routes/console.ts` checks
+   staff in the Route (`staffOnly`) and then calls `org.list`, `org.suspend`, `org.rename`,
+   `org.place`, `org.delete`, `code.list`, `code.create` and `code.revoke` as the system, so the
+   record never names the staff member. Make them pass `{ actor }`, and put "staff only" in those
+   Actions' `allow` rather than in the Route. Keep their inputs as they are (`code.create`'s `by`
+   included). Expected: those Actions' `allow` under `directory: describe actions[…]`, and nothing
+   else.
+
+List both in your report, as differences you expected and checked.
 
 ## Tests
 
@@ -252,12 +267,12 @@ For each feature:
 
 ## The groups
 
-| Group | Features, in order                                                                                                                            | Now in                                                                       |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1     | `computers` (and `-web`, `-terminal`); `computerDownloads` and the program pool go into its contract                                          | `features/compute/`                                                          |
-| 2     | `history`, `chat-channels`, `chat-channels-pt-br`, `chat` (and `-web`, `-terminal`)                                                           | `features/agents/chat/`, `history/`                                          |
-| 3     | `webTools`, `memory-extraction`, `memory` (and `-web`, `-terminal`), `skills` (`-web`), `routines` (`-web`), `mcpClient`                      | `features/agents/`                                                           |
-| 4     | `spaces` (and `-web`, `-terminal`), `accounts` (`-web`)                                                                                       | `features/access/`                                                           |
-| 5     | `google-sign-in`, `email`, `password-sign-in`, `email-sign-in`, `usage` (and `-web`, `-terminal`), `models`                                   | `features/access/email/`, `google/`, `features/billing/`, `features/models/` |
-| 6     | `maintenance`, `api` (`-web`), `push` (`-web`), `terminal`, `terminal-shell`, `web-shell`, `web-lines`, `mcp`, `voice`, `whatsapp` (`-web`)   | `features/interfaces/`                                                       |
-| 7     | `packages/work` to package mode, then `stripe`, `stripe-webhook`, `team` (`-web`), `tiers` (`-web`), `credits` (`-web`), `directory` (`-web`) | `packages/`                                                                  |
+| Group | Features, in order                                                                                                                                                                                 | Now in                                                                       |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1     | `computers` (and `-web`, `-terminal`); `computerDownloads` and the program pool go into its contract                                                                                               | `features/compute/`                                                          |
+| 2     | `history`, `chat-channels`, `chat-channels-pt-br`, `chat` (and `-web`, `-terminal`)                                                                                                                | `features/agents/chat/`, `history/`                                          |
+| 3     | `webTools`, `memory-extraction`, `memory` (and `-web`, `-terminal`), `skills` (`-web`), `routines` (`-web`), `mcpClient`                                                                           | `features/agents/`                                                           |
+| 4     | `spaces` (and `-web`, `-terminal`), `accounts` (`-web`)                                                                                                                                            | `features/access/`                                                           |
+| 5     | `google-sign-in`, `email`, `password-sign-in`, `email-sign-in`, `usage` (and `-web`, `-terminal`), `models`                                                                                        | `features/access/email/`, `google/`, `features/billing/`, `features/models/` |
+| 6     | `maintenance`, `api` (`-web`), `push` (`-web`), `terminal`, `terminal-shell`, `web-shell`, `web-lines`, `mcp`, `voice`, `whatsapp` (`-web`)                                                        | `features/interfaces/`                                                       |
+| 7     | `packages/work` to package mode, then `stripe`, `stripe-webhook`, `team` (`-web`), `tiers` (`-web`), `credits` (`-web`), `directory` (`-web`), with its console Routes calling as the staff member | `packages/`                                                                  |
