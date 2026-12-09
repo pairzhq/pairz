@@ -29,9 +29,9 @@ const files = [
   "deno.json",
   "package.json",
   "package-lock.json",
-  "features/compute/computers/program/version.ts",
-  "features/compute/computers/resources/downloads.ts",
-  "features/compute/tests/program-platform.test.ts",
+  "features/computers/lib/program/version.ts",
+  "features/computers/lib/downloads.ts",
+  "features/computers/tests/program-platform.test.ts",
   "README.md",
   "AGENTS.md",
   // The agent plugin's manifests (skills/pairz).

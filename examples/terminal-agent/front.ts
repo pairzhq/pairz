@@ -16,7 +16,7 @@ import { teamWeb } from "@pairz/team/web";
 import { memoryWeb } from "../../features/agents/memory/web.tsx";
 import { spacesWeb } from "../../features/access/spaces/web.tsx";
 import { directoryWeb } from "@pairz/directory/web";
-import { computersWeb } from "../../features/compute/computers/web.tsx";
+import { computersWeb } from "../../features/computers/web.ts";
 import { skillsWeb } from "../../features/agents/skills/web.tsx";
 import { routinesWeb } from "../../features/agents/routines/web.tsx";
 import { accountsWeb } from "../../features/access/accounts/web.tsx";
