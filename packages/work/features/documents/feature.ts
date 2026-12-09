@@ -1,3 +1,37 @@
+/**
+ * Documents: shared Markdown in a space, for people and agents: the
+ * canonical artifact of the thing being made, and its working memory.
+ *
+ * - **Every save is a version** (`documentVersion`): who changed what and
+ *   when, and how many lines; an old one comes back as a new one
+ *   (`document.restore`).
+ * - **Two at once:** a save says the version it started from (`base`). If
+ *   someone saved since, the changes are merged line by line against it:
+ *   saved together where they touch different lines, refused with
+ *   `conflict` where they touch the same ones, for the person to settle.
+ * - **Before it happens:** who has a document open, and who's editing it,
+ *   is live (`documentPresence`, kept in memory only), on its page.
+ * - **People's Actions:** `document.create`, `document.save`,
+ *   `document.rename`, `document.delete`, `document.restore`, and
+ *   `document.presence` (open, editing, gone).
+ * - **Agents' tools,** wherever a conversation is in a space:
+ *   `list_documents`, `read_document`, `write_document`,
+ *   `append_document`, `edit_document`. Each change reads and writes in one
+ *   transaction, so agents never conflict, and it's a version like any.
+ * - **Shared in spaces** (spaces' `shared` resource): the access feature's
+ *   rules keep every read and write to what the actor reaches; a viewer
+ *   reads, an editor writes, and anyone who reads a document may say
+ *   they're there. Nothing outside writes them directly (the REST API, a
+ *   browser's socket): only the Actions keep every save a version, by whom
+ *   it was.
+ *
+ * Its front end is `documentsWeb` (`@pairz/work/web`); what other code may
+ * import, `@pairz/work/contract`.
+ *
+ * ```ts
+ * features: [models, chat, ...access, documents]
+ * ```
+ */
 import { failure, type Feature } from "pairz";
 
 /** Its collections. */

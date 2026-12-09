@@ -40,6 +40,7 @@ jobs:
           deno fmt --check
           deno task check
           deno task gen:features --check
+          for dir in packages/*/; do (cd "$dir" && deno run -A ../../cli/mod.ts gen --package --check); done
           deno run -A scripts/describe.ts --docs --check
           deno publish --dry-run
           for dir in packages/*/; do (cd "$dir" && deno publish --dry-run); done

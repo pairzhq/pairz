@@ -16,16 +16,7 @@
       "**/*.test.ts",
       "**/*.test.tsx",
       "package.json",
-      "app.ts",
       "tsconfig.json"
-    ]
-  },
-  "exclude": [
-    "pairz-env.d.ts"
-  ],
-  "fmt": {
-    "exclude": [
-      ".pairz/"
     ]
   }
 }
