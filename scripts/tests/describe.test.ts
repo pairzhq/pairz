@@ -269,8 +269,10 @@ test({
     const access = join(ROOT, "features/access/mod.ts");
     const google = await found(access, "googleSignIn", "google-sign-in", ROOT);
     // Its files, relative to the root scanned and posix on every OS.
-    assertEquals(google.home, "features/access/google/mod.ts");
-    assert(google.files.every((f) => f.startsWith("features/access/google/") && !f.includes("\\")));
+    assertEquals(google.home, "features/google-sign-in/mod.ts");
+    assert(
+      google.files.every((f) => f.startsWith("features/google-sign-in/") && !f.includes("\\")),
+    );
     assertEquals(google.reads, ["google"]);
     assertEquals(google.settings.map((s) => [s.kind, s.type, s.inContract]), [[
       "google",

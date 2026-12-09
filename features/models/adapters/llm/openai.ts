@@ -4,10 +4,10 @@
  * calls: between tool steps it carries on from it instead of thinking again.
  * So OpenAI keeps nothing (`store: false`): each call brings what it needs.
  */
-import { alive, post, sse, usageOf } from "../../shared/provider.ts";
-import { answerable, type LlmAdapter, type LlmFile, type LlmMessage } from "../../shared/types.ts";
-import { OPENAI } from "./openai-compatible.ts";
-import type { Endpoint } from "../../shared/provider.ts";
+import { alive, post, sse, usageOf } from "../../lib/provider.ts";
+import { answerable, type LlmAdapter, type LlmFile, type LlmMessage } from "../../lib/types.ts";
+import { OPENAI } from "../../lib/endpoints.ts";
+import type { Endpoint } from "../../lib/provider.ts";
 
 /** A file as the Responses API takes it: an image, or a PDF. */
 const part = (file: LlmFile) =>
@@ -157,7 +157,7 @@ const routed = (connection: Endpoint, key: string): Endpoint => ({
 /** What's asked to come back with the answer: its reasoning, encrypted, to go back to it. */
 const REASONING = ["reasoning.encrypted_content"];
 
-export const openaiResponses: LlmAdapter = {
+const openaiResponses: LlmAdapter = {
   media: ["image", "pdf"],
   async *generate(
     {
@@ -307,3 +307,5 @@ export const openaiResponses: LlmAdapter = {
     }
   },
 };
+
+export default openaiResponses;

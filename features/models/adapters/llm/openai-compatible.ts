@@ -5,19 +5,9 @@
  * its thinking (`reasoning_content`: DeepSeek, Moonshot, Qwen, vLLM) gets it
  * back on its answer (its state), as DeepSeek requires once tools are given.
  */
-import { alive, post, sse, usageOf } from "../../shared/provider.ts";
-import {
-  answerable,
-  type LlmAdapter,
-  type LlmMessage,
-  type StopReason,
-} from "../../shared/types.ts";
-
-export const OPENAI = {
-  name: "OpenAI",
-  baseURL: "https://api.openai.com/v1",
-  auth: (apiKey: string) => ({ authorization: `Bearer ${apiKey}` }),
-};
+import { OPENAI } from "../../lib/endpoints.ts";
+import { alive, post, sse, usageOf } from "../../lib/provider.ts";
+import { answerable, type LlmAdapter, type LlmMessage, type StopReason } from "../../lib/types.ts";
 
 const messagesOf = (instructions: string | undefined, messages: LlmMessage[]) => [
   ...(instructions ? [{ role: "system", content: instructions }] : []),
@@ -61,7 +51,7 @@ const messagesOf = (instructions: string | undefined, messages: LlmMessage[]) =>
 const stopOf = (reason: string): StopReason =>
   reason === "length" ? "length" : reason === "content_filter" ? "refusal" : "end";
 
-export const openaiCompletions: LlmAdapter = {
+const openaiCompletions: LlmAdapter = {
   // Images: what providers speaking it take alike.
   media: ["image"],
   async *generate(
@@ -167,3 +157,5 @@ export const openaiCompletions: LlmAdapter = {
     }
   },
 };
+
+export default openaiCompletions;

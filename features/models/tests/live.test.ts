@@ -5,9 +5,9 @@
  */
 import { assert, assertEquals } from "@std/assert";
 import feature, { type LlmMessage, type ModelRef } from "../mod.ts";
-import { complete } from "../shared/generate.ts";
-import { embed } from "../shared/embed.ts";
-import { transcribe } from "../shared/transcribe.ts";
+import { complete } from "../lib/generate.ts";
+import { embed } from "../lib/embed.ts";
+import { transcribe } from "../lib/transcribe.ts";
 import { env, test } from "../../../testing/mod.ts";
 
 const live = env("PAIRZ_LIVE") === "1";

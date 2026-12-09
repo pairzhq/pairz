@@ -7,11 +7,11 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import type { LlmAdapter, LlmChunk, LlmMessage, LlmRequest, ModelUse } from "../mod.ts";
-import { anthropic } from "../adapters/llm/anthropic.ts";
-import { gemini } from "../adapters/llm/gemini.ts";
-import { openaiCompletions } from "../adapters/llm/openai-compatible.ts";
-import { openaiResponses } from "../adapters/llm/openai.ts";
-import { complete, generate, lowerEffort, OUT_OF_ROOM } from "../shared/generate.ts";
+import anthropic from "../adapters/llm/anthropic.ts";
+import gemini from "../adapters/llm/gemini.ts";
+import openaiCompletions from "../adapters/llm/openai-compatible.ts";
+import openaiResponses from "../adapters/llm/openai.ts";
+import { complete, generate, lowerEffort, OUT_OF_ROOM } from "../lib/generate.ts";
 import { serve, test } from "../../../testing/mod.ts";
 
 const sse = (events: unknown[], named = false) =>

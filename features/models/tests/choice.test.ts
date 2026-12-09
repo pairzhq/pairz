@@ -8,13 +8,13 @@ import { assertEquals, assertRejects, assertStringIncludes, assertThrows } from 
 import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmChunk, type LlmRequest } from "../mod.ts";
-import { chooseModels, complete } from "../shared/generate.ts";
+import { chooseModels, complete } from "../lib/generate.ts";
 import { chat } from "../../agents/chat/mod.ts";
-import { anthropic } from "../adapters/llm/anthropic.ts";
-import { gemini, UNSIGNED } from "../adapters/llm/gemini.ts";
-import { openaiCompletions } from "../adapters/llm/openai-compatible.ts";
-import { openaiResponses } from "../adapters/llm/openai.ts";
-import { loadCatalog, lookup, resolve } from "../shared/choice.ts";
+import anthropic from "../adapters/llm/anthropic.ts";
+import gemini, { UNSIGNED } from "../adapters/llm/gemini.ts";
+import openaiCompletions from "../adapters/llm/openai-compatible.ts";
+import openaiResponses from "../adapters/llm/openai.ts";
+import { loadCatalog, lookup, resolve } from "../lib/choice.ts";
 import { serve, test } from "../../../testing/mod.ts";
 
 // Resolving reads the catalog, loaded on first use: the tests here resolve directly.

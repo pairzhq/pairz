@@ -23,7 +23,7 @@ import {
 } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { models } from "../../features/models/mod.ts";
-import { catalog } from "../../features/models/shared/choice.ts";
+import { catalog } from "../../features/models/lib/choice.ts";
 import { chat, tool } from "../../features/agents/chat/mod.ts";
 import { spaces } from "../../features/access/spaces/mod.ts";
 import { identity } from "../../features/identity/mod.ts";
