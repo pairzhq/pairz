@@ -22,7 +22,7 @@ A space's few named, long-lived threads, listed by name under it; each added by 
 ("Add channel") or the space's header, nowhere else; every space starts with "general", which stays;
 opening a space goes back to the channel last open there. Routine runs, side work agents started and
 chats from before are listed apart, under "Other conversations"; renaming one makes it a channel.
-Same threads either way: only how they're presented changes.
+Same threads either way (chat's lib/threads.ts): only how they're presented changes.
 
 ```ts
 // the page

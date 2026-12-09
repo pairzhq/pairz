@@ -33,7 +33,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action        | Required          | Optional |
 | ------------- | ----------------- | -------- |
-| `stripe.fact` | `seller`, `event` |          |
+| `stripe.fact` | `event`, `seller` |          |
 
 It answers 1 route over HTTP:
 
@@ -47,17 +47,7 @@ It has no Views: it shows nowhere on its own.
 
 ## What it needs
 
-You set it in `resources.stripe`: 3 settings are required.
-
-| Setting          | Type                     | Required | What it is                                                                                                                            |
-| ---------------- | ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `stripe.sellers` | `Record<string, Seller>` | yes      | The accounts that sell, by name: each with its key and webhook secret (secrets), currency, countries and prices (see `Seller`).       |
-| `stripe.seller`  | `string`                 | yes      | The account that sells unless a country says otherwise.                                                                               |
-| `stripe.url`     | `string`                 | yes      | The app's address, for coming back from checkout.                                                                                     |
-| `stripe.live`    | `boolean`                | no       | Real money: a test mode's customers and subscriptions don't carry over.                                                               |
-| `stripe.orgs`    | `object`                 | no       | Where the webhook finds an org's runtime, in an app of many (the directory's: its `runtimes`); without it, the webhook's own runtime. |
-
-It also reads `billing` and `org`, resource kinds the app and other features fill.
+Nothing to set. It reads `billing` and `org`, resource kinds the app and other features fill.
 
 ## What it requires
 

@@ -1,6 +1,6 @@
 /**
  * A model call on a plan's CLI (see lib/engines.ts), for the `engine`
- * model adapter (adapters/engine.ts): one step of an agent's turn, run on a
+ * model adapter (adapters/llm/engine.ts): one step of an agent's turn, run on a
  * computer of the person it works for, its events as they come
  * (`computer.agents.prompt`, see lib/workloads.ts). Called inline, from
  * the turn's job: the stream is handed back as it is.

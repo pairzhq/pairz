@@ -54,7 +54,7 @@ agents (a booking, its debugging, its queries) works for them too.
   caller's address is believed only as the app's front says it (`caller`: its header, and its
   secret, without which a request is refused, or the proxies' hops); one that can't be read counts
   with every other such call, as one caller.
-- **A public server** (`public: true`; see resources/public.ts and actions/public.ts) keeps nothing:
+- **A public server** (`public: true`; see lib/public.ts and actions/mcp.public.ts) keeps nothing:
   each call runs its tool as the public (`{ kind: "public", id: "" }`, `publicCallers`), with no
   contact, chat, step, receipt or counter in the store, and, unrecorded, no event. It offers only
   the tools that only read (`annotations.readOnly`, which chooses what's listed; the public's reach
@@ -72,16 +72,16 @@ agents (a booking, its debugging, its queries) works for them too.
 - **The protocol**: MCP's Streamable HTTP, JSON-RPC 2.0, with no session; 2026-07-28 and the
   versions with a handshake (2025-11-25, 2025-06-18, 2025-03-26). Tools are what it serves, and with
   widgets, their template.
-- **Widgets** (see resources/widgets.ts; MCP Apps, and ChatGPT's Apps SDK): a tool's calls drawn by
-  a web View of the app's (`tools.<name>.widget`: its kind), inside the assistant, with the app's
-  widgets (its `widgets` resource: `resources: { widgets: widgetsOf({ code, features }) }`: the
-  template, one page for the server, and snapshots). Its result says, in `_meta` (the host's for the
-  widget, never the model's), what the widget draws: the View, the call, what the View reads
-  answered as the conversation's contact, and the widget's grant. What only the widgets call
-  (`visibility: ["app"]`; an Action, `{ action }`: what a person does by hand in the widget, never
-  the model) is refused without that grant, and with another conversation's; the widgets read
-  through the server's `pairz_read` (named queries, as the contact). The server's `widgets` say the
-  template's domain (`ui.domain`, which ChatGPT requires at submission), border and description.
+- **Widgets** (see lib/widgets.ts; MCP Apps, and ChatGPT's Apps SDK): a tool's calls drawn by a web
+  View of the app's (`tools.<name>.widget`: its kind), inside the assistant, with the app's widgets
+  (its `widgets` resource: `resources: { widgets: widgetsOf({ code, features }) }`: the template,
+  one page for the server, and snapshots). Its result says, in `_meta` (the host's for the widget,
+  never the model's), what the widget draws: the View, the call, what the View reads answered as the
+  conversation's contact, and the widget's grant. What only the widgets call (`visibility: ["app"]`;
+  an Action, `{ action }`: what a person does by hand in the widget, never the model) is refused
+  without that grant, and with another conversation's; the widgets read through the server's
+  `pairz_read` (named queries, as the contact). The server's `widgets` say the template's domain
+  (`ui.domain`, which ChatGPT requires at submission), border and description.
 
 **Security notes** (to verify in ChatGPT's developer mode before a server offers more):
 
@@ -139,8 +139,8 @@ It keeps 4 collections.
 | ------------- | -------------------------- | -------------------------------------- |
 | `mcp_closed`  | documents                  | `at`                                   |
 | `mcp_opening` | documents                  | `at`                                   |
-| `mcp_rate`    | in memory, gone on restart | `until`, `count`                       |
-| `mcp_receipt` | documents                  | `step`, `at`, `done`, `text`, `failed` |
+| `mcp_rate`    | in memory, gone on restart | `count`, `until`                       |
+| `mcp_receipt` | documents                  | `at`, `done`, `failed`, `step`, `text` |
 
 ## What it lets callers do
 
@@ -168,7 +168,7 @@ What each Action takes (`features.json` has each whole schema):
 | `mcp.call`         | `line`, `tool`, `input`, `call`, `by` | `thread`, `user`, `address`, `app` |
 | `mcp.conversation` | `conversations`                       |                                    |
 | `mcp.prune`        | nothing                               |                                    |
-| `mcp.public`       | `line`, `tool`, `input`               |                                    |
+| `mcp.public`       | `input`, `line`, `tool`               |                                    |
 
 It answers 1 route over HTTP:
 

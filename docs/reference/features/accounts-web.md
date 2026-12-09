@@ -54,8 +54,7 @@ Its Views show on the web.
 
 ## What it needs
 
-Nothing to set. It reads `accountSections` and `agentKinds`, resource kinds the app and other
-features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 

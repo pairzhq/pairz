@@ -53,8 +53,8 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection        | Kept as                    | Fields                                                      |
 | ----------------- | -------------------------- | ----------------------------------------------------------- |
-| `contact_rate`    | in memory, gone on restart | `until`, `count`, `spent`, `holds`, `closed`, `v`           |
-| `contact_visitor` | documents                  | `line`, `thread`, `tags`, `spoke`, `ended`, `expires`, `at` |
+| `contact_rate`    | in memory, gone on restart | `closed`, `count`, `holds`, `spent`, `until`, `v`           |
+| `contact_visitor` | documents                  | `at`, `ended`, `expires`, `line`, `spoke`, `tags`, `thread` |
 
 Its named queries read for callers, as the rules let them:
 
@@ -83,7 +83,7 @@ What each Action takes (`features.json` has each whole schema):
 | `contact.arrive`  | `line`   | `address`, `challenge`         |
 | `contact.budget`  | `line`   |                                |
 | `contact.prune`   | nothing  |                                |
-| `contact.sending` |          | `thread`, `files`, `to`        |
+| `contact.sending` |          | `files`, `thread`, `to`        |
 | `contact.spent`   | `line`   | `contact`, `price`, `unpriced` |
 
 It answers 1 route over HTTP:

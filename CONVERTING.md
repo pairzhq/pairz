@@ -69,14 +69,15 @@ Other agents are converting other features at the same time. To keep merges clea
    ```ts
    // Moved to features/spaces/: this file keeps the old entry points working until they go.
    export * from "../../spaces/mod.ts";
-   export { spacesTerminal as accessTerminal } from "../../spaces/terminal.ts"; // an old name
+   // An old name:
+   export { spacesTerminal as accessTerminal } from "../../spaces/terminal.ts";
    ```
 
    - Re-export `default` (`export { default } from …`) if the old file had one.
    - Keep each name the old file exported: `same-features` checks every entry's exports.
    - A forwarding file may contain only `export … from` lines, and only from a feature folder's
      `mod.ts`, `web.ts`, `terminal.ts` or `contract.ts`. `testing/boundaries.test.ts` allows exactly
-     that.
+     that. A comment goes on a line of its own: one after an `export` fails that test.
 8. Move the tests (see [tests](#tests)) and fix every import of a moved file (`git grep` the old
    path).
 9. Run [the checks](#checks), then commit. Use one commit per feature, with the branch's co-author
@@ -140,12 +141,15 @@ does this:
   examples, see `features/identity/collections/` and `features/contacts/collections/contact.ts`.
 - **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
   almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
-  see `features/contacts/actions/contact.start.ts`.
+  see `features/contacts/actions/contact.start.ts`. The same holds for a type alias a collection's
+  field uses: its `/** doc */` comment becomes that field's `description`, so comment it with `//`.
 - **Tags**, one per line: `@minLength`, `@maxLength`, `@pattern`, `@format`, `@minimum`, `@maximum`,
   `@exclusiveMinimum`, `@exclusiveMaximum`, `@minItems`, `@maxItems`, `@uniqueItems`, `@default`,
   `@examples`, `@integer`.
 - **The `_id` field:** leave the top-level `_id` out of a document type. Export
-  `type X = XFields & { _id: string }` if the old type had it.
+  `type X = XFields & { _id: string }` if the old type had it. Where code needs the document without
+  its `_id`, export `XFields` and use it: `Omit<X, "_id">` of an open type keeps only the index
+  signature and loses the named fields. For example, see `features/chat/collections/live.ts`.
 
 A named query keeps its params untyped and casts them inside (`params as { secret: string }`). Typed
 params would give the query an `input` it never had.

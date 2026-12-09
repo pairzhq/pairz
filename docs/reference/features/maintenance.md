@@ -46,8 +46,7 @@ The one place an app runs SQL of its own.
   (`isMaintenance`): a migration run again, or tried dry first, by its name and input.
 - **Blobs by id**, as stored (in the store, or the app's Blobs).
 
-The endpoints are in `resources/routes.ts`; what raw SQL does to the owner, in
-`runtime/maintain.ts`.
+The endpoints are in `lib/serve.ts`; what raw SQL does to the owner, in `runtime/maintain.ts`.
 
 ```ts
 features: [

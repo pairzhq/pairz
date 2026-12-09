@@ -1,6 +1,6 @@
 /**
  * `image.generate`: images from a prompt and, if given, images to work from
- * (see shared/image.ts). Recorded: it costs and takes a while, so a job
+ * (see lib/image.ts). Recorded: it costs and takes a while, so a job
  * that runs again finds its call done instead of paying twice. Its answer
  * names the images kept (the `image` collection), never their content.
  */

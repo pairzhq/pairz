@@ -39,11 +39,11 @@ import { emailSignIn } from "pairz/features/access";
   takes one.
 
 Passwords are hashed with PBKDF2-SHA256 on WebCrypto, in six stages of 100,000 (workerd's most for
-one): `pbkdf2-sha256$6x100000$<salt>$<hash>`. Codes and links' tokens are kept only as HMACs under
-the app's secret (`links.secret`), each used once, codes for 15 minutes and five wrong tries.
-Messages to an address, tries at it, and what one caller asks are limited (`too_many`). Hashes are a
-private field (no event, no actor's read), and every Action whose input or answer holds a secret is
-unrecorded. Only the system reads the feature's collections.
+one): `pbkdf2-sha256$6x100000$<salt>$<hash>` (password sign-in's lib/password.ts). Codes and links'
+tokens are kept only as HMACs under the app's secret (`links.secret`), each used once, codes for 15
+minutes and five wrong tries. Messages to an address, tries at it, and what one caller asks are
+limited (`too_many`). Hashes are a private field (no event, no actor's read), and every Action whose
+input or answer holds a secret is unrecorded. Only the system reads the feature's collections.
 
 Its routes are `GET /signin/email`, which tells the page it's here, `POST /signin/email` and its
 steps under it, each one that ends signed in setting the session's cookie (identity's `signedIn`).
@@ -55,8 +55,8 @@ It keeps 3 collections, 1 of them on the record.
 
 | Collection    | Kept as                    | Fields                                                                                                       |
 | ------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `email_code`  | documents                  | `email`, `purpose`, `hash`, `pending`, `name`, `tries`, `expires`, `until`, `at`; private: `hash`, `pending` |
-| `email_login` | documents                  | `person`, `verified`, `hash`, `changed`, `at`; private: `hash`                                               |
+| `email_code`  | documents                  | `at`, `email`, `expires`, `hash`, `name`, `pending`, `purpose`, `tries`, `until`; private: `hash`, `pending` |
+| `email_login` | documents                  | `at`, `changed`, `hash`, `person`, `verified`; private: `hash`                                               |
 | `email_rate`  | in memory, gone on restart | `count`, `until`                                                                                             |
 
 ## What it lets callers do
@@ -85,18 +85,18 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required                    | Optional                  |
 | ------------------ | --------------------------- | ------------------------- |
-| `email.accept`     | `token`, `password`         | `name`, `address`         |
+| `email.accept`     | `password`, `token`         | `address`, `name`         |
 | `email.code`       | `email`                     | `address`, `host`         |
-| `email.enter`      | `email`, `code`             | `name`, `address`         |
+| `email.enter`      | `code`, `email`             | `address`, `name`         |
 | `email.forgot`     | `email`                     | `address`, `host`         |
-| `email.import`     | `person`, `email`, `hash`   | `name`, `at`              |
+| `email.import`     | `email`, `hash`, `person`   | `at`, `name`              |
 | `email.invitation` | `token`                     | `address`                 |
-| `email.invite`     | `email`                     | `name`, `person`, `host`  |
+| `email.invite`     | `email`                     | `host`, `name`, `person`  |
 | `email.prune`      | nothing                     |                           |
-| `email.reset`      | `email`, `code`, `password` | `address`                 |
+| `email.reset`      | `code`, `email`, `password` | `address`                 |
 | `email.sign-in`    | `email`, `password`         | `address`, `host`         |
-| `email.sign-up`    | `email`, `password`         | `name`, `address`, `host` |
-| `email.verify`     | `email`, `code`             | `address`                 |
+| `email.sign-up`    | `email`, `password`         | `address`, `host`, `name` |
+| `email.verify`     | `code`, `email`             | `address`                 |
 
 It answers 9 routes over HTTP:
 

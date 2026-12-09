@@ -26,6 +26,22 @@
 
 ### Changed
 
+- **The rest of Pairz's features, and the packages', move to folders of their own too,** built by
+  the compiler, at new entry points: `pairz/features/<name>` for `spaces`, `accounts`,
+  `google-sign-in`, `email`, `password-sign-in`, `email-sign-in`, `usage`, `history`, `chat`,
+  `chat-channels`, `chat-channels-pt-br`, `memory`, `memory-extraction`, `skills`, `routines`,
+  `webTools`, `mcpClient`, `computers`, `maintenance`, `api`, `push`, `terminal`, `terminal-shell`,
+  `web-shell`, `web-lines`, `mcp`, `voice` and `whatsapp`, with `/web` and `/terminal` where they
+  have them (`models` is built where it was). Each exports its feature by the camelCase of its name
+  (`usage`, `terminal`, `spacesTerminal`, `chatChannelsPtBr`), and its contract what the old entry
+  exported beside it (`computerDownloads`, `startPool`, `hookRoute`…). The old entry points export
+  everything as before, by the names they had. Nothing they declare changes but
+  `@pairz/directory`'s, **which breaks**: `directory.member` is `directoryMember(dir, org)`, and
+  staff's console calls `org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`,
+  `code.list`, `code.create` and `code.revoke` over the REST API as the staff member, so the record
+  names who it was. The routes that called them as the system are gone (`/console/orgs`,
+  `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an
+  org's SQL download stays, at `/console/orgs/:org/export`.
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
   beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
   `type: ["integer", "null"]`. What it accepts is the same; run `pairz gen` to update the build.

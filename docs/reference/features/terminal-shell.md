@@ -18,7 +18,7 @@ import { terminalShell } from "pairz/features/interfaces/terminal";
 
 ## How it works
 
-Add it beside the terminal's data (`terminalFeature`, in every process) and the features' own
+Add it beside the terminal's data (the `terminal` feature, in every process) and the features' own
 terminal front ends; the host (`hosts/terminal`) draws it:
 
 ```ts
@@ -42,7 +42,7 @@ Its Views show in the terminal.
 
 ## What it needs
 
-Nothing to set. It reads `notices`, resource kinds the app and other features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 

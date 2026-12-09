@@ -4,7 +4,7 @@
  * as it says, and records how it went, on the routine and as a run of its own.
  * Its chat gone or moved to another space, it starts a new one and says so.
  * Its message goes with the routine as its `origin`, on the actor, so its
- * agent's work can be let for this routine alone (see chat's shared/origin.ts),
+ * agent's work can be let for this routine alone (see chat's lib/origin.ts),
  * and in the routine's space (`in`): its maker's work, done there for them,
  * reaches only there, as their agent's does.
  * A maker who can no longer write where it posts (they left the space) makes

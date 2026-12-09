@@ -59,7 +59,7 @@ import { whatsapp } from "pairz/features/interfaces";
   refuses it, or later says it couldn't deliver it (a picture it failed to fetch). A tap comes back
   as its title, with its id. Pictures and files go as links (public ones; signed ones to the app's
   routes and files, with its `links` resource), or uploaded to Meta.
-- **The webhook** (`/hooks/whatsapp/<number>`, `routes/hook.ts`) checks Meta's signature before
+- **The webhook** (`/hooks/whatsapp/<number>`, `lib/hook.ts`) checks Meta's signature before
   anything else. Credentials are kept where no event and no reader outside reaches them.
 
 ```ts
@@ -83,16 +83,16 @@ It keeps 10 collections, 3 of them on the record.
 
 | Collection          | Kept as                             | Fields                                                                                                                                      |
 | ------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `whatsapp_blocked`  | documents                           | `number`, `at`                                                                                                                              |
-| `whatsapp_code`     | documents                           | `number`, `code`, `person`, `expires`, `at`                                                                                                 |
+| `whatsapp_blocked`  | documents                           | `at`, `number`                                                                                                                              |
+| `whatsapp_code`     | documents                           | `at`, `code`, `expires`, `number`, `person`                                                                                                 |
 | `whatsapp_number`   | documents                           | `in`, `phoneId`, `phone`, `name`, `url`, `by`, `problem`, `open`, `agent`, `gap`, `rate`, `quiet`, `language`, `fallback`, `declared`, `at` |
-| `whatsapp_phone`    | documents                           | `number`, `phone`, `name`, `person`, `linked`, `space`, `thread`, `contact`, `wrote`, `told`, `tries`, `since`, `at`                        |
-| `whatsapp_rate`     | in memory, gone on restart          | `minute`, `count`                                                                                                                           |
-| `whatsapp_secret`   | documents                           | `token`, `secret`, `verify`; private: `secret`, `token`, `verify`                                                                           |
-| `whatsapp_sent`     | records, appended and never changed | `message`, `thread`, `key`, `wamid`, `at`                                                                                                   |
-| `whatsapp_template` | documents                           | `thread`, `template`, `name`, `language`, `components`, `at`                                                                                |
-| `whatsapp_thread`   | documents                           | `number`, `phone`, `person`, `contact`, `at`                                                                                                |
-| `whatsapp_typing`   | in memory, gone on restart          | `number`, `wamid`, `at`                                                                                                                     |
+| `whatsapp_phone`    | documents                           | `at`, `contact`, `linked`, `name`, `number`, `person`, `phone`, `since`, `space`, `thread`, `told`, `tries`, `wrote`                        |
+| `whatsapp_rate`     | in memory, gone on restart          | `count`, `minute`                                                                                                                           |
+| `whatsapp_secret`   | documents                           | `secret`, `token`, `verify`; private: `secret`, `token`, `verify`                                                                           |
+| `whatsapp_sent`     | records, appended and never changed | `at`, `key`, `message`, `thread`, `wamid`                                                                                                   |
+| `whatsapp_template` | documents                           | `at`, `components`, `language`, `name`, `template`, `thread`                                                                                |
+| `whatsapp_thread`   | documents                           | `at`, `contact`, `number`, `person`, `phone`                                                                                                |
+| `whatsapp_typing`   | in memory, gone on restart          | `at`, `number`, `wamid`                                                                                                                     |
 
 The access rules cover `whatsapp_number`: each document is in a space, and only those who reach the
 space reach it.
@@ -131,9 +131,9 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action                 | Required                           | Optional                                                        |
 | ---------------------- | ---------------------------------- | --------------------------------------------------------------- |
-| `whatsapp.block`       | `thread`, `blocked`                |                                                                 |
-| `whatsapp.connect`     | `in`, `phoneId`, `token`, `secret` | `url`                                                           |
-| `whatsapp.credentials` | `number`                           | `token`, `secret`                                               |
+| `whatsapp.block`       | `blocked`, `thread`                |                                                                 |
+| `whatsapp.connect`     | `in`, `phoneId`, `secret`, `token` | `url`                                                           |
+| `whatsapp.credentials` | `number`                           | `secret`, `token`                                               |
 | `whatsapp.disconnect`  | `number`                           |                                                                 |
 | `whatsapp.link`        | `number`                           |                                                                 |
 | `whatsapp.move`        | `number`, `space`                  |                                                                 |

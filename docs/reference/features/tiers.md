@@ -91,9 +91,9 @@ It keeps 3 collections, each on the record: every change to one is an event.
 
 | Collection     | Kept as   | Fields                                                                      |
 | -------------- | --------- | --------------------------------------------------------------------------- |
-| `modelChoice`  | documents | `space`, `thread`, `person`, `tier`, `cap`, `fixed`, `plansFirst`, `at`     |
-| `tierKind`     | documents | `title`, `description`, `base`, `at`                                        |
-| `tierTemplate` | documents | `title`, `description`, `order`, `agents`, `fallbacks`, `off`, `made`, `at` |
+| `modelChoice`  | documents | `at`, `cap`, `fixed`, `person`, `plansFirst`, `space`, `thread`, `tier`     |
+| `tierKind`     | documents | `at`, `base`, `description`, `title`                                        |
+| `tierTemplate` | documents | `agents`, `at`, `description`, `fallbacks`, `made`, `off`, `order`, `title` |
 
 Its named queries read for callers, as the rules let them:
 
@@ -131,9 +131,9 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required        | Optional                                                     |
 | ------------------ | --------------- | ------------------------------------------------------------ |
-| `tiers.cap`        |                 | `tier`, `fixed`                                              |
-| `tiers.choose`     | `tier`          | `space`, `thread`, `mine`                                    |
-| `tiers.kind`       | `title`, `base` | `kind`, `description`                                        |
+| `tiers.cap`        |                 | `fixed`, `tier`                                              |
+| `tiers.choose`     | `tier`          | `mine`, `space`, `thread`                                    |
+| `tiers.kind`       | `base`, `title` | `description`, `kind`                                        |
 | `tiers.model`      | `agent`         | `space`, `thread`                                            |
 | `tiers.order`      | `tiers`         |                                                              |
 | `tiers.plansFirst` | `on`            |                                                              |

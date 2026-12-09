@@ -96,13 +96,15 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   },
   spacesWeb: standard,
   contactsWeb: standard,
-  accessTerminal: standard,
+  spacesTerminal: standard,
+  accessTerminal: standard, // its old name, until the old entry points go
   // Ways in.
   api: standard,
   apiWeb: standard,
   webShell: standard,
   webPage: standard,
-  terminalFeature: standard,
+  terminal: standard,
+  terminalFeature: standard, // its old name, until the old entry points go
   terminalShell: standard,
   webLines: standard,
   mcp: standard,
@@ -121,7 +123,8 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   chat: standard,
   chatWeb: standard,
   chatChannels: standard,
-  chatChannelsPtBR: standard,
+  chatChannelsPtBr: standard,
+  chatChannelsPtBR: standard, // its old name, until the old entry points go
   chatTerminal: standard,
   history: standard,
   memory: standard,
@@ -151,7 +154,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   },
   // Usage.
   usage: standard,
-  usageFeature: standard,
+  usageFeature: standard, // its old name, until the old entry points go
   usageWeb: standard,
   usageTerminal: standard,
   // Packages of their own.

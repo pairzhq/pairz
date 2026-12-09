@@ -52,7 +52,7 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection       | Kept as   | Fields                                                                                                   |
 | ---------------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| `memory`         | documents | `text`, `about`, `core`, `in`, `by`, `source`, `was`, `at`, `updated`, `forgotten`; vectors: `embedding` |
+| `memory`         | documents | `about`, `at`, `by`, `core`, `forgotten`, `in`, `source`, `text`, `updated`, `was`; vectors: `embedding` |
 | `memoryProgress` | documents | `pending`                                                                                                |
 
 The access rules cover `memory`: each document is in a space, and only those who reach the space

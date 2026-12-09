@@ -4,7 +4,7 @@
  * sums them (`aggregate`): only the groups come back, however many records
  * there are.
  *
- * With rollups (see actions/close.ts), the whole closed days a query covers
+ * With rollups (see actions/usage.close.ts), the whole closed days a query covers
  * come from them: each day's few groups instead of its records. The rest
  * (open days, and the part of a day a time filter cuts) comes from the
  * records. The totals are the same either way; rollups make them cheaper.

@@ -44,7 +44,7 @@ It keeps 1 collection, on the record: every change to it is an event.
 
 | Collection | Kept as   | Fields                                                                                 |
 | ---------- | --------- | -------------------------------------------------------------------------------------- |
-| `api_key`  | documents | `hash`, `person`, `in`, `name`, `hint`, `role`, `scope`, `used`, `at`; private: `hash` |
+| `api_key`  | documents | `at`, `hash`, `hint`, `in`, `name`, `person`, `role`, `scope`, `used`; private: `hash` |
 
 The access rules cover `api_key`: each document is in a space, and only those who reach the space
 reach it.
@@ -80,7 +80,7 @@ What each Action takes (`features.json` has each whole schema):
 | ---------------- | --------------------- | -------- |
 | `api_key.create` | `in`, `name`, `scope` |          |
 | `api_key.revoke` | `key`                 |          |
-| `api_key.used`   | `key`, `at`           |          |
+| `api_key.used`   | `at`, `key`           |          |
 
 It also says who a request is (`who`) and adds rules every read and write keeps to (`guard`).
 

@@ -2,7 +2,7 @@
  * Chats an agent is answering on WhatsApp, by thread: the message it's
  * answering (WhatsApp's id) and when it came, so "typing…" shows again while
  * the agent works on (WhatsApp hides it after 25 seconds), until something
- * goes back to them (actions/typing.ts). Kept in memory: gone on restart, when
+ * goes back to them (actions/whatsapp.typing.ts). Kept in memory: gone on restart, when
  * it matters least.
  */
 import { defineCollection } from "../../../runtime/mod.ts";

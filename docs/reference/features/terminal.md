@@ -21,9 +21,9 @@ import { terminalFeature } from "pairz/features/interfaces";
 The terminal feature: a command line's data, built from the same primitives as everything else,
 which every process has: where each person is (`shell`), what their commands printed (`output`, kept
 in memory), and the Actions that change them (`shell.set`, `shell.print`). Its front end, for the
-process that draws, is ./terminal.ts (the `shell` View); the host that draws it with Ink is
-`hosts/terminal`. Features bring their own terminal front ends the same way (chat's, memory's,
-usage's `terminal.ts`).
+process that draws, is the terminal-shell feature (the `shell` View); the host that draws it with
+Ink is `hosts/terminal`. Features bring their own terminal front ends the same way (chat's,
+memory's, usage's `terminal.ts`).
 
 ## What it keeps
 
@@ -31,8 +31,8 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection | Kept as                    | Fields                                          |
 | ---------- | -------------------------- | ----------------------------------------------- |
-| `output`   | in memory, gone on restart | `person`, `text`, `kind`, `item`, `hints`, `at` |
-| `shell`    | documents                  | `open`, `listed`, `space`                       |
+| `output`   | in memory, gone on restart | `at`, `hints`, `item`, `kind`, `person`, `text` |
+| `shell`    | documents                  | `listed`, `open`, `space`                       |
 
 Its named queries read for callers, as the rules let them:
 
@@ -56,7 +56,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action        | Required | Optional                        |
 | ------------- | -------- | ------------------------------- |
-| `shell.print` | `person` | `text`, `kind`, `item`, `hints` |
+| `shell.print` | `person` | `hints`, `item`, `kind`, `text` |
 | `shell.set`   | `person` | `open`, `listed`, `space`       |
 
 ## Where it shows

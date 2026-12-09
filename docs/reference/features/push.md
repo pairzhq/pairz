@@ -27,8 +27,8 @@ import { push } from "pairz/features/interfaces";
 - **Sending** (`push.send`, the app's own code only): to each of a person's devices, encrypted for
   it (RFC 8291) and signed with the app's key (RFC 8292); a device its push service says is gone is
   forgotten.
-- **When**: an agent asks for a person's yes, or a message is to them, and no tab of theirs shows
-  the app (`push.looking`, which each tab says as it shows and hides).
+- **When** (processors/): an agent asks for a person's yes, or a message is to them, and no tab of
+  theirs shows the app (`push.looking`, which each tab says as it shows and hides).
 - **The worker** shows what arrives, and a tap opens the app where the notification points, in a
   window already open when there is one.
 
@@ -58,8 +58,8 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection         | Kept as                    | Fields                                                |
 | ------------------ | -------------------------- | ----------------------------------------------------- |
-| `pushLooking`      | in memory, gone on restart | `person`, `visible`, `at`                             |
-| `pushSubscription` | documents                  | `person`, `device`, `at`; private: `endpoint`, `keys` |
+| `pushLooking`      | in memory, gone on restart | `at`, `person`, `visible`                             |
+| `pushSubscription` | documents                  | `at`, `device`, `person`; private: `endpoint`, `keys` |
 
 Its named queries read for callers, as the rules let them:
 
@@ -89,8 +89,8 @@ What each Action takes (`features.json` has each whole schema):
 | ------------------ | ------------------ | -------------------------- |
 | `push.key`         | nothing            |                            |
 | `push.looking`     | `tab`, `visible`   |                            |
-| `push.send`        | `person`, `notice` | `ttl`                      |
-| `push.subscribe`   | `endpoint`, `keys` | `expirationTime`, `device` |
+| `push.send`        | `notice`, `person` | `ttl`                      |
+| `push.subscribe`   | `endpoint`, `keys` | `device`, `expirationTime` |
 | `push.unsubscribe` |                    | `endpoint`, `id`           |
 
 It also adds rules every read and write keeps to (`guard`).

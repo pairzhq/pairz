@@ -1,6 +1,6 @@
 ---
 title: "usage"
-description: "Usage: what was used, what it cost, and what to charge for it, as a ledger."
+description: "The usage ledger: records, rating, totals, rollups and re-rating."
 section: "Reference"
 order: 3
 ---
@@ -9,13 +9,15 @@ order: 3
 
 # usage
 
-Usage: what was used, what it cost, and what to charge for it, as a ledger.
+The usage ledger: records, rating, totals, rollups and re-rating.
 
 ```ts
 import { usage } from "pairz/features/billing";
 ```
 
 ## How it works
+
+Usage: what was used, what it cost, and what to charge for it, as a ledger.
 
 - **Uses** reach the ledger, which appends one record each (`ctx.record`: no round trip of its own,
   kept even if the job fails). Every model call does on its own: the ledger plugs into the models
@@ -44,10 +46,10 @@ import { usage } from "pairz/features/billing";
 - **Across an org** (where the app serves many): `usage.org` (totals, with names for what they're
   grouped by) and `usage.activity` (what was done, newest first: turns, computers' sessions, apps'
   days) give its owners, admins and finance everyone's, and anyone else their own, at their price
-  (cost too for staff). Its web front end is the org page's Usage section.
+  (cost too for staff). Its web front end (`usageWeb`) is the org page's Usage section.
 - **Names** for what tags point to (a space, a conversation, a computer) come from whoever owns it:
-  the `usageNames` resource kind (a tag, the collection and the field naming it; see
-  shared/names.ts), read as the caller. A tag nobody names shows as its id.
+  the `usageNames` resource kind (a tag, the collection and the field naming it; see lib/names.ts),
+  read as the caller. A tag nobody names shows as its id.
 
 Rates are keyed by subject (`"openai/gpt-6.1-sol"`), then by provider (`"chatgpt/*"`), then the
 catalog, then `"*"`. A rate prices units per `per` (1,000,000 by default, as models.dev prices
@@ -60,9 +62,9 @@ It keeps 3 collections.
 
 | Collection    | Kept as                             | Fields                                                                                                                                         |
 | ------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usage`       | records, appended and never changed | `meter`, `subject`, `catalog`, `quantities`, `tags`, `cost`, `price`, `costs`, `prices`, `saved`, `rated`, `unpriced`, `adjusts`, `kind`, `at` |
-| `usageClosed` | documents                           | `records`, `groups`, `shape`, `at`                                                                                                             |
-| `usageRollup` | documents                           | `day`, `meter`, `subject`, `catalog`, `tags`, `kind`, `unpriced`, `quantities`, `cost`, `price`, `costs`, `prices`, `saved`, `rated`, `n`      |
+| `usage`       | records, appended and never changed | `adjusts`, `at`, `catalog`, `cost`, `costs`, `kind`, `meter`, `price`, `prices`, `quantities`, `rated`, `saved`, `subject`, `tags`, `unpriced` |
+| `usageClosed` | documents                           | `at`, `groups`, `records`, `shape`                                                                                                             |
+| `usageRollup` | documents                           | `catalog`, `cost`, `costs`, `day`, `kind`, `meter`, `n`, `price`, `prices`, `quantities`, `rated`, `saved`, `subject`, `tags`, `unpriced`      |
 
 Its named queries read for callers, as the rules let them:
 
@@ -99,10 +101,10 @@ What each Action takes (`features.json` has each whole schema):
 | ---------------- | -------------------------------- | ----------------------- |
 | `usage.activity` |                                  | `filter`, `limit`       |
 | `usage.close`    |                                  | `from`, `through`       |
-| `usage.org`      |                                  | `filter`, `by`, `units` |
-| `usage.quote`    | `meter`, `subject`, `quantities` | `catalog`               |
+| `usage.org`      |                                  | `by`, `filter`, `units` |
+| `usage.quote`    | `meter`, `quantities`, `subject` | `catalog`               |
 | `usage.quotes`   | `uses`                           |                         |
-| `usage.record`   | `meter`, `subject`, `quantities` | `catalog`, `tags`, `at` |
+| `usage.record`   | `meter`, `quantities`, `subject` | `at`, `catalog`, `tags` |
 | `usage.rerate`   |                                  | `filter`                |
 
 ## Where it shows

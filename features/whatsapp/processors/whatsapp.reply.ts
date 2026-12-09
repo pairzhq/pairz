@@ -37,7 +37,7 @@ const replyProcessor: ProcessorDef = {
     const { reader, viewer } = whom;
     // Only what they may read: an answer drawing on what they can't see (its sources) stays here.
     if (!await ctx.as(reader).db.collection("message").findOne({ _id: said._id })) return;
-    // Something goes back to them: "typing…" is over (actions/typing.ts).
+    // Something goes back to them: "typing…" is over (actions/whatsapp.typing.ts).
     await system.collection("whatsapp_typing").deleteOne({ _id: said.thread });
     const on = await connected(ctx, chat.number);
     if (!on) return;

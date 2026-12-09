@@ -90,14 +90,7 @@ Its Views show on the web.
 
 ## What it needs
 
-You set it in `resources.shell`.
-
-| Setting         | Type               | Required | What it is                                                                                   |
-| --------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------- |
-| `shell.sidebar` | `"full" \| "rail"` | no       | How the sidebar starts on a wide screen, until the person chooses: `full` (whole) or `rail`. |
-
-It also reads `orgs`, `palette`, `panel`, `sidebar` and `userMenu`, resource kinds the app and other
-features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 

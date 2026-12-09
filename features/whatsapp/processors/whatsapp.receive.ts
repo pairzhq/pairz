@@ -530,7 +530,7 @@ const digest = async (text: string) =>
  * Says what a message brings, as them (`as`), in `thread`: as the reply to
  * what it quotes, else what `chat.send` finds it answers, a tap with what it meant and
  * the addition it was in. "Typing…" is kept up while agents answer it (see
- * actions/typing.ts).
+ * actions/whatsapp.typing.ts).
  */
 async function written(
   ctx: Context,

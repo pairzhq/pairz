@@ -1,7 +1,7 @@
 /**
  * Widgets, the server's half: an app's web Views drawn inside an outside assistant's
  * conversation (an MCP Apps host: ChatGPT, Claude…), where the MCP interface's lines show a
- * tool's call through a View of the app's (`features/interfaces/mcp`). The browser's half is
+ * tool's call through a View of the app's (`features/mcp`). The browser's half is
  * `widget.tsx`, which this bundles for: the template the assistant loads, and the reads the
  * View makes, answered here first, so a widget draws at once.
  *

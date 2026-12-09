@@ -50,11 +50,11 @@ What a browser says is said, never proved: it's what the record shows and what t
 a person's own reach isn't narrowed by it. What an agent reaches is set by its chat's space, which
 the turn reads itself. So the same trio reaches the same whichever way it came in: a host, a page
 (even one saying it's elsewhere), the terminal, a routine, a key, a hand-over
-(`features/access/tests/where.test.ts`).
+(`features/access/tests/where.test.tsx`).
 
 ## What the spaces feature owns
 
-What a space means stays in `features/access/spaces`: members, roles, invitations, sharing, sources,
+What a space means stays in `features/spaces`: members, roles, invitations, sharing, sources,
 archiving, orgs. It gives `in` its meaning:
 
 - **Reach for work done for someone** (an agent's, a key's, or a person's done for them, `onBehalf`:

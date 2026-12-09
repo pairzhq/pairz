@@ -75,8 +75,7 @@ Its Views show on the web.
 
 ## What it needs
 
-Nothing to set. It reads `computerKinds`, `envActions`, `jobActions`, `planList` and `userMenu`,
-resource kinds the app and other features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 

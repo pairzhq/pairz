@@ -22,8 +22,8 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection | Kept as   | Fields                                                                                                                         |
 | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `outline`  | documents | `count`, `lines`, `bytes`, `boundary`, `since`, `tail`, `tailAt`, `tailIds`, `tailSteps`, `steps`, `last`, `complete`, `cutAt` |
-| `summary`  | documents | `thread`, `level`, `index`, `text`, `bytes`, `message`, `agent`, `at`                                                          |
+| `outline`  | documents | `boundary`, `bytes`, `complete`, `count`, `cutAt`, `last`, `lines`, `since`, `steps`, `tail`, `tailAt`, `tailIds`, `tailSteps` |
+| `summary`  | documents | `agent`, `at`, `bytes`, `index`, `level`, `message`, `text`, `thread`                                                          |
 
 Its named queries read for callers, as the rules let them:
 

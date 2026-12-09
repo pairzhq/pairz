@@ -66,7 +66,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action       | Required                | Optional                                 |
 | ------------ | ----------------------- | ---------------------------------------- |
-| `email.send` | `to`, `subject`, `text` | `html`, `from`, `replyTo`, `attachments` |
+| `email.send` | `subject`, `text`, `to` | `attachments`, `from`, `html`, `replyTo` |
 
 Other features call it through its adapters: `email` (`capture`, `console`, `resend`, `sendmail`,
 `smtp`).

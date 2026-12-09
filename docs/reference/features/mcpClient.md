@@ -42,8 +42,8 @@ It keeps 3 collections.
 | Collection        | Kept as                    | Fields                                                                                                                                                                                                                                                                  |
 | ----------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mcpConnection`   | documents                  | `person`, `in`, `name`, `url`, `status`, `shared`, `off`, `tools`, `era`, `version`, `checked`, `staleAt`, `problem`, `issuer`, `resource`, `tokenEndpoint`, `clientId`, `registration`, `scopes`, `wanted`, `expires`, `refreshed`, `rev`; private: `secret`, `tokens` |
-| `mcpFlow`         | in memory, gone on restart | `connection`, `person`, `verifier`, `redirect`, `issuer`, `issRequired`, `resource`, `tokenEndpoint`, `clientId`, `registration`, `scopes`, `expires`                                                                                                                   |
-| `mcpRegistration` | documents                  | `issuer`, `clientId`; private: `secret`                                                                                                                                                                                                                                 |
+| `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `verifier`                                                                                                                   |
+| `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                 |
 
 ## What it lets callers do
 
@@ -68,8 +68,8 @@ What each Action takes (`features.json` has each whole schema):
 | Action           | Required               | Optional                                      |
 | ---------------- | ---------------------- | --------------------------------------------- |
 | `mcp.authorize`  | `connection`           |                                               |
-| `mcp.callback`   |                        | `state`, `code`, `iss`, `error`               |
-| `mcp.connect`    | `url`, `name`, `space` | `shared`, `token`, `clientId`, `clientSecret` |
+| `mcp.callback`   |                        | `code`, `error`, `iss`, `state`               |
+| `mcp.connect`    | `name`, `space`, `url` | `clientId`, `clientSecret`, `shared`, `token` |
 | `mcp.disconnect` | `connection`           |                                               |
 | `mcp.refresh`    | `connection`           |                                               |
 | `mcp.set`        | `connection`           | `off`, `shared`                               |

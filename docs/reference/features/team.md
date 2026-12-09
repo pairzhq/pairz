@@ -83,14 +83,14 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action          | Required              | Optional                                                                                |
 | --------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `agent.create`  | `name`                | `in`, `from`, `description`, `instructions`, `model`, `effort`, `tools`, `icon`, `like` |
+| `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `like`, `model`, `tools` |
 | `agent.define`  | `names`               |                                                                                         |
 | `agent.delete`  | `agent`               |                                                                                         |
-| `agent.draft`   | `name`, `description` | `model`                                                                                 |
+| `agent.draft`   | `description`, `name` | `model`                                                                                 |
 | `agent.reset`   | `agent`               |                                                                                         |
 | `agent.restore` | `agent`               |                                                                                         |
 | `agent.sketch`  | `asked`               | `kinds`                                                                                 |
-| `agent.update`  | `agent`               | `name`, `description`, `instructions`, `model`, `effort`, `tools`, `icon`, `like`       |
+| `agent.update`  | `agent`               | `description`, `effort`, `icon`, `instructions`, `like`, `model`, `name`, `tools`       |
 
 Agents act through its tool, as whoever they work for:
 

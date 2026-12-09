@@ -613,10 +613,14 @@ export async function found(
   const typed = reach(await graphOf(home), code.files, folder);
   // Said where it's declared; for one `pairz gen` assembled, where it's exported (a package's
   // entry point), above the export.
+  // An old entry point may export it by an old name (`accessTerminal`): its folder's is the
+  // camelCase of its own (`spacesTerminal`).
   const named = exportName === "default" ? undefined : exportName;
+  const own = featureName.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
   const built = at && !home.startsWith(folder + "/");
+  const homeText = await Deno.readTextFile(home);
   const doc = (built ? docIn(await Deno.readTextFile(pathOf(at)), named, false) : undefined) ??
-    docIn(await Deno.readTextFile(home), named);
+    docIn(homeText, named, false) ?? docIn(homeText, own);
   const summary = doc ? firstSentence(doc) : undefined;
   const under = (file: string) => toPosix(relative(root, file));
   return {

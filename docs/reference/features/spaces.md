@@ -61,11 +61,10 @@ import { spaces } from "pairz/features/access";
   by the system when something needs them (`space.keep`), owned by no person; people neither rename
   them nor take their agents out.
 - **The org's people** (`org.*`): everyone in the org has a role there (owner, admin, finance,
-  member, guest; see shared/reach.ts), and nobody is in it until they're let in. With the directory,
-  an org's maker owns it. An app serving one org names its people in the `orgPeople` resource, by id
-  or the email they sign in with, each with the role they join with
-  (`{ "ana@example.com": "owner" }`): they're let in as they're made or sign in, and keep a role
-  they have (`org.role` changes it).
+  member, guest; see lib/reach.ts), and nobody is in it until they're let in. With the directory, an
+  org's maker owns it. An app serving one org names its people in the `orgPeople` resource, by id or
+  the email they sign in with, each with the role they join with (`{ "ana@example.com": "owner" }`):
+  they're let in as they're made or sign in, and keep a role they have (`org.role` changes it).
 
 Collections opt in through the `shared` resource:
 
@@ -95,11 +94,11 @@ It keeps 5 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                   |
 | ------------ | --------- | -------------------------------------------------------- |
-| `invitation` | documents | `space`, `name`, `email`, `role`, `by`, `at`             |
-| `member`     | documents | `member`, `space`, `role`, `on`, `contacts`, `until`     |
-| `profile`    | documents | `name`, `picture`, `at`                                  |
-| `request`    | documents | `space`, `member`, `by`, `reason`, `at`                  |
-| `space`      | documents | `name`, `kind`, `owner`, `archived`, `agent`, `declared` |
+| `invitation` | documents | `at`, `by`, `email`, `name`, `role`, `space`             |
+| `member`     | documents | `contacts`, `member`, `on`, `role`, `space`, `until`     |
+| `profile`    | documents | `at`, `name`, `picture`                                  |
+| `request`    | documents | `at`, `by`, `member`, `reason`, `space`                  |
+| `space`      | documents | `agent`, `archived`, `declared`, `kind`, `name`, `owner` |
 
 Its named queries read for callers, as the rules let them:
 
@@ -163,10 +162,10 @@ What each Action takes (`features.json` has each whole schema):
 | -------------------- | -------------------------- | ------------------------- |
 | `invitation.accept`  | `invitation`               |                           |
 | `invitation.decline` | `invitation`               |                           |
-| `invitation.send`    | `space`, `email`           | `role`                    |
-| `member.expire`      | `space`, `member`, `until` |                           |
-| `member.remove`      | `space`, `member`          | `on`                      |
-| `member.set`         | `space`, `member`, `role`  | `on`, `contacts`, `until` |
+| `invitation.send`    | `email`, `space`           | `role`                    |
+| `member.expire`      | `member`, `space`, `until` |                           |
+| `member.remove`      | `member`, `space`          | `on`                      |
+| `member.set`         | `member`, `role`, `space`  | `contacts`, `on`, `until` |
 | `org.invite`         | `email`                    | `role`                    |
 | `org.invites`        | nothing                    |                           |
 | `org.join`           | `person`                   | `role`                    |
@@ -180,14 +179,14 @@ What each Action takes (`features.json` has each whole schema):
 | `org.uninvite`       | `email`                    |                           |
 | `request.deny`       | `id`                       |                           |
 | `request.grant`      | `id`                       | `role`                    |
-| `space.agent`        | `space`, `agent`           |                           |
-| `space.archive`      | `space`, `archived`        |                           |
+| `space.agent`        | `agent`, `space`           |                           |
+| `space.archive`      | `archived`, `space`        |                           |
 | `space.can`          | `space`, `verb`            |                           |
 | `space.create`       | `name`                     | `id`, `kind`              |
 | `space.keep`         | `id`                       |                           |
 | `space.leave`        | `space`                    |                           |
 | `space.personal`     | nothing                    |                           |
-| `space.rename`       | `space`, `name`            |                           |
+| `space.rename`       | `name`, `space`            |                           |
 | `space.roster`       | `space`                    |                           |
 
 Agents act through its tool, as whoever they work for:

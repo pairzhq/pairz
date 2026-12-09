@@ -18,10 +18,10 @@ import { stripe } from "@pairz/billing";
 ## How it works
 
 Checkout and the customer portal are Stripe's pages, so no card reaches the app; what was paid lands
-by a signed webhook (`stripeWebhook`, its route `POST /__stripe/<seller>`: routes/webhook.ts), as
-`billing.apply`. One or more accounts sell (`sellers`): an org stays with whichever first took its
-money, chosen by its billing country. A plan is offered to an org only once its seller has a price
-for it (`billing.sellable`).
+by a signed webhook (`stripeWebhook`, its route `POST /__stripe/<seller>`), as `billing.apply`. One
+or more accounts sell (`sellers`): an org stays with whichever first took its money, chosen by its
+billing country. A plan is offered to an org only once its seller has a price for it
+(`billing.sellable`).
 
 ```ts
 features: [usage, credits, stripe, stripeWebhook, …]
@@ -64,7 +64,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required | Optional                             |
 | ------------------ | -------- | ------------------------------------ |
-| `billing.checkout` |          | `credits`, `plan`, `country`, `back` |
+| `billing.checkout` |          | `back`, `country`, `credits`, `plan` |
 | `billing.portal`   | nothing  |                                      |
 | `billing.sellable` | nothing  |                                      |
 | `stripe.seats`     | nothing  |                                      |

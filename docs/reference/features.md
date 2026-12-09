@@ -89,8 +89,7 @@ the same, as data.
 - [`terminal-shell`](features/terminal-shell.md): The terminal's front end, for the process that
   draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt,
   and the View any kind without its own falls back to.
-- [`usage`](features/usage.md): Usage: what was used, what it cost, and what to charge for it, as a
-  ledger.
+- [`usage`](features/usage.md): The usage ledger: records, rating, totals, rollups and re-rating.
 - [`usage-terminal`](features/usage-terminal.md): Usage's terminal front end: how totals look there,
   and `/usage`.
 - [`usage-web`](features/usage-web.md): Usage's web front end: where the app serves many orgs, the
@@ -120,12 +119,11 @@ the same, as data.
   at its limit. In `@pairz/billing`.
 - [`credits-web`](features/credits-web.md): Credits' web front end: the org page's Billing section
   (the web shell's `orgSettings`). In `@pairz/billing`.
-- [`directory`](features/directory.md): The directory, for apps that serve many orgs behind one
-  address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts
-  it claims. In `@pairz/directory`.
-- [`directory-member`](features/directory-member.md): `member(dir, org)`: the feature each org's
-  runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own
-  features. In `@pairz/directory`.
+- [`directory`](features/directory.md): The directory (`@pairz/directory`), for apps that serve many
+  orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the
+  ways to sign in, in front of every org's. In `@pairz/directory`.
+- [`directory-member`](features/directory-member.md): What an org's runtime is given of the
+  directory: `dir`, the directory's runtime, and the org. In `@pairz/directory`.
 - [`directory-web`](features/directory-web.md): The directory's web front end, for apps that serve
   many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages. In
   `@pairz/directory`.
