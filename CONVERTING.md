@@ -124,7 +124,10 @@ does this:
 - **Basic types:**
   - `string`, `number`, `boolean` and arrays map directly.
   - A string literal or a union of them gives `{ type: "string", enum: [...] }`; a single literal
-    gives an enum of one.
+    gives an enum of one. Where the old schema has a bare enum (`{ enum: ["a", "b"] }`, no `type`),
+    type it as the union anyway: `same-features` takes the two as the same when the type takes every
+    member (all strings with `string`, numbers with `number`, whole numbers with `integer`), and
+    prints how many it took that way (`--verbose` lists them).
   - `T | null` gives `type: [T, "null"]`, with T's constraints alongside. `@integer` on
     `number | null` gives `type: ["integer", "null"]`. An object or null (`Open | null`) gives
     `anyOf: [T, { type: "null" }]`, in the order written: `null | Template` puts null first.
@@ -162,8 +165,8 @@ A named query keeps its params untyped and casts them inside (`params as { secre
 params would give the query an `input` it never had.
 
 **Coverage:** each of the 292 Action inputs and 91 collection schemas across the features and
-packages can be written as a type that gives the same schema (a bare enum through
-`Infer<typeof CONST>`).
+packages can be written as a type that gives the same schema, or one `same-features` takes as the
+same (a bare enum, as a union of literals).
 
 **Always hand-written**, each for that one declaration (counts are over all features and packages):
 
