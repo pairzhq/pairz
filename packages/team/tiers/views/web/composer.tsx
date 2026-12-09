@@ -13,7 +13,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Menu, type MenuItem, toast } from "pairz/web";
-import { runs, useStanding } from "pairz/plugins/interfaces/contract";
+import { runs, useStanding } from "pairz/features/interfaces/contract";
 import type { Shown } from "../../contract.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./say.ts";

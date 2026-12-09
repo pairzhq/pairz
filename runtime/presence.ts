@@ -1,5 +1,5 @@
 /**
- * Which workers of plugins' kinds (computers…) are connected: by kind and id, the worker and
+ * Which workers of features' kinds (computers…) are connected: by kind and id, the worker and
  * the connection it's on. A worker can move to a fresh connection while its old one is still
  * open (Oxian's handoff, before a connection's streams run out): the new one is ready first,
  * then the old one closes. That's no arrival and no departure, so its kind hears neither.

@@ -7,14 +7,14 @@
  * the page (`webPage`'s `code`). Bun and Deno run it too.
  *
  * ```ts
- * import { createRuntime, definePlugin } from "pairz";
+ * import { createRuntime, defineFeature } from "pairz";
  * import { webPage } from "pairz/web/server";
  * import { bundle, listen } from "pairz/web/node";
  *
  * const code = await bundle(new URL("./browser.tsx", import.meta.url));
  * const runtime = await createRuntime({
  *   store,
- *   plugins: [...plugins, webPage, definePlugin({ name: "settings", resources: { page: { code } } })],
+ *   features: [...features, webPage, defineFeature({ name: "settings", resources: { page: { code } } })],
  * });
  * const server = await listen(runtime.fetch, { port: 8080 });
  * console.log(`${server.url}`);
@@ -44,7 +44,7 @@
  * const sigterm = new AbortController();
  * process.once("SIGTERM", () => sigterm.abort());
  * const { server } = await serve(
- *   async () => createRuntime({ store: await postgresStore({ pool }), plugins }),
+ *   async () => createRuntime({ store: await postgresStore({ pool }), features }),
  *   {
  *     hostname: "0.0.0.0",
  *     port: 8080,

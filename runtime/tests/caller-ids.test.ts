@@ -99,7 +99,7 @@ for (const [kind, make] of Object.entries(stores)) {
       ctx.call("sell", { order: input.order, line: 1 });
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         collections: sales,
         actions: {
@@ -177,7 +177,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let tries = 0;
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         collections: sales,
         events: { "order.placed": { schema: placed } },
@@ -237,7 +237,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let attempt = 0;
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         collections: sales,
         actions: {
@@ -274,7 +274,7 @@ for (const [kind, make] of Object.entries(stores)) {
     const later = { at: "2099-01-01T00:00:00Z" };
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "remind",
         events: { "order.placed": { schema: placed } },
         actions: {
@@ -316,7 +316,7 @@ for (const [kind, make] of Object.entries(stores)) {
     const open = make.again();
     let release!: () => void;
     const gate = new Promise<void>((resolve) => release = resolve);
-    const plugin = (blocked: boolean) => ({
+    const feature = (blocked: boolean) => ({
       name: "shop",
       collections: sales,
       events: { "order.placed": { schema: placed } },
@@ -351,7 +351,7 @@ for (const [kind, make] of Object.entries(stores)) {
       },
     });
     const held = await open();
-    const first = await createRuntime({ store: held, plugins: [plugin(true)] });
+    const first = await createRuntime({ store: held, features: [feature(true)] });
     try {
       await first.call("place", { order: "o1" });
       await first.call("place", { order: "o2" });
@@ -363,7 +363,7 @@ for (const [kind, make] of Object.entries(stores)) {
       release();
     }
     const store = await open();
-    const second = await createRuntime({ store, plugins: [plugin(false)] });
+    const second = await createRuntime({ store, features: [feature(false)] });
     try {
       await second.idle();
       assertEquals([await sold(store, "o1"), await sold(store, "o2")], [2, 2]);
@@ -378,7 +378,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let times = 2;
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         collections: sales,
         actions: {
@@ -420,7 +420,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let fail = true;
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         actions: {
           bonus: defineAction({ allow: () => answers.shift()!, run: () => ++runs }),
@@ -476,7 +476,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let fail = true;
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         collections: sales,
         actions: {
@@ -521,7 +521,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let fail = true;
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         actions: {
           // The first call's check takes longest, so the second runs first.
@@ -560,7 +560,7 @@ for (const [kind, make] of Object.entries(stores)) {
     const signers: Actor[] = ["bo", "cy"].map((id) => ({ kind: "person", id, in: "shop" }));
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "shop",
         collections: {
           note: { schema: { type: "object", properties: { by: { type: "string" } } } },
@@ -609,7 +609,7 @@ for (const [kind, make] of Object.entries(stores)) {
     const runs = { reserve: 0, invoice: 0 };
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "orders",
         actions: {
           "order.checkout": checkout,
@@ -653,7 +653,7 @@ test("an unrecorded call never makes its input canonical; a recorded one does", 
   const conversation = { type: "object", properties: { messages: { type: "array" } } } as const;
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [{
+    features: [{
       name: "talk",
       actions: {
         // A model's stream: the whole conversation in its input, never on record.

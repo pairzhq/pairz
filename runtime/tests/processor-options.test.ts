@@ -13,7 +13,7 @@
  *   On memory, SQLite, PGlite and PostgreSQL.
  *
  * Refused, code going beyond is said to go beyond what the actor it acts for
- * may do, or what the labels' plugin says it goes beyond.
+ * may do, or what the labels' feature says it goes beyond.
  */
 import { assertEquals, assertRejects } from "@std/assert";
 import {
@@ -21,7 +21,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   grant,
   people,
@@ -52,7 +52,7 @@ const asked: Actor[] = [];
  * Processor copies each note's news, as `as` says or as the note's writer.
  */
 const notes = (as?: string) =>
-  definePlugin({
+  defineFeature({
     name: "notes",
     collections: {
       note: defineCollection({
@@ -126,7 +126,7 @@ async function copies(runtime: Runtime, store: Store) {
 test("a Processor with `as` runs as its grant, for nobody; its writes and calls say so and why", async () => {
   asked.length = 0;
   const store = memoryStore();
-  const runtime = await createRuntime({ store, plugins: [notes("copier")] });
+  const runtime = await createRuntime({ store, features: [notes("copier")] });
   try {
     for (const [actor, said] of [[ana, "one"], [bob, "two"], [ana, "three"]] as const) {
       await runtime.call("note.add", { text: said }, { actor });
@@ -164,7 +164,7 @@ test("a Processor with `as` runs as its grant, for nobody; its writes and calls 
 test("without `as`, a Processor runs as the event's actor; going beyond is refused in the labels' words, or the runtime's", async () => {
   asked.length = 0;
   const store = memoryStore();
-  const runtime = await createRuntime({ store, plugins: [notes()] });
+  const runtime = await createRuntime({ store, features: [notes()] });
   try {
     for (const [actor, said] of [[ana, "one"], [bob, "two"], [carol, "three"]] as const) {
       await runtime.call("note.add", { text: said }, { actor });
@@ -205,7 +205,7 @@ test("a Processor's `as` that names no grant, or a `start` other than now, fails
   const declaring = (def: Partial<ProcessorDef>) =>
     createRuntime({
       store: memoryStore(),
-      plugins: [definePlugin({
+      features: [defineFeature({
         name: "odd",
         processors: { "odd.heard": { on: "x", run: () => {}, ...def } as ProcessorDef },
       })],
@@ -295,7 +295,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 function inbox(options?: Pick<ProcessorDef, "start">, gate?: Promise<void>) {
   const heard: string[] = [];
-  const plugin = definePlugin({
+  const feature = defineFeature({
     name: "inbox",
     collections: {
       message: defineCollection({ schema: { type: "object", properties: { text } } }),
@@ -321,20 +321,20 @@ function inbox(options?: Pick<ProcessorDef, "start">, gate?: Promise<void>) {
       }
       : {},
   });
-  return { plugin, heard };
+  return { feature, heard };
 }
 
-const open = async (db: Shared, plugin: ReturnType<typeof inbox>["plugin"], tenant?: string) =>
+const open = async (db: Shared, feature: ReturnType<typeof inbox>["feature"], tenant?: string) =>
   await createRuntime({
     store: await db.open(tenant),
-    plugins: [plugin],
+    features: [feature],
     warn: false,
     fenceCheck: false,
   });
 
 /** Messages written before the Processor exists, by a runtime without it. */
 async function before(db: Shared, texts: string[], tenant?: string) {
-  const runtime = await open(db, inbox().plugin, tenant);
+  const runtime = await open(db, inbox().feature, tenant);
   for (const said of texts) await runtime.call("message.add", { text: said });
   await runtime.close();
 }
@@ -354,11 +354,11 @@ each(
   "a new Processor that starts now hears what comes after its first start, and nothing before",
   async (db) => {
     await before(db, ["old", "older"]);
-    const { plugin, heard } = inbox({ start: "now" });
+    const { feature, heard } = inbox({ start: "now" });
     const store = await db.open();
     const runtime = await createRuntime({
       store,
-      plugins: [plugin],
+      features: [feature],
       warn: false,
       fenceCheck: false,
     });
@@ -379,7 +379,7 @@ each("a crash before its first delivery skips nothing when it starts again", asy
   await before(db, ["old"]);
   let release!: () => void;
   const first = inbox({ start: "now" }, new Promise((resolve) => release = resolve));
-  const crashing = await open(db, first.plugin);
+  const crashing = await open(db, first.feature);
   let restarted: Runtime | undefined;
   try {
     // An event that commits alone (no position rides on it), its delivery still running
@@ -388,7 +388,7 @@ each("a crash before its first delivery skips nothing when it starts again", asy
     while (!first.heard.length) await sleep(5);
     // Another process takes the store, as a restart does.
     const again = inbox({ start: "now" });
-    restarted = await open(db, again.plugin);
+    restarted = await open(db, again.feature);
     await restarted.call("message.add", { text: "after" });
     await restarted.idle();
     assertEquals(again.heard, ["during", "after"]);
@@ -401,7 +401,7 @@ each("a crash before its first delivery skips nothing when it starts again", asy
 
 each("a saved position is kept: one that starts now still hears what it missed", async (db) => {
   const first = inbox({});
-  const runtime = await open(db, first.plugin);
+  const runtime = await open(db, first.feature);
   await runtime.call("message.add", { text: "one" });
   await runtime.idle();
   assertEquals(first.heard, ["one"]);
@@ -409,7 +409,7 @@ each("a saved position is kept: one that starts now still hears what it missed",
   // Down a while, then back as one that would start now: it goes on from where it was.
   await before(db, ["two"]);
   const again = inbox({ start: "now" });
-  const back = await open(db, again.plugin);
+  const back = await open(db, again.feature);
   try {
     await back.call("message.add", { text: "three" });
     await back.idle();
@@ -421,8 +421,8 @@ each("a saved position is kept: one that starts now still hears what it missed",
 
 each("without start, a new Processor hears the log from its first event, as before", async (db) => {
   await before(db, ["old", "older"]);
-  const { plugin, heard } = inbox({});
-  const runtime = await open(db, plugin);
+  const { feature, heard } = inbox({});
+  const runtime = await open(db, feature);
   try {
     await runtime.call("message.add", { text: "new" });
     await runtime.idle();
@@ -436,8 +436,8 @@ each("without start, a new Processor hears the log from its first event, as befo
 each("in a pool of runtimes, each store starts at its own end", async (db) => {
   await before(db, ["a1", "a2", "a3"], "a");
   await before(db, ["b1"], "b");
-  const { plugin, heard } = inbox({ start: "now" });
-  const pool = runtimes((tenant) => open(db, plugin, tenant));
+  const { feature, heard } = inbox({ start: "now" });
+  const pool = runtimes((tenant) => open(db, feature, tenant));
   try {
     const a = (await pool.get("a"))!;
     await a.call("message.add", { text: "a new" });

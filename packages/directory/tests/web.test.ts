@@ -1,12 +1,12 @@
 /**
  * The directory's front end, its logic: the browser's orgs (a server with
  * many answers them, one with one org answers none; an org changed in the
- * page asks again), the org page's sections (from the plugins that add them)
+ * page asks again), the org page's sections (from the features that add them)
  * in order and for whom, someone's standing in a word, and staff's console
  * searched and filtered, with its gift codes.
  */
 import { assert, assertEquals } from "@std/assert";
-import { orgsChanged } from "pairz/plugins/interfaces/contract";
+import { orgsChanged } from "pairz/features/interfaces/contract";
 import {
   asStaff,
   currentOrg,

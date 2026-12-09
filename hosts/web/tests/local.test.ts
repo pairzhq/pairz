@@ -10,23 +10,23 @@
 import { assert, assertEquals } from "@std/assert";
 import {
   createRuntime,
-  definePlugin,
+  defineFeature,
   nearby,
   type Runtime,
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { identity } from "../../../plugins/access/mod.ts";
-import { fromHere } from "../../../plugins/access/dev/shared/here.ts";
+import { identity } from "../../../features/access/mod.ts";
+import { fromHere } from "../../../features/access/dev/shared/here.ts";
 import { test } from "../../../testing/mod.ts";
 
 const FRONT = { secret: "front-secret-0123456789abcdef" };
 
 /** An app with identity, behind a front. */
-const front = definePlugin({ name: "front", resources: { caller: { front: FRONT.secret } } });
+const front = defineFeature({ name: "front", resources: { caller: { front: FRONT.secret } } });
 
 async function setup(fn: (runtime: Runtime) => Promise<void>) {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [identity, front] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [identity, front] });
   try {
     await fn(runtime);
   } finally {

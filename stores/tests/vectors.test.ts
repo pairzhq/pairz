@@ -8,7 +8,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Store,
 } from "../../runtime/mod.ts";
 import { memoryStore } from "../memory/mod.ts";
@@ -40,7 +40,7 @@ const each = (name: string, fn: (make: () => Store | Promise<Store>) => Promise<
 type Item = { _id: string; text: string; tag?: string; embedding?: number[] | null };
 const object = { type: "object" } as const;
 
-const items = definePlugin({
+const items = defineFeature({
   name: "items",
   collections: {
     item: defineCollection({
@@ -91,7 +91,7 @@ const items = definePlugin({
 
 async function start(make: () => Store | Promise<Store>) {
   const store = await make();
-  const runtime = await createRuntime({ store, plugins: [items] });
+  const runtime = await createRuntime({ store, features: [items] });
   const near = async (vector: number[], filter?: Record<string, unknown>, limit?: number) =>
     (await runtime.query<(Item & { _score: number })[]>("item.near", { vector, filter, limit }))
       .map((doc) => [doc._id, Math.round(doc._score * 1e5) / 1e5]);

@@ -16,7 +16,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { Avatar, go, type PaletteControl, type PaletteGroup, type PaletteItem } from "pairz/web";
-import type { Agent, Team } from "pairz/plugins/agents/contract";
+import type { Agent, Team } from "pairz/features/agents/contract";
 import { deleteStep, spaceStep } from "./agent-steps.tsx";
 import { agentPath, shownAs } from "./agents.ts";
 import { managed, manages, type Place, placeName, placePath } from "./places.ts";

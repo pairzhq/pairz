@@ -1,18 +1,18 @@
 /**
- * Declared events: a plugin says what it emits, beyond its collections'
+ * Declared events: a feature says what it emits, beyond its collections'
  * changes and its Actions' lifecycle. Emitting an undeclared type fails, so
  * does data unlike what's declared, and from outside only an actor the
  * event lets emit it may.
  */
 import { assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { type Actor, createRuntime, defineAction, definePlugin } from "../mod.ts";
+import { type Actor, createRuntime, defineAction, defineFeature } from "../mod.ts";
 import { merge } from "../registry.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 
-const bell = definePlugin({
+const bell = defineFeature({
   name: "bell",
   collections: {
     ring: { schema: { type: "object" }, queries: { all: (rings) => rings.find({}) } },
@@ -43,7 +43,7 @@ const bell = definePlugin({
 });
 
 test("an emitted event is declared, and its data is as declared", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [bell] });
+  const rt = await createRuntime({ store: memoryStore(), features: [bell] });
   try {
     await rt.call("bell.ring", { data: { times: 2 } });
     await assertRejects(
@@ -69,7 +69,7 @@ test("an emitted event is declared, and its data is as declared", async () => {
 });
 
 test("from outside, an actor emits only what lets them; the system emits any declared event", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [bell] });
+  const rt = await createRuntime({ store: memoryStore(), features: [bell] });
   try {
     await rt.emit("bell.pressed", {}, { actor: ana });
     await assertRejects(
@@ -86,7 +86,7 @@ test("from outside, an actor emits only what lets them; the system emits any dec
 
 test("the runtime's own events can't be declared", () => {
   const own = (type: string) =>
-    definePlugin({
+    defineFeature({
       name: "own",
       collections: { ring: { schema: { type: "object" } } },
       events: { [type]: { schema: { type: "object" } } },

@@ -1,5 +1,5 @@
 /**
- * Plugins' routes, through `runtime.fetch`: a route answers as whoever its
+ * Features' routes, through `runtime.fetch`: a route answers as whoever its
  * session signs in or an anonymous browser; the more specific path wins and
  * the page's `/*` is last; the runtime's own paths can't be taken; failures
  * say only what they should; a body past the most a route takes is refused as
@@ -10,14 +10,14 @@ import { assertEquals, assertRejects } from "@std/assert";
 import {
   bodyOf,
   createRuntime,
-  definePlugin,
+  defineFeature,
   failure,
-  type Plugins,
+  type Features,
   type Route,
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { devSignIn, identity } from "../../../plugins/access/mod.ts";
+import { devSignIn, identity } from "../../../features/access/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { webPage } from "../server.ts";
 
@@ -43,7 +43,7 @@ const echo: Route = async (request, { actor, params }) => {
   }, { status: 201 });
 };
 
-const hooks = definePlugin({
+const hooks = defineFeature({
   name: "hooks",
   routes: {
     "/hooks/echo": echo,
@@ -72,18 +72,18 @@ const hooks = definePlugin({
   },
 });
 
-const page = definePlugin({
+const page = defineFeature({
   name: "settings",
   resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
 });
 
 async function setup(
-  plugins: Plugins,
+  features: Features,
   fn: (serve: (r: Request) => Promise<Response>) => Promise<void>,
 ) {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [identity, devSignIn, webPage, page, ...plugins],
+    features: [identity, devSignIn, webPage, page, ...features],
   });
   try {
     await fn((request) => rt.fetch(request));
@@ -223,7 +223,7 @@ test("a body past 10 MB is refused as soon as it's known, and no more of it is r
 
 test("the runtime's own paths can't be taken", async () => {
   for (const path of ["/connect", "/oxian"]) {
-    const taken = definePlugin({ name: "taken", routes: { [path]: () => new Response("") } });
+    const taken = defineFeature({ name: "taken", routes: { [path]: () => new Response("") } });
     await assertRejects(
       () => setup([taken], () => Promise.resolve()),
       Error,
@@ -233,16 +233,16 @@ test("the runtime's own paths can't be taken", async () => {
 });
 
 test("without the web page: the routes, /health unless a route takes it, and 404", async () => {
-  const preview = definePlugin({
+  const preview = defineFeature({
     name: "preview",
     routes: { "*://*-preview.example.com/*": () => new Response("the preview") },
   });
-  const health = definePlugin({
+  const health = defineFeature({
     name: "health",
     routes: { "/health": () => new Response("mine") },
   });
-  const rt = await createRuntime({ store: memoryStore(), plugins: [hooks, preview] });
-  const own = await createRuntime({ store: memoryStore(), plugins: [health] });
+  const rt = await createRuntime({ store: memoryStore(), features: [hooks, preview] });
+  const own = await createRuntime({ store: memoryStore(), features: [health] });
   try {
     const text = async (url: string, init?: RequestInit) => {
       const answered = await rt.fetch(new Request(url, init));

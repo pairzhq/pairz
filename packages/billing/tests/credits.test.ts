@@ -9,16 +9,16 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   type Store,
 } from "pairz";
 import { postgresPool, postgresStore } from "pairz/stores/postgres";
 import { sqliteStore } from "pairz/stores/sqlite";
-import models, { type LlmAdapter } from "pairz/plugins/models";
-import { chat, type Message } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
-import { usage, type UsageRecord } from "pairz/plugins/billing";
+import models, { type LlmAdapter } from "pairz/features/models";
+import { chat, type Message } from "pairz/features/agents";
+import { access } from "pairz/features/access";
+import { usage, type UsageRecord } from "pairz/features/billing";
 import { credits } from "../mod.ts";
 import { walk } from "../credits/shared/walk.ts";
 import { env, tempFile, test } from "pairz/testing";
@@ -39,7 +39,7 @@ const script: LlmAdapter = {
 };
 
 const app = (settings: Record<string, unknown> = {}, resources: Record<string, unknown> = {}) =>
-  definePlugin({
+  defineFeature({
     name: "app",
     adapters: { llm: { script } },
     resources: {
@@ -91,19 +91,19 @@ type Rt = Awaited<ReturnType<typeof createRuntime>>;
 async function started(
   store: Store,
   settings: Record<string, unknown> = {},
-  more: { executors?: number; plugins?: Plugin[]; resources?: Record<string, unknown> } = {},
+  more: { executors?: number; features?: Feature[]; resources?: Record<string, unknown> } = {},
 ) {
   const rt = await createRuntime({
     store,
     executors: more.executors ?? 1,
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       usage,
       credits,
       app(settings, more.resources),
-      ...(more.plugins ?? []),
+      ...(more.features ?? []),
     ],
   });
   await rt.call("org.join", { person: "ana", role: "owner" });

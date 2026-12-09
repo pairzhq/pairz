@@ -1,7 +1,7 @@
 /**
  * Widgets, the server's half: an app's web Views drawn inside an outside assistant's
  * conversation (an MCP Apps host: ChatGPT, Claude…), where the MCP interface's lines show a
- * tool's call through a View of the app's (`plugins/interfaces/mcp`). The browser's half is
+ * tool's call through a View of the app's (`features/interfaces/mcp`). The browser's half is
  * `widget.tsx`, which this bundles for: the template the assistant loads, and the reads the
  * View makes, answered here first, so a widget draws at once.
  *
@@ -24,16 +24,16 @@
  * ```ts
  * const widgets = widgetsOf({
  *   code: await bundle(new URL("./widgets.tsx", import.meta.url), { split: false }),
- *   plugins: [brandTheme, bookingWeb],
+ *   features: [brandTheme, bookingWeb],
  * });
  * // The MCP interface's routes find them in the app's settings:
- * definePlugin({ name: "settings", resources: { widgets } });
+ * defineFeature({ name: "settings", resources: { widgets } });
  * ```
  */
 import { answeredAs } from "../../runtime/browsers.ts";
 import { connect, type Known } from "../../runtime/client.ts";
 import { invalid } from "../../runtime/errors.ts";
-import type { Actor, Plugins, Runtime, Viewer } from "../../runtime/mod.ts";
+import type { Actor, Features, Runtime, Viewer } from "../../runtime/mod.ts";
 import BASE from "./style.css.ts";
 import { fontsOf, preloadsOf, themeCss, themeOf } from "./theme/css.ts";
 
@@ -44,11 +44,11 @@ export type WidgetsOptions = {
   /**
    * The widget host and the app's widget front ends, bundled as one file
    * (`bundle(entry, { split: false })`), or a function that bundles it, once.
-   * Its entry calls `widget({ plugins, root })` (`pairz/web/widget`).
+   * Its entry calls `widget({ features, root })` (`pairz/web/widget`).
    */
   code: Code | (() => Code | Promise<Code>);
   /** The same front ends, here: the Views a snapshot runs, and the theme the page is in. */
-  plugins: Plugins;
+  features: Features;
   /** The page's language (`pt-BR`), English unless said. */
   lang?: string;
 };
@@ -100,7 +100,7 @@ export function widgetsOf(options: WidgetsOptions): Widgets {
         const file = made.files[made.entry];
         return typeof file === "string" ? file : new TextDecoder().decode(file);
       });
-  const theme = themeOf(options.plugins);
+  const theme = themeOf(options.features);
   const pages = new Map<string, Promise<{ html: string; version: string }>>();
 
   const page = (origin: string) => {
@@ -150,7 +150,7 @@ ${
   ): Promise<Known> => {
     const { actor } = asked;
     const client = connect({
-      plugins: options.plugins,
+      features: options.features,
       link: {
         read: (reads) =>
           Promise.all(reads.map(({ key, read }) => answeredAs(runtime, actor, key, read))),

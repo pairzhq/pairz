@@ -1,6 +1,6 @@
 /**
  * The web host's server half, through `runtime.fetch`: the page (the
- * `webPage` plugin, from the app's `page` and `theme` resources) and its
+ * `webPage` feature, from the app's `page` and `theme` resources) and its
  * files; signing in sets an httpOnly cookie the page's code never sees; the
  * cookie trades for a ticket that admits once, so many a minute; signing out
  * ends the session; none of it is cached. Signing in by name is for this
@@ -15,18 +15,18 @@ import { assert, assertEquals, assertMatch, assertRejects, assertThrows } from "
 import {
   type Actor,
   createRuntime,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   type Runtime,
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { createTickets } from "../../../runtime/tickets.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, devSignIn, identity } from "../../../plugins/access/mod.ts";
-import { chat } from "../../../plugins/agents/chat/mod.ts";
-import models from "../../../plugins/models/mod.ts";
+import { access, devSignIn, identity } from "../../../features/access/mod.ts";
+import { chat } from "../../../features/agents/chat/mod.ts";
+import models from "../../../features/models/mod.ts";
 import { test } from "../../../testing/mod.ts";
-import { attached } from "../../../plugins/agents/tests/fixtures/files.ts";
+import { attached } from "../../../features/agents/tests/fixtures/files.ts";
 import { type PageSettings, webPage } from "../server.ts";
 import { themeOf } from "../theme/css.ts";
 import type { Theme } from "../theme/default.ts";
@@ -37,8 +37,8 @@ const CODE = {
 };
 
 /** The app's settings: the page it serves, and its theme. */
-const settings = (page: Partial<PageSettings> = {}, theme?: Theme): Plugin =>
-  definePlugin({
+const settings = (page: Partial<PageSettings> = {}, theme?: Theme): Feature =>
+  defineFeature({
     name: "settings",
     resources: { page: { code: CODE, title: "Test", ...page }, ...(theme ? { theme } : {}) },
   });
@@ -47,10 +47,10 @@ async function setup(
   fn: (serve: (request: Request) => Promise<Response>, rt: Runtime) => Promise<void>,
   options: { dev?: boolean; theme?: Theme; assets?: PageSettings["assets"] } = {},
 ) {
-  // Signing in by name is a plugin's (dev sign-in), as any way to sign in is.
+  // Signing in by name is a feature's (dev sign-in), as any way to sign in is.
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       identity,
       ...(options.dev ?? true ? [devSignIn] : []),
       webPage,
@@ -158,7 +158,7 @@ test("a page, its code, and what is not a page", async () => {
 test("an app under a base: the page tells its code, and answers there", async () => {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [webPage, settings({ base: "/o/acme" })],
+    features: [webPage, settings({ base: "/o/acme" })],
   });
   try {
     const page = await rt.fetch(new Request("http://localhost:8790/o/acme/thread/t1"));
@@ -179,9 +179,9 @@ test("a page needs code of its own, and files of a known name, or the server won
       async () => {
         const rt = await createRuntime({
           store: memoryStore(),
-          plugins: [
+          features: [
             webPage,
-            definePlugin({ name: "settings", ...(page ? { resources: { page } } : {}) }),
+            defineFeature({ name: "settings", ...(page ? { resources: { page } } : {}) }),
           ],
         });
         await rt.close();
@@ -211,7 +211,7 @@ test("on phones the page is an app's: it spans the screen, and pinching still zo
 });
 
 test("given the app's theme, the page carries it for its first paint", async () => {
-  const brand = definePlugin({
+  const brand = defineFeature({
     name: "brand",
     resources: {
       theme: {
@@ -234,7 +234,7 @@ test("given the app's theme, the page carries it for its first paint", async () 
     assertMatch(html, /<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>/);
     assert(!html.includes('rel="stylesheet"'), "the first paint waits on no stylesheet");
   }, { theme: themeOf([brand]) });
-  const own = definePlugin({
+  const own = defineFeature({
     name: "own",
     resources: { theme: { font: { url: "/assets/fonts/brand.css" } } },
   });
@@ -299,7 +299,7 @@ test("Pairz by default: its icons, its colour and its fonts, from the host, none
     assertEquals([...new Uint8Array(await png.arrayBuffer()).subarray(0, 4)], [137, 80, 78, 71]);
   }, { theme: themeOf([]) });
   // Another brand's mark is its icon; with no PNG of its own, none.
-  const harbor = definePlugin({
+  const harbor = defineFeature({
     name: "harbor",
     resources: {
       theme: {
@@ -475,7 +475,7 @@ test("an asset is a plain path under /assets/ of a known type, or the server won
   const serving = (path: string) => async () => {
     const rt = await createRuntime({
       store: memoryStore(),
-      plugins: [webPage, settings({ assets: { [path]: "x" } })],
+      features: [webPage, settings({ assets: { [path]: "x" } })],
     });
     await rt.close();
   };
@@ -615,7 +615,7 @@ test("a person's key has its own tickets: counted and ended apart from its perso
 });
 
 test("a file someone sent: theirs to fetch, in parts, inline or saved; nobody else's", async () => {
-  const app = definePlugin({
+  const app = defineFeature({
     name: "app",
     resources: {
       shared: { thread: {}, message: {}, file: {} },
@@ -624,7 +624,7 @@ test("a file someone sent: theirs to fetch, in parts, inline or saved; nobody el
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [models, chat, ...access, devSignIn, app],
+    features: [models, chat, ...access, devSignIn, app],
   });
   const signIn = async (name: string) =>
     sent(await rt.fetch(post("http://localhost:8790/signin/dev", { name })));
@@ -732,11 +732,11 @@ test("what goes wrong says only what's for anyone: its status by its code", asyn
   console.error = () => {};
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       identity,
       devSignIn,
       webPage,
-      definePlugin({
+      defineFeature({
         name: "settings",
         resources: {
           page: {
@@ -759,7 +759,7 @@ test("what goes wrong says only what's for anyone: its status by its code", asyn
 });
 
 test("a session cookie another host under the domain set isn't anyone, on https", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [identity] });
+  const rt = await createRuntime({ store: memoryStore(), features: [identity] });
   try {
     const { session } = await rt.call<{ session: string }>("session.start", { person: "mallory" });
     const connect = async (cookie: string) => {
@@ -785,7 +785,7 @@ test("the page says its language: English unless the app says (lang)", async () 
   const pageIn = async (lang?: string) => {
     const rt = await createRuntime({
       store: memoryStore(),
-      plugins: [webPage, settings(lang ? { lang } : {})],
+      features: [webPage, settings(lang ? { lang } : {})],
     });
     try {
       return await (await rt.fetch(new Request("http://localhost/"))).text();

@@ -1,16 +1,16 @@
-import { definePlugin } from "pairz";
-import plugin from "../../../../plugins/orders/plugin.ts";
-import actionInvoiceIssue from "../../../../plugins/orders/actions/invoice.issue.ts";
-import actionOrderShip from "../../../../plugins/orders/actions/order.ship.ts";
-import adapterMailLocal from "../../../../plugins/orders/adapters/mail/local.ts";
-import collectionInvoice from "../../../../plugins/orders/collections/invoice.ts";
-import collectionOrder from "../../../../plugins/orders/collections/order.ts";
-import eventOrderShipped from "../../../../plugins/orders/events/order.shipped.ts";
-import processorReceipt from "../../../../plugins/orders/processors/receipt.ts";
-import resourceTools from "../../../../plugins/orders/resources/tools.ts";
-import routeOrders from "../../../../plugins/orders/routes/orders.ts";
-import scheduleDispatch from "../../../../plugins/orders/schedules/dispatch.ts";
-import viewToolShipOrder from "../../../../plugins/orders/views/tool/ship_order.ts";
+import { defineFeature } from "pairz";
+import feature from "../../../../features/orders/feature.ts";
+import actionInvoiceIssue from "../../../../features/orders/actions/invoice.issue.ts";
+import actionOrderShip from "../../../../features/orders/actions/order.ship.ts";
+import adapterMailLocal from "../../../../features/orders/adapters/mail/local.ts";
+import collectionInvoice from "../../../../features/orders/collections/invoice.ts";
+import collectionOrder from "../../../../features/orders/collections/order.ts";
+import eventOrderShipped from "../../../../features/orders/events/order.shipped.ts";
+import processorReceipt from "../../../../features/orders/processors/receipt.ts";
+import resourceTools from "../../../../features/orders/resources/tools.ts";
+import routeOrders from "../../../../features/orders/routes/orders.ts";
+import scheduleDispatch from "../../../../features/orders/schedules/dispatch.ts";
+import viewToolShipOrder from "../../../../features/orders/views/tool/ship_order.ts";
 import type { DocumentOf, JSONSchema, QueryDef } from "pairz";
 
 declare module "pairz" {
@@ -25,9 +25,9 @@ declare module "pairz" {
 const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
   typeof query === "function" ? { run: query, input } : { ...query!, input };
 
-export default definePlugin({
+export default defineFeature({
   name: "orders",
-  ...plugin,
+  ...feature,
   actions: {
     "invoice.issue": {
       ...actionInvoiceIssue,

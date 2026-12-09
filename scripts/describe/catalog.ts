@@ -1,28 +1,28 @@
 /**
- * Every plugin Pairz exports, by the layer it ships in (agreed for 1.0):
+ * Every feature Pairz exports, by the layer it ships in (agreed for 1.0):
  *
  * - **standard:** with `pairz` itself;
  * - **package:** in a product package of its own, in this repository
- *   (`packages/<name>`, `@pairz/<name>`: see design/plugins.md);
+ *   (`packages/<name>`, `@pairz/<name>`: see design/features.md);
  * - **private:** an app's own, never on the public pages (none now: hosted
  *   computers and apps went to Compass, which Pairz doesn't export).
  *
- * Plugins are found in the entry points (Pairz's `deno.json`'s `exports`,
- * and each package's): a plugin no layer names stops the docs from being
+ * Features are found in the entry points (Pairz's `deno.json`'s `exports`,
+ * and each package's): a feature no layer names stops the docs from being
  * made, so none goes missing, and one exported where its layer doesn't say
- * (a package's by Pairz) stops them too. A function that makes a plugin (`openapi`) is described
+ * (a package's by Pairz) stops them too. A function that makes a feature (`openapi`) is described
  * as an example makes it.
  */
-import type { Plugin } from "../../runtime/mod.ts";
+import type { Feature } from "../../runtime/mod.ts";
 
 export type Layer = "standard" | "package" | "private";
 
 export type Placed = {
   layer: Layer;
-  /** The package it moves to, for a plugin of the `package` layer. */
+  /** The package it moves to, for a feature of the `package` layer. */
   package?: string;
-  /** For a function that makes the plugin: how to make one. */
-  make?: (value: unknown) => Plugin | Promise<Plugin>;
+  /** For a function that makes the feature: how to make one. */
+  make?: (value: unknown) => Feature | Promise<Feature>;
   /** What the page says after its summary, whole: what its example is, or what its code can't say. */
   example?: string;
   /** The name its page goes by, when the example's isn't it (`openapi`, not `trips`). */
@@ -35,7 +35,7 @@ const directory: Placed = { layer: "package", package: "@pairz/directory" };
 const billing: Placed = { layer: "package", package: "@pairz/billing" };
 const team: Placed = { layer: "package", package: "@pairz/team" };
 
-/** A small API, for the example `openapi` plugin. */
+/** A small API, for the example `openapi` feature. */
 const TRIPS = {
   openapi: "3.1.0",
   info: { title: "Trips", version: "1.0.0" },
@@ -76,7 +76,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
       "## Mail in tests: the capture adapter",
       "",
       'Send invoices and receipts with `ctx.call("email.send", { to, subject, text, html, attachments })`.',
-      "For tests, import `captureEmail` from `pairz/plugins/access/email`. Register the mailbox",
+      "For tests, import `captureEmail` from `pairz/features/access/email`. Register the mailbox",
       "as an adapter and select it with the email resource:",
       "",
       "```ts",
@@ -102,7 +102,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   apiWeb: standard,
   webShell: standard,
   webPage: standard,
-  terminalPlugin: standard,
+  terminalFeature: standard,
   terminalShell: standard,
   webLines: standard,
   mcp: standard,
@@ -142,7 +142,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
     ...standard,
     name: "openapi",
     make: (openapi) =>
-      (openapi as (options: { name: string; spec: unknown }) => Plugin)({
+      (openapi as (options: { name: string; spec: unknown }) => Feature)({
         name: "trips",
         spec: TRIPS,
       }),
@@ -151,7 +151,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   },
   // Usage.
   usage: standard,
-  usagePlugin: standard,
+  usageFeature: standard,
   usageWeb: standard,
   usageTerminal: standard,
   // Packages of their own.
@@ -164,12 +164,12 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   "directory.member": {
     ...directory,
     make: (member) =>
-      (member as (dir: unknown, org: unknown) => Plugin)(
+      (member as (dir: unknown, org: unknown) => Feature)(
         { call: () => Promise.resolve(undefined), describe: () => ({ resources: {} }) },
         { id: "acme", name: "Acme", kind: "team" },
       ),
     example:
-      "The directory gives each org's runtime this plugin: `directory.member(dir, org)`. This page describes it for an org named Acme.",
+      "The directory gives each org's runtime this feature: `directory.member(dir, org)`. This page describes it for an org named Acme.",
   },
   credits: billing,
   creditsWeb: billing,
@@ -194,7 +194,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
       "```ts",
       "const topic = crypto.randomUUID();",
       "const runtime = await createRuntime({",
-      '  store, plugins, transports: [{ type: "in-process", config: { topic } }],',
+      '  store, features, transports: [{ type: "in-process", config: { topic } }],',
       "});",
       'const { code } = await runtime.call("computer.code", {}, { actor: ana });',
       "const computer = fakeComputer(topic, `code:${code}`);",

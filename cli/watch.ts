@@ -3,27 +3,27 @@ import { join } from "node:path";
 import { appLayout } from "./legacy.ts";
 import { regenerate } from "./run.ts";
 
-// Imports can take a declaration's type outside plugins/. Skip installed packages
+// Imports can take a declaration's type outside features/. Skip installed packages
 // and build output, including the declaration gen itself writes at the app root.
-function sources(dir: string, plugin = false, written = "pairz-env.d.ts"): string[] {
+function sources(dir: string, feature = false, written = "pairz-env.d.ts"): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const name = entry.name;
-    if (!plugin && (name.startsWith(".") || name === "node_modules" || name === "dist")) continue;
+    if (!feature && (name.startsWith(".") || name === "node_modules" || name === "dist")) continue;
     const path = join(dir, name);
     if (entry.isDirectory()) {
-      if (plugin) files.push(path);
-      files.push(...sources(path, plugin || name === "plugins", written));
-    } else if (plugin || (name !== written && /(?:\.[cm]?tsx?|\.jsonc?)$/.test(name))) {
+      if (feature) files.push(path);
+      files.push(...sources(path, feature || name === "features", written));
+    } else if (feature || (name !== written && /(?:\.[cm]?tsx?|\.jsonc?)$/.test(name))) {
       files.push(path);
     }
   }
   return files;
 }
 
-/** Watches the app and its plugin tree. A timestamp scan also catches dropped filesystem events. */
+/** Watches the app and its feature tree. A timestamp scan also catches dropped filesystem events. */
 export function watchApp(root: string, cli: string): void {
-  const plugins = join(root, "plugins");
+  const features = join(root, "features");
   let previous: string | undefined;
   const refresh = () => {
     try {
@@ -46,7 +46,7 @@ export function watchApp(root: string, cli: string): void {
     timer = setTimeout(refresh, 60);
   };
   try {
-    const tree = watch(plugins, { recursive: true }, changed);
+    const tree = watch(features, { recursive: true }, changed);
     tree.on("error", () => tree.close());
     const app = watch(root, (_, file) => {
       if (file === "app.ts") changed();

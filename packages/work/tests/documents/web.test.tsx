@@ -10,11 +10,11 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
-import type { Presence } from "../../plugins/documents/contract.ts";
-import { diffParts } from "../../plugins/documents/lib/web/changes.tsx";
-import { shownAs } from "../../plugins/documents/lib/web/people.tsx";
-import { hereNow } from "../../plugins/documents/lib/web/presence.tsx";
-import { documentStepView, wrote } from "../../plugins/documents/lib/web/step.tsx";
+import type { Presence } from "../../features/documents/contract.ts";
+import { diffParts } from "../../features/documents/lib/web/changes.tsx";
+import { shownAs } from "../../features/documents/lib/web/people.tsx";
+import { hereNow } from "../../features/documents/lib/web/presence.tsx";
+import { documentStepView, wrote } from "../../features/documents/lib/web/step.tsx";
 
 /** A View's context whose reads answer from `docs` (documents by id) and `threads`. */
 function ctxOf(

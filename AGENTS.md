@@ -2,7 +2,7 @@
 
 A map for coding agents (Claude Code, Codex, Cursor, Gemini) building an app with Pairz: read it
 whole, then the page it links for the job at hand, before you write code. It goes with
-`pairz@1.0.0-rc.95` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
+`pairz@1.0.0-rc.96` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
 links (`node_modules/pairz/docs/`, listed in [llms.txt](llms.txt)). Unsure of a name? Read its page
 or the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess. As an Agent Skill:
 `npx skills add pairzhq/pairz`.
@@ -17,7 +17,8 @@ It runs on Node 24+, Deno 2.9+ and Bun.
 
 ## How Pairz works, in one minute
 
-An app is a **runtime** made of **plugins**. A plugin is plain objects, made of six primitives:
+An app is a set of **features** that a **runtime** runs. A feature is an area of the app, its data,
+rules, Actions and screens, made of six primitives:
 
 | Primitive      | What it is                                                                               |
 | -------------- | ---------------------------------------------------------------------------------------- |
@@ -28,10 +29,13 @@ An app is a **runtime** made of **plugins**. A plugin is plain objects, made of 
 | **Resource**   | configuration as named plain objects, by kind (`agents`, `tools`, `provider`…)           |
 | **Adapter**    | one implementation of a port, by name: a model provider's protocol, an email service     |
 
-Plugins merge in order: a later plugin's resources patch an earlier one's (`null` removes), and a
-later View, adapter or route replaces one of the same name. Plugins reach each other only through
-the runtime, by name: one that builds on another says so (`requires: ["chat"]`) and imports only its
-`contract.ts`, never its code. The runtime keeps one contract for every caller:
+A feature is plain objects. Pairz ships standard features (`chat`, `spaces`, `mcp`…), `@pairz/*`
+packages ship product features (boards, documents…), and the app writes its own. `app.ts` lists them
+in order, and they merge in that order: a later feature's resources patch an earlier one's (`null`
+removes), and a later View, adapter or route replaces one of the same name. Features reach each
+other only through the runtime, by name: one that builds on another says so (`requires: ["chat"]`)
+and imports only its `contract.ts`, never its code. The runtime is the engine every app runs on, and
+it keeps one contract for every caller:
 
 - **Who, for whom, where.** Every call carries an actor, `{ kind, id, for?, in? }`: a person, a
   contact from outside, or an agent working `for` one of them, `in` a space.
@@ -44,14 +48,14 @@ the runtime, by name: one that builds on another says so (`requires: ["chat"]`) 
 ## Start a project
 
 ```sh
-npx pairz@1.0.0-rc.95 init orders && cd orders     # Node 24 or newer
+npx pairz@1.0.0-rc.96 init orders && cd orders     # Node 24 or newer
 npm run check && npm run dev
 ```
 
-`app.ts` lists the plugins in order. Each declaration is a file, with a default export, in its
-plugin's primitive folder (`plugins/<name>/actions/`…), and `pairz gen` assembles them. React
+`app.ts` lists the features in order. Each declaration is a file, with a default export, in its
+feature's primitive folder (`features/<name>/actions/`…), and `pairz gen` assembles them. React
 components go in `lib/web/`, what only the browser reads in `resources/web/`. Start from
-[A plugin, end to end](docs/guides/the-compiler.md#a-plugin-end-to-end), with its tests;
+[A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end), with its tests;
 [the compiler](docs/guides/the-compiler.md) has the layout.
 
 **Give the project its own guide.** Write `AGENTS.md` at its root, and `CLAUDE.md` holding the one
@@ -60,13 +64,13 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.95). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.96). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
-  generated files, types, unused code, lint, formatting and the plugin's declaration.
-- `app.ts` lists the plugins in order. Each file in a plugin's primitive folders default-exports its
-  declaration. Put React components in `lib/web/`.
+  generated files, types, unused code, lint, formatting and the feature's declaration.
+- `app.ts` lists the features in order. Each file in a feature's primitive folders default-exports
+  its declaration. Put React components in `lib/web/`.
 - Plain saves write the collection. Actions hold business logic. Keep access rules at the data
   (`shared` first, then a `guard`). Give each tool a `tool:<name>` View.
 ```
@@ -109,7 +113,7 @@ A line each. Each name links the detail and the code.
 - **[Rules at the data, `shared` first](docs/reference.md#rules-guard-and-labels),** then a `guard`
   (`byCollection`; larger rules in `lib/guards/<collection>.ts`). Don't filter by who's asking
   inside an Action.
-- **[Say who may call a plugin's Actions and queries once.](docs/reference.md#one-permission-check-for-actions-and-queries)**
+- **[Say who may call a feature's Actions and queries once.](docs/reference.md#one-permission-check-for-actions-and-queries)**
   Set `defaults: { allow: people }`. Each Action or query may override it, with `inPerson` when only
   the person decides.
 - **[Give an Action the declarations it needs](docs/reference.md#actions):** no `input` for none, a
@@ -129,7 +133,7 @@ A line each. Each name links the detail and the code.
   stay in code: never in Action inputs, never with a model. Never a bare `ctx.as()` around an
   Action's writes to get past the app's own guard: the rules then never see the person.
 - **[Settings are resources, not code.](docs/guides/the-compiler.md#settings-are-resources-not-code)**
-  `app.ts` reads no environment; settings choose resources, never which plugins it lists. Agents
+  `app.ts` reads no environment; settings choose resources, never which features it lists. Agents
   name a model alias that the app sets.
 - **[Nested calls on a retry](docs/reference.md#nested-calls-and-retries)** answer from the record:
   keep their inputs the same, and don't retry a failed call in a loop of your own.
@@ -176,13 +180,13 @@ Read [A business app's screens](docs/guides/a-business-apps-screens.md) and
 
 - **A job, and the API that does it:** [find it, by job](docs/reference.md#find-it-by-job).
 - **Every import, declaration and option:** [the reference](docs/reference.md). Each of Pairz's
-  plugins: [plugins](docs/reference/plugins.md). Every page, with what it's for:
+  features: [features](docs/reference/features.md). Every page, with what it's for:
   [llms.txt](llms.txt).
-- **Plugins from folders:** [the compiler](docs/guides/the-compiler.md). **Agents:**
+- **Features from folders:** [the compiler](docs/guides/the-compiler.md). **Agents:**
   [agents](docs/guides/agents.md), [chats](docs/guides/chats.md),
   [people's own plans](docs/guides/agents-on-peoples-plans.md).
 - **Ways in:** [the web](docs/guides/serving-on-the-web.md),
-  [REST and the client](docs/guides/rest-and-the-client.md), [MCP](docs/reference/plugins/mcp.md),
+  [REST and the client](docs/guides/rest-and-the-client.md), [MCP](docs/reference/features/mcp.md),
   [a site's chat](docs/guides/visitors.md). **Running it:** [stores](docs/operations/stores.md),
   [many orgs](docs/guides/many-orgs.md), [memory](docs/operations/memory.md).
 - **How it runs:** [the architecture](docs/architecture.md). **By building:**
@@ -191,8 +195,8 @@ Read [A business app's screens](docs/guides/a-business-apps-screens.md) and
 ## Entry points
 
 The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`): `pairz`, the stores, each theme's
-plugins (`pairz/plugins/agents`) or one alone (`pairz/plugins/agents/chat`), their front ends
-(`pairz/plugins/agents/web`), `pairz/web`, `pairz/web/server`, `pairz/web/node`, `pairz/terminal`,
+features (`pairz/features/agents`) or one alone (`pairz/features/agents/chat`), their front ends
+(`pairz/features/agents/web`), `pairz/web`, `pairz/web/server`, `pairz/web/node`, `pairz/terminal`,
 `pairz/testing`. Product packages ship at the same version: `@pairz/work`, `@pairz/team`,
 `@pairz/directory` and `@pairz/billing`. [Every entry point](docs/reference.md#entry-points).
 
@@ -208,7 +212,7 @@ npm run build && node scripts/npm/smoke.ts && deno publish --dry-run    # the pa
 node scripts/npm/shims.ts --smoke     # the packages under their old names, in an app made before
 ```
 
-- After changing a plugin, `deno run -A scripts/describe.ts --docs`; after changing docs,
+- After changing a feature, `deno run -A scripts/describe.ts --docs`; after changing docs,
   `python3 scripts/docs-index.py && deno fmt docs`.
 - This file is a map: a rule's detail goes in the page its line links. `testing/agents-md.test.ts`
   checks its imports, links and version. Releases are tags the maintainers push: don't tag or

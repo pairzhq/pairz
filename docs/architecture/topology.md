@@ -1,6 +1,6 @@
 ---
 title: "Topology and runtimes"
-description: "Where the owner, its executors, plugins' workers and browsers run, one instance per store and what a second one does, what a turn costs, many units' runtimes behind one address, and the JavaScript runtimes Pairz runs on, Workers included."
+description: "Where the owner, its executors, features' workers and browsers run, one instance per store and what a second one does, what a turn costs, many units' runtimes behind one address, and the JavaScript runtimes Pairz runs on, Workers included."
 section: Architecture
 order: 6
 ---
@@ -14,7 +14,7 @@ The same code runs in one process or across many machines. Only where the pieces
 ```text
                   ┌──────────────────────── owner ────────────────────────┐
 executors ──────► │ commits every write · numbers events · runs Processors │ ──► store
-plugins' workers ►│ keeps timers · applies the rules · keeps the caches    │
+features' workers►│ keeps timers · applies the rules · keeps the caches    │
 browsers ───────► └────────────────────────────────────────────────────────┘
                        Oxian: in-process, or a WebSocket at /oxian
 ```
@@ -24,10 +24,10 @@ browsers ───────► └──────────────�
 - **Apart,** executors in other processes or machines connect over Oxian's WebSocket transport and
   present the owner's executor key, which the owner compares in constant time. An owner can run with
   no executors of its own and wait for them.
-- **Plugins' workers** are programs that aren't plugin code but do a plugin's work: a computer
-  running commands. A plugin declares the kind in its `workers`, with the Actions that admit one and
-  hear it come and go. A worker connects as executors do, presenting `<kind>:<secret>`, and the
-  kind's `admit` Action says who it is. Plugin code sends it jobs with `ctx.workers.dispatch`, or
+- **Features' workers** are programs that aren't feature code but do a feature's work: a computer
+  running commands. A feature declares the kind in its `workers`, with the Actions that admit one
+  and hear it come and go. A worker connects as executors do, presenting `<kind>:<secret>`, and the
+  kind's `admit` Action says who it is. Feature code sends it jobs with `ctx.workers.dispatch`, or
   `ctx.workers.call` for one JSON answer. A worker that isn't connected fails with `offline`.
 - **Browsers** connect the same way, as untrusted workers bound to one actor. See
   [the ways in](transports.md).
@@ -87,7 +87,7 @@ a way to run.
 once. A plain turn, one agent answering one message, makes 3 round trips to the store, 2 jobs and 13
 calls from executors to the owner (one writes its first words as they come).
 
-That's the runtime and chat alone. With the plugins a full app lists (history, memory, spaces,
+That's the runtime and chat alone. With the features a full app lists (history, memory, spaces,
 WhatsApp, push…: `bench/ops/app.ts`), a plain turn makes 70 to 80 calls and 8 jobs, whatever the
 conversation's length, and each tool step adds about 3 calls and no job. `bench/ops/budget.test.ts`
 holds them under ceilings, and so does `bench/ops/page.test.tsx` for showing a conversation (about

@@ -9,24 +9,24 @@
  * another.
  */
 import type { Client } from "../../hosts/web/mod.ts";
-import { definePlugin, type Plugins } from "../../runtime/mod.ts";
-import { webShell } from "../../plugins/interfaces/web/mod.ts";
-import { chatWeb } from "../../plugins/agents/chat/web.tsx";
+import { defineFeature, type Features } from "../../runtime/mod.ts";
+import { webShell } from "../../features/interfaces/web/mod.ts";
+import { chatWeb } from "../../features/agents/chat/web.tsx";
 import { teamWeb } from "@pairz/team/web";
-import { memoryWeb } from "../../plugins/agents/memory/web.tsx";
-import { spacesWeb } from "../../plugins/access/spaces/web.tsx";
+import { memoryWeb } from "../../features/agents/memory/web.tsx";
+import { spacesWeb } from "../../features/access/spaces/web.tsx";
 import { directoryWeb } from "@pairz/directory/web";
-import { computersWeb } from "../../plugins/compute/computers/web.tsx";
-import { skillsWeb } from "../../plugins/agents/skills/web.tsx";
-import { routinesWeb } from "../../plugins/agents/routines/web.tsx";
-import { accountsWeb } from "../../plugins/access/accounts/web.tsx";
-import { usageWeb } from "../../plugins/billing/usage/web.tsx";
-import { apiWeb } from "../../plugins/interfaces/api/web.tsx";
-import { whatsappWeb } from "../../plugins/interfaces/whatsapp/web.tsx";
+import { computersWeb } from "../../features/compute/computers/web.tsx";
+import { skillsWeb } from "../../features/agents/skills/web.tsx";
+import { routinesWeb } from "../../features/agents/routines/web.tsx";
+import { accountsWeb } from "../../features/access/accounts/web.tsx";
+import { usageWeb } from "../../features/billing/usage/web.tsx";
+import { apiWeb } from "../../features/interfaces/api/web.tsx";
+import { whatsappWeb } from "../../features/interfaces/whatsapp/web.tsx";
 import { gallery } from "./gallery.tsx";
 import { notesWeb } from "./notes-web.tsx";
 
-const suggestions = definePlugin({
+const suggestions = defineFeature({
   name: "terminal-agent-web",
   resources: {
     suggestions: {
@@ -38,7 +38,7 @@ const suggestions = definePlugin({
   },
 });
 
-export const front: Plugins = [
+export const front: Features = [
   webShell,
   chatWeb,
   spacesWeb,

@@ -6,7 +6,7 @@
  * once; and all of them closed for good.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { createRuntime, defineAction, definePlugin, type Runtime, runtimes } from "../mod.ts";
+import { createRuntime, defineAction, defineFeature, type Runtime, runtimes } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
 
@@ -14,8 +14,8 @@ import { test } from "../../testing/mod.ts";
 async function named(id: string, gate?: Promise<void>): Promise<Runtime> {
   return await createRuntime({
     store: memoryStore(),
-    plugins: [
-      definePlugin({
+    features: [
+      defineFeature({
         name: "probe",
         actions: { "probe.id": defineAction({ input: { type: "object" }, run: () => id }) },
         events: { "probe.wait": { schema: { type: "object" } } },

@@ -1,7 +1,7 @@
 import { say } from "./words.ts";
 
 /**
- * Spaces as chat's web front end reads them (the spaces plugin's
+ * Spaces as chat's web front end reads them (the spaces feature's
  * `space.reached`, by name): what each is called (yours is "Personal"),
  * whether the person manages one, and those they manage and still use,
  * Personal first: where they make agents and add them.

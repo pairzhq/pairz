@@ -8,12 +8,12 @@
  * draws. As a team org starts (chat's `welcome`), choosing its plan
  * (`billing.setup`).
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import { composerNoteView } from "./views/web/composer.tsx";
 import { orgBillingView } from "./views/web/org.tsx";
 import { billingSetupView } from "./views/web/setup.tsx";
 
-export const creditsWeb: Plugin = definePlugin({
+export const creditsWeb: Feature = defineFeature({
   name: "credits-web",
   requires: ["credits", "web-shell"],
   views: {

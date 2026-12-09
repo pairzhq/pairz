@@ -2,17 +2,17 @@
  * Brazilian Portuguese out of the box (`ptBR`, `pairz/web/pt-br`): a phrase for every key the
  * web front ends show (hosts/web/WORDS.md) and none they don't, each with the blanks its English
  * has and plural forms where it has them; every phrase of the sign-in page, the same way; and
- * Pairz's pitch beside the form, point for point. As a plugin of the page's, it's what the
- * page says, and an app's own plugin after it still has the last word.
+ * Pairz's pitch beside the form, point for point. As a feature of the page's, it's what the
+ * page says, and an app's own feature after it still has the last word.
  */
 import { assert, assertEquals, assertNotEquals } from "@std/assert";
-import "../../../plugins/agents/web.tsx";
-import "../../../plugins/access/web.tsx";
-import "../../../plugins/billing/web.tsx";
-import "../../../plugins/compute/web.tsx";
-import "../../../plugins/interfaces/web.tsx";
+import "../../../features/agents/web.tsx";
+import "../../../features/access/web.tsx";
+import "../../../features/billing/web.tsx";
+import "../../../features/compute/web.tsx";
+import "../../../features/interfaces/web.tsx";
 import "../mod.ts";
-import { definePlugin } from "../../../runtime/mod.ts";
+import { defineFeature } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { PAIRZ_ABOUT, SIGN_IN_WORDS, signInPageOf } from "../signin-words.ts";
 import { type Phrase, wordsOf } from "../words.ts";
@@ -73,8 +73,8 @@ test("every phrase of the sign-in page, and Pairz's pitch point for point", () =
   );
 });
 
-test("an app's own plugin after it has the last word: its phrases, its pitch", () => {
-  const brand = definePlugin({
+test("an app's own feature after it has the last word: its phrases, its pitch", () => {
+  const brand = defineFeature({
     name: "brand",
     resources: {
       words: { "chat.send": "Mandar" },
@@ -88,7 +88,7 @@ test("an app's own plugin after it has the last word: its phrases, its pitch", (
   assertEquals(page.about, { headline: "Seus projetos," });
   // An app with no pitch of its own after it shows Pairz's, in Portuguese.
   assertEquals(
-    signInPageOf([ptBR, definePlugin({ name: "app" })]).about?.headline,
+    signInPageOf([ptBR, defineFeature({ name: "app" })]).about?.headline,
     "Seus agentes,",
   );
 });

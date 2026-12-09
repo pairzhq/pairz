@@ -59,10 +59,10 @@ People inside an org are known by their verified email, the same in every org, s
 membership and the org's own people line up without a mapping.
 
 Since 2026-11-09 the directory is a product package, `@pairz/directory` (see
-[plugins.md](plugins.md)): an app serving one org has none of it. Its front end (`directoryWeb`)
+[features.md](features.md)): an app serving one org has none of it. Its front end (`directoryWeb`)
 fills the web shell's `orgs` slot (the switcher, going between orgs, staff's line) and draws the
 org's page (`/org`) and the platform console (`/console`); the roles in an org, below, stay the
-spaces plugin's, in every org's runtime.
+spaces feature's, in every org's runtime.
 
 ## Signing in and entering an org
 
@@ -88,7 +88,7 @@ spaces plugin's, in every org's runtime.
 
 Built 2026-11-06, in place of the orgs host (`pairz/orgs`, gone). The directory is an ordinary
 runtime whose `fetch` is the whole app's (`Deno.serve(dir.fetch)`, or `listen(dir.fetch)` on Node).
-Its plugin's routes answer what's the directory's, and hand everything else, untouched (its path,
+Its feature's routes answer what's the directory's, and hand everything else, untouched (its path,
 its body, its socket), to the org's own `runtime.fetch`, which answers it by the org's own `who`:
 
 - **`/o/<org>/…`:** that org, by its address: 404 for no such org, 403 for a suspended one.
@@ -96,7 +96,7 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
   for without one (signed in at the directory but in no org yet, its session there gone, the org no
   longer theirs or suspended) goes in first: the org they were in, else their last, else their own,
   made now; then the same page again (a 302). Anything else for someone signed in nowhere is the
-  lobby's (`directory.lobby`: the sign-in page, a runtime with the page plugin).
+  lobby's (`directory.lobby`: the sign-in page, a runtime with the page feature).
 - **A host an org claimed** (a route for every host but the app's own, which `hosts` names): that
   org's host routes alone; `GET /__pairz/hosts/resolve?host=` says whose a host is, for the app's
   front. A host's own claim comes first, then its first label's name (`shop.*` for `shop.pairz.app`
@@ -108,7 +108,7 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
   where its org is open; signing out never opens one), and staff's `/console/orgs…` and
   `/console/codes…`.
 
-**Each org's runtime** is the app's plugins plus `directory.member(dir, org)`, which gives it:
+**Each org's runtime** is the app's features plus `directory.member(dir, org)`, which gives it:
 
 - which org it is (`resources.org`: its id, name, kind and address, `/o/<org>`). Where it's served
   comes with each request: the base the directory's way to it says (`/o/<org>` by its address or its
@@ -126,19 +126,19 @@ minute.
 
 **What else lives in the directory's runtime:** whatever has one address for every org. Stripe's
 webhook (`stripeWebhook`, `POST /__stripe/<seller>`) checks the signature, then hands each fact to
-its org's runtime as `billing.apply` (the `stripe` resource's `orgs`); an app's own plugins with one
-address may live there too (Compass's pool of cloud computers, whose VMs connect at its route).
+its org's runtime as `billing.apply` (the `stripe` resource's `orgs`); an app's own features with
+one address may live there too (Compass's pool of cloud computers, whose VMs connect at its route).
 Visitors on every org's site chats are counted together with one `contactsPool()` given to each
 org's runtime.
 
 ### Cookies per org
 
 Every cookie keeps the name it had before forwarding, so nobody signs in again. The runtime knows
-nothing of orgs: each runtime's `cookies` resource renames what its plugins set.
+nothing of orgs: each runtime's `cookies` resource renames what its features set.
 
 | Cookie                               | Name                  | Set by                                                  |
 | ------------------------------------ | --------------------- | ------------------------------------------------------- |
-| the directory's session              | `__Host-dir`          | the directory plugin: `{ names: { session: "dir" } }`   |
+| the directory's session              | `__Host-dir`          | the directory feature: `{ names: { session: "dir" } }`  |
 | which org the browser is in          | `__Host-org`          | the directory                                           |
 | an org's session                     | `__Host-s_<org>`      | `directory.member`: `{ names: { session: "s_<org>" } }` |
 | an org's other cookies (a visitor's) | `__Host-<name>_<org>` | `directory.member`: `{ suffix: "_<org>" }`              |
@@ -148,8 +148,8 @@ nothing of orgs: each runtime's `cookies` resource renames what its plugins set.
 ### The pool
 
 `runtimes(open, { idleMs })` (the runtime's) keeps the orgs' runtimes: the app says how to open one
-(`open(id)`: the org's store and plugins, `directory.member` among them; undefined for no such org),
-and gives the pool to the directory (`directory: { orgs }`).
+(`open(id)`: the org's store and features, `directory.member` among them; undefined for no such
+org), and gives the pool to the directory (`directory: { orgs }`).
 
 - `get(id)` opens it on its first use, and hands the same one after; a failed opening is tried again
   on the next `get`.
@@ -169,7 +169,7 @@ before it decides an upgrade (Oxian 0.23.4), so the org's runtime can be opened 
     space (Personal spaces included), conversation, agent, computer and memory. That lets them
     manage what someone leaves behind and hand it over. Members are told so in the app.
   - Members reach the spaces they're members of; guests only those they were invited to.
-  - **Finance** is a member who also sees what the whole org used (the usage plugin's `usage.org`
+  - **Finance** is a member who also sees what the whole org used (the usage feature's `usage.org`
     and `usage.activity`), as owners and admins do. Everyone else sees their own.
 - **Platform staff,** for now, have the same access in every org. Everything they do is recorded as
   theirs in the org's event log and shows in its activity. Their session in an org marks them
@@ -194,7 +194,7 @@ it. An op acts as that actor; trusted code that acts for another (`ctx.as()`) ke
 acts only as its jobs. This is in place, and it's what makes org-run workers possible:
 
 - they're enrolled like computers, with a revocable credential for one org;
-- they're sent only that org's own plugins' work;
+- they're sent only that org's own features' work;
 - they reach models, secrets and connected accounts only through Actions that run on the platform's
   executors.
 
@@ -229,7 +229,7 @@ acts only as its jobs. This is in place, and it's what makes org-run workers pos
 
 ## Administration
 
-- **The org admin page** (owners and admins) is made of sections each plugin adds:
+- **The org admin page** (owners and admins) is made of sections each feature adds:
   - members and roles, invitations and guests (removing someone ends their sessions and hands their
     work to someone else);
   - spaces;
@@ -263,4 +263,4 @@ install commands that carry the enrollment code:
 - it starts at login and updates itself, checking each download's hash;
 - signed and notarized downloads need the signing accounts, before the broad release;
 - the Linux build is also what an app's hosted computers run (Compass's cloud computers: its pool
-  mode, `pairz/plugins/compute/program`).
+  mode, `pairz/features/compute/program`).

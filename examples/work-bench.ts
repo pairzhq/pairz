@@ -29,12 +29,12 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   people,
 } from "../runtime/mod.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
-import { access } from "../plugins/access/mod.ts";
+import { access } from "../features/access/mod.ts";
 
 const args = parseArgs(Deno.args, { string: ["postgres", "runs"] });
 const SPACES = 1_000, NOTES = 50, MINE = 500;
@@ -50,7 +50,7 @@ const text = { type: "string" } as const;
 const latest = (notes: { find: (...a: unknown[]) => unknown }, space?: string, limit = 50) =>
   notes.find(space ? { in: space } : {}, { sort: { at: -1 }, limit });
 
-const app = definePlugin({
+const app = defineFeature({
   name: "bench",
   // Notes keep labels: what a turn read elsewhere goes with what it writes (design/access.md).
   resources: { shared: { note: { labels: true } } },
@@ -127,7 +127,7 @@ const app = definePlugin({
   },
 });
 
-const runtime = await createRuntime({ store, plugins: [...access, app] });
+const runtime = await createRuntime({ store, features: [...access, app] });
 try {
   for (let from = 0; from < SPACES * NOTES; from += 5_000) {
     await runtime.call("bench.fill", { from });

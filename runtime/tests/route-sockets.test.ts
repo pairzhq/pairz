@@ -5,7 +5,7 @@
  * a request that isn't an upgrade, or doesn't offer that protocol, is a 400.
  */
 import { assertEquals } from "@std/assert";
-import { createRuntime, definePlugin, type Route } from "../mod.ts";
+import { createRuntime, defineFeature, type Route } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { listen } from "../../hosts/web/node/serve.ts";
 import { runtime as which, test } from "../../testing/mod.ts";
@@ -25,7 +25,7 @@ const echo: Route = (request, { upgrade }) => {
 /** Speaks a protocol nobody offers. */
 const picky: Route = (_request, { upgrade }) => upgrade({ protocol: "nope" }).response;
 
-const sockets = definePlugin({ name: "sockets", routes: { "/echo": echo, "/picky": picky } });
+const sockets = defineFeature({ name: "sockets", routes: { "/echo": echo, "/picky": picky } });
 
 /** What a socket at `url` says: its protocol, its answers to text and bytes, and its close. */
 async function talk(url: string) {
@@ -55,7 +55,7 @@ const TALKED = {
 };
 
 test("a route takes a socket of its own under listen; not a request that isn't one", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [sockets] });
+  const rt = await createRuntime({ store: memoryStore(), features: [sockets] });
   const server = await listen(rt.fetch);
   try {
     assertEquals(await talk(`ws://127.0.0.1:${server.port}/echo`), TALKED);
@@ -79,7 +79,7 @@ test({
   name: "under Deno.serve(runtime.fetch), Deno takes a route's socket itself",
   ignore: which !== "deno",
   fn: async () => {
-    const rt = await createRuntime({ store: memoryStore(), plugins: [sockets] });
+    const rt = await createRuntime({ store: memoryStore(), features: [sockets] });
     // deno-lint-ignore no-explicit-any
     const deno = (globalThis as any).Deno;
     const server = deno.serve({ port: 0, hostname: "127.0.0.1", onListen() {} }, rt.fetch);
@@ -114,7 +114,7 @@ test("on workerd, the runtime's socket and a route's say the protocol they chose
       super(body, init?.status === 101 ? { status: 200, headers: init.headers } : init);
     }
   };
-  const rt = await createRuntime({ store: memoryStore(), plugins: [sockets] });
+  const rt = await createRuntime({ store: memoryStore(), features: [sockets] });
   try {
     const upgrade = (path: string, protocols: string) =>
       rt.fetch(

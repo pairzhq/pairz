@@ -22,13 +22,13 @@
  *   closing 347 days (once)               9.7 s                       9.0 s
  */
 import { rmSync } from "node:fs";
-import { createRuntime, defineAction, definePlugin } from "../runtime/mod.ts";
+import { createRuntime, defineAction, defineFeature } from "../runtime/mod.ts";
 import { envVar } from "../runtime/legacy-env.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
-import { usagePlugin } from "../plugins/billing/mod.ts";
+import { usageFeature } from "../features/billing/mod.ts";
 
-const fill = definePlugin({
+const fill = defineFeature({
   name: "fill",
   actions: {
     "fill.many": defineAction({
@@ -69,9 +69,9 @@ const store = which === "sqlite" ? await sqliteStore({ path }) : await postgresS
 if ("drop" in store) Object.assign(store, { close: (store as { drop(): Promise<void> }).drop });
 const runtime = await createRuntime({
   store,
-  plugins: [
-    usagePlugin,
-    definePlugin({
+  features: [
+    usageFeature,
+    defineFeature({
       name: "tenants",
       // Totals by tenant: an index on the ledger, and tenants kept apart in rollups.
       collections: {

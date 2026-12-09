@@ -6,7 +6,7 @@
  * `agent.delete` removes it; `agent.draft` writes instructions from what
  * it should do, for a person to read before making it. Who may make or
  * change one where it belongs is the rules' business (with the access
- * plugin: those who manage that space).
+ * feature: those who manage that space).
  *
  * The org's team, by its owners and admins: one made for the org (`in: "*"`)
  * joins every space in use, and new ones as they're made; it can work `like`
@@ -20,7 +20,7 @@
  * the team.
  */
 import { type Context, defineAction, inPerson, invalid, people } from "pairz";
-import type { Completion, ModelRef } from "pairz/plugins/models/contract";
+import type { Completion, ModelRef } from "pairz/features/models/contract";
 import {
   type Agent,
   agentsOf,
@@ -28,8 +28,8 @@ import {
   modelOf,
   SEND,
   type Tool,
-} from "pairz/plugins/agents/contract";
-import { must, ORG } from "pairz/plugins/access/contract";
+} from "pairz/features/agents/contract";
+import { must, ORG } from "pairz/features/access/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 import { toolChanges, toolsOf } from "../shared/definition.ts";
 import { joinEverywhere, leaveEverywhere } from "../shared/everywhere.ts";

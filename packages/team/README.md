@@ -1,8 +1,8 @@
 # @pairz/team
 
 Agents people make, and the models an org's agents think with, for
-[Pairz](https://github.com/pairzhq/pairz): two plugins beside its `chat`, whose agents are the app's
-own, in its code.
+[Pairz](https://github.com/pairzhq/pairz): two features beside its `chat`, whose agents are the
+app's own, in its code.
 
 ```sh
 npm install @pairz/team pairz          # Node 24+, Bun
@@ -17,7 +17,7 @@ import { team, tiers } from "@pairz/team";
 
 const runtime = await createRuntime({
   store,
-  plugins: [models, chat, ...access, team, tiers, app],
+  features: [models, chat, ...access, team, tiers, app],
 });
 ```
 
@@ -26,11 +26,11 @@ const runtime = await createRuntime({
 import { teamWeb, tiersWeb } from "@pairz/team/web";
 ```
 
-| Import                 | What it has                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `@pairz/team`          | `team`, `tiers`                                                               |
-| `@pairz/team/web`      | `teamWeb` (an agent's page, making one, adding one to a space), `tiersWeb`    |
-| `@pairz/team/contract` | their shapes (`AgentDoc`, `ModelPick`, `Tier`, `Shown`…), for plugins on them |
+| Import                 | What it has                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `@pairz/team`          | `team`, `tiers`                                                                      |
+| `@pairz/team/web`      | `teamWeb` (an agent's page, making one, adding one to a space), `tiersWeb`           |
+| `@pairz/team/contract` | their shapes (`AgentDoc`, `ModelPick`, `Tier`, `Shown`…), for features built on them |
 
 - **`team`**: agents people make where they belong (a space), with their instructions, tools and
   model, added to other spaces by those who've met them, changed only by who manage the space they
@@ -54,4 +54,4 @@ Its front end's words are `team.<key>`: see
 Through 1.0.0-rc.32 these were `team` and `tiers` in `pairz/plugins/agents`, and `teamWeb` and
 `tiersWeb` in `pairz/plugins/agents/web`. Their names (collections, Actions, events, Views,
 resources) are the same, so an app's data stays as it is: only its imports change. See
-[design/plugins.md](https://github.com/pairzhq/pairz/blob/main/design/plugins.md).
+[design/features.md](https://github.com/pairzhq/pairz/blob/main/design/features.md).

@@ -1,22 +1,22 @@
 /**
- * Calls between plugins: an unrecorded Action runs inline in its caller,
+ * Calls between features: an unrecorded Action runs inline in its caller,
  * hands back whatever it returns (a stream too), and queries, Views and
  * startup checks may call it, read-only. Code asks what the app declares
- * (`ctx.describe()`) before a call another plugin may not offer.
+ * (`ctx.describe()`) before a call another feature may not offer.
  */
 import { assertEquals, assertRejects } from "@std/assert";
 import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type ViewContext,
 } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
 
-/** A plugin others ask: what a word is in upper case, and a stream of its letters. */
-const words = definePlugin({
+/** A feature others ask: what a word is in upper case, and a stream of its letters. */
+const words = defineFeature({
   name: "words",
   collections: { word: { schema: { type: "object" } } },
   actions: {
@@ -45,8 +45,8 @@ const words = definePlugin({
   },
 });
 
-/** A plugin that asks: in a job, in a query and in a View. */
-const asker = definePlugin({
+/** A feature that asks: in a job, in a query and in a View. */
+const asker = defineFeature({
   name: "asker",
   collections: {
     shout: {
@@ -77,7 +77,7 @@ const asker = definePlugin({
 });
 
 test("an unrecorded Action runs inline and hands back a stream", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [words, asker] });
+  const rt = await createRuntime({ store: memoryStore(), features: [words, asker] });
   try {
     assertEquals(await rt.call("asker.spell", { word: "abc" }), "a-b-c");
   } finally {
@@ -86,7 +86,7 @@ test("an unrecorded Action runs inline and hands back a stream", async () => {
 });
 
 test("queries and Views call unrecorded Actions, read-only", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [words, asker] });
+  const rt = await createRuntime({ store: memoryStore(), features: [words, asker] });
   try {
     assertEquals(await rt.query("shout.loud", { word: "hey" }), "HEY");
     const loud = rt.observe<string>("loud", "hey");
@@ -100,7 +100,7 @@ test("queries and Views call unrecorded Actions, read-only", async () => {
 });
 
 test("a query an Action runs knows who asks, and so do the Actions it calls", async () => {
-  const who = definePlugin({
+  const who = defineFeature({
     name: "who",
     collections: {
       seen: defineCollection({
@@ -133,7 +133,7 @@ test("a query an Action runs knows who asks, and so do the Actions it calls", as
       }),
     },
   });
-  const rt = await createRuntime({ store: memoryStore(), plugins: [who] });
+  const rt = await createRuntime({ store: memoryStore(), features: [who] });
   try {
     const ana = { kind: "person", id: "ana" } as const;
     assertEquals(await rt.call("who.asks", {}, { actor: ana }), [
@@ -145,8 +145,8 @@ test("a query an Action runs knows who asks, and so do the Actions it calls", as
   }
 });
 
-test("a startup check asks another plugin's Actions", async () => {
-  // The same plugin, answering wrong: its own check, asking, stops the runtime from starting.
+test("a startup check asks another feature's Actions", async () => {
+  // The same feature, answering wrong: its own check, asking, stops the runtime from starting.
   const wrong = {
     ...words,
     actions: {
@@ -155,15 +155,15 @@ test("a startup check asks another plugin's Actions", async () => {
     },
   };
   await assertRejects(
-    () => createRuntime({ store: memoryStore(), plugins: [wrong] }),
+    () => createRuntime({ store: memoryStore(), features: [wrong] }),
     Error,
     "words: no words",
   );
 });
 
-test("code asks what the app declares before a call another plugin may not offer", async () => {
+test("code asks what the app declares before a call another feature may not offer", async () => {
   // Calls `words.upper` when the app has it; without it, says so, never trying.
-  const optional = definePlugin({
+  const optional = defineFeature({
     name: "optional",
     actions: {
       "optional.shout": defineAction({
@@ -194,7 +194,7 @@ test("code asks what the app declares before a call another plugin may not offer
       },
     },
   });
-  const both = await createRuntime({ store: memoryStore(), plugins: [words, optional] });
+  const both = await createRuntime({ store: memoryStore(), features: [words, optional] });
   try {
     assertEquals(await both.call("optional.shout", { word: "hey" }), {
       word: "HEY",
@@ -209,7 +209,7 @@ test("code asks what the app declares before a call another plugin may not offer
   } finally {
     await both.close();
   }
-  const alone = await createRuntime({ store: memoryStore(), plugins: [optional] });
+  const alone = await createRuntime({ store: memoryStore(), features: [optional] });
   try {
     assertEquals(await alone.call("optional.shout", { word: "hey" }), {
       word: "hey",

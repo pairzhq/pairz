@@ -27,7 +27,7 @@
  */
 import { createElement, Fragment, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
-import { definePlugin, type Resources } from "../../runtime/mod.ts";
+import { defineFeature, type Resources } from "../../runtime/mod.ts";
 import { look, quoted } from "./head.ts";
 import { fontsOf, themeOf } from "./theme/css.ts";
 import type { Theme } from "./theme/default.ts";
@@ -53,7 +53,7 @@ type Described = { describe(): { resources: Resources } };
 /** The app's words, as the browser's page has them. */
 const wordsFrom = (resources: Resources) =>
   wordsOf([
-    definePlugin({ name: "route-page-words", resources: { words: resources.words ?? {} } }),
+    defineFeature({ name: "route-page-words", resources: { words: resources.words ?? {} } }),
   ]);
 
 /** The page's HTML, for an app's resources. */

@@ -1,11 +1,11 @@
-import { definePlugin } from "pairz";
-import plugin from "../../../../plugins/orders/plugin.web.ts";
-import resourceSpaceTabs from "../../../../plugins/orders/resources/web/spaceTabs.ts";
-import viewScreenOrders from "../../../../plugins/orders/views/web/screen/orders.tsx";
+import { defineFeature } from "pairz";
+import feature from "../../../../features/orders/feature.web.ts";
+import resourceSpaceTabs from "../../../../features/orders/resources/web/spaceTabs.ts";
+import viewScreenOrders from "../../../../features/orders/views/web/screen/orders.tsx";
 
-export default definePlugin({
+export default defineFeature({
   name: "orders-web",
-  ...plugin,
+  ...feature,
   resources: {
     "spaceTabs": resourceSpaceTabs,
   },

@@ -232,7 +232,7 @@ export function siteOf(request: Request, secret: string | undefined): URL {
 /**
  * The `hosts` resource: the app's own hosts, an entry each (a pattern, see
  * `hostMatches`): `{ "app.example.com": true, "*.run.app": true }`. A later
- * plugin adds one, or takes one away with `null`, as with any resource.
+ * feature adds one, or takes one away with `null`, as with any resource.
  */
 export type HostsSettings = Record<string, true>;
 

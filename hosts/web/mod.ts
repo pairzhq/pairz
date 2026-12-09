@@ -7,10 +7,10 @@
  * (`toolkit/`), whose pieces take their look from the theme's variables
  * (`theme/`): a front end composes them, and its own CSS is only its layout,
  * on those variables. The server half is `server.ts` (the page, as a
- * plugin: `webPage`), for the runtime that serves it.
+ * feature: `webPage`), for the runtime that serves it.
  */
 export { go, signOut, web, type WebOptions, type Where, type Who } from "./host.tsx";
-// Push notifications for this browser (plugins/interfaces/push's front end turns them on).
+// Push notifications for this browser (features/interfaces/push's front end turns them on).
 export {
   deviceName,
   type PushState,
@@ -93,7 +93,7 @@ export { TagsInput } from "./toolkit/tags-input.tsx";
 export { MultiPicker, Picker, type PickerOption } from "./toolkit/picker.tsx";
 export { FileInput } from "./toolkit/file-input.tsx";
 export { RowsEditor } from "./toolkit/rows-editor.tsx";
-// Forms whose parts (another plugin's View too) take part in one save.
+// Forms whose parts (another feature's View too) take part in one save.
 export {
   Form,
   type PartAnswer,

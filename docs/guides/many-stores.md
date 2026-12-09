@@ -35,7 +35,7 @@ app's fetch handler:
 import { atPath, createRuntime, runtimes } from "pairz";
 
 const units = runtimes(
-  async (id) => await createRuntime({ store: await storeOf(id), plugins }),
+  async (id) => await createRuntime({ store: await storeOf(id), features }),
   { unitOf: atPath("/s") },
 );
 Deno.serve(units.fetch); // Node and Bun: listen(units.fetch), from pairz/web/node
@@ -89,7 +89,7 @@ import { sqliteStore } from "pairz/stores/sqlite";
 
 const units = runtimes(
   async (id) =>
-    await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), plugins }),
+    await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), features }),
   { unitOf: atPath("/s") },
 );
 ```
@@ -104,7 +104,7 @@ import { postgresPool, postgresStore } from "pairz/stores/postgres";
 
 const pool = await postgresPool({ url: process.env.DATABASE_URL! });
 const units = runtimes(
-  async (id) => await createRuntime({ store: await postgresStore({ pool, tenant: id }), plugins }),
+  async (id) => await createRuntime({ store: await postgresStore({ pool, tenant: id }), features }),
   { unitOf: atPath("/s") },
 );
 ```
@@ -121,7 +121,7 @@ in front sends each request to its unit's object, by the same `unitOf`:
 
 ```ts
 // worker.ts
-import { atPath, definePlugin } from "pairz";
+import { atPath, defineFeature } from "pairz";
 import { r2Blobs } from "pairz/blobs/r2";
 import { durableStore } from "pairz/stores/durable";
 import { webPage } from "pairz/web/server";
@@ -131,10 +131,10 @@ import code from "./dist/page.json" with { type: "json" };
 export const Units = unitObject<Env>(async ({ id, storage, env, secret }) => ({
   store: await durableStore(storage),
   blobs: r2Blobs(env.BLOBS),
-  plugins: [
-    ...plugins({ links: { origin: env.ORIGIN, secret } }),
+  features: [
+    ...features({ links: { origin: env.ORIGIN, secret } }),
     webPage,
-    definePlugin({
+    defineFeature({
       name: "page",
       resources: { page: { code }, cookies: { suffix: `_${id}` } },
     }),

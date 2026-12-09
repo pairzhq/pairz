@@ -1,6 +1,6 @@
 /**
  * An app without the web app: what a WhatsApp or voice app serves, as
- * plugins' routes alone (`routes`, answered by `runtime.fetch`): a webhook,
+ * features' routes alone (`routes`, answered by `runtime.fetch`): a webhook,
  * and a socket of its own, as a voice call's relay would be, with
  * `/health` for whatever watches it, and nothing else: no page, no code, no
  * sign-in. A route deals with HTTP and calls an Action with plain data, which
@@ -14,13 +14,13 @@
  */
 import process from "node:process";
 import { parseArgs } from "node:util";
-import { createRuntime, defineAction, definePlugin } from "../../runtime/mod.ts";
+import { createRuntime, defineAction, defineFeature } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { listen } from "../../hosts/web/node/mod.ts";
 
 const { values } = parseArgs({ options: { port: { type: "string", default: "8080" } } });
 
-const relay = definePlugin({
+const relay = defineFeature({
   name: "relay",
   actions: {
     // Plain data in and out: no request. Called by a route as the system, it needs no `allow`.
@@ -56,7 +56,7 @@ const relay = definePlugin({
   },
 });
 
-const runtime = await createRuntime({ store: memoryStore(), plugins: [relay] });
+const runtime = await createRuntime({ store: memoryStore(), features: [relay] });
 const server = await listen(runtime.fetch, { port: Number(values.port) });
 console.log(`${server.url}`);
 

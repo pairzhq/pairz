@@ -13,7 +13,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type Store,
 } from "../mod.ts";
@@ -30,7 +30,7 @@ const owner = { type: "string" } as const;
 let begun = Promise.withResolvers<void>();
 let go = Promise.withResolvers<void>();
 
-const plugin = definePlugin({
+const feature = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -163,7 +163,7 @@ const each = (name: string, fn: (run: Run) => Promise<void>, only?: string[]) =>
       go = Promise.withResolvers();
       const store = await make();
       const metrics = createMetrics();
-      const runtime = await createRuntime({ store, plugins: [plugin], metrics });
+      const runtime = await createRuntime({ store, features: [feature], metrics });
       // How the transactions held open ended, as their metric has them.
       const outcomes = () =>
         metrics.collect().metrics.find((m) => m.name === "pairz.transaction.duration")

@@ -71,7 +71,7 @@
         {
           "title": "Ch 1: Start Compass",
           "slug": "build-compass/part-1-one-app-for-people-and-for-ai/01-start-compass",
-          "description": "Start Compass from Pairz's template, with North, its first agent, in a plugin of Compass's own. One list of plugins runs on the web, in the terminal and in the tests, and the record says North answered Ana, for her."
+          "description": "Start Compass from Pairz's template, with North, its first agent, in a feature of Compass's own. One list of features runs on the web, in the terminal and in the tests, and the record says North answered Ana, for her."
         },
         {
           "title": "Ch 2: The board's data, and who sees it",
@@ -161,7 +161,7 @@
         {
           "title": "Ch 19: Shipping it",
           "slug": "build-compass/part-5-many-people-shipped/19-shipping-it",
-          "description": "Compass kept and served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one for every org, one process writing at a time, measurements over OpenTelemetry, and the check in CI. The app's plugins don't change: the host chooses."
+          "description": "Compass kept and served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one for every org, one process writing at a time, measurements over OpenTelemetry, and the check in CI. The app's features don't change: the host chooses."
         },
         {
           "title": "Ch 20: Your board, or Pairz's",
@@ -176,7 +176,7 @@
         {
           "title": "Serving on the web",
           "slug": "guides/serving-on-the-web",
-          "description": "The runtime answers HTTP itself: runtime.fetch, plugins' routes and who, the page on Node and in the browser, sign-in and its page's words, and apps with no page at all."
+          "description": "The runtime answers HTTP itself: runtime.fetch, features' routes and who, the page on Node and in the browser, sign-in and its page's words, and apps with no page at all."
         },
         {
           "title": "Many stores behind one address",
@@ -229,9 +229,9 @@
           "description": "The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS, and the common mistakes."
         },
         {
-          "title": "The compiler: plugins from folders",
+          "title": "The compiler: features from folders",
           "slug": "guides/the-compiler",
-          "description": "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. Review a change by its SURFACE.md diff first. A whole plugin, end to end, and its tests without an API key."
+          "description": "Start an app with pairz init. Generate feature entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
         },
         {
           "title": "Chats: their lists, archive and files",
@@ -241,7 +241,7 @@
         {
           "title": "Agents: their settings, tools and prompt",
           "slug": "guides/agents",
-          "description": "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+          "description": "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
         }
       ]
     },
@@ -261,12 +261,12 @@
         {
           "title": "Metrics",
           "slug": "operations/metrics",
-          "description": "What the runtime and its plugins measure, the OpenTelemetry way: the meter, OTLP and Prometheus, and every metric recorded, pairz.transaction.duration included."
+          "description": "What the runtime and the app's features measure, the OpenTelemetry way: the meter, OTLP and Prometheus, and every metric recorded, pairz.transaction.duration included."
         },
         {
           "title": "Memory",
           "slug": "operations/memory",
-          "description": "Running an app in a container of 512 MiB or less: Deno 2.9 or later, V8's young generation capped, SQLite's cache, each plugin from its own entry point, and the read cache, with what each saves."
+          "description": "Running an app in a container of 512 MiB or less: Deno 2.9 or later, V8's young generation capped, SQLite's cache, each feature from its own entry point, and the read cache, with what each saves."
         }
       ]
     },
@@ -276,341 +276,341 @@
         {
           "title": "Reference",
           "slug": "reference",
-          "description": "What you import and what you declare, exactly. The entry points, the primitives a plugin is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every plugin."
+          "description": "What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature."
         },
         {
-          "title": "Plugins",
-          "slug": "reference/plugins",
-          "description": "Every plugin Pairz exports: what it keeps, who may call what, where it shows, what it needs."
+          "title": "Features",
+          "slug": "reference/features",
+          "description": "Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs."
         },
         {
           "title": "accounts",
-          "slug": "reference/plugins/accounts",
+          "slug": "reference/features/accounts",
           "description": "Connected accounts: a person connects an outside account once, and agents working for them use it."
         },
         {
           "title": "accounts-web",
-          "slug": "reference/plugins/accounts-web",
+          "slug": "reference/features/accounts-web",
           "description": "Connected accounts' web front end, for the browser."
         },
         {
           "title": "api",
-          "slug": "reference/plugins/api",
+          "slug": "reference/features/api",
           "description": "Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`."
         },
         {
           "title": "api-web",
-          "slug": "reference/plugins/api-web",
+          "slug": "reference/features/api-web",
           "description": "The developer API's web front end, for the browser."
         },
         {
           "title": "boards",
-          "slug": "reference/plugins/boards",
+          "slug": "reference/features/boards",
           "description": "Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker."
         },
         {
           "title": "boards-web",
-          "slug": "reference/plugins/boards-web",
+          "slug": "reference/features/boards-web",
           "description": "Boards' web front end, for the browser."
         },
         {
           "title": "chat",
-          "slug": "reference/plugins/chat",
+          "slug": "reference/features/chat",
           "description": "Chat: threads where people and agents talk."
         },
         {
           "title": "chat-channels",
-          "slug": "reference/plugins/chat-channels",
-          "description": "Channels, ready made: a page's plugin that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like)."
+          "slug": "reference/features/chat-channels",
+          "description": "Channels, ready made: a feature for the page that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like)."
         },
         {
           "title": "chat-channels-pt-br",
-          "slug": "reference/plugins/chat-channels-pt-br",
+          "slug": "reference/features/chat-channels-pt-br",
           "description": "Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word."
         },
         {
           "title": "chat-terminal",
-          "slug": "reference/plugins/chat-terminal",
+          "slug": "reference/features/chat-terminal",
           "description": "Chat's terminal front end, for the process that draws the terminal."
         },
         {
           "title": "chat-web",
-          "slug": "reference/plugins/chat-web",
+          "slug": "reference/features/chat-web",
           "description": "Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one."
         },
         {
           "title": "computers",
-          "slug": "reference/plugins/computers",
+          "slug": "reference/features/computers",
           "description": "Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it."
         },
         {
           "title": "computers-terminal",
-          "slug": "reference/plugins/computers-terminal",
+          "slug": "reference/features/computers-terminal",
           "description": "Computers' terminal front end: `/computers` and `/computer`."
         },
         {
           "title": "computers-web",
-          "slug": "reference/plugins/computers-web",
+          "slug": "reference/features/computers-web",
           "description": "Computers' web front end, for the browser."
         },
         {
           "title": "contacts",
-          "slug": "reference/plugins/contacts",
+          "slug": "reference/features/contacts",
           "description": "Contacts: people outside the org who talk to its agents, such as a WhatsApp customer writing to a business's number."
         },
         {
           "title": "contacts-web",
-          "slug": "reference/plugins/contacts-web",
+          "slug": "reference/features/contacts-web",
           "description": "Contacts on the web: their names, wherever a page shows who wrote (spaces' `names` resource, for the browser): \"Ana\", not \"someone\"."
         },
         {
           "title": "credits",
-          "slug": "reference/plugins/credits",
+          "slug": "reference/features/credits",
           "description": "Credits: what an org has to spend, and the check that stops it at its limit."
         },
         {
           "title": "credits-web",
-          "slug": "reference/plugins/credits-web",
+          "slug": "reference/features/credits-web",
           "description": "Credits' web front end: the org page's Billing section (the web shell's `orgSettings`)."
         },
         {
           "title": "dev-sign-in",
-          "slug": "reference/plugins/dev-sign-in",
-          "description": "Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity plugin)."
+          "slug": "reference/features/dev-sign-in",
+          "description": "Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity feature)."
         },
         {
           "title": "directory",
-          "slug": "reference/plugins/directory",
+          "slug": "reference/features/directory",
           "description": "The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims."
         },
         {
           "title": "directory-member",
-          "slug": "reference/plugins/directory-member",
-          "description": "`member(dir, org)`: the plugin each org's runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own plugins."
+          "slug": "reference/features/directory-member",
+          "description": "`member(dir, org)`: the feature each org's runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own features."
         },
         {
           "title": "directory-web",
-          "slug": "reference/plugins/directory-web",
+          "slug": "reference/features/directory-web",
           "description": "The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages."
         },
         {
           "title": "documents",
-          "slug": "reference/plugins/documents",
+          "slug": "reference/features/documents",
           "description": "Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory."
         },
         {
           "title": "documents-web",
-          "slug": "reference/plugins/documents-web",
+          "slug": "reference/features/documents-web",
           "description": "Documents' web front end, for the browser."
         },
         {
           "title": "email",
-          "slug": "reference/plugins/email",
+          "slug": "reference/features/email",
           "description": "Email: the app's port for sending it."
         },
         {
           "title": "email-sign-in",
-          "slug": "reference/plugins/email-sign-in",
+          "slug": "reference/features/email-sign-in",
           "description": "Email sign-in: people make an account, sign in and set a new password with their email address, or a code sent to it (with identity and `email`)."
         },
         {
           "title": "google-sign-in",
-          "slug": "reference/plugins/google-sign-in",
-          "description": "Google sign-in: `google.sign-in` turns a Google ID token into a person and a session (with the identity plugin)."
+          "slug": "reference/features/google-sign-in",
+          "description": "Google sign-in: `google.sign-in` turns a Google ID token into a person and a session (with the identity feature)."
         },
         {
           "title": "history",
-          "slug": "reference/plugins/history",
+          "slug": "reference/features/history",
           "description": "Summarizes each thread's older messages as they leave its tail, and sends agents the outline and the recent messages whole (it replaces chat's `history` View)."
         },
         {
           "title": "identity",
-          "slug": "reference/plugins/identity",
+          "slug": "reference/features/identity",
           "description": "Identity: who people are and what proves it."
         },
         {
           "title": "maintenance",
-          "slug": "reference/plugins/maintenance",
+          "slug": "reference/features/maintenance",
           "description": "Maintenance: HTTP endpoints for an app's operators, for when they can't reach its database themselves (a client's network that keeps their database user out)."
         },
         {
           "title": "mcp",
-          "slug": "reference/plugins/mcp",
+          "slug": "reference/features/mcp",
           "description": "MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools."
         },
         {
           "title": "mcpClient",
-          "slug": "reference/plugins/mcpClient",
+          "slug": "reference/features/mcpClient",
           "description": "MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools."
         },
         {
           "title": "memory",
-          "slug": "reference/plugins/memory",
+          "slug": "reference/features/memory",
           "description": "Memory: what agents know across conversations."
         },
         {
           "title": "memory-extraction",
-          "slug": "reference/plugins/memory-extraction",
+          "slug": "reference/features/memory-extraction",
           "description": "Memories that arrive on their own: the extractor model reads every few messages, and what a conversation said before going quiet."
         },
         {
           "title": "memory-terminal",
-          "slug": "reference/plugins/memory-terminal",
+          "slug": "reference/features/memory-terminal",
           "description": "Memory's terminal front end: how a memory looks there, and `/memories`."
         },
         {
           "title": "memory-web",
-          "slug": "reference/plugins/memory-web",
+          "slug": "reference/features/memory-web",
           "description": "Memory's web front end, for the browser: what agents remember (the `memories` View, as the terminal's `/memories` lists it: ★ for core memories, always in mind)."
         },
         {
           "title": "models",
-          "slug": "reference/plugins/models",
+          "slug": "reference/features/models",
           "description": "Models: talking to models, one way for every kind."
         },
         {
           "title": "openapi",
-          "slug": "reference/plugins/openapi",
+          "slug": "reference/features/openapi",
           "description": "OpenAPI: an HTTP API's operations as Actions and as tools for agents, made from its OpenAPI 3 spec."
         },
         {
           "title": "password-sign-in",
-          "slug": "reference/plugins/password-sign-in",
-          "description": "Password sign-in: people sign in by an identifier (a username, a badge number, a CPF) and a password, with the identity plugin."
+          "slug": "reference/features/password-sign-in",
+          "description": "Password sign-in: people sign in by an identifier (a username, a badge number, a CPF) and a password, with the identity feature."
         },
         {
           "title": "push",
-          "slug": "reference/plugins/push",
+          "slug": "reference/features/push",
           "description": "Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight."
         },
         {
           "title": "push-web",
-          "slug": "reference/plugins/push-web",
+          "slug": "reference/features/push-web",
           "description": "Push notifications' web front end, for the browser: Notifications (`/notifications`), in the person's menu, where they turn them on for this device and off for any of theirs."
         },
         {
           "title": "routines",
-          "slug": "reference/plugins/routines",
+          "slug": "reference/features/routines",
           "description": "Routines: a message sent to an agent on a schedule, in a space (\"every weekday at 9:00, ask @researcher for the news on X\")."
         },
         {
           "title": "routines-web",
-          "slug": "reference/plugins/routines-web",
+          "slug": "reference/features/routines-web",
           "description": "Routines' web front end, for the browser."
         },
         {
           "title": "skills",
-          "slug": "reference/plugins/skills",
+          "slug": "reference/features/skills",
           "description": "Skills: know-how an agent reads only when it needs it."
         },
         {
           "title": "skills-web",
-          "slug": "reference/plugins/skills-web",
+          "slug": "reference/features/skills-web",
           "description": "Skills' web front end, for the browser."
         },
         {
           "title": "spaces",
-          "slug": "reference/plugins/spaces",
+          "slug": "reference/features/spaces",
           "description": "Spaces: who reaches what, for every collection that shares its documents."
         },
         {
           "title": "spaces-terminal",
-          "slug": "reference/plugins/spaces-terminal",
+          "slug": "reference/features/spaces-terminal",
           "description": "Spaces' terminal front end."
         },
         {
           "title": "spaces-web",
-          "slug": "reference/plugins/spaces-web",
+          "slug": "reference/features/spaces-web",
           "description": "Spaces' web front end."
         },
         {
           "title": "stripe",
-          "slug": "reference/plugins/stripe",
+          "slug": "reference/features/stripe",
           "description": "Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal."
         },
         {
           "title": "stripe-webhook",
-          "slug": "reference/plugins/stripe-webhook",
+          "slug": "reference/features/stripe-webhook",
           "description": "Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource."
         },
         {
           "title": "team",
-          "slug": "reference/plugins/team",
+          "slug": "reference/features/team",
           "description": "Team: agents people make, beside those the app declares in code."
         },
         {
           "title": "team-web",
-          "slug": "reference/plugins/team-web",
+          "slug": "reference/features/team-web",
           "description": "Team's web front end, for the browser: making and changing agents."
         },
         {
           "title": "terminal",
-          "slug": "reference/plugins/terminal",
-          "description": "The terminal plugin: a command line's data, built from the same primitives as everything else, which every process has."
+          "slug": "reference/features/terminal",
+          "description": "The terminal feature: a command line's data, built from the same primitives as everything else, which every process has."
         },
         {
           "title": "terminal-shell",
-          "slug": "reference/plugins/terminal-shell",
+          "slug": "reference/features/terminal-shell",
           "description": "The terminal's front end, for the process that draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt, and the View any kind without its own falls back to."
         },
         {
           "title": "tiers",
-          "slug": "reference/plugins/tiers",
+          "slug": "reference/features/tiers",
           "description": "Tiers: how hard an app's agents think, chosen by budget rather than model by model."
         },
         {
           "title": "tiers-web",
-          "slug": "reference/plugins/tiers-web",
+          "slug": "reference/features/tiers-web",
           "description": "Tiers' web front end, for the browser."
         },
         {
           "title": "usage",
-          "slug": "reference/plugins/usage",
+          "slug": "reference/features/usage",
           "description": "Usage: what was used, what it cost, and what to charge for it, as a ledger."
         },
         {
           "title": "usage-terminal",
-          "slug": "reference/plugins/usage-terminal",
+          "slug": "reference/features/usage-terminal",
           "description": "Usage's terminal front end: how totals look there, and `/usage`."
         },
         {
           "title": "usage-web",
-          "slug": "reference/plugins/usage-web",
+          "slug": "reference/features/usage-web",
           "description": "Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`)."
         },
         {
           "title": "voice",
-          "slug": "reference/plugins/voice",
+          "slug": "reference/features/voice",
           "description": "Voice: people call the app's phone number and talk to its agents, through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and sends text)."
         },
         {
           "title": "web-lines",
-          "slug": "reference/plugins/web-lines",
+          "slug": "reference/features/web-lines",
           "description": "Web lines: sites the app declares (`resources.web.<name>`), where anyone with a browser talks to the site's agent as a visitor, in a chat of their own."
         },
         {
           "title": "web-page",
-          "slug": "reference/plugins/web-page",
+          "slug": "reference/features/web-page",
           "description": "The page: the app's code, its files, its manifest and worker, and the page itself."
         },
         {
           "title": "web-shell",
-          "slug": "reference/plugins/web-shell",
+          "slug": "reference/features/web-shell",
           "description": "The web shell: the web's root View, which the web host observes for the address it's at."
         },
         {
           "title": "webTools",
-          "slug": "reference/plugins/webTools",
+          "slug": "reference/features/webTools",
           "description": "Web tools: agents that search the web and read a page, without a computer."
         },
         {
           "title": "whatsapp",
-          "slug": "reference/plugins/whatsapp",
+          "slug": "reference/features/whatsapp",
           "description": "WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API."
         },
         {
           "title": "whatsapp-web",
-          "slug": "reference/plugins/whatsapp-web",
+          "slug": "reference/features/whatsapp-web",
           "description": "WhatsApp's web front end, for the browser."
         }
       ]
@@ -626,7 +626,7 @@
         {
           "title": "The owner",
           "slug": "architecture/the-owner",
-          "description": "One owner holds the store and commits every write; executors run plugin code; the rules apply at every op; and 2 caches keep reads cheap without ever going stale."
+          "description": "One owner holds the store and commits every write; executors run feature code; the rules apply at every op; and 2 caches keep reads cheap without ever going stale."
         },
         {
           "title": "Events, Processors and schedules",
@@ -646,7 +646,7 @@
         {
           "title": "Topology and runtimes",
           "slug": "architecture/topology",
-          "description": "Where the owner, its executors, plugins' workers and browsers run, one instance per store and what a second one does, what a turn costs, many units' runtimes behind one address, and the JavaScript runtimes Pairz runs on, Workers included."
+          "description": "Where the owner, its executors, features' workers and browsers run, one instance per store and what a second one does, what a turn costs, many units' runtimes behind one address, and the JavaScript runtimes Pairz runs on, Workers included."
         }
       ]
     }

@@ -14,12 +14,12 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Runtime,
 } from "../../../../runtime/mod.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { access } from "../../../../plugins/access/mod.ts";
-import { api } from "../../../../plugins/interfaces/api/mod.ts";
+import { access } from "../../../../features/access/mod.ts";
+import { api } from "../../../../features/interfaces/api/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen } from "../mod.ts";
 
@@ -28,7 +28,7 @@ const ana: Actor = { kind: "person", id: "ana" };
 type Booking = { in: string; status: string; note?: string; seat?: number };
 
 /** Bookings in spaces; one cancelled by its Action. */
-const bookings = definePlugin({
+const bookings = defineFeature({
   name: "bookings",
   collections: {
     booking: defineCollection({
@@ -84,7 +84,7 @@ async function setup(
 ) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [...access, api, bookings],
+    features: [...access, api, bookings],
   });
   const server = await listen(runtime.fetch).catch(async (error) => {
     await runtime.close();

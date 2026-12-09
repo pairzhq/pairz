@@ -1,16 +1,16 @@
 /**
  * Metrics: instruments aggregate as OpenTelemetry's do, the runtime and the
- * plugins record what they do (jobs, commits, events, model calls by the
+ * features record what they do (jobs, commits, events, model calls by the
  * GenAI conventions, uses and their cost), and exporters send them
  * as OTLP/HTTP JSON or Prometheus text. A collector that's down never fails
  * the runtime.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { createMetrics, createRuntime, definePlugin, type Metric } from "../../runtime/mod.ts";
+import { createMetrics, createRuntime, defineFeature, type Metric } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../plugins/models/mod.ts";
-import { chat } from "../../plugins/agents/chat/mod.ts";
-import usage from "../../plugins/billing/usage/mod.ts";
+import models, { type LlmAdapter } from "../../features/models/mod.ts";
+import { chat } from "../../features/agents/chat/mod.ts";
+import usage from "../../features/billing/usage/mod.ts";
 import { exposition, otlp, text } from "../mod.ts";
 import { serve, test } from "../../testing/mod.ts";
 
@@ -55,11 +55,11 @@ test("the runtime, the models and the ledger record what they do", async () => {
   const runtime = await createRuntime({
     store: memoryStore(),
     metrics: meter,
-    plugins: [
+    features: [
       models,
       chat,
       usage,
-      definePlugin({
+      defineFeature({
         name: "app",
         resources: {
           provider: { script: { adapter: "script" } },

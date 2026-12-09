@@ -11,8 +11,8 @@ status: stable
 > Part 4 · Code: `chapter-15` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [installing a computer](../../guides/installing-a-computer.md),
-> [computers](../../reference/plugins/computers.md),
-> [computers on the web](../../reference/plugins/computers-web.md)
+> [computers](../../reference/features/computers.md),
+> [computers on the web](../../reference/features/computers-web.md)
 
 ## The pain
 
@@ -33,7 +33,7 @@ command's output.
 
 ```text
 Read node_modules/pairz/AGENTS.md, the guide installing-a-computer.md, and the computers and
-computers-web plugin pages ("A computer in tests" too). Let people connect a machine to a space
+computers-web feature pages ("A computer in tests" too). Let people connect a machine to a space
 for its agents: Pairz's `computers` (before `webTools`, so webTools' `web_search` is the one
 agents get), `computersWeb` in the browser, and `computerDownloads` in the server (this Pairz's
 release of the computer program). Give the team production's computer tools (without `preview`
@@ -56,8 +56,8 @@ computers,
 webTools,
 ```
 
-The computers plugin has a `web_search` of its own, which searches from the connected machine. A
-later plugin's resource replaces an earlier one's, so webTools', which works with or without a
+The computers feature has a `web_search` of its own, which searches from the connected machine. A
+later feature's resource replaces an earlier one's, so webTools', which works with or without a
 computer, is the one agents get. The order is the meaning.
 
 There are no settings. `computers.approve` asks before commands, jobs and writes unless set, which
@@ -86,11 +86,11 @@ where a person answers what an agent asks.
 
 ### What the agents may do there
 
-`plugins/compass/resources/agents.ts` adds production's computer tools, minus two:
+`features/compass/resources/agents.ts` adds production's computer tools, minus two:
 
 ```ts
 /**
- * What agents do on the space's computer, when one is connected (the computers plugin's tools).
+ * What agents do on the space's computer, when one is connected (the computers feature's tools).
  * Production's list also has `preview` and `publish`, which give what a job serves an address of
  * its own: they need domains of the app's (`computers.previews`), which an app on this machine
  * hasn't.
@@ -201,7 +201,7 @@ Last, the test checks that her answer is in the conversation, as hers: "Yes, thi
 
 ## Review it
 
-1. **Plugin order is meaning** (AGENTS.md, "How Pairz works": a later plugin's resources patch an
+1. **Feature order is meaning** (AGENTS.md, "How Pairz works": a later feature's resources patch an
    earlier one's). `computers` before `webTools`, with the comment that says why.
 2. **What an agent is told is true.** The listed tools are the ones that work here: `preview` and
    `publish` are left out, with the reason in a comment, and the instructions and charter say "when

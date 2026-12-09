@@ -24,14 +24,14 @@
  *   gives, through `billing.credits` (`planCredits`), for pages that say how
  *   far they go.
  *
- *   plugins: [models, usage, credits, …]
+ *   features: [models, usage, credits, …]
  *   resources: {
  *     billing: {
  *       plans: { team: { title: "Team", credits: { perSeat: 10 }, for: "team", models: "advanced" } },
  *     },
  *   }
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import {
   checkAction,
   creditsAction,
@@ -63,7 +63,7 @@ export type { Payment } from "./collections/payment.ts";
 export type { Plan } from "./collections/plan.ts";
 export type { CreditsSettings, PlanTerms } from "./shared/settings.ts";
 
-export const credits: Plugin = definePlugin({
+export const credits: Feature = defineFeature({
   name: "credits",
   requires: ["usage"],
   collections: { billingPlan, credit, payment, billingRoom },
@@ -91,7 +91,7 @@ export const credits: Plugin = definePlugin({
     billing: DEFAULTS,
     usage: { priceList: "billing.priceList", spent: "billing.spent" },
     spending: { check: "billing.check", may: "billing.may" },
-    // Which model tier the org's plan gives its agents, for the tiers plugin.
+    // Which model tier the org's plan gives its agents, for the tiers feature.
     planTier: { action: "billing.tier" },
     planCredits: { action: "billing.credits" },
   },

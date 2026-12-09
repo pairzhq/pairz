@@ -19,7 +19,7 @@
  *   and the app's own hosts are never theirs.
  * - **The socket** (`/oxian`, and `<base>/oxian`): Oxian's worker protocol,
  *   for browsers (with a ticket), remote executors (with the key) and
- *   plugins' workers. The runtime accepts it itself (see `accept`).
+ *   features' workers. The runtime accepts it itself (see `accept`).
  * - **Requests from other sites** are refused (403, see `crossSite`), except
  *   on a route that checks `Origin` itself (`route.crossOrigin`, which reads
  *   no session cookie).
@@ -27,7 +27,7 @@
  *   whoever the request is, `{ ticket, actor }`; 401 for anonymous, 429
  *   (with `retry-after`) past an actor's tickets a minute.
  * - **The REST API** (`/api/`, see api.ts), as whoever the request is.
- * - **Plugins' routes** (see routes.ts), as whoever the request is. A route
+ * - **Features' routes** (see routes.ts), as whoever the request is. A route
  *   takes a WebSocket of its own with `ctx.upgrade()` (see `upgradeRoute`).
  * - `GET /health`, when no route takes it: `ok`. Anything else is a 404.
  * - **Once its store is lost** (another owner took it, see `Owner.lost`):
@@ -36,7 +36,7 @@
  *   out, if it failed for it (a 5xx). A sender that retries (a webhook's
  *   provider, a browser reconnecting) reaches whoever serves by then.
  *
- * **Who** a request is comes from plugins' `who`, asked in plugin order: the
+ * **Who** a request is comes from features' `who`, asked in feature order: the
  * first that answers wins; with none, `{ kind: "anonymous", id: "" }`. None
  * answers the system: nobody outside is. Where the app lets its front sign
  * people in (`resources.caller.signIn`), a request carrying the front's
@@ -83,7 +83,7 @@ import { type CallerSettings, frontProblem } from "./caller.ts";
 import type { Tickets } from "./tickets.ts";
 import { baseIn, pooled, unitIn } from "./units.ts";
 
-/** Who a request is when no plugin says. */
+/** Who a request is when no feature says. */
 const ANONYMOUS: Actor = Object.freeze({ kind: "anonymous", id: "" });
 
 /** Where the socket is, under the app's base or not. */
@@ -363,7 +363,7 @@ export const lostOf = (fetch: unknown): Promise<Lost> | undefined =>
   typeof fetch === "function" ? losses.get(fetch) : undefined;
 
 /**
- * What's wrong with how plugins and settings shape the runtime's HTTP, thrown:
+ * What's wrong with how features and settings shape the runtime's HTTP, thrown:
  * a route that isn't a pattern or takes the runtime's own paths, a bad
  * `page.base`, a bad `cookies` or `hosts` resource, a `links` secret too
  * short to sign with (rather than failing each link). The owner checks it
@@ -404,7 +404,7 @@ export function createFetch(deps: {
   /** The app's base when a request carries none (a router's, see units.ts). */
   const fixed = baseOf(resources.page);
   const front = () => (resources.caller as { front?: unknown } | undefined)?.front;
-  /** Which plugin set each cookie name first, and who may set it too (see cookies.ts). */
+  /** Which feature set each cookie name first, and who may set it too (see cookies.ts). */
   const owners = {
     owners: new Map<string, string>(),
     related: (a: string, b: string) => {
@@ -453,7 +453,7 @@ export function createFetch(deps: {
   };
 
   /**
-   * Who a request is: the first plugin's `who` that answers, else anonymous.
+   * Who a request is: the first feature's `who` that answers, else anonymous.
    * `fresh`: what they query is asked anew, not kept.
    */
   const whoOf = async (request: Request, site: URL, fresh = false): Promise<Actor> => {
@@ -474,11 +474,11 @@ export function createFetch(deps: {
       call: <R>(action: string, input?: unknown) => deps.runtime().call<R>(action, input),
       cookies: cookieReader(request, site, resources),
     };
-    for (const { plugin, who } of registry.whos) {
+    for (const { feature, who } of registry.whos) {
       const actor = await who(request, ctx);
       if (actor === null || actor === undefined) continue;
-      if (!actorish(actor)) throw new Error(`${plugin}: its who answered no actor`);
-      if (actor.kind === "system") throw new Error(`${plugin}: its who answered the system`);
+      if (!actorish(actor)) throw new Error(`${feature}: its who answered no actor`);
+      if (actor.kind === "system") throw new Error(`${feature}: its who answered the system`);
       return actor;
     }
     return ANONYMOUS;
@@ -524,7 +524,7 @@ export function createFetch(deps: {
     const stateless = entry.route.crossOrigin === true;
     try {
       const actor = stateless ? ANONYMOUS : await whoOf(request, site);
-      const cookies = cookiesFor(request, site, resources, entry.plugin, owners);
+      const cookies = cookiesFor(request, site, resources, entry.feature, owners);
       const response = await entry.route(request, {
         runtime: deps.runtime(),
         actor,
@@ -534,7 +534,7 @@ export function createFetch(deps: {
         upgrade: (options) => upgradeRoute(request, upgradable.get(request), options),
       });
       if (!(response instanceof Response)) {
-        throw new Error(`${entry.plugin}: routes["${entry.key}"] answered no Response`);
+        throw new Error(`${entry.feature}: routes["${entry.key}"] answered no Response`);
       }
       return withCookies(response, cookies.made);
     } catch (error) {

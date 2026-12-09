@@ -3,11 +3,11 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createRuntime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { directory } from "../mod.ts";
-import { identity } from "pairz/plugins/access";
+import { identity } from "pairz/features/access";
 import { test } from "pairz/testing";
 
 async function setup(fn: (rt: Awaited<ReturnType<typeof createRuntime>>) => Promise<void>) {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [identity, directory] });
+  const rt = await createRuntime({ store: memoryStore(), features: [identity, directory] });
   try {
     await fn(rt);
   } finally {

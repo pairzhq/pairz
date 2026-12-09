@@ -7,7 +7,7 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
-import SHELL from "../../../plugins/interfaces/web/shared/style.css.ts";
+import SHELL from "../../../features/interfaces/web/shared/style.css.ts";
 import BASE from "../style.css.ts";
 import { Form, useFormState, useFormSubmit } from "../toolkit/form.tsx";
 import { NoPrint, PrintOnly } from "../toolkit/print.tsx";
@@ -15,7 +15,7 @@ import { NoPrint, PrintOnly } from "../toolkit/print.tsx";
 const html = (node: React.ReactNode) =>
   renderToStaticMarkup(<>{node}</>).replace(/<style[\s\S]*?<\/style>/g, "");
 
-/** A part, as another plugin's View would be: it shows its own Submit only outside a form. */
+/** A part, as another feature's View would be: it shows its own Submit only outside a form. */
 function Panel() {
   const { inForm } = useFormSubmit(() => ({ packages: [] }));
   const { submitting } = useFormState();

@@ -5,12 +5,12 @@
  * agent, for everyone it talks with: a contact's conversation reads it too.
  */
 import { assertEquals, assertStringIncludes } from "@std/assert";
-import { type Actor, createRuntime, definePlugin, type Runtime, setClientAddress } from "pairz";
+import { type Actor, createRuntime, defineFeature, type Runtime, setClientAddress } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import models, { type LlmAdapter } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
-import { webLines } from "pairz/plugins/interfaces";
+import models, { type LlmAdapter } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access } from "pairz/features/access";
+import { webLines } from "pairz/features/interfaces";
 import { openTo, test } from "pairz/testing";
 import { team, tiers } from "../mod.ts";
 
@@ -47,13 +47,13 @@ test("the org's version of one of the app's agents answers a contact's conversat
   told.length = 0;
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       webLines,
       team,
-      definePlugin({
+      defineFeature({
         name: "app",
         adapters: { llm: { s: script } },
         resources: {

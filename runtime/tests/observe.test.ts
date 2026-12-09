@@ -8,7 +8,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Observed,
   type Output,
   type Runtime,
@@ -37,7 +37,7 @@ const ran = (kind: string) => runs[kind] = (runs[kind] ?? 0) + 1;
 const count = (kind: string) => runs[kind] ?? 0;
 
 const text = { type: "string" } as const;
-const plugin = definePlugin({
+const feature = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -193,7 +193,7 @@ const each = (name: string, fn: (runtime: Runtime, store: Store) => Promise<void
     test(`${kind}: ${name}`, async () => {
       for (const key of Object.keys(runs)) delete runs[key];
       const store = await make();
-      const runtime = await createRuntime({ store, plugins: [plugin] });
+      const runtime = await createRuntime({ store, features: [feature] });
       try {
         await fn(runtime, store);
       } finally {

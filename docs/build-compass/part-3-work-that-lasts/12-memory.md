@@ -10,10 +10,10 @@ status: stable
 
 > Part 3 · Code: `chapter-12` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [memory](../../reference/plugins/memory.md),
-> [memory extraction](../../reference/plugins/memory-extraction.md),
-> [memory on the web](../../reference/plugins/memory-web.md),
-> [memory in the terminal](../../reference/plugins/memory-terminal.md)
+> [memory](../../reference/features/memory.md),
+> [memory extraction](../../reference/features/memory-extraction.md),
+> [memory on the web](../../reference/features/memory-web.md),
+> [memory in the terminal](../../reference/features/memory-terminal.md)
 
 ## The pain
 
@@ -33,7 +33,7 @@ what's kept.
 
 ```text
 Read node_modules/pairz/AGENTS.md and the memory, memory-extraction, memory-web and
-memory-terminal plugin pages. Add `memory` after `history` (recall by words offline, OpenAI's
+memory-terminal feature pages. Add `memory` after `history` (recall by words offline, OpenAI's
 embeddings with a key), and `memoryExtraction`, its extractor the `cheap` alias with a key, as
 production does; `memoryWeb` in the browser and `memoryTerminal` in the terminal; production's two
 charter paragraphs on memory. Test that what's remembered in one chat is recalled in another, and
@@ -55,7 +55,7 @@ memory,
 memoryExtraction,
 ```
 
-The settings plugin gives memory production Compass's settings, with or without a key:
+The settings feature gives memory production Compass's settings, with or without a key:
 
 ```ts
 // Recall by meaning with OpenAI's embeddings; offline, by words. Memories that arrive on
@@ -80,11 +80,11 @@ memory: {
 
 Two things the app doesn't do:
 
-- **No `shared` entry for memories.** The memory plugin declares it itself; its page says the access
-  rules cover `memory`. Read a plugin's page before adding a rule it already has.
-- **No tools in the agents' lists.** The memory plugin offers `remember`, `recall` and `forget` to
-  every agent. As chapter 10 put it: Pairz's plugins offer their tools to every agent; you list your
-  own plugin's tools.
+- **No `shared` entry for memories.** The memory feature declares it itself; its page says the
+  access rules cover `memory`. Read a feature's page before adding a rule it already has.
+- **No tools in the agents' lists.** The memory feature offers `remember`, `recall` and `forget` to
+  every agent. As chapter 10 put it: Pairz's features offer their tools to every agent; you list
+  your own feature's tools.
 
 ### Where people see them
 
@@ -145,14 +145,14 @@ two messages with no wait:
 
 ```ts
 // What app.ts sets with a key, on the scripted cheap model, every two shared messages.
-const extraction = definePlugin({
+const extraction = defineFeature({
   name: "extraction",
   resources: { memory: { extractor: "cheap", every: 2, quiet: 0 } },
 });
 const found = { text: "Ana runs marketing at the studio.", about: "Ana", core: true };
 const { runtime, store, cheap, person } = await start(["Hi Ana."], {
   cheap: [JSON.stringify({ memories: [found] })],
-  plugins: [extraction],
+  features: [extraction],
 });
 ```
 
@@ -182,14 +182,14 @@ Two kinds of memory, two ways the record names them:
 
 ## Review it
 
-1. **Settings depend on the environment only in the settings plugin** (AGENTS.md: "Settings are
-   resources, not code"). The embedder and the extractor change with the key; no plugin reads it.
+1. **Settings depend on the environment only in the settings feature** (AGENTS.md: "Settings are
+   resources, not code"). The embedder and the extractor change with the key; no feature reads it.
 2. **The list doesn't change with the key** (the-compiler.md: settings "choose resources…, never
-   which plugins `app.ts` lists"). `memoryExtraction` is always listed; the key chooses its
+   which features `app.ts` lists"). `memoryExtraction` is always listed; the key chooses its
    extractor.
-3. **The rule at the data is the plugin's own** (AGENTS.md: "Rules at the data, `shared` first"). No
-   `shared` entry for `memory`: the plugin has it.
-4. **Pairz's plugins offer their tools; you list your own.** No memory tools in the agents' lists.
+3. **The rule at the data is the feature's own** (AGENTS.md: "Rules at the data, `shared` first").
+   No `shared` entry for `memory`: the feature has it.
+4. **Pairz's features offer their tools; you list your own.** No memory tools in the agents' lists.
 5. **The charter names only tools that exist,** and names match the reference, not memory:
    `memory.{embedder, extractor, every, quiet}`, `remember { text, about }`, `recall { query }`.
 

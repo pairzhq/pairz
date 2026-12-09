@@ -23,7 +23,7 @@
  * ready (`install.ts`).
  *
  * ```ts
- * await web({ plugins: [webShell, chatWeb], root: document.getElementById("app")! });
+ * await web({ features: [webShell, chatWeb], root: document.getElementById("app")! });
  * ```
  */
 // First: what older browsers lack and what follows calls.
@@ -31,7 +31,7 @@ import "./polyfills.ts";
 import { type ReactNode, useLayoutEffect } from "react";
 import { preconnect, preinit, preload } from "react-dom";
 import { type Client, connect } from "../../runtime/client.ts";
-import type { Observation, Plugins } from "../../runtime/mod.ts";
+import type { Features, Observation } from "../../runtime/mod.ts";
 import { registerWorker } from "./install.ts";
 import { moveKept } from "./toolkit/kept.ts";
 import { Going, Part } from "./part.tsx";
@@ -51,7 +51,7 @@ import { setWords, wordsOf } from "./words.ts";
 import { domClient } from "./dom-client.ts";
 
 export type WebOptions = {
-  plugins: Plugins;
+  features: Features;
   root: Element;
   /** The runtime's socket (this page's origin, under the app's base, `/oxian`, by default). */
   url?: string;
@@ -181,10 +181,10 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   // DOM yet (a server, a test) must not load it then.
   const { createRoot } = await domClient();
   const react = createRoot(options.root);
-  // The app's words (its plugins' `words` resources) are what every front end says from the start.
-  setWords(wordsOf(options.plugins));
+  // The app's words (its features' `words` resources) are what every front end says from the start.
+  setWords(wordsOf(options.features));
   // The app's look goes with everything drawn, from the start: its theme, then the page's base.
-  const theme = themeOf(options.plugins);
+  const theme = themeOf(options.features);
   const css = themeCss(theme);
   const fonts = fontsOf(theme);
   for (const { href, type } of preloadsOf(theme)) {
@@ -215,7 +215,7 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   if (invite) {
     const ways = await waysToSignIn();
     if (ways.email) {
-      draw(<SignIn signIn={ways} invite={invite} page={signInPageOf(options.plugins)} />);
+      draw(<SignIn signIn={ways} invite={invite} page={signInPageOf(options.features)} />);
       return undefined;
     }
   }
@@ -224,7 +224,7 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   const named = options.arrive ? Promise.resolve({}) : shownOf();
   const first = await ticket();
   if (!first) {
-    draw(<SignIn signIn={await waysToSignIn()} page={signInPageOf(options.plugins)} />);
+    draw(<SignIn signIn={await waysToSignIn()} page={signInPageOf(options.features)} />);
     return undefined;
   }
   const person = first.actor.kind === "person";
@@ -247,7 +247,7 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
       }
       return next;
     },
-    plugins: options.plugins,
+    features: options.features,
   });
   await client.ready;
   // Who they are (a person by their id; a contact as messages name it), their name and email.
@@ -299,7 +299,7 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   show();
   // Renamed (here, or in another tab), every View draws again with their name as it is now.
   if (person) followViewer(client, first.actor, show);
-  // Notifications wait while this tab shows the app (see plugins/interfaces/push).
+  // Notifications wait while this tab shows the app (see features/interfaces/push).
   if (person) reportLooking((action, input) => client.call(action as never, input));
   return client;
 }

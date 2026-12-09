@@ -139,7 +139,7 @@ export async function historyOf(store: Store, collection: string, id: string): P
 }
 ```
 
-Plugin code reads no log: nothing on `ctx` does. A screen that shows a document's history reads a
+Feature code reads no log: nothing on `ctx` does. A screen that shows a document's history reads a
 collection the app keeps, written by the Action that makes each change or by a Processor that hears
 its events.
 
@@ -193,7 +193,7 @@ A blob is a large value, kept once.
   does nothing. The document and each event that holds it keep a reference in its place,
   `{ $blob, size, type }`: a picture saved, its `.created` event and a call that was given it share
   one blob. A smaller value is kept in place, in the document and in each event that holds it.
-- **Out of sight:** the owner moves large values out on write and back in on read, so plugin code,
+- **Out of sight:** the owner moves large values out on write and back in on read, so feature code,
   queries, Views and the browser get the string whole and never see a reference. A `$blob` key in
   data is refused. A `projection` that leaves a field out (`{ picture: 0 }`) loads nothing of it: a
   list that shows no pictures reads none.
@@ -237,12 +237,12 @@ elsewhere:
 import { createRuntime } from "pairz";
 import { fileBlobs } from "pairz/blobs/files";
 import { sqliteStore } from "pairz/stores/sqlite";
-import { plugins } from "./app.ts";
+import { features } from "./app.ts";
 
 const runtime = await createRuntime({
   store: await sqliteStore({ path: ".data/app.sqlite" }),
   blobs: fileBlobs({ dir: ".data/blobs" }),
-  plugins: plugins(),
+  features: features(),
 });
 ```
 

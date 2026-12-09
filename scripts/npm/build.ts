@@ -231,13 +231,13 @@ async function buildCore(out: string) {
   });
 
   /**
-   * What looks like it's meant to be imported (a theme or plugin's `mod.ts`, a front end, a host or
-   * a store) yet no entry point reaches: a plugin added without its theme's `mod.ts`, `web.tsx` or
+   * What looks like it's meant to be imported (a theme or feature's `mod.ts`, a front end, a host or
+   * a store) yet no entry point reaches: a feature added without its theme's `mod.ts`, `web.tsx` or
    * `terminal.ts` naming it, or a module deno.json doesn't export. Said, not refused.
    */
   const reached = new Set(program.getSourceFiles().map((file) => relative(ROOT, file.fileName)));
   const PUBLIC =
-    /^(plugins\/[^/]+(\/[^/]+)?\/(mod\.ts|web\.tsx|terminal\.ts)|(hosts|stores(\/[^/]+)?)\/[^/]+\/mod\.ts)$/;
+    /^(features\/[^/]+(\/[^/]+)?\/(mod\.ts|web\.tsx|terminal\.ts)|(hosts|stores(\/[^/]+)?)\/[^/]+\/mod\.ts)$/;
   const unreached: string[] = [];
   const walk = async (dir: string): Promise<void> => {
     for (const entry of await readdir(join(ROOT, dir), { withFileTypes: true })) {
@@ -246,7 +246,7 @@ async function buildCore(out: string) {
       else if (PUBLIC.test(path) && !reached.has(path.split("/").join(sep))) unreached.push(path);
     }
   };
-  for (const dir of ["plugins", "hosts", "stores"]) await walk(dir);
+  for (const dir of ["features", "hosts", "stores"]) await walk(dir);
   if (unreached.length) {
     console.warn(
       `npm build: no entry point reaches these (deno.json's exports, or their theme's mod.ts, web.tsx ` +
@@ -447,7 +447,7 @@ async function buildPackage(name: string) {
     name: own.name,
     version: own.version,
     description: npm.description,
-    keywords: ["pairz", "agents", "ai", "plugin"],
+    keywords: ["pairz", "agents", "ai", "feature"],
     homepage: `${REPOSITORY}/tree/main/packages/${name}#readme`,
     bugs: `${REPOSITORY}/issues`,
     repository: {

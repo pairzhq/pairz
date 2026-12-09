@@ -14,7 +14,7 @@ import { listen, serve } from "../../mod.ts";
 const [how, path, portFile] = args();
 // Idle, it checks often: the test waits for nothing else.
 const open = async () =>
-  await createRuntime({ store: await sqliteStore({ path }), plugins: [], fenceCheck: 50 });
+  await createRuntime({ store: await sqliteStore({ path }), features: [], fenceCheck: 50 });
 const port = how === "serve"
   ? (await serve(open)).server.port
   : (await listen((await open()).fetch)).port;

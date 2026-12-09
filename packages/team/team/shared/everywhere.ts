@@ -1,8 +1,8 @@
 /**
  * The org's team works in every space: one joins the org's spaces in use
  * (Personal ones too), as an editor, and leaves every space it works in, through
- * the spaces plugin's Actions (`member.set`, `member.remove`), as the person
- * running the org, who manages them all. Nothing without the spaces plugin.
+ * the spaces feature's Actions (`member.set`, `member.remove`), as the person
+ * running the org, who manages them all. Nothing without the spaces feature.
  */
 import type { Context } from "pairz";
 

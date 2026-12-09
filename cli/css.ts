@@ -1,9 +1,9 @@
 /**
- * A plugin's CSS, as files: each `.css` file gets a module beside it, `x.css` → `x.css.ts`, whose
+ * A feature's CSS, as files: each `.css` file gets a module beside it, `x.css` → `x.css.ts`, whose
  * default export is its text, so a component imports `./x.css.ts` and renders it (`<style href
  * precedence>`) on every runtime, with no loader, bundler plugin or import attribute. A file's
  * opening `/** … *\/` is for whoever edits it and stays out of the text; its other comments stay.
- * `pairz gen` writes them for the `.css` files in each plugin's `lib/`, and Pairz's own plugins
+ * `pairz gen` writes them for the `.css` files in each feature's `lib/`, and Pairz's own features
  * through the same function. They're committed: in check mode a stale or missing one fails, and
  * nothing is written.
  */

@@ -5,7 +5,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   inPerson,
   people,
   personOf,
@@ -24,7 +24,7 @@ const contact = { kind: "contact", id: "visitor" };
 const canUse = (module: string) => async (actor: Actor, _: unknown, ctx: AllowContext) =>
   people(actor) && !!await ctx.db.collection("permission").findOne({ module });
 
-const inventory = definePlugin({
+const inventory = defineFeature({
   name: "inventory",
   defaults: { allow: canUse("inventory") },
   guard: (actor, { collection, access }) => {
@@ -140,7 +140,7 @@ const inventory = definePlugin({
   },
 });
 
-test("the plugin declaration describes inherited and database-backed admission", async () => {
+test("the feature declaration describes inherited and database-backed admission", async () => {
   const declaration = await describe(inventory);
   const add = declaration.actions.find((a) => a.name === "stock.add");
   assertEquals(add?.callers?.person, "some");
@@ -153,7 +153,7 @@ test("the plugin declaration describes inherited and database-backed admission",
 });
 
 test("a watched query follows the permission it read and refuses after revocation", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [inventory] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [inventory] });
   try {
     await runtime.call("stock.permit");
     const observation = runtime.observe(READ_VIEW, { collection: "product", query: "count" }, {
@@ -183,7 +183,7 @@ for (
 ) {
   test(`${kind}: permissions, a named grant and one transaction for the Action`, async () => {
     const store = await make();
-    const runtime = await createRuntime({ store, plugins: [inventory] });
+    const runtime = await createRuntime({ store, features: [inventory] });
     try {
       await runtime.call("stock.permit");
       await assertRejects(
@@ -277,7 +277,7 @@ for (
     const store = await make();
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "invoicing",
         collections: {
           invoice: { schema: { type: "object", properties: { note: { type: "string" } } } },
@@ -343,7 +343,7 @@ test("parallel nested calls take their numbers before asynchronous admission set
   const store = memoryStore();
   const runtime = await createRuntime({
     store,
-    plugins: [{
+    features: [{
       name: "parallel",
       actions: {
         first: defineAction({ allow: async () => true, run: () => 1 }),

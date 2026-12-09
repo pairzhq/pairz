@@ -10,7 +10,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   type Store,
   type ViewContext,
@@ -23,7 +23,7 @@ import { tempFile, test } from "../../testing/mod.ts";
 const ana: Actor = { kind: "person", id: "ana" };
 type Account = { _id: string; name: string; token: string; owner: { id: string; secret: string } };
 
-const plugin = definePlugin({
+const feature = defineFeature({
   name: "accounts",
   collections: {
     account: defineCollection({
@@ -84,7 +84,7 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 
 for (const [name, make] of Object.entries(stores)) {
   test(`${name}: private fields reach code acting for an actor, never what they read`, async () => {
-    const rt = await createRuntime({ store: await make(), plugins: [plugin] });
+    const rt = await createRuntime({ store: await make(), features: [feature] });
     try {
       await rt.call("account.add", {});
       const seen = { _id: "a1", name: "mail", owner: { id: "ana" } };
@@ -109,7 +109,7 @@ const sql: Record<string, () => Store | Promise<Store>> = {
 for (const [name, make] of Object.entries(sql)) {
   test(`${name}: the event log never holds a private field: not when made, changed or deleted`, async () => {
     const store = await make();
-    const rt = await createRuntime({ store, plugins: [plugin] });
+    const rt = await createRuntime({ store, features: [feature] });
     try {
       for (const action of ["account.add", "account.rotate", "account.drop", "account.listed"]) {
         await rt.call(action, {});
@@ -136,7 +136,7 @@ for (const [name, make] of Object.entries(sql)) {
   });
 }
 
-/** How often the booking plugin's code ran, and what its tool calls got back each delivery. */
+/** How often the booking feature's code ran, and what its tool calls got back each delivery. */
 const ran = { setBuyer: 0, delivery: 0, got: [] as unknown[] };
 const buyer = {
   type: "object",
@@ -144,7 +144,7 @@ const buyer = {
 } as const;
 
 /** Personal data in, and back out: a buyer for a booking, as a tool would set it. */
-const booking = definePlugin({
+const booking = defineFeature({
   name: "booking",
   collections: {
     booking: defineCollection({ schema: { type: "object" }, private: ["buyer"] }),
@@ -229,7 +229,7 @@ for (const [name, make] of Object.entries(sql)) {
   test(`${name}: an Action's private fields stay out of the log, and a retry gets all it returned`, async () => {
     Object.assign(ran, { setBuyer: 0, delivery: 0, got: [] });
     const store = await make();
-    const rt = await createRuntime({ store, plugins: [booking] });
+    const rt = await createRuntime({ store, features: [booking] });
     try {
       const input = { booking: "b1", buyer: { name: "Ana Souza", cpf: "123.456.789-00" } };
       const first = await rt.call("booking.setBuyer", input, { id: "c1" });
@@ -274,7 +274,7 @@ for (const [name, make] of Object.entries(sql)) {
   test(`${name}: a retried delivery finds the calls its tools made with private input`, async () => {
     Object.assign(ran, { setBuyer: 0, delivery: 0, got: [] });
     const store = await make();
-    const rt = await createRuntime({ store, plugins: [booking] });
+    const rt = await createRuntime({ store, features: [booking] });
     try {
       await rt.call("booking.ask", {});
       await rt.idle();
@@ -301,7 +301,7 @@ for (const [name, make] of Object.entries(sql)) {
 test("a retried delivery whose tool now gives other private input makes a new call", async () => {
   Object.assign(ran, { setBuyer: 0, delivery: 0, got: [] });
   const store = memoryStore();
-  const rt = await createRuntime({ store, plugins: [booking] });
+  const rt = await createRuntime({ store, features: [booking] });
   try {
     await rt.call("booking.ask", { changes: true });
     await rt.idle();
@@ -323,7 +323,7 @@ test("a retried delivery whose tool now gives other private input makes a new ca
 
 test("a call stopped before it recorded anything is recorded by the owner, without its private fields", async () => {
   const store = memoryStore();
-  const rt = await createRuntime({ store, plugins: [booking] });
+  const rt = await createRuntime({ store, features: [booking] });
   try {
     const call = rt.call("booking.hold", { card: "4111 1111 1111 1111" }, { id: "held" });
     await new Promise((resolve) => setTimeout(resolve, 50));

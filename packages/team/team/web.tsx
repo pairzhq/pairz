@@ -15,17 +15,17 @@
  * chosen). Add it beside them:
  *
  * ```ts
- * await web({ plugins: [webShell, chatWeb, spacesWeb, teamWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, teamWeb], root });
  * ```
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import { agentView } from "./views/web/agent.tsx";
 import { agentAddView } from "./views/web/agent-add.tsx";
 import { agentOrgView } from "./views/web/agent-org.tsx";
 import { agentPaletteView } from "./views/web/agent-palette.tsx";
 import { modelPickView } from "./views/web/model-pick.tsx";
 
-export const teamWeb: Plugin = definePlugin({
+export const teamWeb: Feature = defineFeature({
   name: "team-web",
   requires: ["team", "web-shell"],
   views: {

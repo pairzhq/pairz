@@ -37,7 +37,7 @@ move is committed, whichever way the card moved.
 ```text
 Read node_modules/pairz/AGENTS.md, reference.md (Actions; "A grant and a transaction for the whole
 Action"; Processors; "Rules: guard and labels") and the-compiler.md ("An Action's input from its
-type"). In the board plugin, add `card.move` (`@pairz/work`'s input: `card`, `column`,
+type"). In the board feature, add `card.move` (`@pairz/work`'s input: `card`, `column`,
 `before|after|at`; `transaction: true`; midpoint ordering in `lib/order.ts`); a `byCollection`
 guard whose card rule, in `lib/guards/card.ts`, lets only `card.move` change a card's column and
 order, and keeps every card on a board in its own space, in one of that board's columns; and a
@@ -51,12 +51,12 @@ of a collection. A **Processor** is code that runs after a commit, when the even
 
 ## The solution
 
-Nine files change: `git diff chapter-2 chapter-3`. Seven are in `plugins/board/`; the others are the
-generated `pairz-env.d.ts` and the chapter's test.
+Nine files change: `git diff chapter-2 chapter-3`. Seven are in `features/board/`; the others are
+the generated `pairz-env.d.ts` and the chapter's test.
 
 ### Moving, as an Action
 
-`plugins/board/actions/card.move.ts`:
+`features/board/actions/card.move.ts`:
 
 <!-- deno-fmt-ignore -->
 
@@ -158,10 +158,10 @@ export default defineAction({
   words reach the caller: a person, a script, a model. Any other error says only that something
   failed. A refusal about one field says so in its `detail` (`{ field: "column" }`), so a form can
   place it.
-- **No `allow`, and no grant.** The plugin's `defaults: { allow: people }` covers it, and the move
+- **No `allow`, and no grant.** The feature's `defaults: { allow: people }` covers it, and the move
   stays within the caller's reach.
 
-`plugins/board/lib/order.ts` is `@pairz/work`'s ordering, with the same names: `STEP`, `byOrder`,
+`features/board/lib/order.ts` is `@pairz/work`'s ordering, with the same names: `STEP`, `byOrder`,
 `indexOf`, `orderAt` and the `Place` type. Each card has an `order`, lowest first. A new place takes
 the midpoint of its neighbours' orders:
 
@@ -182,7 +182,7 @@ same order.
 
 ### The card's rule, at the data
 
-`plugins/board/lib/guards/card.ts`:
+`features/board/lib/guards/card.ts`:
 
 ```ts
 import { failure, type Guard } from "pairz";
@@ -241,7 +241,7 @@ team's scale that's cheap.
 
 ### The tally, kept by a Processor
 
-`plugins/board/collections/tally.ts`:
+`features/board/collections/tally.ts`:
 
 ```ts
 import { defineCollection } from "pairz";
@@ -257,7 +257,7 @@ export interface Tally {
 export default defineCollection<Tally>({});
 ```
 
-`plugins/board/processors/tally.ts`, reference.md's Processor (`processors/tally.ts`), for cards:
+`features/board/processors/tally.ts`, reference.md's Processor (`processors/tally.ts`), for cards:
 
 ```ts
 import type { ProcessorDef } from "pairz";
@@ -294,10 +294,10 @@ export default {
 - **At least once.** A Processor is retried until it succeeds. A retry after its `$inc` committed
   would count twice. That's reference.md's pattern, and the challenge below makes it exact.
 
-`plugins/board/plugin.ts` now holds both rules:
+`features/board/feature.ts` now holds both rules:
 
 ```ts
-import { byCollection, failure, people, type Plugin } from "pairz";
+import { byCollection, failure, type Feature, people } from "pairz";
 import card from "./lib/guards/card.ts";
 
 /** Boards and their cards, in spaces: people, and the agents and keys working for them. */
@@ -314,7 +314,7 @@ export default {
       return undefined;
     },
   }),
-} satisfies Partial<Plugin>;
+} satisfies Partial<Feature>;
 ```
 
 `byCollection` makes one guard of a rule per collection, and says nothing about any other. A
@@ -396,7 +396,7 @@ npm run check
 ✔ a card keeps to its schema, and lands only where its writer reaches (30.280166ms)
 ✔ moves keep the order; a plain save can't move a card, nor put one off its board (87.98725ms)
 ✔ a card reaching Done counts once on its board's tally (34.085041ms)
-✔ each plugin imports another only through its contract, and requires it (1.619917ms)
+✔ each feature imports another only through its contract, and requires it (1.619917ms)
 ✔ board describes itself without problems (1.471375ms)
 ✔ compass describes itself without problems (0.067375ms)
 ℹ tests 8

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import {
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   type Runtime,
 } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
@@ -55,7 +55,7 @@ for (const how of ["listen", "serve"]) {
       // Another process opens the same store, as a second instance or a newer deploy would.
       other = await createRuntime({
         store: await sqliteStore({ path }),
-        plugins: [],
+        features: [],
         fenceCheck: false,
         warn: false,
       });
@@ -74,7 +74,7 @@ test("a browser on a runtime that lost its store comes back to whoever serves ne
   const ana = { kind: "person", id: "ana" };
   const store = memoryStore();
   const app = (name: string) =>
-    definePlugin({
+    defineFeature({
       name: "app",
       actions: {
         "app.who": defineAction({
@@ -86,7 +86,7 @@ test("a browser on a runtime that lost its store comes back to whoever serves ne
     });
   const first = await createRuntime({
     store,
-    plugins: [app("first"), testWho],
+    features: [app("first"), testWho],
     fenceCheck: 20,
     warn: false,
   });
@@ -100,7 +100,7 @@ test("a browser on a runtime that lost its store comes back to whoever serves ne
       config: { url: `ws://127.0.0.1:${server.port}/oxian`, allowInsecureLoopback: true },
     },
     ticket: () => ticketFor(current, ana),
-    plugins: [],
+    features: [],
   });
   let second: Runtime | undefined;
   const error = console.error;
@@ -110,7 +110,7 @@ test("a browser on a runtime that lost its store comes back to whoever serves ne
     assertEquals(await client.call("app.who", {}), "first");
     second = await createRuntime({
       store,
-      plugins: [app("second"), testWho],
+      features: [app("second"), testWho],
       fenceCheck: false,
       warn: false,
     });

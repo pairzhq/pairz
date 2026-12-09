@@ -6,15 +6,15 @@
  * (its session ended, its cookie cleared).
  */
 import { assert, assertEquals } from "@std/assert";
-import { createRuntime, defineAction, definePlugin, people } from "../../../../runtime/mod.ts";
+import { createRuntime, defineAction, defineFeature, people } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { identity } from "../../../../plugins/access/identity/mod.ts";
+import { identity } from "../../../../features/access/identity/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen, type Listener } from "../serve.ts";
 
 /** Who a browser is, as the runtime sees it when it calls. */
-const who = definePlugin({
+const who = defineFeature({
   name: "who",
   actions: {
     "who.am": defineAction({
@@ -56,7 +56,7 @@ const browser = (server: Listener, cookie: string) => {
       }
       return (await answer.json()).ticket;
     },
-    plugins: [],
+    features: [],
   });
   return { client, asked };
 };
@@ -71,7 +71,7 @@ const until = async (ready: () => boolean, ms = 5_000) => {
 
 /** Ana's runtime on a real socket, with two sessions of hers: a laptop's and a phone's. */
 async function twoDevices() {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [identity, who] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [identity, who] });
   const server = await listen(runtime.fetch);
   const start = async () =>
     (await runtime.call<{ session: string }>("session.start", { person: "ana" })).session;

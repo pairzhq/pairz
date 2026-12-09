@@ -4,13 +4,13 @@
  * A Processor still gets each one, however far its cursor moved meanwhile.
  */
 import { assertEquals } from "@std/assert";
-import { type Actor, createRuntime, definePlugin, type Event, type Store } from "../mod.ts";
+import { type Actor, createRuntime, defineFeature, type Event, type Store } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 
-const bell = definePlugin({
+const bell = defineFeature({
   name: "bell",
   collections: { ring: { schema: { type: "object" } } },
   events: {
@@ -70,7 +70,7 @@ function reordering(store: Store): Store & { hold(): void } {
 test("an event committed after one numbered later still reaches its Processor", async () => {
   const memory = memoryStore();
   const store = reordering(memory);
-  const rt = await createRuntime({ store, plugins: [bell] });
+  const rt = await createRuntime({ store, features: [bell] });
   try {
     await rt.idle();
     store.hold();

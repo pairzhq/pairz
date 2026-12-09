@@ -12,7 +12,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   failure,
   type ViewContext,
 } from "../mod.ts";
@@ -22,7 +22,7 @@ import { test, TEST_ACTOR, testWho } from "../../testing/mod.ts";
 const ana: Actor = { kind: "person", id: "ana" };
 const told: string[] = [];
 
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -51,7 +51,7 @@ const notes = definePlugin({
 });
 
 test("a guard knows an insert from an update, a replacement and a delete", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [notes, testWho] });
+  const rt = await createRuntime({ store: memoryStore(), features: [notes, testWho] });
   const as = (method: string, path: string, body?: unknown) =>
     rt.fetch(
       new Request(`http://localhost/api/collections/note${path}`, {
@@ -101,7 +101,7 @@ type Card = { title: string; column: string; note?: { text: string } };
 type CardView = { save(update: Record<string, unknown>): Promise<unknown> };
 const inCode: (string[] | undefined)[] = [];
 
-const board = definePlugin({
+const board = defineFeature({
   name: "board",
   collections: {
     card: defineCollection({
@@ -152,7 +152,7 @@ const board = definePlugin({
 
 test("a field only an Action changes: a direct write of it is refused, of the rest allowed", async () => {
   const store = memoryStore();
-  const rt = await createRuntime({ store, plugins: [board, testWho] });
+  const rt = await createRuntime({ store, features: [board, testWho] });
   const as = (method: string, path: string, body?: unknown) =>
     rt.fetch(
       new Request(`http://localhost/api/collections/card${path}`, {

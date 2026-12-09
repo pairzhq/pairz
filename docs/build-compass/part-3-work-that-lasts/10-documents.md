@@ -10,8 +10,8 @@ status: stable
 
 > Part 3 · Code: `chapter-10` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [documents](../../reference/plugins/documents.md),
-> [documents on the web](../../reference/plugins/documents-web.md)
+> [documents](../../reference/features/documents.md),
+> [documents on the web](../../reference/features/documents-web.md)
 
 ## The pain
 
@@ -30,22 +30,22 @@ any of it: Pairz has it.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md and the documents and documents-web plugin pages
+Read node_modules/pairz/AGENTS.md and the documents and documents-web feature pages
 (node_modules/@pairz/work). Add `@pairz/work`'s `documents` to the app after the board, and
-`documentsWeb` to the browser's plugins (its five tools offer themselves to every agent); add
+`documentsWeb` to the browser's features (its five tools offer themselves to every agent); add
 production's paragraph on the document to the charter. Test that two saves from one version merge, saves of
 the same lines are refused, and North's edit is a version, by North for Ana.
 ```
 
-This part of the track is mostly configuration. Pairz's plugins are composed and set up, not
+This part of the track is mostly configuration. Pairz's features are composed and set up, not
 rebuilt. Your agent reads each one's contract from its reference page, and your review checks that
-it used the plugin rather than writing its own.
+it used the feature rather than writing its own.
 
 ## The solution
 
 Seven files change: `git diff chapter-9 chapter-10`. None of them is document code.
 
-### One plugin, composed
+### One feature, composed
 
 `package.json` adds `@pairz/work` at the same range as `pairz`, and `package-lock.json` with it:
 Pairz's product packages ship at Pairz's version. `app.ts` lists `documents` after the board:
@@ -58,7 +58,7 @@ import { documents } from "@pairz/work";
 board,
 documents,
 compass,
-settingsPlugin(settings),
+settingsFeature(settings),
 ```
 
 `front.ts` adds `documentsWeb` after the board's tab. It gives each space a Documents tab, and each
@@ -67,16 +67,16 @@ History. It also shows how a document tool's call looks in a chat.
 
 ### The team's tools
 
-Pairz's plugins offer their tools to every agent where they work; you list your own plugin's tools.
-The board is Compass's own plugin, so chapter 5 listed its six. `@pairz/work` offers its five
-document tools (`list_documents`, `read_document`, `edit_document`, `append_document`,
+Pairz's features offer their tools to every agent where they work; you list your own feature's
+tools. The board is Compass's own feature, so chapter 5 listed its six. `@pairz/work` offers its
+five document tools (`list_documents`, `read_document`, `edit_document`, `append_document`,
 `write_document`) to every agent in a space, so the team's `TOOLS` doesn't change. Its comment says
 so:
 
 ```ts
 /**
  * What the team works with: messages to one another and to people, other conversations here (all
- * chat's), and the board's tools (the board plugin's), by name. The documents' (`@pairz/work`'s)
+ * chat's), and the board's tools (the board feature's), by name. The documents' (`@pairz/work`'s)
  * offer themselves to every agent where it works.
  */
 ```
@@ -146,16 +146,16 @@ assert.match(north.sent[1].messages.at(-1)?.text ?? "", /as version 2: \+1 −1 
 - **Every save is a version that says who, and for whom.** North's edit is version 2,
   `by: "agent:north"`, `for: "person:ana"`, and on the record as North's for Ana. North reads back
   "Saved [Launch plan](/document/…) as version 2: +1 −1 lines."
-- **Documents live in spaces,** under the same rule as the board's: the plugin says so itself.
+- **Documents live in spaces,** under the same rule as the board's: the feature says so itself.
 
 ## Review it
 
-1. **Compose Pairz's plugin; don't rebuild it** (AGENTS.md, "Entry points": "Product packages ship
+1. **Compose Pairz's feature; don't rebuild it** (AGENTS.md, "Entry points": "Product packages ship
    at the same version": `@pairz/work`'s `boards` and `documents`). No document code in the diff.
-2. **Plugins in order, front ends in the browser's list** (AGENTS.md: "`app.ts` lists the plugins in
-   order"): `documents` in `plugins()`, `documentsWeb` in `front`.
-3. **Pairz's plugins offer their tools; you list your own.** An agent's `tools` names your plugins'
-   tools. The five document tools aren't in `TOOLS`: `@pairz/work` offers them.
+2. **Features in order, front ends in the browser's list** (AGENTS.md: "`app.ts` lists the features
+   in order"): `documents` in `features()`, `documentsWeb` in `front`.
+3. **Pairz's features offer their tools; you list your own.** An agent's `tools` names your
+   features' tools. The five document tools aren't in `TOOLS`: `@pairz/work` offers them.
 4. **The charter names only tools that exist,** now with the document's.
 5. **Names match the reference, not memory:** `document.create { in, title, text }`,
    `document.save { document, base, text }`, `edit_document { document, old, new }`.

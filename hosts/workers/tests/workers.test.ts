@@ -12,8 +12,8 @@ import {
   atPath,
   byHost,
   clientAddress,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   type Store,
   vouch,
 } from "../../../runtime/mod.ts";
@@ -26,8 +26,8 @@ import { tempDir, test } from "../../../testing/mod.ts";
 type Env = { UNITS: unknown; ORIGIN: string };
 
 /** A unit's app: notes, the secret it was given, and what a request looks like once inside. */
-const app = (secret: string): Plugin =>
-  definePlugin({
+const app = (secret: string): Feature =>
+  defineFeature({
     name: "app",
     collections: { note: { schema: { type: "object", properties: { text: { type: "string" } } } } },
     routes: {
@@ -61,7 +61,7 @@ const app = (secret: string): Plugin =>
 
 const FRONT = "the-front-secret-0123456789";
 
-const page: Plugin = definePlugin({
+const page: Feature = defineFeature({
   name: "page",
   resources: {
     page: { code: { entry: "app.js", files: { "app.js": "" } } },
@@ -73,7 +73,7 @@ const page: Plugin = definePlugin({
 const opened: { id: string; secret: string }[] = [];
 const Units = unitObject<Env, EmulatedStorage>(async ({ id, storage, secret }) => {
   opened.push({ id, secret });
-  return { store: await durableStore(storage) as Store, plugins: [app(secret), webPage, page] };
+  return { store: await durableStore(storage) as Store, features: [app(secret), webPage, page] };
 });
 
 /** Durable Objects by name, each on its own file: `restart` makes every object anew, as eviction does. */

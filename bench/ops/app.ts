@@ -1,5 +1,5 @@
 /**
- * The app the operation budgets run: the plugins a full app lists (models and
+ * The app the operation budgets run: the features a full app lists (models and
  * their ledger, chat with history and memory, spaces and accounts, skills,
  * routines, computers, web tools, the developer API, WhatsApp and push), on
  * the offline models, with three agents of its own:
@@ -10,15 +10,15 @@
  *
  * Ana, a person, talks to them in her Personal space.
  */
-import { type Actor, createRuntime, definePlugin, type Runtime } from "../../runtime/mod.ts";
+import { type Actor, createRuntime, defineFeature, type Runtime } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
-import { fake, type LlmAdapter, type LlmMessage, models } from "../../plugins/models/mod.ts";
-import { chat, history, memory, routines, skills, tool } from "../../plugins/agents/mod.ts";
-import { webTools } from "../../plugins/agents/webtools/mod.ts";
-import { access, accounts } from "../../plugins/access/mod.ts";
-import { usage } from "../../plugins/billing/mod.ts";
-import { computers } from "../../plugins/compute/mod.ts";
-import { api, push, whatsapp } from "../../plugins/interfaces/mod.ts";
+import { fake, type LlmAdapter, type LlmMessage, models } from "../../features/models/mod.ts";
+import { chat, history, memory, routines, skills, tool } from "../../features/agents/mod.ts";
+import { webTools } from "../../features/agents/webtools/mod.ts";
+import { access, accounts } from "../../features/access/mod.ts";
+import { usage } from "../../features/billing/mod.ts";
+import { computers } from "../../features/compute/mod.ts";
+import { api, push, whatsapp } from "../../features/interfaces/mod.ts";
 import { testWho } from "../../testing/mod.ts";
 
 /** How many steps the worker takes. */
@@ -48,7 +48,7 @@ const script: LlmAdapter = {
   },
 };
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   adapters: { llm: { script } },
   resources: {
@@ -68,11 +68,11 @@ const app = definePlugin({
 
 export const ana: Actor = { kind: "person", id: "ana" };
 
-/** The app, started, with Ana's Personal space and its agents in it; `more`: plugins beside. */
-export async function start(more: Parameters<typeof createRuntime>[0]["plugins"] = []) {
+/** The app, started, with Ana's Personal space and its agents in it; `more`: features beside. */
+export async function start(more: Parameters<typeof createRuntime>[0]["features"] = []) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       usage,
       chat,

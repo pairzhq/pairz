@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "Pairz",
-  "description": "TypeScript runtime for apps that people and AI agents use alike. Plugins declare collections, Actions, Views and access rules once, and the same Actions serve a web page, a terminal, the app's own agents and MCP clients such as ChatGPT and Claude, with every write on one record. Runs on Node 24+, Deno and Bun.",
+  "description": "TypeScript runtime for apps that people and AI agents use alike. Features declare collections, Actions, Views and access rules once, and the same Actions serve a web page, a terminal, the app's own agents and MCP clients such as ChatGPT and Claude, with every write on one record. Runs on Node 24+, Deno and Bun.",
   "excludeFolders": [
     ".github",
     "design",
@@ -24,7 +24,7 @@
     "manifest.json",
     "package-lock.json",
     "package.json",
-    "plugins.json"
+    "features.json"
   ],
   "url": "https://context7.com/pairzhq/pairz",
   "public_key": "pk_4PJUJel1aqEoymTCfhEEk",
@@ -35,6 +35,6 @@
     "Give each agent tool a tool:<name> View that returns short text with ids the model can act on. Views and named queries read and never write; Actions write.",
     "Throw errors meant for callers as failure(code, message, { public: true }); only a public failure's words reach an outside caller or a model.",
     "Read who acts with personOf(ctx.actor), not ctx.actor.id (an agent's id is its own), and where with ctx.in.",
-    "Plugins reach each other only through the runtime, by name: declare requires: [\"<plugin>\"] and import only that plugin's contract.ts, never its code."
+    "Features reach each other only through the runtime, by name: declare requires: [\"<feature>\"] and import only that feature's contract.ts, never its code."
   ]
 }

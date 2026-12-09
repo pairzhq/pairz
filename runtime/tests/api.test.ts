@@ -16,10 +16,10 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   failure,
+  type Feature,
   manualClock,
-  type Plugin,
   type Runtime,
   type ViewContext,
 } from "../mod.ts";
@@ -46,7 +46,7 @@ type Note = { owner: string; text: string; status?: string; secret?: string };
  * Notes: each person reads their own, and writes those not locked (what an
  * update leaves must still not be locked). A log no rule speaks for.
  */
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -109,7 +109,7 @@ const notes = definePlugin({
 });
 
 /** Refusals of the app's own, and crashes: what each answers over REST. */
-const refusals = definePlugin({
+const refusals = defineFeature({
   name: "refusals",
   actions: {
     "note.full": defineAction({
@@ -146,12 +146,12 @@ type Setup = {
 
 async function setup(
   fn: (s: Setup) => Promise<void>,
-  options: { clock?: boolean; plugins?: Plugin[] } = {},
+  options: { clock?: boolean; features?: Feature[] } = {},
 ) {
   const topic = `api-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [notes, testWho, ...options.plugins ?? []],
+    features: [notes, testWho, ...options.features ?? []],
     transports: [{ type: "in-process", config: { topic } }],
     ...(options.clock ? { clock: manualClock() } : {}),
   });
@@ -512,9 +512,9 @@ test("REST: streams end at once when their actor is ended, and at the ping when 
   const rt = await createRuntime({
     store: memoryStore(),
     clock,
-    plugins: [
+    features: [
       notes,
-      definePlugin({
+      defineFeature({
         name: "who",
         // Who the request is: whom the header names, while the list says so.
         who: (request) => {
@@ -641,7 +641,7 @@ test("REST: an app's own failure is a 4xx with its code; a crash is a 500 that s
     const crash = { code: "internal", message: "Something went wrong." };
     assertEquals(await call(ana, "note.crash"), [500, crash]);
     assertEquals(await call(ana, "note.crash", { driver: true }), [500, crash]);
-  }, { plugins: [refusals] });
+  }, { features: [refusals] });
   assert(failure("x", "y", { status: 503 }).status === 503);
   let wrong: unknown;
   try {
@@ -656,14 +656,14 @@ test("the socket's writes: as the person's own, within the rules and the scope",
   const topic = `api-socket.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [notes, testWho],
+    features: [notes, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const open = (actor: Actor) =>
     connect({
       transport: { type: "in-process", config: { topic } },
       ticket: () => ticketFor(rt, actor),
-      plugins: [],
+      features: [],
     });
   const [hers, keyed, read] = [open(ana), open(writer), open(reader)];
   try {

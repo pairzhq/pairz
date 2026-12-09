@@ -1,13 +1,13 @@
 /**
  * The describe CLI's parts: the reference page a declaration makes, and what
- * a plugin's code shows (the resource kinds it reads, its settings, its
+ * a feature's code shows (the resource kinds it reads, its settings, its
  * first sentence). Reading code runs `deno info` and `deno doc`, so those
  * tests, and the CLI's, run on Deno only.
  */
 import { assert, assertEquals, assertFalse, assertMatch } from "@std/assert";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { definePlugin, inPerson, people, peopleOrContacts } from "../../runtime/mod.ts";
+import { defineFeature, inPerson, people, peopleOrContacts } from "../../runtime/mod.ts";
 import { describe } from "../../runtime/describe.ts";
 import { about, page } from "../describe/markdown.ts";
 import {
@@ -27,7 +27,7 @@ const run = () => {
   throw new Error("never run");
 };
 
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   requires: ["chat", "spaces"],
   collections: {
@@ -154,24 +154,24 @@ test("page: the five sections, in order, in the docs' voice", async () => {
   assertFalse(/\n\n\n/.test(text));
 });
 
-test("about: a plugin's whole doc, past its summary, without source files, its code fenced", () => {
+test("about: a feature's whole doc, past its summary, without source files, its code fenced", () => {
   const doc = "Notes: what people jot down. Each is a space's (see shared/notes.ts).\n\n" +
-    "- **Saving** (`note.add`, see contract.ts) keeps it.\n\n  plugins: [notes]";
+    "- **Saving** (`note.add`, see contract.ts) keeps it.\n\n  features: [notes]";
   assertEquals(
     about(doc, "Notes: what people jot down."),
-    "Each is a space's.\n\n- **Saving** (`note.add`) keeps it.\n\n```ts\nplugins: [notes]\n```",
+    "Each is a space's.\n\n- **Saving** (`note.add`) keeps it.\n\n```ts\nfeatures: [notes]\n```",
   );
   // A summary cut short at a colon leaves its paragraph whole.
   assert(about("Notes: a tab: each note, and more.", "Notes.").startsWith("Notes: a tab"));
 });
 
-test("page: a plugin with nothing says so plainly", async () => {
-  const text = page(await describe(definePlugin({ name: "empty" })));
+test("page: a feature with nothing says so plainly", async () => {
+  const text = page(await describe(defineFeature({ name: "empty" })));
   assert(text.includes("It keeps nothing of its own."));
   assert(text.includes("Nobody calls it: it has no Actions, tools or routes."));
   assert(text.includes("It has no Views: it shows nowhere on its own."));
   assert(text.includes("Nothing to set: it works as it comes."));
-  assert(text.includes("It builds on no other plugin."));
+  assert(text.includes("It builds on no other feature."));
 });
 
 test("sources: reads, comments, sentences, summaries", () => {
@@ -196,26 +196,26 @@ test("sources: reads, comments, sentences, summaries", () => {
   );
   assertEquals(
     summaryIn(
-      "/** The file. */\nimport x from 'y';\n/** The plugin, at last. */\nexport const p = 1;",
+      "/** The file. */\nimport x from 'y';\n/** The feature, at last. */\nexport const p = 1;",
       "p",
     ),
-    "The plugin, at last.",
+    "The feature, at last.",
   );
   assertEquals(summaryIn("/** The file's. Second. */\nexport const p = 1;", "q"), "The file's.");
 });
 
 test("sources: a declaration uses what it names, file by file, never the rest", () => {
   // Paths are as the file's is, here relative to the app's root, and posix on every OS.
-  const file = "plugins/mail/mod.ts";
+  const file = "features/mail/mod.ts";
   const source = [
     'import { send } from "./actions/send.ts";',
     'import { signIn as enter } from "./actions/sign-in.ts";',
-    'import { definePlugin } from "../../runtime/mod.ts";',
+    'import { defineFeature } from "../../runtime/mod.ts";',
     'export * from "./contract.ts";',
     "",
     "const origin = (resources: Record<string, unknown>) => resources.links;",
     "",
-    "export const mail = definePlugin({",
+    "export const mail = defineFeature({",
     '  name: "mail",',
     '  actions: { "mail.send": send },',
     "  check(merged) {",
@@ -223,7 +223,7 @@ test("sources: a declaration uses what it names, file by file, never the rest", 
     "  },",
     "});",
     "",
-    "export const mailSignIn = definePlugin({",
+    "export const mailSignIn = defineFeature({",
     '  name: "mail-sign-in",',
     '  requires: ["mail"],',
     '  actions: { "mail.signIn": enter },',
@@ -231,43 +231,46 @@ test("sources: a declaration uses what it names, file by file, never the rest", 
   ].join("\n");
   const names = (wants: { file: string; name: string }[]) =>
     wants.map((w) => `${w.file}#${w.name}`).sort();
-  // Each plugin of the file: its own declaration, and the local ones it names.
-  const mail = usedIn(source, file, { plugin: "mail" });
+  // Each feature of the file: its own declaration, and the local ones it names.
+  const mail = usedIn(source, file, { feature: "mail" });
   assertEquals(names(mail.wants), [
-    "plugins/mail/actions/send.ts#send",
-    "runtime/mod.ts#definePlugin",
+    "features/mail/actions/send.ts#send",
+    "runtime/mod.ts#defineFeature",
   ]);
   assertEquals([readsIn(mail.text), mail.whole], [["links"], false]);
   // A name in a string (`requires: ["mail"]`) isn't a use of the declaration `mail`.
-  const signIn = usedIn(source, file, { plugin: "mail-sign-in" });
+  const signIn = usedIn(source, file, { feature: "mail-sign-in" });
   assertEquals(names(signIn.wants), [
-    "plugins/mail/actions/sign-in.ts#signIn",
-    "runtime/mod.ts#definePlugin",
+    "features/mail/actions/sign-in.ts#signIn",
+    "runtime/mod.ts#defineFeature",
   ]);
   assertEquals(readsIn(signIn.text), []);
   // A name it re-exports is followed to its file; one it doesn't have, the whole file.
   assertEquals(names(usedIn(source, file, { names: ["Mail"] }).wants), [
-    "plugins/mail/contract.ts#Mail",
+    "features/mail/contract.ts#Mail",
   ]);
   // A Windows path is walked as posix too.
-  assertEquals(names(usedIn(source, "D:\\app\\plugins\\mail\\mod.ts", { plugin: "mail" }).wants), [
-    "D:/app/plugins/mail/actions/send.ts#send",
-    "D:/app/runtime/mod.ts#definePlugin",
-  ]);
+  assertEquals(
+    names(usedIn(source, "D:\\app\\features\\mail\\mod.ts", { feature: "mail" }).wants),
+    [
+      "D:/app/features/mail/actions/send.ts#send",
+      "D:/app/runtime/mod.ts#defineFeature",
+    ],
+  );
   assertEquals(toPosix("D:\\app\\x.ts"), "D:/app/x.ts");
   assert(usedIn("const a = 1;", file, { names: ["b"] }).whole);
-  assert(usedIn(source, file, { plugin: "other" }).whole);
+  assert(usedIn(source, file, { feature: "other" }).whole);
 });
 
 test({
-  name: "sources: Pairz's own plugins, as their code shows them",
+  name: "sources: Pairz's own features, as their code shows them",
   ignore: runtime !== "deno",
   fn: async () => {
-    const access = join(ROOT, "plugins/access/mod.ts");
+    const access = join(ROOT, "features/access/mod.ts");
     const google = await found(access, "googleSignIn", "google-sign-in", ROOT);
     // Its files, relative to the root scanned and posix on every OS.
-    assertEquals(google.home, "plugins/access/google/mod.ts");
-    assert(google.files.every((f) => f.startsWith("plugins/access/google/") && !f.includes("\\")));
+    assertEquals(google.home, "features/access/google/mod.ts");
+    assert(google.files.every((f) => f.startsWith("features/access/google/") && !f.includes("\\")));
     assertEquals(google.reads, ["google"]);
     assertEquals(google.settings.map((s) => [s.kind, s.type, s.inContract]), [[
       "google",
@@ -277,7 +280,7 @@ test({
     assertEquals(google.settings[0].fields.map((f) => [f.name, f.optional]), [["clientId", false]]);
     assertMatch(google.summary!, /^Google sign-in: /);
 
-    // Two plugins in one file: the email port reads what its own declaration does.
+    // Two features in one file: the email port reads what its own declaration does.
     const email = await found(access, "email", "email", ROOT);
     const signIn = await found(access, "emailSignIn", "email-sign-in", ROOT);
     assert(email.files.length < signIn.files.length);
@@ -286,7 +289,7 @@ test({
 
     // A map of entries: each WhatsApp number's settings, its token a secret.
     const whatsapp = await found(
-      join(ROOT, "plugins/interfaces/mod.ts"),
+      join(ROOT, "features/interfaces/mod.ts"),
       "whatsapp",
       "whatsapp",
       ROOT,
@@ -298,7 +301,7 @@ test({
 });
 
 test({
-  name: "the CLI: a module's plugin as JSON, and as a page",
+  name: "the CLI: a module's feature as JSON, and as a page",
   ignore: runtime !== "deno",
   fn: async () => {
     // deno-lint-ignore no-explicit-any
@@ -320,8 +323,8 @@ test({
     ]);
     const markdown = await cli("packages/work/mod.ts", "boards", "--markdown");
     assert(new TextDecoder().decode(markdown.stdout).includes("## What it keeps"));
-    const wrong = await cli("plugins/agents/mod.ts", "openapi");
+    const wrong = await cli("features/agents/mod.ts", "openapi");
     assertFalse(wrong.success);
-    assertMatch(new TextDecoder().decode(wrong.stderr), /makes a plugin/);
+    assertMatch(new TextDecoder().decode(wrong.stderr), /makes a feature/);
   },
 });

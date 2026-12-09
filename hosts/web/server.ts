@@ -1,9 +1,9 @@
 /**
- * The web host's server half: the page, as a plain plugin (`webPage`). Its
+ * The web host's server half: the page, as a plain feature (`webPage`). Its
  * routes read the app's `page` resource and its `theme`:
  *
  * ```ts
- * plugins: [...features, webPage, definePlugin({ name: "settings", resources: {
+ * features: [...features, webPage, defineFeature({ name: "settings", resources: {
  *   page: { title: "Mobizap", lang: "pt-BR", code: () => bundle("./web.tsx"), assets: brandAssets },
  *   theme: themeOf([brand]),
  * } })]
@@ -38,7 +38,7 @@
  * The code is bundled once, on its first request (`code` may be a function):
  * remote executors never hold it.
  */
-import { definePlugin, type Plugin, type Resources } from "../../runtime/mod.ts";
+import { defineFeature, type Feature, type Resources } from "../../runtime/mod.ts";
 import { type Asset, assetServer } from "./assets.ts";
 import { MANIFEST, manifestOf, precacheOf, versionOf, WORKER, workerOf } from "./pwa.ts";
 import type { Theme } from "./theme/default.ts";
@@ -216,7 +216,7 @@ const of = (runtime: { describe(): { resources: Resources } }) =>
   servedOf(runtime.describe().resources);
 
 /** The page: the app's code, its files, its manifest and worker, and the page itself. */
-export const webPage: Plugin = definePlugin({
+export const webPage: Feature = defineFeature({
   name: "web-page",
   check(merged) {
     const problem = pageProblem(merged.resources);

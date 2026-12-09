@@ -11,7 +11,7 @@ status: stable
 > Chapter 10 · Code: `chapter-10` · Reference: [Stores](../operations/stores.md),
 > [One instance per store](../architecture/topology.md#one-instance-per-store),
 > [Serving on the web](../guides/serving-on-the-web.md),
-> [email-sign-in](../reference/plugins/email-sign-in.md)
+> [email-sign-in](../reference/features/email-sign-in.md)
 
 ## The pain
 
@@ -101,8 +101,8 @@ const { server } = await serve(
   async () => {
     const runtime = await createRuntime({
       store: storage.store,
-      plugins: [
-        ...plugins({
+      features: [
+        ...features({
           links: { origin, secret },
           openai: env.OPENAI_API_KEY,
           widgets,
@@ -210,9 +210,9 @@ and a sign-up is refused, "Accounts here are made by invitation."
 - **Online, no dev sign-in and no sign-up:** staff come in by invitation only, and the test checks
   both refusals.
 - **Startup is safe to repeat:** `openDesk` lets `duplicate_key` through and nothing else.
-- **Settings change resources, not the list.** Every plugin is always listed, so `email.invite` is a
-  checked name; what a public origin can't have (dev sign-in, mail to the console) turns itself off,
-  and says so.
+- **Settings change resources, not the list.** Every feature is always listed, so `email.invite` is
+  a checked name; what a public origin can't have (dev sign-in, mail to the console) turns itself
+  off, and says so.
 - **Names match the reference and the `.d.ts`, not memory:** `serve`, `lease`, `postgresPool`,
   `sqliteStore`, `captureEmail`.
 

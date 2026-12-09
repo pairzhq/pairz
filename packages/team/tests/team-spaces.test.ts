@@ -5,12 +5,12 @@
  * it leaves every space it worked in.
  */
 import { assert, assertEquals } from "@std/assert";
-import { type Actor, createRuntime, definePlugin, type Runtime } from "pairz";
+import { type Actor, createRuntime, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import models, { type LlmAdapter } from "pairz/plugins/models";
-import { type Agent, chat, type Message } from "pairz/plugins/agents";
+import models, { type LlmAdapter } from "pairz/features/models";
+import { type Agent, chat, type Message } from "pairz/features/agents";
 import { team } from "../team/mod.ts";
-import { access } from "pairz/plugins/access";
+import { access } from "pairz/features/access";
 import { join } from "./join.ts";
 import { test } from "pairz/testing";
 
@@ -30,7 +30,7 @@ const says: LlmAdapter = {
 type Here = { here: string[]; default: string[]; agents: Record<string, Agent> };
 
 const start = async () => {
-  const app = definePlugin({
+  const app = defineFeature({
     name: "app",
     resources: {
       shared: { thread: {}, message: {} },
@@ -44,7 +44,7 @@ const start = async () => {
   });
   return await createRuntime({
     store: memoryStore(),
-    plugins: [models, chat, ...access, team, app],
+    features: [models, chat, ...access, team, app],
   });
 };
 

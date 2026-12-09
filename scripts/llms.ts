@@ -13,7 +13,7 @@ export function llmsTxt(): string {
     "## Start here",
     "",
     "- [AGENTS.md](AGENTS.md): The map for coding agents: how Pairz works, the loop, the rules, and where each is documented.",
-    "- [A plugin, end to end](docs/guides/the-compiler.md#a-plugin-end-to-end): Write a plugin, from its data to its tests.",
+    "- [A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end): Write a feature, from its data to its tests.",
     "- [Find it, by job](docs/reference.md#find-it-by-job): Find an API by the job it does.",
     "",
   ];

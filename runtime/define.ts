@@ -1,6 +1,6 @@
 /**
- * What a plugin declares. Everything here is plain data; the runtime gives it
- * meaning only as primitives. It never knows what a plugin is for.
+ * What a feature declares. Everything here is plain data; the runtime gives it
+ * meaning only as primitives. It never knows what a feature is for.
  */
 import type { AppDocument, AppName, LocalQuery, ViewName } from "./names.ts";
 import type { FromSchema, JSONSchema } from "json-schema-to-ts";
@@ -25,11 +25,11 @@ export type { JSONSchema };
 
 /**
  * A named kind of declaration (agents, tools, …) mapped by name. Opaque to the
- * runtime. A later plugin patches an earlier one's entries: objects merge field
+ * runtime. A later feature patches an earlier one's entries: objects merge field
  * by field, `null` removes, anything else replaces.
  */
 export type Resources = Record<string, Record<string, unknown>>;
-/** Implementations of a port (llm, …) mapped by name; a later plugin's replaces. Opaque to the runtime. */
+/** Implementations of a port (llm, …) mapped by name; a later feature's replaces. Opaque to the runtime. */
 export type Adapters = Record<string, Record<string, unknown>>;
 
 export type Graph = {
@@ -51,7 +51,7 @@ export type Graph = {
  * of it: one whose code sends no op for 5 seconds after its last answer rolls
  * back too. An op that is slow itself, or waits for the writer, doesn't count.
  *
- * Another plugin's Action joins it through `call`, when it's `atomic`.
+ * Another feature's Action joins it through `call`, when it's `atomic`.
  */
 export type TransactionScope = {
   db: {
@@ -67,7 +67,7 @@ export type TransactionScope = {
   /** Removes a timer with the transaction's writes. */
   unschedule(id: string): void;
   /**
-   * Calls an atomic Action (`atomic: true` or `transaction: true`), this plugin's or another's, in
+   * Calls an atomic Action (`atomic: true` or `transaction: true`), this feature's or another's, in
    * this transaction: its reads see the transaction's writes, and what it
    * writes, emits and schedules commits with them, or rolls back with them.
    * Checked as `ctx.call` is, as this code's actor: its `allow` and its
@@ -96,7 +96,7 @@ export type Context = {
   /** Live, non-durable frames for subscribers (for example tokens being generated). */
   stream(channel: string): { write(data: unknown): void };
   /**
-   * Calls an Action, this plugin's or another's, as this code's actor: checked
+   * Calls an Action, this feature's or another's, as this code's actor: checked
    * as an outside call is (its `allow`, its input). A recorded call is kept
    * under an id naming its caller (this call, or this Processor and its
    * event), the Action, how many calls of it with the same input the caller
@@ -139,7 +139,7 @@ export type Context = {
    * each connection closes, and comes back only with a new ticket. How many
    * it ended. A key of a person's (`actor.key`) is ended apart from them.
    *
-   * Like `cancel`, it checks nothing of who asks: plugins are trusted code,
+   * Like `cancel`, it checks nothing of who asks: features are trusted code,
    * and it's theirs to call only once who the actor was has ended (a sign-out,
    * an erasure the rules allowed). It reaches only this runtime's browsers:
    * with many orgs behind a directory, each org's runtime has its own owner, so one org's
@@ -166,14 +166,14 @@ export type Context = {
   resources: Resources;
   adapters: Adapters;
   /**
-   * What the app's plugins declare, as `runtime.describe()` says it: its
+   * What the app's features declare, as `runtime.describe()` says it: its
    * collections (with their schemas), Actions and Views, by name, and its
-   * resources. Whether another plugin's Action is there before an optional
-   * call, which a plugin that doesn't `require` it can't know:
+   * resources. Whether another feature's Action is there before an optional
+   * call, which a feature that doesn't `require` it can't know:
    * `if (ctx.describe().actions["register.clear"]) await ctx.call("register.clear", {})`.
    */
   describe(): Description;
-  /** Workers of the kinds plugins declare (a computer…), sent jobs by kind and id. */
+  /** Workers of the kinds features declare (a computer…), sent jobs by kind and id. */
   workers: Workers;
   /**
    * Who this runs for: the actor of the outside call, the event or the timer
@@ -181,7 +181,7 @@ export type Context = {
    */
   actor?: Actor;
   /**
-   * Where this work is: its actor's `in` (a space, to the access plugin), as
+   * Where this work is: its actor's `in` (a space, to the access feature), as
    * the way in said it, carried into everything it causes. None: nowhere in
    * particular (the system's work, an app without spaces).
    */
@@ -215,7 +215,7 @@ export type ReadContext = {
       C extends AppName<"collections"> = AppName<"collections">,
     >(name: C): ReadCollection<AppDocument<C, T>, C>;
   };
-  /** What the app's plugins declare (as `Context.describe`): its Actions' inputs, its Views. */
+  /** What the app's features declare (as `Context.describe`): its Actions' inputs, its Views. */
   describe(): Description;
   graph: Pick<Graph, "edges">;
   render: Render;
@@ -241,17 +241,17 @@ export type ReadContext = {
    */
   kept<T>(key: string, work: (ctx: ReadContext) => Promise<T>): Promise<T>;
   /**
-   * Calls an unrecorded Action (`record: false`), another plugin's or this
+   * Calls an unrecorded Action (`record: false`), another feature's or this
    * one's, with a read-only context: it reads, and records what it used,
    * but anything it writes fails. How a query or View uses what another
-   * plugin does (an embedding) without importing its code.
+   * feature does (an embedding) without importing its code.
    */
   call<R = unknown>(action: AppName<"actions">, input?: unknown): Promise<R>;
 };
 
 /**
- * What a runtime's plugins declare: for hosts (help, forms, defaults), and
- * for plugin code asking whether another plugin's Action or collection is
+ * What a runtime's features declare: for hosts (help, forms, defaults), and
+ * for feature code asking whether another feature's Action or collection is
  * there (`ctx.describe()`).
  */
 export type Description = {
@@ -259,29 +259,29 @@ export type Description = {
   collections: Record<string, { schema: unknown }>;
   /** `record: false`: unrecorded, so nothing of its calls is in the log (a sign-in's). */
   actions: Record<string, { description?: string; input?: unknown; record?: false }>;
-  /** The names of the Views plugins register. */
+  /** The names of the Views features register. */
   views: string[];
   resources: Resources;
 };
 
-/** What a plugin's startup check reaches: the merged configuration, and unrecorded Actions to ask. */
+/** What a feature's startup check reaches: the merged configuration, and unrecorded Actions to ask. */
 export type Merged = {
   resources: Resources;
   adapters: Adapters;
-  /** The names of every plugin's Views: whether one a declaration needs is there. */
+  /** The names of every feature's Views: whether one a declaration needs is there. */
   views: readonly string[];
-  /** Every plugin's Actions, by name: whether one a declaration names is there. */
+  /** Every feature's Actions, by name: whether one a declaration names is there. */
   actions: Readonly<Record<string, ActionDef>>;
-  /** Calls an unrecorded Action, as a read does (another plugin's check: `models.check`). */
+  /** Calls an unrecorded Action, as a read does (another feature's check: `models.check`). */
   call<R = unknown>(action: AppName<"actions">, input?: unknown): Promise<R>;
 };
 
 /**
- * Views present data. A plugin registers each under a name, which says what
+ * Views present data. A feature registers each under a name, which says what
  * it shows: a collection's name, `tool:<name>`, a named datum; a place
  * prefixes it where the same thing is shown in several (`llm.message`,
  * `web.message`). The runtime gives names no meaning; for a name, the last
- * plugin's View wins.
+ * feature's View wins.
  */
 export type Views = Record<string, ViewDef>;
 
@@ -348,7 +348,7 @@ export type ViewContext<Shown = unknown> = {
     >(name: C): ViewCollection<AppDocument<C, T>, C>;
   };
   resources: Resources;
-  /** What the app's plugins declare (as `Context.describe`); a View the runtime runs has it. */
+  /** What the app's features declare (as `Context.describe`); a View the runtime runs has it. */
   describe?(): Description;
   /** The name of the View being rendered. */
   name: string;
@@ -390,10 +390,10 @@ export type QueryFn<T = any> = (
 ) => unknown;
 
 /**
- * A named read declared on a collection. Plugin code runs any of them (as
+ * A named read declared on a collection. Feature code runs any of them (as
  * whom it acts for, under the rules). From outside (a host acting for a
  * person, a browser), an actor runs only one that lets them (`allow`), as
- * with Actions. A bare function uses the plugin's default allow, or is internal.
+ * with Actions. A bare function uses the feature's default allow, or is internal.
  */
 // deno-lint-ignore no-explicit-any
 export type QueryDef<T = any> = QueryFn<T> | {
@@ -469,7 +469,7 @@ export type ActionDef = {
    * it works for too (`for`). Without it, it's internal: actors can't call
    * it from outside, and code may, as whoever it acts for. Code that goes on
    * where the actor couldn't acts as a grant of the system's (`ctx.as`).
-   * A plugin's defaults.allow supplies a missing rule. The check may await
+   * A feature's defaults.allow supplies a missing rule. The check may await
    * reads in the caller's reach before the Action takes its grant.
    */
   allow?(actor: Actor, input: unknown, ctx: AllowContext): boolean | Promise<boolean>;
@@ -535,9 +535,9 @@ export type ProcessorDef = {
 };
 
 /**
- * An event a plugin emits, beyond the runtime's own (a collection's changes,
+ * An event a feature emits, beyond the runtime's own (a collection's changes,
  * an Action's lifecycle): what its data holds. Emitting a type nobody
- * declared fails, so every event is in some plugin's contract. Every event
+ * declared fails, so every event is in some feature's contract. Every event
  * is durable: written in the emitting job's commit, then handled by
  * Processors in jobs of their own.
  */
@@ -549,18 +549,18 @@ export type EventDef = {
 };
 
 /**
- * A later plugin's addition to a collection another declared: more indexes,
+ * A later feature's addition to a collection another declared: more indexes,
  * for what it reads that collection by (`{ usage: { indexes: [["tags.tenant", "at"]] } }`).
  */
 export type CollectionPatch = { indexes: string[][] };
 
 /**
- * A kind of worker a plugin declares: a program that isn't plugin code but
+ * A kind of worker a feature declares: a program that isn't feature code but
  * does its work (a computer running commands), connecting to the owner over
  * Oxian as executors do. It presents `<kind>:<secret>`. `admit` is an Action
  * (run as the system) that says who it is, `{ id }`, or refuses it (null);
  * `ready` and `gone`, Actions too, hear it connect and leave (`{ id }`).
- * Plugin code sends it jobs by kind and id (`ctx.workers`); it's sent only
+ * Feature code sends it jobs by kind and id (`ctx.workers`); it's sent only
  * its `workloads`, and asks the owner for nothing.
  */
 export type WorkerKind = {
@@ -573,7 +573,7 @@ export type WorkerKind = {
 /** A job a worker is doing: its output as it comes, and when it's done. */
 export type WorkerJob = { output: ReadableStream<Uint8Array>; done: Promise<void> };
 
-/** Workers of the kinds plugins declare, by kind and id (see `WorkerKind`). */
+/** Workers of the kinds features declare, by kind and id (see `WorkerKind`). */
 export type Workers = {
   /**
    * Sends one a job: `workload`, with `input` (JSON). Fails with code
@@ -597,12 +597,12 @@ export type Workers = {
   ): Promise<R>;
 };
 
-export type Plugin = {
+export type Feature = {
   name: string;
-  /** Who may call this plugin's Actions and named queries unless they declare their own allow. */
+  /** Who may call this feature's Actions and named queries unless they declare their own allow. */
   defaults?: { allow?: ActionDef["allow"] };
   /**
-   * The plugins it builds on, by name: their contracts are what it imports,
+   * The features it builds on, by name: their contracts are what it imports,
    * their Actions, collections and events what it uses. The runtime doesn't
    * start without them.
    */
@@ -613,28 +613,28 @@ export type Plugin = {
   /** The events it emits, beyond its collections' changes and its Actions' lifecycle. */
   events?: Record<string, EventDef>;
   processors?: Record<string, ProcessorDef>;
-  /** `null` removes an earlier plugin's View. */
+  /** `null` removes an earlier feature's View. */
   views?: Record<string, ViewDef | null>;
   resources?: Resources;
   adapters?: Adapters;
   /**
    * Actions time calls, by name: by a cron expression (in a timezone) or
-   * every so long. Like resources, a later plugin patches an entry (or
+   * every so long. Like resources, a later feature patches an entry (or
    * removes it with `null`), and the owner keeps the timers as declared.
    */
   schedules?: Record<string, ScheduleDef | SchedulePatch | null>;
   /**
-   * Checks the configuration it understands once every plugin is merged (an
+   * Checks the configuration it understands once every feature is merged (an
    * agent's model, a context's View…) and throws what's wrong, so a mistake
    * stops the runtime from starting rather than failing its first call. A
    * setting it needs and isn't given (a key, the links) isn't a mistake: the
    * part that needs it is off, and the check returns words saying so, which
-   * the runtime tells once as it starts. It may ask other plugins, through
+   * the runtime tells once as it starts. It may ask other features, through
    * their unrecorded Actions (`merged.call`).
    */
   check?(merged: Merged): void | string | Promise<void | string>;
   /**
-   * Who reaches what (see `Guard`). One plugin, the access plugin, usually
+   * Who reaches what (see `Guard`). One feature, the access feature, usually
    * declares it; several restrict together.
    */
   guard?: Guard;
@@ -644,21 +644,21 @@ export type Plugin = {
   workers?: Record<string, WorkerKind>;
   /**
    * Its HTTP, by `URLPattern` pathname (`/hooks/whatsapp/:name`, `/app/*`):
-   * what `runtime.fetch` answers with (see `Route`). A later plugin's route
+   * what `runtime.fetch` answers with (see `Route`). A later feature's route
    * replaces an earlier one's of the same pattern; `null` removes it. A key
    * that's a whole `URLPattern` (`https://*-preview.example.com/:path*`) takes every request to
    * the hosts it matches, whatever the path (see runtime/routes.ts).
    */
   routes?: Record<string, Route | null>;
   /**
-   * Who a request is, by a credential this plugin knows (see `Who`). The
-   * runtime asks each plugin's, in plugin order; the first that answers wins.
+   * Who a request is, by a credential this feature knows (see `Who`). The
+   * runtime asks each feature's, in feature order; the first that answers wins.
    */
   who?: Who;
 };
 
 /**
- * A cookie, as `runtime.fetch` keeps it for a plugin (see runtime/cookies.ts):
+ * A cookie, as `runtime.fetch` keeps it for a feature (see runtime/cookies.ts):
  * by its plain name, which the runtime turns into the one it goes by
  * (`__Host-<name>` wherever it's Secure, renamed as `resources.cookies` says).
  */
@@ -667,7 +667,7 @@ export type Cookies = {
   get(name: string): string | undefined;
   /**
    * Sets it on the route's response: `secret` is 1 to 512 cookie-safe
-   * characters (a credential's, long: the plugin's to make so), kept `days`
+   * characters (a credential's, long: the feature's to make so), kept `days`
    * (30 unless said), `SameSite=Lax` unless `strict`.
    */
   set(name: string, secret: string, options?: { days?: number; sameSite?: "lax" | "strict" }): void;
@@ -701,7 +701,7 @@ export type RouteSocket = {
 export type RouteContext = {
   /** The runtime, as trusted code: what a route calls runs as the actor it names, or the system. */
   runtime: Owner;
-  /** Who the request is, as plugins' `who` say: `{ kind: "anonymous", id: "" }` when none does. */
+  /** Who the request is, as features' `who` say: `{ kind: "anonymous", id: "" }` when none does. */
   actor: Actor;
   /** The pattern's named groups (`:name`) and wildcards (`0`…), as the URL has them (still encoded). */
   params: Record<string, string>;
@@ -727,7 +727,7 @@ export type RouteContext = {
 };
 
 /**
- * A plugin's HTTP: a plain function from a `Request` to a `Response`. Routes
+ * A feature's HTTP: a plain function from a `Request` to a `Response`. Routes
  * deal with HTTP; the work is an Action's, called with plain data. The
  * request is as the browser sent it, on the site it asked for (the front's
  * host) and under the app's base (`/o/<org>/x` is `/x`). What it throws is
@@ -756,10 +756,10 @@ export type WhoContext = {
 };
 
 /**
- * Who a request is, by a credential its plugin knows (a session's cookie, a
+ * Who a request is, by a credential its feature knows (a session's cookie, a
  * key in `Authorization`): the actor it proves, or nothing, for the next
- * plugin's to say. A request with no credential of its own costs nothing
- * here: each plugin reads its credential first, and asks only when there is one.
+ * feature's to say. A request with no credential of its own costs nothing
+ * here: each feature reads its credential first, and asks only when there is one.
  */
 export type Who = (
   request: Request,
@@ -776,7 +776,7 @@ export type Who = (
  * that Action's `allow`): true lets it go on; false refuses it, as going
  * beyond what the actor it acts for may do, and a string refuses it as going
  * beyond what the string says, for the refusal's words (`"<action>" goes
- * beyond <it>`). One plugin, the access plugin, declares them.
+ * beyond <it>`). One feature, the access feature, declares them.
  */
 export type Labels = {
   read(collection: string, docs: Record<string, unknown>[], ctx: ReadContext): string[];
@@ -839,14 +839,14 @@ export type Guard = (
   ctx: ReadContext,
 ) => Filter | true | undefined | Promise<Filter | true | undefined>;
 
-/** Plugins, in order; a theme's bundle is a list of its own, so lists may nest. */
-export type Plugins = (Plugin | Plugins)[];
+/** Features, in order; a theme's bundle is a list of its own, so lists may nest. */
+export type Features = (Feature | Features)[];
 
-export const definePlugin = (plugin: Plugin): Plugin => plugin;
+export const defineFeature = (feature: Feature): Feature => feature;
 
 /**
- * A plugin's guard, by collection: each collection's rule (`{ sale: … }`), and no
- * rule (`undefined`) for any other collection, so other plugins' rules decide
+ * A feature's guard, by collection: each collection's rule (`{ sale: … }`), and no
+ * rule (`undefined`) for any other collection, so other features' rules decide
  * those. A large rule goes in a file of its own (`lib/guards/sale.ts`). It says
  * which collections it rules (`collections`), so `describe` can list them.
  */

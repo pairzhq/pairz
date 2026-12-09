@@ -13,12 +13,12 @@ import { pathToFileURL } from "node:url";
 import process from "node:process";
 import { describe } from "../runtime/describe.ts";
 import { merge } from "../runtime/registry.ts";
-import type { Plugin, Plugins } from "../runtime/define.ts";
+import type { Feature, Features } from "../runtime/define.ts";
 import { schemasFromTypes } from "./input-schema.ts";
 import { writeCss } from "./css.ts";
 import { folders, modules } from "./folders.ts";
 import { appLayout, asWritten, packageName } from "./legacy.ts";
-import { ownPlugins, SURFACE, surface } from "./surface.ts";
+import { ownFeatures, SURFACE, surface } from "./surface.ts";
 
 function ensureDirectory(dir: string) {
   mkdirSync(dir, { recursive: true });
@@ -54,28 +54,28 @@ function reconcile(dir: string, files: Map<string, string>) {
 /**
  * The names file of the app's merged registry. Given the committed one (`gen --check`), it has the
  * installed packages' names only as far as that one has them, so a name a newer Pairz adds doesn't
- * make every app's file stale. The app's own names are all there: those of its plugins in
- * `plugins/` (each named as its folder, generated or by hand) and their host Views.
+ * make every app's file stale. The app's own names are all there: those of its features in
+ * `features/` (each named as its folder, generated or by hand) and their host Views.
  */
-async function names(root: string, plugins: Plugin[], front: string[], committed?: string) {
+async function names(root: string, features: Feature[], front: string[], committed?: string) {
   const pkg = packageName(root);
   const from = JSON.stringify(pkg);
-  const { actions, collections, views } = merge(plugins);
+  const { actions, collections, views } = merge(features);
   const own = new Set(front);
-  for (const plugin of ownPlugins(root, plugins)) {
-    for (const name of Object.keys(plugin.actions ?? {})) own.add(name);
-    for (const [name, def] of Object.entries(plugin.collections ?? {})) {
+  for (const feature of ownFeatures(root, features)) {
+    for (const name of Object.keys(feature.actions ?? {})) own.add(name);
+    for (const [name, def] of Object.entries(feature.collections ?? {})) {
       if (!("schema" in def)) continue;
       own.add(name);
       for (const query of Object.keys(def.queries ?? {})) own.add(`${name}.${query}`);
     }
-    for (const [name, view] of Object.entries(plugin.views ?? {})) if (view) own.add(name);
+    for (const [name, view] of Object.entries(feature.views ?? {})) if (view) own.add(name);
   }
   const had = new Set(committed?.match(/"[^"\n]*"/g)?.map((name) => name.slice(1, -1)));
   const kept = (name: string) => committed === undefined || own.has(name) || had.has(name);
-  const owners = plugins.flatMap((plugin) =>
-    Object.entries(plugin.collections ?? {}).filter(([name, def]) => "schema" in def && kept(name))
-      .map(([name]) => [name, plugin.name] as const)
+  const owners = features.flatMap((feature) =>
+    Object.entries(feature.collections ?? {}).filter(([name, def]) => "schema" in def && kept(name))
+      .map(([name]) => [name, feature.name] as const)
   ).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   const registry = await describe({ name: "app", actions, collections, views });
   const union = (values: string[]) =>
@@ -93,7 +93,9 @@ async function names(root: string, plugins: Plugin[], front: string[], committed
     };`,
     `    collections: ${union(registry.keeps.map((c) => c.name))};`,
     "    collectionOwners: {",
-    ...owners.map(([name, plugin]) => `      ${JSON.stringify(name)}: ${JSON.stringify(plugin)};`),
+    ...owners.map(([name, feature]) =>
+      `      ${JSON.stringify(name)}: ${JSON.stringify(feature)};`
+    ),
     "    };",
     `    views: ${union([...registry.views.map((v) => v.name), ...front])};`,
     "  }",
@@ -123,7 +125,7 @@ async function schemasFor(root: string, selected: ReturnType<typeof folders>) {
 }
 
 /**
- * Assembles an app's plugins and records its merged names and its own plugins' surface
+ * Assembles an app's features and records its merged names and its own features' surface
  * (`SURFACE.md`, see `surface`). In check mode, it still writes the build, which is ignored (a
  * fresh clone has none), and fails on a stale or missing names file or surface instead of writing
  * them: what is committed must be current. Current is the app's own names; a name an installed
@@ -145,7 +147,7 @@ async function buildApp(
   const files = new Map<string, string>();
   const front: string[] = [];
   for (const folder of selected) {
-    const into = join(build, "plugins", folder.name);
+    const into = join(build, "features", folder.name);
     for (const [path, body] of modules(folder, into, schemas, packageName(root))) {
       files.set(path, body);
     }
@@ -159,11 +161,11 @@ async function buildApp(
   }
   reconcile(build, files);
   for (const [file, body] of files) update(file, body, false);
-  // Each plugin's CSS (its lib/'s .css files), as the modules its components import: committed.
-  const plugins = join(root, "plugins");
-  const libs = existsSync(plugins)
-    ? readdirSync(plugins, { withFileTypes: true }).filter((p) => p.isDirectory())
-      .map((p) => join(plugins, p.name, "lib"))
+  // Each feature's CSS (its lib/'s .css files), as the modules its components import: committed.
+  const features = join(root, "features");
+  const libs = existsSync(features)
+    ? readdirSync(features, { withFileTypes: true }).filter((p) => p.isDirectory())
+      .map((p) => join(features, p.name, "lib"))
     : [];
   const [stale] = writeCss(libs, check);
   if (check && stale) throw new Error(`${stale} is stale or missing. Run pairz gen.`);
@@ -171,14 +173,14 @@ async function buildApp(
     await import(pathToFileURL(join(root, "tsx.ts")).href);
   }
   // Link every assembly through the app's loader. A missing default export in a host
-  // entry or a plugin outside app.ts is a filename error too.
+  // entry or a feature outside app.ts is a filename error too.
   for (const file of files.keys()) await import(pathToFileURL(file).href);
-  const app = await import(pathToFileURL(join(root, "app.ts")).href) as { plugins(): Plugins };
-  const listed = ((await app.plugins()) as unknown[]).flat(Infinity) as Plugin[];
+  const app = await import(pathToFileURL(join(root, "app.ts")).href) as { features(): Features };
+  const listed = ((await app.features()) as unknown[]).flat(Infinity) as Feature[];
   const file = join(root, layout.names);
   const committed = check && existsSync(file) ? readFileSync(file, "utf8") : undefined;
   update(file, await names(root, listed, front, committed), check);
-  // What the app's own plugins let callers do, committed, so a change to it shows as a diff.
+  // What the app's own features let callers do, committed, so a change to it shows as a diff.
   update(join(root, SURFACE), await surface(root, listed), check);
 }
 
@@ -186,7 +188,7 @@ async function buildApp(
 export async function eject(root: string, name?: string): Promise<void> {
   const all = folders(root);
   const selected = all.filter((folder) => !name || folder.name === name);
-  if (name && !selected.length) throw new Error(`No generated plugin named ${name}.`);
+  if (name && !selected.length) throw new Error(`No generated feature named ${name}.`);
   if (!selected.length) return;
   const schemas = await schemasFor(root, all);
   await buildApp(root, false, all, schemas);
@@ -194,8 +196,8 @@ export async function eject(root: string, name?: string): Promise<void> {
   const pkg = JSON.parse(readFileSync(file, "utf8"));
   const files = new Map<string, string>();
   for (const folder of selected) {
-    const key = `${appLayout(root).alias}/plugins/${folder.name}/*`;
-    const target = `./plugins/${folder.name}/*`;
+    const key = `${appLayout(root).alias}/features/${folder.name}/*`;
+    const target = `./features/${folder.name}/*`;
     pkg.imports ??= {};
     if (key in pkg.imports && pkg.imports[key] !== target) {
       throw new Error(`${file} already maps ${key}`);

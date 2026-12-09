@@ -8,7 +8,7 @@
  * own host's claim coming first. (Ported from the orgs host's tests.)
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import { defineAction, definePlugin, type Runtime } from "pairz";
+import { defineAction, defineFeature, type Runtime } from "pairz";
 import { test } from "pairz/testing";
 import { served } from "./orgs-served.ts";
 
@@ -28,7 +28,7 @@ const named = {
 
 /** What an org serves on hosts it claims, and Actions to claim and release them. */
 const sites = (org: string) =>
-  definePlugin({
+  defineFeature({
     name: "sites",
     actions: {
       "sites.claim": defineAction({
@@ -78,7 +78,7 @@ test("orgs: a claimed host is its org's routes; unknown hosts 404; the front res
       hosts: { localhost: true, "*.run.test": true },
       caller: { header: "cf-connecting-ip", front: FRONT },
     },
-    plugins: (org) => [sites(org.id)],
+    features: (org) => [sites(org.id)],
   });
   const { dir, orgs } = app;
   const get = (url: string, headers: Record<string, string> = {}) =>
@@ -174,7 +174,7 @@ test("orgs: a claimed host is its org's routes; unknown hosts 404; the front res
 });
 
 test("orgs: without the app's own hosts named, every host is the app's", async () => {
-  const app = await served({ plugins: (org) => [sites(org.id)] });
+  const app = await served({ features: (org) => [sites(org.id)] });
   const { dir, orgs } = app;
   try {
     const { org } = await dir.call<{ org: string }>("org.create", { name: "Acme", by: "ana" });
@@ -201,7 +201,7 @@ test("orgs: without the app's own hosts named, every host is the app's", async (
 test("orgs: a name is its org's on every domain, one across the app; a host's own claim comes first", async () => {
   const app = await served({
     resources: { hosts: { localhost: true }, caller: { header: "cf-connecting-ip", front: FRONT } },
-    plugins: (org) => [sites(org.id)],
+    features: (org) => [sites(org.id)],
   });
   const { dir, orgs } = app;
   const get = (url: string) => dir.fetch(new Request(url));

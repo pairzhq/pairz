@@ -1,9 +1,9 @@
 /**
- * Schedules: time calls Actions. Plugins declare recurring timers (patched
+ * Schedules: time calls Actions. Features declare recurring timers (patched
  * and removed like configuration); code sets its own (`ctx.schedule`). Each
  * occurrence is a call of its own id, a failed one is tried again after a
  * growing wait, one cut short by a stop runs again when the owner starts,
- * and the owner keeps declared timers as the plugins declare them. A
+ * and the owner keeps declared timers as the features declare them. A
  * declared one that runs once (a migration) runs as the owner starts, never
  * again while declared the same, and again each start until it's done.
  */
@@ -12,10 +12,10 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
+  type Features,
   manualClock,
-  type Plugins,
   type Store,
   type Timer,
   TIMERS,
@@ -69,7 +69,7 @@ const at = (ms: number) => new Date(Date.parse(T0) + ms).toISOString();
 let tries: Record<number, number> = {};
 let told: unknown[] = [];
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   collections: {
     tick: defineCollection({
@@ -125,10 +125,10 @@ const app = definePlugin({
   },
 });
 
-async function boot(store: Store, plugins: Plugins = [], clock = manualClock(T0)) {
+async function boot(store: Store, features: Features = [], clock = manualClock(T0)) {
   tries = {};
   told = [];
-  const runtime = await createRuntime({ store, plugins: [app, ...plugins], clock });
+  const runtime = await createRuntime({ store, features: [app, ...features], clock });
   await runtime.idle();
   const timers = async () =>
     (await store.find(TIMERS, {}, { sort: { _id: 1 } })) as unknown as Timer[];
@@ -155,7 +155,7 @@ each(
   async (make) => {
     const store = await make();
     const { runtime, timers, ticks, advance } = await boot(store, [
-      definePlugin({
+      defineFeature({
         name: "beat",
         schedules: { heartbeat: { every: "1m", call: "tick.add", input: { n: 1 } } },
       }),
@@ -189,7 +189,7 @@ each(
   async (make) => {
     const store = await make();
     const { runtime, ticks, advance } = await boot(store, [
-      definePlugin({
+      defineFeature({
         name: "beat",
         actions: {
           "beat.mark": defineAction({
@@ -209,7 +209,7 @@ each(
 each("a cron schedule comes due in its timezone", async (make) => {
   const store = await make();
   const { runtime, clock, timers, ticks } = await boot(store, [
-    definePlugin({
+    defineFeature({
       name: "daily",
       schedules: {
         close: {
@@ -296,7 +296,7 @@ each("a timer set by a retried call is the same timer, not another", async (make
 each("a failed occurrence is tried again as the same call, after a growing wait", async (make) => {
   const store = await make();
   const { runtime, timers, ticks, advance } = await boot(store, [
-    definePlugin({
+    defineFeature({
       name: "flaky",
       actions: {
         // Its Action fails twice, then succeeds.
@@ -339,7 +339,7 @@ each("a failed occurrence is tried again as the same call, after a growing wait"
 each("past its retries an occurrence is given up, and a one-off goes", async (make) => {
   const store = await make();
   const { runtime, timers, ticks, advance } = await boot(store, [
-    definePlugin({
+    defineFeature({
       name: "doomed",
       actions: {
         "doomed.set": defineAction({
@@ -420,7 +420,7 @@ each(
         }, { upsert: true });
       }
     });
-    const declared = definePlugin({
+    const declared = defineFeature({
       name: "declared",
       schedules: {
         kept: { every: "1m", call: "tick.add", input: { n: 1 } },
@@ -428,8 +428,8 @@ each(
         gone: { every: "1m", call: "tick.add", input: { n: 1 } },
       },
     });
-    // A later plugin patches one (cron instead of every) and removes another.
-    const patch = definePlugin({
+    // A later feature patches one (cron instead of every) and removes another.
+    const patch = defineFeature({
       name: "patch",
       schedules: { changed: { every: null, cron: "0 * * * *" }, gone: null },
     });
@@ -446,7 +446,7 @@ restarted(
   "a schedule declared to run once runs as the owner starts, and never again as declared",
   async (open) => {
     const once = (input: Record<string, unknown>) =>
-      definePlugin({
+      defineFeature({
         name: "migrate",
         schedules: { migrate: { once: true, call: "tick.add", input } },
       });
@@ -482,7 +482,7 @@ restarted(
   async (open) => {
     let down = true;
     let runs = 0;
-    const flaky = definePlugin({
+    const flaky = defineFeature({
       name: "migrate",
       actions: {
         "flaky.run": defineAction({
@@ -560,7 +560,7 @@ test("timers that can't run are refused when set, and declared ones stop the sta
     createRuntime({
       store: memoryStore(),
       clock: manualClock(T0),
-      plugins: [app, definePlugin({ name: "bad", schedules: schedules as never })],
+      features: [app, defineFeature({ name: "bad", schedules: schedules as never })],
     });
   await assertRejects(
     () => bad({ x: { every: "1m", call: "nope" } }),
@@ -586,9 +586,9 @@ test("timers that can't run are refused when set, and declared ones stop the sta
   const r = await createRuntime({
     store: memoryStore(),
     clock: manualClock(T0),
-    plugins: [
+    features: [
       app,
-      definePlugin({
+      defineFeature({
         name: "d",
         schedules: { mine: { every: "1m", call: "tick.add", input: { n: 1 } } },
       }),
@@ -597,7 +597,7 @@ test("timers that can't run are refused when set, and declared ones stop the sta
   await assertRejects(
     () => r.call("remind.set", { n: 1, when: { at: at(1), id: "mine" } }),
     Error,
-    "declared by a plugin",
+    "declared by a feature",
   );
   await r.close();
 });

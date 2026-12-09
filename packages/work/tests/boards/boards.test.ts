@@ -12,8 +12,8 @@
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import type { Runtime } from "pairz";
-import type { Card, Column } from "../../plugins/boards/contract.ts";
-import { byOrder } from "../../plugins/boards/lib/order.ts";
+import type { Card, Column } from "../../features/boards/contract.ts";
+import { byOrder } from "../../features/boards/lib/order.ts";
 import { ana, bob, cy, failure, join, peekAs, start, stores } from "./start.ts";
 
 /** A column's card titles, top to bottom. */

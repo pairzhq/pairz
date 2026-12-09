@@ -9,7 +9,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   grant,
   type Store,
 } from "../mod.ts";
@@ -38,7 +38,7 @@ const each = (name: string, fn: (make: () => Store | Promise<Store>) => Promise<
 
 type Used = { _id: string; meter: string; quantity: number };
 
-const ledger = definePlugin({
+const ledger = defineFeature({
   name: "ledger",
   collections: {
     used: defineCollection({
@@ -92,7 +92,7 @@ const ledger = definePlugin({
 
 const start = async (make: () => Store | Promise<Store>) => {
   const store = await make();
-  const runtime = await createRuntime({ store, plugins: [ledger] });
+  const runtime = await createRuntime({ store, features: [ledger] });
   return Object.assign(runtime, { log: () => store.events(0) });
 };
 
@@ -153,7 +153,7 @@ each(
     const store = await make();
     const runtime = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "metering",
         collections: { used: ledger.collections!.used },
         guard: (_actor, { collection, access }) =>
@@ -192,7 +192,7 @@ each(
     const store = await make();
     const rt = await createRuntime({
       store,
-      plugins: [{
+      features: [{
         name: "metering",
         collections: { used: ledger.collections!.used },
         guard: (actor, { collection }) => {

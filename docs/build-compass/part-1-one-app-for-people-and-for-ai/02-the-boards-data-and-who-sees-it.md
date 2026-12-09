@@ -12,7 +12,8 @@ status: stable
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [a collection from its type](../../guides/the-compiler.md#a-collection-from-its-type),
 > [collections](../../reference.md#collections), [rules](../../reference.md#rules-guard-and-labels),
-> [who may call](../../reference.md#who-may-call-allow), [spaces](../../reference/plugins/spaces.md)
+> [who may call](../../reference.md#who-may-call-allow),
+> [spaces](../../reference/features/spaces.md)
 
 ## The pain
 
@@ -36,28 +37,28 @@ And you want none of it written again for each way in.
 
 ```text
 Read node_modules/pairz/AGENTS.md, the-compiler.md ("A collection from its type"), reference.md
-(Collections; "Rules: guard and labels"; "Who may call: allow") and the spaces plugin page. Add a
-`board` plugin: `board` and `card` collections typed with `defineCollection<T>` (a subset of
+(Collections; "Rules: guard and labels"; "Who may call: allow") and the spaces feature page. Add a
+`board` feature: `board` and `card` collections typed with `defineCollection<T>` (a subset of
 `@pairz/work/contract`'s shapes, types in `contract.ts`), each with a named query, shared in
 spaces, callable by people. Plain saves only: no Actions. Test over REST that Ana adds a card,
 Bruno outside the space doesn't see it, an untitled card is refused by field, and a card in a
 space Ana doesn't reach is refused.
 ```
 
-The board is the one plugin of Compass you build by hand. Pairz has its own, in `@pairz/work`, and
+The board is the one feature of Compass you build by hand. Pairz has its own, in `@pairz/work`, and
 chapter 20 swaps it in. Its shapes are the model here, so your board and Pairz's agree.
 
 ## The solution
 
-Ten files change: `git diff chapter-1 chapter-2`. Five are the new `plugins/board/`.
+Ten files change: `git diff chapter-1 chapter-2`. Five are the new `features/board/`.
 
 ### The shapes, in the contract
 
-`plugins/board/contract.ts` holds the shapes other plugins may import:
+`features/board/contract.ts` holds the shapes other features may import:
 
 ```ts
 /**
- * The board plugin's contract: the shapes of its documents, for plugins built on it. A `board`
+ * The board feature's contract: the shapes of its documents, for features built on it. A `board`
  * and its `card`s both live `in` a space; the rest is reached by name, through the runtime.
  */
 
@@ -111,7 +112,7 @@ export interface Card {
 
 ### Two collections, each with a query
 
-`plugins/board/collections/card.ts`:
+`features/board/collections/card.ts`:
 
 ```ts
 import { defineCollection } from "pairz";
@@ -143,31 +144,31 @@ export default defineCollection<Card>({
 
 ### One rule, at the data
 
-`plugins/board/resources/shared.ts`:
+`features/board/resources/shared.ts`:
 
 ```ts
 /** The rule, at the data: a board and its cards live in a space (`in`); its members reach them. */
 export default { board: {}, card: {} };
 ```
 
-That line is the whole access rule. The spaces plugin reads the `shared` resource: each named
+That line is the whole access rule. The spaces feature reads the `shared` resource: each named
 collection's documents live `in` a space, and that space's members reach them. The runtime filters
 every read by what the reader reaches, and checks that every write lands within the writer's reach,
 whichever way the call came in.
 
 ### Who may call
 
-`plugins/board/plugin.ts`:
+`features/board/feature.ts`:
 
 ```ts
-import { people, type Plugin } from "pairz";
+import { type Feature, people } from "pairz";
 
 /** Boards and their cards, in spaces: people, and the agents and keys working for them. */
-export default { requires: ["spaces"], defaults: { allow: people } } satisfies Partial<Plugin>;
+export default { requires: ["spaces"], defaults: { allow: people } } satisfies Partial<Feature>;
 ```
 
-- **`requires: ["spaces"]`:** the rule is the spaces plugin's, so the board needs it.
-- **`defaults: { allow: people }`** says once who may call the plugin's queries, and later its
+- **`requires: ["spaces"]`:** the rule is the spaces feature's, so the board needs it.
+- **`defaults: { allow: people }`** says once who may call the feature's queries, and later its
   Actions: a person, a key of theirs, or an agent working for a person. Which documents they then
   reach is the rule's business, not `allow`'s.
 
@@ -197,7 +198,7 @@ async function rest(actor: Actor, method: string, path: string, body?: unknown) 
 
 `runtime.fetch` answers HTTP with no port. On the web, a sign-in cookie says who a request is. In a
 test, `testWho` from `pairz/testing` believes the `TEST_ACTOR` header instead, so the kit adds it to
-the plugins. It's for tests alone: in an app, it would let anyone be anyone.
+the list of features. It's for tests alone: in an app, it would let anyone be anyone.
 
 `tests/02-board.test.ts` has two tests. The first checks who sees a card:
 
@@ -270,12 +271,12 @@ assert.equal(outsider.status, 403);
    `actions/` folder.
 2. **The rule is at the data, `shared` first** (AGENTS.md: "Rules at the data, `shared` first").
    It's `resources/shared.ts`. Nothing anywhere filters by who's asking.
-3. **Who may call is said once** (AGENTS.md: "Say who may call a plugin's Actions and queries
-   once"): `defaults: { allow: people }` in `plugin.ts`, not an `allow` on each query.
+3. **Who may call is said once** (AGENTS.md: "Say who may call a feature's Actions and queries
+   once"): `defaults: { allow: people }` in `feature.ts`, not an `allow` on each query.
 4. **The collections come from their types** (AGENTS.md: "A collection's schema from its type").
    `defineCollection<T>`, no `_id` in the type, constraints as JSDoc tags, and the queries'
    parameters typed. No schema is written by hand.
-5. **Other plugins can import only `contract.ts`** (AGENTS.md: "Plugins reach each other only
+5. **Other features can import only `contract.ts`** (AGENTS.md: "Features reach each other only
    through the runtime"). The shapes live there; `tests/boundaries.test.ts` checks it.
 6. **Names match the reference and the `.d.ts`, not memory:** `defineCollection`, a query's
    `{ description, run }`, `testWho` and `TEST_ACTOR` from `pairz/testing`, and the REST paths
@@ -291,7 +292,7 @@ npm run check
 ✔ Ana writes in her Personal space; North answers, for her, on the record (92.388334ms)
 ✔ Ana adds a card to Launch's board; only those in Launch see it (77.669583ms)
 ✔ a card keeps to its schema, and lands only where its writer reaches (24.50575ms)
-✔ each plugin imports another only through its contract, and requires it (1.2765ms)
+✔ each feature imports another only through its contract, and requires it (1.2765ms)
 ✔ board describes itself without problems (1.394292ms)
 ✔ compass describes itself without problems (0.071542ms)
 ℹ tests 6

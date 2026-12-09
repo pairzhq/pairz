@@ -11,16 +11,16 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   personOf,
   type Runtime,
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import models, { type LlmAdapter } from "pairz/plugins/models";
-import type { PlansConnected } from "pairz/plugins/models/contract";
-import { chat } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
-import { usage } from "pairz/plugins/billing";
+import models, { type LlmAdapter } from "pairz/features/models";
+import type { PlansConnected } from "pairz/features/models/contract";
+import { chat } from "pairz/features/agents";
+import { access } from "pairz/features/access";
+import { usage } from "pairz/features/billing";
 import { team } from "../team/mod.ts";
 import { type Shown, tiers } from "../tiers/mod.ts";
 import { test } from "pairz/testing";
@@ -65,14 +65,14 @@ let connected: PlansConnected = [];
 async function start(): Promise<Runtime> {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       team,
       tiers,
       usage,
-      definePlugin({
+      defineFeature({
         name: "app",
         adapters: { llm: { s: silent } },
         actions: {

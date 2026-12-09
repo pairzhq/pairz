@@ -7,7 +7,7 @@
  * (web.ts: fonts/, at /assets/fonts/), so visitors' browsers never ask Google
  * for them.
  */
-import { definePlugin, type Plugin } from "../../runtime/mod.ts";
+import { defineFeature, type Feature } from "../../runtime/mod.ts";
 
 /** Harbor's teal, the tile its mark sits on. */
 const TEAL = "#0f766e";
@@ -18,7 +18,7 @@ const wave = (y: number) =>
   `M6 ${y}c2.5 0 2.5-1.6 5-1.6s2.5 1.6 5 1.6 2.5-1.6 5-1.6 2.5 1.6 5 1.6v2.2` +
   "c-2.5 0-2.5-1.6-5-1.6s-2.5 1.6-5 1.6-2.5-1.6-5-1.6-2.5 1.6-5 1.6z";
 
-export const harbor: Plugin = definePlugin({
+export const harbor: Feature = defineFeature({
   name: "harbor",
   resources: {
     theme: {

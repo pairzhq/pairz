@@ -9,8 +9,8 @@
  * each in a folder of the conversation's space, asking you before commands
  * and writes.
  */
-import { definePlugin } from "../../runtime/mod.ts";
-import { models } from "../../plugins/models/mod.ts";
+import { defineFeature } from "../../runtime/mod.ts";
+import { models } from "../../features/models/mod.ts";
 import {
   chat,
   history,
@@ -20,14 +20,14 @@ import {
   routines,
   skills,
   tool,
-} from "../../plugins/agents/mod.ts";
+} from "../../features/agents/mod.ts";
 import { team } from "@pairz/team";
-import { usage } from "../../plugins/billing/mod.ts";
-import { terminalPlugin } from "../../plugins/interfaces/terminal/mod.ts";
-import { api } from "../../plugins/interfaces/api/mod.ts";
-import { whatsapp } from "../../plugins/interfaces/whatsapp/mod.ts";
-import { access, accounts } from "../../plugins/access/mod.ts";
-import { computers } from "../../plugins/compute/mod.ts";
+import { usage } from "../../features/billing/mod.ts";
+import { terminalFeature } from "../../features/interfaces/terminal/mod.ts";
+import { api } from "../../features/interfaces/api/mod.ts";
+import { whatsapp } from "../../features/interfaces/whatsapp/mod.ts";
+import { access, accounts } from "../../features/access/mod.ts";
+import { computers } from "../../features/compute/mod.ts";
 import { notes } from "./notes.ts";
 
 const apiKey = Deno.env.get("OPENAI_API_KEY");
@@ -47,7 +47,7 @@ const cheap = apiKey ? Deno.env.get("CHEAP_MODEL") ?? "openai/gpt-5.4-mini" : "f
 // else on the app's own model.
 const onPlan = ["chatgpt/gpt-6.1-sol", main];
 
-/** What agents do on the person's computer (the computers plugin's tools). */
+/** What agents do on the person's computer (the computers feature's tools). */
 const COMPUTER = [
   "terminal",
   "start_job",
@@ -62,7 +62,7 @@ const COMPUTER = [
   "web_search",
 ];
 
-const app = definePlugin({
+const app = defineFeature({
   name: "terminal-agent",
   resources: {
     // A provider the catalog knows needs only its key: the catalog has its
@@ -116,7 +116,7 @@ const app = definePlugin({
         tools: ["clock", "web_search", "browser"],
       },
     },
-    // Know-how agents read only when a task needs it: the planning skill the skills plugin
+    // Know-how agents read only when a task needs it: the planning skill the skills feature
     // ships, and one of the app's own, with a file it reads when it's used.
     skills: {
       planning,
@@ -168,7 +168,7 @@ export default app;
  * same list. The terminal's front ends (how things look there) join only the
  * process that draws: see chat.ts.
  */
-export const plugins = [
+export const features = [
   models,
   // Every model call is recorded with what it cost (models.dev's prices): /usage shows them.
   usage,
@@ -191,7 +191,7 @@ export const plugins = [
   // People's computers, where agents run commands, browse and search (deno task computer).
   computers,
   // The terminal's data: where each person is, what their commands printed.
-  terminalPlugin,
+  terminalFeature,
   // Code calls the app with developer keys (/api/); people message their agents on WhatsApp.
   api,
   whatsapp,

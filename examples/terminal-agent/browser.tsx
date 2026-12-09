@@ -5,4 +5,4 @@
 import { web } from "../../hosts/web/mod.ts";
 import { front, start } from "./front.ts";
 
-await web({ root: document.getElementById("app")!, plugins: front, start });
+await web({ root: document.getElementById("app")!, features: front, start });

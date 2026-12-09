@@ -96,8 +96,8 @@ assert.deepEqual(await bookedBy(store), {
 });
 ```
 
-The audit trail isn't a feature you added. It's the record every write already leaves. Plugin code
-never reads the log: a test or a script does (`store.events`), or SQL on a real store.
+The audit trail isn't a feature you added. It's the record every write already leaves. The app's
+code never reads the log: a test or a script does (`store.events`), or SQL on a real store.
 
 ### The rules, at every door
 
@@ -130,7 +130,7 @@ what each said, what the desk sees, and the record. `npm run tour` runs it, with
 ## Review it
 
 - **The app didn't change.** The diff is a test, a helper in the kit and a script. A way in that
-  needed its own check would show up here as code in `plugins/`.
+  needed its own check would show up here as code in `features/`.
 - **The test asserts the record,** not only the screen: who acted, and for whom (`for`).
 - **The refusals are asserted as each actor,** and the end state too: one `booking.created`, nothing
   else.

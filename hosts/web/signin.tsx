@@ -159,7 +159,7 @@ export function SignIn(
   { signIn, invite, page = PAIRZ }: {
     signIn: Ways;
     invite?: string;
-    /** What the page says: the app's words, and its panel (`signInPageOf(plugins)`). */
+    /** What the page says: the app's words, and its panel (`signInPageOf(features)`). */
     page?: SignInSaid;
   },
 ): ReactNode {

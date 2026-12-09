@@ -9,7 +9,7 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   failure,
   isPublic,
 } from "../mod.ts";
@@ -44,8 +44,8 @@ test("the status a failure asks the REST API for goes with it, from job to job",
 test("an Action's public failure reaches its caller public", async () => {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
-      definePlugin({
+    features: [
+      defineFeature({
         name: "refuses",
         actions: {
           "refuses.now": {
@@ -83,7 +83,7 @@ test("a failure's detail is the property everything reads, as one assigned after
 
 test("an Action's detail reaches its caller: over REST when public, and in a browser", async () => {
   const topic = `errors.${crypto.randomUUID()}`;
-  const names = definePlugin({
+  const names = defineFeature({
     name: "names",
     actions: {
       "names.add": defineAction({
@@ -104,14 +104,14 @@ test("an Action's detail reaches its caller: over REST when public, and in a bro
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [names, testWho],
+    features: [names, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const ana: Actor = { kind: "person", id: "ana" };
   const browser = connect({
     transport: { type: "in-process", config: { topic } },
     ticket: () => ticketFor(rt, ana),
-    plugins: [],
+    features: [],
   });
   const rest = async (name: string) => {
     const response = await rt.fetch(

@@ -12,7 +12,7 @@
  * and only the webhook is signed.
  */
 import { type Context, defineAction, failure, forbidden, inPerson, invalid } from "pairz";
-import { runsOrg } from "pairz/plugins/access/contract";
+import { runsOrg } from "pairz/features/access/contract";
 import {
   billableSeats,
   orgKind,

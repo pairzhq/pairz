@@ -1,6 +1,6 @@
 /**
  * Team (`@pairz/team`): agents people make, and the models the app's
- * agents think with, as an org and its spaces choose them. Two plugins
+ * agents think with, as an org and its spaces choose them. Two features
  * beside Pairz's `chat` (whose agents are the app's, in its code):
  *
  * - `team`: agents people make where they belong (a space), with their
@@ -15,7 +15,7 @@
  * ```ts
  * import { team, tiers } from "@pairz/team";
  *
- * plugins: [models, chat, ...access, team, tiers, app]
+ * features: [models, chat, ...access, team, tiers, app]
  * ```
  *
  * Their front ends are `@pairz/team/web` (`teamWeb`, `tiersWeb`); their

@@ -1,5 +1,5 @@
 /**
- * The terminal agent's app, served to browsers: the same plugins as the
+ * The terminal agent's app, served to browsers: the same features as the
  * terminal (app.ts), the page (`webPage`), and the browser's code
  * (browser.tsx), bundled on start, all served by `runtime.fetch`. Sign in by name on this machine (dev), or
  * with Google when GOOGLE_CLIENT_ID is set. It's Pairz, the web host's
@@ -19,15 +19,15 @@
  *   [BRAND=harbor] [EMAIL=1] deno task web [--port=8790] [--sqlite[=path]]
  */
 import { parseArgs } from "@std/cli/parse-args";
-import { createRuntime, definePlugin, type Plugins } from "../../runtime/mod.ts";
+import { createRuntime, defineFeature, type Features } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
-import { devSignIn, email, emailSignIn, googleSignIn } from "../../plugins/access/mod.ts";
+import { devSignIn, email, emailSignIn, googleSignIn } from "../../features/access/mod.ts";
 import { type Asset, type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
-import { computerDownloads } from "../../plugins/compute/computers/resources/downloads.ts";
-import { VERSION } from "../../plugins/compute/computers/program/version.ts";
-import { plugins } from "./app.ts";
+import { computerDownloads } from "../../features/compute/computers/resources/downloads.ts";
+import { VERSION } from "../../features/compute/computers/program/version.ts";
+import { features } from "./app.ts";
 import { harbor } from "./brands.ts";
 
 const args = parseArgs(Deno.args, { string: ["port", "sqlite"] });
@@ -46,7 +46,7 @@ const byEmail = Deno.env.get("EMAIL")
   ? [
     email,
     emailSignIn,
-    definePlugin({
+    defineFeature({
       name: "email-here",
       resources: {
         links: {
@@ -66,15 +66,16 @@ const byEmail = Deno.env.get("EMAIL")
  * and its own fonts (in fonts/: a stylesheet and the files it names), served at /assets/fonts/.
  * Pairz needs none of its own: the web host serves the default theme's.
  */
-const BRANDS: Record<string, { entry: string; title: string; theme: Plugins; fonts?: string[] }> = {
-  pairz: { entry: "./browser.tsx", title: "Pairz", theme: [] },
-  harbor: {
-    entry: "./harbor.tsx",
-    title: "Harbor",
-    theme: [harbor],
-    fonts: ["harbor.css", "plus-jakarta-sans-v12-latin.woff2", "jetbrains-mono-v24-latin.woff2"],
-  },
-};
+const BRANDS: Record<string, { entry: string; title: string; theme: Features; fonts?: string[] }> =
+  {
+    pairz: { entry: "./browser.tsx", title: "Pairz", theme: [] },
+    harbor: {
+      entry: "./harbor.tsx",
+      title: "Harbor",
+      theme: [harbor],
+      fonts: ["harbor.css", "plus-jakarta-sans-v12-latin.woff2", "jetbrains-mono-v24-latin.woff2"],
+    },
+  };
 const brand = BRANDS[Deno.env.get("BRAND") || "pairz"];
 if (!brand) throw new Error(`BRAND is one of ${Object.keys(BRANDS).join(", ")}`);
 
@@ -96,22 +97,22 @@ const downloads = await Deno.stat(release).then(() => true, () => false)
 
 const runtime = await createRuntime({
   store: sqlite ? await sqliteStore({ path: sqlite }) : memoryStore(),
-  plugins: [
-    ...plugins,
+  features: [
+    ...features,
     // Sign in by name on this machine, with Google when GOOGLE_CLIENT_ID is set, by email with EMAIL.
     devSignIn,
     ...(clientId
-      ? [googleSignIn, definePlugin({ name: "google", resources: { google: { clientId } } })]
+      ? [googleSignIn, defineFeature({ name: "google", resources: { google: { clientId } } })]
       : []),
     ...byEmail,
     // Where computers connect: this server's socket.
-    definePlugin({
+    defineFeature({
       name: "computers-here",
       resources: { computers: { url: `http://127.0.0.1:${port}` } },
     }),
     ...downloads,
     webPage,
-    definePlugin({
+    defineFeature({
       name: "page",
       resources: {
         // The code is bundled once, on the page's first request.

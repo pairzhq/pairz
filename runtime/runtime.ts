@@ -2,14 +2,14 @@
  * A runtime is one owner and its executors, composed with Oxian. By default
  * they share this process over Oxian's in-process transport. The same owner
  * and executors run in separate processes over its WebSocket transport. It
- * answers HTTP as a fetch handler (`runtime.fetch`, see fetch.ts): plugins'
+ * answers HTTP as a fetch handler (`runtime.fetch`, see fetch.ts): features'
  * routes, `POST /connect` and its socket, `/oxian`.
  */
 import { createExecutor } from "./executor.ts";
 import { createOwner, type Owner, type Transport } from "./owner.ts";
 import type { Blobs } from "./blobs.ts";
 import type { BrowserLimits } from "./browsers.ts";
-import type { Plugins } from "./define.ts";
+import type { Features } from "./define.ts";
 import type { Store } from "./store.ts";
 import type { Metrics } from "./metrics.ts";
 import type { Clock } from "./schedules.ts";
@@ -19,7 +19,7 @@ export type Runtime = Owner;
 export async function createRuntime(
   options: {
     store: Store;
-    plugins: Plugins;
+    features: Features;
     /** Executors in this process (default 1). */
     executors?: number;
     /** More ways for executors to connect, for example Oxian's WebSocket transport. */
@@ -36,7 +36,7 @@ export async function createRuntime(
     metrics?: Metrics;
     /** What timers run on: the system's by default, `manualClock` in tests. */
     clock?: Clock;
-    /** What plugin code (`ctx.fetch`) calls outside services with: the platform's, or a test's fake. */
+    /** What feature code (`ctx.fetch`) calls outside services with: the platform's, or a test's fake. */
     fetch?: typeof fetch;
     /**
      * How much browsers may hold, past the defaults (see browsers.ts): each
@@ -63,12 +63,12 @@ export async function createRuntime(
     type: "in-process",
     config: { topic: `pairz.${crypto.randomUUID()}` },
   } as const;
-  // Browsers and plugins' workers may connect to its socket, so everyone shows something: these
+  // Browsers and features' workers may connect to its socket, so everyone shows something: these
   // executors, the key.
   const key = options.key ?? crypto.randomUUID();
   const owner = await createOwner({
     store: options.store,
-    plugins: options.plugins,
+    features: options.features,
     transports: [transport, ...options.transports ?? []],
     key,
     ...(options.browsers ? { browsers: options.browsers } : {}),
@@ -85,7 +85,7 @@ export async function createRuntime(
     { length: options.executors ?? 1 },
     (_, i) =>
       createExecutor({
-        plugins: options.plugins,
+        features: options.features,
         transport,
         id: `executor-${i}`,
         metrics: options.metrics,

@@ -10,8 +10,8 @@ status: stable
 
 > Part 2 · Code: `chapter-7` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [Views](../../reference.md#views), [chat](../../reference/plugins/chat.md),
-> [chat in the terminal](../../reference/plugins/chat-terminal.md)
+> [Views](../../reference.md#views), [chat](../../reference/features/chat.md),
+> [chat in the terminal](../../reference/features/chat-terminal.md)
 
 ## The pain
 
@@ -32,7 +32,7 @@ so you can review a prompt the way you review code.
 
 ```text
 Read node_modules/pairz/AGENTS.md, reference.md (Views: "a name says what it shows",
-`context:today`; Contexts) and the chat plugin page. Put the team's charter in every agent's
+`context:today`; Contexts) and the chat feature page. Put the team's charter in every agent's
 prompt, in the cached system part, as the app's own words (`instructions: true`), and today's
 date after the conversation each turn (`place: "turn"`), each a `context:<name>` View, the
 charter's text in lib/. Test that the charter is in the system part, the date in the turn part,
@@ -47,12 +47,12 @@ same on every call. A **context** is one thing the app adds to the prompt: a Vie
 
 ## The solution
 
-Seven files change: `git diff chapter-6 chapter-7`. All of them are in `plugins/compass/`, plus the
+Seven files change: `git diff chapter-6 chapter-7`. All of them are in `features/compass/`, plus the
 generated `pairz-env.d.ts` and the chapter's test.
 
 ### Where each part goes
 
-`plugins/compass/resources/context.ts` fills chat's `context` resource:
+`features/compass/resources/context.ts` fills chat's `context` resource:
 
 ```ts
 /** Where chat puts Compass's parts of every agent's prompt (each a `context:<name>` View). */
@@ -73,7 +73,7 @@ export default {
 
 ### The charter
 
-`plugins/compass/views/context/compass.ts` is the `context:compass` View. The compiler names a View
+`features/compass/views/context/compass.ts` is the `context:compass` View. The compiler names a View
 from its path, so `views/context/compass.ts` is `context:compass`:
 
 ```ts
@@ -85,7 +85,7 @@ import { CHARTER } from "../../lib/charter.ts";
 export default (): string => CHARTER;
 ```
 
-The text itself is in `plugins/compass/lib/charter.ts`. Every file in `resources/` declares a
+The text itself is in `features/compass/lib/charter.ts`. Every file in `resources/` declares a
 resource, and the charter is a text a View returns, so it lives in `lib/`, which the compiler skips.
 It starts:
 
@@ -116,7 +116,7 @@ North's instructions gain one sentence, production's: "Work by the team's charte
 
 ### Today
 
-`plugins/compass/views/context/today.ts` is production's, renamed by its path:
+`features/compass/views/context/today.ts` is production's, renamed by its path:
 
 ```ts
 /**
@@ -224,7 +224,7 @@ a View, mock `Date` alone.
    "short and true"; the same holds for what an agent is told. No tool is named that the agents
    don't have.
 5. **Names match the reference and the `.d.ts`, not memory:** `ContextEntry`'s
-   `{ place, agents?, instructions? }` in `pairz/plugins/agents`, and `context:<name>`.
+   `{ place, agents?, instructions? }` in `pairz/features/agents`, and `context:<name>`.
 
 ## Check it works
 

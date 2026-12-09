@@ -1,14 +1,14 @@
 ---
-title: "The compiler: plugins from folders"
-description: "Start an app with pairz init. Generate plugin entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a plugin by hand. Review a change by its SURFACE.md diff first. A whole plugin, end to end, and its tests without an API key."
+title: "The compiler: features from folders"
+description: "Start an app with pairz init. Generate feature entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
 section: Guides
 order: 10
 ---
 
-# The compiler: plugins from folders
+# The compiler: features from folders
 
-An app keeps its declarations in files and chooses its plugins in `app.ts`. The compiler writes the
-imports that assemble each plugin. It runs during development and build. The runtime loads ordinary
+An app keeps its declarations in files and chooses its features in `app.ts`. The compiler writes the
+imports that assemble each feature. It runs during development and build. The runtime loads ordinary
 TypeScript modules.
 
 ## Start an app
@@ -16,18 +16,18 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.95 init orders
+npx pairz@1.0.0-rc.96 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.95"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.96"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
-`npm test` checks the example plugin with `describe()`. `npm run check` runs, in order:
+`npm test` checks the example feature with `describe()`. `npm run check` runs, in order:
 `pairz gen --check` (the committed names and `SURFACE.md` are current), `tsc --noEmit` (with
 `noUnusedLocals` and `noUnusedParameters` in `tsconfig.json`), `eslint .` (`typescript-eslint`'s
 recommended rules, and `@typescript-eslint/no-unused-vars` as an error; a parameter starting with
@@ -41,47 +41,48 @@ so a SQLite store (`node:sqlite`, still experimental on Node 24) starts quietly.
 Each declaration has a default export. Its filename, without the extension, is the registry name.
 Keep named queries with the collection they read.
 
-| Path inside `plugins/orders/`    | What the compiler registers                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| `collections/order.ts`           | Collection `order`, including its schema, indexes and queries                       |
-| `actions/order.ship.ts`          | Action `order.ship` (keep the dots in its filename)                                 |
-| `events/order.shipped.ts`        | Event `order.shipped`                                                               |
-| `processors/receipt.ts`          | Processor `receipt`                                                                 |
-| `schedules/dispatch.ts`          | Schedule `dispatch`                                                                 |
-| `resources/tools.ts`             | The object of entries under `resources.tools`                                       |
-| `adapters/mail/local.ts`         | `adapters.mail.local`                                                               |
-| `routes/orders.ts`               | The Route at `/orders`                                                              |
-| `views/orders.ts`                | Text View `orders`                                                                  |
-| `views/tool/ship_order.ts`       | Text View `tool:ship_order`                                                         |
-| `views/web/screen/orders.tsx`    | Web View `screen:orders`                                                            |
-| `views/terminal/orders.ts`       | Terminal View `orders`                                                              |
-| `resources/web/spaceTabs.ts`     | `resources.spaceTabs` of the web plugin, which only the browser reads               |
-| `resources/terminal/commands.ts` | `resources.commands` of the terminal plugin                                         |
-| `plugin.ts`                      | The plugin's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
-| `plugin.web.ts`                  | The web plugin's own fields, such as `requires: ["web-shell"]`                      |
+| Path inside `features/orders/`   | What the compiler registers                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| `collections/order.ts`           | Collection `order`, including its schema, indexes and queries                        |
+| `actions/order.ship.ts`          | Action `order.ship` (keep the dots in its filename)                                  |
+| `events/order.shipped.ts`        | Event `order.shipped`                                                                |
+| `processors/receipt.ts`          | Processor `receipt`                                                                  |
+| `schedules/dispatch.ts`          | Schedule `dispatch`                                                                  |
+| `resources/tools.ts`             | The object of entries under `resources.tools`                                        |
+| `adapters/mail/local.ts`         | `adapters.mail.local`                                                                |
+| `routes/orders.ts`               | The Route at `/orders`                                                               |
+| `views/orders.ts`                | Text View `orders`                                                                   |
+| `views/tool/ship_order.ts`       | Text View `tool:ship_order`                                                          |
+| `views/web/screen/orders.tsx`    | Web View `screen:orders`                                                             |
+| `views/terminal/orders.ts`       | Terminal View `orders`                                                               |
+| `resources/web/spaceTabs.ts`     | `resources.spaceTabs` of `orders-web`, which only the browser reads                  |
+| `resources/terminal/commands.ts` | `resources.commands` of `orders-terminal`                                            |
+| `feature.ts`                     | The feature's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
+| `feature.web.ts`                 | `orders-web`'s own fields, such as `requires: ["web-shell"]`                         |
 
 An Action's filename has a dot in it (`order.ship.ts`). A View or a resource in a host's folder
-(`web/`, `terminal/`) goes to that host's plugin only. Put a resource that only the browser reads
-there: a space's tabs (`spaceTabs`), the command palette (`palette`), a conversation's tool Views
-(`toolViews`), `suggestions` and `welcome`. The server never loads it, and the app needs no plugin
-of its own for it. A host's plugin takes its own fields from `plugin.web.ts` or
-`plugin.terminal.ts`, as the server's does from `plugin.ts`: a front end that draws in another
-plugin's front end says so there (`requires: ["web-shell"]`). A folder under a View's host supplies
-a colon in its name, including on Windows. Web and terminal Views can use `.ts` or `.tsx`. Put
-shared code and shared UI components in `lib/`. Another plugin imports only the plugin's
-`contract.ts`. The compiler skips both, but for the `.css` files in `lib/` (see
-[A plugin package's CSS](#a-plugin-packages-css)). A misplaced file in a declaration folder, a
-missing default export or two files giving the same host View its name stops generation.
+(`web/`, `terminal/`) goes only to the feature the compiler builds for that host (`orders-web`,
+`orders-terminal`). Put a resource that only the browser reads there: a space's tabs (`spaceTabs`),
+the command palette (`palette`), a conversation's tool Views (`toolViews`), `suggestions` and
+`welcome`. The server never loads it, and the app needs no feature of its own for it. A host's
+feature takes its own fields from `feature.web.ts` or `feature.terminal.ts`, as the server's does
+from `feature.ts`: a front end that draws in another feature's front end says so there
+(`requires: ["web-shell"]`). A folder under a View's host supplies a colon in its name, including on
+Windows. Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI components in
+`lib/`. Other features import only a feature's `contract.ts`. The compiler skips both, but for the
+`.css` files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A misplaced file in
+a declaration folder, a missing default export or two files giving the same host View its name stops
+generation.
 
-Give the orders plugin a shared caller rule in `plugins/orders/plugin.ts`:
+Give the orders feature a shared caller rule in `features/orders/feature.ts`:
 
 ```ts
-import { people, type Plugin } from "pairz";
+import { type Feature, people } from "pairz";
 
-export default { defaults: { allow: people } } satisfies Partial<Plugin>;
+export default { defaults: { allow: people } } satisfies Partial<Feature>;
 ```
 
-Then `plugins/orders/collections/order.ts` declares the document and the query the screen reads:
+Then `features/orders/collections/order.ts` declares the document and the query the screen reads:
 
 ```ts
 import { defineCollection } from "pairz";
@@ -97,7 +98,7 @@ export default defineCollection<Order>({
 
 ## An Action's input from its type
 
-Give the second parameter of `run` a type. In `plugins/orders/actions/order.place.ts`, for example,
+Give the second parameter of `run` a type. In `features/orders/actions/order.place.ts`, for example,
 an order may only be placed for an existing customer:
 
 ```ts
@@ -123,7 +124,7 @@ export default defineAction({
 
 Install `typescript` as a devDependency (`npm install -D typescript` or
 `deno add --dev npm:typescript`). Run `pairz gen` after changing the type. It writes a closed object
-schema in the plugin's generated `mod.ts`. Here `customerId` and `quantity` are required, `note` is
+schema in the feature's generated `mod.ts`. Here `customerId` and `quantity` are required, `note` is
 optional, and a quantity below one is refused. A tool sees the words on `customerId` when it lists
 the Action. The runtime uses this same schema for calls from code, REST and MCP.
 
@@ -169,7 +170,7 @@ A function, symbol, bigint, class instance, `any`, `unknown`, or a generic whose
 still open gives a generation error. Recursive types and tuples with a rest before a fixed suffix
 need a hand-written schema too. The error names the Action and the path, such as
 `input.lines[].quantity`. Specify `input` by hand for such a type, for constraints the type and tags
-cannot express, to share a schema, or in a plugin with a hand-written `mod.ts`. An explicit `input`
+cannot express, to share a schema, or in a feature with a hand-written `mod.ts`. An explicit `input`
 always wins.
 
 A field or a list can embed a collection's type (`Infer<typeof schema>`); its `$defs` and `$ref`s
@@ -178,7 +179,7 @@ included; an import it can't resolve is reported at the import.
 
 ## A collection from its type
 
-In `plugins/orders/collections/order.ts`, give `defineCollection` the type of one document. An
+In `features/orders/collections/order.ts`, give `defineCollection` the type of one document. An
 imported interface works too.
 
 ```ts
@@ -202,7 +203,7 @@ export default defineCollection<Order>({
 });
 ```
 
-The compiler writes the collection's `schema` into the generated plugin. It uses the same type
+The compiler writes the collection's `schema` into the generated feature. It uses the same type
 rules, comments and tags as an Action input. Every insert, replace and update uses the usual
 collection checks. Setting `quantity` to zero with `$set` fails with `detail.field` equal to
 `quantity`. In a query or on `ctx.db.collection("order")`, a read returns an `Order` with a string
@@ -210,7 +211,7 @@ collection checks. Setting `quantity` to zero with `$set` fails with `detail.fie
 checks the remaining fields against the schema.
 
 An explicit `schema` takes precedence. Use `defineCollection({ schema })` and `Infer<typeof schema>`
-to share an existing schema, or to write a plugin by hand. Starting a type-only collection without
+to share an existing schema, or to write a feature by hand. Starting a type-only collection without
 its generated schema reports the collection name and how to fix it.
 
 Schema first, the same way: `schema` to `defineCollection`, `input` to `defineAction`. Use
@@ -233,13 +234,13 @@ export default defineCollection({ schema });
 ```
 
 `pairz gen` and `pairz gen --check` stop on a conversion failure. It names the source file and field
-and leaves the build alone. Ejecting writes the current schemas into the plugin's own `mod.ts`.
+and leaves the build alone. Ejecting writes the current schemas into the feature's own `mod.ts`.
 After ejection, maintain those schemas there.
 
 ## A named query's input from its type
 
 Give a named query's params a type, as for an Action's `run`. In
-`plugins/orders/collections/order.ts`:
+`features/orders/collections/order.ts`:
 
 ```ts
 import { defineCollection } from "pairz";
@@ -262,9 +263,9 @@ checks params from outside callers, such as a browser or REST, against it: here 
 required and other fields are refused. `describe()` lists it. A query written as `{ run, allow }`
 gets one from `run` too. Params without a type get none, and a hand-written `input` wins.
 
-## Load a plugin
+## Load a feature
 
-The compiler writes `mod.ts`, `web.ts` and `terminal.ts` into `.pairz/build/plugins/<name>/`. Keep
+The compiler writes `mod.ts`, `web.ts` and `terminal.ts` into `.pairz/build/features/<name>/`. Keep
 `.pairz/build/` in `.gitignore`. In an existing app, add the package import to `package.json`:
 
 ```json
@@ -274,44 +275,44 @@ The compiler writes `mod.ts`, `web.ts` and `terminal.ts` into `.pairz/build/plug
 The app still sets the order in `app.ts`:
 
 ```ts
-import orders from "#pairz/plugins/orders/mod.ts";
+import orders from "#pairz/features/orders/mod.ts";
 
-export function plugins() {
+export function features() {
   return [orders];
 }
 ```
 
-The browser imports `#pairz/plugins/orders/web.ts`, the terminal
-`#pairz/plugins/orders/terminal.ts`. Each loads only that host's declarations: its Views and
-resources. The compiler itself loads the declaration modules and calls `plugins()` with no settings
+The browser imports `#pairz/features/orders/web.ts`, the terminal
+`#pairz/features/orders/terminal.ts`. Each loads only that host's declarations: its Views and
+resources. The compiler itself loads the declaration modules and calls `features()` with no settings
 ([settings are resources](#settings-are-resources-not-code)). Put browser work in the View or its
 handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.95/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.96/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
 
 ### Settings are resources, not code
 
 `app.ts` reads no environment. The server, the terminal or a test reads it and passes settings to
-`plugins(settings)`. Settings choose resources (a key, an adapter, a model), never which plugins
-`app.ts` lists: the compiler calls `plugins()` with none, so a plugin listed only with a setting has
-no checked names.
+`features(settings)`. Settings choose resources (a key, an adapter, a model), never which features
+`app.ts` lists: the compiler calls `features()` with none, so a feature listed only with a setting
+has no checked names.
 
-List every plugin, always. One missing a setting it needs starts with that part off, says so once at
-start, and offers nothing until it's set: Google sign-in without its client id, email sign-in, MCP's
-servers and web sites without `links`, memory extraction without its model, email without an adapter
-it can send with, dev sign-in where `links` is public. Without a key, the app chooses what runs
-offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a model alias
+List every feature, always. One missing a setting it needs starts with that part off, says so once
+at start, and offers nothing until it's set: Google sign-in without its client id, email sign-in,
+MCP's servers and web sites without `links`, memory extraction without its model, email without an
+adapter it can send with, dev sign-in where `links` is public. Without a key, the app chooses what
+runs offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents name a model alias
 (`model: "helper"`), and the app sets what it means.
 
 ### What the browser reads besides Views
 
-`web.ts` holds a plugin's `views/web/` Views and its `resources/web/` resources, and `terminal.ts`
+`web.ts` holds a feature's `views/web/` Views and its `resources/web/` resources, and `terminal.ts`
 its `views/terminal/` and `resources/terminal/` ones. Everything else goes to `mod.ts`, the
 server's. A resource front ends read in the browser, such as spaces' `spaceTabs` and chat's
-`suggestions` and `welcome`, goes in `resources/web/`. `plugins/orders/resources/web/spaceTabs.ts`:
+`suggestions` and `welcome`, goes in `resources/web/`. `features/orders/resources/web/spaceTabs.ts`:
 
 ```ts
 // A tab on each space's page (with spaces' front end), showing the `orders.space` View of
@@ -319,11 +320,11 @@ server's. A resource front ends read in the browser, such as spaces' `spaceTabs`
 export default { orders: { title: "Orders", view: "orders.space", icon: "file", order: 30 } };
 ```
 
-The browser gets it with the plugin's `web.ts`: the app writes no plugin of its own for it.
+The browser gets it with the feature's `web.ts`: the app writes no feature of its own for it.
 
-### A plugin package's CSS
+### A feature package's CSS
 
-An app draws with the toolkit's pieces and writes no CSS. A plugin package that builds a piece the
+An app draws with the toolkit's pieces and writes no CSS. A feature package that builds a piece the
 toolkit lacks keeps its layout in `.css` files in `lib/`, beside the components that use it, on the
 theme's variables. For each, `pairz gen` writes a module beside it, `lib/web/board.css` →
 `lib/web/board.css.ts`, whose default export is the file's text. The component imports it and
@@ -348,11 +349,11 @@ behind by a `.css` that's gone.
 ## Typed names
 
 Commit `pairz-env.d.ts` at the root. It augments `AppNames` in `pairz` with the Actions,
-collections, queries and Views in the merged registry, including those of installed plugins: the
-registry of `plugins()` with no settings. A plugin listed only when a setting is given has no names
-there, so list it always ([Load a plugin](#load-a-plugin)). Generated host Views also complete in
-the editor. A TypeScript app includes the file in its project. For `deno check`, include it in
-`compilerOptions.types` in `deno.json`.
+collections, queries and Views in the merged registry, including those of installed features: the
+registry of `features()` with no settings. A feature listed only when a setting is given has no
+names there, so list it always ([Load a feature](#load-a-feature)). Generated host Views also
+complete in the editor. A TypeScript app includes the file in its project. For `deno check`, include
+it in `compilerOptions.types` in `deno.json`.
 
 ```ts
 import type { Runtime, ViewContext } from "pairz";
@@ -370,7 +371,7 @@ one at runtime. Apps without the declaration keep their string parameters.
 
 ## Watch and check
 
-`pairz gen --watch` generates once and watches plugin declarations, local TypeScript files and
+`pairz gen --watch` generates once and watches feature declarations, local TypeScript files and
 project settings. The starter's `npm run dev` runs it beside the server with Node's TSX loader and
 `--watch`.
 
@@ -380,16 +381,16 @@ checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts
 missing, and leaves them as it found them. It also fails when a declaration can't be generated. In
 CI, install dependencies, then run `npm run check`.
 
-In `pairz-env.d.ts`, the check compares the app's own names: those of its plugins in `plugins/`,
+In `pairz-env.d.ts`, the check compares the app's own names: those of its features in `features/`,
 each named as its folder (generated or written by hand), and their Views. An installed package's
-names, and those of a plugin written elsewhere (in `app.ts`), are compared only as far as the file
+names, and those of a feature written elsewhere (in `app.ts`), are compared only as far as the file
 has them, so a newer Pairz that adds an Action or a collection doesn't fail an app's check. Run
 `pairz gen` after an update to type the new names. A name a package removes still fails the check
 until you do.
 
 ## Reviewing a change: the surface first
 
-`pairz gen` writes `SURFACE.md` at the app's root: what the app's own plugins let callers do, read
+`pairz gen` writes `SURFACE.md` at the app's root: what the app's own features let callers do, read
 from their declarations (`describe`, from `pairz/describe`), a fact a line. Commit it. Then any
 change to who may do what shows as that file's diff, in GitHub or any review tool, with nothing to
 set up. `pairz gen --check` fails when it's stale or missing, and says to run `pairz gen`, so a
@@ -398,13 +399,13 @@ change can't pass `npm run check` without it.
 Reviewing a change, an agent's or a person's, read `SURFACE.md`'s diff first: what the change did to
 who may do what, in a few lines. Then open only the code behind its risky lines.
 
-For each of the app's plugins, by name, its sections come riskiest first:
+For each of the app's features, by name, its sections come riskiest first:
 
 1. **Who may do what:** each Action and named query, with whom its `allow` lets in (person · agent ·
    contact · public · key: ✓, ✗ or "depends on input"), and the tool that gives it to agents. An
    event outsiders may emit is there too.
 2. **Goes past the caller:** the Actions and Processors that run as a named grant (`as`), and the
-   `.as(…)` and `grant(…)` calls in the plugin's own files. `.as()` is the system, which no rule
+   `.as(…)` and `grant(…)` calls in the feature's own files. `.as()` is the system, which no rule
    restricts.
 3. **Rules:** the collections its `guard` rules (`byCollection`'s keys), a `who` of its own, and its
    `shared` entries with their options (`part`, `write: "manage"`).
@@ -413,18 +414,18 @@ For each of the app's plugins, by name, its sections come riskiest first:
 5. **What reacts:** each Processor, the events it hears and its grant; each schedule.
 6. **Routes:** each path and the methods its code names.
 7. **Tools for agents:** the Action each calls, and whom it's offered to.
-8. **Settings it reads:** the resource kinds, and their keys, that the plugin's code reads.
+8. **Settings it reads:** the resource kinds, and their keys, that the feature's code reads.
 
-An empty section says `none`. Only the app's own plugins are there: those named as their folder in
-`plugins/`, as the names check compares. Pairz's plugins and installed packages' have their own
-reference pages, so a newer Pairz doesn't change the file. It holds no dates or versions, and the
-same app always writes the same file. It's generated, so formatters leave it alone: the starter's
-`.prettierignore` lists it, and an app on `deno fmt` adds it to `fmt.exclude` (`deno fmt` would wrap
-its long lines).
+An empty section says `none`. Only the app's own features are there: those named as their folder in
+`features/`, as the names check compares. Pairz's standard features and installed packages' have
+their own reference pages, so a newer Pairz doesn't change the file. It holds no dates or versions,
+and the same app always writes the same file. It's generated, so formatters leave it alone: the
+starter's `.prettierignore` lists it, and an app on `deno fmt` adds it to `fmt.exclude` (`deno fmt`
+would wrap its long lines).
 
 ### An example: a card moves
 
-A boards plugin before the change:
+A boards feature before the change:
 
 ```markdown
 ## `boards`
@@ -468,7 +469,7 @@ A boards plugin before the change:
 - none
 ```
 
-The change adds `actions/card.move.ts`, which the plugin's `defaults: { allow: people }` opens to
+The change adds `actions/card.move.ts`, which the feature's `defaults: { allow: people }` opens to
 people and their agents, a `move_card` tool for it, and `processors/notify.ts`, which tells a card's
 board when it moves:
 
@@ -516,10 +517,10 @@ of the change is code the surface says nothing new about.
   stay the reviewer's job: the surface says where to look, not that the code is right.
 - **`allow` beyond the made-up callers.** Each `allow` is asked about a person, an agent, a contact,
   someone signed out and a key, each with a minimal input. "Depends on input" means it reads the
-  input to decide: read that `allow`. A routine and the maintenance key are on the plugin's
+  input to decide: read that `allow`. A routine and the maintenance key are on the feature's
   declaration (`describe`), not here.
 - **What the scan of its files misses.** `.as(…)`, `grant(…)` and `resources.<kind>.<key>` are found
-  in the plugin's own folder, as text, tests left out: a grant whose name is a variable shows as
+  in the feature's own folder, as text, tests left out: a grant whose name is a variable shows as
   written (`grant(name)`); code outside the folder (a package, a `lib/` at the app's root) isn't
   read; a resource read through a variable or destructured (`const { orders } = ctx.resources`)
   isn't found.
@@ -530,27 +531,27 @@ of the change is code the surface says nothing new about.
 A command that compares two commits' surfaces (`pairz surface --diff <ref>`) may come later. For
 now, the committed file's diff is the diff.
 
-## Mix generated and hand-written plugins
+## Mix generated and hand-written features
 
-A plugin with its own `mod.ts` uses its own assembly. Import it as usual and list it beside
-generated plugins in `app.ts`. Its declarations still contribute typed names if the app loads it.
+A feature with its own `mod.ts` uses its own assembly. Import it as usual and list it beside
+generated features in `app.ts`. Its declarations still contribute typed names if the app loads it.
 
-To take over the orders plugin, run `npx pairz gen --eject orders`. It writes the three entry points
-in `plugins/orders/` with local imports and gives that plugin a specific mapping in `package.json`.
-Existing `#pairz` imports keep working. Commit these files and the regenerated names. `--eject` with
-no plugin takes over all generated plugins.
+To take over the orders feature, run `npx pairz gen --eject orders`. It writes the three entry
+points in `features/orders/` with local imports and gives that feature a specific mapping in
+`package.json`. Existing `#pairz` imports keep working. Commit these files and the regenerated
+names. `--eject` with no feature takes over all generated features.
 
-## A plugin, end to end
+## A feature, end to end
 
 A collection, a tool that adds to it, an Action for what's more than a save, a View for the model, a
-rule and an agent: `plugins/tasks/`, a file each.
+rule and an agent: `features/tasks/`, a file each.
 
-Each path below is relative to `plugins/tasks/` until `app.ts`. The compiler names each declaration
+Each path below is relative to `features/tasks/` until `app.ts`. The compiler names each declaration
 from its file ([the files and their names](#the-files-and-their-names)). The example adds tasks to
 the starter's orders app.
 
-`collections/task.ts` declares the document and its open-tasks query. The plugin sets who may call
-the query in `plugin.ts`.
+`collections/task.ts` declares the document and its open-tasks query. The feature sets who may call
+the query in `feature.ts`.
 
 ```ts
 import { defineCollection } from "pairz";
@@ -574,7 +575,7 @@ person it works for, under the rules):
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/plugins/agents";
+import { tool } from "pairz/features/agents";
 
 export default {
   // A plain save: the tool writes the collection, under the rules, as its agent's person.
@@ -645,11 +646,11 @@ export default (call: { output: string }, ctx: ViewContext) =>
 export { default } from "./add_task.ts";
 ```
 
-`resources/shared.ts`, `resources/agents.ts` and `plugin.ts`. An agent gets the tools it lists in
+`resources/shared.ts`, `resources/agents.ts` and `feature.ts`. An agent gets the tools it lists in
 `tools`, and those that offer themselves (a tool's `offer`: every agent, some, or where it says).
-Some of Pairz's plugins' tools offer themselves where they apply (boards', documents', memory's,
-routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
-`read_conversation`, webTools'); each plugin's reference page says which:
+Some tools of Pairz's standard features offer themselves where they apply (boards', documents',
+memory's, routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
+`read_conversation`, webTools'); each feature's reference page says which:
 
 ```ts
 /** The rule, at the data: a task lives in a space (its `in`), and its members reach it. */
@@ -668,29 +669,29 @@ export default {
 ```
 
 ```ts
-import { people, type Plugin } from "pairz";
+import { type Feature, people } from "pairz";
 
 export default { requires: ["chat", "spaces"], defaults: { allow: people } } satisfies Partial<
-  Plugin
+  Feature
 >;
 ```
 
-`app.ts` lists the plugins and sets the model alias the agent names. Without a key it's
+`app.ts` lists the features and sets the model alias the agent names. Without a key it's
 `"fake/echo"`, Pairz's offline model: it echoes what it's told, and calls a tool, with no input,
 when the message names it ("add task" for `add_task`).
 
 ```ts
-import { definePlugin, type Plugin } from "pairz";
-import { models } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access, devSignIn } from "pairz/plugins/access";
-import orders from "#pairz/plugins/orders/mod.ts";
-import tasks from "#pairz/plugins/tasks/mod.ts";
+import { defineFeature, type Feature } from "pairz";
+import { models } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access, devSignIn } from "pairz/features/access";
+import orders from "#pairz/features/orders/mod.ts";
+import tasks from "#pairz/features/tasks/mod.ts";
 
-export function plugins(settings: { openai?: string } = {}): Plugin[] {
+export function features(settings: { openai?: string } = {}): Feature[] {
   const provider = settings.openai ? { openai: { apiKey: settings.openai } } : {};
   const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
-  const app = definePlugin({ name: "app-settings", resources: { provider, model } });
+  const app = defineFeature({ name: "app-settings", resources: { provider, model } });
   // Settings change resources, never the list: `pairz gen` reads it with none.
   return [models, chat, ...access, devSignIn, orders, tasks, app];
 }
@@ -709,10 +710,10 @@ after each change, and `npm run check` before you stop.
 `tests/kit.ts`:
 
 ```ts
-import { createRuntime, definePlugin } from "pairz";
+import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import type { LlmAdapter, LlmRequest } from "pairz/plugins/models";
-import { plugins } from "../app.ts";
+import type { LlmAdapter, LlmRequest } from "pairz/features/models";
+import { features } from "../app.ts";
 
 export type Move = string | { tool: string; input?: Record<string, unknown> };
 
@@ -738,12 +739,12 @@ export function scripted(moves: Move[]) {
 export async function start(moves: Move[] = []) {
   const store = memoryStore();
   const helper = scripted(moves);
-  const script = definePlugin({
+  const script = defineFeature({
     name: "test-script",
     resources: { provider: { script: { adapter: "script" } }, model: { helper: "script/helper" } },
     adapters: { llm: { script: helper.adapter } },
   });
-  const runtime = await createRuntime({ store, plugins: [...plugins(), script] });
+  const runtime = await createRuntime({ store, features: [...features(), script] });
   return { runtime, store, helper };
 }
 ```
@@ -785,25 +786,25 @@ test("the agent adds a task for Ana; she completes it, once", async () => {
 ```
 
 Test what callers may not do as well: call as someone else, and `assert.rejects`. And a test that
-reads each of the app's plugins as a tool does (`pairz/describe`), and fails on what it finds wrong
-(a schema that names no fields, a route outside the plugin's name), `tests/describe.test.ts`:
+reads each of the app's features as a tool does (`pairz/describe`), and fails on what it finds wrong
+(a schema that names no fields, a route outside the feature's name), `tests/describe.test.ts`:
 
 ```ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describe } from "pairz/describe";
-import tasks from "#pairz/plugins/tasks/mod.ts";
+import tasks from "#pairz/features/tasks/mod.ts";
 
-// Each of the app's own plugins, as a tool reads it: no schema that names no fields, no route
+// Each of the app's own features, as a tool reads it: no schema that names no fields, no route
 // outside its name, no setting outside its contract.
-for (const plugin of [tasks]) {
-  test(`${plugin.name} describes itself without problems`, async () => {
-    assert.deepEqual((await describe(plugin)).listing.problems, []);
+for (const feature of [tasks]) {
+  test(`${feature.name} describes itself without problems`, async () => {
+    assert.deepEqual((await describe(feature)).listing.problems, []);
   });
 }
 ```
 
-And one that holds the app's plugins to their boundaries (`pairz/testing`'s `boundaries`: one
+And one that holds the app's features to their boundaries (`pairz/testing`'s `boundaries`: one
 imports another only through its `contract.ts`, and only one it `requires`),
 `tests/boundaries.test.ts`:
 
@@ -811,11 +812,11 @@ imports another only through its `contract.ts`, and only one it `requires`),
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boundaries } from "pairz/testing";
-import { plugins } from "../app.ts";
+import { features } from "../app.ts";
 
-test("each plugin imports another only through its contract, and requires it", () => {
+test("each feature imports another only through its contract, and requires it", () => {
   assert.deepEqual(
-    boundaries({ root: new URL("../plugins/", import.meta.url), plugins: plugins() }),
+    boundaries({ root: new URL("../features/", import.meta.url), features: features() }),
     [],
   );
 });

@@ -1,15 +1,15 @@
 /**
  * Exporters: the runtime's `Exporter` port, implemented. They send what the
- * runtime and plugins measure (`ctx.metrics`) to systems outside it, the
+ * runtime and features measure (`ctx.metrics`) to systems outside it, the
  * OpenTelemetry way, and read nothing back: unlike stores, they're not where
  * the runtime keeps anything. The host picks them, as it picks the store;
- * plugins instrument themselves.
+ * features instrument themselves.
  *
  *   const meter = createMetrics({
  *     resource: { "service.name": "my-app" },
  *     exporters: [otlp({ url: "http://localhost:4318" })],
  *   });
- *   createRuntime({ store, plugins, metrics: meter });
+ *   createRuntime({ store, features, metrics: meter });
  *   // and/or serve exposition(meter) at /metrics for Prometheus.
  *
  * What's recorded:

@@ -16,7 +16,7 @@
  *   starter app made with `pairz init` that passes `pairz gen --check`.
  * - **The product packages** built beside it (`dist/packages/<name>/`, by
  *   `npm run build`), when there are: packed and installed with it, together,
- *   from their tarballs; an org's runtime with a plugin of each (a board, an
+ *   from their tarballs; an org's runtime with a feature of each (a board, an
  *   agent made there, the org's credits) and a directory's beside it; their
  *   entry points loaded and type-checked with Pairz's, and their front ends
  *   bundled in the same page. One `pairz` is installed, theirs and the app's.
@@ -66,7 +66,7 @@ const packages = (existsSync(BUILT) ? readdirSync(BUILT) : [])
     dir: join(BUILT, name),
     manifest: JSON.parse(readFileSync(join(BUILT, name, "package.json"), "utf8")) as Manifest,
   }));
-/** Those the app below uses, one plugin of each. */
+/** Those the app below uses, one feature of each. */
 const PRODUCTS = ["@pairz/billing", "@pairz/directory", "@pairz/team", "@pairz/work"];
 if (packages.length) {
   const names = packages.map((p) => p.manifest.name);
@@ -95,22 +95,22 @@ const dev = (() => {
   return Object.fromEntries(pick.map((name) => [name, devDependencies[name]]));
 })();
 
-const APP = `import { createRuntime, definePlugin } from "pairz";
+const APP = `import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { postgresStore } from "pairz/stores/postgres";
-import { models } from "pairz/plugins/models";
-import { chat, type Message } from "pairz/plugins/agents";
+import { models } from "pairz/features/models";
+import { chat, type Message } from "pairz/features/agents";
 
 const url = process.argv[2];
 const schema = \`npm_smoke_\${crypto.randomUUID().slice(0, 8)}\`;
 const postgres = url ? await postgresStore({ url, schema }) : undefined;
 // Closing the runtime closes its store: a Postgres one drops its schema first.
 const store = postgres ? Object.assign(postgres, { close: () => postgres.drop() }) : memoryStore();
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: { agents: { assistant: { default: true, instructions: "Be brief.", model: "fake/echo" } } },
 });
-const runtime = await createRuntime({ store, plugins: [models, chat, app] });
+const runtime = await createRuntime({ store, features: [models, chat, app] });
 const { thread } = await runtime.call<{ thread: string }>("chat.send", { text: "hello", from: "ana" });
 await runtime.idle();
 const messages = await runtime.query<Message[]>("message.history", { thread });
@@ -121,10 +121,10 @@ console.log(\`  \${url ? "postgres" : "memory"}: \${reply.from}: \${reply.text}\
 `;
 
 const BROWSER = `import { web } from "pairz/web";
-import { webShell } from "pairz/plugins/interfaces/web";
-import { chatWeb, memoryWeb } from "pairz/plugins/agents/web";
-import { spacesWeb } from "pairz/plugins/access/web";
-import { computersWeb } from "pairz/plugins/compute/web";
+import { webShell } from "pairz/features/interfaces/web";
+import { chatWeb, memoryWeb } from "pairz/features/agents/web";
+import { spacesWeb } from "pairz/features/access/web";
+import { computersWeb } from "pairz/features/compute/web";
 ${
   packages.length
     ? `import { boardsWeb, documentsWeb } from "@pairz/work/web";
@@ -136,28 +136,28 @@ import { teamWeb, tiersWeb } from "@pairz/team/web";
 }
 await web({
   root: document.getElementById("app")!,
-  plugins: [webShell, chatWeb, spacesWeb, memoryWeb, computersWeb${
+  features: [webShell, chatWeb, spacesWeb, memoryWeb, computersWeb${
   packages.length ? ", boardsWeb, documentsWeb, directoryWeb, creditsWeb, teamWeb, tiersWeb" : ""
 }],
 });
 `;
 
 /**
- * An org's runtime with a plugin of each product package, and a directory's: a board in Ana's
+ * An org's runtime with a feature of each product package, and a directory's: a board in Ana's
  * space, an agent she makes there, her org's credits, and a team org in the directory.
  */
-const PRODUCTS_APP = `import { type Actor, createRuntime, definePlugin } from "pairz";
+const PRODUCTS_APP = `import { type Actor, createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { models } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access, identity } from "pairz/plugins/access";
-import { usage } from "pairz/plugins/billing";
+import { models } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access, identity } from "pairz/features/access";
+import { usage } from "pairz/features/billing";
 import { boards, documents } from "@pairz/work";
 import { team, tiers } from "@pairz/team";
 import { credits } from "@pairz/billing";
 import { directory } from "@pairz/directory";
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: {
     agents: { assistant: { default: true, instructions: "Be brief.", model: "fake/echo" } },
@@ -166,7 +166,7 @@ const app = definePlugin({
 });
 const org = await createRuntime({
   store: memoryStore(),
-  plugins: [models, chat, ...access, usage, credits, team, tiers, boards, documents, app],
+  features: [models, chat, ...access, usage, credits, team, tiers, boards, documents, app],
 });
 const ana: Actor = { kind: "person", id: "ana" };
 const { space } = await org.call<{ space: string }>("space.personal", {}, { actor: ana });
@@ -180,7 +180,7 @@ const { agent } = await org.call<{ agent: string }>("agent.create", {
 }, { actor: ana });
 const spend = await org.call<{ ok: boolean }>("billing.check", {});
 await org.close();
-const dir = await createRuntime({ store: memoryStore(), plugins: [identity, directory] });
+const dir = await createRuntime({ store: memoryStore(), features: [identity, directory] });
 const made = await dir.call<{ org: string }>("org.create", { name: "Acme", by: "ana" });
 await dir.close();
 if (!board || agent !== "maya" || typeof spend.ok !== "boolean" || !made.org) {
@@ -292,7 +292,7 @@ try {
   for (
     const page of [
       "reference.md",
-      "reference/plugins/email.md",
+      "reference/features/email.md",
       "guides/the-compiler.md",
       "guides/the-web-toolkit.md",
     ]
@@ -309,7 +309,7 @@ try {
     if (copies.length) {
       throw new Error(`a pairz of their own: ${copies.map((p) => p.manifest.name)}`);
     }
-    step("the product packages: a plugin of each, in an org's runtime and a directory's");
+    step("the product packages: a feature of each, in an org's runtime and a directory's");
     process.stdout.write(run("node", ["products.ts"], dir));
   }
   step("an app: chat, the fake model, the memory store");

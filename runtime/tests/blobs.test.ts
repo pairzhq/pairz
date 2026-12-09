@@ -1,8 +1,8 @@
 /**
- * Blob references are the owner's own. A forged one in what plugin code
+ * Blob references are the owner's own. A forged one in what feature code
  * writes would make every read of its document fail (an id no blob has),
  * pull another document's blob into it (that blob's hash), or read a file or
- * a bucket's object (a path, a name). So what plugin code writes, and what an
+ * a bucket's object (a path, a name). So what feature code writes, and what an
  * Action is called with, may hold no `$blob` key; on read only an exact
  * reference loads a blob; and blob stores take nothing but blob ids.
  */
@@ -13,7 +13,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   manualClock,
   type Store,
   TIMERS,
@@ -95,7 +95,7 @@ const dotted = (prefix: string, value: unknown): Record<string, unknown> =>
 /** Times an Action ran that must not have. */
 let ran = 0;
 
-/** Each way plugin code writes, writing `value` (as an outside caller gave it). */
+/** Each way feature code writes, writing `value` (as an outside caller gave it). */
 const ways: Record<string, (ctx: Context, value: unknown) => unknown> = {
   "an inserted document": (ctx, value) => ctx.db.collection("step").insertOne({ input: value }),
   "a replacement": (ctx, value) =>
@@ -141,7 +141,7 @@ const ways: Record<string, (ctx: Context, value: unknown) => unknown> = {
   "an Action's result": (_ctx, value) => ({ input: value }),
 };
 
-const vault = definePlugin({
+const vault = defineFeature({
   name: "vault",
   events: { "vault.said": { schema: object } },
   collections: {
@@ -223,9 +223,9 @@ const vault = definePlugin({
   },
 });
 
-each("each way plugin code writes refuses a forged reference, and stores none", async (make) => {
+each("each way feature code writes refuses a forged reference, and stores none", async (make) => {
   const store = await make();
-  const runtime = await createRuntime({ store, plugins: [vault] });
+  const runtime = await createRuntime({ store, features: [vault] });
   try {
     // A victim's document holds a real blob.
     const victim = await runtime.call<string>("vault.keep", { text: big });
@@ -263,7 +263,7 @@ each("each way plugin code writes refuses a forged reference, and stores none", 
 
 each("what an Action is called with, and what's emitted, can't hold a $blob key", async (make) => {
   const store = await make();
-  const runtime = await createRuntime({ store, plugins: [vault] });
+  const runtime = await createRuntime({ store, features: [vault] });
   try {
     ran = 0;
     for (const forged of Object.values(await forgeries())) {
@@ -292,7 +292,7 @@ each("what an Action is called with, and what's emitted, can't hold a $blob key"
 each("the owner's own references pass through every flow that carries them", async (make) => {
   const store = await make();
   const clock = manualClock("2026-11-04T12:00:00.000Z");
-  const runtime = await createRuntime({ store, plugins: [vault], clock });
+  const runtime = await createRuntime({ store, features: [vault], clock });
   try {
     const ref = await bigRef();
     // A document holding a reference, changed by operators: it keeps the reference.
@@ -346,7 +346,7 @@ each(
         ...Object.entries(planted).map(([_id, input]) => ({ _id, input })),
       ]);
     });
-    const runtime = await createRuntime({ store, plugins: [vault] });
+    const runtime = await createRuntime({ store, features: [vault] });
     try {
       const read = async (id: string) =>
         (await runtime.query<{ input: unknown }>("step.one", { id })).input;
@@ -361,7 +361,7 @@ each(
 );
 
 each("a path ends at a large string's reference as at a small string", async (make) => {
-  const runtime = await createRuntime({ store: await make(), plugins: [vault] });
+  const runtime = await createRuntime({ store: await make(), features: [vault] });
   const update = (id: string, value: unknown) =>
     runtime.call("vault.update", { id, json: JSON.stringify(value) });
   const read = async (id: string, text: string) => {
@@ -406,7 +406,7 @@ each("no update turns a planted object into a reference that loads", async (make
       Object.entries(planted).map(([_id, input]) => ({ _id, input })),
     );
   });
-  const runtime = await createRuntime({ store, plugins: [vault] });
+  const runtime = await createRuntime({ store, features: [vault] });
   try {
     // What would make each one exact, through its sibling fields.
     const revive: [string, unknown][] = [
@@ -437,7 +437,7 @@ test("with blobs as files, no reference reaches a file outside them", async () =
     await tx.insert("step", [{ _id: "planted", input: { $blob: path, size: 1, type: TEXT } }]);
   });
   const blobs = fileBlobs({ dir });
-  const runtime = await createRuntime({ store, plugins: [vault], blobs });
+  const runtime = await createRuntime({ store, features: [vault], blobs });
   try {
     // One already stored is data, as it was written.
     const doc = await runtime.query<{ input: unknown }>("step.one", { id: "planted" });
@@ -467,7 +467,7 @@ test("with blobs as files, no reference reaches a file outside them", async () =
 });
 
 /** Each person's notes are theirs alone; one of them has a blob. */
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: { note: defineCollection({ schema: object }) },
   guard: (actor, { collection }) => collection === "note" ? { owner: actor.id } : undefined,
@@ -487,7 +487,7 @@ const notes = definePlugin({
 });
 
 each("an aggregate can't name a field $blob: no reference is made from strings", async (make) => {
-  const runtime = await createRuntime({ store: await make(), plugins: [notes] });
+  const runtime = await createRuntime({ store: await make(), features: [notes] });
   const ana = { kind: "person", id: "ana" } as const;
   const mallory = { kind: "person", id: "mallory" } as const;
   try {
@@ -508,7 +508,7 @@ each("an aggregate can't name a field $blob: no reference is made from strings",
       const out = await read.ready as { status: string; error?: { code?: string } };
       read.close();
       assertEquals([out.status, out.error?.code], ["failed", "invalid"], JSON.stringify(pipeline));
-      // As plugin code runs it.
+      // As feature code runs it.
       const error = await assertRejects(() =>
         runtime.call("note.group", { json: JSON.stringify(pipeline) }, { actor: mallory })
       );
@@ -579,7 +579,7 @@ test("hydrate loads only exact references: anything else is data, and no blob is
   assertEquals(code(gone), "missing_blob");
 });
 
-test("offloading plugin code's values refuses a $blob key anywhere, even past a large string", async () => {
+test("offloading feature code's values refuses a $blob key anywhere, even past a large string", async () => {
   const put = () => Promise.resolve();
   for (
     const value of [
@@ -597,7 +597,7 @@ test("offloading plugin code's values refuses a $blob key anywhere, even past a 
     assertThrows(() => refuseBlobKeys(value), Error, FORGED);
   }
   const ref = await bigRef();
-  // Plugin code's large values move out as ever.
+  // Feature code's large values move out as ever.
   assertEquals(await offload<unknown>({ text: big }, put, undefined, true), { text: ref });
   // The owner's own: its references stay as they are, other `$blob` keys are data.
   const mine = await offload<unknown>(

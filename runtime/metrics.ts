@@ -6,7 +6,7 @@
  * exporters/). Web standards only, so any runtime and host.
  *
  * The runtime records its own (jobs, commits, ops, cache, processor lag), and
- * plugins add theirs with `ctx.metrics`. Without metrics configured, every
+ * features add theirs with `ctx.metrics`. Without metrics configured, every
  * instrument does nothing.
  */
 
@@ -18,7 +18,7 @@ export type Counter = { add(value: number, attributes?: Attributes): void };
 export type Histogram = { record(value: number, attributes?: Attributes): void };
 export type Gauge = { set(value: number, attributes?: Attributes): void };
 
-/** What plugins and the runtime record with. */
+/** What features and the runtime record with. */
 export type Metrics = {
   counter(name: string, options?: InstrumentOptions): Counter;
   histogram(name: string, options?: InstrumentOptions & { buckets?: number[] }): Histogram;

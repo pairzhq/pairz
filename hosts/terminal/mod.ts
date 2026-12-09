@@ -1,6 +1,6 @@
 /**
  * The terminal host: a command line over a runtime, drawn with Ink. It
- * observes the terminal plugin's `shell` View for the person typing, and runs
+ * observes the terminal feature's `shell` View for the person typing, and runs
  * what they type as commands (the `commands` resource every feature adds to).
  *
  * What features' terminal front ends use, like they'd use Ink: the commands

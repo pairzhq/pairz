@@ -6,12 +6,12 @@
  * ```ts
  * import { boardsWeb, documentsWeb } from "@pairz/work/web";
  *
- * await web({ plugins: [webShell, chatWeb, spacesWeb, boardsWeb, documentsWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, boardsWeb, documentsWeb], root });
  * ```
  */
-import type { Plugin } from "pairz";
-import boardsWebPlugin from "./.pairz/build/plugins/boards/web.ts";
-import documentsWebPlugin from "./.pairz/build/plugins/documents/web.ts";
+import type { Feature } from "pairz";
+import boardsWebFeature from "./.pairz/build/features/boards/web.ts";
+import documentsWebFeature from "./.pairz/build/features/documents/web.ts";
 
 /**
  * Boards' web front end, for the browser:
@@ -34,10 +34,10 @@ import documentsWebPlugin from "./.pairz/build/plugins/documents/web.ts";
  * The empty tab's line about agents is the app's: `boardsText: { agentHint: "…" }` (a resource).
  *
  * ```ts
- * await web({ plugins: [webShell, chatWeb, spacesWeb, boardsWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, boardsWeb], root });
  * ```
  */
-export const boardsWeb: Plugin = boardsWebPlugin;
+export const boardsWeb: Feature = boardsWebFeature;
 
 /**
  * Documents' web front end, for the browser: a space's Documents tab
@@ -52,7 +52,7 @@ export const boardsWeb: Plugin = boardsWebPlugin;
  * documents tools in a conversation, as compact cards (chat's `toolViews`).
  *
  * ```ts
- * await web({ plugins: [webShell, chatWeb, spacesWeb, documentsWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, documentsWeb], root });
  * ```
  */
-export const documentsWeb: Plugin = documentsWebPlugin;
+export const documentsWeb: Feature = documentsWebFeature;

@@ -34,8 +34,8 @@
  * A change applies from each conversation's next reply.
  */
 import { type Context, defineAction, failure, inPerson, invalid, type Resources } from "pairz";
-import { must, ORG } from "pairz/plugins/access/contract";
-import { type ModelRef, plansInOrder } from "pairz/plugins/models/contract";
+import { must, ORG } from "pairz/features/access/contract";
+import { type ModelRef, plansInOrder } from "pairz/features/models/contract";
 import type { ModelChoice } from "../collections/choice.ts";
 import { harnessesOf } from "../shared/plans.ts";
 import { orgTiersOf } from "../shared/shown.ts";

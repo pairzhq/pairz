@@ -12,7 +12,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   type Runtime,
   type Store,
@@ -101,7 +101,7 @@ const databases: Record<string, () => Database> = {
 
 const heard: Event[] = [];
 const text = { type: "string" } as const;
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -150,7 +150,7 @@ for (const [name, make] of Object.entries(databases)) {
   test(`${name}: a SQL write commits with its audit event, and the owner reads what it left`, async () => {
     heard.length = 0;
     const database = make();
-    const runtime = await createRuntime({ store: await database.open(), plugins: [notes] });
+    const runtime = await createRuntime({ store: await database.open(), features: [notes] });
     const q = sql(database.dialect);
     try {
       assert(runtime.maintenance.sql);
@@ -197,7 +197,7 @@ for (const [name, make] of Object.entries(databases)) {
 
   test(`${name}: a SQL write sent again with its id runs once`, async () => {
     const database = make();
-    const runtime = await createRuntime({ store: await database.open(), plugins: [notes] });
+    const runtime = await createRuntime({ store: await database.open(), features: [notes] });
     const q = sql(database.dialect);
     try {
       await runtime.call("note.add", { id: "n1", text: "count", n: 1 });
@@ -226,8 +226,8 @@ for (const [name, make] of Object.entries(databases)) {
 
   test(`${name}: a fenced owner can't write SQL`, async () => {
     const database = make();
-    const first = await createRuntime({ store: await database.open(), plugins: [notes] });
-    const second = await createRuntime({ store: await database.open(), plugins: [notes] });
+    const first = await createRuntime({ store: await database.open(), features: [notes] });
+    const second = await createRuntime({ store: await database.open(), features: [notes] });
     // Written by the owner that holds the store now: the first has nothing of its own to save.
     await second.call("note.add", { id: "n1", text: "kept" });
     try {
@@ -252,7 +252,7 @@ for (const [name, make] of Object.entries(databases)) {
 }
 
 test("memory: no SQL, and a blob comes back by id", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [notes] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [notes] });
   try {
     assertEquals(runtime.maintenance.sql, false);
     for (

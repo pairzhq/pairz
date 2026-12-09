@@ -6,12 +6,12 @@
  * (`agent.delete`). Chat meets them through its `agentSources` resource
  * (`agent.define`): they work like any agent, where they work.
  *
- * With the access plugin, an agent belongs to the space it was made in
+ * With the access feature, an agent belongs to the space it was made in
  * (`in`): only that space's managers change it, and it's read wherever
- * it's a member; adding it to a space is the spaces plugin's (`member.set`,
+ * it's a member; adding it to a space is the spaces feature's (`member.set`,
  * by a manager who has met it). Without it, every agent is everyone's.
  *
- * The org's team (with the access plugin): the app's default agents, then
+ * The org's team (with the access feature): the app's default agents, then
  * those the org made for itself (`in: "*"`), which work in every space. Its
  * owners and admins change the app's ones (the org's version of each), take
  * them off the team (`agent.delete`) and back (`agent.restore`), or back to
@@ -19,10 +19,10 @@
  * tool an app gives agents it lets): its person sees it and says yes or no.
  *
  * ```ts
- * plugins: [models, chat, ...access, team, app]
+ * features: [models, chat, ...access, team, app]
  * ```
  */
-import { definePlugin, failure, type Plugin } from "pairz";
+import { defineFeature, failure, type Feature } from "pairz";
 import {
   createAgentAction,
   deleteAgentAction,
@@ -38,7 +38,7 @@ import { proposeAgent } from "./resources/propose.ts";
 
 export * from "./contract.ts";
 
-export const team: Plugin = definePlugin({
+export const team: Feature = defineFeature({
   name: "team",
   requires: ["chat"],
   collections: { agent },
@@ -59,7 +59,7 @@ export const team: Plugin = definePlugin({
     tools: { propose_agent: proposeAgent },
     // Chat asks it what an agent not in the app's code is.
     agentSources: { team: { action: "agent.define" } },
-    // With the access plugin: an agent belongs where it was made, its managers change it,
+    // With the access feature: an agent belongs where it was made, its managers change it,
     // and it's read where it works.
     shared: { agent: { member: "agent", write: "manage" } },
   },

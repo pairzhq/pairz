@@ -13,10 +13,10 @@ text, or a tool call), and keeps every request it got. `start` points the agents
 (`helper`, here) at it through a provider of its own.
 
 ```ts
-import { createRuntime, definePlugin } from "pairz";
+import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import type { LlmAdapter, LlmRequest } from "pairz/plugins/models";
-import { plugins } from "../app.ts";
+import type { LlmAdapter, LlmRequest } from "pairz/features/models";
+import { features } from "../app.ts";
 
 export type Move = string | { tool: string; input?: Record<string, unknown> };
 
@@ -42,12 +42,12 @@ export function scripted(moves: Move[]) {
 export async function start(moves: Move[] = []) {
   const store = memoryStore();
   const helper = scripted(moves);
-  const script = definePlugin({
+  const script = defineFeature({
     name: "test-script",
     resources: { provider: { script: { adapter: "script" } }, model: { helper: "script/helper" } },
     adapters: { llm: { script: helper.adapter } },
   });
-  const runtime = await createRuntime({ store, plugins: [...plugins(), script] });
+  const runtime = await createRuntime({ store, features: [...features(), script] });
   return { runtime, store, helper };
 }
 ```
@@ -128,14 +128,14 @@ test("a contact can't complete tasks, and Bo can't reach Ana's", async () => {
 ## Time, outside calls and HTTP
 
 Fakes go in through `createRuntime`. To use them with the kit, let `start` take options and pass
-them on (`createRuntime({ ...options, store, plugins })`).
+them on (`createRuntime({ ...options, store, features })`).
 
 - **Time:** `manualClock(start)`, from `pairz`, moves only when a test says so. Pass it as
   `createRuntime({ clock })`: `clock.advance(ms)` fires what comes due, and `await runtime.idle()`
   waits for it to finish. A declared schedule
   (`schedules: { ping: { every: "1m", call: "ping.run", input: {} } }`) runs once per
   `clock.advance(60_000)`.
-- **Outside calls:** `createRuntime({ fetch })` sets what plugins' `ctx.fetch` calls. Answer with
+- **Outside calls:** `createRuntime({ fetch })` sets what features' `ctx.fetch` calls. Answer with
   `new Response(…)` and assert on the requests it got.
 - **A model provider** is called with the platform's `fetch`, not `ctx.fetch`. To fake one over
   HTTP, run a local server (`serve(handler)`, from `pairz/testing`, gives its `url`) and set it as
@@ -153,5 +153,5 @@ them on (`createRuntime({ ...options, store, plugins })`).
 - **A View still `loading`:** read it with `runtime.observe(…).ready`, after `await runtime.idle()`.
 - **`forbidden` where you expected a write:** check the actor's `in` (where the work is) and the
   Action's `allow`, before you touch the rules.
-- **The runtime won't start:** a `requires` plugin is missing, a model alias names no provider, or a
-  schedule's input doesn't match its Action's schema. The error says which.
+- **The runtime won't start:** a `requires` feature is missing, a model alias names no provider, or
+  a schedule's input doesn't match its Action's schema. The error says which.

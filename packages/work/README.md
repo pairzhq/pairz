@@ -1,6 +1,6 @@
 # @pairz/work
 
-Kanban boards and shared Markdown documents, in a space, for people and agents: two plugins for
+Kanban boards and shared Markdown documents, in a space, for people and agents: two features for
 [Pairz](https://github.com/pairzhq/pairz), beside its `chat` and `spaces`.
 
 ```sh
@@ -13,14 +13,14 @@ It goes with Pairz at the same version (they're released together): `@pairz/work
 
 ```ts
 import { createRuntime } from "pairz";
-import { models } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
+import { models } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access } from "pairz/features/access";
 import { boards, documents } from "@pairz/work";
 
 const runtime = await createRuntime({
   store,
-  plugins: [models, chat, ...access, boards, documents, app],
+  features: [models, chat, ...access, boards, documents, app],
 });
 ```
 
@@ -28,14 +28,14 @@ const runtime = await createRuntime({
 // In the browser, beside the web shell's front ends:
 import { boardsWeb, documentsWeb } from "@pairz/work/web";
 
-await web({ plugins: [webShell, chatWeb, spacesWeb, boardsWeb, documentsWeb], root });
+await web({ features: [webShell, chatWeb, spacesWeb, boardsWeb, documentsWeb], root });
 ```
 
-| Import                 | What it has                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `@pairz/work`          | `boards` (kanban), `documents` (shared Markdown with versions and merges)            |
-| `@pairz/work/web`      | `boardsWeb`, `documentsWeb`: a space's Board and Documents tabs, their pages         |
-| `@pairz/work/contract` | their shapes (`Board`, `Card`, `Document`…) and addresses, for plugins built on them |
+| Import                 | What it has                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `@pairz/work`          | `boards` (kanban), `documents` (shared Markdown with versions and merges)             |
+| `@pairz/work/web`      | `boardsWeb`, `documentsWeb`: a space's Board and Documents tabs, their pages          |
+| `@pairz/work/contract` | their shapes (`Board`, `Card`, `Document`…) and addresses, for features built on them |
 
 Both live in spaces (read where the space is read, changed where it's written), change only through
 their Actions, and give agents tools wherever a conversation is in a space.
@@ -54,13 +54,13 @@ their Actions, and give agents tools wherever a conversation is in a space.
 Through 1.0.0-rc.32 these were `pairz/plugins/work` and `pairz/plugins/work/web`. Their names
 (collections, Actions, events, Views, resources) are the same, so an app's data stays as it is: only
 its imports change. See
-[design/plugins.md](https://github.com/pairzhq/pairz/blob/main/design/plugins.md).
+[design/features.md](https://github.com/pairzhq/pairz/blob/main/design/features.md).
 
 ## How it's made
 
-Each plugin is laid out as an app's are, a file per declaration in `plugins/boards/` and
-`plugins/documents/` (`collections/`, `actions/`, `resources/`, `views/web/`, `resources/web/`,
-`plugin.ts`, `lib/`), and `pairz gen` assembles them into `.pairz/build/`, which the package ships.
+Each feature is laid out as an app's are, a file per declaration in `features/boards/` and
+`features/documents/` (`collections/`, `actions/`, `resources/`, `views/web/`, `resources/web/`,
+`feature.ts`, `lib/`), and `pairz gen` assembles them into `.pairz/build/`, which the package ships.
 After changing a declaration, run `deno run -A ../../cli/mod.ts gen` in this folder;
 `tests/assembly.test.ts` fails while the assembly is stale. (Its `pairz-env.d.ts` is ignored: the
 package ships none.)

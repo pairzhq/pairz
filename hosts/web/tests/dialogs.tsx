@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { act, type ReactNode, useEffect, useState } from "react";
-import { createRuntime, definePlugin, type ViewContext } from "../../../runtime/mod.ts";
+import { createRuntime, defineFeature, type ViewContext } from "../../../runtime/mod.ts";
 import type { Collection } from "../../../runtime/collection.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { test } from "../../../testing/mod.ts";
@@ -276,7 +276,7 @@ test("R7: a View's collection takes the change: an unset removes, an insert adds
   const store = memoryStore();
   const runtime = await createRuntime({
     store,
-    plugins: [definePlugin({
+    features: [defineFeature({
       name: "items",
       collections: {
         item: {

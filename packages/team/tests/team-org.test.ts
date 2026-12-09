@@ -7,14 +7,14 @@
  * yes. And the app's welcome: once per person.
  */
 import { assertEquals } from "@std/assert";
-import { type Actor, createRuntime, defineAction, definePlugin, type Runtime } from "pairz";
+import { type Actor, createRuntime, defineAction, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
-import models, { type LlmAdapter } from "pairz/plugins/models";
-import { type Agent, chat, type Team } from "pairz/plugins/agents";
-import { tool } from "pairz/plugins/agents/contract";
-import { access } from "pairz/plugins/access";
-import { ORG } from "pairz/plugins/access/contract";
+import models, { type LlmAdapter } from "pairz/features/models";
+import { type Agent, chat, type Team } from "pairz/features/agents";
+import { tool } from "pairz/features/agents/contract";
+import { access } from "pairz/features/access";
+import { ORG } from "pairz/features/access/contract";
 import { team } from "../team/mod.ts";
 import { tiers } from "../tiers/mod.ts";
 import { tempFile, test } from "pairz/testing";
@@ -39,13 +39,13 @@ async function start(): Promise<Runtime> {
   moves = [];
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       team,
       tiers,
-      definePlugin({
+      defineFeature({
         name: "app",
         adapters: { llm: { s: script } },
         resources: {
@@ -149,12 +149,12 @@ async function release(path: string, defaults: string[]): Promise<Runtime> {
   const noop = tool({ description: "Does a thing.", run: () => "done" });
   return await createRuntime({
     store: await sqliteStore({ path }),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       team,
-      definePlugin({
+      defineFeature({
         name: "app",
         adapters: { llm: { s: script } },
         actions: {
@@ -321,12 +321,12 @@ test("an agent's instructions are as long as the app lets them be: 100,000 chara
   // An app's own limit.
   const small = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       team,
-      definePlugin({
+      defineFeature({
         name: "app",
         adapters: { llm: { s: script } },
         resources: {

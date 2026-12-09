@@ -3,7 +3,7 @@
  * read calls it too, read-only, as when an Action calls it. It used to be left
  * as the reader, quietly reading less than it asked for.
  */
-import { labels } from "../../plugins/access/spaces/shared/labels.ts";
+import { labels } from "../../features/access/spaces/shared/labels.ts";
 import { READ_VIEW } from "../browsers.ts";
 import { assertEquals, assertRejects } from "@std/assert";
 import {
@@ -11,7 +11,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   grant,
   people,
   type Runtime,
@@ -37,7 +37,7 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 
 const ana: Actor = { kind: "person", id: "ana" };
 
-const probe = definePlugin({
+const probe = defineFeature({
   name: "probe",
   collections: {
     secret: defineCollection({
@@ -67,7 +67,7 @@ const probe = definePlugin({
 
 for (const [kind, make] of Object.entries(stores)) {
   test(`${kind}: an Action a read calls acts as someone else as when it's called`, async () => {
-    const rt: Runtime = await createRuntime({ store: await make(), plugins: [probe] });
+    const rt: Runtime = await createRuntime({ store: await make(), features: [probe] });
     try {
       await rt.call("secret.seed", {});
       // Called, by Ana: it counts all three, as the system.
@@ -86,7 +86,7 @@ for (const [kind, make] of Object.entries(stores)) {
     let entered = 0;
     const rt = await createRuntime({
       store: await make(),
-      plugins: [{
+      features: [{
         ...probe,
         labels: {
           read: () => [],
@@ -149,7 +149,7 @@ for (const [kind, make] of Object.entries(stores)) {
       store,
       // A cold PGlite read must use the held connection. The other stores also exercise a warm cache.
       cache: kind === "pglite" ? false : undefined,
-      plugins: [{
+      features: [{
         ...probe,
         labels,
         collections: {

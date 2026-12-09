@@ -1,10 +1,10 @@
 /**
  * Who an actor's work is for. An actor is `{ kind, id, … }`; the kind is open
- * (plugins add their own), and these are the six the code makes or checks:
+ * (features add their own), and these are the six the code makes or checks:
  *
  * - `person`: someone with an account, signed in or acting through their
  *   key. Made by identity (`credential.actor`), and for a key by the api
- *   plugin (`api_key.actor`: with its `key` and `scope`).
+ *   feature (`api_key.actor`: with its `key` and `scope`).
  * - `agent`: an agent working for someone (`for`). Made by agents.
  * - `contact`: someone outside the org, without an account, known through a
  *   WhatsApp number, a phone line, ChatGPT or a site's chat. Work can be for
@@ -16,7 +16,7 @@
  *   maintenance interface's routes, only; it is not `system`, so only the
  *   maintenance Actions let it in.
  * - `anonymous`: an HTTP request nobody is signed in to (`id: ""`). Made by
- *   `runtime.fetch` when no plugin's `who` answers; an Action's `allow`
+ *   `runtime.fetch` when no feature's `who` answers; an Action's `allow`
  *   decides what it may do.
  *   It is an actor, not the absence of one: a missing actor is the system.
  *
@@ -34,7 +34,7 @@
  * it; contexts say it (`ctx.in`). Each way in says it (a page's space, a
  * line's), and work done nowhere in particular (the system's, an app without
  * spaces) has none. What a place means (who's in it, what it draws on) is the
- * access plugin's (`plugins/access/spaces`): there, an agent's work reaches
+ * access feature's (`features/access/spaces`): there, an agent's work reaches
  * only where it is (design/work.md).
  *
  * Everyone who needs the person behind an actor asks here.
@@ -47,7 +47,7 @@ import type { Actor, Event } from "./store.ts";
  * key, set going by something (`origin`: a routine), or by code acting as
  * them on an agent's behalf (`via` one, or a key, or such work). What only a
  * person decides (`inPerson`) never comes this way, and where it is narrows
- * what it reaches (the access plugin).
+ * what it reaches (the access feature).
  */
 export function onBehalf(actor: Actor): boolean {
   for (let a: Actor | undefined = actor, hops = 0; a && hops < 5; hops++) {

@@ -1,23 +1,23 @@
 ---
 title: "Agents: their settings, tools and prompt"
-description: "An agent as the chat plugin runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+description: "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
 section: Guides
 order: 12
 ---
 
 # Agents: their settings, tools and prompt
 
-An agent is an entry of the `agents` resource, run by the `chat` plugin (`pairz/plugins/agents`).
+An agent is an entry of the `agents` resource, run by the `chat` feature (`pairz/features/agents`).
 Its tools are entries of the `tools` resource, and what it reads is Views. Nothing in an agent's
-prompt is written by hand: a plugin changes what a model reads the way it changes a screen, by
+prompt is written by hand: a feature changes what a model reads the way it changes a screen, by
 adding Views.
 
 ## An agent's settings
 
 ```ts
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 
-export const desk: Plugin = definePlugin({
+export const desk: Feature = defineFeature({
   name: "desk",
   requires: ["chat"],
   resources: {
@@ -37,17 +37,17 @@ export const desk: Plugin = definePlugin({
 - **`instructions`** come first in its prompt, as they are.
 - **`model`** is `"provider/model"`, an alias of the `model` resource, or a list of them, tried in
   order when one fails before writing anything. `effort`, `maxTokens` and `temperature` sit beside
-  it. Keep models out of plugins: name an alias, and let the app set it
+  it. Keep models out of a feature's agents: name an alias, and let the app set it
   ([Models and providers](../reference.md#models-and-providers)).
 - **`tools`** names the `tools` resource's entries it may call, and `send_message` to talk to other
   agents in the conversation. `skills` names the skills it may read (all, when not said).
 - **`description`** says what it does, for other agents deciding whom to message.
-- **`default: true`** joins new conversations and, with the access plugin, answers new spaces' new
+- **`default: true`** joins new conversations and, with the access feature, answers new spaces' new
   chats. When no agent says so, the first declared does.
 - **`history: { maxAge }`** (ms) keeps what's older than that, back from the newest message, out of
   its prompt (and in the chat).
 - `name` and `icon` are how people see it; `in` and `like` are for agents people make (the team
-  plugin).
+  feature).
 
 Chat checks every agent's model when the runtime starts, so a missing provider or an effort the
 model doesn't take fails `createRuntime`, not a turn.
@@ -58,7 +58,7 @@ A tool is either code, made with `tool()`, or an Action, by name.
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/plugins/agents";
+import { tool } from "pairz/features/agents";
 
 export const tools = {
   // An Action, as a tool: its description and input are the Action's, and calling it calls the
@@ -76,7 +76,7 @@ export const tools = {
 };
 ```
 
-A tool's `run` gets the input and a context: the plugin code's `Context`
+A tool's `run` gets the input and a context: the feature code's `Context`
 ([Contexts](../reference.md#contexts)) as the agent working for its person, where the chat is
 (`ctx.in`), and:
 
@@ -158,7 +158,7 @@ rules do there on their own (moving the chat to people after an agent's reply) i
 its grant (`as`), not code in the agent's turn. The public (`publicCallers`, `{ kind: "public" }`)
 reads only spaces that have it as a viewer, and writes nothing.
 
-[spaces](../reference/plugins/spaces.md) keeps the rule; [chat](../reference/plugins/chat.md) asks
+[spaces](../reference/features/spaces.md) keeps the rule; [chat](../reference/features/chat.md) asks
 the person.
 
 ## The prompt is a View
@@ -172,7 +172,7 @@ call. It's `{ tools, system, history, turn }`, in the order providers cache them
   `instructions: true`), then who's in the conversation, then the other `system` contexts. It's the
   same from turn to turn, so the provider's prompt cache keeps it.
 - **`history`**: the conversation, each message through its own View, from a summary when the
-  `history` plugin made one. It only grows at its end, so the cache keeps it too.
+  `history` feature made one. It only grows at its end, so the cache keeps it too.
 - **`turn`**: `turn` contexts that say something new.
 
 ## Contexts
@@ -182,9 +182,9 @@ A context adds text to agents' prompts. The `context` resource says where it goe
 leave it out.
 
 ```ts
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 
-export const rules: Plugin = definePlugin({
+export const rules: Feature = defineFeature({
   name: "rules",
   requires: ["chat"],
   views: {
@@ -244,7 +244,7 @@ assert.match(prompt.system[1], /^# How we work/); // the rules, right after its 
 
 - [Models and providers](../reference.md#models-and-providers): providers, aliases, lists and
   people's own plans.
-- [The chat plugin](../reference/plugins/chat.md): its Actions, queries, settings and what it does
+- [The chat feature](../reference/features/chat.md): its Actions, queries, settings and what it does
   on its own.
 - [Views](../architecture/views.md#the-prompt-is-a-view): how the prompt View runs.
 - [Chats: their lists and archive](chats.md).

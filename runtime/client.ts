@@ -7,7 +7,7 @@
  * the parts that read it. Handlers' calls and events go to the owner, as the
  * person.
  *
- * **Its collections** (`client.db.collection(name)`) are spelled as plugin
+ * **Its collections** (`client.db.collection(name)`) are spelled as feature
  * code's (`ctx.db.collection(name)`): `find` (with `.toArray()`), `findOne`,
  * `countDocuments`, `insertOne`, `updateOne`, `replaceOne`, `deleteOne`, a
  * named `query`, and `watch(filter, options?, onChange)`, which shows the
@@ -44,7 +44,7 @@
  * again): what's shown is asked for again then, Views that failed meanwhile
  * included.
  *
- * It loads front ends only (their Views, and their resources): the plugins
+ * It loads front ends only (their Views, and their resources): the features
  * they build on live with the owner.
  */
 import type { AppDocument, AppName, LocalQuery } from "./names.ts";
@@ -68,7 +68,7 @@ import {
   type UpdateResult,
   type WithId,
 } from "./collection.ts";
-import type { Plugins, ReadContext } from "./define.ts";
+import type { Features, ReadContext } from "./define.ts";
 import type { Filter, FindOptions, Update } from "./store.ts";
 import { restLink } from "./rest.ts";
 import { noMetrics } from "./metrics.ts";
@@ -106,7 +106,7 @@ export type ClientLink = {
 export type Watcher<T> = (rows: WithId<T>[], error?: Error & { code?: string }) => void;
 
 /**
- * A collection, from outside: spelled as plugin code's `ctx.db.collection`,
+ * A collection, from outside: spelled as feature code's `ctx.db.collection`,
  * each operation the person's own (see the module's header).
  */
 export type ClientCollection<
@@ -233,7 +233,7 @@ const WATCHED = "@";
 export type ClientOptions =
   & {
     /** Its front ends: the Views it draws, and their resources. */
-    plugins: Plugins;
+    features: Features;
     /** Answers already known, by read key (a snapshot): the first pass reads none of them. */
     known?: Known;
   }
@@ -255,7 +255,7 @@ export type RemoteOptions = {
   /** Over the socket (by default), or over HTTP: the REST API, a watch a server-sent stream. */
   over?: "socket" | "http";
   /** Its front ends, to `observe` Views here (none by default). */
-  plugins?: Plugins;
+  features?: Features;
   /** What it calls the app with: the platform's `fetch` unless said (a runtime's own, in tests). */
   fetch?: typeof fetch;
 };
@@ -278,10 +278,10 @@ export function connect(
   if (!/^https?:\/\//.test(base)) {
     return Promise.reject(invalid("connect takes the app's http(s) address"));
   }
-  const plugins = remote.plugins ?? [];
+  const features = remote.features ?? [];
   if (remote.over === "http") {
     return Promise.resolve(
-      open({ link: restLink(base, { key: remote.key, fetch: remote.fetch }), plugins }),
+      open({ link: restLink(base, { key: remote.key, fetch: remote.fetch }), features }),
     );
   }
   if (remote.over !== undefined && remote.over !== "socket") {
@@ -312,7 +312,7 @@ export function connect(
       }
       return said.ticket;
     },
-    plugins,
+    features,
   });
   return client.ready.then(() => client, async (error) => {
     await client.close().catch(() => {});
@@ -321,7 +321,7 @@ export function connect(
 }
 
 function open(options: ClientOptions): Client {
-  const registry = merge(options.plugins, { elsewhere: true });
+  const registry = merge(options.features, { elsewhere: true });
 
   /** What the owner said each watched read came to. */
   const known = new Map<string, Answer>(options.known ?? []);
@@ -716,7 +716,7 @@ function open(options: ClientOptions): Client {
         value({ collection: name, query: queryName, params: params ?? null }, track);
       const reads: ReadContext = {
         db: { collection: (name) => collection(name, run, query) as never },
-        // What the page's own plugins declare: its front ends.
+        // What the page's own features declare: its front ends.
         describe: () => described(registry),
         graph: { edges: refuse("reading edges") as never },
         render: refuse("rendering") as never,

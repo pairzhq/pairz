@@ -1,6 +1,6 @@
 ---
 name: pairz
-description: Builds and tests apps on Pairz, the TypeScript runtime (Node 24+, Deno, Bun) where one set of Actions, Views and access rules serves people on the web and in the terminal, the app's own agents through tools, and outside assistants over MCP. Use when a project depends on `pairz` or `@pairz/pairz`, or when asked to build, test or debug a Pairz plugin, Action, View, agent, tool, access rule or MCP server.
+description: Builds and tests apps on Pairz, the TypeScript runtime (Node 24+, Deno, Bun) where one set of Actions, Views and access rules serves people on the web and in the terminal, the app's own agents through tools, and outside assistants over MCP. Use when a project depends on `pairz` or `@pairz/pairz`, or when asked to build, test or debug a Pairz feature, Action, View, agent, tool, access rule or MCP server.
 license: MIT
 metadata:
   homepage: https://pairz.ai
@@ -25,18 +25,18 @@ differ, they win. When you're unsure of a name, read the package's types
 
 - The project's `package.json` or `deno.json` names `pairz` or `@pairz/…`, or its code imports from
   `pairz`.
-- You're asked to build an app, an agent or an MCP server on Pairz, or to add a plugin, an Action, a
-  View, a tool, an agent, an access rule, a schedule or a test to one.
+- You're asked to build an app, an agent or an MCP server on Pairz, or to add a feature, an Action,
+  a View, a tool, an agent, an access rule, a schedule or a test to one.
 - Not for changing Pairz itself: in its repository, follow AGENTS.md's last section and
   CONTRIBUTING.md.
 
 ## The model, in a few lines
 
-- An app is a **runtime** made of **plugins**: plain objects built from six primitives.
-  **Collections** are documents with a JSON Schema, read and written with the MongoDB collection
-  API. **Actions** are what can be done, by name, with an `input` schema and an `allow` (who may).
-  **Processors** react to events. **Views** show data in one place: text for a model or the
-  terminal, React for the web. **Resources** are configuration by kind (`agents`, `tools`,
+- An app is a set of **features** that a **runtime** runs. Features are plain objects built from six
+  primitives. **Collections** are documents with a JSON Schema, read and written with the MongoDB
+  collection API. **Actions** are what can be done, by name, with an `input` schema and an `allow`
+  (who may). **Processors** react to events. **Views** show data in one place: text for a model or
+  the terminal, React for the web. **Resources** are configuration by kind (`agents`, `tools`,
   `provider`…), and **Adapters** implement a port (a model provider's protocol).
 - Every call carries an **actor**, `{ kind, id, for?, in? }`: a person, a contact, or an agent
   working `for` one of them, `in` a space.
@@ -46,8 +46,8 @@ differ, they win. When you're unsure of a name, read the package's types
   `.deleted`. An Action call records `action.started`, then `action.completed` or `action.failed`.
 - **Queries and Views read; Actions write.** `runtime.observe` keeps a View live, and
   `runtime.subscribe` hears events.
-- Plugins reach each other only through the runtime, by name. One that builds on another says so
-  (`requires: ["chat"]`) and imports only that plugin's `contract.ts`.
+- Features reach each other only through the runtime, by name. One that builds on another says so
+  (`requires: ["chat"]`) and imports only that feature's `contract.ts`.
 
 ## Set up
 
@@ -61,8 +61,8 @@ npm run dev
 ```
 
 Give each declaration a file with a default export. Type the Action's input on `run` and the
-document on `defineCollection<T>`. `pairz gen` writes the schemas, assembles each host's plugins and
-records the app's names. Keep React components in `lib/web/`. Use the “Find it” index in
+document on `defineCollection<T>`. `pairz gen` writes the schemas, assembles each host's features
+and records the app's names. Keep React components in `lib/web/`. Use the “Find it” index in
 `node_modules/pairz/AGENTS.md` for the API and `node_modules/pairz/llms.txt` for all installed
 guides. [The compiler](https://pairz.ai/docs/guides/the-compiler.md).
 
@@ -99,7 +99,7 @@ Each one, with why and code: [rules](references/rules.md).
    rules and the schema. An Action holds what a schema can't say, writes that must agree, effects
    outside; every way in calls it.
 2. **Rules at the data, `shared` first.** Name the collection in the `shared` resource; what it
-   can't say goes in the plugin's `guard`. Don't filter by who's asking inside an Action. Every
+   can't say goes in the feature's `guard`. Don't filter by who's asking inside an Action. Every
    write keeps to the collection's schema, updates included.
 3. **Declare callers once** in `defaults.allow` and override per Action or named query. An async
    rule may read as the caller before admission. Use `inPerson` for what only the person may decide.
@@ -109,7 +109,7 @@ Each one, with why and code: [rules](references/rules.md).
 5. **Errors for callers are `failure(code, message, { public: true })`.** Only a public failure's
    words reach a caller outside, or a model.
 6. **Settings are resources, not code.** `app.ts` reads no environment, settings never change which
-   plugins it lists, and agents name a model alias that the app sets.
+   features it lists, and agents name a model alias that the app sets.
 7. **Writes that must agree go in one transaction.** Use `transaction: true` for the whole Action or
    `ctx.transaction` for part of it.
 8. **Who acts is `personOf(ctx.actor)`, not `ctx.actor.id`; where is `ctx.in`.**
@@ -127,15 +127,15 @@ Each one, with why and code: [rules](references/rules.md).
 
 ## Where to find more
 
-- [references/plugin-walkthrough.md](references/plugin-walkthrough.md): a hand-written plugin built
-  step by step (collection, Actions, rules, Views, a tool, an agent, `app.ts`).
+- [references/feature-walkthrough.md](references/feature-walkthrough.md): a hand-written feature
+  built step by step (collection, Actions, rules, Views, a tool, an agent, `app.ts`).
 - [references/rules.md](references/rules.md): the rules above, each with its reason and code.
 - [references/testing.md](references/testing.md): the test kit, and testing refusals, time, outside
   calls and HTTP.
 - **The docs, as Markdown:** every page is at `https://pairz.ai/docs/<slug>.md`, and
   https://pairz.ai/llms.txt lists them all. Start with the
   [reference](https://pairz.ai/docs/reference.md) (every entry point, option, event and context
-  field), [the plugins](https://pairz.ai/docs/reference/plugins.md) (`chat`, `spaces`, `mcp`…, a
+  field), [the features](https://pairz.ai/docs/reference/features.md) (`chat`, `spaces`, `mcp`…, a
   page each) and [Getting Started](https://pairz.ai/docs/getting-started.md) (a booking app in 10
   chapters).
 - **The docs over MCP (coming, not live yet):** they'll offer `search_docs`, `read_doc` and

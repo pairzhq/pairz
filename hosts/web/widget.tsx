@@ -3,7 +3,7 @@
  * conversation (an MCP Apps host: ChatGPT, Claude…), as the web host draws them on the app's own
  * page. The server's half is widgets.ts (the template this runs in, and snapshots); the MCP
  * interface's lines say which tool's calls are shown through which View
- * (`plugins/interfaces/mcp`).
+ * (`features/interfaces/mcp`).
  *
  * - **The bridge** is MCP Apps' (postMessage JSON-RPC with the host: `ui/initialize`, its host
  *   context, `ui/notifications/tool-result`, `host-context-changed`, `tools/call`,
@@ -27,8 +27,8 @@
  *   host; links to the web open the host's way.
  *
  * ```ts
- * // widgets.tsx, bundled with { split: false } for `widgetsOf({ code, plugins })`
- * await widget({ plugins: [brandTheme, bookingWeb], root: document.getElementById("app")! });
+ * // widgets.tsx, bundled with { split: false } for `widgetsOf({ code, features })`
+ * await widget({ features: [brandTheme, bookingWeb], root: document.getElementById("app")! });
  * ```
  */
 // First: what older browsers lack and what follows calls.
@@ -36,7 +36,7 @@ import "./polyfills.ts";
 import { type ReactNode, useLayoutEffect } from "react";
 import type { Answer, Remote } from "../../runtime/browsers.ts";
 import { type Client, connect, type Known } from "../../runtime/client.ts";
-import type { Observation, Plugins, Viewer } from "../../runtime/mod.ts";
+import type { Features, Observation, Viewer } from "../../runtime/mod.ts";
 import { Part } from "./part.tsx";
 import { session } from "./session.ts";
 import BASE from "./style.css.ts";
@@ -47,13 +47,13 @@ import { themeCss, themeOf } from "./theme/css.ts";
 import { domClient } from "./dom-client.ts";
 
 export type WidgetOptions = {
-  plugins: Plugins;
+  features: Features;
   root: Element;
   /** How long it waits for its tool's result before saying there's nothing to show (15 s). */
   wait?: number;
 };
 
-/** What a tool result carries for its widget (see plugins/interfaces/mcp/resources/widgets.ts). */
+/** What a tool result carries for its widget (see features/interfaces/mcp/resources/widgets.ts). */
 export type WidgetMeta = {
   view: string;
   item: unknown;
@@ -187,7 +187,7 @@ export async function widget(options: WidgetOptions): Promise<Client | undefined
   // DOM yet (a server, a test) must not load it then.
   const { createRoot } = await domClient();
   const react = createRoot(options.root);
-  const theme = themeOf(options.plugins);
+  const theme = themeOf(options.features);
   const css = themeCss(theme);
   const draw = (node: ReactNode) =>
     react.render(
@@ -305,7 +305,7 @@ export async function widget(options: WidgetOptions): Promise<Client | undefined
     return Array.isArray(reads) ? reads as Known : [];
   };
   const client: Client = connect({
-    plugins: options.plugins,
+    features: options.features,
     known: meta.reads ?? [],
     link: {
       read: async (reads: { key: string; read: Remote }[]) => {

@@ -14,7 +14,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   grant,
   inPerson,
@@ -38,7 +38,7 @@ const anything = { type: "object" } as const;
 /** Where each piece of work found itself, by what it was. */
 const seen: Record<string, unknown> = {};
 
-const plugin = definePlugin({
+const feature = defineFeature({
   name: "where",
   events: { "where.pinged": { schema: anything } },
   collections: {
@@ -110,7 +110,7 @@ const plugin = definePlugin({
 });
 
 const each = async (fn: (rt: Runtime) => Promise<void>, clock = manualClock(Date.now())) => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [plugin], clock });
+  const rt = await createRuntime({ store: memoryStore(), features: [feature], clock });
   try {
     await fn(rt);
   } finally {
@@ -233,7 +233,7 @@ test("going beyond whom it acts for is a named grant, on the record", async () =
  * counts how often it does.
  */
 let worked = 0;
-const kept = definePlugin({
+const kept = defineFeature({
   name: "kept",
   collections: {
     page: defineCollection({
@@ -278,7 +278,7 @@ const kept = definePlugin({
 
 test("what the rules work out is kept until a commit changes what it read", async () => {
   worked = 0;
-  const rt = await createRuntime({ store: memoryStore(), plugins: [kept] });
+  const rt = await createRuntime({ store: memoryStore(), features: [kept] });
   try {
     await rt.call("page.add", { book: "a", text: "a1" });
     await rt.call("page.add", { book: "b", text: "b1" });

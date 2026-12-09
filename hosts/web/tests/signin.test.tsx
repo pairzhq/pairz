@@ -7,7 +7,7 @@
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { renderToStaticMarkup } from "react-dom/server";
-import { definePlugin } from "../../../runtime/mod.ts";
+import { defineFeature } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { SignIn, type Ways } from "../signin.tsx";
 import { PAIRZ_ABOUT, SIGN_IN_WORDS, signInPageOf } from "../signin-words.ts";
@@ -30,7 +30,7 @@ const ALL: Ways = { email: { signUp: true }, dev: true };
 test("an app's own words and pitch: nothing of Pairz's English or pitch shows", () => {
   // Every word, marked as the app's.
   const words = Object.fromEntries(Object.keys(SIGN_IN_WORDS).map((key) => [key, `«${key}»`]));
-  const app = definePlugin({
+  const app = defineFeature({
     name: "example",
     resources: {
       signInPage: {
@@ -68,7 +68,7 @@ test("an app's own words and pitch: nothing of Pairz's English or pitch shows", 
 });
 
 test("an app's words in pt-BR, its pitch gone or its own; one that says nothing, Pairz's", () => {
-  const ptBR = definePlugin({
+  const ptBR = defineFeature({
     name: "example",
     resources: {
       signInPage: {
@@ -117,7 +117,7 @@ test("a username and a password: the form alone, or a click away under email's; 
 test("the app's terms and privacy policy, linked under the ways in; none named, nothing shows", () => {
   // As read: a link's text runs on into the words after it.
   const said = (node: React.ReactNode) => text(node).replace(/ ([.,])/g, "$1");
-  const legal = definePlugin({
+  const legal = defineFeature({
     name: "legal",
     resources: {
       signInPage: {
@@ -142,7 +142,7 @@ test("the app's terms and privacy policy, linked under the ways in; none named, 
     assertStringIncludes(html, 'href="https://example.com/privacy"');
     assert(!said(<SignIn signIn={ways} />).includes("By continuing"), "none named, nothing shows");
   }
-  const one = definePlugin({
+  const one = defineFeature({
     name: "one",
     resources: { signInPage: { legal: { privacy: "/privacy" } } },
   });
@@ -151,7 +151,7 @@ test("the app's terms and privacy policy, linked under the ways in; none named, 
     "By continuing, you agree to the Privacy policy.",
   );
   // In the app's language: pt-BR's words, or its own.
-  const ptBR = definePlugin({
+  const ptBR = defineFeature({
     name: "pt",
     resources: { signInPage: { words: SIGN_IN_PT_BR } },
   });

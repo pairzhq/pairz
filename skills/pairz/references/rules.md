@@ -28,26 +28,26 @@ what it's given.
 
 ## Rules at the data, not in handlers
 
-Name a collection in the `shared` resource first, and the access plugin's rules cover it: each
+Name a collection in the `shared` resource first, and the access feature's rules cover it: each
 document lives `in` a space, and reads and writes reach only what the actor reaches. `part` ties a
 document to another one, as a booking to the chat it was made in
-(`shared: { booking: { part: "thread" } }`). For anything else, a plugin declares a `guard` (in its
-`plugin.ts`), which returns the filter an actor's documents must match:
+(`shared: { booking: { part: "thread" } }`). For anything else, a feature declares a `guard` (in its
+`feature.ts`), which returns the filter an actor's documents must match:
 `byCollection({ sale: …, item: … })`, a rule per collection it rules, its larger rules in
 `lib/guards/<collection>.ts`. A rule knows which write it's asked about (`write`: `"insert"`,
 `"update"`, `"replace"` or `"delete"`), so it can let people add documents but not delete them.
 
 Don't write `find({ owner: ctx.actor.id })` as access control in an Action or a View. It holds only
-on that one path. The REST API, the socket, a View or another plugin's Action reads the collection
+on that one path. The REST API, the socket, a View or another feature's Action reads the collection
 without it, and for an agent `ctx.actor.id` is the agent's own id anyway.
 
 To keep a collection changing only through its Actions, refuse writes from outside (`direct`: the
 REST API, a browser's socket) in a `guard`, as Pairz's boards and documents do. See
-[the walkthrough](plugin-walkthrough.md), step 3.
+[the walkthrough](feature-walkthrough.md), step 3.
 
 ## Who may call an Action or named query
 
-Set the plugin's `defaults.allow` for the rule its Actions and queries share. Each may override it.
+Set the feature's `defaults.allow` for the rule its Actions and queries share. Each may override it.
 An async rule reads from `ctx.db` as its caller before the Action takes a grant.
 
 `allow(actor, input, ctx)` is asked wherever an actor calls: a page, a key, a tool's `ctx.call`, a
@@ -95,12 +95,12 @@ refusals, don't return them as data.
 ## Settings are resources, not code
 
 `app.ts` reads no environment. The server, the terminal or a test reads it and passes settings to
-`plugins(settings)`. Agents name a model alias (`model: "helper"`), and the app sets what it means:
+`features(settings)`. Agents name a model alias (`model: "helper"`), and the app sets what it means:
 `"openai/gpt-5.4-mini"` with a key, `"fake/echo"` without one, a scripted model in tests. Settings
-choose resources, never which plugins `app.ts` lists: `pairz gen` calls `plugins()` with none, so a
-plugin listed only with a setting has no checked names. Without its key, mail goes to the `console`
-adapter. A later plugin's resources patch an earlier one's, so the app changes one agent's settings
-without redefining it.
+choose resources, never which features `app.ts` lists: `pairz gen` calls `features()` with none, so
+a feature listed only with a setting has no checked names. Without its key, mail goes to the
+`console` adapter. A later feature's resources patch an earlier one's, so the app changes one
+agent's settings without redefining it.
 
 ## Writes that must agree go in one transaction
 
@@ -114,17 +114,17 @@ await ctx.transaction(async (tx) => {
 A refused write rolls it all back. A transaction holds the store's writer, so keep slow work out of
 it: no model calls, no `fetch`. One whose code sends no op for 5 seconds rolls back.
 
-Another plugin's work that must commit with yours is its Action, declared `atomic: true` (it only
+Another feature's work that must commit with yours is its Action, declared `atomic: true` (it only
 reads, writes, emits and schedules), called in the transaction with `tx.call(action, input)`. Its
 failure rolls it all back. Work that may follow a moment later goes through the outbox instead: emit
-an event in the transaction, and let the other plugin's Processor react, idempotently.
+an event in the transaction, and let the other feature's Processor react, idempotently.
 
 ## Who acts, and where
 
 `personOf(ctx.actor)` is the person whose work this is, the one acting or the one an agent works
 for. `ctx.actor.id` is the agent's own id when an agent acts. Where the work is, is `ctx.in`, and a
 tool works where its chat is. A tool that takes a space as input checks it with `workIn`, from
-`pairz/plugins/agents/contract`.
+`pairz/features/agents/contract`.
 
 ## Going past the actor's reach is a named grant
 
@@ -198,5 +198,5 @@ outside service from doing it twice if the call is retried before it returned.
   Callers call Actions; events are what Actions and writes produce.
 - **`runtime.subscribe` hears events; `runtime.observe` keeps a View live.**
 - **Queries and Views read; Actions write.**
-- **Plugins reach each other by name.** Say `requires: ["chat"]` and import only the other plugin's
-  `contract.ts`, never its code.
+- **Features reach each other by name.** Say `requires: ["chat"]` and import only the other
+  feature's `contract.ts`, never its code.

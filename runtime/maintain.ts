@@ -2,7 +2,7 @@
  * Maintenance: SQL beside the collections, for an app's operators when they
  * can't reach its database themselves (a client's network that keeps their
  * database user out). Only trusted host code reaches it, through the owner
- * (`runtime.maintenance`): the maintenance plugin's routes. Plugin code
+ * (`runtime.maintenance`): the maintenance feature's routes. Feature code
  * never runs SQL; nothing on its `ctx` does.
  *
  * - `read`: one read-only statement on committed state (the store's
@@ -23,7 +23,7 @@
  *   the clock looks at the timers again. Not refreshed: Processors'
  *   positions and the fencing epoch (`meta`, read when the owner starts:
  *   leave them be), in-memory collections (`durable: false`: no SQL reaches
- *   them), and what plugin code keeps in memory of its own.
+ *   them), and what feature code keeps in memory of its own.
  * - `blob`: a blob's bytes and type, by id, from wherever blobs live.
  */
 import { type Blobs, hydrate, offload } from "./blobs.ts";

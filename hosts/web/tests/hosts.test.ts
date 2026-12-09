@@ -5,9 +5,9 @@
  * is the front's word for it only when the front vouches with its secret.
  */
 import { assert, assertEquals } from "@std/assert";
-import { createRuntime, definePlugin, type Plugins, type Route } from "../../../runtime/mod.ts";
+import { createRuntime, defineFeature, type Features, type Route } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { identity } from "../../../plugins/access/mod.ts";
+import { identity } from "../../../features/access/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { webPage } from "../server.ts";
 
@@ -19,7 +19,7 @@ const said = (name: string): Route => (request, { params }) => {
   return Response.json({ route: name, host: url.host, path: url.pathname, label: params.label });
 };
 
-const sites = definePlugin({
+const sites = defineFeature({
   name: "sites",
   routes: {
     "*://docs.example.test/*": said("docs"),
@@ -36,7 +36,7 @@ const sites = definePlugin({
   },
 });
 
-const app = definePlugin({
+const app = defineFeature({
   name: "settings",
   resources: {
     page: { code: { entry: "app.js", files: { "app.js": "// the app" } } },
@@ -45,22 +45,22 @@ const app = definePlugin({
 });
 
 async function setup(
-  plugins: Plugins,
+  features: Features,
   fn: (serve: (r: Request) => Promise<Response>) => Promise<void>,
   options: { front?: boolean } = {},
 ) {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       identity,
       webPage,
       options.front === false
-        ? definePlugin({
+        ? defineFeature({
           name: "settings",
           resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
         })
         : app,
-      ...plugins,
+      ...features,
     ],
   });
   try {
@@ -102,7 +102,7 @@ test("a host's route takes every path there, never the app's page, code, files o
     const sub = await serve(new Request("http://x.docs.example.test/"));
     assertEquals(sub.headers.get("content-type"), "text/html; charset=utf-8");
     await sub.body?.cancel();
-    // Other hosts are the app's, by path as ever: the page, and plugins' paths.
+    // Other hosts are the app's, by path as ever: the page, and features' paths.
     assertEquals((await (await serve(new Request("http://localhost/hook"))).json()).path, "/hook");
     const socket = await serve(new Request("http://localhost/oxian"));
     assert(socket.status !== 200 || !(await socket.text()).includes('"route"'));
@@ -123,7 +123,7 @@ test("the front's forwarded host counts only with its secret", async () => {
       label: "abc123",
     });
     // A route sees the request as the front sent it, but the front's header: its secret stays
-    // out of plugin code, and what it said stays with the request, which plugins that count
+    // out of feature code, and what it said stays with the request, which features that count
     // callers by address go by (`callerFrom`, `vouched`).
     const seen = await serve(
       new Request("https://app-xyz.run.test/headers", {
@@ -151,7 +151,7 @@ test("the front's forwarded host counts only with its secret", async () => {
 });
 
 test("a route by host must be a whole URL pattern, or the start fails", async () => {
-  const bad = definePlugin({ name: "bad", routes: { "docs.example.test": said("bad") } });
+  const bad = defineFeature({ name: "bad", routes: { "docs.example.test": said("bad") } });
   let refused = "";
   await setup([bad], () => Promise.resolve()).catch((error) => refused = error.message);
   assert(refused.includes("pathname"), refused);

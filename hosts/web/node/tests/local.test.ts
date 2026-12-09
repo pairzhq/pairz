@@ -9,7 +9,7 @@ import * as net from "node:net";
 import { networkInterfaces } from "node:os";
 import { createRuntime } from "../../../../runtime/mod.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { access, devSignIn } from "../../../../plugins/access/mod.ts";
+import { access, devSignIn } from "../../../../features/access/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen } from "../serve.ts";
 
@@ -40,7 +40,7 @@ test({
   name: "from a LAN address, `Host: localhost` doesn't sign anyone in by name",
   ignore: !LAN,
   fn: async () => {
-    const runtime = await createRuntime({ store: memoryStore(), plugins: [...access, devSignIn] });
+    const runtime = await createRuntime({ store: memoryStore(), features: [...access, devSignIn] });
     const listener = await listen(runtime.fetch, { hostname: LAN });
     try {
       for (const host of ["localhost", "127.0.0.1", `${LAN}:${listener.port}`]) {

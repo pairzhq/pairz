@@ -10,8 +10,8 @@ status: stable
 
 > Part 5 · Code: `chapter-20` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [boards](../../reference/plugins/boards.md),
-> [boards on the web](../../reference/plugins/boards-web.md)
+> [boards](../../reference/features/boards.md),
+> [boards on the web](../../reference/features/boards-web.md)
 
 ## The pain
 
@@ -29,10 +29,10 @@ scenario on both, and to show, on purpose, where they differ.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md and the boards and boards-web plugin pages
+Read node_modules/pairz/AGENTS.md and the boards and boards-web feature pages
 (node_modules/@pairz/work). Let the host run Pairz's boards in place of Compass's own
 (`COMPASS_BOARDS=pairz` on the server), the browser's front end following; settings still never
-change the plugin list. Keep the public roadmap on both. Test chapters 5 and 6's scenario on
+change the feature list. Keep the public roadmap on both. Test chapters 5 and 6's scenario on
 both boards, the roadmap read included, and show where they differ.
 ```
 
@@ -42,17 +42,17 @@ Six files change: `git diff chapter-19 chapter-20`.
 
 ### The host chooses the board
 
-Settings never change the plugin list, so the board isn't a setting. `plugins()` takes it as a
+Settings never change the feature list, so the board isn't a setting. `features()` takes it as a
 second argument, Compass's own unless the host puts another in its place:
 
 ```ts
 /**
- * Every plugin an org runs, in order: each org's runtime, the terminal and the tests run this list
+ * Every feature an org runs, in order: each org's runtime, the terminal and the tests run this list
  * (signing in is where people sign in: `signIns`, with `signInSettings`). Settings change
  * resources, never the list: `pairz gen` reads it with none. The board is Compass's own, unless the
  * host puts another in its place, with its names (`@pairz/work`'s `boards`).
  */
-export function plugins(settings: Settings = {}, board: Plugin = compassBoard): Plugin[] {
+export function features(settings: Settings = {}, board: Feature = compassBoard): Feature[] {
 ```
 
 and lists `board` where the board was. The two boards have the same collections, `board` and `card`.
@@ -60,8 +60,8 @@ They have the same six tools, because chapter 5 took `@pairz/work`'s names, and 
 with the same input, because chapter 3 did. So the agents, the charter, the scripts and the key's
 scope don't change.
 
-- **The host passes it on.** `host/compass.ts` gains `board?: Plugin` in its config and calls
-  `plugins(config.settings, config.board)` for every org. `server.ts` reads `COMPASS_BOARDS=pairz`
+- **The host passes it on.** `host/compass.ts` gains `board?: Feature` in its config and calls
+  `features(config.settings, config.board)` for every org. `server.ts` reads `COMPASS_BOARDS=pairz`
   and passes `@pairz/work`'s `boards`. The test kit has a `board` option too.
 - **The browser follows.** `front.ts` becomes `frontOf(board = boardWeb)`, and `front` stays
   `frontOf()`, so older tests that import it don't change. The page can't hand the browser a server
@@ -70,10 +70,10 @@ scope don't change.
 
 ### The roadmap, on both boards
 
-Chapter 6's public roadmap stays, unchanged: `plugins/compass/resources/mcp.ts` offers `list_boards`
-and `read_board`, whichever board's they are. A public server lists only tools that say they only
-read, and offers a tool only with its `tool:` View. Pairz's board tools do both, as Compass's do, so
-the roadmap works on either board, and the test reads it on both.
+Chapter 6's public roadmap stays, unchanged: `features/compass/resources/mcp.ts` offers
+`list_boards` and `read_board`, whichever board's they are. A public server lists only tools that
+say they only read, and offers a tool only with its `tool:` View. Pairz's board tools do both, as
+Compass's do, so the roadmap works on either board, and the test reads it on both.
 
 ### The test
 
@@ -153,18 +153,18 @@ holds it. And Pairz's boards start with six columns, from Backlog to Done; Compa
 
 ### What Pairz guarantees
 
-- **Plugins reach each other by name.** Swapping the board changed no agent, tool list, charter,
+- **Features reach each other by name.** Swapping the board changed no agent, tool list, charter,
   script or test but this chapter's; the runtime checks at start that what's named exists.
-- **One record format.** The same events, actors and causes, whichever plugin wrote them.
+- **One record format.** The same events, actors and causes, whichever feature wrote them.
 - **An MCP server checks what it offers at start:** each tool's View, and, on a public server, that
   its tools only read. A swap that would break either fails loudly, before anyone calls.
 
 ## Review it
 
-1. **The host chooses the plugin; settings don't** (the-compiler.md: "Settings are resources, not
-   code… never which plugins `app.ts` lists"). `plugins(settings, board)` takes the board as an
+1. **The host chooses the feature; settings don't** (the-compiler.md: "Settings are resources, not
+   code… never which features `app.ts` lists"). `features(settings, board)` takes the board as an
    argument; the server reads the environment.
-2. **Same names, same contract** (AGENTS.md: "Plugins reach each other only through the runtime, by
+2. **Same names, same contract** (AGENTS.md: "Features reach each other only through the runtime, by
    name"). Nothing that called the board changed.
 3. **A public server offers only tools that read** (public-mcp-server.md). Both boards' read tools
    say so, and the test's MCP read on both boards checks it.
@@ -215,7 +215,7 @@ Board “Roadmap” (/board/88bb76a8156a): 6 columns, 1 card.
 
 ## What this unlocks
 
-- **A choice, made with your eyes open.** Your own plugin where it's the product, Pairz's where it
+- **A choice, made with your eyes open.** Your own feature where it's the product, Pairz's where it
   isn't, and a test that shows the difference.
 - **Contracts that outlive their code.** Because the board kept Pairz's names, nothing else noticed
   the swap.

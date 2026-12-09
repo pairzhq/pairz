@@ -1,9 +1,9 @@
 {
   "name": "@pairz/work",
-  "version": "1.0.0-rc.95",
+  "version": "1.0.0-rc.96",
   "private": true,
   "type": "module",
-  "description": "Kanban boards and shared Markdown documents, in a space, for people and agents: a Pairz plugin.",
+  "description": "Kanban boards and shared Markdown documents, in a space, for people and agents: two Pairz features.",
   "exports": {
     ".": "./mod.ts",
     "./web": "./web.tsx",

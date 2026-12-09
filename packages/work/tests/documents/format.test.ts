@@ -17,7 +17,7 @@ import {
   mark,
   pasted,
   wordsIn,
-} from "../../plugins/documents/lib/web/format.ts";
+} from "../../features/documents/lib/web/format.ts";
 
 /** A field from text with its selection marked: "a [b] c", or "a|b". */
 function field(marked: string): Field {

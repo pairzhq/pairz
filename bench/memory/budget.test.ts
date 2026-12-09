@@ -1,6 +1,6 @@
 /**
  * Memory budgets. The docs app's shape (docs-app.ts: the memory store, `mcp` offering one
- * plugin's tools, each plugin from its own entry point) runs in a process of its own on this
+ * feature's tools, each feature from its own entry point) runs in a process of its own on this
  * runtime, Deno or Node, and stays within bounds: RSS and heap used after a full GC once started,
  * the heap each MCP call keeps over a short run, and RSS after it. Nothing in it resolves a model,
  * so the model catalog (5 MiB of heap) is never loaded.

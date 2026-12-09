@@ -19,7 +19,7 @@ test("every package says Pairz's version, and imports Pairz at it", () => {
   const said: Record<string, string | undefined> = {
     "package.json": JSON.parse(read("package.json")).version,
     "the computer program": /VERSION = "(.+)"/.exec(
-      read("plugins/compute/computers/program/version.ts"),
+      read("features/compute/computers/program/version.ts"),
     )?.[1],
   };
   const packages = existsSync(join(ROOT, "packages")) ? readdirSync(join(ROOT, "packages")) : [];

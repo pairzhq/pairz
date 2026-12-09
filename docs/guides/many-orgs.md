@@ -41,20 +41,20 @@ The directory is its own package, `@pairz/directory`, at Pairz's version
 (`npm install @pairz/directory`, `deno add jsr:@pairz/directory`).
 
 ```ts
-import { createRuntime, definePlugin, type Runtime, runtimes } from "pairz";
+import { createRuntime, defineFeature, type Runtime, runtimes } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { devSignIn, identity } from "pairz/plugins/access";
+import { devSignIn, identity } from "pairz/features/access";
 import { directory, type OrgInfo } from "@pairz/directory";
 import { webPage } from "pairz/web/server";
 import { themeOf } from "pairz/web/theme";
 import { bundle, listen } from "pairz/web/node";
-import { plugins, storeOf } from "./app.ts"; // the app's plugins, and where an org's rows live
+import { features, storeOf } from "./app.ts"; // the app's features, and where an org's rows live
 
 // The page, the same for the lobby and every org (each at its own address).
 const code = await bundle(new URL("./browser.tsx", import.meta.url));
 const page = [
   webPage,
-  definePlugin({ name: "page", resources: { page: { code }, theme: themeOf([]) } }),
+  defineFeature({ name: "page", resources: { page: { code }, theme: themeOf([]) } }),
 ];
 
 // Each org's runtime, opened on its first use, closed after 30 minutes nobody used it.
@@ -63,20 +63,20 @@ const orgs = runtimes(async (id) => {
   if (!org) return undefined;
   return await createRuntime({
     store: await storeOf(org),
-    plugins: [...plugins, ...page, directory.member(dir, org)],
+    features: [...features, ...page, directory.member(dir, org)],
   });
 });
 
 // What someone signed in nowhere gets: the sign-in page.
-const lobby = await createRuntime({ store: memoryStore(), plugins: page });
+const lobby = await createRuntime({ store: memoryStore(), features: page });
 
 const dir: Runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [
+  features: [
     identity,
     directory,
     devSignIn,
-    definePlugin({
+    defineFeature({
       name: "directory-settings",
       resources: { directory: { orgs, lobby, staff: ["you@example.com"] } },
     }),
@@ -86,7 +86,7 @@ const server = await listen(dir.fetch, { port: 8080 }); // or Deno.serve(dir.fet
 ```
 
 The directory is a runtime of its own, with names of its own (`org.info`, `org.create`). An app's
-checked names (`pairz-env.d.ts`) are those of its `app.ts`, the org's plugins, so where the app has
+checked names (`pairz-env.d.ts`) are those of its `app.ts`, the org's features, so where the app has
 them, `dir.query("org.info", …)` doesn't type-check: ask the directory by a plain name, once,
 `const ask = dir.query as <T>(name: string, params?: unknown) => Promise<T>;`.
 
@@ -120,7 +120,7 @@ An app that runs one process for every org knows a lost org means a second proce
 stop this one instead, in `open`:
 
 ```ts
-const runtime = await createRuntime({ store: await storeOf(org), plugins });
+const runtime = await createRuntime({ store: await storeOf(org), features });
 runtime.lost.then(() => process.exit(1)); // the platform starts it again
 return runtime;
 ```

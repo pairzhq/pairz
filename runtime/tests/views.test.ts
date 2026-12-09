@@ -1,7 +1,7 @@
 /**
  * Views: data presented. Registered by name, composed with `ctx.show`
  * (which shows exactly the View it names), relative to a viewer, overridden by
- * later plugins, and reading synchronously while the runtime runs them until
+ * later features, and reading synchronously while the runtime runs them until
  * nothing is pending.
  */
 import { assertEquals, assertRejects } from "@std/assert";
@@ -9,8 +9,8 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   type ViewContext,
 } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
@@ -20,7 +20,7 @@ type Note = { _id: string; text: string; author: string; next?: string };
 
 let passes = 0;
 
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -78,7 +78,7 @@ const notes = definePlugin({
       input: { type: "object" },
       run: (ctx, input) => ctx.db.collection("note").insertOne(input as Note),
     }),
-    // Plugin code renders too.
+    // Feature code renders too.
     "note.board": defineAction({
       input: { type: "object" },
       record: false,
@@ -87,8 +87,8 @@ const notes = definePlugin({
   },
 });
 
-async function start(...more: Plugin[]) {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [notes, ...more] });
+async function start(...more: Feature[]) {
+  const runtime = await createRuntime({ store: memoryStore(), features: [notes, ...more] });
   const render = (name: string, item: unknown, viewer?: string) =>
     runtime.query("note.render", { name, item, viewer });
   return { runtime, render };
@@ -128,8 +128,8 @@ test("a View that never settles, or whose read fails, fails its render", async (
   await runtime.close();
 });
 
-test("the last plugin's View wins, for its name only", async () => {
-  const app = definePlugin({
+test("the last feature's View wins, for its name only", async () => {
+  const app = defineFeature({
     name: "app",
     views: { note: (n: Note) => `[${n.author}] ${n.text}` },
   });

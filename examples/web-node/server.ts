@@ -1,5 +1,5 @@
 /**
- * A Pairz app served to browsers from Node: the app's plugins (app.ts)
+ * A Pairz app served to browsers from Node: the app's features (app.ts)
  * beside the page (`webPage`, with a `page` resource for its code,
  * browser.tsx, bundled with esbuild as it starts, and a `theme`), served by
  * `runtime.fetch` through Oxian's Node adapter (`listen`, from
@@ -16,14 +16,14 @@
 import { mkdirSync } from "node:fs";
 import process from "node:process";
 import { parseArgs } from "node:util";
-import { createRuntime, definePlugin } from "../../runtime/mod.ts";
+import { createRuntime, defineFeature } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
 import { bundle, listen } from "../../hosts/web/node/mod.ts";
-import { devSignIn } from "../../plugins/access/mod.ts";
-import { plugins } from "./app.ts";
+import { devSignIn } from "../../features/access/mod.ts";
+import { features } from "./app.ts";
 
 const { values } = parseArgs({
   options: { port: { type: "string", default: "8080" }, sqlite: { type: "string" } },
@@ -33,12 +33,12 @@ if (sqlite === ".data/web-node.sqlite") mkdirSync(".data", { recursive: true });
 
 const runtime = await createRuntime({
   store: sqlite ? await sqliteStore({ path: sqlite }) : memoryStore(),
-  plugins: [
-    ...plugins,
+  features: [
+    ...features,
     // Signing in by name, from this machine only: leave it out of a deployed app.
     devSignIn,
     webPage,
-    definePlugin({
+    defineFeature({
       name: "page",
       resources: {
         // The code is bundled once, on the page's first request.

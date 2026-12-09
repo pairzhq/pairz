@@ -1,15 +1,15 @@
 /**
  * What looks wrong is said at startup, though the app runs: a collection whose
- * schema names no fields, and one another plugin's `shared` rule alone opens.
+ * schema names no fields, and one another feature's `shared` rule alone opens.
  * An unknown Action, collection or query is refused naming the closest known
  * one.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { createRuntime, defineAction, defineCollection, definePlugin } from "../mod.ts";
+import { createRuntime, defineAction, defineCollection, defineFeature } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../testing/mod.ts";
 
-const tasks = definePlugin({
+const tasks = defineFeature({
   name: "tasks",
   collections: {
     task: defineCollection({
@@ -25,14 +25,14 @@ const tasks = definePlugin({
     }),
   },
 });
-// Another plugin opens tasks to outsiders, where the tasks plugin says nothing of who may.
-const opener = definePlugin({ name: "opener", resources: { shared: { task: {} } } });
+// Another feature opens tasks to outsiders, where the tasks feature says nothing of who may.
+const opener = defineFeature({ name: "opener", resources: { shared: { task: {} } } });
 
 test("startup says what looks wrong, once, and still starts", async () => {
   const told: string[] = [];
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [tasks, opener],
+    features: [tasks, opener],
     warn: (message) => told.push(message),
   });
   try {
@@ -43,12 +43,12 @@ test("startup says what looks wrong, once, and still starts", async () => {
     await rt.close();
   }
   // `false` tells nothing.
-  const quiet = await createRuntime({ store: memoryStore(), plugins: [tasks], warn: false });
+  const quiet = await createRuntime({ store: memoryStore(), features: [tasks], warn: false });
   await quiet.close();
 });
 
 test("an unknown name is refused with the closest known one", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [tasks], warn: false });
+  const rt = await createRuntime({ store: memoryStore(), features: [tasks], warn: false });
   try {
     await assertRejects(() => rt.call("task.ad", {}), Error, `did you mean "task.add"?`);
     await assertRejects(() => rt.call("task.add", {}), Error, `did you mean "task"?`);
@@ -61,15 +61,15 @@ test("an unknown name is refused with the closest known one", async () => {
   }
 });
 
-test("an outsider let in by another plugin's guard alone is said, once a collection", async () => {
+test("an outsider let in by another feature's guard alone is said, once a collection", async () => {
   const told: string[] = [];
-  const docs = definePlugin({
+  const docs = defineFeature({
     name: "docs",
     collections: {
       doc: defineCollection({ schema: { type: "object", properties: { t: { type: "string" } } } }),
     },
   });
-  const opener = definePlugin({
+  const opener = defineFeature({
     name: "opener",
     guard: (actor, { collection }) =>
       collection === "doc" && actor.kind === "person" ? true : undefined,
@@ -82,7 +82,7 @@ test("an outsider let in by another plugin's guard alone is said, once a collect
     );
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [docs, opener, testWho],
+    features: [docs, opener, testWho],
     warn: (message) => told.push(message),
   });
   try {
@@ -92,12 +92,12 @@ test("an outsider let in by another plugin's guard alone is said, once a collect
   } finally {
     await rt.close();
   }
-  // The collection's own plugin ruling it: nothing to say.
-  const own = definePlugin({ ...docs, guard: opener.guard });
+  // The collection's own feature ruling it: nothing to say.
+  const own = defineFeature({ ...docs, guard: opener.guard });
   const quiet: string[] = [];
   const rt2 = await createRuntime({
     store: memoryStore(),
-    plugins: [own, testWho],
+    features: [own, testWho],
     warn: (message) => quiet.push(message),
   });
   try {

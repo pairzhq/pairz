@@ -7,7 +7,7 @@
  * third.
  */
 import { assert, assertEquals } from "@std/assert";
-import { type Actor, createRuntime, definePlugin, type Store } from "../mod.ts";
+import { type Actor, createRuntime, defineFeature, type Store } from "../mod.ts";
 import { connect } from "../client.ts";
 import { listen } from "../../hosts/web/node/serve.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
@@ -20,13 +20,13 @@ test("a runtime closes promptly with a browser still connected", async () => {
   const topic = `close-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [testWho],
+    features: [testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const client = connect({
     transport: { type: "in-process", config: { topic } },
     ticket: () => ticketFor(rt, ana),
-    plugins: [],
+    features: [],
   });
   try {
     for (let i = 0; i < 200 && rt.stats().browsers === 0; i++) {
@@ -45,7 +45,7 @@ test("a runtime closes promptly with a browser still connected", async () => {
 test("a runtime closes promptly with a browser connected over a socket", async () => {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [testWho],
+    features: [testWho],
   });
   const listener = await listen(rt.fetch);
   const client = connect({
@@ -57,7 +57,7 @@ test("a runtime closes promptly with a browser connected over a socket", async (
       },
     },
     ticket: () => ticketFor(rt, ana),
-    plugins: [],
+    features: [],
   });
   try {
     for (let i = 0; i < 300 && rt.stats().browsers === 0; i++) {
@@ -77,7 +77,7 @@ test("a runtime closes promptly with a browser connected over a socket", async (
 /** Work taking `ms`, then saying so (`work.went`), and what follows; each run's `retry`. */
 function work(ms: number) {
   const runs = { slow: [] as boolean[], next: [] as boolean[] };
-  const plugin = definePlugin({
+  const feature = defineFeature({
     name: "work",
     events: {
       "work.go": { schema: { type: "object" } },
@@ -95,7 +95,7 @@ function work(ms: number) {
       "work.next": { on: "work.went", run: (ctx) => void runs.next.push(ctx.retry) },
     },
   });
-  return { plugin, runs };
+  return { feature, runs };
 }
 
 /** A store a later runtime opens again. */
@@ -114,14 +114,14 @@ for (const [name, place] of Object.entries(places)) {
   test(`${name}: closing lets running deliveries finish, and starts none`, async () => {
     const open = place();
     const first = work(150);
-    const a = await createRuntime({ store: await open(), plugins: [first.plugin] });
+    const a = await createRuntime({ store: await open(), features: [first.feature] });
     await a.emit("work.go");
     await new Promise((resolve) => setTimeout(resolve, 30));
     await a.close({ drain: 5_000 });
     // The running one finished; what it caused waits for the next runtime.
     assertEquals(first.runs, { slow: [false], next: [] });
     const second = work(150);
-    const b = await createRuntime({ store: await open(), plugins: [second.plugin] });
+    const b = await createRuntime({ store: await open(), features: [second.feature] });
     await b.idle();
     assertEquals(second.runs, { slow: [], next: [true] });
     await b.close();
@@ -130,7 +130,7 @@ for (const [name, place] of Object.entries(places)) {
   test(`${name}: a delivery closing cut short is delivered again by the next runtime`, async () => {
     const open = place();
     const first = work(5_000);
-    const a = await createRuntime({ store: await open(), plugins: [first.plugin] });
+    const a = await createRuntime({ store: await open(), features: [first.feature] });
     await a.emit("work.go");
     await new Promise((resolve) => setTimeout(resolve, 30));
     const started = performance.now();
@@ -140,7 +140,7 @@ for (const [name, place] of Object.entries(places)) {
     assertEquals(first.runs, { slow: [false], next: [] });
     const second = work(0);
     const store = await open();
-    const b = await createRuntime({ store, plugins: [second.plugin] });
+    const b = await createRuntime({ store, features: [second.feature] });
     await b.idle();
     // Not past its cursor: delivered again, as a retry, and once.
     assertEquals(second.runs, { slow: [true], next: [false] });
@@ -150,8 +150,8 @@ for (const [name, place] of Object.entries(places)) {
 
   test(`${name}: a delivery cut short at every start fails on its third try, and what came after goes on`, async () => {
     const open = place();
-    const plugin = (runs: string[]) =>
-      definePlugin({
+    const feature = (runs: string[]) =>
+      defineFeature({
         name: "work",
         events: { "work.go": { schema: { type: "object" } } },
         processors: {
@@ -168,7 +168,7 @@ for (const [name, place] of Object.entries(places)) {
     const tried: string[] = [];
     for (let start = 1; start <= 3; start++) {
       const runs: string[] = [];
-      const rt = await createRuntime({ store: await open(), plugins: [plugin(runs)] });
+      const rt = await createRuntime({ store: await open(), features: [feature(runs)] });
       if (start === 1) {
         await rt.emit("work.go", { name: "hangs", hang: true });
         await rt.emit("work.go", { name: "quick" });
@@ -188,7 +188,7 @@ for (const [name, place] of Object.entries(places)) {
     ]);
     const runs: string[] = [];
     const store = await open();
-    const rt = await createRuntime({ store, plugins: [plugin(runs)] });
+    const rt = await createRuntime({ store, features: [feature(runs)] });
     await rt.idle();
     // A fourth start doesn't run it: it failed, on the record, and its cursor moved past it.
     assertEquals(runs, ["quick again"]);
@@ -207,7 +207,7 @@ for (const [name, place] of Object.entries(places)) {
     await rt.close();
     // And the next start gives nothing back.
     const quiet: string[] = [];
-    const after = await createRuntime({ store: await open(), plugins: [plugin(quiet)] });
+    const after = await createRuntime({ store: await open(), features: [feature(quiet)] });
     await after.idle();
     assertEquals(quiet, []);
     await after.close();

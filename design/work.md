@@ -1,7 +1,7 @@
 # Work: who, for whom, where
 
 Agreed 2026-11-08. The runtime carried who acts, and agents carried for whom (`for`), but where the
-work was stayed in each plugin: tools read their chat to find its space, and reach ignored it. The
+work was stayed in each feature: tools read their chat to find its space, and reach ignored it. The
 four core agents are members of every space, so North working for Ana in a shared space reached all
 of Ana's spaces, and only labels stood between her Finance and Launch's members. Now all work runs
 as who, for whom, where, and an Action's `allow` is asked wherever someone acts.
@@ -12,7 +12,7 @@ as who, for whom, where, and an Action's `allow` is asked wherever someone acts.
   `{ kind: "agent", id: "north", for: { kind: "person", id: "ana" }, in: "launch" }`. A person
   acting themselves is `{ kind: "person", id: "ana", in: "launch" }`; a contact on a line,
   `{ kind: "contact", id, in: <the line's space> }`.
-- **`in` is opaque to the runtime,** like an actor's `id`. Only the access plugin says what a space
+- **`in` is opaque to the runtime,** like an actor's `id`. Only the access feature says what a space
   is. It's optional: the system's work, and an app without spaces, leave it out, and nothing
   narrows.
 - **It fits sign-in for outside assistants** (MCP sign-in, proposed): a token is
@@ -50,11 +50,11 @@ What a browser says is said, never proved: it's what the record shows and what t
 a person's own reach isn't narrowed by it. What an agent reaches is set by its chat's space, which
 the turn reads itself. So the same trio reaches the same whichever way it came in: a host, a page
 (even one saying it's elsewhere), the terminal, a routine, a key, a hand-over
-(`plugins/access/tests/where.test.ts`).
+(`features/access/tests/where.test.ts`).
 
-## What the spaces plugin owns
+## What the spaces feature owns
 
-What a space means stays in `plugins/access/spaces`: members, roles, invitations, sharing, sources,
+What a space means stays in `features/access/spaces`: members, roles, invitations, sharing, sources,
 archiving, orgs. It gives `in` its meaning:
 
 - **Reach for work done for someone** (an agent's, a key's, or a person's done for them, `onBehalf`:
@@ -181,7 +181,7 @@ machine agreed, medians within 3%.)
 - **Tools know where they are** (`ctx.in`): documents, boards, computers (`whereFor`, `whereAwake`,
   `computer.allowed`, `preview`), cloud computers, apps, memory, skills, routines and an API's files
   no longer read their chat to find its space.
-- **The mcp plugin:** a listed tool without its `tool:<name>` View stops the app from starting (it
+- **The mcp feature:** a listed tool without its `tool:<name>` View stops the app from starting (it
   was left out quietly, said once in the log); its security note now says what reaches past a
   contact (internal Actions, grants, unruled collections), since every `allow` is asked.
 - **Labels:** an agent's `at` is `in`. In a shared space an agent reads only the space and what it
@@ -205,7 +205,7 @@ machine agreed, medians within 3%.)
   Personal space no longer takes labels from there: it's hers. See "Authority".)
 - **`account.token`** stays internal and unchanged: whether outside assistants may use connected
   accounts is MCP sign-in's question.
-- **Queries run by plugin code** (`collection.query`) still don't ask `allow`: their reads keep to
+- **Queries run by feature code** (`collection.query`) still don't ask `allow`: their reads keep to
   the rules, and only outside callers ask (`askable`, for an agent with its person too).
 - **Collections no rule speaks for** stay unchecked for trusted code (MCP sign-in proposes closing
   them to outside actors).

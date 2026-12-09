@@ -12,16 +12,16 @@ import { assert, assertEquals } from "@std/assert";
 import {
   type Actor,
   createRuntime,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type ViewContext,
 } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../../../plugins/models/mod.ts";
-import { chat, tool } from "../../../../plugins/agents/chat/mod.ts";
-import { access } from "../../../../plugins/access/mod.ts";
-import { webLines } from "../../../../plugins/interfaces/web/lines.ts";
+import models, { type LlmAdapter } from "../../../../features/models/mod.ts";
+import { chat, tool } from "../../../../features/agents/chat/mod.ts";
+import { access } from "../../../../features/access/mod.ts";
+import { webLines } from "../../../../features/interfaces/web/lines.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen, type Listener } from "../serve.ts";
 
@@ -73,7 +73,7 @@ const script: LlmAdapter = {
   },
 };
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: {
     provider: { script: { adapter: "script" } },
@@ -100,7 +100,7 @@ const app = definePlugin({
 });
 
 /** The page's front end: what a browser reads, as whoever it is. */
-const page = definePlugin({
+const page = defineFeature({
   name: "page",
   views: {
     live: (thread: string, ctx: ViewContext) =>
@@ -139,7 +139,7 @@ async function visitor(server: Listener, line: string): Promise<Client> {
       },
     },
     ticket: () => Promise.resolve(ticket),
-    plugins: [page],
+    features: [page],
   });
   await client.ready;
   return client;
@@ -180,7 +180,7 @@ async function setup(fn: (server: Listener, runtime: Runtime) => Promise<void>) 
   breakOnce = false;
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [models, chat, ...access, webLines, app, page],
+    features: [models, chat, ...access, webLines, app, page],
   });
   let server: Listener | undefined;
   try {

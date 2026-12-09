@@ -4,9 +4,9 @@
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
-import { changes, diffLines, hunksOf, linesOf } from "../../plugins/documents/lib/diff.ts";
-import { merge, mergeField, textOf } from "../../plugins/documents/lib/merge.ts";
-import { excerptOf } from "../../plugins/documents/lib/text.ts";
+import { changes, diffLines, hunksOf, linesOf } from "../../features/documents/lib/diff.ts";
+import { merge, mergeField, textOf } from "../../features/documents/lib/merge.ts";
+import { excerptOf } from "../../features/documents/lib/text.ts";
 
 const lines = (...l: string[]) => l.join("\n");
 

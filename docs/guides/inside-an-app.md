@@ -19,7 +19,7 @@ import { createRuntime, runtimes } from "pairz";
 import { sqliteStore } from "pairz/stores/sqlite";
 
 const units = runtimes(async (id) =>
-  await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), plugins })
+  await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), features })
 );
 
 const project = (await units.get(projectId))!;
@@ -153,7 +153,7 @@ in that unit. The rules:
   The runtime checks the signature in constant time. An unsigned, forged, expired or other unit's
   header is ignored and taken off the request. So a front that adds its secret and passes clients'
   headers on still makes nobody anyone. Routes never see the front's headers: the secret, as it
-  travels, stays out of plugin code.
+  travels, stays out of feature code.
 - **Where it came from is the front's to say.** `vouch` drops what a client said (`forwarded`,
   `x-forwarded-*`, `x-real-ip`…) and sets `x-forwarded-for` to the `address` it's given, which the
   units read with `caller: { header: "x-forwarded-for", hops: 1 }`. `toNode` and `toBun` give the

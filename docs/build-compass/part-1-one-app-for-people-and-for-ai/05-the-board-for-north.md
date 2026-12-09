@@ -11,7 +11,7 @@ status: stable
 > Part 1 · Code: `chapter-5` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [who, for whom, where](../../reference.md#who-for-whom-where),
-> [contexts](../../reference.md#contexts), [chat](../../reference/plugins/chat.md)
+> [contexts](../../reference.md#contexts), [chat](../../reference/features/chat.md)
 
 ## The pain
 
@@ -31,8 +31,8 @@ act on.
 
 ```text
 Read node_modules/pairz/AGENTS.md ("Rules: do this, not that" on tools, Views and where an agent
-works), the-compiler.md ("A plugin, end to end"), reference.md ("Who, for whom, where"; "Contexts") and the chat
-plugin page. Give the board plugin @pairz/work's six tools: list_boards and read_board, which
+works), the-compiler.md ("A feature, end to end"), reference.md ("Who, for whom, where"; "Contexts") and the chat
+feature page. Give the board feature @pairz/work's six tools: list_boards and read_board, which
 only say which board; create_board, create_card and update_card as plain saves through ctx.db
 where the chat is (or an `in` its work reaches, checked with workIn); and move_card as
 { action: "card.move" }. A tool:<name> View for each, a text View of a board, and the six in
@@ -48,7 +48,7 @@ Fourteen files change: `git diff chapter-4 chapter-5`.
 
 ### Six tools
 
-`plugins/board/resources/tools.ts` fills chat's `tools` resource. Each tool works in its chat's
+`features/board/resources/tools.ts` fills chat's `tools` resource. Each tool works in its chat's
 space, or another space named by `in`:
 
 ```ts
@@ -158,7 +158,7 @@ View can show the board.
 
 ### Where a tool works
 
-`plugins/board/lib/tools.ts` holds what the tools share:
+`features/board/lib/tools.ts` holds what the tools share:
 
 ```ts
 /** A refusal for the model: public, so its words reach it, and it can act on them. */
@@ -186,13 +186,13 @@ export async function spaceFor(ctx: ToolContext, named: unknown, verb: WorkVerb)
   includes a write that needs the person's approval (`needs_approval`): AGENTS.md says to let it
   through to the turn, which asks the person.
 
-`plugin.ts` now says `requires: ["spaces", "chat"]`. The board imports chat's contract (`tool`,
+`feature.ts` now says `requires: ["spaces", "chat"]`. The board imports chat's contract (`tool`,
 `workIn`), and its tools are chat's resource, so it says so; `tests/boundaries.test.ts` holds it to
 that.
 
 ### What North reads
 
-`plugins/board/views/board.ts` is the board as text for a model:
+`features/board/views/board.ts` is the board as text for a model:
 
 ```ts
 import type { ViewContext } from "pairz";
@@ -219,7 +219,7 @@ export default function board(item: { _id: string }, ctx: ViewContext): string {
 }
 ```
 
-`plugins/board/views/tool/read_board.ts` is the-compiler.md's tool View ("A plugin, end to end"):
+`features/board/views/tool/read_board.ts` is the-compiler.md's tool View ("A feature, end to end"):
 
 ```ts
 import type { ViewContext } from "pairz";
@@ -257,11 +257,11 @@ returned (`{"board":"…"}`). The model reads the View's text.
 
 ### North
 
-`plugins/compass/resources/agents.ts` gives North the six, by name, and one line of production
+`features/compass/resources/agents.ts` gives North the six, by name, and one line of production
 Compass's instructions:
 
 ```ts
-/** What North works with: the board's tools, by name (the board plugin offers them). */
+/** What North works with: the board's tools, by name (the board feature offers them). */
 const BOARD = [
   "list_boards",
   "read_board",
@@ -363,9 +363,9 @@ Moving a card is `move_card`'s, which is `card.move`.
 5. **Refusals for a model are public failures, and nothing catches them** (AGENTS.md: "Errors for
    callers are `failure(code, message, { public: true })`"; "don't catch it, let it through to the
    turn").
-6. **A plugin imports another only through its contract, and requires it** (AGENTS.md: "Plugins
+6. **A feature imports another only through its contract, and requires it** (AGENTS.md: "Features
    reach each other only through the runtime"). `tool` and `workIn` come from
-   `pairz/plugins/agents/contract`, and `requires` lists `chat`. Names match the reference and the
+   `pairz/features/agents/contract`, and `requires` lists `chat`. Names match the reference and the
    `.d.ts`, not memory: `tool`, `workIn`, `ToolContext`, `WorkVerb`.
 
 ## Check it works

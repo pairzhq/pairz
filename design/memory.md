@@ -1,11 +1,11 @@
 # Memory and chat history
 
-Built 2026-10-27/28. Two references: the last Pairz's memory plugin (checkpoints with a "continuity"
-summary, notes with scopes, `remember`/`search`), and Taelin's optchat ("the chat itself is the
-memory": a binary tree of one-line summaries, a view, `zoom`). They answer different questions, so
-Pairz has both:
+Built 2026-10-27/28. Two references: the last Pairz's memory feature (checkpoints with a
+"continuity" summary, notes with scopes, `remember`/`search`), and Taelin's optchat ("the chat
+itself is the memory": a binary tree of one-line summaries, a view, `zoom`). They answer different
+questions, so Pairz has both:
 
-|            | Chat history (`history` plugin)                          | Memory (`memory` plugin)                                                       |
+|            | Chat history (`history` feature)                         | Memory (`memory` feature)                                                      |
 | ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Question   | What happened in this conversation?                      | What do we know, across conversations?                                         |
 | Kept as    | Every message, whole; summary lines over them            | Statements about a person, the agent, a thread, everyone                       |

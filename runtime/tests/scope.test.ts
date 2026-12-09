@@ -13,7 +13,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   inScope,
   type Runtime,
   type ViewContext,
@@ -32,7 +32,7 @@ const key: Actor = {
 const person = (actor: Actor) => actor.kind === "person";
 
 /** Notes, each its owner's, and a log of what was done (read only through the rules too). */
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -88,7 +88,7 @@ const notes = definePlugin({
 });
 
 /** The client's front end: notes and the log, read directly; and the queries. */
-const front = definePlugin({
+const front = defineFeature({
   name: "notes-front",
   requires: ["notes"],
   views: {
@@ -106,7 +106,7 @@ async function setup(
   const topic = `scope-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [notes, testWho],
+    features: [notes, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const clients: ReturnType<typeof connect>[] = [];
@@ -115,7 +115,7 @@ async function setup(
       transport: { type: "in-process", config: { topic } },
       // A ticket from the runtime's /connect, for whoever the test says (its scope too).
       ticket: () => ticketFor(rt, actor),
-      plugins: [front],
+      features: [front],
     });
     clients.push(client);
     return client;

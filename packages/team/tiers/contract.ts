@@ -1,8 +1,8 @@
 /**
- * The tiers plugin's contract: the shapes of a tier (its `tiers` resource), a
+ * The tiers feature's contract: the shapes of a tier (its `tiers` resource), a
  * kind of work (`tierKinds`), what levels chose, and what its queries answer,
  * and the resource kinds it reads (`planTier`, `planCredits`,
- * `typicalMessage`, and the models plugin's `connectedPlans`). The rest is
+ * `typicalMessage`, and the models feature's `connectedPlans`). The rest is
  * reached by name: its collections (`modelChoice`, `tierTemplate`,
  * `tierKind`), its queries (`modelChoice.offered`, `modelChoice.agent`,
  * `modelChoice.harnesses`) and its Actions (`tiers.model`, `tiers.choose`,

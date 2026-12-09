@@ -4,7 +4,7 @@
  * own `Bun.serve` with `toBun`. Each takes a fetch handler (`runtime.fetch`,
  * a pool's `units.fetch`) and gives what that server calls: its requests,
  * and the upgrades of the runtime's own socket (`/oxian`: browsers,
- * executors, plugins' workers), accepted where the server is.
+ * executors, features' workers), accepted where the server is.
  *
  * - **The whole path goes in**, as the browser asked for it (Express's
  *   `originalUrl`, not what's left after its mount path): mount Pairz under

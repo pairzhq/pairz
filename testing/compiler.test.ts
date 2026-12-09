@@ -57,9 +57,9 @@ const verify = (dir: string) =>
   );
 const tsc = (dir: string, fails = false) =>
   run(dir, "node", [join(root, "node_modules/typescript/bin/tsc"), "--noEmit"], fails);
-const host = ".pairz/build/plugins/orders";
+const host = ".pairz/build/features/orders";
 
-test("gen assembles each host and gets the names of the composed app, including hand-written plugins", () => {
+test("gen assembles each host and gets the names of the composed app, including hand-written features", () => {
   const dir = app();
   gen(dir);
   for (const entry of ["mod", "web", "terminal"]) {
@@ -69,10 +69,10 @@ test("gen assembles each host and gets the names of the composed app, including 
     );
   }
   assert.equal(read(dir, "pairz-env.d.ts"), read(fixture, "snapshots/names.snap"));
-  assert.ok(!existsSync(join(dir, ".pairz/build/plugins/manual")));
+  assert.ok(!existsSync(join(dir, ".pairz/build/features/manual")));
   assert.equal(
-    specifier("..\\..\\plugins\\orders\\actions\\order.ship.ts"),
-    "../../plugins/orders/actions/order.ship.ts",
+    specifier("..\\..\\features\\orders\\actions\\order.ship.ts"),
+    "../../features/orders/actions/order.ship.ts",
   );
   tsc(dir);
   verify(dir);
@@ -106,13 +106,13 @@ test("check writes the ignored build, fails on stale or missing names without wr
   gen(dir);
   assert.equal(read(dir, "pairz-env.d.ts"), names);
   for (const path of ["actions/ship.ts", "collections/README.md", "adapters/local.ts"]) {
-    const file = join(dir, "plugins/orders", path);
+    const file = join(dir, "features/orders", path);
     writeFileSync(file, "");
     assert.match(gen(dir, ["--check"], true), /Unexpected declaration/);
     rmSync(file);
   }
   writeFileSync(
-    join(dir, "plugins/orders/views/web/screen/orders.tsx"),
+    join(dir, "features/orders/views/web/screen/orders.tsx"),
     "export const screen = 1;",
   );
   assert.match(gen(dir, ["--check"], true), /default/i);
@@ -132,19 +132,19 @@ test("check compares the app's own names, and not a name a newer Pairz adds", ()
   // A name of the app's own that's stale (its Action, renamed) still fails it.
   writeFileSync(join(dir, "pairz-env.d.ts"), older.replace('"order.ship"', '"order.send"'));
   assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale/);
-  // So does one missing (the hand-written plugin's View), and gen writes them all.
+  // So does one missing (the hand-written feature's View), and gen writes them all.
   writeFileSync(join(dir, "pairz-env.d.ts"), older.replace('"order.history" | ', ""));
   assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale/);
   gen(dir);
   assert.equal(read(dir, "pairz-env.d.ts"), names);
 });
 
-test("gen writes SURFACE.md of the app's own plugins, the same each run, and check keeps it current", () => {
+test("gen writes SURFACE.md of the app's own features, the same each run, and check keeps it current", () => {
   const dir = app();
   gen(dir);
   const surface = read(dir, "SURFACE.md");
   assert.equal(surface, read(fixture, "snapshots/surface.snap"));
-  // The plugins in plugins/, generated or by hand; not Pairz's identity, which app.ts lists first.
+  // The features in features/, generated or by hand; not Pairz's identity, which app.ts lists first.
   assert.match(surface, /^## `manual`$/m);
   assert.doesNotMatch(surface, /identity|person\.rename/);
   const written = statSync(join(dir, "SURFACE.md")).mtimeMs;
@@ -154,7 +154,7 @@ test("gen writes SURFACE.md of the app's own plugins, the same each run, and che
   // An Action added: check fails until gen runs, then the file has it, and what its code does as a
   // grant.
   writeFileSync(
-    join(dir, "plugins/orders/actions/order.cancel.ts"),
+    join(dir, "features/orders/actions/order.cancel.ts"),
     `import { defineAction, grant, inPerson } from "pairz";
 
 export default defineAction({
@@ -180,7 +180,7 @@ export default defineAction({
   assert.equal(read(dir, "SURFACE.md"), surface);
   // A change no name shows: who may ship an order. The names pass; the surface doesn't.
   gen(dir);
-  const ship = "plugins/orders/actions/order.ship.ts";
+  const ship = "features/orders/actions/order.ship.ts";
   writeFileSync(
     join(dir, ship),
     read(dir, ship).replace(
@@ -200,9 +200,9 @@ export default defineAction({
   );
 });
 
-test("gen writes each plugin's lib/ CSS as the module beside it, which check keeps current", async () => {
+test("gen writes each feature's lib/ CSS as the module beside it, which check keeps current", async () => {
   const dir = app();
-  const css = join(dir, "plugins/orders/lib/orders.css");
+  const css = join(dir, "features/orders/lib/orders.css");
   const module = css + ".ts";
   // Its opening doc comment is for whoever edits it; the rest is its text, as it's written.
   writeFileSync(
@@ -213,10 +213,10 @@ test("gen writes each plugin's lib/ CSS as the module beside it, which check kee
   const text = (await import(pathToFileURL(module).href)).default;
   assert.equal(text, '\n.o::before { content: "`${a}` \\201C"; }\n');
   // A changed .css: check fails, and leaves its module as it was.
-  const written = read(dir, "plugins/orders/lib/orders.css.ts");
+  const written = read(dir, "features/orders/lib/orders.css.ts");
   writeFileSync(css, ".o { color: var(--primary); }\n");
   assert.match(gen(dir, ["--check"], true), /orders\.css\.ts is stale/);
-  assert.equal(read(dir, "plugins/orders/lib/orders.css.ts"), written);
+  assert.equal(read(dir, "features/orders/lib/orders.css.ts"), written);
   gen(dir);
   gen(dir, ["--check"]);
   // A .css gone: so is its module.
@@ -230,7 +230,7 @@ test("check rebuilds a changed type's schemas, and schema diagnostics leave all 
   const dir = app();
   gen(dir);
   const mod = host + "/mod.ts";
-  const contract = "plugins/orders/contract.ts";
+  const contract = "features/orders/contract.ts";
   const original = read(dir, contract);
   writeFileSync(join(dir, contract), original.replace("@minimum 1", "@minimum 3"));
   gen(dir, ["--check"]);
@@ -244,15 +244,15 @@ test("check rebuilds a changed type's schemas, and schema diagnostics leave all 
     assert.match(output, /invoice.ts: schema.quantity: Date/);
     assert.ok(existsSync(extra));
     assert.match(read(dir, mod), /"minimum": 3/);
-    assert.ok(!existsSync(join(dir, "plugins/orders/mod.ts")));
+    assert.ok(!existsSync(join(dir, "features/orders/mod.ts")));
   }
 });
 
-test("eject keeps the app's imports working and gen leaves both hand-written plugins alone", () => {
+test("eject keeps the app's imports working and gen leaves both hand-written features alone", () => {
   const dir = app();
   gen(dir);
   gen(dir, ["--eject", "orders"]);
-  const path = "plugins/orders/mod.ts";
+  const path = "features/orders/mod.ts";
   assert.match(read(dir, path), /from "\.\/actions\/order.ship.ts"/);
   assert.ok(!existsSync(join(dir, host)));
   const names = statSync(join(dir, "pairz-env.d.ts")).mtimeMs;
@@ -280,10 +280,10 @@ test("watch reloads the app's imported collection when its query changes", async
   };
   try {
     await waitFor("order.pending");
-    const path = "plugins/orders/collections/order.ts";
+    const path = "features/orders/collections/order.ts";
     writeFileSync(join(dir, path), read(dir, path).replace("pending:", "unshipped:"));
     await waitFor("order.unshipped");
-    const contract = "plugins/orders/contract.ts";
+    const contract = "features/orders/contract.ts";
     const source = read(dir, contract);
     writeFileSync(join(dir, "invoice.ts"), source);
     writeFileSync(join(dir, contract), 'export type { Invoice, OrderId } from "../../invoice.ts";');

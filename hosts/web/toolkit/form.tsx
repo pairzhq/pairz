@@ -1,5 +1,5 @@
 /**
- * A form whose parts take part in its save, even a View another plugin
+ * A form whose parts take part in its save, even a View another feature
  * shows inside it (a settings tab's form, and in it a panel of reward
  * packages): one Submit saves them all, as one form.
  *
@@ -13,7 +13,7 @@
  * first. While it saves, `useFormState()` says so (`submitting`), for its
  * buttons; a second submit meanwhile is ignored.
  *
- * A part shown inside another plugin's form (a View, through `ctx.show`) is
+ * A part shown inside another feature's form (a View, through `ctx.show`) is
  * in that form's React tree, so it finds it. Outside any `Form`,
  * `useFormSubmit` says so (`inForm: false`), and the part shows a Submit of
  * its own. Saving everything together in one Action (one transaction) is
@@ -30,7 +30,7 @@
  *   <Button type="submit" variant="primary">Save</Button>
  * </Form>
  *
- * // The panel, another plugin's View:
+ * // The panel, another feature's View:
  * const { inForm } = useFormSubmit(() => (valid(rows) ? { packages: rows } : false));
  * ```
  */

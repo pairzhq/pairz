@@ -1,6 +1,6 @@
 /**
- * `member(dir, org)`: the plugin each org's runtime gets from the directory
- * (`dir`, its runtime) that serves it, beside the app's own plugins:
+ * `member(dir, org)`: the feature each org's runtime gets from the directory
+ * (`dir`, its runtime) that serves it, beside the app's own features:
  *
  * - **Which org it is** (`resources.org`: its id, name, kind and address,
  *   `/o/<org>`, where what needs no browser's session reaches it: a
@@ -17,11 +17,11 @@
  *   routes/enter.ts).
  */
 import {
-  definePlugin,
+  defineFeature,
+  type Feature,
   forbidden,
   type HostsSettings,
   ownHost,
-  type Plugin,
   type Runtime,
 } from "pairz";
 import { enterRoute } from "../routes/enter.ts";
@@ -33,13 +33,13 @@ import { forget, HANDOFF, plainHost } from "./state.ts";
 export function member(
   dir: Pick<Runtime, "call" | "describe">,
   org: Pick<OrgInfo, "id" | "name" | "kind">,
-): Plugin {
+): Feature {
   const resources = dir.describe().resources;
   const hosts = resources.hosts as HostsSettings | undefined;
   const base = baseOf(org.id);
   const ask = <R = unknown>(action: string, input: Record<string, unknown> = {}) =>
     dir.call<R>(action, { org: org.id, ...input });
-  return definePlugin({
+  return defineFeature({
     name: "directory-member",
     // Its `/enter` starts identity's session, and sets identity's cookie.
     requires: ["identity"],

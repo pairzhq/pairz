@@ -1,5 +1,5 @@
 /**
- * The credits plugin's contract: what a way of paying may import, the shapes of
+ * The credits feature's contract: what a way of paying may import, the shapes of
  * what it tells `billing.apply`, and whether an org's kind fits a plan
  * (`unfit`, `orgKind`). The rest it reaches by name: `billing.plan` (the org's
  * plan, started if need be) and `billing.apply` (a payment, or a plan

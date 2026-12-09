@@ -1,19 +1,19 @@
 /**
- * A plugin's declaration: everything it declares, as JSON, read from the
- * plugin and never run (its `allow`s are asked about made-up callers, its
- * startup check runs on its own configuration). A tiny plugin shows each
- * part; Pairz's own plugins show it holds for real ones (and each product
+ * A feature's declaration: everything it declares, as JSON, read from the
+ * feature and never run (its `allow`s are asked about made-up callers, its
+ * startup check runs on its own configuration). A tiny feature shows each
+ * part; Pairz's own features show it holds for real ones (and each product
  * package's tests, for its own).
  */
 import { assert, assertEquals, assertFalse } from "@std/assert";
 import {
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
+  type Feature,
   inPerson,
   people,
   peopleOrContacts,
-  type Plugin,
 } from "../mod.ts";
 import {
   describe,
@@ -25,9 +25,9 @@ import {
   probe,
   underName,
 } from "../describe.ts";
-import { chat } from "../../plugins/agents/mod.ts";
-import { googleSignIn, identity } from "../../plugins/access/mod.ts";
-import { api, maintenance, mcp } from "../../plugins/interfaces/mod.ts";
+import { chat } from "../../features/agents/mod.ts";
+import { googleSignIn, identity } from "../../features/access/mod.ts";
+import { api, maintenance, mcp } from "../../features/interfaces/mod.ts";
 import { test } from "../../testing/mod.ts";
 
 let ran = 0;
@@ -36,8 +36,8 @@ const run = () => {
   throw new Error("describe ran an Action");
 };
 
-/** A plugin with one of everything. */
-const notes: Plugin = definePlugin({
+/** A feature with one of everything. */
+const notes: Feature = defineFeature({
   name: "notes",
   requires: ["spaces"],
   collections: {
@@ -154,7 +154,7 @@ const notes: Plugin = definePlugin({
   },
 });
 
-test("describe: a plugin's data, by part, without running it", async () => {
+test("describe: a feature's data, by part, without running it", async () => {
   ran = 0;
   const d = await describe(notes, { layer: "standard", runtime: "^1.0.0" });
   assertEquals(ran, 0);
@@ -357,7 +357,7 @@ test("listing: a schema, routes under its name, settings in its contract; warnin
     ),
   );
 
-  const tidy = await describe(definePlugin({
+  const tidy = await describe(defineFeature({
     name: "tidy",
     collections: { tidy: { schema: { type: "object", properties: { at: { type: "string" } } } } },
     actions: {

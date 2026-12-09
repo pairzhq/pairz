@@ -8,7 +8,7 @@
  */
 import { assertEquals, assertRejects } from "@std/assert";
 import { createWorker } from "@oxian/oxian-js";
-import { type Actor, createRuntime, defineAction, definePlugin } from "../mod.ts";
+import { type Actor, createRuntime, defineAction, defineFeature } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { decode, encode, type Job, OP, type OpReply, output, RUN } from "../wire.ts";
 import { test } from "../../testing/mod.ts";
@@ -16,7 +16,7 @@ import { test } from "../../testing/mod.ts";
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   collections: { note: { schema: { type: "object" } } },
   actions: {
@@ -33,7 +33,7 @@ test("an executor acts only as its job's actor, or says it acts for them", async
   const topic = `authority-${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [app],
+    features: [app],
     executors: 0,
     transports: [{ type: "in-process", config: { topic } }],
   });
@@ -90,7 +90,7 @@ test("an executor acts only as its job's actor, or says it acts for them", async
 test("a call run again under its id finds what its nested calls did, as whom it works for", async () => {
   let inner = 0;
   let outer = 0;
-  const retried = definePlugin({
+  const retried = defineFeature({
     name: "retried",
     actions: {
       "retried.inner": defineAction({ input: { type: "object" }, run: () => ++inner }),
@@ -106,7 +106,7 @@ test("a call run again under its id finds what its nested calls did, as whom it 
       }),
     },
   });
-  const rt = await createRuntime({ store: memoryStore(), plugins: [retried] });
+  const rt = await createRuntime({ store: memoryStore(), features: [retried] });
   try {
     const call = () => rt.call("retried.outer", {}, { actor: ana, id: "o1" });
     await assertRejects(call, Error, "fails once");

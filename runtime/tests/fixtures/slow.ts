@@ -1,7 +1,7 @@
 /** Work that waits before writing anything: an action, and a processor delivery. */
-import { defineAction, definePlugin } from "../../mod.ts";
+import { defineAction, defineFeature } from "../../mod.ts";
 
-export default definePlugin({
+export default defineFeature({
   name: "slow",
   events: {
     "slow.go": { schema: { type: "object" } },

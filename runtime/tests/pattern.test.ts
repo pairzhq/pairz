@@ -7,7 +7,7 @@
  */
 import { assert, assertEquals, assertThrows } from "@std/assert";
 import { pattern, PATTERN_MOST } from "../pattern.ts";
-import { type Actor, createRuntime, defineCollection, definePlugin } from "../mod.ts";
+import { type Actor, createRuntime, defineCollection, defineFeature } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../testing/mod.ts";
 
@@ -204,8 +204,8 @@ test("text escaped as JavaScript escapes it is a pattern that matches that text"
 test("an outside caller sends its own pattern over REST, matched within its rule", async () => {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [
-      definePlugin({
+    features: [
+      defineFeature({
         name: "names",
         collections: {
           contact: defineCollection({

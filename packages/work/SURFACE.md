@@ -1,11 +1,11 @@
 # SURFACE.md
 
-<!-- Written by pairz gen from the app's own plugins. Don't edit it: run pairz gen. -->
+<!-- Written by pairz gen from the app's own features. Don't edit it: run pairz gen. -->
 
-What the app's own plugins (`plugins/<name>/`) let callers do, as they declare it: a fact a line,
+What the app's own features (`features/<name>/`) let callers do, as they declare it: a fact a line,
 the riskiest first. Reviewing a change, read this file's diff first, then the code behind its risky
 lines. Callers: person · agent · contact · public · key, each ✓ (let in), ✗ (kept out) or
-"depends on input". Pairz's plugins and installed packages' aren't here.
+"depends on input". Pairz's features and installed packages' aren't here.
 
 ## `boards`
 

@@ -150,7 +150,7 @@ try {
         config: { url: `ws://127.0.0.1:${PORT}/u/${unit}/oxian`, allowInsecureLoopback: true },
       },
       ticket: async () => (await (await ask("POST", "/connect")).json()).ticket,
-      plugins: [],
+      features: [],
     });
     try {
       await client.ready;

@@ -5,7 +5,7 @@
  *   placed apart by changing its placement);
  * - `staff`: the emails of platform staff to start with;
  * - `orgs`: the orgs' runtimes (`runtimes(open)`, the runtime's pool), the
- *   app's: each opened with the org's own store and plugins, and
+ *   app's: each opened with the org's own store and features, and
  *   `member(dir, org)`. The directory's routes forward to them;
  * - `lobby`: what answers someone signed in nowhere (the sign-in page): a
  *   runtime with the page (`webPage`), or any fetch handler. Without one,
@@ -41,7 +41,7 @@ export type DirectorySettings = {
   /** The emails of platform staff to start with. */
   staff?: string[];
   /**
-   * The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and plugins, and
+   * The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and
    * `directory.member(dir, org)`: the directory's routes forward to them.
    */
   orgs?: Runtimes;

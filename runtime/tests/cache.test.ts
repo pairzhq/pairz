@@ -6,7 +6,13 @@
  * store, on every store.
  */
 import { assert, assertEquals } from "@std/assert";
-import { createRuntime, defineAction, defineCollection, definePlugin, type Store } from "../mod.ts";
+import {
+  createRuntime,
+  defineAction,
+  defineCollection,
+  defineFeature,
+  type Store,
+} from "../mod.ts";
 import type { Filter, FindOptions } from "../store.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
@@ -39,7 +45,7 @@ const QUERIES: { filter: Filter; options: FindOptions }[] = [
 const COUNTS: Filter[] = [{ group: "a" }, { rank: { $gt: 3 } }, {}];
 
 const object = { type: "object" } as const;
-const items = definePlugin({
+const items = defineFeature({
   name: "items",
   collections: {
     item: defineCollection({
@@ -95,7 +101,7 @@ for (const [name, make] of Object.entries(stores)) {
   for (const seed of [42, 7, 2026]) {
     test(`${name}: cached reads always equal the store's (seed ${seed})`, async () => {
       const store = await make();
-      const runtime = await createRuntime({ store, plugins: [items] });
+      const runtime = await createRuntime({ store, features: [items] });
       const next = random(seed);
       const pick = <T>(list: T[]) => list[Math.floor(next() * list.length)];
       const ids = Array.from({ length: 12 }, (_, i) => `i${i}`);
@@ -156,7 +162,7 @@ for (const [name, make] of Object.entries(stores)) {
 }
 
 test("a write to one collection leaves other collections' cached queries alone", async () => {
-  const other = definePlugin({
+  const other = defineFeature({
     name: "other",
     collections: { note: defineCollection({ schema: { type: "object" } }) },
     actions: {
@@ -166,7 +172,7 @@ test("a write to one collection leaves other collections' cached queries alone",
       }),
     },
   });
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [items, other] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [items, other] });
   await runtime.call("item.add", { group: "a", rank: 1, label: "p" });
   const query = { filter: { group: "a" }, options: { sort: { rank: 1 } } };
   await runtime.query("item.find", query);

@@ -26,7 +26,7 @@ The runtime knows 5 things about every call.
   for someone, such as a tool's `ctx.call`. For an agent, it asks for the agent and for its person.
 - **Views** are what anyone sees. A View turns data into what one place shows: React in a browser,
   Ink in a terminal, text in a model's prompt. Observed, it runs again when what it read changes.
-- **Rules at the data.** A plugin's `guard` gives, for an actor and a collection, the filter its
+- **Rules at the data.** A feature's `guard` gives, for an actor and a collection, the filter its
   documents must match. The owner applies it to every read and write the actor's work makes,
   whichever door the work came in by.
 - **The record.** Every write records events in the same commit, each naming its actor, for whom and
@@ -46,12 +46,12 @@ Ana in her own space:
 }
 ```
 
-`in` is opaque to the runtime, as `id` is. It carries it and records it, and a plugin gives it
-meaning. So it does with a plugin's own fields: `thread` is chat's, the conversation the agent works
-in. With the access plugin, `in` is a space, and an agent's work for a person reaches only what the
-person reaches, within the agent's own memberships, in that space and what it draws on. In the
-person's own Personal space, that's everything they reach, and what its agents do there for them is
-theirs, wherever it goes: their chief of staff. The decisions behind this are in
+`in` is opaque to the runtime, as `id` is. It carries it and records it, and a feature gives it
+meaning. So it does with a feature's own fields: `thread` is chat's, the conversation the agent
+works in. With the access feature, `in` is a space, and an agent's work for a person reaches only
+what the person reaches, within the agent's own memberships, in that space and what it draws on. In
+the person's own Personal space, that's everything they reach, and what its agents do there for them
+is theirs, wherever it goes: their chief of staff. The decisions behind this are in
 [the work design](../design/work.md).
 
 ## One call, end to end
@@ -74,7 +74,7 @@ owner: the rules (guard) ─► one writer ─► store ─── 4. writes and 
 cache and kept reach ─► subscribers ─► Processors ─► observed Views ─── 5. the commit goes out
 ```
 
-1. **The door says who.** Plugins' `who` turns a request's credential into an actor: a session's
+1. **The door says who.** Features' `who` turns a request's credential into an actor: a session's
    cookie, a developer key. A line (MCP, WhatsApp, a site's chat) makes a stranger a contact. Each
    door also says where the work is.
 2. **`allow` is asked.** An actor calls only an Action whose `allow` lets them in. A key also calls
@@ -101,7 +101,7 @@ cache and kept reach ─► subscribers ─► Processors ─► observed Views 
 
 ## The promises
 
-The runtime keeps these whatever the plugins do.
+The runtime keeps these whatever the features do.
 
 1. **A fenced owner can't commit.** An owner claims its store by moving the store's epoch, and every
    commit checks it. An old owner that's still running fails with `fenced`, and from then on stops
@@ -122,28 +122,29 @@ The runtime keeps these whatever the plugins do.
 8. **What the owner keeps is never stale.** Each commit updates its cache and lets go of the kept
    answers it changed before anything reacting to that commit reads.
 
-With the access plugin, one more holds: **an agent's work for someone reaches at most what they
+With the access feature, one more holds: **an agent's work for someone reaches at most what they
 reach,** within the agent's memberships, where it works and what that place draws on.
 
 ## The layers
 
-An app is a list of plugins over a runtime, run by a host. Each layer imports only what it may, and
+An app is a list of features over a runtime, run by a host. Each layer imports only what it may, and
 `testing/boundaries.test.ts` fails otherwise.
 
-| Layer                    | What it is                                                    | What it imports                                                                 |
-| ------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| The runtime              | the engine, its contract and its ports                        | nothing outside it                                                              |
-| Stores and exporters     | where the runtime keeps things, and where its measurements go | the runtime                                                                     |
-| Hosts                    | the places the app runs in: the browser, the terminal         | the runtime's public API                                                        |
-| Plugins                  | the features, Pairz's and yours                               | the runtime, the hosts' toolkits, their own files, other plugins' `contract.ts` |
-| Tests, examples and apps | what composes the layers                                      | anything                                                                        |
+| Layer                    | What it is                                                    | What it imports                                                                  |
+| ------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| The runtime              | the engine, its contract and its ports                        | nothing outside it                                                               |
+| Stores and exporters     | where the runtime keeps things, and where its measurements go | the runtime                                                                      |
+| Hosts                    | the places the app runs in: the browser, the terminal         | the runtime's public API                                                         |
+| Features                 | the app's areas: Pairz's standard ones, packages' and yours   | the runtime, the hosts' toolkits, their own files, other features' `contract.ts` |
+| Tests, examples and apps | what composes the layers                                      | anything                                                                         |
 
 The runtime knows only its primitives: collections, Actions, Processors, Views, resources and
-adapters, plus routes and `who` for HTTP. It never knows what a plugin is for.
+adapters, plus routes and `who` for HTTP. It never knows what a feature is for.
 
-Plugins merge in order. Two collections, Actions or Processors of one name are a mistake. Resources
-and schedules are configuration, and a later plugin patches an earlier one's entries as a JSON Merge
-Patch: objects merge, `null` removes, and anything else replaces. A later View, adapter or route
-replaces an earlier one of its name. Then each plugin's startup check reads the merged result.
+Features merge in order. Two collections, Actions or Processors of one name are a mistake. Resources
+and schedules are configuration, and a later feature patches an earlier one's entries as a JSON
+Merge Patch: objects merge, `null` removes, and anything else replaces. A later View, adapter or
+route replaces an earlier one of its name. Then each feature's startup check reads the merged
+result.
 
 The layout and the import rules in full are in [CONTRIBUTING.md](../CONTRIBUTING.md).

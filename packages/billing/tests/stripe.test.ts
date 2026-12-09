@@ -5,13 +5,13 @@
  * page, for who may, with what the webhook will need.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { type Actor, createRuntime, defineAction, definePlugin, runtimes } from "pairz";
+import { type Actor, createRuntime, defineAction, defineFeature, runtimes } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
-import models from "pairz/plugins/models";
-import { access } from "pairz/plugins/access";
-import { chat } from "pairz/plugins/agents";
-import { usage } from "pairz/plugins/billing";
+import models from "pairz/features/models";
+import { access } from "pairz/features/access";
+import { chat } from "pairz/features/agents";
+import { usage } from "pairz/features/billing";
 import { credits, stripe, stripeWebhook } from "../mod.ts";
 import { encode } from "../stripe/shared/api.ts";
 import { verified } from "../stripe/shared/events.ts";
@@ -86,7 +86,7 @@ async function setup(
   const rt = await createRuntime({
     store: await sqliteStore({ path: tempFile() }),
     fetch: fakeFetch,
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
@@ -94,7 +94,7 @@ async function setup(
       credits,
       stripe,
       stripeWebhook,
-      definePlugin({
+      defineFeature({
         name: "app",
         resources: {
           org: { id: "org-1", name: "Org", kind: "personal" },
@@ -562,7 +562,7 @@ test("with many orgs, the webhook is the directory's: each event lands in its or
   const orgs = runtimes(async (org) =>
     org === "nobody" ? undefined : await createRuntime({
       store: memoryStore(),
-      plugins: [definePlugin({
+      features: [defineFeature({
         name: "books",
         actions: {
           "billing.apply": defineAction({
@@ -576,9 +576,9 @@ test("with many orgs, the webhook is the directory's: each event lands in its or
   const dir = await createRuntime({
     store: memoryStore(),
     fetch: fakeFetch,
-    plugins: [
+    features: [
       stripeWebhook,
-      definePlugin({ name: "settings", resources: { stripe: { ...settings, orgs } } }),
+      defineFeature({ name: "settings", resources: { stripe: { ...settings, orgs } } }),
     ],
   });
   const send = async (event: unknown) => {
