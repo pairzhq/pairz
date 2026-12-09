@@ -891,8 +891,10 @@ REST API at `/api/`) and features' routes. Hosts only listen: `Deno.serve(runtim
   its path. `null` removes an earlier feature's route. Its `ctx` has `runtime` (trusted code),
   `actor` (who the request is), `params`, `base` (the path the app is under for this request: a
   router's, else `page.base`; `""` at the root), `cookies` and `upgrade`. Routes deal with HTTP, and
-  Actions do the work. A thrown `failure`'s code answers as its status: 400, 401, 403, 404, 429,
-  else 500.
+  Actions do the work. A route calls them as its caller,
+  `ctx.runtime.call(action, input, { actor: ctx.actor })`, and their `allow` says who may: only a
+  sign-in (which proves who someone is) and a webhook (which checks a provider's signature) call as
+  the system. A thrown `failure`'s code answers as its status: 400, 401, 403, 404, 429, else 500.
 - **A route's WebSocket:** `ctx.upgrade({ protocol? })` takes the request's upgrade and gives
   `{ socket, response }`. The route answers with `response` as it is, and `socket` is a browser's
   `WebSocket` for events, `send`, `close` and `bufferedAmount`. `protocol` is the one the route

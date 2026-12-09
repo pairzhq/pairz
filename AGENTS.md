@@ -132,6 +132,10 @@ A line each. Each name links the detail and the code.
 - **[Going past the actor's reach is a named grant](docs/reference.md#who-may-call-allow).** Keys
   stay in code: never in Action inputs, never with a model. Never a bare `ctx.as()` around an
   Action's writes to get past the app's own guard: the rules then never see the person.
+- **[A route calls as its caller](docs/reference.md#routes-and-who):**
+  `ctx.runtime.call(action, input, { actor: ctx.actor })`, so the rules and the record name who it
+  was. Who may is the Action's `allow`, not a check in the route. Only a sign-in (it proves who
+  someone is) and a webhook (it checks a provider's signature) call as the system.
 - **[Settings are resources, not code.](docs/guides/the-compiler.md#settings-are-resources-not-code)**
   `app.ts` reads no environment; settings choose resources, never which features it lists. Agents
   name a model alias that the app sets.
