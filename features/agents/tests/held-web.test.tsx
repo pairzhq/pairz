@@ -21,8 +21,8 @@ import llmMessageView from "../../chat/views/llm.message.ts";
 import { type Listed, matches, threadTitle, titleOf } from "../../chat/lib/web/listed.ts";
 import { recentView } from "../../chat/lib/web/recent.tsx";
 import { chatPaletteView } from "../../chat/lib/web/palette.tsx";
-import { messageView as whatsAppView } from "../../interfaces/whatsapp/views/message.ts";
-import { messageView as voiceView } from "../../interfaces/voice/views/message.ts";
+import whatsAppView from "../../whatsapp/views/whatsapp.message.ts";
+import voiceView from "../../voice/views/voice.message.ts";
 
 const at = new Date().toISOString();
 

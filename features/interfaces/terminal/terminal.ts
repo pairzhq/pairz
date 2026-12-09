@@ -1,32 +1,7 @@
-/**
- * The terminal's front end, for the process that draws: the `shell` View
- * (what's open, the scrollback, where you type), where you type's prompt,
- * and the View any kind without its own falls back to. Add it beside the
- * terminal's data (`terminalFeature`, in every process) and the features' own
- * terminal front ends; the host (`hosts/terminal`) draws it:
- *
- * ```ts
- * const runtime = await createRuntime({ store, features: [...app, terminalShell, chatTerminal] });
- * await terminal({ runtime, me: "ana" });
- * ```
- */
-import { defineFeature, type Feature } from "../../../runtime/mod.ts";
-import { defaultView } from "./views/default.ts";
-import { promptView } from "./views/prompt.ts";
-import { shellView } from "./views/shell.tsx";
-
+// Moved to features/terminal-shell/: this file keeps the old entry point working until it goes,
+// with the terminal host's own exports it always had.
+export { terminalShell } from "../../terminal-shell/mod.ts";
 export { terminal, type TerminalOptions } from "../../../hosts/terminal/host.tsx";
 export { type Entry, Scrollback } from "../../../hosts/terminal/scrollback.tsx";
 export { Part } from "../../../hosts/terminal/part.tsx";
-export * from "../../../hosts/terminal/contract.ts";
-
-export const terminalShell: Feature = defineFeature({
-  name: "terminal-shell",
-  requires: ["terminal"],
-  views: {
-    "terminal.shell": shellView,
-    prompt: promptView,
-    // Anything else: its fields, one per line.
-    "terminal.default": defaultView,
-  },
-});
+export * from "../../terminal/contract.ts";

@@ -12,7 +12,7 @@ import { access } from "../../access/mod.ts";
 import { accounts } from "../../access/accounts/mod.ts";
 import { webTools } from "../../webTools/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
-import { said, setup } from "../../interfaces/mcp/tests/setup.ts";
+import { said, setup } from "../../mcp/tests/setup.ts";
 import { mcpClient } from "../mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
