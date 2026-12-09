@@ -113,7 +113,7 @@ You set it in `resources.push`, and 1 is a secret, kept out of your code.
 
 It builds on no other plugin.
 
-It ships with `pairz@1.0.0-rc.93`.
+It ships with `pairz@1.0.0-rc.94`.
 
 ## What it does on its own
 

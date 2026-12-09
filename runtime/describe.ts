@@ -19,8 +19,9 @@
  *   lets that caller in only "some" of the time: it depends on input.
  * - **The rest:** the tools it gives agents, its Views by where they show
  *   (from their names), routes, events it declares and the changes it
- *   records, what wakes its Processors, schedules, `who`, `guard` and
- *   `labels`, resources it provides, adapters, and kinds of worker.
+ *   records, what wakes its Processors, schedules, `who`, `guard` (and the
+ *   collections it rules, when `byCollection` made it) and `labels`,
+ *   resources it provides, adapters, and kinds of worker.
  * - **What it needs** (`needs`): the settings an operator gives it, from
  *   its contract's types (the CLI finds those), and what its startup check
  *   refuses when nothing is set.
@@ -351,6 +352,11 @@ export type Declaration = {
   indexes: { collection: string; indexes: string[][] }[];
   /** The collections it puts under the access rules (its `shared` resource). */
   shared: SharedDeclaration[];
+  /**
+   * The collections its guard has a rule for: `byCollection`'s keys. None: no guard, or one that
+   * doesn't say (`powers` has `guard` either way).
+   */
+  guards?: string[];
   actions: ActionDeclaration[];
   tools: ToolDeclaration[];
   views: ViewDeclaration[];
@@ -763,6 +769,14 @@ const sharedOf = (plugin: Plugin): SharedDeclaration[] =>
     by((s) => s.collection),
   );
 
+/** The collections its guard rules, when it says (`byCollection`'s guard does). */
+const guardsOf = (plugin: Plugin): string[] | undefined => {
+  const ruled = (plugin.guard as { collections?: unknown } | undefined)?.collections;
+  return Array.isArray(ruled) && ruled.every((c) => typeof c === "string")
+    ? sorted(ruled)
+    : undefined;
+};
+
 const routesOf = (plugin: Plugin): RouteDeclaration[] =>
   Object.entries(plugin.routes ?? {}).map(([path, route]) => {
     const methods = route ? methodsOf(route) : [];
@@ -945,6 +959,7 @@ export async function describe(
   const { keeps, indexes } = keepsOf(plugin, new Set(shared.map((s) => s.collection)));
   const { tools, calls } = toolsOf(plugin, Object.keys(plugin.actions ?? {}));
   const processors = processorsOf(plugin);
+  const guards = guardsOf(plugin);
   const check = await checkOf(plugin, options.checkTimeout ?? 1000);
   const settings = options.settings ?? [];
   const found = new Map<string, Set<ResourceRead["found"][number]>>();
@@ -970,6 +985,7 @@ export async function describe(
     keeps,
     indexes,
     shared,
+    ...(guards ? { guards } : {}),
     actions: actionsOf(plugin, calls),
     tools,
     views: viewsOf(plugin),

@@ -1,6 +1,6 @@
 {
   "name": "@pairz/pairz",
-  "version": "1.0.0-rc.93",
+  "version": "1.0.0-rc.94",
   "exports": {
     ".": "./runtime/mod.ts",
     "./gen": "./cli/mod.ts",
@@ -149,6 +149,7 @@
       "plugins/models/shared/catalog.json",
       "hosts/web/WORDS.md",
       "packages/*/WORDS.md",
+      "**/SURFACE.md",
       "package-lock.json",
       "**/*.css"
     ]

@@ -1,0 +1,87 @@
+# SURFACE.md
+
+<!-- Written by pairz gen from the app's own plugins. Don't edit it: run pairz gen. -->
+
+What the app's own plugins (`plugins/<name>/`) let callers do, as they declare it: a fact a line,
+the riskiest first. Reviewing a change, read this file's diff first, then the code behind its risky
+lines. Callers: person · agent · contact · public · key, each ✓ (let in), ✗ (kept out) or
+"depends on input". Pairz's plugins and installed packages' aren't here.
+
+## `manual`
+
+### Who may do what
+
+- none
+
+### Goes past the caller
+
+- none
+
+### Rules
+
+- none
+
+### Data
+
+- none
+
+### What reacts
+
+- none
+
+### Routes
+
+- none
+
+### Tools for agents
+
+- none
+
+### Settings it reads
+
+- none
+
+## `orders`
+
+### Who may do what
+
+- Action `invoice.issue`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+- Action `order.ship`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓ · tool `ship_order`
+- query `invoice.billed`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+- query `invoice.customers`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+- query `order.counted`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+- query `order.latest`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+- query `order.pending`: person ✓ · agent ✓ · contact ✗ · public ✗ · key ✓
+
+### Goes past the caller
+
+- none
+
+### Rules
+
+- none
+
+### Data
+
+- `invoice`: closed schema
+- `invoice.customerId`: string, required
+- `invoice.quantity`: number, required
+- `order`: open schema
+- `order.shipped`: boolean
+
+### What reacts
+
+- Processor `receipt`: hears `order.shipped`
+- schedule `dispatch`: every 1h, calls `order.ship`
+
+### Routes
+
+- `/orders`: any method
+
+### Tools for agents
+
+- `ship_order`: calls Action `order.ship` · only for agents that list it
+
+### Settings it reads
+
+- none

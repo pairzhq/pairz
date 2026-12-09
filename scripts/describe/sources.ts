@@ -22,6 +22,10 @@
 import { posix, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { SettingDeclaration, SettingField } from "../../runtime/describe.ts";
+// What `pairz gen`'s SURFACE.md reads of an app's plugin, and this of Pairz's: the same scan.
+import { readsIn, uncommented } from "../../cli/surface.ts";
+
+export { readsIn, uncommented };
 
 // deno-lint-ignore no-explicit-any
 type Json = any;
@@ -151,23 +155,9 @@ function reach(graph: Graph, starts: string[], folder: string): string[] {
   return [...seen].sort();
 }
 
-/** Source without its comments (strings that look like them are rare enough here). */
-export const uncommented = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
-
 /** Code without its strings' contents: names in them (`"email"`) aren't what it uses. */
 const unquoted = (code: string): string =>
   code.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
-
-/** The resource kinds code reads: `resources.<kind>`, `resources?.<kind>`, `resources["<kind>"]`. */
-export function readsIn(source: string): string[] {
-  const code = uncommented(source);
-  const kinds = [
-    ...code.matchAll(/\bresources\s*\??\.\s*([A-Za-z_$][\w$]*)/g),
-    ...code.matchAll(/\bresources\s*\??\.?\s*\[\s*["'`]([A-Za-z_$][\w$]*)["'`]\s*\]/g),
-  ].map(([, kind]) => kind);
-  return [...new Set(kinds)].sort();
-}
 
 /** How code reads a kind as a settings type: `resources.google ?? {}) as GoogleSettings`. */
 const castsIn = (source: string): [type: string, kind: string][] =>
