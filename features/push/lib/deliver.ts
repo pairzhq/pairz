@@ -4,15 +4,18 @@
  * notice to each of their devices, encrypted for it and signed with the
  * app's key; a device its push service says is gone is forgotten.
  */
-import type { Context } from "../../../../runtime/mod.ts";
-import type { LookingDoc } from "../collections/looking.ts";
-import { LOOKING_FOR } from "../collections/looking.ts";
-import type { SubscriptionDoc } from "../collections/subscription.ts";
+import type { Context, Event } from "../../../runtime/mod.ts";
+import { namesFor } from "../../access/spaces/contract.ts";
+import type { LookingDoc } from "../collections/pushLooking.ts";
+import type { SubscriptionDoc } from "../collections/pushSubscription.ts";
 import type { PushNotice, PushSettings } from "../contract.ts";
 import { settingsOf } from "./settings.ts";
 import { encrypt, vapid } from "./webpush.ts";
 
 export type Sent = { sent: number; removed: number; failed: number };
+
+/** How long a tab that said it shows counts as showing, unless it says again. */
+export const LOOKING_FOR = 90_000;
 
 /** A tab of theirs shows the app, and said so in the last minute and a half. */
 export async function looking(ctx: Context, person: string, now = Date.now()): Promise<boolean> {
@@ -83,3 +86,17 @@ export const gist = (text: string | undefined, max = 180) => {
 /** Where a chat opens in the app. */
 export const chatUrl = (thread: string, space?: string) =>
   `/thread/${encodeURIComponent(thread)}${space ? `?in=${encodeURIComponent(space)}` : ""}`;
+
+/** Older than this, an event's notification is too late to send. */
+const FRESH = 5 * 60_000;
+
+export const fresh = (event: Event) => Date.now() - Date.parse(String(event.at ?? "")) < FRESH;
+
+/** Who someone is, by name, for a notice: their id when they have none. */
+export async function nameOf(ctx: Context, id: string): Promise<string> {
+  try {
+    return (await namesFor(ctx.as(), [id]))[id] ?? id;
+  } catch {
+    return id;
+  }
+}

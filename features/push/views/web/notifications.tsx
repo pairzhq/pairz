@@ -20,10 +20,10 @@ import {
   Title,
   turnPushOff,
   turnPushOn,
-} from "../../../../../hosts/web/mod.ts";
-import type { ViewContext } from "../../../../../runtime/mod.ts";
+} from "../../../../hosts/web/mod.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { PushDevice } from "../../contract.ts";
-import { say } from "./words.ts";
+import { say } from "../../lib/web/words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -41,7 +41,7 @@ const STYLE = `
 .push-quiet { margin: 0; color: var(--muted-foreground); font-size: 14px; }
 `;
 
-export const notificationsView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
+const notificationsView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const devices = ctx.db.collection("pushSubscription").query<PushDevice[]>("mine", {}).value;
   const density = ctx.hints.mode === "panel" ? "panel" : "full";
   return (
@@ -151,9 +151,11 @@ export function Notifications(
   );
 }
 
-/** A subscription's id, as the server makes it (shared/settings.ts): the page tells this device apart. */
+/** A subscription's id, as the server makes it (lib/settings.ts): the page tells this device apart. */
 async function idOf(endpoint: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint));
   return [...new Uint8Array(digest).subarray(0, 16)]
     .map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+export default notificationsView;

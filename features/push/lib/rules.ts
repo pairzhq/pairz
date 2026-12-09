@@ -3,7 +3,7 @@
  * devices, nobody reaches anyone else's, agents included, and subscriptions
  * change only through the feature's Actions.
  */
-import { failure, type Guard } from "../../../../runtime/mod.ts";
+import { failure, type Guard } from "../../../runtime/mod.ts";
 
 const NOBODY = { _id: { $in: [] } };
 

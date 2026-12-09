@@ -7,27 +7,27 @@
  * endpoint and its keys can send to that device). The query `mine` lists the
  * person's own devices, never their endpoints.
  */
-import { defineCollection, type Infer, people, personOf } from "../../../../runtime/mod.ts";
+import { defineCollection, people, personOf } from "../../../runtime/mod.ts";
 
-const subscriptionSchema = {
-  type: "object",
-  properties: {
-    person: { type: "string" },
-    device: { type: "string" },
-    at: { type: "string" },
-  },
-  required: ["person", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface SubscriptionFields {
+  person: string;
+  // A word for the device: "iPhone", "Mac".
+  device?: string;
+  at: string;
+  // Open: the endpoint and the browser's keys are private fields, out of its schema.
+  [field: string]: unknown;
+}
 
-export const pushSubscription = defineCollection({
-  schema: subscriptionSchema,
+export default defineCollection<SubscriptionFields>({
   private: ["endpoint", "keys"],
   queries: {
     /** `mine` `{}`: the person's devices with notifications on: each one's id, word and date. */
     mine: {
       description: "The asker's devices with notifications on: each one's id, word and date",
       allow: people,
-      run: async (subscriptions, _: unknown, ctx) => {
+      // Its params untyped: a type would give the query an `input` it has never had.
+      run: async (subscriptions, _params, ctx) => {
         const person = personOf(ctx.actor);
         if (!person) return [];
         const found = await subscriptions.find({ person }) as SubscriptionDoc[];
@@ -41,8 +41,11 @@ export const pushSubscription = defineCollection({
   },
 });
 
-export type SubscriptionDoc = Infer<typeof subscriptionSchema> & {
+export type SubscriptionDoc = {
   _id: string;
+  person: string;
+  device?: string;
+  at: string;
   endpoint: string;
   keys: { p256dh: string; auth: string };
 };

@@ -6,11 +6,11 @@
  * is gone, and is the app's own code's alone.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { type Actor, createRuntime, defineFeature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { push, vapidKeys } from "../mod.ts";
-import { b64url, encrypt, senderOf, vapid } from "../shared/webpush.ts";
+import { b64url, encrypt, senderOf, vapid } from "../lib/webpush.ts";
 
 const RFC = {
   plaintext: "V2hlbiBJIGdyb3cgdXAsIEkgd2FudCB0byBiZSBhIHdhdGVybWVsb24",
@@ -142,6 +142,7 @@ test("push.send reaches each of a person's devices, forgets a gone one, and is t
   const rt = await createRuntime({
     store: memoryStore(),
     features: [push, defineFeature({ name: "app", resources: { push: app } })],
+    // deno-lint-ignore require-await
     fetch: async (url, init) => {
       const href = String(url);
       posted.push({

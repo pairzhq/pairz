@@ -1,5 +1,5 @@
 /** What the Notifications page says (`push.*`), the app's to change. */
-import { defineWords } from "../../../../../hosts/web/words.ts";
+import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("push", {
   title: "Notifications",

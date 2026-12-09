@@ -11,9 +11,9 @@ import {
   defineAction,
   defineCollection,
   defineFeature,
-} from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+} from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { push, vapidKeys } from "../mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

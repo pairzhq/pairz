@@ -6,9 +6,9 @@
  * a key pair has push off.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { type Actor, createRuntime, defineAction, defineFeature } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { test, TEST_ACTOR, testWho } from "../../../../testing/mod.ts";
+import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 import { push } from "../mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

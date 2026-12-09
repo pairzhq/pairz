@@ -1,8 +1,10 @@
 /**
  * Push notifications' shapes, for the features and front ends that use them:
  * the app's settings (`resources.push`), a device as its person sees it, and
- * a notification as it's sent.
+ * a notification as it's sent; and how to make the app's key pair (`vapidKeys`).
  */
+
+export { vapidKeys } from "./lib/webpush.ts";
 
 /**
  * The app's push settings (`resources.push`): its VAPID key pair (RFC 8292),

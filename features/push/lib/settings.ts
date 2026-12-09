@@ -1,5 +1,5 @@
 /** The app's push settings, as the features' resources merge them. */
-import type { Context } from "../../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import type { PushSettings } from "../contract.ts";
 
 export const settingsOf = (ctx: { resources: Context["resources"] }): PushSettings =>
