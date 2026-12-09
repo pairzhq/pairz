@@ -10,9 +10,10 @@
 import { assert, assertEquals, assertMatch, assertRejects } from "@std/assert";
 import { createRuntime, defineFeature, type Runtime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, email, type EmailAttachment } from "../mod.ts";
-import { quotedPrintable } from "../email/shared/mime.ts";
-import { stuffed } from "../email/shared/smtp.ts";
+import { access } from "../../access/mod.ts";
+import { email, type EmailAttachment } from "../mod.ts";
+import { quotedPrintable } from "../lib/mime.ts";
+import { stuffed } from "../lib/smtp.ts";
 import { CA, fakeSmtp } from "./smtp-fake.ts";
 import { test } from "../../../testing/mod.ts";
 

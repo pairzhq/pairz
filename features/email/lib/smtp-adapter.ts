@@ -7,9 +7,9 @@
  * with `resend` there. Its answer is the message's id (`Message-ID`).
  */
 import type { EmailAdapter } from "../contract.ts";
-import { addressOf } from "../shared/addresses.ts";
-import { mime } from "../shared/mime.ts";
-import { smtpSend } from "../shared/smtp.ts";
+import { addressOf } from "./addresses.ts";
+import { mime } from "./mime.ts";
+import { smtpSend } from "./smtp.ts";
 
 export const smtp: EmailAdapter = {
   async send(message, { from, settings }) {

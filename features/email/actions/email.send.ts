@@ -10,12 +10,11 @@
  * never holds. A message that didn't go fails, saying so to anyone; why is
  * logged, without the message.
  */
-import { emailOff } from "../shared/off.ts";
-import { defineAction, failure } from "../../../../runtime/mod.ts";
+import { emailOff } from "../lib/off.ts";
+import { defineAction, failure } from "../../../runtime/mod.ts";
 import type { EmailAdapter, EmailMessage } from "../contract.ts";
-import { addressOf, allowed } from "../shared/addresses.ts";
-import { EMAIL } from "../shared/inputs.ts";
-import { emailOf } from "../shared/settings.ts";
+import { addressOf, allowed } from "../lib/addresses.ts";
+import { emailOf } from "../lib/settings.ts";
 
 /** The most a message's files may weigh, in all (bytes, decoded). */
 const MOST = 10 * 1024 * 1024;
@@ -23,20 +22,6 @@ const MOST = 10 * 1024 * 1024;
 /** No line ends where a header goes: what's typed there never starts another header. */
 const LINE = /[\r\n]/;
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
-
-const attachment = {
-  type: "object",
-  properties: {
-    filename: { type: "string", minLength: 1, maxLength: 255 },
-    contentType: { type: "string", pattern: "^[\\w.+-]+/[\\w.+-]+$", maxLength: 255 },
-    /** Its bytes, in base64. */
-    content: { type: "string", maxLength: 14_000_000 },
-    /** Inline: its Content-ID, which the HTML points to as `cid:<id>`. */
-    id: { type: "string", pattern: "^[\\w.+-]+(@[\\w.-]+)?$", minLength: 1, maxLength: 200 },
-  },
-  required: ["filename", "content"],
-  additionalProperties: false,
-} as const;
 
 /** Refuses what would make a message other than the one asked for, or one too heavy. */
 function checked(message: EmailMessage) {
@@ -60,25 +45,62 @@ function checked(message: EmailMessage) {
   if (weight > MOST) throw failure("invalid", "email.send: a message's files are 10 MiB at most");
 }
 
-export const sendAction = defineAction({
+export default defineAction({
   description: "Sends an email through the app's email adapter",
   record: false,
-  input: {
-    type: "object",
-    properties: {
-      to: EMAIL,
-      subject: { type: "string", minLength: 1, maxLength: 300 },
-      text: { type: "string", minLength: 1, maxLength: 100_000 },
-      html: { type: "string", maxLength: 500_000 },
-      /** Who it's from, when not the app's `from`: one its `senders` allow. */
-      from: { type: "string", minLength: 3, maxLength: 320 },
-      replyTo: EMAIL,
-      attachments: { type: "array", items: attachment, maxItems: 10 },
-    },
-    required: ["to", "subject", "text"],
-    additionalProperties: false,
-  },
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /**
+     * @minLength 3
+     * @maxLength 254
+     */
+    to: string;
+    /**
+     * @minLength 1
+     * @maxLength 300
+     */
+    subject: string;
+    /**
+     * @minLength 1
+     * @maxLength 100000
+     */
+    text: string;
+    /** @maxLength 500000 */
+    html?: string;
+    // Who it's from, when not the app's `from`: one its `senders` allow.
+    /**
+     * @minLength 3
+     * @maxLength 320
+     */
+    from?: string;
+    /**
+     * @minLength 3
+     * @maxLength 254
+     */
+    replyTo?: string;
+    /** @maxItems 10 */
+    attachments?: {
+      /**
+       * @minLength 1
+       * @maxLength 255
+       */
+      filename: string;
+      /**
+       * @pattern ^[\w.+-]+/[\w.+-]+$
+       * @maxLength 255
+       */
+      contentType?: string;
+      // Its bytes, in base64.
+      /** @maxLength 14000000 */
+      content: string;
+      // Inline: its Content-ID, which the HTML points to as `cid:<id>`.
+      /**
+       * @pattern ^[\w.+-]+(@[\w.-]+)?$
+       * @minLength 1
+       * @maxLength 200
+       */
+      id?: string;
+    }[];
+  }) => {
     if (emailOff(ctx.resources)) throw failure("not_found", "Email is off here.", { public: true });
     const settings = emailOf(ctx);
     const adapter = ctx.adapters.email?.[settings.adapter] as EmailAdapter | undefined;

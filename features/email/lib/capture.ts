@@ -1,5 +1,5 @@
 import type { EmailAdapter, EmailMessage } from "../contract.ts";
-import { mime } from "../shared/mime.ts";
+import { mime } from "./mime.ts";
 
 /** An in-process email adapter. Inspect its messages in delivery order and clear them between checks. */
 export type CapturedMail = EmailAdapter & {

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createRuntime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { tempDir, test } from "../../../testing/mod.ts";
-import { captureEmail, email } from "../email/mod.ts";
+import { captureEmail, email } from "../mod.ts";
 
 test("email.send captures the delivered message and can save its MIME source", async () => {
   const directory = tempDir();

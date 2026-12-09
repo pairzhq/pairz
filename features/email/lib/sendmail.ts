@@ -10,8 +10,8 @@
  * (30 s unless `sendmail.timeout`). On Node, Deno and Bun, not workerd.
  */
 import type { EmailAdapter } from "../contract.ts";
-import { addressOf } from "../shared/addresses.ts";
-import { mime } from "../shared/mime.ts";
+import { addressOf } from "./addresses.ts";
+import { mime } from "./mime.ts";
 
 /** What an address may hold to be one argument: printable ASCII, no space, quote, angle or backslash. */
 const SAFE = /^[\x21-\x7e]+$/;

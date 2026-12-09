@@ -12,7 +12,8 @@ import { join } from "node:path";
 import process from "node:process";
 import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, email, mime } from "../mod.ts";
+import { access } from "../../access/mod.ts";
+import { email, mime } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const windows = process.platform === "win32";

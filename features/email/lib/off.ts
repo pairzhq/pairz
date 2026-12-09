@@ -4,7 +4,7 @@
  * (`console`, `capture`) while the app's links say it's somewhere public. Off, nothing is sent:
  * `email.send` refuses, and the feature's check says so once at start.
  */
-import { nearby } from "../../../../runtime/mod.ts";
+import { nearby } from "../../../runtime/mod.ts";
 import type { EmailSettings } from "../contract.ts";
 
 /** The app's origin, when its `links` resource says it's somewhere public (not this machine's network). */
