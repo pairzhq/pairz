@@ -11,7 +11,9 @@
  *   `hosts/web/mod.ts`, nothing deeper (plus `hosts/web/words.ts`, the words
  *   and formats, which draws nothing, so code that isn't React can use it). A
  *   theme's `contract.ts` gathers its features' contracts (in its folder, or
- *   in one of their own, `features/<name>/`), and nothing else.
+ *   in one of their own, `features/<name>/`), and nothing else. A feature
+ *   that moved to `features/<name>/` may leave files at its old path that
+ *   only re-export the new folder's entry points, for its old entry points.
  * - `hosts/`, the media the app is used through (a terminal): the runtime.
  * - `packages/`, the product features (see design/features.md): a package
  *   imports Pairz by its public entry points alone (`pairz`,
@@ -105,6 +107,23 @@ function featureOf(path: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A moved feature's old path, while its old entry points stay: a file that only re-exports
+ * (`export … from`) a feature folder's entry (`features/<name>/mod.ts`, `web.ts`, `terminal.ts`,
+ * `contract.ts`, in Pairz or a package). It composes, as a theme's mod.ts does.
+ */
+function forwarding(from: string, to: string): boolean {
+  const parts = to.split(sep);
+  const at = parts[0] === "packages" ? 2 : 0;
+  if (
+    parts.length !== at + 3 || parts[at] !== "features" ||
+    !["mod.ts", "web.ts", "terminal.ts", "contract.ts"].includes(parts[at + 2])
+  ) return false;
+  return readFileSync(join(ROOT, from), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean)
+    .every((s) => /^export\s[\s\S]*\sfrom\s+["'][^"']+["']$/.test(s));
+}
+
 /** A theme's or a package's contract.ts that gathers its features' (not a feature's own). */
 const gathering = (path: string) =>
   basename(path) === "contract.ts" && gatherer(dirname(path)) && !featureOf(path);
@@ -128,6 +147,7 @@ function broken(from: string, to: string): string | undefined {
   }
   const mine = featureOf(from);
   if (!mine) return undefined; // A theme's mod.ts or terminal.ts: it composes its features.
+  if (forwarding(from, to)) return undefined;
   if (
     to.startsWith(join("hosts", "web") + sep) && to !== join("hosts", "web", "mod.ts") &&
     to !== join("hosts", "web", "words.ts")
@@ -224,6 +244,7 @@ function within(home: string, from: string, to: string): string | undefined {
   }
   const mine = featureOf(from);
   if (!mine) return undefined; // The package's mod.ts, web.tsx, terminal.ts, tests: they compose.
+  if (forwarding(from, to)) return undefined;
   const theirs = featureOf(to);
   if (theirs === mine) return undefined;
   if (!theirs) return "the package's own entry points: a feature imports its own files";
