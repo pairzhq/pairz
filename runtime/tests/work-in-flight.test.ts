@@ -48,7 +48,7 @@ async function leaveWork(store: Store) {
   const gate = new Promise<void>((resolve) => release = resolve);
   const runtime = await createRuntime({
     store,
-    plugins: [{
+    features: [{
       name: "shop",
       events: { "order.placed": { schema: { type: "object" } } },
       actions: {

@@ -33,7 +33,7 @@ test("gen writes pairz for an app on pairz, one on both, and one that says neith
   assert.equal(packageName(app({})), "pairz");
 });
 
-test("an old app's generated plugins import copilotz, as they did", () => {
+test("an old app's generated features import copilotz, as they did", () => {
   const dir = tempDir();
   const folder = {
     name: "orders",
@@ -42,9 +42,9 @@ test("an old app's generated plugins import copilotz, as they did", () => {
     entries: { mod: [], web: [], terminal: [] },
   } as unknown as Parameters<typeof modules>[0];
   const [mod] = [...modules(folder, join(dir, "out"), new Map(), "copilotz").values()];
-  assert.match(mod, /^import \{ definePlugin \} from "copilotz";/);
+  assert.match(mod, /^import \{ defineFeature \} from "copilotz";/);
   const [fresh] = [...modules(folder, join(dir, "out"), new Map()).values()];
-  assert.match(fresh, /^import \{ definePlugin \} from "pairz";/);
+  assert.match(fresh, /^import \{ defineFeature \} from "pairz";/);
 });
 
 test("an old app's assembly goes where it maps #copilotz/*, its names in copilotz-env.d.ts", () => {
@@ -53,7 +53,7 @@ test("an old app's assembly goes where it maps #copilotz/*, its names in copilot
     { build: ".copilotz/build", alias: "#copilotz", names: "copilotz-env.d.ts" },
   );
   assert.deepEqual(
-    appLayout(app({ "deno.json": { imports: { "#copilotz/plugins/orders/*": "./x/*" } } })),
+    appLayout(app({ "deno.json": { imports: { "#copilotz/features/orders/*": "./x/*" } } })),
     { build: ".copilotz/build", alias: "#copilotz", names: "copilotz-env.d.ts" },
   );
   for (const files of [{}, { "package.json": { imports: { "#pairz/*": "./.pairz/build/*" } } }]) {

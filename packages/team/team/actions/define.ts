@@ -9,8 +9,8 @@
  * it found (chat's turn).
  */
 import { defineAction } from "pairz";
-import { type Agent, agentsOf } from "pairz/plugins/agents/contract";
-import { ORG } from "pairz/plugins/access/contract";
+import { type Agent, agentsOf } from "pairz/features/agents/contract";
+import { ORG } from "pairz/features/access/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 import { definitionOf } from "../shared/definition.ts";
 

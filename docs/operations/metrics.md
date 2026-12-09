@@ -1,14 +1,14 @@
 ---
 title: "Metrics"
-description: "What the runtime and its plugins measure, the OpenTelemetry way: the meter, OTLP and Prometheus, and every metric recorded, pairz.transaction.duration included."
+description: "What the runtime and the app's features measure, the OpenTelemetry way: the meter, OTLP and Prometheus, and every metric recorded, pairz.transaction.duration included."
 section: Operations
 order: 3
 ---
 
 # Metrics
 
-The runtime and its plugins measure what they do. There's no plugin to add: each plugin instruments
-itself.
+The runtime and the app's features measure what they do. Nothing needs adding: each feature
+instruments itself.
 
 ## The meter
 
@@ -16,7 +16,7 @@ Metrics follow OpenTelemetry's model: counters, histograms and gauges, aggregate
 `createMetrics` makes the meter, with web standards only.
 
 The host makes the meter and passes it to `createRuntime({ metrics })`, and to remote executors.
-Plugin code records with `ctx.metrics`.
+Feature code records with `ctx.metrics`.
 
 ```ts
 import { createRuntime } from "pairz";
@@ -26,7 +26,7 @@ const meter = createMetrics({
   resource: { "service.name": "my-app" },
   exporters: [otlp({ url: "http://localhost:4318" })],
 });
-const runtime = await createRuntime({ store, plugins, metrics: meter });
+const runtime = await createRuntime({ store, features, metrics: meter });
 ```
 
 ## Where they go
@@ -34,7 +34,7 @@ const runtime = await createRuntime({ store, plugins, metrics: meter });
 Exporters come from `pairz/exporters`:
 
 - `otlp({ url })` sends OTLP/HTTP JSON to a collector.
-- `exposition(meter)` answers Prometheus text. Serve it at `/metrics` as a plugin's route:
+- `exposition(meter)` answers Prometheus text. Serve it at `/metrics` as a feature's route:
   `routes: { "/metrics": exposition(meter) }`.
 
 The meter exports every 60 seconds unless told otherwise (`interval`). A host without timers, such
@@ -68,7 +68,7 @@ op, rolls back as `idle`.
 `ctx.as()` counts as `grant: "system"`, and `ctx.as(grant("chat.hand-over"))` as
 `grant: "chat.hand-over"`. A Processor that runs as its own grant (`as`) counts under that grant.
 Pairz's own grants are `chat.hand-over`, `chat.hand-back`, `web.budget`, and `push`, which the push
-plugin's Processors run as. A grant you didn't expect, or one growing fast, is worth a look.
+feature's Processors run as. A grant you didn't expect, or one growing fast, is worth a look.
 
 Model calls, by OpenTelemetry's GenAI conventions:
 
@@ -81,7 +81,7 @@ Model calls, by OpenTelemetry's GenAI conventions:
 Each is by `gen_ai.operation.name`, `gen_ai.provider.name` and `gen_ai.request.model`, and a failed
 call's by `error.type` too.
 
-Plugins:
+Pairz's standard features:
 
 | Metric                         | Kind, unit   | What it measures                                                               |
 | ------------------------------ | ------------ | ------------------------------------------------------------------------------ |

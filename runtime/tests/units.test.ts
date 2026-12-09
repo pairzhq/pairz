@@ -14,10 +14,10 @@ import {
   byHost,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   failure,
+  type Feature,
   findUnit,
-  type Plugin,
   type Runtime,
   runtimes,
   type Store,
@@ -32,7 +32,7 @@ import { listen } from "../../hosts/web/node/serve.ts";
 import { env, tempDir, test, testWho, ticketFor } from "../../testing/mod.ts";
 
 /** A unit's app: notes, kept in its store, and a route that says where it was reached. */
-const notes: Plugin = definePlugin({
+const notes: Feature = defineFeature({
   name: "notes",
   collections: { note: { schema: { type: "object", properties: { text: { type: "string" } } } } },
   actions: {
@@ -64,13 +64,13 @@ const notes: Plugin = definePlugin({
 });
 
 /** The page, so a unit's page says its base. */
-const page: Plugin = definePlugin({
+const page: Feature = defineFeature({
   name: "page",
   resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
 });
 
 const unitOf = (store: (id: string) => Store | Promise<Store>) => async (id: string) =>
-  await createRuntime({ store: await store(id), plugins: [notes, testWho, webPage, page] });
+  await createRuntime({ store: await store(id), features: [notes, testWho, webPage, page] });
 
 const ask = async (
   units: { fetch(r: Request): Promise<Response> },
@@ -207,7 +207,7 @@ test("units.fetch: a unit's socket, through the pool, under its base", async () 
           },
         },
         ticket: () => ticketFor(runtime, ana),
-        plugins: [],
+        features: [],
       });
       clients.push(client);
       await client.ready;

@@ -10,7 +10,7 @@ import { assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import { createRuntime } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { identity } from "../../../../plugins/access/identity/mod.ts";
+import { identity } from "../../../../features/access/identity/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { serve } from "../serve.ts";
 
@@ -47,7 +47,7 @@ const page = (port: number, cookie: string, first?: string) => {
       }
       return (await answer.json()).ticket;
     },
-    plugins: [],
+    features: [],
   });
   return { client, asked };
 };
@@ -55,7 +55,7 @@ const page = (port: number, cookie: string, first?: string) => {
 /** Ana's app served on a port, and served again on the same one, on the same store. */
 async function restarting() {
   const store = memoryStore();
-  const open = () => createRuntime({ store, plugins: [identity] });
+  const open = () => createRuntime({ store, features: [identity] });
   let served = await serve(open);
   const port = served.server.port;
   const origin = `http://127.0.0.1:${port}`;
@@ -103,7 +103,7 @@ test("a page whose every ticket is refused stops after 3, and says why", async (
       asked.push(asked.length);
       return Promise.resolve("a-ticket-nobody-issued");
     },
-    plugins: [],
+    features: [],
   });
   try {
     const error = await assertRejects(() => client.ready);

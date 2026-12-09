@@ -5,17 +5,17 @@
  */
 import { assert, assertStringIncludes } from "@std/assert";
 import { Writable } from "node:stream";
-import { type Actor, createRuntime, definePlugin, type Runtime } from "pairz";
+import { type Actor, createRuntime, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import models, { type LlmAdapter, type LlmMessage } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { chatTerminal } from "pairz/plugins/agents/terminal";
+import models, { type LlmAdapter, type LlmMessage } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { chatTerminal } from "pairz/features/agents/terminal";
 import { team } from "../team/mod.ts";
-import { terminalPlugin } from "pairz/plugins/interfaces";
-import { terminalShell } from "pairz/plugins/interfaces/terminal";
+import { terminalFeature } from "pairz/features/interfaces";
+import { terminalShell } from "pairz/features/interfaces/terminal";
 import { plain, terminal } from "pairz/terminal";
-import { access } from "pairz/plugins/access";
-import { accessTerminal } from "pairz/plugins/access/terminal";
+import { access } from "pairz/features/access";
+import { accessTerminal } from "pairz/features/access/terminal";
 import { test } from "pairz/testing";
 
 /** What was said last, past what contexts add each turn. */
@@ -30,7 +30,7 @@ const echo: LlmAdapter = {
 };
 
 test("in a terminal, a manager makes an agent where they work, and has it answer there", async () => {
-  const app = definePlugin({
+  const app = defineFeature({
     name: "app",
     resources: {
       shared: { thread: {}, message: {} },
@@ -41,12 +41,12 @@ test("in a terminal, a manager makes an agent where they work, and has it answer
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       team,
-      terminalPlugin,
+      terminalFeature,
       app,
       terminalShell,
       chatTerminal,

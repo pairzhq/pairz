@@ -9,7 +9,7 @@ import { assert, assertEquals } from "@std/assert";
 import { createRuntime, type Viewer } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { access } from "../../../../plugins/access/mod.ts";
+import { access } from "../../../../features/access/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { followViewer, session, viewerOf } from "../../session.ts";
 import { listen, type Listener } from "../serve.ts";
@@ -35,7 +35,7 @@ const browser = (server: Listener, cookie: string): Client =>
       }
       return (await answer.json()).ticket;
     },
-    plugins: [],
+    features: [],
   });
 
 /** Waits until `ready` says so, or a few seconds pass. */
@@ -47,7 +47,7 @@ const until = async (ready: () => boolean, what: string, ms = 5_000) => {
 };
 
 test("renamed here or in another tab, the page's viewer has the new name at once; cleared, their email", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [...access] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [...access] });
   const server = await listen(runtime.fetch);
   const tabs: Client[] = [];
   let stop = () => {};

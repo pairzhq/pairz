@@ -428,12 +428,12 @@ test("automatic columns in a custom PDF layout leave room for a single digit", (
 });
 
 test("an Action makes invoice attachments through the server export entry point", async () => {
-  const { createRuntime, definePlugin } = await import("../../../runtime/mod.ts");
+  const { createRuntime, defineFeature } = await import("../../../runtime/mod.ts");
   const { memoryStore } = await import("../../../stores/memory/mod.ts");
   const { exportFile } = await import("../export.ts");
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [definePlugin({
+    features: [defineFeature({
       name: "invoices",
       actions: {
         "invoice.attachments": {

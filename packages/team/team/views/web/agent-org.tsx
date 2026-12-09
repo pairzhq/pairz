@@ -10,7 +10,7 @@
 import { type ReactNode, useId, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, message, Skeleton } from "pairz/web";
-import type { Agent } from "pairz/plugins/agents/contract";
+import type { Agent } from "pairz/features/agents/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { Describe, KindField, type KindOption } from "./agent-describe.tsx";
 import { handleOf, type Options, usualTools } from "./agents.ts";
@@ -19,7 +19,7 @@ import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** The org's own, as the access plugin keeps it: the org itself. */
+/** The org's own, as the access feature keeps it: the org itself. */
 const ORG = "*";
 
 export const agentOrgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {

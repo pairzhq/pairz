@@ -1,27 +1,27 @@
 /**
- * Describes a plugin: what it keeps, who may call what, where it shows, what
- * it needs and what it requires, read from the plugin itself (see
+ * Describes a feature: what it keeps, who may call what, where it shows, what
+ * it needs and what it requires, read from the feature itself (see
  * runtime/describe.ts) and from its code (scripts/describe/sources.ts).
  *
  *   deno run -A scripts/describe.ts <module> [export]       # its declaration, as JSON
  *   deno run -A scripts/describe.ts <module> [export] --markdown   # its reference page
- *   deno run -A scripts/describe.ts --docs                  # every page, and plugins.json
+ *   deno run -A scripts/describe.ts --docs                  # every page, and features.json
  *   deno run -A scripts/describe.ts --docs --check          # …only says if they're stale
  *
- * Without an export, a module's default plugin, or else every plugin it
- * exports. `--docs` describes every plugin Pairz exports (its entry
+ * Without an export, a module's default feature, or else every feature it
+ * exports. `--docs` describes every feature Pairz exports (its entry
  * points, `deno.json`'s `exports`) and every product package does
- * (`packages/<name>`'s) into `docs/reference/plugins/<name>.md`,
- * with `docs/reference/plugins.json` beside them (the hub's seed): each in
+ * (`packages/<name>`'s) into `docs/reference/features/<name>.md`,
+ * with `docs/reference/features.json` beside them (the hub's seed): each in
  * the layer scripts/describe/catalog.ts says, and those moving to Compass
  * left out. First, each `.css` file's module beside it (cli/css.ts, as
- * `pairz gen` writes a plugin's), which the plugins' components import.
+ * `pairz gen` writes a feature's), which the features' components import.
  */
 import { parseArgs } from "@std/cli";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Plugin } from "../runtime/mod.ts";
+import type { Feature } from "../runtime/mod.ts";
 import {
   type Declaration,
   DECLARATION_FORMAT,
@@ -52,10 +52,10 @@ const KEYS = [
   "check",
 ];
 
-/** Whether a value is a plugin: a name, and something a plugin declares. */
-const isPlugin = (value: unknown): value is Plugin =>
+/** Whether a value is a feature: a name, and something a feature declares. */
+const isFeature = (value: unknown): value is Feature =>
   !!value && typeof value === "object" && !Array.isArray(value) &&
-  typeof (value as Plugin).name === "string" && KEYS.some((key) => key in (value as object));
+  typeof (value as Feature).name === "string" && KEYS.some((key) => key in (value as object));
 
 /** A module's exports, named ones first (a default is often one of them again). */
 const exportsOf = (module: Record<string, unknown>) =>
@@ -92,9 +92,9 @@ function packageOf(module: string): { package?: Declaration["package"]; runtime?
   return {};
 }
 
-/** Describes one plugin, with what its code shows. */
+/** Describes one feature, with what its code shows. */
 async function declare(
-  plugin: Plugin,
+  feature: Feature,
   entry: string,
   exportName: string,
   options: {
@@ -104,8 +104,8 @@ async function declare(
     settings?: (settings: SettingDeclaration[]) => SettingDeclaration[];
   } = {},
 ): Promise<Declaration> {
-  const code = await found(entry, exportName.split(".")[0], plugin.name);
-  return await describe(plugin, {
+  const code = await found(entry, exportName.split(".")[0], feature.name);
+  return await describe(feature, {
     ...(code.summary ? { summary: code.summary } : {}),
     reads: code.reads,
     settings: options.settings ? options.settings(code.settings) : code.settings,
@@ -121,32 +121,34 @@ async function declare(
 async function one(path: string, wanted: string | undefined, markdown: boolean) {
   const entry = resolve(path);
   const module = await import(urlOf(entry)) as Record<string, unknown>;
-  const picked: [string, Plugin][] = [];
+  const picked: [string, Feature][] = [];
   if (wanted) {
     const value = wanted.split(".").reduce<unknown>(
       (at, key) => (at as Record<string, unknown> | undefined)?.[key],
       module,
     );
-    if (!isPlugin(value)) {
+    if (!isFeature(value)) {
       throw new Error(
         typeof value === "function"
-          ? `"${wanted}" makes a plugin: describe one it made, from a module of your own`
-          : `"${wanted}" isn't a plugin ${path} exports`,
+          ? `"${wanted}" makes a feature: describe one it made, from a module of your own`
+          : `"${wanted}" isn't a feature ${path} exports`,
       );
     }
     picked.push([wanted, value]);
-  } else if (isPlugin(module.default)) {
+  } else if (isFeature(module.default)) {
     picked.push(["default", module.default]);
   } else {
     const seen = new Set<unknown>();
     for (const [name, value] of exportsOf(module)) {
-      if (isPlugin(value) && !seen.has(value)) picked.push([name, value]), seen.add(value);
+      if (isFeature(value) && !seen.has(value)) picked.push([name, value]), seen.add(value);
     }
   }
-  if (!picked.length) throw new Error(`${path} exports no plugin`);
+  if (!picked.length) throw new Error(`${path} exports no feature`);
   const where = packageOf(entry);
   const declarations = [];
-  for (const [name, plugin] of picked) declarations.push(await declare(plugin, entry, name, where));
+  for (const [name, feature] of picked) {
+    declarations.push(await declare(feature, entry, name, where));
+  }
   if (markdown) {
     console.log(declarations.map((d) => page(d)).join("\n"));
   } else {
@@ -157,13 +159,13 @@ async function one(path: string, wanted: string | undefined, markdown: boolean) 
 }
 
 // ---------------------------------------------------------------------------
-// Every plugin Pairz exports
+// Every feature Pairz exports
 
 type Found = {
-  plugin: Plugin;
+  feature: Feature;
   /** Its export: `boards`, or `directory.member` for one a function makes. */
   name: string;
-  /** The entry point it's exported from, as imported (`pairz/plugins/work`). */
+  /** The entry point it's exported from, as imported (`pairz/features/work`). */
   module: string;
   entry: string;
   placed: Placed;
@@ -180,7 +182,7 @@ const packagesHere = () =>
     : [];
 
 /**
- * Every plugin in the entry points, by its layer: Pairz's (`deno.json`'s `exports`, by
+ * Every feature in the entry points, by its layer: Pairz's (`deno.json`'s `exports`, by
  * `package.json`'s name) and each product package's (`packages/<name>`, `@pairz/<name>`).
  */
 async function catalog(): Promise<{ found: Found[]; unplaced: string[] }> {
@@ -198,17 +200,17 @@ async function catalog(): Promise<{ found: Found[]; unplaced: string[] }> {
   for (const [entry, as, sub] of entries) {
     const module = await import(urlOf(entry)) as Record<string, unknown>;
     for (const [name, value] of exportsOf(module)) {
-      // Each export once, a plugin or what makes one: the first entry point that has it names it
-      // (a theme's, before its plugins' own).
+      // Each export once, a feature or what makes one: the first entry point that has it names it
+      // (a theme's, before its features' own).
       if (seen.has(value)) continue;
       seen.add(value);
       const placed = LAYERS[name];
-      // A function that makes a plugin, and plugins a plugin carries (`directory.member`).
+      // A function that makes a feature, and features a feature carries (`directory.member`).
       const made = [
         ...typeof value === "function" && placed && placed !== "skip" && placed.make
           ? [[name, await placed.make(value)] as const]
           : [],
-        ...isPlugin(value)
+        ...isFeature(value)
           ? Object.entries(value).flatMap(([key, inner]) => {
             const at = LAYERS[`${name}.${key}`];
             return typeof inner === "function" && at && at !== "skip" && at.make
@@ -219,12 +221,12 @@ async function catalog(): Promise<{ found: Found[]; unplaced: string[] }> {
       ];
       for (const [madeName, maker] of made) {
         const at = LAYERS[madeName] as Placed;
-        const plugin = typeof maker === "function" ? await at.make!(maker) : maker;
-        found.push({ plugin, name: madeName, module: as, entry, placed: at });
+        const feature = typeof maker === "function" ? await at.make!(maker) : maker;
+        found.push({ feature, name: madeName, module: as, entry, placed: at });
       }
-      if (!isPlugin(value)) continue;
+      if (!isFeature(value)) continue;
       if (!placed) unplaced.push(`${name} (${as === npm ? sub : as})`);
-      else if (placed !== "skip") found.push({ plugin: value, name, module: as, entry, placed });
+      else if (placed !== "skip") found.push({ feature: value, name, module: as, entry, placed });
     }
   }
   return { found, unplaced };
@@ -253,7 +255,7 @@ async function formatted(files: Record<string, string>): Promise<Record<string, 
 }
 
 async function docs(check: boolean) {
-  const css = writeCss(["plugins", "hosts", "packages"].map((dir) => join(ROOT, dir)), check);
+  const css = writeCss(["features", "hosts", "packages"].map((dir) => join(ROOT, dir)), check);
   const version = readJson(join(ROOT, "deno.json")).version as string;
   const npm = readJson(join(ROOT, "package.json")).name as string;
   const { found: all, unplaced } = await catalog();
@@ -262,7 +264,7 @@ async function docs(check: boolean) {
       `No layer says where these ship (scripts/describe/catalog.ts): ${unplaced.join(", ")}`,
     );
   }
-  // A package's plugin is exported by that package, and Pairz's by Pairz.
+  // A package's feature is exported by that package, and Pairz's by Pairz.
   const astray = all.filter(({ placed, module }) =>
     placed.layer === "package"
       ? module !== placed.package && !module.startsWith(`${placed.package}/`)
@@ -275,24 +277,24 @@ async function docs(check: boolean) {
   }
   const listed = all.filter((f) => f.placed.layer !== "private");
   const left = all.filter((f) => f.placed.layer === "private");
-  // What each plugin's code shows, then its declaration; a front end's settings are its plugin's.
+  // What each feature's code shows, then its declaration; a front end's settings are its feature's.
   const code = new Map(
     await Promise.all(
       listed.map(async (f) =>
-        [f.plugin.name, await found(f.entry, f.name.split(".")[0], f.plugin.name)] as const
+        [f.feature.name, await found(f.entry, f.name.split(".")[0], f.feature.name)] as const
       ),
     ),
   );
   const described: { d: Declaration; f: Found }[] = [];
   for (const f of listed) {
-    const own = code.get(f.plugin.name)!;
+    const own = code.get(f.feature.name)!;
     const required = new Set(
-      (f.plugin.requires ?? []).flatMap((name) => code.get(name)?.settings ?? []).map((s) =>
+      (f.feature.requires ?? []).flatMap((name) => code.get(name)?.settings ?? []).map((s) =>
         s.kind
       ),
     );
     const standard = f.placed.layer === "standard";
-    const d = await describe(f.plugin, {
+    const d = await describe(f.feature, {
       ...(own.summary ? { summary: own.summary } : {}),
       reads: own.reads,
       settings: own.settings.filter((s) => !required.has(s.kind)),
@@ -307,7 +309,7 @@ async function docs(check: boolean) {
   const declarations = described.map(({ d }) => d);
   const pages = new Set(declarations.map((d) => d.name));
   const files: Record<string, string> = {};
-  // A front end draws a plugin: `<name>-web`, or one that requires it (never a shell's).
+  // A front end draws a feature: `<name>-web`, or one that requires it (never a shell's).
   const front = /-(web|terminal)$/;
   for (const { d, f } of described) {
     const frontEnds = declarations.filter((other) =>
@@ -315,19 +317,19 @@ async function docs(check: boolean) {
       (front.test(other.name) && other.requires.includes(d.name) && !front.test(d.name) &&
         !/(^|-)shell$|^terminal$/.test(d.name))
     ).map((other) => other.name);
-    files[`plugins/${d.name}.md`] = page(d, {
+    files[`features/${d.name}.md`] = page(d, {
       module: f.module,
       export: f.name,
       frontEnds,
       pages,
       listed: { section: "Reference", order: 3 },
       ...(f.placed.example ? { example: f.placed.example } : {}),
-      ...(code.get(f.plugin.name)?.doc ? { doc: code.get(f.plugin.name)!.doc } : {}),
+      ...(code.get(f.feature.name)?.doc ? { doc: code.get(f.feature.name)!.doc } : {}),
     });
   }
-  files["plugins.md"] = index(declarations);
-  files["plugins.json"] = JSON.stringify(
-    { format: DECLARATION_FORMAT, runtime: version, plugins: declarations },
+  files["features.md"] = index(declarations);
+  files["features.json"] = JSON.stringify(
+    { format: DECLARATION_FORMAT, runtime: version, features: declarations },
     null,
     2,
   ) + "\n";
@@ -343,17 +345,17 @@ async function docs(check: boolean) {
       await Deno.writeTextFile(path, text);
     }
   }
-  // Pages of plugins that are gone.
-  const dir = join(DOCS, "plugins");
+  // Pages of features that are gone.
+  const dir = join(DOCS, "features");
   for (const entry of existsSync(dir) ? Deno.readDirSync(dir) : []) {
-    if (!entry.name.endsWith(".md") || `plugins/${entry.name}` in out) continue;
-    stale.push(`plugins/${entry.name}`);
+    if (!entry.name.endsWith(".md") || `features/${entry.name}` in out) continue;
+    stale.push(`features/${entry.name}`);
     if (!check) await Deno.remove(join(dir, entry.name));
   }
   const problems = declarations.filter((d) => !d.listing.listable).map((d) => d.name);
   console.error(
-    `${declarations.length} plugins described; left out, moving to Compass: ${
-      left.map((f) => f.plugin.name).join(", ")
+    `${declarations.length} features described; left out, moving to Compass: ${
+      left.map((f) => f.feature.name).join(", ")
     }.`,
   );
   if (problems.length) console.error(`Not listable as they are: ${problems.join(", ")}.`);
@@ -373,19 +375,19 @@ function index(declarations: Declaration[]): string {
   ];
   const lines = [
     "---",
-    'title: "Plugins"',
-    `description: "Every plugin Pairz exports: what it keeps, who may call what, where it shows, what it needs."`,
-    // The docs site lists it after docs/reference.md, and every plugin's page after it.
+    'title: "Features"',
+    `description: "Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs."`,
+    // The docs site lists it after docs/reference.md, and every feature's page after it.
     'section: "Reference"',
     "order: 2",
     "---",
     "",
-    "<!-- Made by scripts/describe.ts from the plugins themselves: run it again rather than edit this page. -->",
+    "<!-- Made by scripts/describe.ts from the features themselves: run it again rather than edit this page. -->",
     "",
-    "# Plugins",
+    "# Features",
     "",
-    "Each page here is read from the plugin itself, so it says what the code does. " +
-    "`plugins.json` has the same, as data.",
+    "Each page here is read from the feature itself, so it says what the code does. " +
+    "`features.json` has the same, as data.",
     "",
   ];
   for (const [layer, title] of layers) {
@@ -394,7 +396,7 @@ function index(declarations: Declaration[]): string {
     lines.push(`## ${title}`, "");
     for (const d of here) {
       const from = layer === "package" ? ` In \`${d.package?.name}\`.` : "";
-      lines.push(`- [\`${d.name}\`](plugins/${d.name}.md): ${d.summary ?? ""}${from}`);
+      lines.push(`- [\`${d.name}\`](features/${d.name}.md): ${d.summary ?? ""}${from}`);
     }
     lines.push("");
   }

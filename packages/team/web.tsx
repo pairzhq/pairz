@@ -7,7 +7,7 @@
  * ```ts
  * import { teamWeb, tiersWeb } from "@pairz/team/web";
  *
- * await web({ plugins: [webShell, chatWeb, spacesWeb, teamWeb, tiersWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, teamWeb, tiersWeb], root });
  * ```
  */
 export { teamWeb } from "./team/web.tsx";

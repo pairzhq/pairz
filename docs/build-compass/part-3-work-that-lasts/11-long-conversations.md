@@ -10,7 +10,7 @@ status: stable
 
 > Part 3 · Code: `chapter-11` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [history](../../reference/plugins/history.md),
+> [history](../../reference/features/history.md),
 > [models and providers](../../reference.md#models-and-providers)
 
 ## The pain
@@ -30,7 +30,7 @@ should change in steps, not every turn, so the cache keeps working.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md and the history plugin page. Add `history` after `chat`, with
+Read node_modules/pairz/AGENTS.md and the history feature page. Add `history` after `chat`, with
 production Compass's settings: the `cheap` alias as its summarizer, a tail of 8,000–24,000
 estimated tokens and an outline of 24,000–48,000 bytes. Test, with small sizes and a scripted
 summarizer, that a long conversation sends the model the outline and the tail, and that `zoom`
@@ -43,7 +43,7 @@ Four files change: `git diff chapter-10 chapter-11`.
 
 ### history, configured
 
-`app.ts` adds `history` right after `chat`, and the settings plugin gives it production Compass's
+`app.ts` adds `history` right after `chat`, and the settings feature gives it production Compass's
 settings:
 
 ```ts
@@ -53,7 +53,7 @@ history: { summarizer: "cheap", tail: [8_000, 24_000], outline: [24_000, 48_000]
 ```
 
 - **The summarizer is an alias.** `cheap` has been set since chapter 1: `fake/echo` offline, a small
-  OpenAI model with a key. The history plugin never names a model.
+  OpenAI model with a key. The history feature never names a model.
 - **The tail is the recent messages, whole.** It grows to its top size, 24,000 estimated tokens,
   then the oldest leave until it's down to 8,000. It moves in steps, so the prompt's start doesn't
   change every turn.
@@ -72,7 +72,7 @@ in chapter 12, with memory.
 
 ```ts
 const cheap = scripted(options.cheap ?? []);
-const script = definePlugin({
+const script = defineFeature({
   name: "test-script",
   resources: {
     provider: { script: { adapter: "script" }, cheap: { adapter: "cheap" } },
@@ -88,10 +88,10 @@ conversation:
 ```ts
 /**
  * A thread's lines, tail and outline kept small, so a dozen messages make a long conversation. The
- * history holds the conversation alone: a context another plugin adds to each turn would take room
+ * history holds the conversation alone: a context another feature adds to each turn would take room
  * of its own (the computers' `computer`, once agents have a computer's tools), so it's left out.
  */
-const small = definePlugin({
+const small = defineFeature({
   name: "small-history",
   resources: {
     history: { line: 200, tail: [60, 120], outline: [400, 800] },
@@ -146,7 +146,7 @@ retried, and the test only gets slower. Counting its calls catches that.
 There's no real run of this chapter at production's sizes. Offline, Pairz's model answers at a
 typing pace, so growing a conversation to a 24,000-token tail would take a long time. In a try, 120
 long messages sent over REST still showed no outline after 90 seconds. So this chapter's check is
-the test, at small sizes, with the real history plugin, its outline and `zoom`, and scripted models
+the test, at small sizes, with the real history feature, its outline and `zoom`, and scripted models
 only at the edges. With a key, the cheap model writes real lines in a real channel.
 
 ### What Pairz guarantees
@@ -163,10 +163,10 @@ only at the edges. With a key, the cheap model writes real lines in a real chann
 ## Review it
 
 1. **Settings are resources** (AGENTS.md: "Settings are resources, not code"). The summarizer is an
-   alias and the sizes are data, in the settings plugin.
+   alias and the sizes are data, in the settings feature.
 2. **A cheap model for summaries, named by alias** (reference, "Models and providers"). A wrong one
    fails at start, as chapter 1's guarantees say.
-3. **Pairz's plugin, configured.** `history` comes from `pairz/plugins/agents` (AGENTS.md, "Entry
+3. **Pairz's feature, configured.** `history` comes from `pairz/features/agents` (AGENTS.md, "Entry
    points"), with its settings. No history code in the diff.
 4. **The test fakes only the edges** (AGENTS.md, "Test without an API key": "fakes only where it
    meets the world"). Two scripted models; the history, its outline and `zoom` are the real ones.

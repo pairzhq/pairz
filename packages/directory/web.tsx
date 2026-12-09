@@ -22,14 +22,14 @@
  *   rename, suspend, move, export or delete, and gift codes of credits.
  *
  * Its browser half (`useOrgs`, `enterOrg`, `refreshOrgs`…) is here too, and in
- * its contract.ts for other plugins' front ends. Its words keep the keys they
+ * its contract.ts for other features' front ends. Its words keep the keys they
  * had in the shell (`shell.<key>`; see views/web/words.ts).
  *
  * ```ts
- * await web({ plugins: [webShell, chatWeb, spacesWeb, directoryWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, directoryWeb], root });
  * ```
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import { consoleView } from "./views/web/console.tsx";
 import { orgView } from "./views/web/org.tsx";
 import {
@@ -42,7 +42,7 @@ import {
 export * from "./views/web/orgs.ts";
 export { openNewOrg, useShellOrgs } from "./views/web/switcher.tsx";
 
-export const directoryWeb: Plugin = definePlugin({
+export const directoryWeb: Feature = defineFeature({
   name: "directory-web",
   requires: ["web-shell"],
   views: {

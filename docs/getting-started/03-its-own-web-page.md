@@ -11,7 +11,7 @@ status: stable
 > Chapter 3 · Code: `chapter-3` · Reference:
 > [A business app's screens](../guides/a-business-apps-screens.md),
 > [the web toolkit](../guides/the-web-toolkit.md), [Views](../reference.md#views),
-> [spaces-web](../reference/plugins/spaces-web.md)
+> [spaces-web](../reference/features/spaces-web.md)
 
 ## The pain
 
@@ -78,8 +78,8 @@ export default function bookings(_space: unknown, ctx: ViewContext) {
 ### The component
 
 A View is a function the runtime runs again, not a component: no hooks, no state. It hands what it
-read to `Salon`, a React component in the plugin's `lib/web/salon.tsx`, made of the toolkit's pieces
-and no CSS:
+read to `Salon`, a React component in the feature's `lib/web/salon.tsx`, made of the toolkit's
+pieces and no CSS:
 
 ```tsx
 return (
@@ -100,7 +100,7 @@ the theme's: a `theme` resource changes it for every screen, with no stylesheet.
 
 ### The page
 
-The tab itself is a resource of the bookings plugin, `resources/web/spaceTabs.ts`:
+The tab itself is a resource of the bookings feature, `resources/web/spaceTabs.ts`:
 
 ```ts
 /** A Bookings tab on a space's page, beside its chats: spaces' front end reads it. */
@@ -111,22 +111,22 @@ export default {
 
 `spaceTabs` is a resource kind of Pairz's spaces front end: one entry puts a Bookings tab on every
 space's page, and spaces never imports bookings. It's read in the browser, so it's in
-`resources/web/`: the compiler puts what's there, with the Views of `views/web/`, in the plugin's
+`resources/web/`: the compiler puts what's there, with the Views of `views/web/`, in the feature's
 `web.ts`, the browser's entry point, and the server never loads it.
 
 `front.ts` lists the front ends the browser runs: Pairz's web shell (the sidebar, a page per
-address, sign-in), chat's and spaces' front ends, the bookings plugin's own (`web.ts`), and what the
-sign-in page says, which is the app's:
+address, sign-in), chat's and spaces' front ends, the bookings feature's own (`web.ts`), and what
+the sign-in page says, which is the app's:
 
 ```ts
-/** What the sign-in page says beside its form: the app's words, not a plugin's. */
-const words = definePlugin({
+/** What the sign-in page says beside its form: the app's words, not a feature's. */
+const words = defineFeature({
   name: "salon-words",
   resources: { signInPage: { about: { headline: "The salon,", quiet: "for its staff." } } },
 });
 
-/** The plugins the page runs: Pairz's shell, chats and spaces, then the salon's. */
-export const front: Plugin[] = [webShell, chatWeb, spacesWeb, bookings, words];
+/** The features the page runs: Pairz's shell, chats and spaces, then the salon's. */
+export const front: Feature[] = [webShell, chatWeb, spacesWeb, bookings, words];
 ```
 
 `browser.tsx` starts the page at the desk:
@@ -135,7 +135,7 @@ export const front: Plugin[] = [webShell, chatWeb, spacesWeb, bookings, words];
 // Staff work at the desk: the page's calls are there (`in`), unless its address says otherwise.
 await web({
   root: document.getElementById("app")!,
-  plugins: front,
+  features: front,
   start: async () => ({ space: "desk" }),
 });
 ```

@@ -1,6 +1,6 @@
 /**
  * What the sign-in page says, as the app's: the `signInPage` resource of the
- * page's plugins (those `web({ plugins })` runs), merged over these defaults
+ * page's features (those `web({ features })` runs), merged over these defaults
  * in order, as the theme is. Its `words` patch one by one, by key: an app
  * gives its language (pt-BR, say) or changes one phrase. Its `about`,
  * the panel beside the form (a headline, its quieter end, and a few points),
@@ -11,7 +11,7 @@
  * ways in; without them, nothing shows.
  *
  * ```ts
- * definePlugin({
+ * defineFeature({
  *   name: "brand",
  *   resources: {
  *     signInPage: {
@@ -26,7 +26,7 @@
  * A word may have blanks (`{email}`, `{seconds}`, `{min}`, `{org}`, `{link}`),
  * filled where it shows; one an app leaves out stays English.
  */
-import { definePlugin, type Plugins } from "../../runtime/mod.ts";
+import { defineFeature, type Features } from "../../runtime/mod.ts";
 import { merge } from "../../runtime/registry.ts";
 import type { IconName } from "./toolkit/icon.tsx";
 
@@ -195,8 +195,8 @@ export const PAIRZ_ABOUT: SignInAbout = {
   ],
 };
 
-/** The defaults, as the first `signInPage` resource: the app's patch them as any later plugin's would. */
-const defaults = definePlugin({
+/** The defaults, as the first `signInPage` resource: the app's patch them as any later feature's would. */
+const defaults = defineFeature({
   name: "web-sign-in",
   resources: { signInPage: { words: SIGN_IN_WORDS, about: PAIRZ_ABOUT } },
 });
@@ -213,19 +213,19 @@ const linkable = (url: unknown): url is string =>
   typeof url === "string" && (/^https?:\/\//i.test(url) || /^\/(?!\/)/.test(url));
 
 /**
- * The app's sign-in page: the English words with the plugins' `signInPage`
+ * The app's sign-in page: the English words with the features' `signInPage`
  * words merged over them in order; the panel, the last one given, whole.
  */
-export function signInPageOf(plugins: Plugins): SignInSaid {
-  const merged = merge([defaults, ...plugins], { elsewhere: true }).resources.signInPage as {
+export function signInPageOf(features: Features): SignInSaid {
+  const merged = merge([defaults, ...features], { elsewhere: true }).resources.signInPage as {
     words?: Partial<SignInWords>;
   };
   const words = { ...SIGN_IN_WORDS };
   for (const [key, value] of Object.entries(merged?.words ?? {})) {
     if (typeof value === "string" && key in words) words[key as keyof SignInWords] = value;
   }
-  const given = [defaults, ...(plugins as unknown[]).flat(Infinity) as typeof defaults[]]
-    .map((plugin) => plugin.resources?.signInPage as SignInPage | undefined);
+  const given = [defaults, ...(features as unknown[]).flat(Infinity) as typeof defaults[]]
+    .map((feature) => feature.resources?.signInPage as SignInPage | undefined);
   const last = given.findLast((page) =>
     page !== null && typeof page === "object" && "about" in page
   );

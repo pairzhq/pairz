@@ -1,7 +1,7 @@
 /**
- * Cookies, as the runtime keeps them for plugins: a route reads, sets and
+ * Cookies, as the runtime keeps them for features: a route reads, sets and
  * clears its credential's cookie through `ctx.cookies`, and `who` reads it;
- * no plugin writes `Set-Cookie` itself. What they guarantee:
+ * no feature writes `Set-Cookie` itself. What they guarantee:
  *
  * - **Names:** `__Host-<name>` wherever the cookie is Secure, always on the
  *   whole app (`Path=/`) and never with a `Domain`, so no other host under
@@ -13,18 +13,18 @@
  *   one it goes by (`{ session: "dir" }`), and `suffix` follows every other
  *   (`_<org>`): runtimes that share a host keep theirs apart, the runtime
  *   knowing nothing of why.
- * - **One plugin's each:** a name is the first plugin's to set or clear it;
+ * - **One feature's each:** a name is the first feature's to set or clear it;
  *   another may only when one of the two builds on the other (`requires`),
  *   as Google's sign-in sets identity's session, or both build on the same
  *   one (Google's and dev sign-in's, and the directory's sign-out, all set
- *   or clear identity's). Anything else is refused: a mistake in a plugin's
+ *   or clear identity's). Anything else is refused: a mistake in a feature's
  *   code, so it throws, and the request is a 500.
- * - **Attributes:** always `HttpOnly`; `SameSite=Lax` unless the plugin asks
+ * - **Attributes:** always `HttpOnly`; `SameSite=Lax` unless the feature asks
  *   for `Strict` (a site visitor's, which only the app's own pages send).
  *   Clearing a cookie goes by the same name and attributes.
  * - **Values:** up to 512 cookie-safe characters (letters, digits and
  *   `._~+/=-`), anything else refused; a cookie holding anything else reads
- *   as none. A credential's secret is its plugin's to make long (identity's
+ *   as none. A credential's secret is its feature's to make long (identity's
  *   sessions are); a value that's no secret (which org a browser is in) may
  *   be short.
  * - **Never kept:** a response that sets or clears one is `no-store`.
@@ -32,7 +32,7 @@
 import type { Cookies, Resources } from "./define.ts";
 import { nearby } from "./site.ts";
 
-/** A plugin's mistake with a cookie: its code's, so a 500, never the caller's. */
+/** A feature's mistake with a cookie: its code's, so a 500, never the caller's. */
 const wrong = (message: string) => new Error(message);
 
 /** How the app renames cookies: by name, and a suffix for every other. */
@@ -47,7 +47,7 @@ const VALUE = /^[A-Za-z0-9._~+/=-]{1,512}$/;
 export const cookieSafe = (value: unknown): value is string =>
   typeof value === "string" && VALUE.test(value);
 
-/** How long a cookie lasts, unless the plugin says: 30 days. */
+/** How long a cookie lasts, unless the feature says: 30 days. */
 const DAYS = 30;
 
 /** What's wrong with the app's `cookies` resource, if anything (checked at start). */
@@ -97,9 +97,9 @@ const header = (
   `Max-Age=${maxAge}${secureAt(site) ? "; Secure" : ""}`;
 
 /**
- * Which plugin set or cleared each name first, for a runtime, and whether two
- * plugins are related (one `requires` the other, or both the same one): only
- * a related plugin may set another's.
+ * Which feature set or cleared each name first, for a runtime, and whether two
+ * features are related (one `requires` the other, or both the same one): only
+ * a related feature may set another's.
  */
 export type CookieOwners = {
   owners: Map<string, string>;
@@ -107,7 +107,7 @@ export type CookieOwners = {
 };
 
 /**
- * The cookies of a request to `site`, as `plugin`'s route keeps them: what it
+ * The cookies of a request to `site`, as `feature`'s route keeps them: what it
  * reads, and the `Set-Cookie`s it made (`made`), for the runtime to put on
  * its response.
  */
@@ -115,15 +115,15 @@ export function cookiesFor(
   request: Request,
   site: URL,
   resources: Resources,
-  plugin: string,
+  feature: string,
   { owners, related }: CookieOwners,
 ): Cookies & { made: string[] } {
   const made: string[] = [];
   const claim = (name: string) => {
     const owner = owners.get(name);
-    if (owner === undefined) owners.set(name, plugin);
-    else if (owner !== plugin && !related(owner, plugin)) {
-      throw wrong(`Cookie "${name}" is ${owner}'s: ${plugin} can't set it too`);
+    if (owner === undefined) owners.set(name, feature);
+    else if (owner !== feature && !related(owner, feature)) {
+      throw wrong(`Cookie "${name}" is ${owner}'s: ${feature} can't set it too`);
     }
   };
   const sameSiteOf = (sameSite: unknown) => {

@@ -4,7 +4,7 @@
  * address, and going between them. A server that serves one org has none of
  * this, and `useOrgs()` says so (`none`): the switcher then shows nothing.
  * The directory's front end (web.tsx: the switcher, the org page, staff's
- * console) is built on it; other plugins' front ends import it through the
+ * console) is built on it; other features' front ends import it through the
  * directory's contract.ts.
  *
  * - `useOrgs()`: who's signed in, the org they're in, their orgs (the last
@@ -25,7 +25,7 @@
  * (see routes/orgs.ts and routes/console.ts).
  */
 import { useSyncExternalStore } from "react";
-import { onOrgsChanged } from "pairz/plugins/interfaces/contract";
+import { onOrgsChanged } from "pairz/features/interfaces/contract";
 import { sayOrg } from "./words.ts";
 
 export type Org = { id: string; name: string; kind: "personal" | "team"; suspended?: true };

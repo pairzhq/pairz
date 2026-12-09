@@ -7,7 +7,7 @@
  * rebrands the app; the sidebar doesn't link it.
  */
 import { type CSSProperties, type ReactNode, useId, useState } from "react";
-import { definePlugin, type Plugin } from "../../runtime/mod.ts";
+import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import {
   Avatar,
   Badge,
@@ -679,7 +679,7 @@ function Gallery(): ReactNode {
   );
 }
 
-export const gallery: Plugin = definePlugin({
+export const gallery: Feature = defineFeature({
   name: "gallery",
   views: { gallery: () => <Gallery /> },
 });

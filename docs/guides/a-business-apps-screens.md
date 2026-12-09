@@ -32,20 +32,22 @@ their names in the types: `node_modules/pairz/hosts/web/toolkit/*.d.ts`, and the
   rule speaks for (the `shared` resource, or a `guard`); any other answers `forbidden`, and the part
   says "You can't see this here". A named query with an `allow` (`people`) runs on the server, as
   whoever asks, and answers just what the screen shows: every read below is one. A query with no
-  `allow`, its own or the plugin's `defaults.allow`, is for code alone: a screen that asks it fails.
-- **One View per file.** A plugin's front end is `plugins/<name>/views/web/`, a file per View. Give
-  each View a default export. `pairz gen` assembles the web entry point. React components aren't
-  Views: they live in `lib/`, the plugin's for its own screens and the app's for what every plugin's
-  screens share ([shared UI](#shared-ui-an-apps-own-components)). The data's side is a folder per
-  primitive: `collections/` (each with its schema, its type and its named queries), `actions/` for
-  business logic.
+  `allow`, its own or the feature's `defaults.allow`, is for code alone: a screen that asks it
+  fails.
+- **One View per file.** A feature's front end is `features/<name>/views/web/`, a file per View.
+  Give each View a default export. `pairz gen` assembles the web entry point. React components
+  aren't Views: they live in `lib/`, the feature's for its own screens and the app's for what every
+  feature's screens share ([shared UI](#shared-ui-an-apps-own-components)). The data's side is a
+  folder per primitive: `collections/` (each with its schema, its type and its named queries),
+  `actions/` for business logic.
 - **The toolkit, and no CSS.** Screens are made of `pairz/web`'s pieces, layout included (`Page`,
   `Stack`, `Grid`, `Toolbar`, `Split`, `Card`). The look is the app's theme. No stylesheet, no
   `style={{…}}` for looks, no rules on the toolkit's `.pairz-*` classes, no restyled copy of a
   piece. `className` may name an element for a test, never restyle it. A printed document's print
   layout (`@media print` rules beside it) is the one exception. What the toolkit lacks is a gap to
-  report, not a reason for CSS. (Pairz's own plugins and packages, `@pairz/work`'s board among them,
-  are where such a piece gets built, with layout-only CSS on the theme's variables: use theirs.)
+  report, not a reason for CSS. (Pairz's standard features and the `@pairz/*` packages,
+  `@pairz/work`'s board among them, are where such a piece gets built, with layout-only CSS on the
+  theme's variables: use theirs.)
 - **Settings are resources.** The time zone, the date formats and the words are the app's, never the
   browser's locale. The toolkit's own words (`toolkit.noRows`, the date presets) change by key in
   the `words` resource ([WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md)
@@ -58,15 +60,15 @@ their names in the types: `node_modules/pairz/hosts/web/toolkit/*.d.ts`, and the
 
 ## Files and names
 
-Start with `pairz init`. In a generated customers plugin the files go here:
+Start with `pairz init`. In a generated customers feature the files go here:
 
 ```text
-app.ts                                lists #pairz/plugins/customers/mod.ts on the server
-front.ts                              lists #pairz/plugins/customers/web.ts in the browser
-lib/web/status-badge.tsx              a React component any plugin can import
-plugins/customers/
-  plugin.ts                           defaults.allow, requires and the guard
-  contract.ts                         types another plugin may import
+app.ts                                lists #pairz/features/customers/mod.ts on the server
+front.ts                              lists #pairz/features/customers/web.ts in the browser
+lib/web/status-badge.tsx              a React component any feature can import
+features/customers/
+  feature.ts                          defaults.allow, requires and the guard
+  contract.ts                         types another feature may import
   collections/customer.ts             defineCollection<Customer> with its named queries
   views/web/screen/customers.tsx       screen:customers
   views/web/dialog/customer.tsx        dialog:customer
@@ -75,7 +77,7 @@ plugins/customers/
 
 Type an Action's input on `run`. Use a document type in `defineCollection<T>` and put named queries
 beside it. The [compiler guide](the-compiler.md) shows the declarations and generated imports. The
-worked salon recipes below use the hand-written alternative. In a generated plugin, use the paths
+worked salon recipes below use the hand-written alternative. In a generated feature, use the paths
 above and default-export the View functions in those recipes.
 
 A View's name says where it shows:
@@ -96,10 +98,10 @@ Screens share more than the toolkit's pieces: a status badge every list shows, a
 app's page sizes and exports, a form section (an address's fields) several dialogs hold. Those are
 the app's own components, made of the toolkit's pieces, and they live in `lib/`:
 
-- **A plugin's `lib/web/`** for what its own screens share, and for a component one View draws (a
+- **A feature's `lib/web/`** for what its own screens share, and for a component one View draws (a
   screen's keyboard shortcuts need one: the visits board below).
-- **The app's `lib/web/`**, beside `plugins/`, for what every plugin's screens share. It isn't a
-  plugin, so any plugin imports it; `boundaries()` checks imports between plugins only.
+- **The app's `lib/web/`**, beside `features/`, for what every feature's screens share. It isn't a
+  feature, so any feature imports it; `boundaries()` checks imports between features only.
 
 Files in `lib/` are never read as declarations: they're plain modules, and export what they like.
 Views stay one per file, in `views/web/`: don't group Views in a file, or put components among them.
@@ -123,7 +125,7 @@ export function StatusBadge({ status }: { status: string }): ReactNode {
 }
 ```
 
-A list's column shows it, from any plugin:
+A list's column shows it, from any feature:
 
 ```tsx
 import { StatusBadge } from "../../../../lib/web/status-badge.tsx";
@@ -136,13 +138,13 @@ const status: Column<Invoice> = {
 ```
 
 ```tsx
-// plugins/customers/web.tsx
-import { definePlugin, type Plugin } from "pairz";
+// features/customers/web.tsx
+import { defineFeature, type Feature } from "pairz";
 import { customerDialog } from "./views/web/customer-dialog.tsx";
 import { customersScreen } from "./views/web/customers-screen.tsx";
 
 /** Customers' web front end: each View is a file of views/web/; this only names them. */
-export const customersWeb: Plugin = definePlugin({
+export const customersWeb: Feature = defineFeature({
   name: "customers-web",
   views: {
     "screen:customers": customersScreen,
@@ -161,7 +163,7 @@ the View named `web.shell` for the address it's at, with a `Where` (`{ path, que
 The salon's time zone and formats are a resource of its own, `formats`, read by every screen:
 
 ```ts
-// plugins/look/contract.ts
+// features/look/contract.ts
 /** Where the salon is, and how it writes dates: settings, never the browser's own. */
 export type Formats = { timeZone: string; day: string; dayTime: string };
 
@@ -175,11 +177,11 @@ export const formatsOf = (resources: Record<string, unknown>): Formats => ({
 ```
 
 ```ts
-// plugins/look/mod.ts
-import { definePlugin, type Plugin } from "pairz";
+// features/look/mod.ts
+import { defineFeature, type Feature } from "pairz";
 
-/** The salon's look, words and formats: among the page's plugins, and the server's first paint. */
-export const look: Plugin = definePlugin({
+/** The salon's look, words and formats: among the page's features, and the server's first paint. */
+export const look: Feature = defineFeature({
   name: "look",
   resources: {
     theme: {
@@ -196,7 +198,7 @@ export const look: Plugin = definePlugin({
 ```
 
 ```tsx
-// plugins/frame/views/web/shell.tsx
+// features/frame/views/web/shell.tsx
 import type { ViewContext } from "pairz";
 import {
   AppBar,
@@ -272,12 +274,15 @@ export const shell = (where: Where, ctx: ViewContext<ReactNode>): ReactNode => {
 ```
 
 ```tsx
-// plugins/frame/web.tsx
-import { definePlugin, type Plugin } from "pairz";
+// features/frame/web.tsx
+import { defineFeature, type Feature } from "pairz";
 import { shell } from "./views/web/shell.tsx";
 
 /** The app's frame: its `web.shell` replaces the Pairz shell's, so list it after any other. */
-export const frameWeb: Plugin = definePlugin({ name: "frame-web", views: { "web.shell": shell } });
+export const frameWeb: Feature = defineFeature({
+  name: "frame-web",
+  views: { "web.shell": shell },
+});
 ```
 
 The page runs the look first and the frame last (its `web.shell` is the one drawn), and the server
@@ -285,14 +290,14 @@ gives the same look to the page's first paint and the sign-in page:
 
 ```ts
 // front.ts
-import type { Plugin } from "pairz";
-import { customersWeb } from "./plugins/customers/web.tsx";
-import { frameWeb } from "./plugins/frame/web.tsx";
-import { look } from "./plugins/look/mod.ts";
-import { visitsWeb } from "./plugins/visits/web.tsx";
+import type { Feature } from "pairz";
+import { customersWeb } from "./features/customers/web.tsx";
+import { frameWeb } from "./features/frame/web.tsx";
+import { look } from "./features/look/mod.ts";
+import { visitsWeb } from "./features/visits/web.tsx";
 
-/** The plugins the page runs: the look, each plugin's front end, and the frame. */
-export const front: Plugin[] = [look, customersWeb, visitsWeb, frameWeb];
+/** The features the page runs: the look, each feature's front end, and the frame. */
+export const front: Feature[] = [look, customersWeb, visitsWeb, frameWeb];
 ```
 
 ```tsx
@@ -300,37 +305,37 @@ export const front: Plugin[] = [look, customersWeb, visitsWeb, frameWeb];
 import { web } from "pairz/web";
 import { front } from "./front.ts";
 
-await web({ root: document.getElementById("app")!, plugins: front });
+await web({ root: document.getElementById("app")!, features: front });
 ```
 
 ```ts
 // app.ts
-import type { Plugin } from "pairz";
-import { access, passwordSignIn } from "pairz/plugins/access";
-import { customers } from "./plugins/customers/mod.ts";
-import { visits } from "./plugins/visits/mod.ts";
+import type { Feature } from "pairz";
+import { access, passwordSignIn } from "pairz/features/access";
+import { customers } from "./features/customers/mod.ts";
+import { visits } from "./features/visits/mod.ts";
 
-export function plugins(): Plugin[] {
+export function features(): Feature[] {
   return [...access, passwordSignIn, customers, visits];
 }
 ```
 
 ```ts
 // server.ts
-import { createRuntime, definePlugin } from "pairz";
+import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { bundle, listen } from "pairz/web/node";
 import { webPage } from "pairz/web/server";
 import { themeOf } from "pairz/web/theme";
-import { plugins } from "./app.ts";
-import { look } from "./plugins/look/mod.ts";
+import { features } from "./app.ts";
+import { look } from "./features/look/mod.ts";
 
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [
-    ...plugins(),
+  features: [
+    ...features(),
     webPage,
-    definePlugin({
+    defineFeature({
       name: "page",
       resources: {
         page: { title: "The salon", code: () => bundle(new URL("./browser.tsx", import.meta.url)) },
@@ -360,7 +365,7 @@ state (`search`, `sort`, `order`, `offset`, `limit`) and the screen's filters, a
 and how many match:
 
 ```ts
-// plugins/customers/collections/customer.ts
+// features/customers/collections/customer.ts
 import { defineCollection, type Filter, type Infer, people } from "pairz";
 import type { CustomerPage, PageParams } from "../contract.ts";
 
@@ -423,7 +428,7 @@ export const customer = defineCollection({
 ```
 
 ```ts
-// plugins/customers/contract.ts
+// features/customers/contract.ts
 import type { Customer } from "./collections/customer.ts";
 
 export type { Customer };
@@ -447,15 +452,15 @@ export type CustomerPage = { rows: Customer[]; total: number };
 
 No Action saves a customer: adding or changing one is a plain save, so the dialog writes the
 collection, as an import script (`connect()`) and REST would. The schema checks every one, and a
-rule says who may: here the plugin's `guard`, for the salon's staff. A collection no rule speaks for
-takes no save from a screen (`forbidden`), so the guard isn't optional.
+rule says who may: here the feature's `guard`, for the salon's staff. A collection no rule speaks
+for takes no save from a screen (`forbidden`), so the guard isn't optional.
 
 ```ts
-// plugins/customers/mod.ts
-import { byCollection, definePlugin, failure, people, type Plugin } from "pairz";
+// features/customers/mod.ts
+import { byCollection, defineFeature, failure, type Feature, people } from "pairz";
 import { customer } from "./collections/customer.ts";
 
-export const customers: Plugin = definePlugin({
+export const customers: Feature = defineFeature({
   name: "customers",
   collections: { customer },
   // The salon's staff read and save customers from their screens; nobody else reaches them.
@@ -472,7 +477,7 @@ The screen keeps the table's state and its filters in the page's address, so the
 from `where`, Back undoes a page or a filter, and a dialog over the list returns to the same place:
 
 ```tsx
-// plugins/customers/views/web/customers-screen.tsx
+// features/customers/views/web/customers-screen.tsx
 import type { ViewContext } from "pairz";
 import {
   Button,
@@ -585,14 +590,14 @@ export const customersScreen = (where: Where, ctx: ViewContext<ReactNode>): Reac
 - **A column titled `""`** holds links or buttons: it isn't sorted, searched or exported, and its
   `label` names it for screen readers. `text` is what search, sorting and files use when a cell is
   formatted.
-- **Delete asks first.** A row's Delete is a component of the plugin's `lib/web/` (a View holds no
+- **Delete asks first.** A row's Delete is a component of the feature's `lib/web/` (a View holds no
   hooks), and `useConfirm` asks in it: the dialog stays busy while the delete runs, says why if it's
   refused, and closes once it's done. When the row goes with the record, the question goes with it,
   and the toast still says it's deleted.
   [Confirming an action](the-web-toolkit.md#confirming-an-action).
 
 ```tsx
-// plugins/customers/lib/web/delete-customer.tsx
+// features/customers/lib/web/delete-customer.tsx
 import { IconButton, useConfirm } from "pairz/web";
 import type { ReactNode } from "react";
 import type { Customer } from "../../contract.ts";
@@ -642,7 +647,7 @@ itself, so the View needs no component of its own: a View is a function the runt
 holds no state or hooks.
 
 ```tsx
-// plugins/customers/views/web/customer-dialog.tsx
+// features/customers/views/web/customer-dialog.tsx
 import type { ViewContext } from "pairz";
 import { DatePicker, Dialog, Field, go, Input, RecordDialog, todayIn } from "pairz/web";
 import type { ReactNode } from "react";
@@ -751,12 +756,12 @@ a draft of its own: an error or an edit never shows on the next customer opened.
 
 ## A View inside a View
 
-The customer's dialog shows their last visits. Those are the visits plugin's, so it's the visits
-plugin's View, shown by name: customers never imports visits' code, and `ctx.show` gives `undefined`
-when no plugin has that View.
+The customer's dialog shows their last visits. Visits belong to the visits feature, so the panel is
+one of its Views, shown by name: customers never imports visits' code, and `ctx.show` gives
+`undefined` when no feature has that View.
 
 ```tsx
-// plugins/visits/views/web/customer-visits-panel.tsx
+// features/visits/views/web/customer-visits-panel.tsx
 import type { ViewContext } from "pairz";
 import { Card, formatDayTime, ListGroup } from "pairz/web";
 import type { ReactNode } from "react";
@@ -787,15 +792,15 @@ export const customerVisitsPanel = (
 ```
 
 ```tsx
-// plugins/visits/web.tsx
-import { definePlugin, type Plugin } from "pairz";
+// features/visits/web.tsx
+import { defineFeature, type Feature } from "pairz";
 import { customerVisitsPanel } from "./views/web/customer-visits-panel.tsx";
 import { invoiceScreen } from "./views/web/invoice-screen.tsx";
 import { visitDialog } from "./views/web/visit-dialog.tsx";
 import { visitsScreen } from "./views/web/visits-screen.tsx";
 
 /** Visits' web front end: each View is a file of views/web/; this only names them. */
-export const visitsWeb: Plugin = definePlugin({
+export const visitsWeb: Feature = defineFeature({
   name: "visits-web",
   views: {
     "screen:visits": visitsScreen,
@@ -826,7 +831,7 @@ This list has every visit of a range of days in the browser, so the table search
 exports them itself, every matching row with `exportAll`:
 
 ```ts
-// plugins/visits/contract.ts
+// features/visits/contract.ts
 /** A visit: who came, when (the salon's clock, to the second), for what, and its price in cents. */
 export type Visit = {
   _id: string;
@@ -839,7 +844,7 @@ export type Visit = {
 ```
 
 ```ts
-// plugins/visits/queries.ts
+// features/visits/queries.ts
 import { people } from "pairz";
 import type { QueryDef } from "pairz";
 import type { Visit } from "./contract.ts";
@@ -866,7 +871,7 @@ export const one: QueryDef<Visit> = {
 ```
 
 ```tsx
-// plugins/visits/views/web/visits-screen.tsx
+// features/visits/views/web/visits-screen.tsx
 import type { ViewContext } from "pairz";
 import { addDays, go, Page, todayIn } from "pairz/web";
 import type { DateRange, Where } from "pairz/web";
@@ -909,7 +914,7 @@ export const visitsScreen = (where: Where, ctx: ViewContext<ReactNode>): ReactNo
 ```
 
 ```tsx
-// plugins/visits/lib/web/visits-board.tsx
+// features/visits/lib/web/visits-board.tsx
 import {
   Button,
   DataTable,
@@ -992,7 +997,7 @@ export function VisitsBoard(
 The visit's form picks a customer from a list it searches, and a day and time:
 
 ```tsx
-// plugins/visits/views/web/visit-dialog.tsx
+// features/visits/views/web/visit-dialog.tsx
 import type { ViewContext } from "pairz";
 import { go, nowIn } from "pairz/web";
 import type { PickerOption } from "pairz/web";
@@ -1010,7 +1015,7 @@ export const visitDialog = (
   const visit = fresh
     ? undefined
     : ctx.db.collection("visit").query<Visit | null>("one", { _id: item._id });
-  // Another plugin's query, by name: visits requires customers.
+  // Another feature's query, by name: visits requires customers.
   const customers = ctx.db.collection("customer").query<PickerOption[]>("choices", {});
   if (visit?.status === "loading" || customers.status === "loading") return null;
   const { timeZone, dayTime } = formatsOf(ctx.resources);
@@ -1029,7 +1034,7 @@ export const visitDialog = (
 ```
 
 ```tsx
-// plugins/visits/lib/web/visit-form.tsx
+// features/visits/lib/web/visit-form.tsx
 import { Button, DateTimePicker, Dialog, Field, Form, Input, Picker, toast } from "pairz/web";
 import type { PickerOption } from "pairz/web";
 import { type ReactNode, useState } from "react";
@@ -1124,7 +1129,7 @@ into cents. A record whose fields the server sets (who made it, when, a number i
 its Action the same way.
 
 ```ts
-// plugins/visits/actions/save.ts
+// features/visits/actions/save.ts
 import { defineAction, failure, people } from "pairz";
 
 const refuse = (message: string) => failure("invalid", message, { public: true });
@@ -1174,12 +1179,12 @@ export const save = defineAction({
 ```
 
 ```ts
-// plugins/visits/mod.ts
-import { definePlugin, type Plugin } from "pairz";
+// features/visits/mod.ts
+import { defineFeature, type Feature } from "pairz";
 import { save } from "./actions/save.ts";
 import { between, ofCustomer, one } from "./queries.ts";
 
-export const visits: Plugin = definePlugin({
+export const visits: Feature = defineFeature({
   name: "visits",
   requires: ["customers"],
   collections: {
@@ -1223,7 +1228,7 @@ Signing in is Pairz's own page, in the app's look and words: `passwordSignIn` fo
 with a username (in `app.ts` above), `emailSignIn` for people with an address. The page takes the
 theme (`theme: themeOf([look])` on the server), and its words (`words`, by the keys of
 `SIGN_IN_WORDS`) and the pitch beside its form (`about`) from the `signInPage` resource of the
-browser's plugins (the look's). Staff accounts are made by an Action of the app's that calls
+browser's features (the look's). Staff accounts are made by an Action of the app's that calls
 `password.set`, for whoever it lets manage staff: see
 [signing in](serving-on-the-web.md#signing-in).
 
@@ -1239,7 +1244,7 @@ An invoice, a receipt or a ticket is a screen like any other, at its own address
 prints it:
 
 ```tsx
-// plugins/visits/views/web/invoice-screen.tsx
+// features/visits/views/web/invoice-screen.tsx
 import type { ViewContext } from "pairz";
 import {
   Barcode,
@@ -1326,7 +1331,7 @@ A service is saved by an Action, which keeps the picture out of the record of th
 directly.
 
 ```ts
-// plugins/services/actions/save.ts
+// features/services/actions/save.ts
 import { defineAction, failure, people } from "pairz";
 
 /** A picture as the form sends it: a PNG, JPEG or WebP `data:` address, 1 MB or so at most. */
@@ -1365,7 +1370,7 @@ export const save = defineAction({
 ```
 
 ```tsx
-// plugins/services/lib/web/service-form.tsx
+// features/services/lib/web/service-form.tsx
 import { Avatar, Button, Dialog, Field, FileInput, Form, Input, Stack, toast } from "pairz/web";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -1460,11 +1465,11 @@ export function ServiceForm({ service, save, close }: {
 ### Pictures in a list
 
 A list reads names, not pictures. Its query leaves the picture out, so no blob is even read, and
-each row shows the picture from a route of the plugin's, which checks who asks, then reads it with
+each row shows the picture from a route of the feature's, which checks who asks, then reads it with
 `runtime.bytes`:
 
 ```ts
-// plugins/services/queries.ts
+// features/services/queries.ts
 import { people } from "pairz";
 import type { QueryDef } from "pairz";
 
@@ -1478,7 +1483,7 @@ export const list: QueryDef<Service> = {
 ```
 
 ```ts
-// plugins/services/routes.ts
+// features/services/routes.ts
 import { people, type Route } from "pairz";
 
 /** A picture as the Action keeps it: a PNG, JPEG, GIF or WebP `data:` address. */
@@ -1508,13 +1513,13 @@ export const picture: Route = async (_request, { runtime, actor, params }) => {
 ```
 
 ```ts
-// plugins/services/mod.ts
-import { definePlugin, type Plugin } from "pairz";
+// features/services/mod.ts
+import { defineFeature, type Feature } from "pairz";
 import { save } from "./actions/save.ts";
 import { list } from "./queries.ts";
 import { picture } from "./routes.ts";
 
-export const services: Plugin = definePlugin({
+export const services: Feature = defineFeature({
   name: "services",
   collections: {
     service: {
@@ -1532,7 +1537,7 @@ export const services: Plugin = definePlugin({
 ```
 
 ```tsx
-// plugins/services/views/web/services-screen.tsx
+// features/services/views/web/services-screen.tsx
 import type { ViewContext } from "pairz";
 import { Avatar, DataTable, Page } from "pairz/web";
 import type { Column, Where } from "pairz/web";
@@ -1570,12 +1575,12 @@ export const servicesScreen = (_where: Where, ctx: ViewContext<ReactNode>): Reac
 ```
 
 ```tsx
-// plugins/services/web.tsx
-import { definePlugin, type Plugin } from "pairz";
+// features/services/web.tsx
+import { defineFeature, type Feature } from "pairz";
 import { servicesScreen } from "./views/web/services-screen.tsx";
 
 /** Services' web front end: each View is a file of views/web/; this only names them. */
-export const servicesWeb: Plugin = definePlugin({
+export const servicesWeb: Feature = defineFeature({
   name: "services-web",
   views: { "screen:services": servicesScreen },
 });

@@ -1,6 +1,6 @@
 /** Registry names for this app. `pairz gen` augments this interface in pairz-env.d.ts. */
 export interface AppNames {}
-/** Document types by plugin and collection, contributed by generated assemblies. */
+/** Document types by feature and collection, contributed by generated assemblies. */
 export interface AppDocuments {}
 export type { AppName, LocalQuery, ViewName } from "./names.ts";
 export * from "./define.ts";

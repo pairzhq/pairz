@@ -1,8 +1,8 @@
 /**
- * A plugin's reference page, from its declaration: what it keeps, what it
+ * A feature's reference page, from its declaration: what it keeps, what it
  * lets callers do, where it shows, what it needs and what it requires, in
  * the docs' voice. Nothing here reads code: the page says what the
- * declaration says, so it's as right as the plugin is.
+ * declaration says, so it's as right as the feature is.
  */
 import type {
   ActionDeclaration,
@@ -19,13 +19,13 @@ export type PageOptions = {
   export?: string;
   /** Its front ends, by name (`boards-web`). */
   frontEnds?: string[];
-  /** What the page describes, for a plugin a function makes. */
+  /** What the page describes, for a feature a function makes. */
   example?: string;
-  /** The plugins with pages of their own: those are links. */
+  /** The features with pages of their own: those are links. */
   pages?: Set<string>;
   /** Where the docs site lists the page (its frontmatter's `section` and `order`). */
   listed?: { section: string; order: number };
-  /** The plugin's whole doc comment, whose first sentence is its summary: "How it works". */
+  /** The feature's whole doc comment, whose first sentence is its summary: "How it works". */
   doc?: string;
 };
 
@@ -128,7 +128,7 @@ function keeps(d: Declaration): string[] {
   }
   if (d.indexes.length) {
     out.push(
-      `It adds indexes to ${list(d.indexes.map((i) => code(i.collection)))}, another plugin's.`,
+      `It adds indexes to ${list(d.indexes.map((i) => code(i.collection)))}, another feature's.`,
       "",
     );
   }
@@ -194,7 +194,7 @@ function callers(d: Declaration): string[] {
   if (d.actions.length && !outside.length) {
     out.push(
       `Only the app's own code calls its ${plural(internal.length, "Action")}, ` +
-        `${list(internal.map((a) => code(a.name)))}: its plugins, its schedules and the system. ` +
+        `${list(internal.map((a) => code(a.name)))}: its features, its schedules and the system. ` +
         "Nobody outside does.",
       "",
     );
@@ -232,7 +232,7 @@ function callers(d: Declaration): string[] {
     out.push(
       `Only the app's own code calls ${
         list(internal.map((a) => code(a.name)))
-      }: its plugins, its schedules and the system.`,
+      }: its features, its schedules and the system.`,
       "",
     );
   }
@@ -247,7 +247,7 @@ function callers(d: Declaration): string[] {
   }
   if (d.actions.length) {
     out.push(
-      "What each Action takes (`plugins.json` has each whole schema):",
+      "What each Action takes (`features.json` has each whole schema):",
       "",
       table(
         ["Action", "Required", "Optional"],
@@ -303,7 +303,7 @@ function callers(d: Declaration): string[] {
   const ports = Object.entries(d.adapters);
   if (ports.length) {
     out.push(
-      `Other plugins call it through its adapters: ${
+      `Other features call it through its adapters: ${
         ports.map(([port, names]) => `${code(port)} (${names.map(code).join(", ")})`).join(", ")
       }.`,
       "",
@@ -347,7 +347,7 @@ function shows(d: Declaration, options: PageOptions): string[] {
     }
     if (fronts.length) out.push(`- **Front ends:** ${list(fronts)}.`);
   }
-  // What it adds to other plugins' resource kinds: a tab, a palette's group, a name source.
+  // What it adds to other features' resource kinds: a tab, a palette's group, a name source.
   const fills = Object.entries(d.resources.provides).filter(([kind, entries]) =>
     !["tools", "shared"].includes(kind) && !d.settings.some((s) => s.kind === kind) &&
     Object.keys(entries).length
@@ -364,7 +364,7 @@ function shows(d: Declaration, options: PageOptions): string[] {
     );
   }
   if (removed.length) {
-    out.push("", `It removes another plugin's ${list(removed.map((v) => code(v.name)))}.`);
+    out.push("", `It removes another feature's ${list(removed.map((v) => code(v.name)))}.`);
   }
   out.push("");
   return out;
@@ -384,7 +384,7 @@ function needs(d: Declaration): string[] {
       ...out,
       `Nothing to set. It reads ${
         list(reads.map(code))
-      }, resource kinds the app and other plugins fill.`,
+      }, resource kinds the app and other features fill.`,
       "",
     ];
   }
@@ -422,7 +422,7 @@ function needs(d: Declaration): string[] {
   }
   if (reads.length) {
     out.push(
-      `It also reads ${list(reads.map(code))}, resource kinds the app and other plugins fill.`,
+      `It also reads ${list(reads.map(code))}, resource kinds the app and other features fill.`,
       "",
     );
   }
@@ -440,7 +440,7 @@ function requires(d: Declaration, options: PageOptions): string[] {
       ? `The runtime doesn't start without ${list(names)}: add ${
         names.length === 1 ? "it" : "them"
       } too.`
-      : "It builds on no other plugin.",
+      : "It builds on no other feature.",
     "",
   );
   if (d.layer === "package" && d.package) {
@@ -474,7 +474,7 @@ function onItsOwn(d: Declaration): string[] {
     out.push(`- ${code(p.name)} runs on ${list(p.on.map(code), "or")}.`);
   }
   for (const s of d.schedules.filter((s) => !s.removes)) {
-    const what = s.call ? `calls ${code(s.call)}` : "changes another plugin's schedule";
+    const what = s.call ? `calls ${code(s.call)}` : "changes another feature's schedule";
     out.push(`- ${code(s.name)} ${what}, ${s.when}.${s.summary ? ` ${sentence(s.summary)}` : ""}`);
   }
   for (const e of d.emits) {
@@ -556,7 +556,7 @@ export function page(d: Declaration, options: PageOptions = {}): string {
       : []),
     "---",
     "",
-    "<!-- Made by scripts/describe.ts from the plugin itself: run it again rather than edit this page. -->",
+    "<!-- Made by scripts/describe.ts from the feature itself: run it again rather than edit this page. -->",
     "",
     `# ${d.name}`,
     "",

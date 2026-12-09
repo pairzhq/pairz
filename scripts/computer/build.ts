@@ -5,7 +5,7 @@
  * `manifest.json`, which says the version, each binary's file, size and
  * SHA-256, and what the program is (`source`; see `program/release.ts`). An
  * app serves that folder as it is, at `/computer/download/` (or from a
- * release or a bucket: the computers plugin's `computerDownloads`), and its
+ * release or a bucket: the computers feature's `computerDownloads`), and its
  * computers update themselves to it.
  *
  * `source` is a SHA-256 of what makes the program: its code as Bun bundles it
@@ -39,12 +39,12 @@ import {
   binaryName,
   type Manifest,
   PLATFORMS,
-} from "../../plugins/compute/computers/program/release.ts";
-import { VERSION } from "../../plugins/compute/computers/program/version.ts";
+} from "../../features/compute/computers/program/release.ts";
+import { VERSION } from "../../features/compute/computers/program/version.ts";
 
 const BUN = "bun@1.4.4";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const PROGRAM = join(ROOT, "plugins/compute/computers/program");
+const PROGRAM = join(ROOT, "features/compute/computers/program");
 const OUT = join(ROOT, "dist/computer", VERSION);
 const SCRIPTS = ["install.sh", "install.ps1"];
 

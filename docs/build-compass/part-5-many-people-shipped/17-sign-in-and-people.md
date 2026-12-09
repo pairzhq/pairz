@@ -11,10 +11,10 @@ status: stable
 > Part 5 · Code: `chapter-17` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [signing in](../../guides/serving-on-the-web.md#signing-in),
-> [email sign-in](../../reference/plugins/email-sign-in.md),
-> [email](../../reference/plugins/email.md),
-> [Google sign-in](../../reference/plugins/google-sign-in.md),
-> [spaces](../../reference/plugins/spaces.md)
+> [email sign-in](../../reference/features/email-sign-in.md),
+> [email](../../reference/features/email.md),
+> [Google sign-in](../../reference/features/google-sign-in.md),
+> [spaces](../../reference/features/spaces.md)
 
 ## The pain
 
@@ -38,7 +38,7 @@ Read node_modules/pairz/AGENTS.md ("Online: devSignIn is for this machine only";
 page"), serving-on-the-web.md (Signing in), and the email-sign-in, email, google-sign-in and
 spaces pages (invitations). Let people sign in with a code mailed to them (their first sign-in
 makes their account), with Google where the app has a client, and by name on this machine only:
-`signIns` in `plugins()`, with `signInSettings(settings)` for what they take. Without a mail
+`signIns` in `features()`, with `signInSettings(settings)` for what they take. Without a mail
 service, keep each message as a file to open. Test that Ana signs up with a mailed code, invites
 Bruno to Launch, and he reads its board only once he accepts.
 ```
@@ -59,7 +59,7 @@ takes from the settings:
  * it needs (Google's client id; for mail, how it goes and where the app is, `links`), and signing
  * in by name is off where the app is public.
  */
-export const signIns: Plugin[] = [devSignIn, email, emailSignIn, googleSignIn];
+export const signIns: Feature[] = [devSignIn, email, emailSignIn, googleSignIn];
 
 /** What signing in takes from the settings: how mail goes, and Google's client. */
 export function signInSettings(settings: Settings) {
@@ -81,10 +81,10 @@ export function signInSettings(settings: Settings) {
 }
 ```
 
-`plugins()` lists `...signIns` where `devSignIn` was, and the settings plugin spreads
+`features()` lists `...signIns` where `devSignIn` was, and the settings feature spreads
 `...signInSettings(settings)` into its resources.
 
-- **Each is off until it has what it needs.** A plugin missing a setting starts with that part off,
+- **Each is off until it has what it needs.** A feature missing a setting starts with that part off,
   and says so once at start. Google's sign-in is off without a client id
   (`pairz: google-sign-in: off until the google resource has its clientId`), mail sign-in without
   `email` and `links`. So the list stays the same whatever the settings.
@@ -95,7 +95,7 @@ export function signInSettings(settings: Settings) {
   a code instead of a password.
 
 `server.ts` passes the mail settings (Resend's key, the sender, `.data/mail` as the folder) and
-Google's client id from the environment, in the same `plugins({ … })` call as the rest, and
+Google's client id from the environment, in the same `features({ … })` call as the rest, and
 `.gitignore` adds `.data/`.
 
 There's no sign-in code of Compass's own: no route, no session cookie, no page. The sign-in page is
@@ -109,7 +109,7 @@ the mail with `captureEmail()`, registered in place of the app's `capture` adapt
 ```ts
 // The mail the app sends, captured (Pairz's capture adapter, in place of the app's own).
 const inbox = captureEmail();
-const mailbox = definePlugin({ name: "test-mail", adapters: { email: { capture: inbox } } });
+const mailbox = defineFeature({ name: "test-mail", adapters: { email: { capture: inbox } } });
 ```
 
 ```ts

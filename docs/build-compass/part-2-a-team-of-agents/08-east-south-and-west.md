@@ -10,8 +10,8 @@ status: stable
 
 > Part 2 · Code: `chapter-8` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [chat](../../reference/plugins/chat.md), [chat on the web](../../reference/plugins/chat-web.md),
-> [chat channels](../../reference/plugins/chat-channels.md)
+> [chat](../../reference/features/chat.md), [chat on the web](../../reference/features/chat-web.md),
+> [chat channels](../../reference/features/chat-channels.md)
 
 ## The pain
 
@@ -32,7 +32,7 @@ what everyone in its own conversation could read.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md and the chat, chat-web and chat-channels plugin pages
+Read node_modules/pairz/AGENTS.md and the chat, chat-web and chat-channels feature pages
 (agents, `send_message`, `list_conversations`, `read_conversation`, `chat.channels`). Make the
 team production Compass's four: North, East, South and West, each on its own model alias, every
 one a member of new spaces, North answering new chats, all with chat's three tools and the
@@ -46,7 +46,7 @@ Five files change: `git diff chapter-7 chapter-8`.
 
 ### The four
 
-`plugins/compass/resources/agents.ts` now holds production Compass's four agents, word for word,
+`features/compass/resources/agents.ts` now holds production Compass's four agents, word for word,
 with three lines cut because they name tools this app doesn't have yet:
 
 | Agent | Its job                                                                   | Cut until                     |
@@ -61,7 +61,7 @@ They share one list of tools:
 ```ts
 /**
  * What the team works with: messages to one another and to people, other conversations here (all
- * chat's), and the board's tools (the board plugin's), by name.
+ * chat's), and the board's tools (the board feature's), by name.
  */
 const TOOLS = [
   "send_message",
@@ -111,7 +111,7 @@ instead of asking people to repeat themselves), and, in the Personal space parag
 
 ### Channels
 
-`plugins/compass/resources/chat.ts` sets one of chat's settings:
+`features/compass/resources/chat.ts` sets one of chat's settings:
 
 ```ts
 /**
@@ -121,7 +121,7 @@ instead of asking people to repeat themselves), and, in the Personal space parag
 export default { channels: true };
 ```
 
-It's a product choice, so it lives in the compass plugin. `front.ts` adds `chatChannels` after
+It's a product choice, so it lives in the compass feature. `front.ts` adds `chatChannels` after
 `chatWeb`, so the browser shows a space's threads as named channels.
 
 ### The tests
@@ -184,7 +184,7 @@ model; not every refusal starts with `Error:`.
 
 1. **Agents name a model alias, and the app sets it** (AGENTS.md: "Settings are resources, not code…
    Agents name a model alias that the app sets").
-2. **An agent's tools are names of the `tools` resource** (the-compiler.md's agent, in "A plugin,
+2. **An agent's tools are names of the `tools` resource** (the-compiler.md's agent, in "A feature,
    end to end"). No tool code in this diff.
 3. **What an agent is told is true.** No tool is named in its instructions or the charter that it
    doesn't have: the cut lines come back with their tools.

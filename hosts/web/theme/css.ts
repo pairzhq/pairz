@@ -8,13 +8,13 @@
  * resource merges, except that `font` and `logo` are each given whole. A
  * theme without `dark` is light only.
  */
-import { definePlugin, type Plugins } from "../../../runtime/mod.ts";
+import { defineFeature, type Features } from "../../../runtime/mod.ts";
 import { merge } from "../../../runtime/registry.ts";
 import { DEFAULT_THEME, SYSTEM_MONO, SYSTEM_SANS, type Theme } from "./default.ts";
 import { ownPath } from "./own-path.ts";
 
-/** The defaults, as the first `theme` resource: the app's patch them as any later plugin's would. */
-const defaults = definePlugin({
+/** The defaults, as the first `theme` resource: the app's patch them as any later feature's would. */
+const defaults = defineFeature({
   name: "web-theme",
   resources: { theme: DEFAULT_THEME as Record<string, unknown> },
 });
@@ -42,14 +42,14 @@ export const GOOGLE_FONTS = "https://fonts.googleapis.com/";
 const WHOLE = ["font", "logo"] as const;
 
 /**
- * The app's theme: the defaults, with the plugins' `theme` resources merged
+ * The app's theme: the defaults, with the features' `theme` resources merged
  * over them in order. Tokens patch one by one (`null` takes one out); `font`
  * and `logo` are each the last one given, whole (`null`: none).
  */
-export function themeOf(plugins: Plugins): Theme {
-  const theme = merge([defaults, ...plugins], { elsewhere: true }).resources.theme as Theme;
-  const given = [defaults, ...(plugins as unknown[]).flat(Infinity) as typeof defaults[]]
-    .map((plugin) => plugin.resources?.theme as Record<string, unknown> | undefined);
+export function themeOf(features: Features): Theme {
+  const theme = merge([defaults, ...features], { elsewhere: true }).resources.theme as Theme;
+  const given = [defaults, ...(features as unknown[]).flat(Infinity) as typeof defaults[]]
+    .map((feature) => feature.resources?.theme as Record<string, unknown> | undefined);
   for (const piece of WHOLE) {
     const last = given.findLast((t) => t !== null && typeof t === "object" && piece in t);
     if (last?.[piece] === null || last?.[piece] === undefined) delete theme[piece];

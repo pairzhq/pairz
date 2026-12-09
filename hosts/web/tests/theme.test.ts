@@ -7,7 +7,7 @@
  * colours, or a plain path, and nothing else; the page's icon is its mark.
  */
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { definePlugin } from "../../../runtime/mod.ts";
+import { defineFeature } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { fontsOf, plainColour, preloadsOf, themeCss, themeOf } from "../theme/css.ts";
 import { PAIRZ_FULL, PAIRZ_MARK } from "../theme/pairz.ts";
@@ -16,7 +16,7 @@ import { iconSvg } from "../theme/icon.ts";
 import { pictureOf } from "../theme/picture.ts";
 
 const theme = (name: string, value: unknown) =>
-  definePlugin({ name, resources: { theme: value as Record<string, unknown> } });
+  defineFeature({ name, resources: { theme: value as Record<string, unknown> } });
 
 test("themes merge over the defaults in order; null takes a token out", () => {
   const merged = themeOf([

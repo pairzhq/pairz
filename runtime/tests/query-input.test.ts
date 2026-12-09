@@ -5,14 +5,14 @@
  * collection's `validation` is in its declaration too.
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import { type Actor, createRuntime, defineCollection, definePlugin, people } from "../mod.ts";
+import { type Actor, createRuntime, defineCollection, defineFeature, people } from "../mod.ts";
 import { describe } from "../describe.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -36,13 +36,13 @@ const notes = definePlugin({
 });
 
 test("a query's input holds callers from outside to it; its words and schema are listed", async () => {
-  const rt = await createRuntime({ store: memoryStore(), plugins: [notes, testWho] });
+  const rt = await createRuntime({ store: memoryStore(), features: [notes, testWho] });
   try {
     assertEquals(await rt.query("note.latest", { limit: 5 }, { actor: ana }), []);
     const wrong = await assertRejects(() => rt.query("note.latest", { limit: 0 }, { actor: ana }));
     assertEquals((wrong as { code?: string }).code, "invalid");
     await assertRejects(() => rt.query("note.latest", { limit: 5, all: true }, { actor: ana }));
-    // Plugin code isn't asked: it's trusted with its own reads.
+    // Feature code isn't asked: it's trusted with its own reads.
     assertEquals(await rt.query("note.latest", { limit: 500 }), []);
     // The reference lists it, as it lists Actions.
     const listed = await (await rt.fetch(

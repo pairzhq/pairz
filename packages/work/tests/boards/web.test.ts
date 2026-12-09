@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
-import type { Board, Card } from "../../plugins/boards/contract.ts";
+import type { Board, Card } from "../../features/boards/contract.ts";
 import {
   byColumn,
   dueShown,
@@ -20,7 +20,7 @@ import {
   peopleOf,
   someoneOf,
   type Team,
-} from "../../plugins/boards/lib/web/shown.ts";
+} from "../../features/boards/lib/web/shown.ts";
 
 const card = (over: Partial<Card>): Card => ({
   _id: "c",

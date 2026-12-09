@@ -10,8 +10,8 @@
  * work. Never made without that yes.
  */
 import { type Context, personOf } from "pairz";
-import { ask, tool, type ToolContext } from "pairz/plugins/agents/contract";
-import { ORG } from "pairz/plugins/access/contract";
+import { ask, tool, type ToolContext } from "pairz/features/agents/contract";
+import { ORG } from "pairz/features/access/contract";
 import { instructionsLimitOf } from "../shared/limits.ts";
 
 /** Whether the person runs the org, or manages the space: what they could do themselves. */

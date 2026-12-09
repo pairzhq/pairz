@@ -40,7 +40,7 @@ export type TerminalOptions = {
   banner?: string;
   /** The terminal's whole screen (its alternate screen) instead of a scrolling log. */
   screen?: boolean;
-  /** The app's own commands, beside the plugins' (and over them, by name). */
+  /** The app's own commands, beside the features' (and over them, by name). */
   commands?: Commands;
   /** Printed after each line: how long it took and what the runtime did meanwhile. */
   footer?(line: { command?: string; ms: number; before: Stats; after: Stats }): string | undefined;

@@ -1,14 +1,14 @@
 /**
- * What a plugin's code shows that its data doesn't: the resource kinds it
+ * What a feature's code shows that its data doesn't: the resource kinds it
  * reads, the settings types it exports, and the sentence it opens with. Found
  * by reading its files, as Deno sees them (`deno info` for what imports what,
  * `deno doc` for types and where each export is declared).
  *
- * A plugin's files are those its declaration imports, directly or not,
+ * A feature's files are those its declaration imports, directly or not,
  * inside its folder: the nearest folder laid out by primitive (`actions/`,
  * `views/`…) or with a `contract.ts`, as testing/boundaries.test.ts finds
- * it. Another plugin's contract is outside it, so what that reads isn't
- * counted. Where one file declares two plugins (`email` and `emailSignIn`),
+ * it. Another feature's contract is outside it, so what that reads isn't
+ * counted. Where one file declares two features (`email` and `emailSignIn`),
  * each counts only what its own declaration uses.
  *
  * - **Reads:** `resources.<kind>` (or `?.`, or `["<kind>"]`) in its code,
@@ -22,7 +22,7 @@
 import { posix, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { SettingDeclaration, SettingField } from "../../runtime/describe.ts";
-// What `pairz gen`'s SURFACE.md reads of an app's plugin, and this of Pairz's: the same scan.
+// What `pairz gen`'s SURFACE.md reads of an app's feature, and this of Pairz's: the same scan.
 import { readsIn, uncommented } from "../../cli/surface.ts";
 
 export { readsIn, uncommented };
@@ -115,11 +115,11 @@ const isDir = (path: string) => {
 };
 
 /**
- * The folder a plugin lives in: the nearest with a contract.ts or a folder by primitive; for one
- * `pairz gen` assembled (`.pairz/build/plugins/<name>/`), the folder it assembled (`plugins/<name>`).
+ * The folder a feature lives in: the nearest with a contract.ts or a folder by primitive; for one
+ * `pairz gen` assembled (`.pairz/build/features/<name>/`), the folder it assembled (`features/<name>`).
  */
 export function folderOf(home: string): string {
-  const built = /^(.*)\/\.pairz\/build\/(plugins\/[^/]+)\/[^/]+$/.exec(home);
+  const built = /^(.*)\/\.pairz\/build\/(features\/[^/]+)\/[^/]+$/.exec(home);
   if (built) return `${built[1]}/${built[2]}`;
   for (let dir = dirname(home), up = 0; up < 3; dir = dirname(dir), up++) {
     let names: string[] = [];
@@ -167,7 +167,7 @@ const castsIn = (source: string): [type: string, kind: string][] =>
     ),
   ].map(([, kind, type]) => [type, kind]);
 
-/** The first sentence of a doc comment: what the plugin is, in its own words. */
+/** The first sentence of a doc comment: what the feature is, in its own words. */
 export function firstSentence(doc: string): string {
   const paragraph = doc.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
   let sentence = (paragraph.match(/^.*?[.!?](?=\s+[A-Z(`*]|$)/)?.[0] ?? paragraph)
@@ -211,9 +211,9 @@ export function summaryIn(source: string, name?: string, top = true): string | u
 // ---------------------------------------------------------------------------
 // What a declaration uses, symbol by symbol
 
-/** Where a plugin is declared by name: `definePlugin({ name: "<name>"`. */
+/** Where a feature is declared by name: `defineFeature({ name: "<name>"`. */
 const declaring = (name: string) =>
-  new RegExp(`(definePlugin\\(\\{|:\\s*Plugin\\s*=\\s*\\{)\\s*name:\\s*"${name}"`);
+  new RegExp(`(defineFeature\\(\\{|:\\s*Feature\\s*=\\s*\\{)\\s*name:\\s*"${name}"`);
 
 const DECLARATION =
   /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:const|let|var|function\*?|class)\s+([A-Za-z_$][\w$]*)/;
@@ -297,21 +297,21 @@ function reexportsIn(source: string, file: string) {
 
 /**
  * What code in a file uses, from the declarations named (`names`; `*` for
- * all of the file) or the plugin it declares by name: their text and the
+ * all of the file) or the feature it declares by name: their text and the
  * local declarations they name, and what they name from other files.
  */
 export function usedIn(
   source: string,
   file: string,
-  start: { names: string[] } | { plugin: string },
+  start: { names: string[] } | { feature: string },
 ): { text: string; wants: Named[]; whole: boolean } {
   const imports = importsIn(source, file);
   const whole = () => ({ text: source, wants: [...imports.values()], whole: true });
   const declarations = declarationsIn(source);
   const texts = new Map<string, string>();
   const wants: Named[] = [];
-  if ("plugin" in start) {
-    const found = [...declarations].find(([, text]) => declaring(start.plugin).test(text));
+  if ("feature" in start) {
+    const found = [...declarations].find(([, text]) => declaring(start.feature).test(text));
     if (!found) return whole();
     texts.set(...found);
   } else {
@@ -340,15 +340,15 @@ export function usedIn(
 }
 
 /**
- * What a plugin's code runs: from its declaration in `home`, every
+ * What a feature's code runs: from its declaration in `home`, every
  * declaration it names, followed into the files it imports them from,
  * inside `folder`. Their text, and the files.
  */
-async function runs(home: string, folder: string, plugin: string) {
+async function runs(home: string, folder: string, feature: string) {
   const done = new Map<string, Set<string> | true>();
   const texts: string[] = [];
-  const queue: { file: string; start: { names: string[] } | { plugin: string } }[] = [
-    { file: home, start: { plugin } },
+  const queue: { file: string; start: { names: string[] } | { feature: string } }[] = [
+    { file: home, start: { feature } },
   ];
   while (queue.length) {
     const { file, start } = queue.shift()!;
@@ -371,7 +371,7 @@ async function runs(home: string, folder: string, plugin: string) {
     if (used.whole) done.set(file, true);
     else {
       const names = had instanceof Set ? had : new Set<string>();
-      for (const name of "names" in wanted ? wanted.names : [`plugin:${plugin}`]) names.add(name);
+      for (const name of "names" in wanted ? wanted.names : [`feature:${feature}`]) names.add(name);
       done.set(file, names);
     }
     texts.push(used.text);
@@ -556,7 +556,7 @@ async function settingsIn(
 // ---------------------------------------------------------------------------
 
 export type Found = {
-  /** The file that declares the plugin, relative to the root scanned, posix (`plugins/x/mod.ts`). */
+  /** The file that declares the feature, relative to the root scanned, posix (`features/x/mod.ts`). */
   home: string;
   /** Its files: those its code runs, as `home` is. */
   files: string[];
@@ -570,14 +570,14 @@ export type Found = {
 };
 
 /**
- * What a plugin's code shows: `entry` is the module it's exported from,
- * `exportName` the export, `pluginName` its name (to find where it's
+ * What a feature's code shows: `entry` is the module it's exported from,
+ * `exportName` the export, `featureName` its name (to find where it's
  * declared). Its files are said relative to `root` (the working directory).
  */
 export async function found(
   entry: string,
   exportName: string,
-  pluginName: string,
+  featureName: string,
   root: string = Deno.cwd(),
 ): Promise<Found> {
   entry = toPosix(entry);
@@ -585,7 +585,7 @@ export async function found(
   // Where it's declared: the file that names it, else where its export says.
   let home: string | undefined;
   for (const file of (await graphOf(entry)).keys()) {
-    if (declaring(pluginName).test(await Deno.readTextFile(file))) {
+    if (declaring(featureName).test(await Deno.readTextFile(file))) {
       home = file;
       break;
     }
@@ -594,7 +594,7 @@ export async function found(
   const at = symbol?.declarations?.[0]?.location?.filename;
   home ??= at ? pathOf(at) : entry;
   const folder = folderOf(home);
-  const code = await runs(home, folder, pluginName);
+  const code = await runs(home, folder, featureName);
   // File by file: a route's key (`"*://*:*/*"`) reads as a comment's start, which mustn't swallow
   // the files after it.
   const reads = [...new Set(code.texts.flatMap(readsIn))].sort();

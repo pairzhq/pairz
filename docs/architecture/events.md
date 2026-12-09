@@ -38,11 +38,11 @@ The runtime records 3 kinds of events of its own:
   writes is recorded as any write is, with no call as its cause.
 - **A Processor's trouble:** `processor.retried`, and `processor.failed` with what failed.
 
-Maintenance SQL records `maintenance.sql`. Every other event is a plugin's, and a plugin declares it
-with a schema. Emitting a type nobody declared fails, so every event is in some plugin's contract.
-An event's `allow` says who may emit it from outside. Without one, only code does.
+Maintenance SQL records `maintenance.sql`. Every other event is a feature's, and a feature declares
+it with a schema. Emitting a type nobody declared fails, so every event is in some feature's
+contract. An event's `allow` says who may emit it from outside. Without one, only code does.
 
-What stays off the log is what a plugin declares off it: a collection with `events: false`, a
+What stays off the log is what a feature declares off it: a collection with `events: false`, a
 `records` ledger (its documents are their own record), a `durable: false` collection, and private
 fields.
 
@@ -111,7 +111,8 @@ finishes, one that crashes the app, isn't started again at every start.
 Time is a caller too. A timer calls an Action with an input when it comes due: once (`at`), by a
 cron expression in a timezone, or every so long.
 
-- **A plugin declares recurring ones** as `schedules`, and later plugins patch them like resources.
+- **A feature declares recurring ones** as `schedules`, and later features patch them like
+  resources.
 - **Code sets its own** at run time with `ctx.schedule(action, input, when)`, and stops one with
   `ctx.unschedule`. Scheduling the same id again replaces it.
 

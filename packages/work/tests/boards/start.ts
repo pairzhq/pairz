@@ -11,19 +11,19 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type Store,
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { postgresStore } from "pairz/stores/postgres";
-import { models } from "pairz/plugins/models";
-import type { LlmAdapter, LlmMessage } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
+import { models } from "pairz/features/models";
+import type { LlmAdapter, LlmMessage } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access } from "pairz/features/access";
 import { env, temporary } from "pairz/testing";
 import { boards } from "../../mod.ts";
-import type { Board, Card } from "../../plugins/boards/contract.ts";
+import type { Board, Card } from "../../features/boards/contract.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
 
@@ -87,12 +87,12 @@ export async function start(make: () => Store | Promise<Store>): Promise<Runtime
   });
   return await createRuntime({
     store: await make(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       boards,
-      definePlugin({
+      defineFeature({
         name: "app",
         actions: { "test.peek": peek },
         resources: {

@@ -10,8 +10,8 @@ status: stable
 
 > Part 5 · Code: `chapter-18` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [many orgs](../../guides/many-orgs.md), [directory](../../reference/plugins/directory.md),
-> [usage](../../reference/plugins/usage.md), [credits](../../reference/plugins/credits.md)
+> [many orgs](../../guides/many-orgs.md), [directory](../../reference/features/directory.md),
+> [usage](../../reference/features/usage.md), [credits](../../reference/features/credits.md)
 
 ## The pain
 
@@ -31,7 +31,7 @@ should be refused before any model is asked, in words its people can act on.
 
 ```text
 Read node_modules/pairz/AGENTS.md, many-orgs.md, and the directory, directory-web, usage, credits
-and credits-web plugin pages. Serve many orgs behind one address, production Compass's way: a
+and credits-web feature pages. Serve many orgs behind one address, production Compass's way: a
 directory runtime that signs people in, in front of a runtime per org (`runtimes`), in
 `host/compass.ts`. Every org pays for its models: `usage` and `credits` with production's Free,
 Personal and Team plans and margins, limits on with a setting. Move the brief to the org's page.
@@ -58,8 +58,8 @@ const orgs = runtimes(async (id) => {
   if (!org) return undefined;
   return await createRuntime({
     store: storeOf(`org/${org.id}`),
-    plugins: [
-      ...plugins(config.settings),
+    features: [
+      ...features(config.settings),
       ...(config.extra ?? []),
       ...page,
       directory.member(dir, org),
@@ -73,12 +73,12 @@ and the directory, in front of them:
 ```ts
 const dir = await createRuntime({
   store: storeOf("directory"),
-  plugins: [
+  features: [
     identity,
     directory,
     // How people sign in, at the directory: what the page shows, and /signin/<way> takes.
     ...signIns,
-    definePlugin({
+    defineFeature({
       name: "compass-directory",
       resources: {
         directory: { staff: config.staff ?? [], orgs, lobby },
@@ -91,11 +91,11 @@ const dir = await createRuntime({
 });
 ```
 
-- **Every org runs the same list,** `plugins(settings)`, with the page and `directory.member`, which
-  tells it which org it is, its address (`/o/<org>`) and its cookies.
+- **Every org runs the same list,** `features(settings)`, with the page and `directory.member`,
+  which tells it which org it is, its address (`/o/<org>`) and its cookies.
 - **Sign-in moves to the directory.** The directory lists chapter 17's `signIns`, with
-  `signInSettings` and `links` in its own plugin, and the org runtimes no longer list them:
-  `plugins()` drops `...signIns`, and the settings plugin drops `signInSettings`. An org's runtime
+  `signInSettings` and `links` in its own feature, and the org runtimes no longer list them:
+  `features()` drops `...signIns`, and the settings feature drops `signInSettings`. An org's runtime
   has `links` too, for MCP, so if it kept its sign-ins, mail sign-in would turn on there, and each
   org would serve its own `/signin` around the directory. People sign in once, at the directory, and
   enter their orgs.
@@ -167,7 +167,7 @@ export const BILLING = {
 const MARGIN = { payg: 0.2, subscribed: 0.1 };
 ```
 
-The settings plugin turns them into resources:
+The settings feature turns them into resources:
 
 ```ts
 // Models at their margin; on a paid plan, at half of it.
@@ -188,7 +188,7 @@ Chapter 14's Serper price is now read: a search is priced at the same margin as 
 ### The brief, on the org's page
 
 The org now has a page of its own, `/org`, from `directoryWeb`. The brief moves there, as production
-has it: an Instructions section, `plugins/compass/resources/web/orgSettings.ts`.
+has it: an Instructions section, `features/compass/resources/web/orgSettings.ts`.
 
 ```ts
 /** On the org's page (the directory's): what it tells its agents, as Instructions. */
@@ -214,7 +214,7 @@ answers at `/o/<org>/mcp/roadmap`.
 ### The tests
 
 A test runtime is one runtime, as the terminal is, so `tests/kit.ts` now adds the ways to sign in
-itself: `...signIns`, and a `test-sign-in` plugin with `signInSettings(settings)`.
+itself: `...signIns`, and a `test-sign-in` feature with `signInSettings(settings)`.
 `tests/18-orgs.test.ts` runs against the real host, with limits on. It makes two orgs through the
 directory, Ana's own and Bruno's team, Globex, and lets each owner in as the host would:
 
@@ -251,9 +251,9 @@ assert.match(refused.replies[0]?.text ?? "", /^This org is out of credits\./);
 ## Review it
 
 1. **The host composes; the app declares** (AGENTS.md: "Settings are resources, not code"). The
-   directory, runtimes and stores are `host/`'s; `app.ts` has the plugins and the plans.
+   directory, runtimes and stores are `host/`'s; `app.ts` has the features and the plans.
 2. **Every org's runtime from one list** (many-orgs.md: "What each org's runtime gets"):
-   `plugins(settings)`, as production's.
+   `features(settings)`, as production's.
 3. **Sign-in where people sign in** (many-orgs.md: the directory signs people in). The directory
    lists `signIns`; no org runtime does, so none serves a `/signin` of its own.
 4. **Money settings are data, in one place:** `BILLING` and `MARGIN`.

@@ -1,16 +1,16 @@
 /**
  * A person's plans, as tiers run them: the app's (providers with `harness`,
- * the models plugin's), in one order for everyone (their `order`: a maker's
+ * the models feature's), in one order for everyone (their `order`: a maker's
  * own plan before Cursor), those they've connected now (each
  * `connectedPlans` source, asked as them on every turn, never kept here),
  * with the models those that said so run. A turn's chain goes with them
- * (`{ model, harnesses, served }`), and the models plugin runs each model on
+ * (`{ model, harnesses, served }`), and the models feature runs each model on
  * them first: whichever subscription of theirs runs a model pays for it,
  * before any credits. What a chain would try, in order, is `models.check`'s
  * answer.
  */
 import { personOf, type ReadContext, type Resources } from "pairz";
-import { connectedOf, plansInOrder, type Provider } from "pairz/plugins/models/contract";
+import { connectedOf, plansInOrder, type Provider } from "pairz/features/models/contract";
 import { orgTiersOf } from "./shown.ts";
 
 /** One of the app's plans, as Your AI lists them. */

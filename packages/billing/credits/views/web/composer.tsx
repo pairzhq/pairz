@@ -11,7 +11,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, IconButton, Notice } from "pairz/web";
-import { useStanding } from "pairz/plugins/interfaces/contract";
+import { useStanding } from "pairz/features/interfaces/contract";
 import { type Notice as Said, noticeKey, noticeSaid } from "./numbers.ts";
 import STYLE from "./style.css.ts";
 

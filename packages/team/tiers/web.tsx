@@ -23,16 +23,16 @@
  * model saying how it's paid for). Add it beside them:
  *
  * ```ts
- * await web({ plugins: [webShell, chatWeb, spacesWeb, teamWeb, tiersWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, teamWeb, tiersWeb], root });
  * ```
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import { tiersComposerView } from "./views/web/composer.tsx";
 import { tiersOrgView } from "./views/web/org.tsx";
 import { tiersSetupView } from "./views/web/setup.tsx";
 import { tiersAgentView, tiersSpaceView } from "./views/web/space.tsx";
 
-export const tiersWeb: Plugin = definePlugin({
+export const tiersWeb: Feature = defineFeature({
   name: "tiers-web",
   requires: ["tiers", "web-shell", "spaces-web", "team-web"],
   views: {

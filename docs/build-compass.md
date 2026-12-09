@@ -12,10 +12,11 @@ Compass is a workspace where people and a team of AI agents work together. They 
 cards, chats, documents and what the team remembers. In this track you build it on Pairz 1.0, in 20
 chapters, the way production Compass is built:
 
-- **Pairz's own plugins, composed and configured:** chat, spaces, history, memory, sign-in and more.
+- **Pairz's own features, composed and configured:** chat, spaces, history, memory, sign-in and
+  more.
 - **Compass's own code where it is the product:** the team of agents, their charter, the org's
   brief, the tiers.
-- **One plugin built by hand, the board,** because the app you build next will look more like a
+- **One feature built by hand, the board,** because the app you build next will look more like a
   board than like a chat.
 
 You build it with a coding agent. Your agent reads Pairz's guide and reference; you read this track.
@@ -72,16 +73,17 @@ it**, check it works, what this unlocks, and your challenge.
 4. Run it as the chapter does.
 
 Pairz decides a lot up front, and that keeps a review short. Each kind of code has one place: a
-collection in `collections/`, an Action in `actions/`, a rule in `plugin.ts`. A diff that puts
+collection in `collections/`, an Action in `actions/`, a rule in `feature.ts`. A diff that puts
 something elsewhere stands out. The rules about who sees what live with the data, not in each
 endpoint, so a new way in can't forget them. `npm run check` fails when generated files are stale,
-when a plugin reaches into another's code, or when a declaration has a problem. And AGENTS.md and
+when a feature reaches into another's code, or when a declaration has a problem. And AGENTS.md and
 the reference ship inside the package, so your agent reads the Pairz you installed, not the one it
 remembers.
 
 ## How Pairz works, in one minute
 
-An app is a list of **plugins**. A plugin is plain objects, made of six primitives:
+An app is a list of **features** that a **runtime** runs. A feature is an area of the app, its data,
+rules, Actions and screens, made of six primitives, all plain objects:
 
 | Primitive      | What it is                                                                       |
 | -------------- | -------------------------------------------------------------------------------- |
@@ -89,7 +91,7 @@ An app is a list of **plugins**. A plugin is plain objects, made of six primitiv
 | **Action**     | something that can be done, by name, with an input schema and who may call it    |
 | **Processor**  | what happens when events happen: it runs after the commit, at least once         |
 | **View**       | how data shows in one place: text for a model or the terminal, React for the web |
-| **Resource**   | settings as named plain objects; a later plugin patches an earlier one's         |
+| **Resource**   | settings as named plain objects; a later feature patches an earlier one's        |
 | **Adapter**    | one implementation of a port: a model provider, an email service                 |
 
 The runtime keeps one contract for every caller:
@@ -127,13 +129,13 @@ npm ci
 npm run check
 ```
 
-`npm run check` generates the plugins' entry points (`.pairz/build/`, which isn't committed) before
+`npm run check` generates the features' entry points (`.pairz/build/`, which isn't committed) before
 it checks the generated files, types, lint and formatting, then runs the tests, offline.
 `npm update` moves the app to the newest Pairz 1; if `npm run check` then says the generated names
 are stale, `npx pairz gen` writes them again. `npm run dev` serves Compass on the web, and
 `npm run terminal` opens it in your terminal.
 
-A plugin that's missing a setting starts with that part off, and says so once at start. The tests
+A feature that's missing a setting starts with that part off, and says so once at start. The tests
 and the terminal run with no key and no public address, so from chapter 6 on they print lines such
 as:
 
@@ -144,16 +146,16 @@ pairz: memory-extraction: off until the memory resource has its extractor model
 
 They're expected. Each names what would turn that part on.
 
-The course's earlier edition, where you rebuilt Pairz's plugins yourself on rc.29, is its `lesson-*`
-tags.
+The course's earlier edition, where you rebuilt Pairz's features yourself on rc.29, is its
+`lesson-*` tags.
 
 ## The chapters
 
 **Part 1: one app for people and for AI**
 
 1. [Start Compass](build-compass/part-1-one-app-for-people-and-for-ai/01-start-compass.md): start
-   Compass from Pairz's template, with North, its first agent, in a plugin of Compass's own. One
-   list of plugins runs on the web, in the terminal and in the tests, and the record says North
+   Compass from Pairz's template, with North, its first agent, in a feature of Compass's own. One
+   list of features runs on the web, in the terminal and in the tests, and the record says North
    answered Ana, for her.
 2. [The board's data, and who sees it](build-compass/part-1-one-app-for-people-and-for-ai/02-the-boards-data-and-who-sees-it.md):
    the board's data: boards and cards typed in TypeScript, saved directly, and one rule at the data
@@ -239,7 +241,7 @@ tags.
 19. [Shipping it](build-compass/part-5-many-people-shipped/19-shipping-it.md): Compass kept and
     served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one
     for every org, one process writing at a time, measurements over OpenTelemetry, and the check in
-    CI. The app's plugins don't change: the host chooses.
+    CI. The app's features don't change: the host chooses.
 20. [Your board, or Pairz's](build-compass/part-5-many-people-shipped/20-your-board-or-pairzs.md):
     one setting swaps Compass's own board for Pairz's. The same scenario leaves the same record on
     both, because the board kept @pairz/work's names. The one difference is the point: Pairz's

@@ -42,7 +42,7 @@ export type Projection = Record<string, 0 | 1 | boolean>;
  * channel), carried by everything it causes. The runtime gives it no meaning
  * beyond `kind` and `id`, and `in`, where the work is, which it only carries
  * (see actor.ts), and `via`, whose work brought it here (code acting as
- * someone, `ctx.as`; a routine's run, for its agent); plugins (access) do.
+ * someone, `ctx.as`; a routine's run, for its agent); features (access) do.
  * None: the system.
  */
 export type Actor = { kind: string; id: string; in?: string; via?: Actor; [more: string]: unknown };

@@ -8,7 +8,7 @@
  * too (the web shell's `palette`): "Move a note…", where a space has notes.
  */
 import { type ReactNode, useState } from "react";
-import { definePlugin, type Plugin, type ViewContext } from "../../runtime/mod.ts";
+import { defineFeature, type Feature, type ViewContext } from "../../runtime/mod.ts";
 import {
   Avatar,
   Button,
@@ -248,7 +248,7 @@ const notesPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): PaletteGroup
   }];
 };
 
-export const notesWeb: Plugin = definePlugin({
+export const notesWeb: Feature = defineFeature({
   name: "notes-web",
   requires: ["web-shell"],
   views: {

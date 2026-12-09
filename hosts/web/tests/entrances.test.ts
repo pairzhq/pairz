@@ -1,5 +1,5 @@
 /**
- * Who a browser is, as the app's plugins say it, through `runtime.fetch`: a
+ * Who a browser is, as the app's features say it, through `runtime.fetch`: a
  * signed-in person is their session's (identity's `who`), first; a browser
  * that's no one comes in by a web line when its page posts `/web/<line>`, a
  * visitor whose secret (signed: no record is made) is in an httpOnly,
@@ -18,17 +18,17 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   type Route,
   type Runtime,
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import models from "../../../plugins/models/mod.ts";
-import { chat } from "../../../plugins/agents/chat/mod.ts";
-import { access, devSignIn, googleSignIn } from "../../../plugins/access/mod.ts";
-import { webLines } from "../../../plugins/interfaces/web/lines.ts";
+import models from "../../../features/models/mod.ts";
+import { chat } from "../../../features/agents/chat/mod.ts";
+import { access, devSignIn, googleSignIn } from "../../../features/access/mod.ts";
+import { webLines } from "../../../features/interfaces/web/lines.ts";
 import { test } from "../../../testing/mod.ts";
 import { webPage } from "../server.ts";
 
@@ -39,7 +39,7 @@ const PAGE = "http://localhost:8790";
 
 /** A route that says who it was called as. */
 const whoRoute: Route = (_request, { actor }) => Response.json({ kind: actor.kind, id: actor.id });
-const who = definePlugin({ name: "who", routes: { "/who": whoRoute } });
+const who = defineFeature({ name: "who", routes: { "/who": whoRoute } });
 
 /** The app's secret, which visitors' cookies are signed with. */
 const LINKS = { origin: PAGE, secret: "the-app-secret-for-tests-0123456789" };
@@ -50,7 +50,7 @@ const LINKS = { origin: PAGE, secret: "the-app-secret-for-tests-0123456789" };
  * for arrivals at once. Its front says who calls (`cf-connecting-ip`).
  */
 const app = (limits: Record<string, number> = {}, caller = true, links = LINKS) =>
-  definePlugin({
+  defineFeature({
     name: "app",
     resources: {
       agents: { guide: { instructions: "Help visitors.", model: "fake/echo" } },
@@ -73,11 +73,11 @@ type Setup = {
 
 async function setup(
   fn: (s: Setup) => Promise<void>,
-  options: { plugins?: Plugin[]; limits?: Record<string, number>; caller?: false } = {},
+  options: { features?: Feature[]; limits?: Record<string, number>; caller?: false } = {},
 ) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
@@ -85,7 +85,7 @@ async function setup(
       devSignIn,
       who,
       app(options.limits, options.caller !== false),
-      ...options.plugins ?? [],
+      ...options.features ?? [],
     ],
   });
   try {
@@ -184,7 +184,7 @@ async function read<T>(runtime: Runtime, view: string, item: unknown = {}): Prom
 }
 
 /** Every contact the app keeps, as the system reads them. */
-const keptContacts = definePlugin({
+const keptContacts = defineFeature({
   name: "kept",
   views: {
     "all-contacts": (_: unknown, ctx) =>
@@ -214,7 +214,7 @@ const kept = (runtime: Runtime) =>
   read<{ contacts: number; threads: number; members: number; visitors: number }>(runtime, "kept");
 
 /** Time going by, for what's collected; and a first message let in that never went in. */
-const aging = definePlugin({
+const aging = defineFeature({
   name: "aging",
   actions: {
     "test.unsent": defineAction({
@@ -314,7 +314,7 @@ test("a visitor: let in by a line its page names, nothing made until it speaks, 
     );
     // The same secret, as a sibling host would set it (no prefix): not read there.
     assertEquals((await connect(serve, { url, cookie: hers })).status, 401);
-  }, { plugins: [keptContacts] });
+  }, { features: [keptContacts] });
 });
 
 test("a forged cookie is no one: never the visitor it imitates; an erased visitor's, at once", async () => {
@@ -332,7 +332,7 @@ test("a forged cookie is no one: never the visitor it imitates; an erased visito
     // One the app made for another app (its own secret), and this one moved to another line.
     const other = await createRuntime({
       store: memoryStore(),
-      plugins: [
+      features: [
         models,
         chat,
         ...access,
@@ -474,7 +474,7 @@ test("limits on coming in: by address, that address alone, never the whole line;
     assertEquals(await count(runtime), 3);
     assertEquals(await speak(comers[0]), "sent");
     assertEquals((await arrival("192.0.2.9")).status, 200);
-  }, { plugins: [keptContacts], limits: { ipVisitorsPerHour: 2, visitorsPerHour: 3 } });
+  }, { features: [keptContacts], limits: { ipVisitorsPerHour: 2, visitorsPerHour: 3 } });
 
   // Without a front that says who calls, the socket's address does (as the listener saw it).
   await setup(async ({ serve }) => {
@@ -510,7 +510,7 @@ test("limits on coming in: by address, that address alone, never the whole line;
 test("a visitor's line removed: its visitors are no one, at once", async () => {
   const store = memoryStore();
   const lines = (declared: boolean) =>
-    definePlugin({
+    defineFeature({
       name: "app",
       resources: {
         agents: { guide: { instructions: "Help visitors.", model: "fake/echo" } },
@@ -521,7 +521,7 @@ test("a visitor's line removed: its visitors are no one, at once", async () => {
     });
   const first = await createRuntime({
     store,
-    plugins: [models, chat, ...access, webLines, lines(true)],
+    features: [models, chat, ...access, webLines, lines(true)],
   });
   let cookie: string | undefined;
   let quiet: string | undefined;
@@ -537,7 +537,7 @@ test("a visitor's line removed: its visitors are no one, at once", async () => {
   }
   const then = await createRuntime({
     store,
-    plugins: [models, chat, ...access, webLines, lines(false)],
+    features: [models, chat, ...access, webLines, lines(false)],
   });
   try {
     const serve = (r: Request) => then.fetch(r);
@@ -574,7 +574,7 @@ test("what's past goes: visitors' records past their time, counters, and contact
     await runtime.call("contact.prune", {});
     assertEquals(await kept(runtime), { contacts: 1, threads: 1, members: 2, visitors: 0 });
     assertEquals(await read(runtime, "rates"), []);
-  }, { plugins: [keptContacts, aging] });
+  }, { features: [keptContacts, aging] });
 });
 
 test("coming in, signing in and out come from the app's own page only", async () => {
@@ -631,7 +631,7 @@ test("coming in, signing in and out come from the app's own page only", async ()
       from: false,
       headers: { "x-forwarded-host": "app.example" },
     }, "a forwarded host without the front's secret");
-  }, { plugins: [keptContacts] });
+  }, { features: [keptContacts] });
 });
 
 test("a signed-in person comes in as themselves, even where the page asks to arrive", async () => {
@@ -659,19 +659,19 @@ test("a signed-in person comes in as themselves, even where the page asks to arr
       (await connect(serve, { cookie: `${session}; ${visitor.cookie}` })).said.actor,
       visitor.said.actor,
     );
-  }, { plugins: [keptContacts] });
+  }, { features: [keptContacts] });
 });
 
-test("a plugin's sign-in routes are there when the plugin is, and ask for what they need", async () => {
-  const google = definePlugin({
+test("a feature's sign-in routes are there when the feature is, and ask for what they need", async () => {
+  const google = defineFeature({
     name: "g",
     resources: { google: { clientId: ["web.apps", "ios.apps"] } },
   });
   const withGoogle = await createRuntime({
     store: memoryStore(),
-    plugins: [...access, devSignIn, googleSignIn, google],
+    features: [...access, devSignIn, googleSignIn, google],
   });
-  const plain = await createRuntime({ store: memoryStore(), plugins: [...access] });
+  const plain = await createRuntime({ store: memoryStore(), features: [...access] });
   try {
     const here = (path: string, init: RequestInit = {}) =>
       setClientAddress(new Request(`${PAGE}${path}`, init), "127.0.0.1");
@@ -688,7 +688,7 @@ test("a plugin's sign-in routes are there when the plugin is, and ask for what t
     // Google's button posts its token: a body it can't read is refused before any call.
     const bad = await withGoogle.fetch(request("/signin/google", { body: {}, from: false }));
     assertEquals([bad.status, (await bad.json()).error], [400, "Send { idToken }"]);
-    // Without the plugins, there are no such routes.
+    // Without the features, there are no such routes.
     for (const path of ["/signin/dev", "/signin/google", "/google"]) {
       const answer = await plain.fetch(here(path));
       assertEquals(answer.status, 404, path);
@@ -700,10 +700,10 @@ test("a plugin's sign-in routes are there when the plugin is, and ask for what t
   }
 });
 
-test("without the web page, the page's paths are 404s; the routes of plugins still answer", async () => {
+test("without the web page, the page's paths are 404s; the routes of features still answer", async () => {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [...access, webLines, devSignIn, who, app(), keptContacts],
+    features: [...access, webLines, devSignIn, who, app(), keptContacts],
   });
   try {
     const plain = async (method: string, path: string) => {
@@ -734,10 +734,10 @@ test("without the web page, the page's paths are 404s; the routes of plugins sti
   // With the page, the same paths are the page's (and a script's fetch is still a 404).
   const withPage = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       ...access,
       webPage,
-      definePlugin({
+      defineFeature({
         name: "settings",
         resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
       }),
@@ -759,7 +759,7 @@ test("without the web page, the page's paths are 404s; the routes of plugins sti
 
 test("what the app declares is checked as it starts", async () => {
   const declaring = (resources: Record<string, unknown>) =>
-    definePlugin({ name: "declaring", resources } as Parameters<typeof definePlugin>[0]);
+    defineFeature({ name: "declaring", resources } as Parameters<typeof defineFeature>[0]);
   // A web site's settings, as the app starts.
   const lines: [Record<string, unknown>, string][] = [
     [{ web: { site: { agent: "guide" } } }, "needs its in"],
@@ -780,7 +780,7 @@ test("what the app declares is checked as it starts", async () => {
     try {
       started = await createRuntime({
         store: memoryStore(),
-        plugins: [
+        features: [
           ...access,
           webLines,
           declaring({ ...declared, agents: { guide: { instructions: "", model: "x" } } }),
@@ -798,7 +798,7 @@ test("what the app declares is checked as it starts", async () => {
   const off = await createRuntime({
     store: memoryStore(),
     warn: (message) => void warned.push(message),
-    plugins: [...access, webLines, declaring({ web: { site: { in: "s" } } })],
+    features: [...access, webLines, declaring({ web: { site: { in: "s" } } })],
   });
   await off.close();
   assertMatch(warned.join("\n"), /web-lines: its sites are off until the links resource/);
@@ -831,5 +831,5 @@ test("what the page asks coming in is a small JSON object", async () => {
       }
     }
     assertEquals(await count(runtime), 0);
-  }, { plugins: [keptContacts] });
+  }, { features: [keptContacts] });
 });

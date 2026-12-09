@@ -30,21 +30,22 @@ Pairz is built to be read that way. Each kind of code has one place (a collectio
 `collections/`, business logic in `actions/`, the rules in `resources/shared.ts`), so you know where
 to look and the agent knows where to write. Names are checked when the app compiles. Every test runs
 offline, without an API key, so the agent can run every check you'd run yourself. Two tests in every
-app read its plugins as a tool would and hold them to their boundaries. An app that grows for years
+app read its features as a tool would and hold them to their boundaries. An app that grows for years
 stays one you can review.
 
 ## How Pairz works, in one minute
 
-An app is a **runtime** made of **plugins**. A plugin is plain objects, made of six primitives:
+An app is a set of **features** that a **runtime** runs. A feature is an area of the app, its data,
+rules, Actions and screens, made of six primitives, all plain objects:
 
-| Primitive      | What it is                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| **Collection** | documents with a JSON Schema, read and written with the MongoDB collection API                   |
-| **Action**     | something that can be done, by name, with an input schema and who may call it (`allow`)          |
-| **Processor**  | what happens when events happen: it hears the events it names, at least once, in order           |
-| **View**       | how data shows in one place: text for a model or the terminal, React for the web                 |
-| **Resource**   | configuration as named plain objects, by kind (`agents`, `tools`…), which a later plugin patches |
-| **Adapter**    | one implementation of a port, by name: a model provider's protocol, an email service             |
+| Primitive      | What it is                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| **Collection** | documents with a JSON Schema, read and written with the MongoDB collection API                    |
+| **Action**     | something that can be done, by name, with an input schema and who may call it (`allow`)           |
+| **Processor**  | what happens when events happen: it hears the events it names, at least once, in order            |
+| **View**       | how data shows in one place: text for a model or the terminal, React for the web                  |
+| **Resource**   | configuration as named plain objects, by kind (`agents`, `tools`…), which a later feature patches |
+| **Adapter**    | one implementation of a port, by name: a model provider's protocol, an email service              |
 
 Around them, the runtime keeps one contract for every caller:
 
@@ -55,8 +56,8 @@ Around them, the runtime keeps one contract for every caller:
 - **The record.** Every write records an event in the same commit, naming its actor. "Who booked
   Tuesday, for whom?" always has an answer.
 
-Every way in is a thin plugin over that contract: the web, MCP, a site's chat, WhatsApp. The salon's
-own agent is one more caller, not the app's center.
+Every way in is a thin feature over that contract: the web, MCP, a site's chat, WhatsApp. The
+salon's own agent is one more caller, not the app's center.
 
 ## What you need
 
@@ -75,8 +76,8 @@ npm run check
 npm run dev
 ```
 
-`pairz init` writes a small app (an orders plugin with a collection, a query, an Action, a web View
-and a test), installs it and generates its plugins. `npm run check` checks the generated files,
+`pairz init` writes a small app (an orders feature with a collection, a query, an Action, a web View
+and a test), installs it and assembles its features. `npm run check` checks the generated files,
 types, unused code, lint, formatting and the tests. `npm run dev` serves the app and prints its
 address: open it and sign in by name, on this machine. [The compiler](guides/the-compiler.md)
 explains the layout and the commands.
@@ -99,7 +100,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` generates the plugins' entry points (`.pairz/build/`, which isn't committed) before
+`npm run check` generates the features' entry points (`.pairz/build/`, which isn't committed) before
 it checks them. `npm update` moves the app to the newest Pairz 1; if `npm run check` then says the
 generated names are stale, `npx pairz gen` writes them again.
 

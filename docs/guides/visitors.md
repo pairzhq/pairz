@@ -12,8 +12,8 @@ a chat of their own, and reaches nothing else.
 
 ## A site chat
 
-Site chats are the web interface's `webLines` plugin, from `pairz/plugins/interfaces`. Each site is
-declared as `resources.web.<name>`, beside the app's secret, `links`:
+Site chats are the web interface's `webLines` feature, from `pairz/features/interfaces`. Each site
+is declared as `resources.web.<name>`, beside the app's secret, `links`:
 
 ```ts
 resources: {
@@ -25,18 +25,18 @@ resources: {
 }
 ```
 
-It goes with the chat and contacts plugins: `plugins: [models, chat, ...access, webLines]`. A site's
-`agent` is one of the app's agents (else whoever answers new chats in its space), its `title` is
-what its chats are called there, and its `days` are 400 at most. A site the app can't use stops the
-app at its start, saying why. Without `links`, the sites are off: the app says so once at start, and
-`/web/<name>` answers 404 until it's set.
+It goes with the chat and contacts features: `features: [models, chat, ...access, webLines]`. A
+site's `agent` is one of the app's agents (else whoever answers new chats in its space), its `title`
+is what its chats are called there, and its `days` are 400 at most. A site the app can't use stops
+the app at its start, saying why. Without `links`, the sites are off: the app says so once at start,
+and `/web/<name>` answers 404 until it's set.
 
-The page is the app's own shell for visitors, such as a chat window: a plugin whose View is
+The page is the app's own shell for visitors, such as a chat window: a feature whose View is
 `web.shell`. It sends with `chat.send`, naming no chat at first, and reads its chat's messages by
 `thread`. [Chapter 8](../getting-started/08-a-chat-on-your-site.md) builds one.
 
 ```tsx
-await web({ root, plugins: [siteShell], arrive: { name: "site" } });
+await web({ root, features: [siteShell], arrive: { name: "site" } });
 ```
 
 Chat's own front end, `chatWeb`, is for people who work in spaces. Its conversation, `web.thread`,
@@ -111,7 +111,7 @@ proxy's, the runtime warns once.
 ## Budget and challenge
 
 A site may have a `budget`: what its visitors' turns may be charged in a day, in the usage ledger's
-prices. It needs the usage plugin. Past it, visitors wait for the next day.
+prices. It needs the usage feature. Past it, visitors wait for the next day.
 
 Pricing a visitor's use is the site's own bookkeeping, not something the visitor may do. So the site
 charges it under a named grant, `web.budget`, on the record and counted in

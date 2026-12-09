@@ -8,8 +8,8 @@
  */
 import {
   createRuntime,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   type Runtime,
   type Runtimes,
   runtimes,
@@ -18,13 +18,13 @@ import {
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { webPage } from "pairz/web/server";
-import { access, devSignIn, identity } from "pairz/plugins/access";
+import { access, devSignIn, identity } from "pairz/features/access";
 import { directory, type Operations, type OrgInfo } from "../mod.ts";
 
 export const BASE = "http://localhost:8800";
 
 /** The page, as every runtime that serves it has it. */
-export const page: Plugin = definePlugin({
+export const page: Feature = defineFeature({
   name: "page",
   resources: { page: { title: "Orgs", code: { entry: "app.js", files: { "app.js": "" } } } },
 });
@@ -41,10 +41,10 @@ export type Served = {
 export async function served(options: {
   /** More of the directory's resources (`hosts`, `caller`, its own `directory` settings). */
   resources?: Record<string, Record<string, unknown>>;
-  /** More plugins for each org's runtime. */
-  plugins?: (org: OrgInfo) => Plugin[];
+  /** More features for each org's runtime. */
+  features?: (org: OrgInfo) => Feature[];
   /** How an org's runtime is made, in place of the usual (an org that fails to open). */
-  open?: (org: OrgInfo, given: Plugin[]) => Promise<Runtime>;
+  open?: (org: OrgInfo, given: Feature[]) => Promise<Runtime>;
   operations?: Operations;
 } = {}): Promise<Served> {
   const opened: [string, string][] = [];
@@ -53,25 +53,25 @@ export async function served(options: {
     const org = await dir.query<OrgInfo | null>("org.info", { org: id });
     if (!org) return undefined;
     opened.push([org.id, org.placement.schema]);
-    const given = [...access, webPage, page, ...options.plugins?.(org) ?? []];
+    const given = [...access, webPage, page, ...options.features?.(org) ?? []];
     const key = `${org.placement.schema}/${org.id}`;
     if (!stores.has(key)) stores.set(key, memoryStore());
     return options.open
       ? await options.open(org, [...given, directory.member(dir, org)])
       : await createRuntime({
         store: stores.get(key)!,
-        plugins: [...given, directory.member(dir, org)],
+        features: [...given, directory.member(dir, org)],
       });
   });
-  const lobby = await createRuntime({ store: memoryStore(), plugins: [webPage, page] });
+  const lobby = await createRuntime({ store: memoryStore(), features: [webPage, page] });
   const { directory: settings, ...rest } = options.resources ?? {};
   const dir: Runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       identity,
       directory,
       devSignIn,
-      definePlugin({
+      defineFeature({
         name: "settings",
         resources: {
           directory: {

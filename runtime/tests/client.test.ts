@@ -10,7 +10,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Observed,
   type Runtime,
   type ViewContext,
@@ -28,8 +28,8 @@ type Note = { _id: string; owner: string; text: string; secret?: string };
 /** What the `slow` query waits for. */
 let held: Promise<void> = Promise.resolve();
 
-/** The server's plugin: notes each person reaches only their own of, with a private field. */
-const notes = definePlugin({
+/** The server's feature: notes each person reaches only their own of, with a private field. */
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({
@@ -88,7 +88,7 @@ const notes = definePlugin({
 });
 
 /** The client's front end: a View of the notes, and how many. */
-const front = definePlugin({
+const front = defineFeature({
   name: "notes-test",
   requires: ["notes"],
   views: {
@@ -126,7 +126,7 @@ async function setup(
   const topic = `client-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [notes, testWho],
+    features: [notes, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const clients: ReturnType<typeof connect>[] = [];
@@ -134,7 +134,7 @@ async function setup(
     const client = connect({
       transport: { type: "in-process", config: { topic } },
       ticket: () => ticketFor(rt, actor),
-      plugins: [front],
+      features: [front],
     });
     clients.push(client);
     return client;
@@ -234,7 +234,7 @@ async function overSocket(
 ) {
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [notes, testWho],
+    features: [notes, testWho],
   });
   const listener = await listen(rt.fetch);
   const sockets: WebSocket[] = [];
@@ -252,7 +252,7 @@ async function overSocket(
       },
     },
     ticket: () => ticketFor(rt, ana),
-    plugins: [front],
+    features: [front],
   });
   try {
     await client.ready;
@@ -414,13 +414,13 @@ test("a client without a valid ticket isn't let in", async () => {
   const topic = `client-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [notes, testWho],
+    features: [notes, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const client = connect({
     transport: { type: "in-process", config: { topic } },
     ticket: () => Promise.resolve("forged"),
-    plugins: [front],
+    features: [front],
   });
   try {
     await assertRejects(() => client.ready);
@@ -434,7 +434,7 @@ test("over a link: seeded answers ask nothing; refresh asks again; updates redra
   const asked: string[][] = [];
   const called: [string, unknown][] = [];
   let total = 3;
-  const front = definePlugin({
+  const front = defineFeature({
     name: "front",
     views: {
       tally: (_: unknown, ctx: ViewContext) =>
@@ -452,7 +452,7 @@ test("over a link: seeded answers ask nothing; refresh asks again; updates redra
     },
   };
   // First, a client with nothing known: it asks, and what it knows is its snapshot.
-  const first = connect({ plugins: [front], link });
+  const first = connect({ features: [front], link });
   const seen = first.observe("tally", {});
   assertEquals(((await seen.ready) as { value: string }).value, "3 notes");
   await first.idle();
@@ -464,7 +464,7 @@ test("over a link: seeded answers ask nothing; refresh asks again; updates redra
   await first.close();
 
   // Seeded with it, a client's first paint asks nothing.
-  const client = connect({ plugins: [front], link, known: snapshot });
+  const client = connect({ features: [front], link, known: snapshot });
   const shown = client.observe("tally", {});
   assertEquals(((await shown.ready) as { value: string }).value, "3 notes");
   await client.idle();

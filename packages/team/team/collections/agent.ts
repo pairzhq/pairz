@@ -2,7 +2,7 @@
  * Agents people make, beside those the app declares (chat's `agents`
  * resource): a name to call it by (`_id`, as `@maya`), what it's shown as,
  * what it does, its instructions, model and tools. It belongs where it was
- * made (`in`, a space with the access plugin): who manage that space change
+ * made (`in`, a space with the access feature): who manage that space change
  * it; others meet it where it works.
  *
  * The org's team: one that belongs to the org itself (`in: "*"`) is the
@@ -24,9 +24,9 @@
  *   them: as they are, changed, or taken off), then the org's own.
  */
 import { defineCollection, type Infer, people } from "pairz";
-import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/plugins/agents/contract";
+import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/features/agents/contract";
 import { definitionOf } from "../shared/definition.ts";
-import { ORG } from "pairz/plugins/access/contract";
+import { ORG } from "pairz/features/access/contract";
 
 const agentSchema = {
   type: "object",
@@ -36,7 +36,7 @@ const agentSchema = {
     /** What it does, for people and for other agents deciding whom to message. */
     description: { type: "string" },
     instructions: { type: "string" },
-    /** `"provider/model"` or an alias (see the models plugin). */
+    /** `"provider/model"` or an alias (see the models feature). */
     model: { type: "string" },
     effort: { type: "string" },
     /**

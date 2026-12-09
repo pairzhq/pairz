@@ -1,5 +1,5 @@
 /**
- * Plugins' routes, as `runtime.fetch` matches them. Each key is a
+ * Features' routes, as `runtime.fetch` matches them. Each key is a
  * `URLPattern`: a pathname (`/hooks/whatsapp/:name`), or a whole pattern
  * with a host (`https://*-preview.example.com/:path*`), which takes every request to a host it
  * matches, whatever its path.
@@ -16,7 +16,7 @@
  *    before one with a wildcard (`/*`); a pattern that goes deeper comes
  *    before one it's a start of. So `/api/views` before `/api/*`,
  *    `/mcp/:name` before `/mcp/*`, and the catch-all `/*` last of all.
- * 3. Among patterns alike, the order plugins declare them in.
+ * 3. Among patterns alike, the order features declare them in.
  */
 import type { Route } from "./define.ts";
 import { invalid } from "./errors.ts";
@@ -24,7 +24,7 @@ import { invalid } from "./errors.ts";
 /** A route, as the runtime keeps it: its pattern, compiled, and whose it is. */
 export type RouteEntry = {
   key: string;
-  plugin: string;
+  feature: string;
   route: Route;
   pattern: URLPattern;
   /** Whether it takes a host, whatever the path. */
@@ -33,7 +33,7 @@ export type RouteEntry = {
   others: boolean;
 };
 
-/** The paths the runtime answers itself, which no plugin's route takes: and all under `/api/`. */
+/** The paths the runtime answers itself, which no feature's route takes: and all under `/api/`. */
 export const OWN = ["/connect", "/oxian", "/api"];
 
 /** How specific a segment is: a literal 3, with a parameter 2, with a wildcard 1. */
@@ -48,32 +48,32 @@ function specific(a: string, b: string): number {
   return y.length - x.length;
 }
 
-/** Plugins' routes, compiled and in the order they're matched (checked: a bad key stops the start). */
+/** Features' routes, compiled and in the order they're matched (checked: a bad key stops the start). */
 export function routeTable(
-  routes: Record<string, { route: Route; plugin: string }>,
+  routes: Record<string, { route: Route; feature: string }>,
 ): RouteEntry[] {
   const hosts: RouteEntry[] = [];
   const paths: RouteEntry[] = [];
-  for (const [key, { route, plugin }] of Object.entries(routes)) {
-    if (typeof route !== "function") throw invalid(`${plugin}: routes["${key}"] is a function`);
+  for (const [key, { route, feature }] of Object.entries(routes)) {
+    if (typeof route !== "function") throw invalid(`${feature}: routes["${key}"] is a function`);
     const host = key.includes("://");
     if (!host && !key.startsWith("/")) {
-      throw invalid(`${plugin}: routes["${key}"] is a pathname ("/…") or a whole URL pattern`);
+      throw invalid(`${feature}: routes["${key}"] is a pathname ("/…") or a whole URL pattern`);
     }
     if (!host && (OWN.includes(key) || key.startsWith("/api/"))) {
-      throw invalid(`${plugin}: routes["${key}"] is the runtime's own path`);
+      throw invalid(`${feature}: routes["${key}"] is the runtime's own path`);
     }
     let pattern: URLPattern;
     try {
       pattern = host ? new URLPattern(key) : new URLPattern({ pathname: key });
     } catch (error) {
       throw invalid(
-        `${plugin}: routes["${key}"] isn't a URL pattern (${(error as Error).message})`,
+        `${feature}: routes["${key}"] isn't a URL pattern (${(error as Error).message})`,
       );
     }
     (host ? hosts : paths).push({
       key,
-      plugin,
+      feature,
       route,
       pattern,
       host,

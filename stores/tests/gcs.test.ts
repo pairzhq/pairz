@@ -3,7 +3,7 @@
  * server, through an injected `fetch`: no network.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { createRuntime, defineAction, defineCollection, definePlugin } from "../../runtime/mod.ts";
+import { createRuntime, defineAction, defineCollection, defineFeature } from "../../runtime/mod.ts";
 import { gcsBlobs } from "../blobs/gcs/mod.ts";
 import { memoryStore } from "../memory/mod.ts";
 import { blobId } from "../../runtime/blobs.ts";
@@ -224,7 +224,7 @@ test("gcs blobs: a try that takes too long is given up, and tried again", async 
 test("gcs blobs: a runtime keeps large values in the bucket, and reads them back whole", async () => {
   const gcs = fake();
   const store = memoryStore();
-  const notes = definePlugin({
+  const notes = defineFeature({
     name: "notes",
     collections: {
       note: defineCollection({ schema: { type: "object" }, queries: { all: (n) => n.find({}) } }),
@@ -239,7 +239,7 @@ test("gcs blobs: a runtime keeps large values in the bucket, and reads them back
   });
   const runtime = await createRuntime({
     store,
-    plugins: [notes],
+    features: [notes],
     blobs: gcsBlobs({ bucket: "media", prefix: "blobs", fetch: gcs.fetch }),
   });
   try {
@@ -284,7 +284,7 @@ test("gcs blobs: no reference, written or already stored, reads another object i
   const store = memoryStore();
   const { epoch } = await store.open();
   await store.transaction(epoch, (tx) => tx.insert("note", [{ _id: "planted", text: planted }]));
-  const notes = definePlugin({
+  const notes = defineFeature({
     name: "notes",
     collections: {
       note: defineCollection({ schema: { type: "object" }, queries: { all: (n) => n.find({}) } }),
@@ -300,7 +300,7 @@ test("gcs blobs: no reference, written or already stored, reads another object i
   });
   const runtime = await createRuntime({
     store,
-    plugins: [notes],
+    features: [notes],
     blobs: gcsBlobs({ bucket: "media", fetch: gcs.fetch }),
   });
   try {

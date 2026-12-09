@@ -3,7 +3,7 @@
  * signing with another secret, breaks it.
  */
 import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { createRuntime, definePlugin, keyOf, linksOf, signLink, verifyLink } from "../mod.ts";
+import { createRuntime, defineFeature, keyOf, linksOf, signLink, verifyLink } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
 
@@ -112,7 +112,7 @@ test("a runtime with a links secret too short refuses to start, rather than fail
     () =>
       createRuntime({
         store: memoryStore(),
-        plugins: [definePlugin({
+        features: [defineFeature({
           name: "short",
           resources: { links: { origin: "https://app.example", secret: "short" } },
         })],

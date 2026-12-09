@@ -1,9 +1,9 @@
 /**
- * Work's plugins are laid out as an app's (`plugins/<name>/`, a file per
+ * Work's features are laid out as an app's (`features/<name>/`, a file per
  * declaration), and `pairz gen` assembles them into `.pairz/build/`, which
  * the package ships: this fails when a declaration changed and the assembly
  * didn't (run `deno run -A ../../cli/mod.ts gen` here), or its committed
- * `SURFACE.md` (what its plugins let callers do) is stale. It runs gen and
+ * `SURFACE.md` (what its features let callers do) is stale. It runs gen and
  * compares, leaving them as it found them. On Deno, which loads the web
  * Views' TSX as the compiler links them.
  */

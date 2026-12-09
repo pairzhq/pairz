@@ -11,8 +11,8 @@ status: stable
 > Part 1 · Code: `chapter-6` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [REST and the client](../../guides/rest-and-the-client.md),
-> [a public MCP server](../../guides/public-mcp-server.md), [api](../../reference/plugins/api.md),
-> [mcp](../../reference/plugins/mcp.md)
+> [a public MCP server](../../guides/public-mcp-server.md), [api](../../reference/features/api.md),
+> [mcp](../../reference/features/mcp.md)
 
 ## The pain
 
@@ -35,8 +35,8 @@ You want scripts and outside assistants to be more callers of the same app:
 
 ```text
 Read node_modules/pairz/AGENTS.md, rest-and-the-client.md (the endpoints, keys, the client),
-public-mcp-server.md, and the api and mcp plugin pages. Add Pairz's `api` (developer keys) and
-`mcp` plugins (without `links`, MCP's servers are off). Make a public, read-only MCP server,
+public-mcp-server.md, and the api and mcp feature pages. Add Pairz's `api` (developer keys) and
+`mcp` features (without `links`, MCP's servers are off). Make a public, read-only MCP server,
 `roadmap`, over the space `roadmap`, offering the board's read tools. Write `scripts/move.ts`
 (REST, `Authorization: Bearer`) and `scripts/watch.ts` (`connect` and `watch`). Test one scenario
 where Ana's page, North, her key and an assistant over MCP each act on one card, and the record
@@ -63,25 +63,25 @@ Twelve files change: `git diff chapter-5 chapter-6`.
 links?: { origin: string; secret: string };
 ```
 
-and the list of plugins gains `api` and `mcp`:
+and the list of features gains `api` and `mcp`:
 
 ```ts
 /**
- * Every plugin Compass runs, in order: the server, the terminal and the tests run this list.
+ * Every feature Compass runs, in order: the server, the terminal and the tests run this list.
  * Settings change resources, never the list: `pairz gen` reads it with none.
  */
-export function plugins(settings: Settings = {}): Plugin[] {
-  return [models, chat, ...access, devSignIn, api, mcp, board, compass, settingsPlugin(settings)];
+export function features(settings: Settings = {}): Feature[] {
+  return [models, chat, ...access, devSignIn, api, mcp, board, compass, settingsFeature(settings)];
 }
 ```
 
 - **`api` gives people developer keys,** and lets a request carrying one act as its person.
-- **The list is the same whatever the settings.** Settings choose resources, never which plugins
-  `app.ts` lists: `pairz gen` calls `plugins()` with no settings, and a plugin listed only with one
-  would have no checked names.
-- **Without `links`, MCP's servers are off.** The `mcp` plugin makes its ids with the links' secret,
-  so a server needs `links`, even a public one that keeps nothing. The settings plugin puts `links`
-  in the resources when it's given:
+- **The list is the same whatever the settings.** Settings choose resources, never which features
+  `app.ts` lists: `pairz gen` calls `features()` with no settings, and a feature listed only with
+  one would have no checked names.
+- **Without `links`, MCP's servers are off.** The `mcp` feature makes its ids with the links'
+  secret, so a server needs `links`, even a public one that keeps nothing. The settings feature puts
+  `links` in the resources when it's given:
 
   ```ts
   // MCP's ids are made with the links' secret: without links, its servers are off.
@@ -108,7 +108,7 @@ on `scripts/` and the key.
 
 ### The public roadmap
 
-`plugins/compass/resources/mcp.ts`:
+`features/compass/resources/mcp.ts`:
 
 ```ts
 /**
@@ -128,7 +128,7 @@ export default {
 };
 ```
 
-- **It's Compass's decision,** which space anyone may read, so it lives in the compass plugin, not
+- **It's Compass's decision,** which space anyone may read, so it lives in the compass feature, not
   in the board.
 - **A public server runs each call as the public,** `{ kind: "public", id: "" }`, in its space. It
   keeps nothing: no contact, no chat, no event.

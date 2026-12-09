@@ -23,7 +23,7 @@ import {
   Title,
 } from "pairz/web";
 import { orgName, useOrgs } from "./orgs.ts";
-import { type OrgSection, runs, useStanding } from "pairz/plugins/interfaces/contract";
+import { type OrgSection, runs, useStanding } from "pairz/features/interfaces/contract";
 import { chosenSection, sectionsOf, standingName } from "./lists.ts";
 import { OrgFace, style } from "./switcher.tsx";
 import { say } from "./words.ts";

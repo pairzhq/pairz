@@ -11,7 +11,7 @@ status: stable
 > Part 2 · Code: `chapter-9` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [who may call](../../reference.md#who-may-call-allow),
-> [spaces](../../reference/plugins/spaces.md), [forms](../../guides/the-web-toolkit.md#forms)
+> [spaces](../../reference/features/spaces.md), [forms](../../guides/the-web-toolkit.md#forms)
 
 ## The pain
 
@@ -31,7 +31,7 @@ plain save, since chapter 2 made plain saves the default.
 
 ```text
 Read node_modules/pairz/AGENTS.md (Actions, `inPerson`, "Rules at the data"), reference.md (Who
-may call: `allow`; Contexts), the spaces plugin page (the org's roles), and the-web-toolkit.md
+may call: `allow`; Contexts), the spaces feature page (the org's roles), and the-web-toolkit.md
 (Forms). Let the org's owners and admins tell every agent about the org: a `brief` (one
 document), set by an Action `compass.brief` (in person, owners and admins only, at most a page;
 empty clears it), in every agent's prompt as `context:org`, with a form to write it, in the
@@ -39,16 +39,16 @@ welcome and on a page of its own. The org's owners come from a setting (`orgPeop
 an owner sets it, a member can't, the next prompt carries it, and empty clears it.
 ```
 
-An **org** is everyone who uses this Compass. The spaces plugin keeps its people and their roles in
+An **org** is everyone who uses this Compass. The spaces feature keeps its people and their roles in
 it: an owner, an admin, or a member.
 
 ## The solution
 
-Seventeen files change: `git diff chapter-8 chapter-9`. Most are in `plugins/compass/`.
+Seventeen files change: `git diff chapter-8 chapter-9`. Most are in `features/compass/`.
 
 ### The brief: one document
 
-`plugins/compass/collections/brief.ts`:
+`features/compass/collections/brief.ts`:
 
 ```ts
 import { defineCollection } from "pairz";
@@ -77,18 +77,18 @@ export default defineCollection<Brief>({
 - **No `shared` entry.** The brief belongs to the org, not to a space, so no rule speaks for it. A
   collection no rule speaks for never reaches a caller from outside: nobody reads or writes it
   directly. The query `brief.org` is how front ends read it.
-- **`plugin.ts`** now says `requires: ["chat", "spaces"]` (it imports spaces' contract) and
+- **`feature.ts`** now says `requires: ["chat", "spaces"]` (it imports spaces' contract) and
   `defaults: { allow: people }`, for the query.
 
 ### Setting it: an Action
 
-`plugins/compass/actions/compass.brief.ts`:
+`features/compass/actions/compass.brief.ts`:
 
 <!-- deno-fmt-ignore -->
 
 ```ts
 import { defineAction, failure, inPerson } from "pairz";
-import { must, ORG } from "pairz/plugins/access/contract";
+import { must, ORG } from "pairz/features/access/contract";
 import { BRIEF, LONGEST } from "../lib/brief.ts";
 
 /**
@@ -130,8 +130,8 @@ export default defineAction({
 });
 ```
 
-- **`allow: inPerson`** overrides the plugin's `people`. It lets in the person themselves, and never
-  a key, an agent, a routine's run, or code acting for them.
+- **`allow: inPerson`** overrides the feature's `people`. It lets in the person themselves, and
+  never a key, an agent, a routine's run, or code acting for them.
 - **`must(ctx, "manage", ORG, words)`** is spaces' check that the caller manages the org: an owner
   or an admin. Otherwise it throws `forbidden`, in the Action's words. It's in spaces' contract, and
   production Compass uses it, but the reference doesn't document it yet.
@@ -139,8 +139,8 @@ export default defineAction({
   words, `Keep it under 4000 characters.`, rather than in the schema's.
 - **Empty clears it,** with a `deleteOne`. Anything else replaces the one document, with the time
   the server says.
-- **It writes as the caller.** Plugin code may write a collection no rule speaks for, so no grant is
-  needed, and the record says Ana set it.
+- **It writes as the caller.** The app's own code may write a collection no rule speaks for, so no
+  grant is needed, and the record says Ana set it.
 
 ### Why an Action, and not a plain save
 
@@ -159,7 +159,7 @@ reason. Here there are four:
 
 ### In every prompt
 
-`plugins/compass/views/context/org.ts`:
+`features/compass/views/context/org.ts`:
 
 ```ts
 import type { ViewContext } from "pairz";
@@ -188,7 +188,7 @@ It's in the system part because it changes rarely, so the cache holds. It isn't
 
 ### Where people write it
 
-`plugins/compass/views/web/panel/brief.tsx` reads the brief and hands it to a form:
+`features/compass/views/web/panel/brief.tsx` reads the brief and hands it to a form:
 
 ```tsx
 export default function brief(_: unknown, ctx: ViewContext<ReactNode>): ReactNode {
@@ -199,7 +199,7 @@ export default function brief(_: unknown, ctx: ViewContext<ReactNode>): ReactNod
 }
 ```
 
-`plugins/compass/lib/web/BriefForm.tsx` is a component, because it uses hooks. It asks the person's
+`features/compass/lib/web/BriefForm.tsx` is a component, because it uses hooks. It asks the person's
 standing in the org, and whoever may not save reads the text with a notice instead of a button:
 
 ```tsx
@@ -229,7 +229,7 @@ deletes `/brief`. Until then, the brief's page is `/brief`.
 to ask them for.
 
 The welcome, home's suggestions and the user menu are resources only the browser reads, so, like
-chapter 4's Board tab, each is a file in the compass plugin's `resources/web/`. `welcome.ts`:
+chapter 4's Board tab, each is a file in the compass feature's `resources/web/`. `welcome.ts`:
 
 ```ts
 /**
@@ -269,8 +269,8 @@ The welcome's second step, the brief's form, has `roles`: only owners and admins
 ### Who's an owner
 
 Nobody is in the org until the app says so. An app with one org names the people who run it in the
-access plugin's `orgPeople` resource: each joins the org with that role when they're first made, or
-first sign in. `app.ts` gains a setting, and the settings plugin turns it into that resource:
+access feature's `orgPeople` resource: each joins the org with that role when they're first made, or
+first sign in. `app.ts` gains a setting, and the settings feature turns it into that resource:
 
 ```ts
 /** Who runs the org, by the id or the email they sign in with: each joins it as an owner. */
@@ -278,7 +278,7 @@ owners?: string[];
 ```
 
 ```ts
-// The org's people, as they're made or sign in (the access plugin's `orgPeople`).
+// The org's people, as they're made or sign in (the access feature's `orgPeople`).
 ...(settings.owners?.length
   ? { orgPeople: Object.fromEntries(settings.owners.map((who) => [who, "owner"])) }
   : {}),
@@ -320,7 +320,7 @@ after Ana sends an empty brief, the next conversation's prompt says nothing abou
 ### What Pairz guarantees
 
 - **`inPerson` is asked of the agent and of whom it works for,** wherever the call comes from: a
-  tool, plugin code, REST. No tool can route around it.
+  tool, the app's own code, REST. No tool can route around it.
 - **The org's roles are spaces'.** `orgPeople` for who runs a single-org app, `org.join` for the
   app's own code, `org.me` for a person's standing, `must(…, ORG)` in an Action, and `roles` on a
   welcome step.
@@ -333,7 +333,7 @@ after Ana sends an empty brief, the next conversation's prompt says nothing abou
    for business logic"), and `inPerson` for what only the person decides (AGENTS.md: "Say who may
    call… `inPerson` when only the person decides").
 2. **Who may call is said once, overridden where it differs** (AGENTS.md: "Set
-   `defaults: { allow: people }`… Each Action or query may override it"): the plugin says `people`,
+   `defaults: { allow: people }`… Each Action or query may override it"): the feature says `people`,
    the Action `inPerson`.
 3. **Refusals are thrown public failures, in words** (AGENTS.md: "Errors for callers are
    `failure(code, message, { public: true })`"). `must` throws `forbidden` with the Action's words.

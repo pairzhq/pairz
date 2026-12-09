@@ -10,8 +10,8 @@
  */
 import { assert, assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { keyOf, secretsOf, signLink, verifyLink } from "../mod.ts";
-import * as accounts from "../../plugins/access/accounts/shared/seal.ts";
-import * as environment from "../../plugins/compute/computers/shared/seal.ts";
+import * as accounts from "../../features/access/accounts/shared/seal.ts";
+import * as environment from "../../features/compute/computers/shared/seal.ts";
 import { test } from "../../testing/mod.ts";
 
 const encoder = new TextEncoder();

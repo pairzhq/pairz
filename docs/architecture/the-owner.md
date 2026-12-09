@@ -1,13 +1,13 @@
 ---
 title: "The owner"
-description: "One owner holds the store and commits every write; executors run plugin code; the rules apply at every op; and 2 caches keep reads cheap without ever going stale."
+description: "One owner holds the store and commits every write; executors run feature code; the rules apply at every op; and 2 caches keep reads cheap without ever going stale."
 section: Architecture
 order: 2
 ---
 
 # The owner
 
-One owner holds the store and commits every write. Plugin code runs elsewhere, in executors, and
+One owner holds the store and commits every write. Feature code runs elsewhere, in executors, and
 reaches the store only through the owner.
 
 ## The owner and its executors
@@ -17,7 +17,7 @@ A runtime is one owner and its executors, joined by Oxian.
 - **The owner** is the only holder of its store. It commits every write and numbers the events. It
   sends committed events and live frames to subscribers, runs Processors from their cursors, and
   keeps the timers.
-- **Executors** run plugin code: Actions, Processor deliveries, queries, and Views rendered once.
+- **Executors** run feature code: Actions, Processor deliveries, queries, and Views rendered once.
   They hold no store. Each read or write is an op they send to the owner, and live frames ride the
   job's output stream back to it.
 
@@ -45,7 +45,7 @@ The SQL stores keep these as 5 tables, plus `meta` for the fencing epoch and the
 positions. Each collection is also a SQL view, so `SELECT * FROM booking` works in any client while
 the app runs. [Stores](../operations/stores.md) has the details for each store.
 
-Plugin code speaks MongoDB's collection API: `insertOne`, `find`, `updateOne` with `$set`, and the
+Feature code speaks MongoDB's collection API: `insertOne`, `find`, `updateOne` with `$set`, and the
 usual filter and update operators. The runtime turns each call into one store op. The memory store
 runs it in JavaScript, and it's the reference. The SQL stores translate it to SQL, and one
 conformance suite holds all of them to the same results.
@@ -70,7 +70,7 @@ writes, their events and their blobs in one round trip.
 
 `ctx.transaction(tx => …)` makes several writes and their events atomic. The executor sends the
 transaction's ops as the code makes them, and the owner holds the store's transaction open for that
-job until it ends. So plugin code keeps slow work, such as a model call, outside its transactions.
+job until it ends. So feature code keeps slow work, such as a model call, outside its transactions.
 
 - **An op that fails ends the transaction.** It rolls back at once, and its later ops fail with "The
   transaction is closed.", even when the code caught the error. A write the rules refuse counts:
@@ -84,14 +84,14 @@ job until it ends. So plugin code keeps slow work, such as a model call, outside
 - **Each one is measured.** `pairz.transaction.duration` records how long it held the writer, by
   outcome: `commit`, `abort`, `idle` or `error`. See [Metrics](../operations/metrics.md).
 
-### Another plugin's work in a transaction
+### Another feature's work in a transaction
 
-Some work belongs to another plugin and must still commit with yours: a sale debits a gift card and
-sets a customer's points, in the commit that saves the sale. Plugins reach each other only through
-the runtime, so a transaction calls that plugin's Action: `tx.call(action, input)`.
+Some work belongs to another feature and must still commit with yours: a sale debits a gift card and
+sets a customer's points, in the commit that saves the sale. Features reach each other only through
+the runtime, so a transaction calls that feature's Action: `tx.call(action, input)`.
 
 ```ts
-// The gift cards plugin: its debit only reads, writes and emits, so a transaction may run it.
+// The gift cards feature: its debit only reads, writes and emits, so a transaction may run it.
 "giftcard.debit": defineAction({
   atomic: true,
   allow: people,
@@ -127,7 +127,7 @@ await ctx.transaction(async (tx) => {
   record without running it.
 
 What may happen a moment later needn't hold the writer meanwhile. The transaction emits an event,
-which commits with its writes or not at all, and the other plugin's Processor reacts to it in a job
+which commits with its writes or not at all, and the other feature's Processor reacts to it in a job
 of its own: the outbox. A Processor hears each event at least once, so its work is idempotent, keyed
 by the event (a write with an `_id` derived from `event.id`, or `$set` to a value rather than
 `$inc`). A sale that must not complete when the card can't pay calls the debit in its transaction;
@@ -143,9 +143,9 @@ the process. Run one instance per store: see
 
 ## The rules, at every op
 
-The owner applies the rules to every op an actor's work makes, whoever sent it. A plugin declares a
+The owner applies the rules to every op an actor's work makes, whoever sent it. A feature declares a
 rule as its `guard`. For an actor and a collection, it returns the filter the documents must match.
-When several plugins have one, all of them apply.
+When several features have one, all of them apply.
 
 | Op                         | What the rule does                                                 |
 | -------------------------- | ------------------------------------------------------------------ |
@@ -157,10 +157,10 @@ When several plugins have one, all of them apply.
 | `delete`                   | it reaches only what matches                                       |
 
 The system passes every rule, and so do the runtime's own `sys.` collections. A collection no rule
-speaks for is unchecked for plugin code, and closed to callers from outside: REST and the socket
+speaks for is unchecked for feature code, and closed to callers from outside: REST and the socket
 reach a collection directly only where a rule speaks for it.
 
-Rules see the whole actor, `in` included. The access plugin declares them for the collections it
+Rules see the whole actor, `in` included. The access feature declares them for the collections it
 shares, and that's where an agent's reach is narrowed to where it works. It also declares labels:
 the owner keeps what each job read, and a document the job then writes carries the spaces it drew
 on, so nothing reaches eyes that couldn't see where it came from.
@@ -185,9 +185,9 @@ and the owner holds its deliveries to that grant as it holds any job to its acto
 every op made as the system on someone's behalf, or as a grant, in `pairz.elevated.ops`, by grant.
 The model never holds a grant: code decides when to use one, and what leaves it.
 
-When code goes beyond the actor it acts for, the owner asks the labels' plugin first
+When code goes beyond the actor it acts for, the owner asks the feature with `labels` first
 (`labels.elevate`), with that actor and the Action's `allow`. A refusal says the Action goes beyond
-what the actor it acts for may do, or, in the plugin's words, what it goes beyond. Code acting for
+what the actor it acts for may do, or, in the feature's words, what it goes beyond. Code acting for
 nobody (a Processor's grant) isn't asked: there's no actor to go beyond.
 
 ## The owner's cache
@@ -222,7 +222,7 @@ answer with what it read: each read's collection and filter. It lets the answer 
 changes a document one of those reads matched, before or after the change. That's exactly when the
 answer could have changed.
 
-- **Keyed by who, for whom and where.** The access plugin keeps reach under that key. It keeps an
+- **Keyed by who, for whom and where.** The access feature keeps reach under that key. It keeps an
   agent's memberships and its person's reach apart, so each is worked out once for every place the
   agent works.
 - **Nested.** An agent's reach asks for its person's, and reads what that one read. So a change to

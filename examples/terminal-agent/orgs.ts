@@ -1,6 +1,6 @@
 /**
  * The example app, serving many orgs behind one address (see design/tenancy.md
- * and the directory plugin): a directory runtime signs people in and knows
+ * and the directory feature): a directory runtime signs people in and knows
  * their orgs, and its `fetch` is the whole app; each org is a runtime of its
  * own, opened when first used, closed when idle (`runtimes`), its rows a
  * tenant of one shared schema with Postgres.
@@ -18,7 +18,7 @@
 import { parseArgs } from "@std/cli/parse-args";
 import {
   createRuntime,
-  definePlugin,
+  defineFeature,
   type Runtime,
   runtimes,
   type Store,
@@ -31,11 +31,11 @@ import {
   postgresPool,
   postgresStore,
 } from "../../stores/sql/postgres/mod.ts";
-import { devSignIn, googleSignIn, identity } from "../../plugins/access/mod.ts";
+import { devSignIn, googleSignIn, identity } from "../../features/access/mod.ts";
 import { directory, type Operations, type OrgInfo } from "@pairz/directory";
 import { type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
-import { plugins } from "./app.ts";
+import { features } from "./app.ts";
 
 const args = parseArgs(Deno.args, { string: ["port", "postgres", "hostname"] });
 const port = Number(args.port ?? 8800);
@@ -45,7 +45,7 @@ const hostname = args.hostname ?? "127.0.0.1";
 const local = hostname === "127.0.0.1" || hostname === "localhost";
 const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
 const google = clientId
-  ? [googleSignIn, definePlugin({ name: "google", resources: { google: { clientId } } })]
+  ? [googleSignIn, defineFeature({ name: "google", resources: { google: { clientId } } })]
   : [];
 
 /** Every org's connections: one pool, however many orgs are open. */
@@ -79,7 +79,7 @@ let bundled: Promise<Code> | undefined;
 /** The page, the same wherever it's served (an org's under its address: `page.base`). */
 const page = [
   webPage,
-  definePlugin({
+  defineFeature({
     name: "page",
     resources: {
       page: { title: "Pairz", code: () => bundled ??= bundle() },
@@ -94,11 +94,11 @@ const orgs = runtimes(async (id) => {
   if (!org) return undefined;
   return await createRuntime({
     store: await storeOf(org.placement.schema, org.id),
-    plugins: [
-      ...plugins,
+    features: [
+      ...features,
       ...page,
       // Where its computers connect: its own address on this server.
-      definePlugin({
+      defineFeature({
         name: "computers-here",
         resources: { computers: { url: `http://127.0.0.1:${port}` } },
       }),
@@ -109,18 +109,18 @@ const orgs = runtimes(async (id) => {
 });
 
 /** The page for someone signed in nowhere: the sign-in page, the ways to the directory's. */
-const lobby = await createRuntime({ store: memoryStore(), plugins: page });
+const lobby = await createRuntime({ store: memoryStore(), features: page });
 
 const dir: Runtime = await createRuntime({
   store: await storeOf("directory"),
-  plugins: [
+  features: [
     identity,
     directory,
     // Sign in by name on this machine (listening on it alone), and with Google when
     // GOOGLE_CLIENT_ID is set.
     ...(local ? [devSignIn] : []),
     ...google,
-    definePlugin({
+    defineFeature({
       name: "directory-settings",
       resources: {
         directory: {

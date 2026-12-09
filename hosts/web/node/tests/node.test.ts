@@ -17,12 +17,12 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   type Runtime,
 } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { devSignIn, identity } from "../../../../plugins/access/mod.ts";
+import { devSignIn, identity } from "../../../../features/access/mod.ts";
 import { test, testWho, ticketFor } from "../../../../testing/mod.ts";
 import { webPage } from "../../server.ts";
 import { bundle, listen } from "../mod.ts";
@@ -51,7 +51,7 @@ test("bundle: React's DOM client, split off, still draws (its CommonJS names com
 });
 
 test("listen: the page and its code, sign-in, and a browser's socket, as its person", async () => {
-  const probe = definePlugin({
+  const probe = defineFeature({
     name: "probe",
     actions: {
       "probe.who": defineAction({
@@ -64,12 +64,12 @@ test("listen: the page and its code, sign-in, and a browser's socket, as its per
   const code = await bundle(new URL("./page/page.tsx", import.meta.url));
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       identity,
       devSignIn,
       probe,
       webPage,
-      definePlugin({ name: "settings", resources: { page: { code } } }),
+      defineFeature({ name: "settings", resources: { page: { code } } }),
     ],
   });
   const server = await listen(runtime.fetch).catch(async (error) => {
@@ -102,7 +102,7 @@ test("listen: the page and its code, sign-in, and a browser's socket, as its per
         config: { url: `ws://127.0.0.1:${server.port}/oxian`, allowInsecureLoopback: true },
       },
       ticket: () => Promise.resolve(ticket),
-      plugins: [],
+      features: [],
     });
     try {
       await client.ready;
@@ -130,9 +130,9 @@ const navigate = (url: string) =>
 function named(name: string) {
   return createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       testWho,
-      definePlugin({
+      defineFeature({
         name: "probe",
         actions: {
           "probe.who": defineAction({
@@ -151,7 +151,7 @@ async function who(url: string, runtime: Runtime, actor: Actor) {
   const client = connect({
     transport: { type: "websocket", config: { url, allowInsecureLoopback: true } },
     ticket: () => ticketFor(runtime, actor),
-    plugins: [],
+    features: [],
   });
   try {
     await client.ready;

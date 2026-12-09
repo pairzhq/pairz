@@ -12,8 +12,8 @@ import {
   clientAddress,
   createRuntime,
   defineAction,
-  definePlugin,
-  type Plugin,
+  defineFeature,
+  type Feature,
   runtimes,
 } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
@@ -25,7 +25,7 @@ import { toBun, toNode } from "../mod.ts";
 const ana = { kind: "person", id: "ana" } as const;
 const SECRET = "the-front-secret-0123456789";
 
-const app: Plugin = definePlugin({
+const app: Feature = defineFeature({
   name: "app",
   actions: {
     "who.ami": defineAction({
@@ -53,7 +53,7 @@ const app: Plugin = definePlugin({
 
 const pool = () =>
   runtimes(
-    async () => await createRuntime({ store: memoryStore(), plugins: [app, testWho, webPage] }),
+    async () => await createRuntime({ store: memoryStore(), features: [app, testWho, webPage] }),
     { unitOf: atPath("/app/p") },
   );
 
@@ -100,7 +100,7 @@ test("toNode: an app's own http.Server mounts Pairz under a prefix, its socket t
         config: { url: `ws://127.0.0.1:${port}/app/p/acme/oxian`, allowInsecureLoopback: true },
       },
       ticket: () => ticketFor(runtime, ana),
-      plugins: [],
+      features: [],
     });
     clients.push(client);
     await client.ready;
@@ -195,7 +195,7 @@ test({
         },
       },
       ticket: async () => ticketFor((await units.get("acme"))!, ana),
-      plugins: [],
+      features: [],
     });
     try {
       const at = `http://127.0.0.1:${served.port}`;
@@ -241,7 +241,7 @@ test({
             },
           },
           ticket,
-          plugins: [],
+          features: [],
         });
         try {
           await bob.ready;

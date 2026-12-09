@@ -1,10 +1,10 @@
 /**
- * A plugin's declaration: everything it declares, as data a person can read
+ * A feature's declaration: everything it declares, as data a person can read
  * before adding it, the way a browser extension lists its permissions. A
- * plugin is already data (`definePlugin` returns it), so there's no manifest
- * to write: `describe(plugin)` reads what's there and says it plainly.
+ * feature is already data (`defineFeature` returns it), so there's no manifest
+ * to write: `describe(feature)` reads what's there and says it plainly.
  *
- * - **Who it is:** its name, the plugins it `requires`, and the package and
+ * - **Who it is:** its name, the features it `requires`, and the package and
  *   runtime it comes with, when the caller knows them.
  * - **What it keeps** (`keeps`): its collections (schema, whether durable,
  *   on the record or a ledger, vectors, private fields), their named queries
@@ -26,7 +26,7 @@
  *   its contract's types (the CLI finds those), and what its startup check
  *   refuses when nothing is set.
  *
- * Everything is JSON, sorted by name, so the same plugin always describes
+ * Everything is JSON, sorted by name, so the same feature always describes
  * the same. `listing(declaration)` says whether a hub can list it. The
  * field names are the hub's (`keeps`, `needs`, `listens`, `powers`).
  */
@@ -37,9 +37,9 @@ import type {
   CollectionDef,
   CollectionPatch,
   EventDef,
+  Feature,
   JSONSchema,
   Merged,
-  Plugin,
   ProcessorDef,
   QueryDef,
   Route,
@@ -114,7 +114,7 @@ export type Helper =
   | "isMaintenance"
   | "anyone";
 
-/** Who outside reaches a named query (`internal`: plugin code alone, a bare function). */
+/** Who outside reaches a named query (`internal`: feature code alone, a bare function). */
 export type QueryDeclaration = {
   name: string;
   /** What it answers (its `description`). */
@@ -168,7 +168,7 @@ export type ActionDeclaration = {
   transaction?: true;
   /** The named grant its code runs as once admitted. */
   as?: string;
-  /** No `allow`: plugin code, schedules and the system call it, nobody outside. */
+  /** No `allow`: feature code, schedules and the system call it, nobody outside. */
   internal?: true;
   callers?: Callers;
   helper?: Helper;
@@ -196,7 +196,7 @@ export type Place = "web" | "terminal" | "prompt" | "other";
 export type ViewDeclaration = {
   name: string;
   place: Place;
-  /** It removes another plugin's View of this name (`null`). */
+  /** It removes another feature's View of this name (`null`). */
   removes?: true;
 };
 
@@ -208,9 +208,9 @@ export type RouteDeclaration = {
   methods: string[];
   /** It takes whole hosts, whatever the path (`https://*-preview.example.com/*`). */
   host: boolean;
-  /** Its path starts with the plugin's name (`/mcp/*` for `mcp`). */
+  /** Its path starts with the feature's name (`/mcp/*` for `mcp`). */
   underName: boolean;
-  /** It removes another plugin's route (`null`). */
+  /** It removes another feature's route (`null`). */
   removes?: true;
 };
 
@@ -259,7 +259,7 @@ export type ScheduleDeclaration = {
   every?: string | number;
   /** Runs once, when the runtime first starts with it (a migration). */
   once?: true;
-  /** A change to a schedule another plugin declared. */
+  /** A change to a schedule another feature declared. */
   patch?: true;
   removes?: true;
 };
@@ -273,7 +273,7 @@ export type EntryDeclaration = {
   title?: string;
   view?: string;
   action?: string;
-  /** `null`: it removes another plugin's entry. */
+  /** `null`: it removes another feature's entry. */
   removes?: true;
 };
 
@@ -299,7 +299,7 @@ export type SettingDeclaration = {
   kind: string;
   /** The TypeScript type, by name (`GoogleSettings`). */
   type?: string;
-  /** Whether that type is exported by the plugin's module or contract. */
+  /** Whether that type is exported by the feature's module or contract. */
   inContract?: boolean;
   /** The fields, of each entry when the kind is a map (`whatsapp.<name>.token`). */
   fields: SettingField[];
@@ -312,7 +312,7 @@ export type CheckDeclaration = {
   reads: string[];
   /** Unrecorded Actions it asked (`models.check`). */
   asks: string[];
-  /** What it says with only the plugin's own resources set: what an operator must add. */
+  /** What it says with only the feature's own resources set: what an operator must add. */
   refuses?: string;
   /** What it says is off with only its own resources set: what an operator adds to turn it on. */
   off?: string;
@@ -348,7 +348,7 @@ export type Declaration = {
   /** Where it ships: with `pairz` (standard), in a package of its own… */
   layer?: string;
   keeps: CollectionDeclaration[];
-  /** Indexes it adds to collections other plugins declare. */
+  /** Indexes it adds to collections other features declare. */
   indexes: { collection: string; indexes: string[][] }[];
   /** The collections it puts under the access rules (its `shared` resource). */
   shared: SharedDeclaration[];
@@ -384,12 +384,12 @@ export type Declaration = {
 };
 
 /**
- * A plugin that says which resource kinds it reads (a proposal, not yet in
- * `Plugin`): its settings and the kinds other plugins fill for it (`tools`,
- * `shared`). Without it, a plugin's reads are found only where its startup
+ * A feature that says which resource kinds it reads (a proposal, not yet in
+ * `Feature`): its settings and the kinds other features fill for it (`tools`,
+ * `shared`). Without it, a feature's reads are found only where its startup
  * check or its code shows them.
  */
-export type Readable = Plugin & { reads?: string[] };
+export type Readable = Feature & { reads?: string[] };
 
 export type DescribeOptions = {
   summary?: string;
@@ -532,8 +532,8 @@ const HELPERS: [Helper, Allow][] = [
 
 /**
  * Which runtime helper an `allow` is: the helper itself, or a function of its
- * name that lets in exactly whom it does (the maintenance plugin's
- * `isMaintenance`, a helper from another copy of the runtime). A plugin's
+ * name that lets in exactly whom it does (the maintenance feature's
+ * `isMaintenance`, a helper from another copy of the runtime). A feature's
  * own function of the same name that lets in others isn't one.
  */
 export function helperOf(allow: unknown): Helper | undefined {
@@ -563,7 +563,7 @@ const accessOf = (
   };
 };
 
-/** Where a View shows, from its name, else from the shell its plugin builds on. */
+/** Where a View shows, from its name, else from the shell its feature builds on. */
 export function placeOf(name: string, shell?: "web" | "terminal"): Place {
   if (/^web[.:]/.test(name)) return "web";
   if (/^terminal[.:]/.test(name)) return "terminal";
@@ -571,19 +571,19 @@ export function placeOf(name: string, shell?: "web" | "terminal"): Place {
   return shell ?? "other";
 }
 
-/** The shell a plugin's Views draw in, when it builds on one (`requires: ["web-shell"]`). */
-const shellOf = (plugin: Plugin): "web" | "terminal" | undefined => {
-  const names = [plugin.name, ...plugin.requires ?? []];
+/** The shell a feature's Views draw in, when it builds on one (`requires: ["web-shell"]`). */
+const shellOf = (feature: Feature): "web" | "terminal" | undefined => {
+  const names = [feature.name, ...feature.requires ?? []];
   if (names.includes("web-shell")) return "web";
   if (names.some((name) => ["terminal-shell", "terminal"].includes(name))) return "terminal";
   return undefined;
 };
 
-/** Whether a route's path starts with the plugin's name: `/mcp/*` for `mcp`. */
-export function underName(path: string, plugin: string): boolean {
+/** Whether a route's path starts with the feature's name: `/mcp/*` for `mcp`. */
+export function underName(path: string, feature: string): boolean {
   if (path.includes("://")) return false;
   const first = path.split("/")[1] ?? "";
-  return first.toLowerCase() === plugin.toLowerCase();
+  return first.toLowerCase() === feature.toLowerCase();
 }
 
 /** The HTTP methods a route's code names (`request.method === "POST"`). */
@@ -613,10 +613,10 @@ const words = (doc: unknown) => typeof doc === "string" ? doc.replace(/\s+/g, " 
 // ---------------------------------------------------------------------------
 // Parts
 
-function keepsOf(plugin: Plugin, shared: Set<string>) {
+function keepsOf(feature: Feature, shared: Set<string>) {
   const keeps: CollectionDeclaration[] = [];
   const indexes: { collection: string; indexes: string[][] }[] = [];
-  for (const [name, def] of Object.entries(plugin.collections ?? {})) {
+  for (const [name, def] of Object.entries(feature.collections ?? {})) {
     if (!isSchemaDef(def)) {
       indexes.push({ collection: name, indexes: json(def.indexes ?? []) });
       continue;
@@ -639,7 +639,7 @@ function keepsOf(plugin: Plugin, shared: Set<string>) {
         name: query,
         ...(typeof q === "object" && q.description ? { summary: words(q.description) } : {}),
         ...(typeof q === "object" && q.input ? { input: json(q.input) as JSONSchema } : {}),
-        ...accessOf((typeof q === "object" ? q.allow : undefined) ?? plugin.defaults?.allow, {}),
+        ...accessOf((typeof q === "object" ? q.allow : undefined) ?? feature.defaults?.allow, {}),
       })).sort(byName),
     });
   }
@@ -647,14 +647,14 @@ function keepsOf(plugin: Plugin, shared: Set<string>) {
 }
 
 /** Its `tools` resource's entries, and which of its Actions each one's code calls. */
-function toolsOf(plugin: Plugin, actions: string[]) {
+function toolsOf(feature: Feature, actions: string[]) {
   const tools: ToolDeclaration[] = [];
   const calls = new Map<string, string>();
-  for (const [name, tool] of Object.entries(plugin.resources?.tools ?? {})) {
+  for (const [name, tool] of Object.entries(feature.resources?.tools ?? {})) {
     if (!plain(tool)) continue;
     // A tool that is an Action (`{ action }`): its words and input are the Action's.
     const action = typeof tool.action === "string" && typeof tool.run !== "function"
-      ? plugin.actions?.[tool.action]
+      ? feature.actions?.[tool.action]
       : undefined;
     const input = action ? action.input : tool.input;
     tools.push({
@@ -679,8 +679,8 @@ function toolsOf(plugin: Plugin, actions: string[]) {
   return { tools: tools.sort(byName), calls };
 }
 
-function actionsOf(plugin: Plugin, tools: Map<string, string>): ActionDeclaration[] {
-  return Object.entries(plugin.actions ?? {}).map(([name, def]: [string, ActionDef]) => ({
+function actionsOf(feature: Feature, tools: Map<string, string>): ActionDeclaration[] {
+  return Object.entries(feature.actions ?? {}).map(([name, def]: [string, ActionDef]) => ({
     name,
     summary: words(def.description),
     ...(def.input ? { input: json(def.input) } : {}),
@@ -689,13 +689,13 @@ function actionsOf(plugin: Plugin, tools: Map<string, string>): ActionDeclaratio
     ...(def.atomic || def.transaction ? { atomic: true as const } : {}),
     ...(def.transaction ? { transaction: true as const } : {}),
     ...(def.as ? { as: def.as } : {}),
-    ...accessOf(def.allow ?? plugin.defaults?.allow, minimalOf(def.input) ?? {}),
+    ...accessOf(def.allow ?? feature.defaults?.allow, minimalOf(def.input) ?? {}),
     ...(tools.has(name) ? { tool: tools.get(name) } : {}),
   })).sort(byName);
 }
 
-function emitsOf(plugin: Plugin): EventDeclaration[] {
-  return Object.entries(plugin.events ?? {}).map(([type, def]: [string, EventDef]) => {
+function emitsOf(feature: Feature): EventDeclaration[] {
+  return Object.entries(feature.events ?? {}).map(([type, def]: [string, EventDef]) => {
     const access = accessOf(def.allow && ((actor: Actor) => def.allow!(actor)), {});
     // A key never emits: the runtime refuses any actor with a scope.
     if (access.callers) access.callers.key = "no";
@@ -704,8 +704,8 @@ function emitsOf(plugin: Plugin): EventDeclaration[] {
   }).sort(by((e) => e.type));
 }
 
-const processorsOf = (plugin: Plugin): ProcessorDeclaration[] =>
-  Object.entries(plugin.processors ?? {}).map(([name, def]: [string, ProcessorDef]) => ({
+const processorsOf = (feature: Feature): ProcessorDeclaration[] =>
+  Object.entries(feature.processors ?? {}).map(([name, def]: [string, ProcessorDef]) => ({
     name,
     on: sorted(typeof def.on === "string" ? [def.on] : def.on),
     ...(def.where ? { where: json(def.where) } : {}),
@@ -714,8 +714,8 @@ const processorsOf = (plugin: Plugin): ProcessorDeclaration[] =>
     ...(def.start ? { start: def.start } : {}),
   })).sort(byName);
 
-const schedulesOf = (plugin: Plugin): ScheduleDeclaration[] =>
-  Object.entries(plugin.schedules ?? {}).map(
+const schedulesOf = (feature: Feature): ScheduleDeclaration[] =>
+  Object.entries(feature.schedules ?? {}).map(
     ([name, def]: [string, ScheduleDef | SchedulePatch | null]): ScheduleDeclaration => {
       if (def === null) return { name, when: "", summary: "", removes: true };
       const { call, cron, timezone, every, once } = def as Record<string, unknown>;
@@ -726,7 +726,7 @@ const schedulesOf = (plugin: Plugin): ScheduleDeclaration[] =>
         : once === true
         ? "once, when the runtime first starts with it"
         : "";
-      const action = typeof call === "string" ? plugin.actions?.[call] : undefined;
+      const action = typeof call === "string" ? feature.actions?.[call] : undefined;
       return {
         name,
         when,
@@ -740,9 +740,9 @@ const schedulesOf = (plugin: Plugin): ScheduleDeclaration[] =>
     },
   ).sort(byName);
 
-function viewsOf(plugin: Plugin): ViewDeclaration[] {
-  const shell = shellOf(plugin);
-  return (Object.entries(plugin.views ?? {}) as [string, ViewDef | null][]).map(
+function viewsOf(feature: Feature): ViewDeclaration[] {
+  const shell = shellOf(feature);
+  return (Object.entries(feature.views ?? {}) as [string, ViewDef | null][]).map(
     ([name, view]) => ({
       name,
       place: placeOf(name, shell),
@@ -751,10 +751,10 @@ function viewsOf(plugin: Plugin): ViewDeclaration[] {
   ).sort(byName);
 }
 
-function providesOf(plugin: Plugin) {
+function providesOf(feature: Feature) {
   const provides: Record<string, Record<string, EntryDeclaration>> = {};
-  for (const kind of Object.keys(plugin.resources ?? {}).sort()) {
-    const entries = plugin.resources![kind] ?? {};
+  for (const kind of Object.keys(feature.resources ?? {}).sort()) {
+    const entries = feature.resources![kind] ?? {};
     provides[kind] = Object.fromEntries(
       Object.keys(entries).sort().map((name) => [name, entryOf(entries[name])]),
     );
@@ -762,44 +762,44 @@ function providesOf(plugin: Plugin) {
   return provides;
 }
 
-const sharedOf = (plugin: Plugin): SharedDeclaration[] =>
-  Object.entries(plugin.resources?.shared ?? {}).filter(([, options]) => options !== null).map((
+const sharedOf = (feature: Feature): SharedDeclaration[] =>
+  Object.entries(feature.resources?.shared ?? {}).filter(([, options]) => options !== null).map((
     [collection, options],
   ) => ({ collection, options: plain(options) ? json(options) : {} })).sort(
     by((s) => s.collection),
   );
 
 /** The collections its guard rules, when it says (`byCollection`'s guard does). */
-const guardsOf = (plugin: Plugin): string[] | undefined => {
-  const ruled = (plugin.guard as { collections?: unknown } | undefined)?.collections;
+const guardsOf = (feature: Feature): string[] | undefined => {
+  const ruled = (feature.guard as { collections?: unknown } | undefined)?.collections;
   return Array.isArray(ruled) && ruled.every((c) => typeof c === "string")
     ? sorted(ruled)
     : undefined;
 };
 
-const routesOf = (plugin: Plugin): RouteDeclaration[] =>
-  Object.entries(plugin.routes ?? {}).map(([path, route]) => {
+const routesOf = (feature: Feature): RouteDeclaration[] =>
+  Object.entries(feature.routes ?? {}).map(([path, route]) => {
     const methods = route ? methodsOf(route) : [];
     return {
       path,
       method: methods.length ? methods.join(", ") : "ANY",
       methods,
       host: path.includes("://"),
-      underName: underName(path, plugin.name),
+      underName: underName(path, feature.name),
       ...(route === null ? { removes: true as const } : {}),
     };
   }).sort(by((r) => r.path));
 
-const adaptersOf = (plugin: Plugin): Record<string, string[]> =>
+const adaptersOf = (feature: Feature): Record<string, string[]> =>
   Object.fromEntries(
-    Object.keys(plugin.adapters ?? {}).sort().map((port) => [
+    Object.keys(feature.adapters ?? {}).sort().map((port) => [
       port,
-      Object.keys(plugin.adapters![port] ?? {}).sort(),
+      Object.keys(feature.adapters![port] ?? {}).sort(),
     ]),
   );
 
-const workersOf = (plugin: Plugin): WorkerDeclaration[] =>
-  Object.entries(plugin.workers ?? {}).map(([kind, def]) => ({
+const workersOf = (feature: Feature): WorkerDeclaration[] =>
+  Object.entries(feature.workers ?? {}).map(([kind, def]) => ({
     kind,
     admit: def.admit,
     ...(def.ready ? { ready: def.ready } : {}),
@@ -811,18 +811,18 @@ const workersOf = (plugin: Plugin): WorkerDeclaration[] =>
 const NOT_ASKED = "describe: not asked";
 
 /**
- * Runs the plugin's startup check on its own configuration, watching what it
+ * Runs the feature's startup check on its own configuration, watching what it
  * reads and asks: what it refuses is what an operator must add.
  */
-async function checkOf(plugin: Plugin, timeout: number): Promise<CheckDeclaration | null> {
-  if (typeof plugin.check !== "function") return null;
+async function checkOf(feature: Feature, timeout: number): Promise<CheckDeclaration | null> {
+  if (typeof feature.check !== "function") return null;
   const reads = new Set<string>();
   const asks = new Set<string>();
   let resources: Record<string, Record<string, unknown>> = {};
   try {
-    resources = merge([plugin], { elsewhere: true }).resources;
+    resources = merge([feature], { elsewhere: true }).resources;
   } catch {
-    for (const [kind, entries] of Object.entries(plugin.resources ?? {})) {
+    for (const [kind, entries] of Object.entries(feature.resources ?? {})) {
       resources[kind] = patch(undefined, entries) as Record<string, unknown>;
     }
   }
@@ -833,9 +833,9 @@ async function checkOf(plugin: Plugin, timeout: number): Promise<CheckDeclaratio
         return Reflect.get(target, key, receiver);
       },
     }),
-    adapters: plugin.adapters ?? {},
-    actions: plugin.actions ?? {},
-    views: Object.keys(plugin.views ?? {}),
+    adapters: feature.adapters ?? {},
+    actions: feature.actions ?? {},
+    views: Object.keys(feature.views ?? {}),
     call: (action: string) => {
       asks.add(action);
       return Promise.reject(new Error(NOT_ASKED));
@@ -846,7 +846,7 @@ async function checkOf(plugin: Plugin, timeout: number): Promise<CheckDeclaratio
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const said = await Promise.race([
-      Promise.resolve().then(() => plugin.check!(merged)),
+      Promise.resolve().then(() => feature.check!(merged)),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error(NOT_ASKED)), timeout);
       }),
@@ -903,10 +903,10 @@ function needsOf(
 const opened = (callers?: Callers) => !!callers && callers.anonymous !== "no";
 
 /**
- * Whether a hub may list the plugin, and what a person should know first.
+ * Whether a hub may list the feature, and what a person should know first.
  * Listable: every collection's schema says what its documents hold; every
  * Action declares `allow` or is internal (true by construction: without
- * `allow`, nobody outside calls it); every route lives under the plugin's
+ * `allow`, nobody outside calls it); every route lives under the feature's
  * name (`/<name>/…`); every setting it reads is a type its contract exports.
  */
 export function listing(d: Omit<Declaration, "listing">): Listing {
@@ -947,38 +947,38 @@ export function listing(d: Omit<Declaration, "listing">): Listing {
 // ---------------------------------------------------------------------------
 
 /**
- * Describes a plugin: everything it declares, as JSON (see `Declaration`).
+ * Describes a feature: everything it declares, as JSON (see `Declaration`).
  * Runs nothing of it but its `allow`s, with made-up callers, and its startup
  * check, on its own configuration with every call it makes refused.
  */
 export async function describe(
-  plugin: Plugin,
+  feature: Feature,
   options: DescribeOptions = {},
 ): Promise<Declaration> {
-  const shared = sharedOf(plugin);
-  const { keeps, indexes } = keepsOf(plugin, new Set(shared.map((s) => s.collection)));
-  const { tools, calls } = toolsOf(plugin, Object.keys(plugin.actions ?? {}));
-  const processors = processorsOf(plugin);
-  const guards = guardsOf(plugin);
-  const check = await checkOf(plugin, options.checkTimeout ?? 1000);
+  const shared = sharedOf(feature);
+  const { keeps, indexes } = keepsOf(feature, new Set(shared.map((s) => s.collection)));
+  const { tools, calls } = toolsOf(feature, Object.keys(feature.actions ?? {}));
+  const processors = processorsOf(feature);
+  const guards = guardsOf(feature);
+  const check = await checkOf(feature, options.checkTimeout ?? 1000);
   const settings = options.settings ?? [];
   const found = new Map<string, Set<ResourceRead["found"][number]>>();
   const add = (kind: string, how: ResourceRead["found"][number]) =>
     (found.get(kind) ?? found.set(kind, new Set()).get(kind)!).add(how);
-  for (const kind of (plugin as Readable).reads ?? []) add(kind, "declared");
+  for (const kind of (feature as Readable).reads ?? []) add(kind, "declared");
   for (const kind of check?.reads ?? []) add(kind, "check");
   for (const kind of options.reads ?? []) add(kind, "source");
   const powers: Power[] = [
-    ...(typeof plugin.who === "function" ? ["who" as const] : []),
-    ...(typeof plugin.guard === "function" ? ["guard" as const] : []),
-    ...(plugin.labels ? ["labels" as const] : []),
-    ...(Object.keys(plugin.workers ?? {}).length ? ["workers" as const] : []),
+    ...(typeof feature.who === "function" ? ["who" as const] : []),
+    ...(typeof feature.guard === "function" ? ["guard" as const] : []),
+    ...(feature.labels ? ["labels" as const] : []),
+    ...(Object.keys(feature.workers ?? {}).length ? ["workers" as const] : []),
   ];
   const declaration: Omit<Declaration, "listing"> = {
     format: DECLARATION_FORMAT,
-    name: plugin.name,
+    name: feature.name,
     ...(options.summary ? { summary: options.summary } : {}),
-    requires: [...plugin.requires ?? []],
+    requires: [...feature.requires ?? []],
     ...(options.package ? { package: options.package } : {}),
     ...(options.runtime ? { runtime: options.runtime } : {}),
     ...(options.layer ? { layer: options.layer } : {}),
@@ -986,28 +986,28 @@ export async function describe(
     indexes,
     shared,
     ...(guards ? { guards } : {}),
-    actions: actionsOf(plugin, calls),
+    actions: actionsOf(feature, calls),
     tools,
-    views: viewsOf(plugin),
-    routes: routesOf(plugin),
+    views: viewsOf(feature),
+    routes: routesOf(feature),
     needs: needsOf(settings, check),
-    emits: emitsOf(plugin),
+    emits: emitsOf(feature),
     changes: keeps.filter((c) => c.recorded).flatMap((c) =>
       ["created", "updated", "deleted"].map((change) => `${c.name}.${change}`)
     ),
     listens: sorted(processors.flatMap((p) => p.on)),
     processors,
-    schedules: schedulesOf(plugin),
+    schedules: schedulesOf(feature),
     powers,
     resources: {
-      provides: providesOf(plugin),
+      provides: providesOf(feature),
       reads: [...found].map(([kind, how]) => ({
         kind,
         found: (["declared", "check", "source"] as const).filter((h) => how.has(h)),
       })).sort(by((r) => r.kind)),
     },
-    adapters: adaptersOf(plugin),
-    workers: workersOf(plugin),
+    adapters: adaptersOf(feature),
+    workers: workersOf(feature),
     check,
     settings,
   };

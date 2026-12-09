@@ -109,7 +109,7 @@ const KEEP: Rule[] = [
 
 /** The computer program's files and docs: where `.copilotz` and `Copilotz` are its folders. */
 const COMPUTER =
-  /^plugins\/compute\/|^docs\/guides\/installing-a-computer\.md$|^docs\/build-compass\/part-12-shipping\/38-a-computer-for-your-agents\.md$|^docs\/_staging\/reference\.md$/;
+  /^features\/compute\/|^docs\/guides\/installing-a-computer\.md$|^docs\/build-compass\/part-12-shipping\/38-a-computer-for-your-agents\.md$|^docs\/_staging\/reference\.md$/;
 
 /** Renamed, in this order, after the keep-list is masked. */
 const RENAME: Rule[] = [
@@ -222,7 +222,7 @@ const RENAME: Rule[] = [
     pattern: /copilotz\.app\b/g,
     to: "pairz.dev",
     files:
-      /^plugins\/compute\/computers\/shared\/settings\.ts$|^plugins\/compute\/tests\/previews\.test\.ts$|^packages\/directory\/collections\/org-host\.ts$/,
+      /^features\/compute\/computers\/shared\/settings\.ts$|^features\/compute\/tests\/previews\.test\.ts$|^packages\/directory\/collections\/org-host\.ts$/,
   },
   {
     name: "domain-site",
@@ -428,7 +428,7 @@ if (apply) {
       const r = spawnSync(cmd, a, { cwd: ROOT, stdio: "inherit" });
       if (r.status !== 0) throw new Error(`${cmd} ${a.join(" ")} failed`);
     };
-    // Not `scripts/describe.ts --docs`: its check fails on main as it is (plugins no layer names),
+    // Not `scripts/describe.ts --docs`: its check fails on main as it is (features no layer names),
     // and the rules rewrite its pages as it would.
     run("python3", "scripts/docs-index.py");
     run("node", "scripts/llms.ts");

@@ -1,3 +1,53 @@
+## Unreleased
+
+### Changed
+
+- **Plugins are now features, and an app is a set of features that a runtime runs. This breaks every
+  app.** Elsewhere, a plugin is an optional add-on to someone else's core. In a Pairz app the
+  plugins were the app, so before 1.0 the word goes. Pairz has four words now:
+  - **Runtime:** the engine every app runs on: actors, rules at the data, the record, events, jobs.
+  - **App:** a set of features that a runtime runs, listed in order in `app.ts`.
+  - **Feature:** an area of an app, its data, rules, Actions and screens, made of the six
+    primitives. Pairz ships standard features, `@pairz/*` packages ship product features, and an app
+    writes its own.
+  - **Primitive:** Collection, Action, Processor, View, Resource and Adapter, as before.
+
+  It's a clean break: the old names are gone, with no aliases. **Renamed:** `definePlugin` is
+  `defineFeature`; the `Plugin` and `Plugins` types are `Feature` and `Features`; `terminalPlugin`
+  is `terminalFeature`. `app.ts` exports `features()`, not `plugins()`. The `plugins` option is
+  `features` wherever it's taken: `createRuntime`, `connect`, `web`, `widget`, `widgetsOf`,
+  `boundaries`, and `themeOf`, `wordsOf` and `signInPageOf` take the features. An app's folders are
+  `features/<name>/`, with `feature.ts`, `feature.web.ts` and `feature.terminal.ts`; `pairz gen`
+  writes `.pairz/build/features/<name>/` (`#pairz/features/<name>/mod.ts`), `SURFACE.md` names
+  `features/<name>/`, and `pairz gen --eject [feature]` maps `#pairz/features/<name>/*`. Pairz's
+  entry points are `pairz/features/*` (`pairz/features/agents`, `pairz/features/access/web`…), and
+  the old names' packages follow (`copilotz/features/*`). The reference pages are in
+  `docs/reference/features/`, their data in `features.json` (its list under `features`); the design
+  record is `design/features.md`, the skill's walkthrough
+  `skills/pairz/references/feature-walkthrough.md`, and the compiler guide's
+  [A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end). Messages, warnings and
+  the docs say feature. `requires: ["chat"]` is the same. Nothing stored changes: data, sign-ins and
+  the computer program are as they were.
+
+  **Moving an app:** take
+  [`scripts/plugins-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.96/scripts/plugins-to-features.ts)
+  (Node 24, no dependencies) and, in the app's folder, after updating Pairz:
+
+  ```sh
+  node plugins-to-features.ts . --dry-run   # what it would change, writing nothing
+  node plugins-to-features.ts .             # moves plugins/ to features/ and rewrites the code
+  npx pairz gen                             # the build, the names and SURFACE.md, again
+  ```
+
+  It moves the `plugins/` folder beside each `app.ts` to `features/` and each `plugin*.ts` to
+  `feature*.ts`, and rewrites names and paths in code (`definePlugin`, `Plugin`, `plugins()`,
+  `{ plugins }`, the app's own `settingsPlugin`, `pairz/plugins/…`, `#pairz/plugins/…`) and in
+  `package.json`, `deno.json` and `tsconfig.json`. It skips `node_modules`, `.pairz` and `.git`, and
+  never touches a CHANGELOG. It leaves comments, Markdown (the app's own AGENTS.md) and other tools'
+  plugins (Vite's, ESLint's, `remarkPlugins`…) as they are, and lists every "plugin" left, for a
+  person to fix. Then commit what `pairz gen` wrote, and run `npm run check`. Test:
+  `scripts/tests/plugins-to-features.test.ts`.
+
 ## 1.0.0-rc.95 — 2026-12-09
 
 ### Changed

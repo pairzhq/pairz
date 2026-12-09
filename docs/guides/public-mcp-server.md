@@ -7,7 +7,7 @@ order: 7
 
 # A public MCP server: docs and data for anyone
 
-A server is the `mcp` plugin's (from `pairz/plugins/interfaces`), declared in `resources.mcp` and
+A server is the `mcp` feature's (from `pairz/features/interfaces`), declared in `resources.mcp` and
 answered at `POST /mcp/<name>` (`/o/<org>/mcp/<name>` with many orgs). A server with `public: true`
 is anyone's, and keeps nothing. It's for a public, read-only server, such as a docs site's. Each
 call runs its tool as the public, `{ kind: "public", id: "" }`, in the server's space. Nothing is
@@ -88,5 +88,5 @@ ChatGPT's conversations.
 > who asks. Only a deliberate declassifier should: scoped to what it's for, taking no free-form
 > query that could widen it, and returning only what anyone may see.
 
-See also the [`mcp` reference](../reference/plugins/mcp.md), and [Memory](../operations/memory.md)
+See also the [`mcp` reference](../reference/features/mcp.md), and [Memory](../operations/memory.md)
 for running one in a small container.

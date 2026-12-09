@@ -6,8 +6,8 @@
  * added to the app's and took away (`ToolChanges`), so tools the app adds
  * later reach it.
  */
-import type { Effort } from "pairz/plugins/models/contract";
-import type { Agent } from "pairz/plugins/agents/contract";
+import type { Effort } from "pairz/features/models/contract";
+import type { Agent } from "pairz/features/agents/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 
 /** What the org's version of one of the app's agents changed of its tools: added, taken away. */

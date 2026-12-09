@@ -11,7 +11,7 @@ People who pay for a plan (Claude, ChatGPT, Google AI, Grok, Cursor) can have th
 instead of on the app's API key. The plan's CLI does the model call on a computer of theirs: Claude
 Code, Codex, Antigravity, Grok Build, or Cursor's SDK. It is signed in once there, and serves every
 conversation and space of theirs in the org. (ChatGPT also runs on the server, with no computer: the
-accounts plugin's `chatgpt`.)
+accounts feature's `chatgpt`.)
 
 The CLI is only the engine. The agent stays the app's own: its instructions replace the CLI's, the
 CLI's built-in tools are off (files, shell, the web), and the agent's tools reach it from the
@@ -19,7 +19,7 @@ computer program, as MCP tools, and run where every tool runs, with the same rul
 
 ## The providers
 
-The computers plugin adds five model providers:
+The computers feature adds five model providers:
 
 | Provider      | Runs on                     | The CLI      | Serves                                                                      |
 | ------------- | --------------------------- | ------------ | --------------------------------------------------------------------------- |
@@ -50,7 +50,7 @@ tagged `paid: "subscription"`, at no cost to the app.
 
 ## A tier's models on people's plans
 
-With the tiers plugin, a tier names models, and each turn runs them on its person's plans where it
+With the tiers feature, a tier names models, and each turn runs them on its person's plans where it
 can:
 
 ```ts
@@ -90,7 +90,7 @@ to the next entry at once.
   ordered their plans) still reads, its order passed over, and their next choice drops it.
   `modelChoice.harnesses` lists the app's plans (those a tier's model runs on, and those the person
   has connected, even running none of them) in that order, each with whether they have it.
-- **Which they have** is asked on each turn, of the plugins that keep plans (the `connectedPlans`
+- **Which they have** is asked on each turn, of the features that keep plans (the `connectedPlans`
   resource): their ChatGPT account, connected; a plan signed in on a computer of theirs that's on,
   or that wakes when asked (a cloud computer), and none while nobody's there. A stale answer costs
   one fast failure: the plan's CLI checks again. A turn's chain goes with them as
@@ -143,8 +143,8 @@ kinds of work ("When a member's subscriptions run none of these"); `tiers.save` 
 ### Cursor's names for models
 
 Cursor lists most makers' models by the API's names (`claude-opus-5-5`, `gpt-6.2-sol`). Where it
-names one its own way, a small table in the computers plugin says which model it is (`CURSOR_NAMES`,
-in `resources/engines.ts`), as does each of Cursor's own models:
+names one its own way, a small table in the computers feature says which model it is
+(`CURSOR_NAMES`, in `resources/engines.ts`), as does each of Cursor's own models:
 
 | Cursor's name    | The model                       |
 | ---------------- | ------------------------------- |
@@ -463,7 +463,7 @@ and never silently:
 
 ## Waking a computer
 
-A cloud computer sleeps when it isn't used, and a plan's call wakes it. The computers plugin asks
+A cloud computer sleeps when it isn't used, and a plan's call wakes it. The computers feature asks
 the app that keeps it, through the `computerWake` resource:
 
 ```ts

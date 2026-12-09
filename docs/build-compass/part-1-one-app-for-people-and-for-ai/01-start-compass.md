@@ -1,6 +1,6 @@
 ---
 title: "Chapter 1: Start Compass"
-description: "Start Compass from Pairz's template, with North, its first agent, in a plugin of Compass's own. One list of plugins runs on the web, in the terminal and in the tests, and the record says North answered Ana, for her."
+description: "Start Compass from Pairz's template, with North, its first agent, in a feature of Compass's own. One list of features runs on the web, in the terminal and in the tests, and the record says North answered Ana, for her."
 section: Build Compass
 order: 10
 status: stable
@@ -12,8 +12,8 @@ status: stable
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [the compiler](../../guides/the-compiler.md),
 > [who, for whom, where](../../reference.md#who-for-whom-where),
-> [chat](../../reference/plugins/chat.md), [models](../../reference/plugins/models.md),
-> [dev sign-in](../../reference/plugins/dev-sign-in.md)
+> [chat](../../reference/features/chat.md), [models](../../reference/features/models.md),
+> [dev sign-in](../../reference/features/dev-sign-in.md)
 
 ## The pain
 
@@ -32,8 +32,8 @@ You want the first commit to settle what every later change depends on:
 - where each kind of code goes, so you know where to look in a diff;
 - the agent as part of the app from the start: a caller like any person, under the same rules, on
   the same record;
-- one app that runs on the web, in the terminal and in a test, from one list of plugins, with no API
-  key.
+- one app that runs on the web, in the terminal and in a test, from one list of features, with no
+  API key.
 
 ## The request
 
@@ -42,9 +42,9 @@ Give your coding agent this:
 ```text
 Run `npx pairz@next init compass`, then read compass/node_modules/pairz/AGENTS.md, the-compiler.md
 ("Start an app", "The files and their names"), reference.md ("Who, for whom, where") and the
-plugin pages chat, models, spaces, dev-sign-in, chat-web, spaces-web and terminal-shell.
-Remove the orders example. Add a `compass` plugin whose resources/agents.ts declares North (model alias `north`, answers new chats). app.ts: models, chat, ...access,
-devSignIn, compass, then a settings plugin that sets the aliases north, east, south, west and
+feature pages chat, models, spaces, dev-sign-in, chat-web, spaces-web and terminal-shell.
+Remove the orders example. Add a `compass` feature whose resources/agents.ts declares North (model alias `north`, answers new chats). app.ts: models, chat, ...access,
+devSignIn, compass, then a settings feature that sets the aliases north, east, south, west and
 cheap (`fake/echo` without a key). Serve it on the web (webShell, chatWeb, spacesWeb) and in the
 terminal, and give the project its own AGENTS.md. Test: Ana's message gets North's reply, on the
 record.
@@ -77,7 +77,7 @@ course adds one script, `terminal`:
 },
 ```
 
-- **`pairz gen` writes the plugins' assembly,** into `.pairz/build/`, which is git-ignored. On a
+- **`pairz gen` writes the features' assembly,** into `.pairz/build/`, which is git-ignored. On a
   fresh clone, `gen --check` writes what's missing, so `npm ci && npm run check` passes.
 - **`--disable-warning=ExperimentalWarning`** is the template's: SQLite (`node:sqlite`) is still
   experimental on Node 24, and would say so at every start.
@@ -86,24 +86,24 @@ The rest of the template's files stay as `init` wrote them.
 
 ### North
 
-`plugins/compass/plugin.ts` holds the plugin's own fields. Compass builds on chat, and says so: the
-runtime won't start it without chat.
+`features/compass/feature.ts` holds the feature's own fields. Compass builds on chat, and says so:
+the runtime won't start it without chat.
 
 ```ts
-import type { Plugin } from "pairz";
+import type { Feature } from "pairz";
 
 /** Compass, the product: its agents, on Pairz's chat. */
-export default { requires: ["chat"] } satisfies Partial<Plugin>;
+export default { requires: ["chat"] } satisfies Partial<Feature>;
 ```
 
-`plugins/compass/resources/agents.ts` adds North to chat's `agents` resource:
+`features/compass/resources/agents.ts` adds North to chat's `agents` resource:
 
 ```ts
-import type { Agent } from "pairz/plugins/agents";
+import type { Agent } from "pairz/features/agents";
 
 /**
  * The team, as chat's `agents` resource. North answers every new chat (`default`), and thinks
- * with the model the app sets for the `north` alias (app.ts), so the plugin never names one.
+ * with the model the app sets for the `north` alias (app.ts), so the feature never names one.
  */
 export default {
   north: {
@@ -131,8 +131,8 @@ with its owner.`,
 ```
 
 - **The file's path is its name.** `resources/agents.ts` holds entries of the `agents` resource, and
-  `pairz gen` assembles the plugin from its files. There's no hand-written `mod.ts`.
-- **`model: "north"` is an alias.** The plugin never names a model; `app.ts` decides what `north`
+  `pairz gen` assembles the feature from its files. There's no hand-written `mod.ts`.
+- **`model: "north"` is an alias.** The feature never names a model; `app.ts` decides what `north`
   thinks with.
 - **`default: true`:** North joins every new chat.
 - **The instructions say only what's true today.** North's name, icon and description are production
@@ -141,14 +141,14 @@ with its owner.`,
 
 ### app.ts
 
-The list of plugins, in order, and the settings:
+The list of features, in order, and the settings:
 
 ```ts
-import { definePlugin, type Plugin } from "pairz";
-import { models } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access, devSignIn } from "pairz/plugins/access";
-import compass from "#pairz/plugins/compass/mod.ts";
+import { defineFeature, type Feature } from "pairz";
+import { models } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access, devSignIn } from "pairz/features/access";
+import compass from "#pairz/features/compass/mod.ts";
 
 /** What the server, the terminal or a test passes in: app.ts reads no environment. */
 export type Settings = {
@@ -173,10 +173,10 @@ function modelsOf(openai?: string) {
   };
 }
 
-/** Compass's settings, last: a later plugin's resources patch an earlier one's. */
-function settingsPlugin(settings: Settings): Plugin {
+/** Compass's settings, last: a later feature's resources patch an earlier one's. */
+function settingsFeature(settings: Settings): Feature {
   const openai = settings.keys?.openai;
-  return definePlugin({
+  return defineFeature({
     name: "compass-settings",
     resources: {
       provider: openai ? { openai: { apiKey: openai } } : {},
@@ -185,15 +185,15 @@ function settingsPlugin(settings: Settings): Plugin {
   });
 }
 
-/** Every plugin Compass runs, in order: the server, the terminal and the tests run this list. */
-export function plugins(settings: Settings = {}): Plugin[] {
-  return [models, chat, ...access, devSignIn, compass, settingsPlugin(settings)];
+/** Every feature Compass runs, in order: the server, the terminal and the tests run this list. */
+export function features(settings: Settings = {}): Feature[] {
+  return [models, chat, ...access, devSignIn, compass, settingsFeature(settings)];
 }
 ```
 
 - **It reads no environment.** The server, the terminal and the tests pass `settings` in. So a test
-  runs this same list with no key, and a key never sits in the plugins' code.
-- **The order matters.** A later plugin's resources patch an earlier one's, so the settings plugin
+  runs this same list with no key, and a key never sits in the features' code.
+- **The order matters.** A later feature's resources patch an earlier one's, so the settings feature
   comes last, and its `model` and `provider` win.
 - **`...access`** is spaces, identity and contacts: who people are, and the spaces they work in.
   **`devSignIn`** lets you sign in by name on this machine; Pairz won't start it on a public
@@ -203,12 +203,12 @@ export function plugins(settings: Settings = {}): Plugin[] {
 
 ### The web and the terminal
 
-`server.ts` runs the app's plugins and the page, on this machine:
+`server.ts` runs the app's features and the page, on this machine:
 
 ```ts
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [...plugins({ keys: { openai: process.env.OPENAI_API_KEY } }), webPage, page],
+  features: [...features({ keys: { openai: process.env.OPENAI_API_KEY } }), webPage, page],
 });
 const server = await listen(runtime.fetch, {
   hostname: "127.0.0.1",
@@ -226,14 +226,14 @@ when it stops.
 `front.ts` lists what the browser runs, and where the person starts:
 
 ```ts
-import type { Plugin } from "pairz";
+import type { Feature } from "pairz";
 import type { Client } from "pairz/web";
-import { webShell } from "pairz/plugins/interfaces/web";
-import { chatWeb } from "pairz/plugins/agents/web";
-import { spacesWeb } from "pairz/plugins/access/web";
+import { webShell } from "pairz/features/interfaces/web";
+import { chatWeb } from "pairz/features/agents/web";
+import { spacesWeb } from "pairz/features/access/web";
 
 /** Compass's front ends, for the browser: Pairz's web shell, its chats and its spaces. */
-export const front: Plugin[] = [webShell, chatWeb, spacesWeb];
+export const front: Feature[] = [webShell, chatWeb, spacesWeb];
 
 /** Where the person works first: their Personal space. */
 export const start = async (client: Client) => ({
@@ -244,7 +244,7 @@ export const start = async (client: Client) => ({
 `browser.tsx` hands both to `web()`. The page writes no CSS: Pairz's shell, chats and spaces draw
 it.
 
-`terminal.ts` runs the same plugins, plus the terminal's own. Front ends load only in the process
+`terminal.ts` runs the same features, plus the terminal's own. Front ends load only in the process
 that draws them. Then it decides who you are:
 
 ```ts
@@ -272,12 +272,12 @@ range, plus Compass's own conventions:
 ```text
 Compass's own:
 
-- `app.ts` exports `Settings` and `plugins(settings)`, ending with `compass` and then the settings
-  plugin. Agents name a model alias (`north`, `east`, `south`, `west`, `cheap`); the settings set
+- `app.ts` exports `Settings` and `features(settings)`, ending with `compass` and then the settings
+  feature. Agents name a model alias (`north`, `east`, `south`, `west`, `cheap`); the settings set
   them, each `fake/echo` without a key.
-- `server.ts` serves the web (`front.ts`: the browser's plugins), `terminal.ts` the terminal.
+- `server.ts` serves the web (`front.ts`: the browser's features), `terminal.ts` the terminal.
 - `tests/kit.ts` starts the app with North on a script (`start`, `person`, `space`). Each change
-  adds its own `tests/NN-slug.test.ts`; `tests/describe.test.ts` lists every plugin of the app's
+  adds its own `tests/NN-slug.test.ts`; `tests/describe.test.ts` lists every feature of the app's
   own.
 ```
 
@@ -380,9 +380,9 @@ Ana's `chat.send` is one job on the record: `action.started`, the new thread, he
 checks that order.
 
 `tests/describe.test.ts` and `tests/boundaries.test.ts` are the-compiler.md's, listing `compass`.
-The first reads each of the app's own plugins as a tool would, and fails on a problem it finds, such
-as a schema that names no fields. The second fails when a plugin imports another's code instead of
-its `contract.ts`, or uses a plugin it doesn't require.
+The first reads each of the app's own features as a tool would, and fails on a problem it finds,
+such as a schema that names no fields. The second fails when a feature imports another's code
+instead of its `contract.ts`, or uses a feature it doesn't require.
 
 ### What Pairz guarantees
 
@@ -394,7 +394,7 @@ its `contract.ts`, or uses a plugin it doesn't require.
   the runtime filters every read by what the reader reaches.
 - **A wrong model fails at start.** A model alias that's wrong, or an effort its model doesn't take,
   stops `createRuntime`, not the first turn.
-- **One list, every place.** The web, the terminal and the tests run the same `plugins()`.
+- **One list, every place.** The web, the terminal and the tests run the same `features()`.
 
 ## Review it
 
@@ -403,8 +403,8 @@ its `contract.ts`, or uses a plugin it doesn't require.
    a model.
 2. **One declaration per file, each a default export** (AGENTS.md: "Start a project";
    the-compiler.md: "The files and their names"). `resources/agents.ts` exports the resource's
-   entries, and `plugin.ts` only the plugin's own fields. No hand-written `mod.ts`.
-3. **The settings plugin is last** (AGENTS.md: "How Pairz works, in one minute": a later plugin's
+   entries, and `feature.ts` only the feature's own fields. No hand-written `mod.ts`.
+3. **The settings feature is last** (AGENTS.md: "How Pairz works, in one minute": a later feature's
    resources patch an earlier one's). Anything listed after it could undo its aliases.
 4. **The project's guide is AGENTS.md's template** (AGENTS.md: "Give the project its own guide"),
    short and true, and `CLAUDE.md` is the one line `@AGENTS.md`.
@@ -412,7 +412,7 @@ its `contract.ts`, or uses a plugin it doesn't require.
    and the describe and boundaries tests list `compass`.
 6. **Names match the reference and the `.d.ts`, not memory:** `person.set`, `space.personal`,
    `chat.send`, `message.history`, `personOf`, and the terminal's
-   `terminal({ runtime, me, actor, space, banner })`. Check each against its plugin's page.
+   `terminal({ runtime, me, actor, space, banner })`. Check each against its feature's page.
 
 ## Check it works
 
@@ -426,7 +426,7 @@ last lines:
 
 ```text
 ✔ Ana writes in her Personal space; North answers, for her, on the record (98.310542ms)
-✔ each plugin imports another only through its contract, and requires it (0.996833ms)
+✔ each feature imports another only through its contract, and requires it (0.996833ms)
 ✔ compass describes itself without problems (0.899792ms)
 ℹ tests 3
 ℹ pass 3
@@ -473,11 +473,11 @@ GET  /api/queries/message.history?params={thread}
 ## What this unlocks
 
 - **A layout to review against.** Each later chapter adds files where this one put them: a folder
-  per plugin, a file per declaration. `npm run check` fails when generated files are stale, when a
-  plugin reaches into another's code, or when a declaration has a problem.
+  per feature, a file per declaration. `npm run check` fails when generated files are stale, when a
+  feature reaches into another's code, or when a declaration has a problem.
 - **North is a caller, not a back door.** Its reply is on the record as North, for Ana, in her
   space. When North gets tools in chapter 5, they run under the same rules as Ana's clicks.
-- **One list of plugins, every way in.** The web, the terminal and the tests run `plugins()`.
+- **One list of features, every way in.** The web, the terminal and the tests run `features()`.
   Chapter 6 adds a script and an outside assistant to the same app.
 
 ## Your challenge

@@ -1,7 +1,7 @@
-import { identity } from "pairz/plugins/access/identity";
-import manual from "./plugins/manual/mod.ts";
-import orders from "#pairz/plugins/orders/mod.ts";
+import { identity } from "pairz/features/access/identity";
+import manual from "./features/manual/mod.ts";
+import orders from "#pairz/features/orders/mod.ts";
 
-export function plugins() {
+export function features() {
   return [identity, [orders, manual]];
 }

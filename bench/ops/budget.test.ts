@@ -1,7 +1,7 @@
 /**
  * Operation budgets: what a turn costs the owner, in executor→owner calls
  * (each one checked and answered by the owner) and jobs, held under ceilings
- * about 20% above what was measured, on the plugins a full app lists
+ * about 20% above what was measured, on the features a full app lists
  * (app.ts). The counts don't depend on timing: a test that fails here found
  * work a turn didn't do before (a read for each message, a job for each
  * step), not noise.

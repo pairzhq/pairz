@@ -1,6 +1,6 @@
 /**
  * The REST API: the runtime's own paths under `/api/`, which `runtime.fetch`
- * answers for whoever plugins' `who` say a request is (a key's person, with
+ * answers for whoever features' `who` say a request is (a key's person, with
  * its scope; a session from the app's own page; anonymous, where `allow`s
  * and the rules let it). Everything is checked as it is over the socket:
  * each Action's and query's `allow`, the caller's scope, and the rules.

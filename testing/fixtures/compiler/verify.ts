@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { createRuntime, defineAction, definePlugin } from "pairz";
+import { createRuntime, defineAction, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { plugins } from "./app.ts";
+import { features } from "./app.ts";
 
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [
-    ...plugins(),
-    definePlugin({
+  features: [
+    ...features(),
+    defineFeature({
       name: "test-writes",
       actions: {
         "invoice.testInsert": defineAction({

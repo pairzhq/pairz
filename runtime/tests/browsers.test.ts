@@ -7,7 +7,7 @@
  * resume credentials per actor (the oldest dropped).
  */
 import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { type Actor, createRuntime, definePlugin } from "../mod.ts";
+import { type Actor, createRuntime, defineFeature } from "../mod.ts";
 import {
   BROWSER,
   type BrowserLimits,
@@ -173,14 +173,14 @@ test("the owner refuses an actor's seventeenth connection, and takes one when an
   const topic = `browsers-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [definePlugin({ name: "nothing" }), testWho],
+    features: [defineFeature({ name: "nothing" }), testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const as = (actor: Actor) =>
     connect({
       transport: { type: "in-process", config: { topic } },
       ticket: () => ticketFor(rt, actor),
-      plugins: [],
+      features: [],
     });
   const clients = Array.from({ length: 16 }, () => as(ana));
   const more: ReturnType<typeof connect>[] = [];
@@ -428,7 +428,7 @@ test("an actor ended: a connection let in before is never ready, one let in afte
 test("browser limits are checked as the runtime starts: contacts stay under a listener", async () => {
   for (const browsers of [{ contacts: LISTENER }, { line: 0 }, { contact: { sockets: 1.5 } }]) {
     await assertRejects(() =>
-      createRuntime({ store: memoryStore(), plugins: [definePlugin({ name: "x" })], browsers })
+      createRuntime({ store: memoryStore(), features: [defineFeature({ name: "x" })], browsers })
     );
   }
 });

@@ -20,12 +20,12 @@ const message = defineCollection({
 - A query gets its collection (read-only), its params, and a context with read-only access to the
   other collections and the resources. A read across collections (threads with their last message)
   is still one query, declared on the collection it is mainly about.
-- Clients call `runtime.query("message.history", { thread })`. Plugin code calls
+- Clients call `runtime.query("message.history", { thread })`. Feature code calls
   `ctx.db.collection("message").query("history", { thread })`.
 - Queries never write.
 - From outside (a host acting for a person, a browser), an actor runs only a query that lets them,
   as with Actions: `history: { allow: (actor) => actor.kind === "person", run }`. A bare function is
-  the system's. Plugin code runs any query, as whom it acts for; its reads keep to the rules either
+  the system's. Feature code runs any query, as whom it acts for; its reads keep to the rules either
   way.
 
 ## Views: data presented
@@ -42,7 +42,7 @@ views: {
 - **A name.** A View is found by its name alone: a collection's name, `tool:<name>`, or a named
   datum (`participants`). The name says what it shows; where the same thing is shown in several
   places it takes the place as a prefix (`llm.message`, `web.message`, `terminal.message`). The
-  runtime treats names as plain strings; only plugins give them meaning.
+  runtime treats names as plain strings; only features give them meaning.
 - **Composition.** `ctx.show(name, item, hints?)` renders exactly the View registered under that
   name, or returns undefined when there is none. There is no inheritance and no fallback: a host
   asks for its own default (`web.default`, `terminal.default`) when a name has no View.
@@ -50,7 +50,7 @@ views: {
   messages are the assistant's turns; for a person, your bubbles are on the right.
 - **Hints.** `ctx.hints` carries what the caller asked for (`mode`: a density, such as `panel` or a
   summary line). Open-ended.
-- **The last plugin wins** for a name, so the app always has the last word. No resolver, no
+- **The last feature wins** for a name, so the app always has the last word. No resolver, no
   preference resources.
 - **Synchronous reads.** Inside a View, reads return `{ value, status }` at once. The runtime runs
   the View again once pending reads arrive, until nothing is pending. Observed, the same function
@@ -62,7 +62,7 @@ views: {
 
 ## The agent prompt is a View
 
-The chat plugin's `llm.thread` View is the prompt layout. It returns the agent's tools and three
+The chat feature's `llm.thread` View is the prompt layout. It returns the agent's tools and three
 zones, ordered for the prompt cache (tools, then system, then messages, in every provider):
 
 | Zone    | Where                      | What                                                                                       |
@@ -76,7 +76,7 @@ turn's first message keeps it (`told`, a field only trusted code reads): later t
 there, so each call starts with the whole call before it, and the provider's prompt cache keeps all
 of it (OpenAI's newer models are given a breakpoint at the end of the history, as Anthropic is).
 
-Other plugins add to it with **contexts**, the prompt layout's counterpart of a UI layout's
+Other features add to it with **contexts**, the prompt layout's counterpart of a UI layout's
 navigation entries. A `context` resource says where one goes; its content is a View:
 
 ```ts
@@ -94,7 +94,7 @@ trusted code, `chat.told`), and its history goes without it, unless trusted code
 
 ## History as Views
 
-With the `history` plugin (`resources: { history: { summarizer } }`), a processor numbers each
+With the `history` feature (`resources: { history: { summarizer } }`), a processor numbers each
 shared message, writes its line (`summary`, level 0) and merges completed pairs up a binary tree; a
 per-thread `outline` records which lines are shown and where whole messages start. The `history`
 View sends the lines (each through the `summary` View, as `id+n|text`) and then the whole messages;
@@ -104,11 +104,11 @@ outline 64–128 KB by default), so the prompt cache holds between batches. A th
 their parent's part (later).
 
 **By age.** An agent with `history: { maxAge }` (ms) isn't sent what's older than that, back from
-the newest message it sees. Chat's prompt View leaves those messages out, with the history plugin or
-without, and tells the `history` View where the window starts (`from`); the history plugin's leaves
-out the lines whose messages are all older (each line says when its newest was written, `until`;
-lines from before they said so count as old). Everything stays in the chat, for people and for other
-agents.
+the newest message it sees. Chat's prompt View leaves those messages out, with the history feature
+or without, and tells the `history` View where the window starts (`from`); the history feature's
+leaves out the lines whose messages are all older (each line says when its newest was written,
+`until`; lines from before they said so count as old). Everything stays in the chat, for people and
+for other agents.
 
 - **In steps, for the cache:** the start sits on a grid of a tenth of `maxAge`, rounded up
   (`ageStart`). Nothing older than `maxAge` is sent, everything younger than nine tenths of it is,
@@ -122,23 +122,23 @@ agents.
 - **A model's state** on the messages it still sees goes back as before. A provider that refuses it
   as bound to the old start is asked once more without it.
 
-## Views are a plugin's front end
+## Views are a feature's front end
 
-Agreed 2026-10-27. A plugin is a self-contained feature, and its Views are that feature's front end:
-placed under a shell for a place (the terminal now, the browser later), the plugins' Views render
-the whole app, calling the plugins' Actions and reading their collections.
+Agreed 2026-10-27. A feature is self-contained, and its Views are its front end: placed under a
+shell for a place (the terminal now, the browser later), the features' Views render the whole app,
+calling the features' Actions and reading their collections.
 
 Three parts make a place work, and the words for them:
 
 - **A feature's front end** for the place: its Views and commands there, in its own folder
-  (`chat/terminal.ts`). A plugin.
+  (`chat/terminal.ts`), itself a feature.
 - **The shell:** the place's root View, which composes what's open, the scrollback and where you
-  type (`terminal-shell`, the `terminal.shell` View). A plugin too: Views are run and observed by
+  type (`terminal-shell`, the `terminal.shell` View). A feature too: Views are run and observed by
   the runtime.
 - **The host:** the program that runs the app in that place: it observes the shell for the person
   using it, draws it with the place's framework (Ink), and turns what they do into calls
   (`hosts/terminal`: `terminal({ runtime, me })`). Outside the runtime, through its public API only;
-  it knows plugins by name (the `terminal.shell` View, `shell.set`, the `commands` resource), never
+  it knows features by name (the `terminal.shell` View, `shell.set`, the `commands` resource), never
   by code. Features' front ends use the host's toolkit (`command`, `Scrollback`, `dim`) as they'd
   use Ink.
 
@@ -160,7 +160,7 @@ Three parts make a place work, and the words for them:
   Ink, a component over `useSyncExternalStore`). A part run again first asks again what it read last
   time, so it takes one pass. `runtime.idle()` waits for observed Views.
 - **Actions directly; Processors for reactions.** Handlers call Actions, as on the server; a
-  Processor is for something several plugins react to.
+  Processor is for something several features react to.
 - **Live state is data.** A collection with `durable: false` lives in the owner's memory: no store,
   no events, gone on restart; in a transaction its writes apply after the store commits. Chat's
   `live` collection holds what each running turn is writing (its step's text, its tool calls),
@@ -170,7 +170,7 @@ Three parts make a place work, and the words for them:
 
 ### The terminal
 
-- **Data** (`terminalPlugin`, every process): `shell`, one document per person: what's `open` (a
+- **Data** (`terminalFeature`, every process): `shell`, one document per person: what's `open` (a
   kind and its item, such as `{ kind: "thread", item: { _id } }`) and what was `listed`, changed by
   `shell.set`; `output`, what commands printed (`durable: false`), added by `shell.print`.
 - **The shell** (`terminalShell`, the drawing process): the root `terminal.shell` View composes
@@ -188,39 +188,39 @@ Three parts make a place work, and the words for them:
 ### The web
 
 Agreed 2026-10-28. How requests reach the runtime was redone on 2026-11-06: the runtime answers HTTP
-itself, plugins declare routes and say who a request is, and hosts only listen.
+itself, features declare routes and say who a request is, and hosts only listen.
 
 - **The runtime is a fetch handler.** `runtime.fetch(request)` takes a web-standard `Request` and
   answers a `Response`, for every request the app gets. A host only calls it:
   `Deno.serve(runtime.fetch)` on Deno; `listen(runtime.fetch)` from `pairz/web/node` on Node and Bun
   (it carries sockets); `export default { fetch: runtime.fetch }` on workerd (Cloudflare Workers).
-  Hosts know no plugin, and tests need no listener: `await runtime.fetch(new Request(url, init))`.
+  Hosts know no feature, and tests need no listener: `await runtime.fetch(new Request(url, init))`.
 - **Its own paths:** `POST /connect` (the page trades its cookie for a one-time ticket), `/oxian`
-  (the socket, for browsers, remote executors and plugins' workers), `/api/` (the REST API) and
+  (the socket, for browsers, remote executors and features' workers), `/api/` (the REST API) and
   `GET /health` when no route takes it. Under the app's base too (the one a router set on the
   request, an org's `/o/<org>`, else `resources.page.base`): a route sees `/o/acme/x` as `/x`.
-- **Routes are plain functions on a plugin:** `routes: { "/hooks/whatsapp/:name": hook }`, each key
+- **Routes are plain functions on a feature:** `routes: { "/hooks/whatsapp/:name": hook }`, each key
   a `URLPattern` pathname (a web standard), each value a `Route`,
   `(request, { runtime, actor, params, cookies }) => Response`. Routes deal with HTTP; Actions do
   the work, and get only plain data. A more specific pattern is matched first and `/*` last; a later
-  plugin's route replaces an earlier one of the same pattern. A key that's a whole URL pattern with
+  feature's route replaces an earlier one of the same pattern. A key that's a whole URL pattern with
   a host (`*://*-preview.*:*/*`) takes every request to the hosts it matches, before anything else.
   No route takes `/connect`, `/oxian` or anything under `/api`.
-- **Who a request is** comes from plugins' `who`, a hook like `guard`: a plain function from a
-  request to an actor, or nothing, for the next plugin to say. The runtime asks each in plugin
+- **Who a request is** comes from features' `who`, a hook like `guard`: a plain function from a
+  request to an actor, or nothing, for the next feature to say. The runtime asks each in feature
   order, once per request (what they query is kept five seconds, and dropped when the actor is
   disconnected); if none answers, the actor is anonymous (`{ kind: "anonymous", id: "" }`).
-  Identity's reads the session cookie (a person), the api plugin's `Authorization: Bearer <key>`
+  Identity's reads the session cookie (a person), the api feature's `Authorization: Bearer <key>`
   (the key's person, with its scope), and the site chat's the visitor cookie (a contact). Apps never
   write one.
 - **Cookies are the runtime's to name.** A route sets and clears its credential's cookie through
-  `ctx.cookies` (`get`, `set`, `clear`), `who` reads it there, and no plugin writes `Set-Cookie`.
+  `ctx.cookies` (`get`, `set`, `clear`), `who` reads it there, and no feature writes `Set-Cookie`.
   Every cookie is httpOnly, on the whole site (`Path=/`, never a `Domain`), named `__Host-<name>`
   wherever it's Secure (anywhere but plain http to this machine or one on its network),
-  `SameSite=Lax` unless the plugin asks for `Strict` (a visitor's); a response that sets one is
-  never cached; a name is one plugin's, unless one builds on the other (`requires`: Google's sign-in
-  sets identity's session). The app renames them with a `cookies` resource (`{ names, suffix }`),
-  which is how each org keeps its own (design/tenancy.md).
+  `SameSite=Lax` unless the feature asks for `Strict` (a visitor's); a response that sets one is
+  never cached; a name is one feature's, unless one builds on the other (`requires`: Google's
+  sign-in sets identity's session). The app renames them with a `cookies` resource
+  (`{ names, suffix }`), which is how each org keeps its own (design/tenancy.md).
 - **Requests from other sites are refused:** one that may change something (anything but GET, HEAD
   and OPTIONS), sent by a page of another site (its `Sec-Fetch-Site` or `Origin` says so), without
   an `Authorization` header, is a 403. So another site can't sign its visitors in as someone it
@@ -228,12 +228,12 @@ itself, plugins declare routes and say who a request is, and hosts only listen.
   app's front (a Cloudflare worker before it) is believed once, first: a request carrying its secret
   (`x-pairz-front`, the `caller` resource's `front`) is for the host it forwards
   (`x-forwarded-host`), which routes and cookies go by.
-- **Signing in is plugins' routes.** Google's button posts its ID token to `POST /signin/google`
-  (the Google sign-in plugin), which calls `google.sign-in` and sets the session's cookie; dev
+- **Signing in is features' routes.** Google's button posts its ID token to `POST /signin/google`
+  (the Google sign-in feature), which calls `google.sign-in` and sets the session's cookie; dev
   sign-in is `/signin/dev`, from this machine only; identity's `POST /signout` ends the session,
   disconnects its browsers and clears the cookie. The page asks `GET /google` and `GET /signin/dev`
   which ways there are, and identity's `GET /me` whom it's showing.
-- **The page is a plugin too** (`webPage`, in `pairz/web/server`): its routes read the `page`
+- **The page is a feature too** (`webPage`, in `pairz/web/server`): its routes read the `page`
   resource (the bundled code, title, language, the app's own files, the base) and `theme`: the code
   under `/app/`, files under `/assets/`, the manifest and service worker, and `/*`, matched last,
   for a browser's GET navigations.
@@ -262,7 +262,7 @@ itself, plugins declare routes and say who a request is, and hosts only listen.
   script's) own insert, update, replace or delete of a collection a rule speaks for its writes of
   (`direct`), never a private field, within its reach (the owner's guard), recorded as its events.
   Over the socket (`core.write`) or the REST API (`/api/collections/…`), alike; the client spells
-  them as plugin code does (`client.db.collection(x).updateOne(…)`).
+  them as feature code does (`client.db.collection(x).updateOne(…)`).
 - **Navigation is links:** Views render `<a href>`; the web host follows them (no reload) and
   observes the shell with the new path. A handler that must move on (a new conversation) calls the
   host's `go(path)`.
@@ -275,8 +275,8 @@ itself, plugins declare routes and say who a request is, and hosts only listen.
 
 ### Spaces on the web
 
-Agreed 2026-10-29: the app is organised by space, and each plugin brings its own part of it, through
-resource kinds (no list of tabs or sections anywhere):
+Agreed 2026-10-29: the app is organised by space, and each feature brings its own part of it,
+through resource kinds (no list of tabs or sections anywhere):
 
 - **The sidebar** is "New chat", then the spaces you reach as a tree (Personal first): each a link
   to its page, unfolding what front ends put under it (`spaceSidebar`: chat's latest chats, and "All
@@ -407,14 +407,14 @@ use, and an app rebrands as data. Its default identity is Pairz's. Two levels of
 no more:
 
 - **The theme, for identity:** colours, radius, fonts, logo. Most apps need only this.
-- **Views, for structure:** a later plugin replaces any View (`message`, `home`), as ever. There is
+- **Views, for structure:** a later feature replaces any View (`message`, `home`), as ever. There is
   no registry for replacing components.
 
 ### Theme as data
 
 The web host owns a token vocabulary and its defaults (`hosts/web/theme/default.ts`); an app changes
-them with a `theme` resource, merged like every resource (a later plugin's patches an earlier one's;
-`null` removes a token):
+them with a `theme` resource, merged like every resource (a later feature's patches an earlier
+one's; `null` removes a token):
 
 ```ts
 resources: {
@@ -444,7 +444,7 @@ resources: {
   name is the system's; headings, the text's) and never inherits Pairz's stylesheet or preloads; one
   that gives `logo` never shows its mark beside another brand's name. `null` gives none.
 - **The first paint is in it too:** given the same theme (the `theme` resource beside the page
-  plugin, `theme: themeOf(plugins)`), the server puts its variables and the page's base in the
+  feature, `theme: themeOf(features)`), the server puts its variables and the page's base in the
   page's head, so a dark screen is dark before the code loads; the host replaces that copy with its
   own. The head also has the page's icons (the theme's mark, and its PNG), the browser's colour
   around the page (`theme-color`: each scheme's `background`), and its fonts, preloaded rather than
@@ -504,7 +504,7 @@ resources: {
 A theme's `font.url` is a stylesheet that loads its fonts, from one of three places:
 
 - **The host's own,** by default: Pairz's Manrope (400 to 700) and Space Grotesk (500 to 700),
-  `/assets/pairz/fonts.css`, which the page plugin (`webPage`) serves with no configuration, so any
+  `/assets/pairz/fonts.css`, which the page feature (`webPage`) serves with no configuration, so any
   app that uses it has them, and no visitor's browser asks Google. They're data in the host
   (`hosts/web/theme/files/`: base64 modules only the server imports), not files it reads, so the
   page's routes stay plain `Request` handlers on any runtime; each is decoded on its first request.
@@ -518,21 +518,21 @@ A theme's `font.url` is a stylesheet that loads its fonts, from one of three pla
   data passed to a third party without consent (a Munich court awarded a visitor damages over it in
   2022).
 - **The app's own,** for privacy and offline use: a path on its own origin, such as
-  `/assets/fonts/harbor.css`, with the font files beside it, served by the page plugin. No request
+  `/assets/fonts/harbor.css`, with the font files beside it, served by the page feature. No request
   leaves the app, and the fonts work without the internet.
 
 A theme names either; a path must start with one `/` and have no `..` (nor `%2e`, `%2f`), and no URL
 may hold spaces, quotes, `<`, `>` or `\`: anything else is ignored, and the system fonts show.
 
-**An app passes its files** to the page plugin as data (`page.assets`), by the path each is served
+**An app passes its files** to the page feature as data (`page.assets`), by the path each is served
 at, and reads them however its platform does; the page's routes only answer `Request`s, so they run
 on Deno, Node, Bun or a worker:
 
 ```ts
-plugins: [
+features: [
   ...features,
   webPage,
-  definePlugin({
+  defineFeature({
     name: "settings",
     resources: {
       page: {
@@ -636,15 +636,15 @@ the shell's sidebar is a `Drawer`.
 React 19 (`<style href precedence>`), so they work from JSR and npm with no build step: no Tailwind,
 no Radix, no class-variance helper. Three layers, in order: the page's base (reset, type, focus
 rings), the toolkit's pieces, then front ends' own CSS, which is in no layer and so always wins: a
-plugin lays a piece out (`.chat-jump { position: absolute }`) without fighting it.
+feature lays a piece out (`.chat-jump { position: absolute }`) without fighting it.
 
-### Plugins compose; they don't style
+### Features compose; they don't style
 
 A front end builds from the toolkit, and its own CSS is only its layout (grids, gaps, sizes, where
-things sit), on the theme's variables. `testing/styles.test.ts` keeps it so: in plugin code
+things sit), on the theme's variables. `testing/styles.test.ts` keeps it so: in feature code
 (stylesheet strings, `style={{…}}`, SVG paint) it fails on colour literals (hex, `rgb()`, `hsl()`,
 `oklch()`…, and named colours in properties that paint), on shadows that aren't each a
 `var(--shadow-…)`, and on radii that aren't `0` or a `var(--radius-…)` (or a `calc()` over one). It
 allows `var(--…)`, `color-mix()` over variables, `transparent`, `currentColor` and `inherit`;
-comments, and a plugin's own `resources/theme.ts`, are skipped. A ring that would be a shadow is an
+comments, and a feature's own `resources/theme.ts`, are skipped. A ring that would be a shadow is an
 `outline`; an overlap ring (stacked avatars) too.

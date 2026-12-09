@@ -9,7 +9,7 @@
  *   order, and stays in the terminal's own history; what's live redraws
  *   below it. A View puts things there with `<Scrollback entries={…} />`.
  * - **Commands** (`/threads`, `/open`…; `"*"` for plain text) are a
- *   resource any plugin adds to. They change where you are (`term.set`) and
+ *   resource any feature adds to. They change where you are (`term.set`) and
  *   print (`term.print`, `term.show`).
  */
 import type { Owner } from "../../runtime/mod.ts";

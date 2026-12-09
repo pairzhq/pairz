@@ -1,11 +1,11 @@
 /**
- * An executor runs plugin code: Actions, Processor deliveries and queries. It
+ * An executor runs feature code: Actions, Processor deliveries and queries. It
  * holds no store. Every storage call is an op sent to the owner, and live
  * frames ride the job's output back to it.
  */
 import { createWorker, type WorkerOptions } from "@oxian/oxian-js";
 import { collection, type Query, type Run } from "./collection.ts";
-import type { ActionDef, Context, Plugins, ReadContext, TransactionScope } from "./define.ts";
+import type { ActionDef, Context, Features, ReadContext, TransactionScope } from "./define.ts";
 import { isRead, type Op, type Outcome, RESULTS, type TimerOp } from "./ops.ts";
 import type { Scheduled, ScheduleOptions } from "./schedules.ts";
 import {
@@ -62,7 +62,7 @@ const UNANSWERED = new Set<Op["op"]>(["emit", "insert", "link", "unlink"]);
 /** What one job's code can reach: the owner, its output and its cancellation. */
 type Reach = {
   send(request: OpRequest): Promise<unknown>;
-  /** Sends work on to a worker of a plugin's kind, through the owner (see `Workers`). */
+  /** Sends work on to a worker of a feature's kind, through the owner (see `Workers`). */
   dispatch(
     to: { kind: string; id: string; workload: string },
     input: unknown,
@@ -148,19 +148,19 @@ const reply = async (callHost: HostCaller, request: OpRequest) => {
 
 export function createExecutor(
   options: {
-    plugins: Plugins;
+    features: Features;
     transport: WorkerOptions["transport"];
     id?: string;
     capacity?: number;
     /** The owner's executor key, for remote transports. */
     key?: string;
-    /** Where plugin code (`ctx.metrics`) and this executor record metrics. */
+    /** Where feature code (`ctx.metrics`) and this executor record metrics. */
     metrics?: Metrics;
-    /** What plugin code (`ctx.fetch`) calls outside services with (default: the platform's). */
+    /** What feature code (`ctx.fetch`) calls outside services with (default: the platform's). */
     fetch?: typeof fetch;
   },
 ): Executor {
-  const registry = merge(options.plugins);
+  const registry = merge(options.features);
   const metrics = options.metrics ?? noMetrics;
   const outside = options.fetch ?? globalThis.fetch.bind(globalThis);
   const roundTrips = metrics.histogram("pairz.op.roundtrip", {
@@ -174,7 +174,7 @@ export function createExecutor(
       compile(def.schema, `record in "${name}"`),
     ]),
   );
-  // What plugins emit is checked where it's emitted: declared, and as declared.
+  // What features emit is checked where it's emitted: declared, and as declared.
   const declared = events(registry);
   const inputs = Object.fromEntries(
     Object.entries(registry.actions).filter(([, def]) => def.input).map(([name, def]) => [
@@ -629,7 +629,7 @@ export function createExecutor(
   };
 
   /**
-   * What plugin code reaches. `cause` is what its writes answer to; nested
+   * What feature code reaches. `cause` is what its writes answer to; nested
    * calls and timers are named under `numbering`, its caller (see
    * call-ids.ts): the cause, unless a branch or a Processor's delivery names
    * its own.

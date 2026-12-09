@@ -1,7 +1,7 @@
 /**
  * Time, as a caller of Actions. A timer calls an Action with an input when it
  * comes due: once (`at`), or again and again (`cron` in a timezone, or
- * `every` so long). Plugins declare recurring ones (`schedules`), and ones
+ * `every` so long). Features declare recurring ones (`schedules`), and ones
  * that run once, when the runtime first starts with them (`once`: a
  * migration); code sets its own at run time (`ctx.schedule`).
  *
@@ -44,7 +44,7 @@ export type ScheduleDef =
     retries?: number;
   };
 
-/** A later plugin's change to a declared schedule: fields to set, and `null` to remove one. */
+/** A later feature's change to a declared schedule: fields to set, and `null` to remove one. */
 export type SchedulePatch = {
   call?: string;
   input?: unknown;
@@ -78,7 +78,7 @@ export type Timer = {
   /** When it's next due (ISO); none once a one-off has fired. */
   at?: string;
   retries: number;
-  /** Declared by a plugin: the owner keeps it as the plugins declare it. */
+  /** Declared by a feature: the owner keeps it as the features declare it. */
   declared?: true;
   /**
    * Declared to run once: kept after it ran (without `at`), so the same

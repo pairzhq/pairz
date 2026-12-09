@@ -127,7 +127,7 @@ test("the pairz skill links docs pages that exist, and files inside it", () => {
 test("the pairz skill names no version, and gives the commands it sets up", () => {
   // scripts/version.ts doesn't move the skill: it installs `pairz@next`, the release candidates.
   assertEquals([...all.matchAll(/pairz@\^?\d[\w.-]*/g)].map(([v]) => v), []);
-  const walkthrough = read("skills/pairz/references/plugin-walkthrough.md");
+  const walkthrough = read("skills/pairz/references/feature-walkthrough.md");
   const [, block] = /```json\n("scripts": \{[\s\S]*?\})\n```/.exec(walkthrough) ?? [];
   assertNotEquals(block, undefined, "the walkthrough gives the app's scripts");
   const scripts = JSON.parse(`{${block}}`).scripts as Record<string, string>;

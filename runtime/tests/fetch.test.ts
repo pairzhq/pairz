@@ -1,7 +1,7 @@
 /**
- * `runtime.fetch`: plugins' routes and the order they're matched in, who a
- * request is (plugins' `who`, in order; anonymous when none says), the
- * cookies routes keep (names, attributes, renaming, one plugin's each), the
+ * `runtime.fetch`: features' routes and the order they're matched in, who a
+ * request is (features' `who`, in order; anonymous when none says), the
+ * cookies routes keep (names, attributes, renaming, one feature's each), the
  * rule against requests from other sites, the front's host and the app's
  * base, and the runtime's own paths: `POST /connect` and its socket.
  */
@@ -9,17 +9,17 @@ import { assert, assertEquals, assertMatch, assertRejects } from "@std/assert";
 import {
   type Actor,
   createRuntime,
-  definePlugin,
+  defineFeature,
+  type Feature,
   loopback,
-  type Plugin,
   type Route,
   setClientAddress,
 } from "../mod.ts";
 import { connect } from "../client.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { listen } from "../../hosts/web/node/serve.ts";
-import { identity } from "../../plugins/access/identity/mod.ts";
-import { devSignIn } from "../../plugins/access/dev/mod.ts";
+import { identity } from "../../features/access/identity/mod.ts";
+import { devSignIn } from "../../features/access/dev/mod.ts";
 import { runtime as which, test, testWho, ticketFor } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -28,17 +28,17 @@ const ana: Actor = { kind: "person", id: "ana" };
 const echo = (name: string): Route => (request, { actor, params }) =>
   Response.json({ name, url: request.url, actor, params });
 
-const runtimeWith = (plugins: Plugin[], options: Parameters<typeof createRuntime>[0] = {
+const runtimeWith = (features: Feature[], options: Parameters<typeof createRuntime>[0] = {
   store: memoryStore(),
-  plugins: [],
-}) => createRuntime({ ...options, store: options.store ?? memoryStore(), plugins });
+  features: [],
+}) => createRuntime({ ...options, store: options.store ?? memoryStore(), features });
 
 const get = async (rt: { fetch(r: Request): Promise<Response> }, url: string, init?: RequestInit) =>
   await rt.fetch(new Request(url, init));
 
 test("routes match the more specific first, a catch-all last, whatever order they're declared", async () => {
   const rt = await runtimeWith([
-    definePlugin({
+    defineFeature({
       name: "a",
       routes: {
         "/*": echo("all"),
@@ -47,7 +47,7 @@ test("routes match the more specific first, a catch-all last, whatever order the
         "/mcp/:name": echo("mcp-one"),
       },
     }),
-    definePlugin({
+    defineFeature({
       name: "b",
       routes: { "/hooks/voice": echo("voice"), "/google": echo("google") },
     }),
@@ -69,10 +69,10 @@ test("routes match the more specific first, a catch-all last, whatever order the
   }
 });
 
-test("a later plugin's route replaces one of the same pattern, and null removes it", async () => {
+test("a later feature's route replaces one of the same pattern, and null removes it", async () => {
   const rt = await runtimeWith([
-    definePlugin({ name: "a", routes: { "/x": echo("a"), "/y": echo("a") } }),
-    definePlugin({ name: "b", routes: { "/x": echo("b"), "/y": null } }),
+    defineFeature({ name: "a", routes: { "/x": echo("a"), "/y": echo("a") } }),
+    defineFeature({ name: "b", routes: { "/x": echo("b"), "/y": null } }),
   ]);
   try {
     assertEquals((await (await get(rt, "http://localhost/x")).json()).name, "b");
@@ -88,20 +88,20 @@ test("a later plugin's route replaces one of the same pattern, and null removes 
 
 test("a route can't take the runtime's own paths, nor be anything but a pattern", async () => {
   await assertRejects(
-    () => runtimeWith([definePlugin({ name: "a", routes: { "/connect": echo("x") } })]),
+    () => runtimeWith([defineFeature({ name: "a", routes: { "/connect": echo("x") } })]),
     Error,
     "the runtime's own path",
   );
   // The REST API is the runtime's, all of it.
   for (const path of ["/api", "/api/*", "/api/views/:name"]) {
     await assertRejects(
-      () => runtimeWith([definePlugin({ name: "a", routes: { [path]: echo("x") } })]),
+      () => runtimeWith([defineFeature({ name: "a", routes: { [path]: echo("x") } })]),
       Error,
       "the runtime's own path",
     );
   }
   await assertRejects(
-    () => runtimeWith([definePlugin({ name: "a", routes: { "hooks": echo("x") } })]),
+    () => runtimeWith([defineFeature({ name: "a", routes: { "hooks": echo("x") } })]),
     Error,
     "a pathname",
   );
@@ -109,7 +109,7 @@ test("a route can't take the runtime's own paths, nor be anything but a pattern"
 
 test("a route by host takes every path there, before anything else", async () => {
   const rt = await runtimeWith([
-    definePlugin({
+    defineFeature({
       name: "previews",
       routes: { "*://*-preview.example.com/*": echo("preview"), "/*": echo("page") },
     }),
@@ -137,8 +137,8 @@ test("the app's own hosts: any other is host routes' alone, and the app's own ne
     "*://*:*/*": echo("others"),
   };
   const rt = await runtimeWith([
-    definePlugin({ name: "app", routes }),
-    definePlugin({
+    defineFeature({ name: "app", routes }),
+    defineFeature({
       name: "settings",
       resources: { hosts: { "app.test": true, "*.run.test": true, "own.sites.test": true } },
     }),
@@ -162,8 +162,8 @@ test("the app's own hosts: any other is host routes' alone, and the app's own ne
     assertEquals(await at("https://elsewhere.test/health"), "others");
     // Behind the front, the host it says.
     const behind = await runtimeWith([
-      definePlugin({ name: "app", routes: { "/x": echo("x") } }),
-      definePlugin({
+      defineFeature({ name: "app", routes: { "/x": echo("x") } }),
+      defineFeature({
         name: "settings",
         resources: {
           hosts: { "app.test": true },
@@ -197,7 +197,7 @@ test("the app's own hosts: any other is host routes' alone, and the app's own ne
 
 test("without the app's own hosts named, every host is the app's: a route for every other takes none", async () => {
   const rt = await runtimeWith([
-    definePlugin({
+    defineFeature({
       name: "app",
       routes: {
         "/x": echo("x"),
@@ -229,7 +229,7 @@ test("without the app's own hosts named, every host is the app's: a route for ev
     await assertRejects(
       () =>
         runtimeWith([
-          definePlugin({ name: "s", resources: { hosts: hosts as Record<string, unknown> } }),
+          defineFeature({ name: "s", resources: { hosts: hosts as Record<string, unknown> } }),
         ]),
       Error,
       "hosts",
@@ -237,10 +237,10 @@ test("without the app's own hosts named, every host is the app's: a route for ev
   }
 });
 
-test("who: the first plugin that answers, in plugin order; anonymous when none does", async () => {
+test("who: the first feature that answers, in feature order; anonymous when none does", async () => {
   const asked: string[] = [];
-  const header = (name: string, kind: string): Plugin =>
-    definePlugin({
+  const header = (name: string, kind: string): Feature =>
+    defineFeature({
       name,
       who: (request) => {
         asked.push(name);
@@ -251,7 +251,7 @@ test("who: the first plugin that answers, in plugin order; anonymous when none d
   const rt = await runtimeWith([
     header("first", "person"),
     header("second", "contact"),
-    definePlugin({ name: "app", routes: { "/me": echo("me") } }),
+    defineFeature({ name: "app", routes: { "/me": echo("me") } }),
   ]);
   try {
     const actor = async (headers: Record<string, string>) =>
@@ -272,7 +272,7 @@ test("who: the first plugin that answers, in plugin order; anonymous when none d
 test("who's queries are kept a moment, and dropped when the actor is disconnected", async () => {
   let runs = 0;
   const rt = await runtimeWith([
-    definePlugin({
+    defineFeature({
       name: "keys",
       collections: {
         keyring: {
@@ -308,9 +308,9 @@ test("who's queries are kept a moment, and dropped when the actor is disconnecte
   }
 });
 
-/** A plugin whose routes set, clear and read a cookie. */
-const jar = (name: string, cookie = "session"): Plugin =>
-  definePlugin({
+/** A feature whose routes set, clear and read a cookie. */
+const jar = (name: string, cookie = "session"): Feature =>
+  defineFeature({
     name,
     routes: {
       [`/${name}/set`]: (request, { cookies }) => {
@@ -380,13 +380,13 @@ test("cookies: __Host- wherever they're Secure, the plain name over http nearby"
   }
 });
 
-test("cookies: renamed as the app says, and one plugin's each (or one built on it)", async () => {
+test("cookies: renamed as the app says, and one feature's each (or one built on it)", async () => {
   const rt = await runtimeWith([
     jar("a"),
     jar("b", "visitor"),
     jar("c"),
     { ...jar("d"), requires: ["a"] },
-    definePlugin({
+    defineFeature({
       name: "settings",
       resources: { cookies: { names: { session: "s_acme" }, suffix: "_acme" } },
     }),
@@ -397,7 +397,7 @@ test("cookies: renamed as the app says, and one plugin's each (or one built on i
     assertEquals(await name("https://app.example.com/a/set"), "__Host-s_acme");
     assertEquals(await name("https://app.example.com/b/set"), "__Host-visitor_acme");
     assertEquals(await name("http://localhost/b/set"), "visitor_acme");
-    // Another plugin setting `session`, which "a" sets: refused, unless it builds on "a".
+    // Another feature setting `session`, which "a" sets: refused, unless it builds on "a".
     const taken = await get(rt, "http://localhost/c/set");
     assertEquals(taken.status, 500);
     assertEquals(taken.headers.get("set-cookie"), null);
@@ -407,9 +407,9 @@ test("cookies: renamed as the app says, and one plugin's each (or one built on i
   }
 });
 
-test("cookies: two plugins built on the same one share its cookie, whichever sets it first", async () => {
+test("cookies: two features built on the same one share its cookie, whichever sets it first", async () => {
   const rt = await runtimeWith([
-    definePlugin({ name: "base" }),
+    defineFeature({ name: "base" }),
     { ...jar("google"), requires: ["base"] },
     { ...jar("dev"), requires: ["base"] },
     jar("other"),
@@ -426,7 +426,7 @@ test("cookies: two plugins built on the same one share its cookie, whichever set
 });
 
 test("a request from another site that may change something is refused, unless it says who it is", async () => {
-  const rt = await runtimeWith([definePlugin({ name: "app", routes: { "/do": echo("do") } })]);
+  const rt = await runtimeWith([defineFeature({ name: "app", routes: { "/do": echo("do") } })]);
   try {
     const post = (headers: Record<string, string>, method = "POST") =>
       get(rt, "https://app.example.com/do", { method, headers });
@@ -464,7 +464,7 @@ test("a name under localhost is this machine's: its page isn't another site, its
   assert(loopback("acme.localhost") && loopback("A.B.LOCALHOST") && loopback("localhost."));
   assert(!loopback("evil-localhost") && !loopback("localhost.example.com"));
   const rt = await runtimeWith([
-    definePlugin({ name: "app", routes: { "/do": echo("do") } }),
+    defineFeature({ name: "app", routes: { "/do": echo("do") } }),
     jar("a"),
   ]);
   try {
@@ -490,8 +490,8 @@ test("a name under localhost is this machine's: its page isn't another site, its
 test("the front's host is believed only with its secret, and the app's base is stripped", async () => {
   const secret = "front-secret-0123456789";
   const rt = await runtimeWith([
-    definePlugin({ name: "app", routes: { "/x": echo("x") } }),
-    definePlugin({
+    defineFeature({ name: "app", routes: { "/x": echo("x") } }),
+    defineFeature({
       name: "settings",
       resources: {
         caller: { header: "cf-connecting-ip", front: secret },
@@ -531,7 +531,7 @@ test("the front's host is believed only with its secret, and the app's base is s
 test("/connect trades who a request is for a one-time ticket, within each actor's minute", async () => {
   const rt = await runtimeWith([testWho], {
     store: memoryStore(),
-    plugins: [],
+    features: [],
     browsers: { tickets: 2 },
   });
   try {
@@ -565,7 +565,7 @@ test("/connect trades who a request is for a one-time ticket, within each actor'
   }
 });
 
-const echoes = definePlugin({
+const echoes = defineFeature({
   name: "echoes",
   actions: { "who.ami": { allow: () => true, run: (ctx) => ({ actor: ctx.actor }) } },
 });
@@ -574,7 +574,7 @@ test("the socket, through runtime.fetch: a ticket admits its actor once, and und
   const rt = await runtimeWith([
     echoes,
     testWho,
-    definePlugin({ name: "settings", resources: { page: { base: "/o/acme" } } }),
+    defineFeature({ name: "settings", resources: { page: { base: "/o/acme" } } }),
   ]);
   const listener = await listen(rt.fetch);
   const clients: ReturnType<typeof connect>[] = [];
@@ -586,7 +586,7 @@ test("the socket, through runtime.fetch: a ticket admits its actor once, and und
           config: { url: `ws://127.0.0.1:${listener.port}${path}`, allowInsecureLoopback: true },
         },
         ticket: () => ticketFor(rt, ana),
-        plugins: [],
+        features: [],
       });
       clients.push(client);
       await client.ready;
@@ -607,7 +607,7 @@ test("the socket, through runtime.fetch: a ticket admits its actor once, and und
           return Promise.resolve(once);
         };
       })(),
-      plugins: [],
+      features: [],
     });
     clients.push(used);
     await used.ready;
@@ -626,7 +626,7 @@ test("the socket, through runtime.fetch: a ticket admits its actor once, and und
           return Promise.resolve(ended);
         };
       })(),
-      plugins: [],
+      features: [],
     });
     clients.push(late);
     await assertRejects(() => late.ready);
@@ -651,7 +651,7 @@ test({
         config: { url: `ws://127.0.0.1:${server.addr.port}/oxian`, allowInsecureLoopback: true },
       },
       ticket: () => ticketFor(rt, ana),
-      plugins: [],
+      features: [],
     });
     try {
       await client.ready;

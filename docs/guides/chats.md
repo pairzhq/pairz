@@ -7,9 +7,9 @@ order: 11
 
 # Chats: their lists, archive and files
 
-A chat is a `thread` document of the chat plugin, in a space (`in`). People find chats in lists: the
-sidebar, a space's Chats tab, the command palette, the terminal's `/threads`. Agents find them with
-`list_conversations`. Every one of those lists is one named query, `thread.recent`.
+A chat is a `thread` document of the chat feature, in a space (`in`). People find chats in lists:
+the sidebar, a space's Chats tab, the command palette, the terminal's `/threads`. Agents find them
+with `list_conversations`. Every one of those lists is one named query, `thread.recent`.
 
 When a chat's work is done, a person archives it. It's put away, for everyone who sees it, until
 someone restores it or a new message brings it back.
@@ -32,7 +32,7 @@ In a View, the same query keeps the list live:
 const chats = ctx.db.collection("thread").query<Thread[]>("recent", { in: space }).value;
 ```
 
-`Thread` is the chat plugin's type, from `pairz/plugins/agents/chat`. With `chatChannels`,
+`Thread` is the chat feature's type, from `pairz/features/agents/chat`. With `chatChannels`,
 `channel: true` lists a space's channels alone, and `channel: false` every other thread.
 
 It answers at most `limit` chats (20 unless asked). A chat's subthreads, which agents open beside

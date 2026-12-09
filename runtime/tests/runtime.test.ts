@@ -8,7 +8,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   type Store,
 } from "../mod.ts";
@@ -26,7 +26,7 @@ const object = { type: "object" } as const;
 /** How many times action and processor bodies actually ran. */
 const runs = { count: 0, flaky: 0, delivery: 0 };
 
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   events: Object.fromEntries(
     ["note.triggered", "note.before", "note.after", "note.mid", "note.echoed"].map((type) => [
@@ -294,7 +294,7 @@ async function start(
   store: Store = memoryStore(),
   extra: Partial<Parameters<typeof createRuntime>[0]> = {},
 ) {
-  const runtime = await createRuntime({ store, plugins: [notes], ...extra });
+  const runtime = await createRuntime({ store, features: [notes], ...extra });
   const log = async () => {
     await runtime.idle();
     return await store.events(0);
@@ -559,7 +559,7 @@ test("an executor lost mid-call is recorded by the owner, and the call can be re
   const store = memoryStore();
   const runtime = await createRuntime({
     store,
-    plugins: [slow],
+    features: [slow],
     executors: 0,
     key,
     transports: [{ type: "websocket", config: { path: "/executors" } }],
@@ -780,18 +780,18 @@ for (const same of [false, true]) {
 }
 
 test("a Processor whose where filter can't be evaluated fails at start", async () => {
-  const bad = definePlugin({
+  const bad = defineFeature({
     name: "bad",
     processors: { "bad.p": { on: "x", where: { "doc.text": { $size: 1 } }, run: () => {} } },
   });
   await assertRejects(
-    () => createRuntime({ store: memoryStore(), plugins: [bad] }),
+    () => createRuntime({ store: memoryStore(), features: [bad] }),
     Error,
     'Processor "bad.p" where: Unsupported filter operator $size',
   );
 });
 
-each("queries are named reads on collections, from clients and from plugin code", async (make) => {
+each("queries are named reads on collections, from clients and from feature code", async (make) => {
   const { runtime } = await start(await make());
   await runtime.call("note.add", { text: "one" });
   await runtime.call("note.add", { text: "two" });
@@ -811,7 +811,7 @@ test("a fenced owner's close still closes its store and stops its executors, and
   // A Processor's position the first owner hasn't saved yet, when a second owner takes the
   // store: its close can't save it (fenced), and must still let everything go.
   const path = tempFile(".sqlite");
-  const notes = definePlugin({
+  const notes = defineFeature({
     name: "notes",
     collections: { note: defineCollection({ schema: { type: "object" } }) },
     actions: {
@@ -825,10 +825,10 @@ test("a fenced owner's close still closes its store and stops its executors, and
   const opened = await sqliteStore({ path });
   let closed = false;
   const store = { ...opened, close: async () => (closed = true, await opened.close()) };
-  const first = await createRuntime({ store, plugins: [notes] });
+  const first = await createRuntime({ store, features: [notes] });
   await first.call("note.add", {});
   await first.idle();
-  const second = await createRuntime({ store: await sqliteStore({ path }), plugins: [notes] });
+  const second = await createRuntime({ store: await sqliteStore({ path }), features: [notes] });
   try {
     await assertRejects(() => first.close());
     assert(closed, "the first owner's store is closed");

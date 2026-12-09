@@ -8,16 +8,16 @@
  * the agent's.
  */
 import assert from "node:assert/strict";
-import { type Actor, createRuntime, defineAction, definePlugin, type Store } from "pairz";
+import { type Actor, createRuntime, defineAction, defineFeature, type Store } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { postgresStore } from "pairz/stores/postgres";
-import { models } from "pairz/plugins/models";
-import type { LlmAdapter, LlmMessage } from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
+import { models } from "pairz/features/models";
+import type { LlmAdapter, LlmMessage } from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { access } from "pairz/features/access";
 import { env, temporary, test } from "pairz/testing";
 import { type Document, documents, type Listed, type Presence, type Saved } from "../../mod.ts";
-import { nameOf } from "../../plugins/documents/lib/who.ts";
+import { nameOf } from "../../features/documents/lib/who.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
 const stores: Record<string, () => Store | Promise<Store>> = {
@@ -75,12 +75,12 @@ async function start(make: () => Store | Promise<Store>) {
   outputs = [];
   return await createRuntime({
     store: await make(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       documents,
-      definePlugin({
+      defineFeature({
         name: "app",
         actions: { "test.peek": peek },
         resources: {

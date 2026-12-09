@@ -8,7 +8,7 @@ status: stable
 
 # Chapter 9: WhatsApp
 
-> Chapter 9 · Code: `chapter-9` · Reference: [whatsapp](../reference/plugins/whatsapp.md),
+> Chapter 9 · Code: `chapter-9` · Reference: [whatsapp](../reference/features/whatsapp.md),
 > [The runtime](../reference.md#the-runtime),
 > [Test without an API key](https://github.com/pairzhq/pairz/blob/main/AGENTS.md#test-without-an-api-key-the-default-loop)
 
@@ -28,16 +28,16 @@ run with no network: Meta's webhook in, Meta's API out, both played locally.
 
 ```text
 Read node_modules/pairz/AGENTS.md ("Test without an API key") and
-node_modules/pairz/docs/reference/plugins/whatsapp.md.
+node_modules/pairz/docs/reference/features/whatsapp.md.
 Open a WhatsApp number to anyone: a customer who writes is a contact with a chat of their own at
 the desk, answered by the concierge. The number's settings come from four WHATSAPP_* variables; with
-none, the app has no WhatsApp. Don't touch the bookings plugin. In the tests, play Meta on both ends:
+none, the app has no WhatsApp. Don't touch the bookings feature. In the tests, play Meta on both ends:
 a signed delivery in, and the Graph API as a fake fetch out.
 ```
 
 ## The solution
 
-Pairz's `whatsapp` plugin, a few settings, and the runtime's `fetch` as the test's edge.
+Pairz's `whatsapp` feature, a few settings, and the runtime's `fetch` as the test's edge.
 
 ### The number
 
@@ -53,7 +53,7 @@ secret (deliveries are signed with it), and the token Meta's webhook check is an
 whatsapp?: { phoneId: string; token: string; secret: string; verify: string; quiet?: number };
 ```
 
-The `whatsapp` plugin is in the app's list with or without it (with no number, its webhook knows
+The `whatsapp` feature is in the app's list with or without it (with no number, its webhook knows
 none): settings change resources, never the list. With it, the app declares the number, open to
 anyone:
 
@@ -92,7 +92,7 @@ const meta = {
 const number = Object.values(meta).every(Boolean) ? meta : undefined;
 ```
 
-That's the whole change to the app. The bookings plugin doesn't know WhatsApp exists.
+That's the whole change to the app. The bookings feature doesn't know WhatsApp exists.
 
 ### Meta, played locally
 
@@ -147,8 +147,8 @@ played by the same fake and the model by whichever `.env` says.
 
 ## Review it
 
-- **The bookings plugin is untouched.** WhatsApp is a plugin in `app.ts`'s list, always, and a
-  setting; the diff in `plugins/` is empty.
+- **The bookings feature is untouched.** WhatsApp is a feature in `app.ts`'s list, always, and a
+  setting; the diff in `features/` is empty.
 - **Outside calls go through `ctx.fetch`,** which the runtime gives the app, so a test hands it a
   fake: no global `fetch` mocked, no network.
 - **The fake is strict:** anything but Meta's API throws, so the test would catch a call nobody
@@ -207,7 +207,7 @@ Dora.
 
 ## What this unlocks
 
-- **WhatsApp, with no booking code of its own.** A setting and a plugin. The concierge, its tools
+- **WhatsApp, with no booking code of its own.** A setting and a feature. The concierge, its tools
   and the rules are the ones the site and the desk use.
 - **The hardest way in, tested offline.** Meta's webhook and API are a few lines of fake, at the
   app's one edge, the runtime's `fetch`.

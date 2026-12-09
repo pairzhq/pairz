@@ -1,10 +1,10 @@
 /**
  * The words every web front end says: English by default, the app's by key from a `words`
- * resource (a later plugin's over an earlier one's), blanks filled, plurals chosen by the page's
+ * resource (a later feature's over an earlier one's), blanks filled, plurals chosen by the page's
  * language, and the page's `lang` for dates and numbers.
  */
 import { assertEquals } from "@std/assert";
-import { definePlugin } from "../../../runtime/mod.ts";
+import { defineFeature } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import {
   defineWords,
@@ -23,8 +23,8 @@ const say = defineWords("demo", {
   messages: { one: "{count} message", other: "{count} messages" },
 });
 
-const plugin = (words: Record<string, unknown>) =>
-  definePlugin({ name: `p${Math.random()}`, resources: { words } });
+const feature = (words: Record<string, unknown>) =>
+  defineFeature({ name: `p${Math.random()}`, resources: { words } });
 
 test("without the app's words, a front end says its English", () => {
   assertEquals(say("send"), "Send");
@@ -35,7 +35,7 @@ test("without the app's words, a front end says its English", () => {
 });
 
 test("the app's words replace the English one by one; the rest stays English", () => {
-  const restore = setWords(wordsOf([plugin({ "demo.send": "Enviar", "other.x": "y" })]));
+  const restore = setWords(wordsOf([feature({ "demo.send": "Enviar", "other.x": "y" })]));
   try {
     assertEquals(say("send"), "Enviar");
     assertEquals(say("hello", { name: "Ana" }), "Hello, Ana");
@@ -46,7 +46,7 @@ test("the app's words replace the English one by one; the rest stays English", (
 });
 
 test("text the app's data holds says the app's words for it, else shows as it is", () => {
-  const restore = setWords(wordsOf([plugin({ "text.Quick answers.": "Respostas rápidas." })]));
+  const restore = setWords(wordsOf([feature({ "text.Quick answers.": "Respostas rápidas." })]));
   try {
     assertEquals(sayText("Quick answers."), "Respostas rápidas.");
     assertEquals(
@@ -59,17 +59,17 @@ test("text the app's data holds says the app's words for it, else shows as it is
   assertEquals(sayText("Quick answers."), "Quick answers.");
 });
 
-test("a later plugin's words win; null takes an override back out; non-phrases are ignored", () => {
+test("a later feature's words win; null takes an override back out; non-phrases are ignored", () => {
   const words = wordsOf([
-    plugin({ "demo.send": "Enviar", "demo.hello": "Olá, {name}" }),
-    [plugin({ "demo.send": "Mandar", "demo.hello": null, "demo.messages": 4 })],
+    feature({ "demo.send": "Enviar", "demo.hello": "Olá, {name}" }),
+    [feature({ "demo.send": "Mandar", "demo.hello": null, "demo.messages": 4 })],
   ]);
   assertEquals(words, { "demo.send": "Mandar" });
 });
 
 test("blanks fill where they show; one nothing fills stays; plurals follow the language", () => {
   assertEquals(fill("{a} and {b} and {c}", { a: 1, b: "two" }), "1 and two and {c}");
-  const restore = setWords(wordsOf([plugin({
+  const restore = setWords(wordsOf([feature({
     "demo.messages": { one: "{count} mensagem", other: "{count} mensagens" },
     "demo.hello": "Olá, {name}",
   })]));

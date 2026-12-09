@@ -1,8 +1,8 @@
 /**
  * AGENTS.md, the map an app's coding agent reads (it ships in the npm and
  * JSR packages): what it names is there. Each `pairz…` it names is an entry
- * point, and each value imported in the plugin and tests it starts agents
- * from (the compiler guide's "A plugin, end to end") is exported there; each
+ * point, and each value imported in the feature and tests it starts agents
+ * from (the compiler guide's "A feature, end to end") is exported there; each
  * product package it names is one; each docs page it links is in
  * docs/manifest.json (the site answers any other path with its home page, so
  * a wrong slug wouldn't 404), with the heading it names; each file it links
@@ -21,7 +21,7 @@ const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 const guide = read("AGENTS.md");
-/** The plugin, end to end, and its tests, which AGENTS.md starts agents from. */
+/** The feature, end to end, and its tests, which AGENTS.md starts agents from. */
 const example = read("docs/guides/the-compiler.md");
 const deno = JSON.parse(read("deno.json")) as {
   version: string;
@@ -32,7 +32,7 @@ const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, s
 /** The file of an entry point, `pairz` or `pairz/<path>`; undefined for none. */
 const entry = (spec: string): string | undefined => deno.exports[`.${spec.slice("pairz".length)}`];
 
-test("AGENTS.md, and the plugin it starts from, import what Pairz's entry points export", async () => {
+test("AGENTS.md, and the feature it starts from, import what Pairz's entry points export", async () => {
   const wrong: string[] = [];
   const imports = [guide, example].join("\n")
     .matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"(pairz[^"]*)"/g);

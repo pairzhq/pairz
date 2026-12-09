@@ -22,7 +22,7 @@ type Host = "mod" | "web" | "terminal";
 type Folder = {
   name: string;
   source: string;
-  /** Each host's own fields: `plugin.ts`, `plugin.web.ts`, `plugin.terminal.ts`. */
+  /** Each host's own fields: `feature.ts`, `feature.web.ts`, `feature.terminal.ts`. */
   fields: Partial<Record<Host, string>>;
   entries: Record<Host, Entry[]>;
 };
@@ -84,12 +84,12 @@ function scan(folder: Folder, kind: Primitive, parts: string[] = []) {
   }
 }
 
-/** Reads the declarations of each plugin the app still assembles by filename. */
+/** Reads the declarations of each feature the app still assembles by filename. */
 export function folders(root: string): Folder[] {
-  const plugins = join(root, "plugins");
-  if (!existsSync(plugins)) return [];
-  return entries(plugins).filter((p) => p.isDirectory()).flatMap(({ name }) => {
-    const source = join(plugins, name);
+  const features = join(root, "features");
+  if (!existsSync(features)) return [];
+  return entries(features).filter((p) => p.isDirectory()).flatMap(({ name }) => {
+    const source = join(features, name);
     if (existsSync(join(source, "mod.ts"))) return [];
     const folder: Folder = {
       name,
@@ -102,7 +102,7 @@ export function folders(root: string): Folder[] {
       if (
         item.name === "lib" && item.isDirectory() || item.name === "contract.ts" && item.isFile()
       ) continue;
-      const fields = /^plugin(?:\.(web|terminal))?\.ts$/.exec(item.name);
+      const fields = /^feature(?:\.(web|terminal))?\.ts$/.exec(item.name);
       if (fields && item.isFile()) folder.fields[(fields[1] ?? "mod") as Host] = file;
       else if (item.isDirectory() && primitives.includes(item.name as Primitive)) {
         scan(folder, item.name as Primitive);
@@ -136,15 +136,15 @@ export function modules(
   const from = JSON.stringify(pkg);
   const files = new Map<string, string>();
   for (const host of ["mod", "web", "terminal"] as const) {
-    const imports = [`import { definePlugin } from ${from};`];
+    const imports = [`import { defineFeature } from ${from};`];
     const props = [
       `  name: ${JSON.stringify(host === "mod" ? folder.name : folder.name + "-" + host)},`,
     ];
     const add = (id: string, file: string) =>
       imports.push(`import ${id} from ${JSON.stringify(specifier(relative(dest, file)))};`);
     if (folder.fields[host]) {
-      add("plugin", folder.fields[host]);
-      props.push("  ...plugin,");
+      add("feature", folder.fields[host]);
+      props.push("  ...feature,");
     }
     const groups = new Map<string, string[]>();
     const ports = new Map<string, string[]>();
@@ -236,7 +236,7 @@ export function modules(
     }
     files.set(
       join(dest, host + ".ts"),
-      [...imports, "", ...types, "export default definePlugin({", ...props, "});", ""].join("\n"),
+      [...imports, "", ...types, "export default defineFeature({", ...props, "});", ""].join("\n"),
     );
   }
   return files;

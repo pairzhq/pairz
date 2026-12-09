@@ -7,16 +7,16 @@
  * its money, chosen by its billing country. A plan is offered to an org only
  * once its seller has a price for it (`billing.sellable`).
  *
- *   plugins: [usage, credits, stripe, stripeWebhook, …]
+ *   features: [usage, credits, stripe, stripeWebhook, …]
  *   resources: { stripe: { url, seller: "main", sellers: { main: { key, … } } } }
  *
  * With many orgs, the webhook is the directory's (one address per account),
  * and finds each org's runtime in the app's orgs:
  *
- *   directory's plugins: [identity, directory, stripeWebhook, …]
+ *   directory's features: [identity, directory, stripeWebhook, …]
  *   resources: { stripe: { ...stripeSettings, orgs } }
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import { checkoutAction, portalAction, seatsAction, sellableAction } from "./actions/checkout.ts";
 import { factAction } from "./actions/fact.ts";
 import { webhookRoute } from "./routes/webhook.ts";
@@ -25,7 +25,7 @@ export { EVENTS } from "./shared/events.ts";
 export { API_VERSION } from "./shared/api.ts";
 export type { Seller, StripeSettings } from "./shared/settings.ts";
 
-export const stripe: Plugin = definePlugin({
+export const stripe: Feature = defineFeature({
   name: "stripe",
   requires: ["credits"],
   actions: {
@@ -47,7 +47,7 @@ export const stripe: Plugin = definePlugin({
  * their events: in the runtime of the app's one
  * address (the directory's, with many orgs), beside the `stripe` resource.
  */
-export const stripeWebhook: Plugin = definePlugin({
+export const stripeWebhook: Feature = defineFeature({
   name: "stripe-webhook",
   actions: { "stripe.fact": factAction },
   routes: { "/__stripe/:seller": webhookRoute },

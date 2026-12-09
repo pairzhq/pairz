@@ -17,17 +17,17 @@ what's its own (signing in, `/orgs`, staff's `/console`) and hands everything el
 included, to the org's runtime, each opened when first used and closed when idle:
 
 ```ts
-import { createRuntime, definePlugin, runtimes } from "pairz";
-import { googleSignIn, identity } from "pairz/plugins/access";
+import { createRuntime, defineFeature, runtimes } from "pairz";
+import { googleSignIn, identity } from "pairz/features/access";
 import { directory } from "@pairz/directory";
 
 const dir = await createRuntime({
   store,
-  plugins: [
+  features: [
     identity,
     googleSignIn,
     directory,
-    definePlugin({
+    defineFeature({
       name: "d",
       resources: { directory: { staff: ["you@example.com"], orgs, lobby } },
     }),
@@ -36,7 +36,7 @@ const dir = await createRuntime({
 const orgs = runtimes(async (id) => {
   const org = await dir.query("org.info", { org: id });
   return org &&
-    await createRuntime({ store: storeOf(org), plugins: [...app, directory.member(dir, org)] });
+    await createRuntime({ store: storeOf(org), features: [...app, directory.member(dir, org)] });
 });
 Deno.serve(dir.fetch);
 ```
@@ -49,18 +49,18 @@ Without it, the shell has no switcher:
 ```ts
 import { directoryWeb } from "@pairz/directory/web";
 
-await web({ plugins: [webShell, chatWeb, spacesWeb, directoryWeb], root });
+await web({ features: [webShell, chatWeb, spacesWeb, directoryWeb], root });
 ```
 
-| Import                      | What it has                                                                                                |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `@pairz/directory`          | `directory` (and `directory.member(dir, org)`, what each org's runtime gets of it)                         |
-| `@pairz/directory/web`      | `directoryWeb`, and the browser half: `useOrgs`, `enterOrg`, `createOrg`, `refreshOrgs`, `consoleOrgs`…    |
-| `@pairz/directory/contract` | the browser half, for other plugins' front ends: `useOrgs`, `orgName`, `asStaff`, `type Orgs`, `GiftCode`… |
+| Import                      | What it has                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `@pairz/directory`          | `directory` (and `directory.member(dir, org)`, what each org's runtime gets of it)                          |
+| `@pairz/directory/web`      | `directoryWeb`, and the browser half: `useOrgs`, `enterOrg`, `createOrg`, `refreshOrgs`, `consoleOrgs`…     |
+| `@pairz/directory/contract` | the browser half, for other features' front ends: `useOrgs`, `orgName`, `asStaff`, `type Orgs`, `GiftCode`… |
 
 Its collections are `org`, `membership`, `invite`, `staff`, `orgHost` and `creditCode`; its cookies,
 `dir` (`__Host-dir`), `org` and `s_<org>`. The roles in an org (owner, admin, member, guest) are the
-spaces plugin's, in each org. Its front end's words keep the keys they had in the web shell
+spaces feature's, in each org. Its front end's words keep the keys they had in the web shell
 (`shell.<key>`): see
 [WORDS.md](https://github.com/pairzhq/pairz/blob/main/packages/directory/WORDS.md).
 
@@ -68,5 +68,5 @@ Through 1.0.0-rc.32 this was `directory` in `pairz/plugins/access`, its browser 
 `pairz/plugins/access/web`, and the switcher was the web shell's own. Its names (collections,
 Actions, events, Views, routes, resources) are the same, so an app's data stays as it is: only its
 imports change, and the page adds `directoryWeb`. See
-[design/plugins.md](https://github.com/pairzhq/pairz/blob/main/design/plugins.md) and
+[design/features.md](https://github.com/pairzhq/pairz/blob/main/design/features.md) and
 [design/tenancy.md](https://github.com/pairzhq/pairz/blob/main/design/tenancy.md).

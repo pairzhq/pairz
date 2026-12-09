@@ -29,19 +29,19 @@ On Cloudflare Workers the owner runs in a Durable Object, which the Worker sends
 (`pairz/workers`). A router in front of many units' runtimes calls theirs (`runtimes(…).fetch`).
 Tests need no listener at all.
 
-The runtime answers its own paths, then plugins' routes:
+The runtime answers its own paths, then features' routes:
 
 - `POST /connect` gives the page a one-time ticket for its socket.
-- `/oxian` is the socket, for browsers, remote executors and plugins' workers.
+- `/oxian` is the socket, for browsers, remote executors and features' workers.
 - `/api/` is the REST API.
-- Plugins' `routes` are plain functions by URL pattern: a webhook, a sign-in, a download.
+- Features' `routes` are plain functions by URL pattern: a webhook, a sign-in, a download.
 - `GET /health` answers `ok` when no route takes it.
 
-Who a request is comes from plugins' `who`, asked in plugin order. The first that answers wins:
-identity reads the session cookie, the api plugin a `Authorization: Bearer` key, a site chat its
-visitor's cookie. When none answers, the caller is anonymous, `{ kind: "anonymous", id: "" }`. No
-request is ever the system. A request that may change something, sent by a page of another site
-without an `Authorization` header, is refused with a 403.
+Who a request is comes from features' `who`, asked in the order the app lists them. The first that
+answers wins: identity reads the session cookie, the api feature a `Authorization: Bearer` key, a
+site chat its visitor's cookie. When none answers, the caller is anonymous,
+`{ kind: "anonymous", id: "" }`. No request is ever the system. A request that may change something,
+sent by a page of another site without an `Authorization` header, is refused with a 403.
 
 ## The browser's socket
 
@@ -90,12 +90,12 @@ which never lets in a key, an agent or a routine's work: `space.create`, `member
 
 `connect(url, { key })` is the client for scripts. It joins over the socket with a ticket, or over
 the REST API with `over: "http"`, and the rest of the script is the same either way. Its collections
-are spelled as plugin code's: `find`, `updateOne`, a named `query`, and `watch`. See
+are spelled as feature code's: `find`, `updateOne`, a named `query`, and `watch`. See
 [the REST API and the client](../guides/rest-and-the-client.md).
 
 ## MCP
 
-The mcp plugin makes an MCP server of each line an app declares in `resources.mcp`, at
+The mcp feature makes an MCP server of each line an app declares in `resources.mcp`, at
 `POST /mcp/<name>`. It speaks Streamable HTTP and JSON-RPC 2.0, with no session.
 
 - **A conversation is a contact,** in a chat of its own in the line's space. ChatGPT names its
@@ -113,7 +113,7 @@ MCP has no sign-in yet, so anyone may call a line, and every caller is a contact
 doesn't change that: the server doesn't use who the request is, so a call with
 `Authorization: Bearer <key>` is a contact too, never the key's person. A person's own assistant
 can't act as them over MCP yet; code acting for a person uses REST or the client with a key. The
-[mcp plugin's page](../reference/plugins/mcp.md) lists its settings and limits.
+[mcp feature's page](../reference/features/mcp.md) lists its settings and limits.
 
 ## More doors
 

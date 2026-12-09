@@ -27,8 +27,8 @@
  *   their plans only (`onPlans`).
  */
 import type { Resources } from "pairz";
-import type { ModelRef } from "pairz/plugins/models/contract";
-import { agentsOf, defaults } from "pairz/plugins/agents/contract";
+import type { ModelRef } from "pairz/features/models/contract";
+import { agentsOf, defaults } from "pairz/features/agents/contract";
 
 /** A tier: a model chain for each kind of work, named by what it's good for. */
 export type Tier = {
@@ -239,7 +239,7 @@ export function tierIn(
 /**
  * How a tier's chains go with a member's plans, as the org says: where it
  * uses their subscriptions whenever possible, every model on their plans
- * first, then the tier's fallbacks on their plans only (the models plugin's
+ * first, then the tier's fallbacks on their plans only (the models feature's
  * `plansFirst` and `planFallbacks`); else nothing, model by model.
  */
 export function onPlans(

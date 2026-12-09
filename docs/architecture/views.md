@@ -26,10 +26,10 @@ views: {
 
 `ctx.show(name, item)` renders exactly the View with that name, or nothing when there's none.
 There's no inheritance and no fallback. A host asks for its own default, `web.default` or
-`terminal.default`, when a name has no View. For a name, the last plugin's View wins, so the app
+`terminal.default`, when a name has no View. For a name, the last feature's View wins, so the app
 always has the last word.
 
-The runtime gives names no meaning. The places come from the hosts and plugins that ask for them:
+The runtime gives names no meaning. The places come from the hosts and features that ask for them:
 the web host, the terminal host, and chat, which builds an agent's prompt from Views.
 
 ## Reads that answer at once
@@ -46,8 +46,8 @@ A View only reads. Its handlers, in what it returns, call Actions (`ctx.call`) a
 
 ## Rendered once, or observed
 
-- **Rendered once:** `ctx.render(name, item)` in plugin code, or `runtime.render(name, item)` from a
-  host. An agent's prompt is rendered this way, once per model call.
+- **Rendered once:** `ctx.render(name, item)` in feature code, or `runtime.render(name, item)` from
+  a host. An agent's prompt is rendered this way, once per model call.
 - **Observed:** `runtime.observe(name, item, { actor, part })` runs in the owner's process and keeps
   the output live. `ready` resolves with the first output, `subscribe` hears each new one, and
   `close` stops it.
@@ -85,7 +85,7 @@ An actor with a scope, such as a developer key, observes only the Views its scop
 
 An agent's prompt is chat's `llm.thread` View. It returns the agent's tools and 3 zones, ordered for
 the provider's prompt cache: the stable system part, the conversation, and what's new this turn.
-Other plugins add to it with contexts: a `context` resource says where one goes, and a View says
+Other features add to it with contexts: a `context` resource says where one goes, and a View says
 what it is.
 
 So a model reads the same data a person sees, through Views written for it. `thread.prompt`, a

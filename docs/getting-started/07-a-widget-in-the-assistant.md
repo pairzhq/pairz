@@ -8,7 +8,7 @@ status: stable
 
 # Chapter 7: A widget in the assistant
 
-> Chapter 7 · Code: `chapter-7` · Reference: [mcp](../reference/plugins/mcp.md),
+> Chapter 7 · Code: `chapter-7` · Reference: [mcp](../reference/features/mcp.md),
 > [Views](../reference.md#views), [the web toolkit](../guides/the-web-toolkit.md)
 
 ## The pain
@@ -26,7 +26,7 @@ be able to press those buttons itself: they're the person's.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md and node_modules/pairz/docs/reference/plugins/mcp.md (widgets).
+Read node_modules/pairz/AGENTS.md and node_modules/pairz/docs/reference/features/mcp.md (widgets).
 Draw the bookings inside ChatGPT and Claude, under book's and my_bookings' answers: a web View that
 shows Salon as the conversation's contact sees it, booking into the conversation's chat. Its Book and
 Cancel buttons are booking.make and booking.cancel, which only the widget may call. Bundle its page
@@ -62,12 +62,12 @@ the conversation's chat.
 
 ### The page it's drawn in
 
-`widget.tsx` is the widget's page, for the assistant's sandbox. It loads the bookings plugin's front
-end, the same `web.ts` the desk's page loads:
+`widget.tsx` is the widget's page, for the assistant's sandbox. It loads the bookings feature's
+front end, the same `web.ts` the desk's page loads:
 
 ```tsx
 // The widget's page, in an assistant's sandbox: it draws the View a tool's answer names.
-await widget({ plugins: [bookings], root: document.getElementById("app")! });
+await widget({ features: [bookings], root: document.getElementById("app")! });
 ```
 
 `widgets.ts` bundles it into one file, for the server and the tests alike, and the app takes it as a
@@ -77,7 +77,7 @@ new setting, `widgets`:
 /** What an assistant draws under a tool's answer: widget.tsx, as one file, and the Views it draws. */
 export const widgets = widgetsOf({
   code: () => bundle(new URL("./widget.tsx", import.meta.url), { split: false }),
-  plugins: [bookings],
+  features: [bookings],
 });
 ```
 

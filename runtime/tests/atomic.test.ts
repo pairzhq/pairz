@@ -1,5 +1,5 @@
 /**
- * Atomic Actions, called into a transaction (`tx.call`): another plugin's
+ * Atomic Actions, called into a transaction (`tx.call`): another feature's
  * work that must commit with the caller's, as a sale with the gift card it
  * debits and the points it earns. The callee reads the transaction's writes,
  * its own transaction joins it, and its record (`action.started`,
@@ -15,7 +15,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   failure,
   people,
@@ -38,7 +38,7 @@ let begun = Promise.withResolvers<void>();
 let go = Promise.withResolvers<void>();
 
 /** Gift cards: their balances change only as the system, through their Actions. */
-const cards = definePlugin({
+const cards = defineFeature({
   name: "cards",
   collections: {
     card: defineCollection({
@@ -99,7 +99,7 @@ const cards = definePlugin({
 });
 
 /** Customers' reward points, and a counter. */
-const points = definePlugin({
+const points = defineFeature({
   name: "points",
   collections: {
     customer: defineCollection({
@@ -156,8 +156,8 @@ const points = definePlugin({
 
 type Call = { action: string; input?: Record<string, unknown> };
 
-/** The register: a sale saved with what other plugins do for it, in one transaction. */
-const register = definePlugin({
+/** The register: a sale saved with what other features do for it, in one transaction. */
+const register = defineFeature({
   name: "register",
   collections: {
     sale: defineCollection({
@@ -248,7 +248,7 @@ const each = (name: string, fn: (run: Run) => Promise<void>, only?: string[]) =>
       go = Promise.withResolvers();
       const store = await make();
       const metrics = createMetrics();
-      const runtime = await createRuntime({ store, plugins: [cards, points, register], metrics });
+      const runtime = await createRuntime({ store, features: [cards, points, register], metrics });
       // How the transactions held open ended, as their metric has them.
       const outcomes = () =>
         metrics.collect().metrics.find((m) => m.name === "pairz.transaction.duration")

@@ -12,7 +12,7 @@ import { httpError } from "./errors.ts";
 export const RUN = "core.run";
 export const OP = "core.op";
 /**
- * A job's work sent on to a worker of a plugin's kind (a computer): the
+ * A job's work sent on to a worker of a feature's kind (a computer): the
  * host call's metadata names it (`{ kind, id, workload }`), its body is the
  * input, and its output the worker's, as it comes.
  */

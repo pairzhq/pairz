@@ -1,8 +1,8 @@
 /**
  * The docs app's shape, measured in a process of its own (budget.test.ts runs it, with the GC
- * exposed): pairz.ai's docs app, as the memory harness has it. One plugin of three read-only
- * tools, offered over MCP (`mcp`, after `models`, `chat` and the access plugins it requires), on
- * the memory store, each plugin from its own entry point. Its pages come from a small source made
+ * exposed): pairz.ai's docs app, as the memory harness has it. One feature of three read-only
+ * tools, offered over MCP (`mcp`, after `models`, `chat` and the access features it requires), on
+ * the memory store, each feature from its own entry point. Its pages come from a small source made
  * on the fly, so what's measured is Pairz.
  *
  * It prints one line of JSON: RSS and heap used after a full GC once loaded, once started and
@@ -16,25 +16,25 @@ import process from "node:process";
 import {
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
+  type Feature,
   type JSONSchema,
-  type Plugin,
   type Runtime,
 } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
-import { models } from "../../plugins/models/mod.ts";
-import { catalog } from "../../plugins/models/shared/choice.ts";
-import { chat, tool } from "../../plugins/agents/chat/mod.ts";
-import { spaces } from "../../plugins/access/spaces/mod.ts";
-import { identity } from "../../plugins/access/identity/mod.ts";
-import { contacts } from "../../plugins/access/contacts/mod.ts";
-import { mcp } from "../../plugins/interfaces/mcp/mod.ts";
+import { models } from "../../features/models/mod.ts";
+import { catalog } from "../../features/models/shared/choice.ts";
+import { chat, tool } from "../../features/agents/chat/mod.ts";
+import { spaces } from "../../features/access/spaces/mod.ts";
+import { identity } from "../../features/access/identity/mod.ts";
+import { contacts } from "../../features/access/contacts/mod.ts";
+import { mcp } from "../../features/interfaces/mcp/mod.ts";
 
 const CALLS = Number(process.argv[2] ?? 200);
 /** Calls before the per-call growth is measured: what the first ones fill (caches, code) aside. */
 const WARM = Math.min(50, CALLS);
 const ORIGIN = "https://docs.example";
-const WORDS = ("runtime plugin action collection view processor resource adapter actor space " +
+const WORDS = ("runtime feature action collection view processor resource adapter actor space " +
   "contact chat agent tool model store event commit query rule guard schedule").split(" ");
 
 // deno-lint-ignore no-explicit-any
@@ -79,7 +79,7 @@ const json = (call: { output: string }) => {
 };
 
 /** The docs: search, read a page, the guide; unrecorded Actions, a tool and a View for each. */
-const docs: Plugin = definePlugin({
+const docs: Feature = defineFeature({
   name: "docs",
   actions: {
     "docs.search": defineAction({
@@ -158,7 +158,7 @@ const docs: Plugin = definePlugin({
 
 /** Its settings: the MCP server at /mcp/docs, with limits raised so every call is taken. */
 const many = 1_000_000;
-const site: Plugin = definePlugin({
+const site: Feature = defineFeature({
   name: "docs-site",
   resources: {
     links: { origin: ORIGIN, secret: "0123456789abcdef".repeat(4) },
@@ -220,7 +220,7 @@ async function call(runtime: Runtime, id: number): Promise<boolean> {
 const loaded = await reading();
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [models, chat, spaces, identity, contacts, mcp, docs, site],
+  features: [models, chat, spaces, identity, contacts, mcp, docs, site],
 });
 let failed = (await call(runtime, 0)) ? 0 : 1;
 await runtime.idle();

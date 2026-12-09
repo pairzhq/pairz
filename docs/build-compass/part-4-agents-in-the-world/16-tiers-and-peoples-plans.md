@@ -11,8 +11,8 @@ status: stable
 > Part 4 · Code: `chapter-16` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [agents on people's plans](../../guides/agents-on-peoples-plans.md#a-tiers-models-on-peoples-plans),
-> [tiers](../../reference/plugins/tiers.md), [team](../../reference/plugins/team.md),
-> [accounts](../../reference/plugins/accounts.md), [models](../../reference/plugins/models.md)
+> [tiers](../../reference/features/tiers.md), [team](../../reference/features/team.md),
+> [accounts](../../reference/features/accounts.md), [models](../../reference/features/models.md)
 
 ## The pain
 
@@ -32,7 +32,7 @@ keyless run, should work as before.
 
 ```text
 Read node_modules/pairz/AGENTS.md, the guide agents-on-peoples-plans.md (A tier's models on
-people's plans), and the plugin pages tiers, tiers-web, team, team-web, accounts, accounts-web
+people's plans), and the feature pages tiers, tiers-web, team, team-web, accounts, accounts-web
 and models (`models.check`). Add `@pairz/team` (`team`: agents people make, and
 `propose_agent`; `tiers`) and `accounts` (a person's ChatGPT plan), with their web front ends.
 Give the team production Compass's four tiers on OpenAI's models alone (each agent's kind of
@@ -52,7 +52,7 @@ The files that change: `git diff chapter-15 chapter-16`.
 
 ### Four tiers
 
-`plugins/compass/lib/tiers.ts` holds production Compass's tiers, trimmed to OpenAI's models:
+`features/compass/lib/tiers.ts` holds production Compass's tiers, trimmed to OpenAI's models:
 
 ```ts
 export const TIERS: Record<string, Tier> = {
@@ -74,7 +74,7 @@ Then the function the settings call:
 
 ```ts
 /**
- * The tiers as the tiers plugin takes them. With OpenAI's key, each kind's model on OpenAI. Without
+ * The tiers as the tiers feature takes them. With OpenAI's key, each kind's model on OpenAI. Without
  * it, each agent's own model alias, which app.ts sets to the offline model: every tier is offline,
  * and still there to be chosen.
  */
@@ -103,11 +103,11 @@ export function tiersOf(openai: boolean) {
   spots; with OpenAI alone, South takes the tier's model. And production's fallbacks, one model per
   maker for people's plans, aren't needed: the tier's own models are the ones a ChatGPT plan runs.
 
-Two resource files are fixed data, so they're declarations: `plugins/compass/resources/tierKinds.ts`
-names the kinds of work as people read them (Decides, Builds, Checks, Untangles), and
-`resources/typicalMessage.ts` holds what one message of a person's takes of each agent, measured
-from production Compass's own use. The tiers plugin prices a typical message at each tier's models,
-so people choose by what a message costs.
+Two resource files are fixed data, so they're declarations:
+`features/compass/resources/tierKinds.ts` names the kinds of work as people read them (Decides,
+Builds, Checks, Untangles), and `resources/typicalMessage.ts` holds what one message of a person's
+takes of each agent, measured from production Compass's own use. The tiers feature prices a typical
+message at each tier's models, so people choose by what a message costs.
 
 ### Why each tier names the alias without a key
 
@@ -128,11 +128,11 @@ With a key, there's one change in behaviour: until someone picks a tier, the tea
 ### Composed, and configured
 
 `package.json` adds `@pairz/team`, at Pairz's range, and `package-lock.json` with it. `app.ts` adds
-`accounts`, `team` and `tiers` after `devSignIn`, in production's order, and the settings plugin
+`accounts`, `team` and `tiers` after `devSignIn`, in production's order, and the settings feature
 gives the tiers and, when it's set, the key that seals people's sign-ins at rest:
 
 ```ts
-// The team's model tiers, as the key allows (plugins/compass/lib/tiers.ts).
+// The team's model tiers, as the key allows (features/compass/lib/tiers.ts).
 tiers: tiersOf(!!openai),
 ...(settings.accountsKey ? { accounts: { key: settings.accountsKey } } : {}),
 ```
@@ -141,7 +141,7 @@ tiers: tiersOf(!!openai),
 so nothing is kept at rest yet; the setting is in place for when it is.
 
 `front.ts` adds `teamWeb` and `tiersWeb` after `chatChannels`, and `accountsWeb` after
-`computersWeb`. The team's tools gain `propose_agent`, the team plugin's, after chat's three:
+`computersWeb`. The team's tools gain `propose_agent`, the team feature's, after chat's three:
 
 ```ts
 // Proposing an agent for a recurring job: the person says yes or no (team's).
@@ -234,7 +234,7 @@ for (const agent of ["east", "south", "west"]) {
 2. **Fixed product data in resources, computed settings in `lib/`** (the-compiler.md: "The files and
    their names"). `tierKinds.ts` and `typicalMessage.ts` are resource files; `TIERS` and `tiersOf`
    aren't declarations.
-3. **Plugin order is production's** (AGENTS.md, "How Pairz works"): `accounts`, `team`, `tiers`
+3. **Feature order is production's** (AGENTS.md, "How Pairz works"): `accounts`, `team`, `tiers`
    before `computers` and `webTools`, and the front ends likewise.
 4. **What an agent is told is true.** `propose_agent` in the tools and "A new teammate" in the
    charter, in the same commit as `team`.

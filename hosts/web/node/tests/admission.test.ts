@@ -10,7 +10,7 @@ import { assert, assertEquals } from "@std/assert";
 import { createWorker } from "@oxian/oxian-js";
 import {
   createRuntime,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type ViewContext,
 } from "../../../../runtime/mod.ts";
@@ -18,17 +18,17 @@ import { connect } from "../../../../runtime/client.ts";
 import { CALL, SESSION } from "../../../../runtime/browsers.ts";
 import { decode, encode } from "../../../../runtime/wire.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models from "../../../../plugins/models/mod.ts";
-import { chat } from "../../../../plugins/agents/chat/mod.ts";
-import { access } from "../../../../plugins/access/mod.ts";
-import { webLines } from "../../../../plugins/interfaces/web/lines.ts";
+import models from "../../../../features/models/mod.ts";
+import { chat } from "../../../../features/agents/chat/mod.ts";
+import { access } from "../../../../features/access/mod.ts";
+import { webLines } from "../../../../features/interfaces/web/lines.ts";
 import { test, testWho, ticketFor } from "../../../../testing/mod.ts";
 import { listen, type Listener } from "../serve.ts";
 
 /** The runtime's socket. */
 const SOCKET = "/oxian";
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: {
     provider: { script: { adapter: "script" } },
@@ -48,7 +48,7 @@ const app = definePlugin({
 async function setup(fn: (server: Listener, runtime: Runtime) => Promise<void>) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [models, chat, ...access, webLines, app, testWho],
+    features: [models, chat, ...access, webLines, app, testWho],
   });
   const server = await listen(runtime.fetch);
   try {
@@ -189,7 +189,7 @@ test("connections opened together count as they're let in: one visitor's 30 at o
           },
         },
         ticket: () => Promise.resolve(ticket),
-        plugins: [],
+        features: [],
         id: `tab-${i}`,
       })
     );
@@ -368,7 +368,7 @@ test("a tab comes back after a network flap whose reconnect's Welcome is lost", 
         },
       } as never,
       ticket: () => ticketFor(runtime, ana),
-      plugins: [],
+      features: [],
     });
     try {
       await client.ready;

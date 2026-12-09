@@ -6,13 +6,13 @@
  * Launch writes an answer that carries Finance: only those who see Finance
  * read it, until someone shares it.
  */
-import { defineAction, defineCollection, definePlugin, people } from "../../runtime/mod.ts";
-import { tool } from "../../plugins/agents/mod.ts";
+import { defineAction, defineCollection, defineFeature, people } from "../../runtime/mod.ts";
+import { tool } from "../../features/agents/mod.ts";
 
 export type Note = { _id: string; in: string; text: string; by: string; at?: string };
 type Space = { _id: string; name: string };
 
-export const notes = definePlugin({
+export const notes = defineFeature({
   name: "notes",
   collections: {
     note: defineCollection({

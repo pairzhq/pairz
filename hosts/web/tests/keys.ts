@@ -3,11 +3,11 @@
  * writes `hosts/web/WORDS.md`; the words test fails when the file is out of date.
  */
 import { writeFileSync } from "node:fs";
-import "../../../plugins/agents/web.tsx";
-import "../../../plugins/access/web.tsx";
-import "../../../plugins/billing/web.tsx";
-import "../../../plugins/compute/web.tsx";
-import "../../../plugins/interfaces/web.tsx";
+import "../../../features/agents/web.tsx";
+import "../../../features/access/web.tsx";
+import "../../../features/billing/web.tsx";
+import "../../../features/compute/web.tsx";
+import "../../../features/interfaces/web.tsx";
 import "../mod.ts";
 import { knownWords, type Phrase } from "../words.ts";
 import { wordsList } from "../../../testing/words.ts";

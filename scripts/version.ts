@@ -4,7 +4,7 @@
  * product package's deno.json (its version, and the Pairz it imports) and
  * package.json; where the README, AGENTS.md and the computer's downloads
  * name it; and every docs page that does (the commands that install or run a
- * release, the plugins' reference pages, plugins.json), by one rule.
+ * release, the features' reference pages, features.json), by one rule.
  * The tag's version is the publish workflow's to check (`v<version>`), and
  * the changelog's heading the release's to write.
  *
@@ -29,9 +29,9 @@ const files = [
   "deno.json",
   "package.json",
   "package-lock.json",
-  "plugins/compute/computers/program/version.ts",
-  "plugins/compute/computers/resources/downloads.ts",
-  "plugins/compute/tests/program-platform.test.ts",
+  "features/compute/computers/program/version.ts",
+  "features/compute/computers/resources/downloads.ts",
+  "features/compute/tests/program-platform.test.ts",
   "README.md",
   "AGENTS.md",
   // The agent plugin's manifests (skills/pairz).
@@ -42,7 +42,7 @@ const files = [
 ];
 /**
  * Every docs page that names the release, whichever it is: the commands that install or run it,
- * the plugins' reference pages and plugins.json.
+ * the features' reference pages and features.json.
  */
 const docs = readdirSync(join(ROOT, "docs"), { recursive: true, encoding: "utf8" })
   .filter((name) => /\.(md|json)$/.test(name)).map((name) => join("docs", name));

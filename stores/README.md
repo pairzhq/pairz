@@ -1,7 +1,7 @@
 # Stores
 
 Where the runtime keeps what it keeps, and reads back: the implementations of its two persistence
-ports. The host picks them; plugins never see them (they use the MongoDB-style collection API, and
+ports. The host picks them; features never see them (they use the MongoDB-style collection API, and
 the owner turns each call into an op).
 
 - **The store** (`Store`, `runtime/store.ts`): the log and the data (events, documents, edges,
@@ -115,7 +115,7 @@ API (fetch alone, no SDK).
   metadata server's token, kept until a minute before it expires, one request for a new one at a
   time however many wait. The account needs `storage.objects.create` and `storage.objects.get` on
   the bucket (Storage Object Creator and Viewer). Elsewhere, `token()` gives a token per request:
-  `googleToken()` from `pairz/plugins/compute` reads Application Default Credentials.
+  `googleToken()` from `pairz/features/compute` reads Application Default Credentials.
 - **When it breaks:** each try may take `timeout` ms (default 30 s); the network, a timeout, 429 or
   a 5xx is tried twice more, about 200 then 400 ms apart. Other 4xx fail at once.
 - **Prefix:** one bucket can hold many runtimes' blobs (`prefix: "org_1/blobs"`). Content dedupes
@@ -126,7 +126,7 @@ import { gcsBlobs } from "pairz/blobs/gcs";
 
 const runtime = await createRuntime({
   store,
-  plugins,
+  features,
   blobs: gcsBlobs({ bucket: "acme-pairz", prefix: `orgs/${org}/blobs` }),
 });
 ```
@@ -238,7 +238,7 @@ says about case or letters never comes into it, so PGlite and a server answer al
   the same answers, more rows read. Counts and groups do the same.
 - **A value kept as a blob** (a string over 16 KiB) is a reference in the document, not text:
   patterns don't match it.
-- **Who may send one:** whoever may send a filter. Plugin code, rules and Processor `where`; and
+- **Who may send one:** whoever may send a filter. Feature code, rules and Processor `where`; and
   from outside, REST filters and the browser's direct reads, within what the rules let them read.
   Matching is linear, so no pattern makes a value cost more than its length times 2,000 steps
   (PostgreSQL's engine backtracks only for backreferences, which are refused). Text meant literally,

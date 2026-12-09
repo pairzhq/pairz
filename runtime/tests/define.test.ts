@@ -36,10 +36,10 @@ test("both Action declarations type the permission check, its context and run", 
   assert.deepEqual(typed.input, defineAction({ run: () => 1 }).input);
 });
 
-test("a type-first collection in a hand-written plugin names the missing schema at startup", async () => {
+test("a type-first collection in a hand-written feature names the missing schema at startup", async () => {
   const order = defineCollection<{ customerId: string }>({ indexes: [["customerId"]] });
   await assert.rejects(
-    createRuntime({ store: memoryStore(), plugins: [{ name: "orders", collections: { order } }] }),
+    createRuntime({ store: memoryStore(), features: [{ name: "orders", collections: { order } }] }),
     /Collection "order" has no schema: run `pairz gen` or write `schema`/,
   );
 });

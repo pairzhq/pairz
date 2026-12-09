@@ -1,41 +1,41 @@
 /**
- * An app's surface: what its own plugins let callers do, read from their declarations
+ * An app's surface: what its own features let callers do, read from their declarations
  * (`describe`), written as `SURFACE.md` at the app's root, a fact a line, the riskiest first. The
  * file is committed, so a change to who may do what shows as its diff. `pairz gen` writes it, and
  * `pairz gen --check` fails when it's stale.
  *
- * Only the app's own plugins: those named as their folder in `plugins/`, as `gen --check` compares
+ * Only the app's own features: those named as their folder in `features/`, as `gen --check` compares
  * names. Never Pairz's or an installed package's: a newer release would change them, and every
  * app's file with them.
  *
- * Besides the declaration, a scan of each plugin's own files (its folder, tests left out) finds
+ * Besides the declaration, a scan of each feature's own files (its folder, tests left out) finds
  * what its code does past the caller (`.as(…)`, `grant(…)`) and the resource kinds and keys it
  * reads (`resources.<kind>.<key>`). The scan reads text, not types: what it can't see is in the
  * compiler guide's "Reviewing a change: the surface first".
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Plugin } from "../runtime/define.ts";
+import type { Feature } from "../runtime/define.ts";
 import { type Callers, type Declaration, DEPENDS, describe } from "../runtime/describe.ts";
 
 /** The file, at the app's root. */
 export const SURFACE = "SURFACE.md";
 
 /**
- * The app's own plugins: those named as a folder in its `plugins/` (generated or written by hand),
+ * The app's own features: those named as a folder in its `features/` (generated or written by hand),
  * by name; one listed twice, in the app's order.
  */
-export function ownPlugins(root: string, plugins: Plugin[]): Plugin[] {
-  const dir = join(root, "plugins");
+export function ownFeatures(root: string, features: Feature[]): Feature[] {
+  const dir = join(root, "features");
   const folders = new Set(existsSync(dir) ? readdirSync(dir) : []);
-  return plugins.filter((plugin) => folders.has(plugin.name)).sort(byName);
+  return features.filter((feature) => folders.has(feature.name)).sort(byName);
 }
 
 const byName = <T extends { name: string }>(a: T, b: T) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 
 // ---------------------------------------------------------------------------
-// What a plugin's files show
+// What a feature's files show
 
 /** Source without its comments (strings that look like them are rare enough here). */
 export const uncommented = (source: string): string =>
@@ -97,7 +97,7 @@ export function actsIn(source: string): string[] {
   return [...new Set(found)].sort();
 }
 
-/** A plugin folder's own code files, by their path in it (posix), tests left out. */
+/** A feature folder's own code files, by their path in it (posix), tests left out. */
 function codeFiles(dir: string, at = ""): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(join(dir, at), { withFileTypes: true }).flatMap((entry) => {
@@ -110,7 +110,7 @@ function codeFiles(dir: string, at = ""): string[] {
   }).sort();
 }
 
-/** What a plugin's files show: the kinds and keys they read, and what they do past the caller. */
+/** What a feature's files show: the kinds and keys they read, and what they do past the caller. */
 export type Scan = { reads: string[]; keys: string[]; acts: { file: string; call: string }[] };
 
 export function scan(dir: string): Scan {
@@ -240,9 +240,9 @@ function sections(d: Declaration, found: Scan): [string, string[]][] {
     ...d.schedules.map((s) =>
       `schedule ${code(s.name)}: ${
         s.removes
-          ? "removes another plugin's schedule"
+          ? "removes another feature's schedule"
           : s.patch
-          ? "changes another plugin's schedule"
+          ? "changes another feature's schedule"
           : `${s.when}, calls ${code(s.call!)}`
       }`
     ),
@@ -274,21 +274,21 @@ function sections(d: Declaration, found: Scan): [string, string[]][] {
 
 const HEADER = `# SURFACE.md
 
-<!-- Written by pairz gen from the app's own plugins. Don't edit it: run pairz gen. -->
+<!-- Written by pairz gen from the app's own features. Don't edit it: run pairz gen. -->
 
-What the app's own plugins (\`plugins/<name>/\`) let callers do, as they declare it: a fact a line,
+What the app's own features (\`features/<name>/\`) let callers do, as they declare it: a fact a line,
 the riskiest first. Reviewing a change, read this file's diff first, then the code behind its risky
 lines. Callers: person · agent · contact · public · key, each ✓ (let in), ✗ (kept out) or
-"${DEPENDS}". Pairz's plugins and installed packages' aren't here.
+"${DEPENDS}". Pairz's features and installed packages' aren't here.
 `;
 
-/** The app's `SURFACE.md`: its own plugins, by name, each section in order of risk. */
-export async function surface(root: string, plugins: Plugin[]): Promise<string> {
+/** The app's `SURFACE.md`: its own features, by name, each section in order of risk. */
+export async function surface(root: string, features: Feature[]): Promise<string> {
   const parts = [HEADER];
-  for (const plugin of ownPlugins(root, plugins)) {
-    const found = scan(join(root, "plugins", plugin.name));
-    const declaration = await describe(plugin, { reads: found.reads });
-    parts.push(`## ${code(plugin.name)}\n`);
+  for (const feature of ownFeatures(root, features)) {
+    const found = scan(join(root, "features", feature.name));
+    const declaration = await describe(feature, { reads: found.reads });
+    parts.push(`## ${code(feature.name)}\n`);
     for (const [title, lines] of sections(declaration, found)) {
       parts.push(
         `### ${title}\n`,

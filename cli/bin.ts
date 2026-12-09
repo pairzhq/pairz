@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Builds plugin entry points for an app. Run `pairz gen` in the directory containing app.ts. */
+/** Builds feature entry points for an app. Run `pairz gen` in the directory containing app.ts. */
 import { watchApp } from "./watch.ts";
 import { regenerate } from "./run.ts";
 import { resolve } from "node:path";
@@ -8,7 +8,7 @@ import { init } from "./init.ts";
 import { eject, generate } from "./generate.ts";
 import { bundleTo } from "./bundle.ts";
 
-const USAGE = "Usage: pairz gen [--check | --watch | --eject [plugin]] | pairz init [dir] | " +
+const USAGE = "Usage: pairz gen [--check | --watch | --eject [feature]] | pairz init [dir] | " +
   "pairz bundle <entry> --out <file.json> [--single]";
 
 async function main(args: string[]) {

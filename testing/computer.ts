@@ -3,8 +3,8 @@
  * the secret it's told, as the computer program does.
  */
 import { createWorker, type WorkerWorkHandler } from "@oxian/oxian-js";
-import { UPDATE } from "../plugins/compute/computers/program/release.ts";
-import { WORK } from "../plugins/compute/computers/shared/workloads.ts";
+import { UPDATE } from "../features/compute/computers/program/release.ts";
+import { WORK } from "../features/compute/computers/shared/workloads.ts";
 
 const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 const read = async <T>(input: ReadableStream<Uint8Array>) =>

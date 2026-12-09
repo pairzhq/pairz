@@ -6,8 +6,8 @@
  *   npm install && npm run dev        # wrangler dev: http://localhost:8787/u/mine/
  *   npm run smoke                     # what CI runs: sign in, a call, the socket, a restart
  */
-import { atPath, definePlugin } from "pairz";
-import { devSignIn, identity } from "pairz/plugins/access";
+import { atPath, defineFeature } from "pairz";
+import { devSignIn, identity } from "pairz/features/access";
 import { durableStore } from "pairz/stores/durable";
 import { webPage } from "pairz/web/server";
 import { unitObject, unitWorker } from "pairz/workers";
@@ -16,7 +16,7 @@ import page from "./dist/page.json" with { type: "json" };
 type Env = { UNITS: unknown };
 
 /** A notebook's notes, for the people signed in to it. */
-const notes = definePlugin({
+const notes = defineFeature({
   name: "notes",
   collections: {
     note: { schema: { type: "object", properties: { text: { type: "string" } } } },
@@ -40,12 +40,12 @@ const notes = definePlugin({
 /** Each unit's owner: its store on the object's SQLite, its cookies its own on the shared host. */
 export const Units = unitObject<Env>(async ({ id, storage }) => ({
   store: await durableStore(storage),
-  plugins: [
+  features: [
     identity,
     devSignIn,
     notes,
     webPage,
-    definePlugin({
+    defineFeature({
       name: "notebook",
       resources: {
         page: { title: `Notebook ${id}`, code: page },

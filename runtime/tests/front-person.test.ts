@@ -19,9 +19,9 @@ import {
   byCookie,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
+  type Feature,
   manualClock,
-  type Plugin,
   runtimes,
   setClientAddress,
   vouch,
@@ -29,15 +29,15 @@ import {
 import { connect } from "../client.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { listen } from "../../hosts/web/node/serve.ts";
-import { identity } from "../../plugins/access/identity/mod.ts";
-import { devSignIn } from "../../plugins/access/dev/mod.ts";
+import { identity } from "../../features/access/identity/mod.ts";
+import { devSignIn } from "../../features/access/dev/mod.ts";
 import { test } from "../../testing/mod.ts";
 
 const SECRET = "the-front-secret-0123456789";
 const ana: Actor = { kind: "person", id: "front:ana" };
 const ANONYMOUS = { kind: "anonymous", id: "" };
 
-const echo: Plugin = definePlugin({
+const echo: Feature = defineFeature({
   name: "echo",
   actions: {
     "who.ami": defineAction({
@@ -66,11 +66,11 @@ const app = (
   createRuntime({
     store: memoryStore(),
     clock,
-    plugins: [
+    features: [
       identity,
       devSignIn,
       echo,
-      definePlugin({
+      defineFeature({
         name: "settings",
         resources: { caller: { header: "cf-connecting-ip", ...caller } },
       }),
@@ -231,7 +231,7 @@ test("front sign-in: disconnect ends a front's socket and its stream, in every u
         config: { url: `ws://127.0.0.1:${listener.port}/p/a/oxian`, allowInsecureLoopback: true },
       },
       ticket: once(ticketOf),
-      plugins: [],
+      features: [],
     });
   const client = socket(ticket);
   try {

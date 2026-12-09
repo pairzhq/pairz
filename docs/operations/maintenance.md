@@ -7,28 +7,31 @@ order: 2
 
 # Maintenance
 
-When an app's operators can't reach its database, the `maintenance` plugin answers for it over HTTP.
-A client's network that keeps their database user out is the usual reason.
+When an app's operators can't reach its database, the `maintenance` feature answers for it over
+HTTP. A client's network that keeps their database user out is the usual reason.
 
 ## Turning it on
 
-The plugin comes from `pairz/plugins/interfaces`. It answers under `/maintenance/`, with a key the
+The feature comes from `pairz/features/interfaces`. It answers under `/maintenance/`, with a key the
 app gives it:
 
 ```ts
-import { maintenance } from "pairz/plugins/interfaces";
+import { maintenance } from "pairz/features/interfaces";
 
 const runtime = await createRuntime({
   store,
-  plugins: [
-    ...plugins,
+  features: [
+    ...features,
     maintenance,
-    definePlugin({ name: "app", resources: { maintenance: { key: process.env.MAINTENANCE_KEY } } }),
+    defineFeature({
+      name: "app",
+      resources: { maintenance: { key: process.env.MAINTENANCE_KEY } },
+    }),
   ],
 });
 ```
 
-It's the one place an app runs SQL of its own. Plugin code never does.
+It's the one place an app runs SQL of its own. Feature code never does.
 
 ```sh
 curl https://app.example.com/maintenance/sql -H "authorization: Bearer $KEY" \
@@ -53,7 +56,7 @@ A write's `event` is its `maintenance.sql` event's `{ id, seq, at }`. One sent a
 
 ## Migrations
 
-A plugin that changes how it keeps its data moves what's there itself, once, when the app first
+A feature that changes how it keeps its data moves what's there itself, once, when the app first
 starts with it: a schedule declared `once: true` (see the reference's Schedules). Its Action lets
 operators in too (`allow: isMaintenance`), so it can be run again, or tried dry first. Chat's
 `chat.unmark`, which takes the old marks (`sources`) off messages, says what it would do with

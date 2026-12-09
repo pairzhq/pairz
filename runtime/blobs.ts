@@ -2,11 +2,11 @@
  * Large values live once, as blobs named by the hash of their content. A
  * document or event holds a small reference in their place:
  * `{ $blob: "sha256-…", size, type }`. The owner moves large values out on
- * write and back in on read, so plugin code never sees a reference, and the
+ * write and back in on read, so feature code never sees a reference, and the
  * same content written twice (a document and its event, or two equal tool
  * results) is stored once.
  *
- * Only the owner makes references. What plugin code writes (documents,
+ * Only the owner makes references. What feature code writes (documents,
  * updates, edges, events) and what Actions are called with may hold no
  * `$blob` key at all: one there is forged, and refused. On read, only an
  * exact reference is loaded (see `isBlobRef`); anything else is data.
@@ -65,7 +65,7 @@ const forged = () =>
 
 /**
  * Whether `value` holds a string that may exceed the threshold (cheap, synchronous).
- * `foreign`: the value is plugin code's, so an object with a `$blob` key is
+ * `foreign`: the value is feature code's, so an object with a `$blob` key is
  * refused on the way. Every object gets that look: this walk stops early
  * only at a large string, and `offload` then walks each part of the value.
  */
@@ -81,7 +81,7 @@ function large(value: unknown, threshold: number, foreign: boolean): boolean {
   );
 }
 
-/** Refuses (`invalid`) a value of plugin code's that holds an object with a `$blob` key. */
+/** Refuses (`invalid`) a value of feature code's that holds an object with a `$blob` key. */
 export function refuseBlobKeys(value: unknown): void {
   // No string is over an infinite threshold: the walk looks at everything.
   large(value, Infinity, true);
@@ -95,7 +95,7 @@ function holdsRef(value: unknown): boolean {
 
 /**
  * Replaces strings over the threshold with blob references, storing each with `put`.
- * `foreign`: the value is plugin code's, and may hold no `$blob` key (see
+ * `foreign`: the value is feature code's, and may hold no `$blob` key (see
  * `large`); otherwise it's the owner's, and its references stay as they are.
  */
 export async function offload<T>(

@@ -13,7 +13,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type Store,
   type ViewContext,
@@ -61,7 +61,7 @@ const places: Record<string, () => Place | Promise<Place>> = {
 const LARGE = Array.from({ length: 160_000 }, (_, i) => `part ${i}: café, `).join("");
 
 /** Documents each person reaches only their own of, with a private field. */
-const docs = definePlugin({
+const docs = defineFeature({
   name: "docs",
   collections: {
     doc: defineCollection({
@@ -98,7 +98,7 @@ const docs = definePlugin({
 });
 
 /** The browser's View of a document's text. */
-const front = definePlugin({
+const front = defineFeature({
   name: "docs-front",
   requires: ["docs"],
   views: {
@@ -112,7 +112,7 @@ async function setup(
   fn: (rt: Runtime) => Promise<void>,
 ) {
   const { store, blobs } = await place();
-  const rt = await createRuntime({ store, ...(blobs ? { blobs } : {}), plugins: [docs] });
+  const rt = await createRuntime({ store, ...(blobs ? { blobs } : {}), features: [docs] });
   try {
     await fn(rt);
   } finally {
@@ -208,8 +208,8 @@ for (const [name, place] of Object.entries(places)) {
 }
 
 test("runtime.bytes reads for someone only where a rule speaks for them, in their scope", async () => {
-  // "doc" has a rule (each person their own); "note" has none: it's plugin code's alone.
-  const notes = definePlugin({
+  // "doc" has a rule (each person their own); "note" has none: it's feature code's alone.
+  const notes = defineFeature({
     name: "notes",
     collections: { note: defineCollection({ schema: { type: "object" } }) },
     actions: {
@@ -221,7 +221,7 @@ test("runtime.bytes reads for someone only where a rule speaks for them, in thei
       }),
     },
   });
-  const rt = await createRuntime({ store: memoryStore(), plugins: [docs, notes] });
+  const rt = await createRuntime({ store: memoryStore(), features: [docs, notes] });
   try {
     await rt.call("doc.put", doc);
     await rt.call("note.put", { _id: "n1", text: LARGE });
@@ -288,13 +288,13 @@ test("answers past 1 MiB cross whole, in parts: a query's, an Action's, what a b
   const topic = `large-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [docs, testWho],
+    features: [docs, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const client = connect({
     transport: { type: "in-process", config: { topic } },
     ticket: () => ticketFor(rt, ana),
-    plugins: [front],
+    features: [front],
   });
   try {
     await rt.call("doc.put", doc);

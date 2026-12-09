@@ -3,7 +3,7 @@
   "version": "1.0.0-rc.95",
   "private": true,
   "type": "module",
-  "description": "Agents people make, and the models an org's agents think with (tiers). A Pairz plugin.",
+  "description": "Agents people make, and the models an org's agents think with (tiers). Two Pairz features.",
   "exports": {
     ".": "./mod.ts",
     "./web": "./web.tsx",

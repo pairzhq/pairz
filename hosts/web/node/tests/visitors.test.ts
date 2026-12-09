@@ -16,19 +16,19 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
   type Actor,
   createRuntime,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type ViewContext,
 } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../../../plugins/models/mod.ts";
-import type { Transcript } from "../../../../plugins/models/contract.ts";
-import { chat, tool } from "../../../../plugins/agents/chat/mod.ts";
-import { access } from "../../../../plugins/access/mod.ts";
-import { webLines } from "../../../../plugins/interfaces/web/lines.ts";
+import models, { type LlmAdapter } from "../../../../features/models/mod.ts";
+import type { Transcript } from "../../../../features/models/contract.ts";
+import { chat, tool } from "../../../../features/agents/chat/mod.ts";
+import { access } from "../../../../features/access/mod.ts";
+import { webLines } from "../../../../features/interfaces/web/lines.ts";
 import { test } from "../../../../testing/mod.ts";
-import { attached } from "../../../../plugins/agents/tests/fixtures/files.ts";
+import { attached } from "../../../../features/agents/tests/fixtures/files.ts";
 import { listen, type Listener } from "../serve.ts";
 
 /** What a tool call holds while it runs: released by the test, once it's looked. */
@@ -58,7 +58,7 @@ const script: LlmAdapter = {
   },
 };
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: {
     provider: { script: { adapter: "script" }, ear: { adapter: "ear" } },
@@ -103,7 +103,7 @@ const app = definePlugin({
 });
 
 /** The page's front end: what a visitor's browser reads, as the visitor, the collections as they are. */
-const page = definePlugin({
+const page = defineFeature({
   name: "page",
   views: {
     // Its chats: where it's a member, by its own key (a contact reads nothing it doesn't name).
@@ -152,7 +152,7 @@ const browser = (server: Listener, ticket: string): Client =>
       },
     },
     ticket: () => Promise.resolve(ticket),
-    plugins: [page],
+    features: [page],
   });
 
 /** What a View says, once ready. */
@@ -176,7 +176,7 @@ async function until(check: () => Promise<boolean>, what: string, ms = 3_000) {
 }
 
 /** What the system reads: every document of a collection; what's being written in a thread. */
-const kept = definePlugin({
+const kept = defineFeature({
   name: "kept",
   views: {
     all: (collection: string, ctx: ViewContext) =>
@@ -191,7 +191,7 @@ async function setup(fn: (server: Listener, runtime: Runtime) => Promise<void>) 
   heard = 0;
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [models, chat, ...access, webLines, app, kept],
+    features: [models, chat, ...access, webLines, app, kept],
   });
   let server: Listener | undefined;
   try {
@@ -481,7 +481,7 @@ test("a ticket admits once: the same one again is refused", async () => {
         },
       },
       ticket: () => (shown++, Promise.resolve(carla.ticket)),
-      plugins: [page],
+      features: [page],
     });
     try {
       const outcome = await Promise.race([

@@ -13,22 +13,22 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   personOf,
   type Runtime,
   type Store,
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
-import models, { type LlmAdapter, type ModelUse } from "pairz/plugins/models";
-import type { PlansConnected } from "pairz/plugins/models/contract";
-import { chat, type Message } from "pairz/plugins/agents";
+import models, { type LlmAdapter, type ModelUse } from "pairz/features/models";
+import type { PlansConnected } from "pairz/features/models/contract";
+import { chat, type Message } from "pairz/features/agents";
 import { team } from "../team/mod.ts";
 import { type AgentNow, type HarnessShown, type Shown, tiers } from "../tiers/mod.ts";
 import { plansFor } from "../tiers/shared/plans.ts";
-import { ORG } from "pairz/plugins/access/contract";
-import { access } from "pairz/plugins/access";
-import { usage } from "pairz/plugins/billing";
+import { ORG } from "pairz/features/access/contract";
+import { access } from "pairz/features/access";
+import { usage } from "pairz/features/billing";
 import { join } from "./join.ts";
 import { tempFile, test } from "pairz/testing";
 
@@ -62,7 +62,7 @@ const script: LlmAdapter = {
 /** The tier the org's plan gives, as a plan would say it. */
 let planTier: string | null = null;
 
-/** Each person's plans, connected now, as the plugins that keep them would say. */
+/** Each person's plans, connected now, as the features that keep them would say. */
 const connected: Record<string, PlansConnected> = {};
 
 /** A person's plan on the script: the models it serves, each by its own name (`plan-opus`). */
@@ -77,7 +77,7 @@ const plan = (order: number, title: string, name: string, models: string[]) => (
   },
 });
 
-/** Plans, as an app's plugins declare them: two ways for one plan, and one no tier uses. */
+/** Plans, as an app's features declare them: two ways for one plan, and one no tier uses. */
 const PLANS = {
   "h-claude": plan(10, "Claude plan", "Claude", ["opus", "sonnet", "haiku"]),
   "h-chatgpt": plan(20, "ChatGPT plan", "ChatGPT", ["sol"]),
@@ -119,14 +119,14 @@ async function start(
   planTier = null;
   const rt = await createRuntime({
     store: more.store ?? memoryStore(),
-    plugins: [
+    features: [
       models,
       chat,
       ...access,
       team,
       tiers,
       ...(more.prices ? [usage] : []),
-      definePlugin({
+      defineFeature({
         name: "app",
         adapters: { llm: { s: script } },
         actions: {
@@ -888,12 +888,12 @@ test("a tier with a model the app can't call stops the app starting", async () =
   const bad = (agents: Record<string, unknown>) =>
     createRuntime({
       store: memoryStore(),
-      plugins: [
+      features: [
         models,
         chat,
         ...access,
         tiers,
-        definePlugin({
+        defineFeature({
           name: "app",
           adapters: { llm: { s: script } },
           resources: {
@@ -910,12 +910,12 @@ test("a tier with a model the app can't call stops the app starting", async () =
     () =>
       createRuntime({
         store: memoryStore(),
-        plugins: [
+        features: [
           models,
           chat,
           ...access,
           tiers,
-          definePlugin({
+          defineFeature({
             name: "app",
             adapters: { llm: { s: script } },
             resources: {

@@ -329,22 +329,22 @@ async function smoke(built: Map<string, string>) {
     );
     write(
       join(dir, "app.ts"),
-      `import { createRuntime, definePlugin } from "copilotz";
+      `import { createRuntime, defineFeature } from "copilotz";
 import * as pairz from "pairz";
 import { memoryStore } from "copilotz/stores/memory";
-import models from "copilotz/plugins/models";
-import { chat, type Message } from "copilotz/plugins/agents";
+import models from "copilotz/features/models";
+import { chat, type Message } from "copilotz/features/agents";
 import { COPILOTZ_ABOUT } from "copilotz/web";
 import { boards } from "@copilotz/work";
 ${names.map((name, i) => `import * as e${i} from "${name}";`).join("\n")}
 
 if (createRuntime !== pairz.createRuntime) throw new Error("copilotz isn't pairz");
 if (!COPILOTZ_ABOUT.headline || typeof boards !== "object") throw new Error("an old name is missing");
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: { agents: { assistant: { default: true, instructions: "Be brief.", model: "fake/echo" } } },
 });
-const runtime = await createRuntime({ store: memoryStore(), plugins: [models, chat, app] });
+const runtime = await createRuntime({ store: memoryStore(), features: [models, chat, app] });
 const { thread } = await runtime.call<{ thread: string }>("chat.send", { text: "hello", from: "ana" });
 await runtime.idle();
 const messages = await runtime.query<Message[]>("message.history", { thread });
@@ -408,7 +408,7 @@ console.log(\`  \${[${
     run("npx", ["--no-install", "copilotz", "gen"], starter);
     const env = readFileSync(join(starter, "copilotz-env.d.ts"), "utf8");
     const mod = readFileSync(
-      join(starter, ".copilotz", "build", "plugins", "orders", "mod.ts"),
+      join(starter, ".copilotz", "build", "features", "orders", "mod.ts"),
       "utf8",
     );
     if (!env.includes('declare module "copilotz"') || !mod.includes('from "copilotz"')) {

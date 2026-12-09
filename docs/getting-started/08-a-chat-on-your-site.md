@@ -9,7 +9,7 @@ status: stable
 # Chapter 8: A chat on your site
 
 > Chapter 8 · Code: `chapter-8` · Reference: [Visitors](../guides/visitors.md),
-> [web-lines](../reference/plugins/web-lines.md), [the web toolkit](../guides/the-web-toolkit.md)
+> [web-lines](../reference/features/web-lines.md), [the web toolkit](../guides/the-web-toolkit.md)
 
 ## The pain
 
@@ -28,7 +28,7 @@ their own bookings and nothing else, and the desk should see them with everyone 
 ```text
 Read node_modules/pairz/AGENTS.md and node_modules/pairz/docs/guides/visitors.md.
 Open a site chat: anyone who opens / is a visitor, and their first message makes them a contact with
-a chat of their own at the desk, answered by the concierge. Draw their page as a plugin of its own,
+a chat of their own at the desk, answered by the concierge. Draw their page as a feature of its own,
 from the toolkit's pieces: before the first message a field to write it, then their chat beside the
 bookings (Salon, booking into that chat). Staff keep the desk everywhere else. Test it as a visitor.
 ```
@@ -54,8 +54,8 @@ with limits by address and by visitor ([Visitors](../guides/visitors.md#its-limi
 
 ### A page for visitors
 
-Pairz's web shell is for people who work in spaces. A visitor's page is the app's own: a plugin,
-`plugins/site/`, whose `views/web/web.shell.tsx` is the View the web host draws for the page. It's
+Pairz's web shell is for people who work in spaces. A visitor's page is the app's own: a feature,
+`features/site/`, whose `views/web/web.shell.tsx` is the View the web host draws for the page. It's
 made of the toolkit's pieces. Before the first message, a field to write it:
 
 ```tsx
@@ -106,16 +106,16 @@ everywhere else:
 ```tsx
 const root = document.getElementById("app")!;
 // The site's visitors come in at its root, by its chat: a visitor is a contact from then on.
-if (location.pathname === "/") await web({ root, plugins: visit, arrive: { name: "site" } });
+if (location.pathname === "/") await web({ root, features: visit, arrive: { name: "site" } });
 // Staff work everywhere else, signed in, at the desk unless the address says otherwise.
-else await web({ root, plugins: front, start: async () => ({ space: "desk" }) });
+else await web({ root, features: front, start: async () => ({ space: "desk" }) });
 ```
 
 Someone signed in who opens `/` comes in as themselves: the site's page sends staff to the desk.
 
 ### Tests, as a browser
 
-`tests/ways.ts` gets its second way in: `visitor(runtime, address, plugins)`. It comes in by the
+`tests/ways.ts` gets its second way in: `visitor(runtime, address, features)`. It comes in by the
 site, keeps its cookie, and becomes a client with Pairz's `connect`, as the page's host does.
 `tests/08-a-chat-on-your-site.test.ts` sends a first message, books beside it, and draws the page as
 the visitor sees it:
@@ -146,7 +146,7 @@ call `booking.cancel` itself: both find nothing.
   component (`Say`), never in a View.
 - **Every read the page makes is the visitor's own:** their memberships by their key, their chat's
   messages by `thread`, the bookings through the named query.
-- **The site is a plugin of its own,** listed in `tests/describe.test.ts`, and imports nothing from
+- **The site is a feature of its own,** listed in `tests/describe.test.ts`, and imports nothing from
   bookings: it shows bookings' View by name.
 - **Names match the reference and the `.d.ts`, not memory:** `webLines`, `web({ arrive })`,
   `Split`'s `aside`.

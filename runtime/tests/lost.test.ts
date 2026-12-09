@@ -13,7 +13,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   manualClock,
   type Runtime,
   runtimes,
@@ -79,7 +79,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 function inbox(gate?: Promise<void>) {
   const ran = { ticks: 0, seen: 0 };
-  const plugin = definePlugin({
+  const feature = defineFeature({
     name: "inbox",
     collections: {
       message: defineCollection({
@@ -117,7 +117,7 @@ function inbox(gate?: Promise<void>) {
       "/page": () => new Response("page"),
     },
   });
-  return { plugin, ran };
+  return { feature, ran };
 }
 
 const webhook = (text: string) =>
@@ -186,10 +186,10 @@ function counting(store: Store): Store & { commits: () => number } {
 each(
   "its next write finds it lost; then every request gets 503, webhooks and sockets too",
   async (db) => {
-    const { plugin } = inbox();
+    const { feature } = inbox();
     const first = await createRuntime({
       store: await db.open(),
-      plugins: [plugin],
+      features: [feature],
       warn: false,
       fenceCheck: false,
     });
@@ -202,7 +202,7 @@ each(
         // Another process opens the store: a second instance, a newer deploy.
         second = await createRuntime({
           store: await db.open(),
-          plugins: [plugin],
+          features: [feature],
           warn: false,
           fenceCheck: false,
         });
@@ -239,11 +239,11 @@ each(
 
 each("an idle owner finds out by its fence check; its timers and Processors stop", async (db) => {
   let release!: () => void;
-  const { plugin, ran } = inbox(new Promise((resolve) => release = resolve));
+  const { feature, ran } = inbox(new Promise((resolve) => release = resolve));
   const clock = manualClock(START);
   const first = await createRuntime({
     store: await db.open(),
-    plugins: [plugin],
+    features: [feature],
     clock,
     warn: false,
     fenceCheck: 5_000,
@@ -262,7 +262,7 @@ each("an idle owner finds out by its fence check; its timers and Processors stop
     const { lines } = await logged(async () => {
       second = await createRuntime({
         store: await db.open(),
-        plugins: [inbox().plugin],
+        features: [inbox().feature],
         clock: manualClock(START),
         warn: false,
         fenceCheck: false,
@@ -298,17 +298,17 @@ test("a lost runtime says so once, however many writes find out, and sends its s
   const shared = memoryStore();
   const store = counting(shared);
   const clock = manualClock(START);
-  const { plugin } = inbox();
+  const { feature } = inbox();
   const first = await createRuntime({
     store,
-    plugins: [plugin],
+    features: [feature],
     clock,
     warn: false,
     fenceCheck: 1_000,
   });
   const second = await createRuntime({
     store: shared,
-    plugins: [plugin],
+    features: [feature],
     warn: false,
     fenceCheck: false,
   });
@@ -352,8 +352,8 @@ test("a lost runtime says so once, however many writes find out, and sends its s
 test("an owner that keeps its store checks it while idle, and never when told not to", async () => {
   const store = counting(memoryStore());
   const clock = manualClock(START);
-  const { plugin } = inbox();
-  const runtime = await createRuntime({ store, plugins: [plugin], clock, warn: false });
+  const { feature } = inbox();
+  const runtime = await createRuntime({ store, features: [feature], clock, warn: false });
   try {
     // Its start's own commits settle (Processors' positions a moment after they move), and
     // count as a check: the first one skips.
@@ -386,7 +386,7 @@ test("an owner that keeps its store checks it while idle, and never when told no
   const later = manualClock(START);
   const quiet = await createRuntime({
     store: never,
-    plugins: [plugin],
+    features: [feature],
     clock: later,
     warn: false,
     fenceCheck: false,
@@ -399,7 +399,7 @@ test("an owner that keeps its store checks it while idle, and never when told no
   assertEquals(never.commits(), before);
   await quiet.close();
   await assertRejects(
-    () => createRuntime({ store: memoryStore(), plugins: [plugin], fenceCheck: 0 }),
+    () => createRuntime({ store: memoryStore(), features: [feature], fenceCheck: 0 }),
     Error,
     "fenceCheck",
   );
@@ -412,11 +412,16 @@ test("a pool keeps a lost runtime answering 503, and opens it again idleMs after
     if (!stores.has(id)) stores.set(id, memoryStore());
     return stores.get(id)!;
   };
-  const { plugin } = inbox();
+  const { feature } = inbox();
   const opened = { here: 0, there: 0 };
   const open = (where: "here" | "there", fenceCheck: number | false) => async (id: string) => {
     opened[where]++;
-    return await createRuntime({ store: storeOf(id), plugins: [plugin], warn: false, fenceCheck });
+    return await createRuntime({
+      store: storeOf(id),
+      features: [feature],
+      warn: false,
+      fenceCheck,
+    });
   };
   const here = runtimes(open("here", 20), { idleMs: 400 });
   const there = runtimes(open("there", false));

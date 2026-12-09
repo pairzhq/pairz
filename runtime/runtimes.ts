@@ -2,7 +2,7 @@
  * Runtimes by id, each opened on its first use and closed once it's idle:
  * what an app serving many runtimes behind one address keeps (a directory's
  * orgs, see `@pairz/directory`). The app says how to open one
- * (`open(id)`: its store, its plugins; undefined when there's no such one),
+ * (`open(id)`: its store, its features; undefined when there's no such one),
  * and the pool does the rest:
  *
  * - `get(id)` opens it the first time, and hands the same one after (a
@@ -42,7 +42,7 @@
  *
  * ```ts
  * const units = runtimes(
- *   async (id) => await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), plugins }),
+ *   async (id) => await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), features }),
  *   { unitOf: atPath("/s") },
  * );
  * Deno.serve(units.fetch);

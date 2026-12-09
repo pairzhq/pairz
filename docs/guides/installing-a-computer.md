@@ -21,7 +21,7 @@ its previews and what it publishes included.
 
 ## Where the program comes from
 
-People's computers run the computer program, `plugins/compute/computers/program/`. It's a single
+People's computers run the computer program, `features/compute/computers/program/`. It's a single
 executable for macOS, Linux and Windows.
 
 Each Pairz release on GitHub has it, tagged `v<version>`. A release holds a binary per platform,
@@ -30,11 +30,11 @@ Each Pairz release on GitHub has it, tagged `v<version>`. A release holds a bina
 An app serves it from there by default. It can also serve a folder of its own, or point elsewhere:
 
 ```ts
-import { computerDownloads } from "pairz/plugins/compute/downloads";
+import { computerDownloads } from "pairz/features/compute/downloads";
 
-plugins: [...plugins, await computerDownloads()], // this Pairz's release
-plugins: [...plugins, await computerDownloads({ dir: "dist/computer/1.0.0-rc.95" })], // its own: /computer/download/
-plugins: [...plugins, await computerDownloads({ url: "https://downloads.example.com/computer/" })], // or elsewhere
+features: [...features, await computerDownloads()], // this Pairz's release
+features: [...features, await computerDownloads({ dir: "dist/computer/1.0.0-rc.95" })], // its own: /computer/download/
+features: [...features, await computerDownloads({ url: "https://downloads.example.com/computer/" })], // or elsewhere
 ```
 
 `computerDownloads` reads the release's manifest once, as the app starts. A release at a URL it

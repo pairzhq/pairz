@@ -26,10 +26,10 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
-import { createSessions, type Sessions } from "../plugins/compute/computers/program/agents/acp.ts";
-import { createEngines, ENGINES } from "../plugins/compute/computers/program/agents/engines.ts";
-import { ownDir } from "../plugins/compute/computers/program/legacy-paths.ts";
-import type { PromptEvent, PromptInput } from "../plugins/compute/computers/shared/workloads.ts";
+import { createSessions, type Sessions } from "../features/compute/computers/program/agents/acp.ts";
+import { createEngines, ENGINES } from "../features/compute/computers/program/agents/engines.ts";
+import { ownDir } from "../features/compute/computers/program/legacy-paths.ts";
+import type { PromptEvent, PromptInput } from "../features/compute/computers/shared/workloads.ts";
 
 const { values } = parseArgs({
   options: {

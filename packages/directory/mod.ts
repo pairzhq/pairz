@@ -2,7 +2,7 @@
  * The directory (`@pairz/directory`), for apps that serve many orgs behind
  * one address (see design/tenancy.md): a runtime of its own, beside identity and the ways to
  * sign in, in front of every org's. It knows who signs in (the identity
- * plugin's people, by their sign-in method), which orgs each belongs to,
+ * feature's people, by their sign-in method), which orgs each belongs to,
  * invitations to orgs by email, where each org lives, the hosts orgs claimed
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
@@ -10,7 +10,7 @@
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
- * `directory.member(dir, org)` among its plugins.
+ * `directory.member(dir, org)` among its features.
  *
  * Its runtime is the app's `fetch`: its routes answer what's the
  * directory's, and hand everything else, untouched, to the org's runtime
@@ -28,29 +28,29 @@
  * Its own: `GET /orgs`, `POST /orgs`, `POST /orgs/enter`, `POST
  * /orgs/invites/answer` (routes/orgs.ts), `POST /signout` out of every org
  * (routes/signout.ts), and staff's `/console/orgs…` and `/console/codes…`
- * (routes/console.ts). People sign in at the directory, with its plugins'
+ * (routes/console.ts). People sign in at the directory, with its features'
  * routes (`/signin/google`, `/signin/dev`); its session is identity's, in the
  * `dir` cookie (`__Host-dir` wherever it's Secure); which org a browser is in,
  * `org`; each org's session, `s_<org>`. Today's names, so nobody signs in
  * again.
  *
  * ```ts
- * import { identity, googleSignIn } from "pairz/plugins/access";
+ * import { identity, googleSignIn } from "pairz/features/access";
  * import { directory } from "@pairz/directory";
  *
- * const dir = await createRuntime({ store, plugins: [identity, googleSignIn, directory,
- *   definePlugin({ name: "d", resources: {
+ * const dir = await createRuntime({ store, features: [identity, googleSignIn, directory,
+ *   defineFeature({ name: "d", resources: {
  *     directory: { staff: ["you@example.com"], orgs, lobby },
  *     hosts: { "app.example.com": true },
  *   } })] });
  * const orgs = runtimes(async (id) => {
  *   const org = await dir.query("org.info", { org: id });
- *   return org && await createRuntime({ store: storeOf(org), plugins: [...app, directory.member(dir, org)] });
+ *   return org && await createRuntime({ store: storeOf(org), features: [...app, directory.member(dir, org)] });
  * });
  * Deno.serve(dir.fetch);
  * ```
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import { answerInviteRoute, enterOrgRoute, orgsRoute } from "./routes/orgs.ts";
 import { signOutRoute } from "./routes/signout.ts";
 import { codesRoute, consoleOrgsRoute, operateRoute, revokeCodeRoute } from "./routes/console.ts";
@@ -97,7 +97,7 @@ export type { OrgHost } from "./collections/org-host.ts";
 export type { CreditCode } from "./collections/credit-code.ts";
 export type { DirectorySettings, Operations, OrgInfo } from "./shared/settings.ts";
 
-const plugin: Plugin = definePlugin({
+const feature: Feature = defineFeature({
   name: "directory",
   requires: ["identity"],
   collections: { org, membership, invite, staff, orgHost, creditCode },
@@ -153,6 +153,6 @@ const plugin: Plugin = definePlugin({
  * belongs to, invitations, where each org lives and the hosts it claims. Each org's runtime gets
  * `directory.member(dir, org)`, with the org as `org.info` says it.
  */
-export const directory: Plugin & { member: typeof member } = Object.assign(plugin, { member });
+export const directory: Feature & { member: typeof member } = Object.assign(feature, { member });
 
 export default directory;

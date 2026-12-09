@@ -7,8 +7,8 @@
  */
 import { assert } from "@std/assert";
 import { test } from "../../testing/mod.ts";
-import { webShell } from "../../plugins/interfaces/web/mod.ts";
-import { chatWeb } from "../../plugins/agents/web.tsx";
+import { webShell } from "../../features/interfaces/web/mod.ts";
+import { chatWeb } from "../../features/agents/web.tsx";
 import { ana, cost, start } from "./app.ts";
 
 const SHOWN = { calls: 16, jobs: 1 };

@@ -13,10 +13,10 @@
 import { assert, assertEquals } from "@std/assert";
 import { createServer, request as forward } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createRuntime, definePlugin } from "../../../../runtime/mod.ts";
+import { createRuntime, defineFeature } from "../../../../runtime/mod.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { identity } from "../../../../plugins/access/identity/mod.ts";
-import { devSignIn } from "../../../../plugins/access/dev/mod.ts";
+import { identity } from "../../../../features/access/identity/mod.ts";
+import { devSignIn } from "../../../../features/access/dev/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen } from "../serve.ts";
 
@@ -58,7 +58,7 @@ const signIn = async (origin: string) => {
 };
 
 test("a proxy on this machine that says whom it forwards for signs nobody in by name", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [identity, devSignIn] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [identity, devSignIn] });
   const app = await listen(runtime.fetch);
   const proxies: { close(): Promise<void> }[] = [];
   try {
@@ -93,10 +93,10 @@ test("dev sign-in is off in an app whose links say it's somewhere public: no rou
     const runtime = await createRuntime({
       store: memoryStore(),
       warn: (message) => void warned.push(message),
-      plugins: [
+      features: [
         identity,
         devSignIn,
-        definePlugin({
+        defineFeature({
           name: "app",
           resources: { links: { origin, secret: "the-app-secret-for-tests-0123456789" } },
         }),

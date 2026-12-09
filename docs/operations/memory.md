@@ -1,13 +1,13 @@
 ---
 title: "Memory"
-description: "Running an app in a container of 512 MiB or less: Deno 2.9 or later, V8's young generation capped, SQLite's cache, each plugin from its own entry point, and the read cache, with what each saves."
+description: "Running an app in a container of 512 MiB or less: Deno 2.9 or later, V8's young generation capped, SQLite's cache, each feature from its own entry point, and the read cache, with what each saves."
 section: Operations
 order: 4
 ---
 
 # Memory
 
-An app's process holds the runtime, the code of the plugins it imports, and what it reads and
+An app's process holds the runtime, the code of the features it imports, and what it reads and
 writes. Most of it is fixed once the app starts. Under load, V8's young generation grows on top of
 it, and so does whatever the store keeps in the process.
 
@@ -60,26 +60,26 @@ rc.47 (`cacheKiB: 65_536, mmapMiB: 256`) read a big file faster on a machine wit
 Over the same 1,000 calls, on SQLite, they peaked 15 to 40 MiB higher on Deno 2.9, and about 40 MiB
 higher on Node 24. [Stores](stores.md) has the rest about SQLite.
 
-## Each plugin from its own entry point
+## Each feature from its own entry point
 
-A theme's entry point (`pairz/plugins/interfaces`) loads every plugin in it. Most plugins of
-`agents`, `access` and `interfaces` also have an entry point of their own, which loads that plugin
-alone (`mcpClient`, `push`, `webLines`, `terminalPlugin` and `maintenance` come only from their
-theme's). The docs app's plugins, imported one by one:
+A theme's entry point (`pairz/features/interfaces`) loads every feature in it. Most features of
+`agents`, `access` and `interfaces` also have an entry point of their own, which loads that feature
+alone (`mcpClient`, `push`, `webLines`, `terminalFeature` and `maintenance` come only from their
+theme's). The docs app's features, imported one by one:
 
 ```ts
-import { models } from "pairz/plugins/models";
-import { chat, tool } from "pairz/plugins/agents/chat";
-import { spaces } from "pairz/plugins/access/spaces";
-import { identity } from "pairz/plugins/access/identity";
-import { contacts } from "pairz/plugins/access/contacts";
-import { mcp } from "pairz/plugins/interfaces/mcp";
+import { models } from "pairz/features/models";
+import { chat, tool } from "pairz/features/agents/chat";
+import { spaces } from "pairz/features/access/spaces";
+import { identity } from "pairz/features/access/identity";
+import { contacts } from "pairz/features/access/contacts";
+import { mcp } from "pairz/features/interfaces/mcp";
 ```
 
 | Started, after one call | Deno 2.5.4 | Deno 2.9.2 | Node 24 |
 | ----------------------- | ---------: | ---------: | ------: |
 | The themes' entries     |        109 |        102 |     121 |
-| Each plugin's own       |         98 |         90 |     103 |
+| Each feature's own      |         98 |         90 |     103 |
 
 The [reference](../reference.md#entry-points) lists every entry point.
 
@@ -89,7 +89,7 @@ The runtime keeps up to 10,000 documents and 1,000 query results in memory, so r
 A smaller cache holds less, and reads the store more often:
 
 ```ts
-const runtime = await createRuntime({ store, plugins, cache: { documents: 1_000, queries: 100 } });
+const runtime = await createRuntime({ store, features, cache: { documents: 1_000, queries: 100 } });
 ```
 
 After 1,000 calls, that cache held about 3.5 MiB less of the heap. `cache: false` reads the store

@@ -35,9 +35,9 @@ import {
   type ActionDef,
   type Actor,
   type AllowContext,
-  definePlugin,
-  type Plugin,
-  type Plugins,
+  defineFeature,
+  type Feature,
+  type Features,
 } from "../runtime/mod.ts";
 import { merge } from "../runtime/registry.ts";
 import { envVar } from "../runtime/legacy-env.ts";
@@ -206,11 +206,11 @@ export async function host(
 export const TEST_ACTOR = "x-test-actor";
 
 /**
- * A test's way to say who a request is: a plugin whose `who` believes the
+ * A test's way to say who a request is: a feature whose `who` believes the
  * `x-test-actor` header (an actor, as JSON). For tests alone: in an app, it
  * would let anyone be anyone.
  */
-export const testWho: Plugin = definePlugin({
+export const testWho: Feature = defineFeature({
   name: "test-who",
   who: (request) => {
     const said = request.headers.get(TEST_ACTOR);
@@ -220,7 +220,7 @@ export const testWho: Plugin = definePlugin({
 
 /**
  * A one-time ticket for `actor`, from the runtime's `POST /connect` (with
- * `testWho` among its plugins): what an in-process client connects with.
+ * `testWho` among its features): what an in-process client connects with.
  */
 export async function ticketFor(
   runtime: { fetch(request: Request): Promise<Response> },
@@ -237,7 +237,7 @@ export async function ticketFor(
 }
 
 /**
- * What `actor` is let into of each of `plugins`, each on its own (some are
+ * What `actor` is let into of each of `features`, each on its own (some are
  * alternatives to each other): the Actions whose `allow` admits it, the named
  * queries that do, and the events it may hear, asked as it would ask about
  * itself (its own id wherever one is named), sorted. For checking that a kind
@@ -248,7 +248,7 @@ export async function ticketFor(
  * assertEquals(openTo({ kind: "contact", id: "c-1" }, [boards, documents]), []);
  * ```
  */
-export function openTo(actor: Actor, plugins: Plugins): string[] {
+export function openTo(actor: Actor, features: Features): string[] {
   const own = { person: actor.id, agent: actor.id, id: actor.id };
   const admits = (allow?: ActionDef["allow"]) => {
     const dynamic = () => new Error("Check database-backed or async allow with a runtime call.");
@@ -265,8 +265,8 @@ export function openTo(actor: Actor, plugins: Plugins): string[] {
     }
     return answer;
   };
-  return plugins.flat(Infinity as 1).flatMap((plugin) => {
-    const registry = merge([plugin as Plugin], { elsewhere: true });
+  return features.flat(Infinity as 1).flatMap((feature) => {
+    const registry = merge([feature as Feature], { elsewhere: true });
     return [
       ...Object.entries(registry.actions).filter(([, def]) => admits(def.allow))
         .map(([name]) => name),

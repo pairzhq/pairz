@@ -1,14 +1,14 @@
 /**
- * Workers of a plugin's kind (a computer, say): a program that isn't plugin
+ * Workers of a feature's kind (a computer, say): a program that isn't feature
  * code but does its work. It connects with `<kind>:<secret>`, which its
- * kind's Action admits; its kind hears it come and go; plugin code sends it
+ * kind's Action admits; its kind hears it come and go; feature code sends it
  * jobs by id, and reads its output as it comes, for as long as it's done (a
  * step that thinks past 30 seconds isn't cut). It asks the owner for
  * nothing: no storage, no work of its own.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createWorker } from "@oxian/oxian-js";
-import { createRuntime, defineAction, defineCollection, definePlugin } from "../mod.ts";
+import { createRuntime, defineAction, defineCollection, defineFeature } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { decode, encode, lines, OP } from "../wire.ts";
 import { test } from "../../testing/mod.ts";
@@ -17,7 +17,7 @@ const object = { type: "object" } as const;
 /** Who its kind heard go, in order. */
 const went: string[] = [];
 
-const echoes = definePlugin({
+const echoes = defineFeature({
   name: "echoes",
   collections: {
     echoer: defineCollection({
@@ -87,7 +87,7 @@ const echoes = definePlugin({
   },
 });
 
-/** An echoer, as a computer would run: its work, nothing of plugin code. */
+/** An echoer, as a computer would run: its work, nothing of feature code. */
 function echoer(topic: string, secret: string, id = `echoer-${crypto.randomUUID()}`) {
   // One attempt per worker, as a computer has.
   const attempt = { attemptId: crypto.randomUUID(), epoch: Date.now() };
@@ -154,7 +154,7 @@ async function setup(
   const topic = `workers-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [echoes],
+    features: [echoes],
     transports: [{ type: "in-process", config: { topic } }],
   });
   try {
@@ -170,7 +170,7 @@ async function until(check: () => Promise<boolean>, what: string) {
   assert(await check(), what);
 }
 
-test("a worker of a plugin's kind is admitted, sent jobs, and heard coming and going", async () => {
+test("a worker of a feature's kind is admitted, sent jobs, and heard coming and going", async () => {
   await setup(async (rt, topic) => {
     const online = async () => (await rt.query<{ online: boolean } | null>("echoer.state"))?.online;
     const worker = echoer(topic, "s3cret");
@@ -207,7 +207,7 @@ test("a runtime closing tells its workers' kinds they went", async () => {
   const topic = `workers-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [echoes],
+    features: [echoes],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const worker = echoer(topic, "s3cret");

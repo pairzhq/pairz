@@ -4,7 +4,7 @@ import { args, env } from "../../../testing/mod.ts";
 import slow from "./slow.ts";
 
 const executor = createExecutor({
-  plugins: [slow],
+  features: [slow],
   transport: {
     type: "websocket",
     config: { url: `ws://127.0.0.1:${args()[0]}/executors`, allowInsecureLoopback: true },

@@ -4,7 +4,7 @@
  * in a sentence, and the spaces someone makes them in.
  */
 import { assertEquals } from "@std/assert";
-import type { Agent } from "pairz/plugins/agents";
+import type { Agent } from "pairz/features/agents";
 import {
   agentPath,
   found,

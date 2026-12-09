@@ -12,19 +12,19 @@
  * waiting for their yes.
  *
  * `--remote` runs the executor in another process, over Oxian's WebSocket transport.
- * `--ledger` adds the usage plugin, so every model call is also recorded.
+ * `--ledger` adds the usage feature, so every model call is also recorded.
  */
 import { parseArgs } from "@std/cli/parse-args";
 import { serve } from "@oxian/oxian-js/adapters/deno";
-import { createExecutor, createRuntime, definePlugin } from "../../runtime/mod.ts";
+import { createExecutor, createRuntime, defineFeature } from "../../runtime/mod.ts";
 import { envVar } from "../../runtime/legacy-env.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { withLatency } from "../../stores/latency/mod.ts";
-import chat, { type Message, tool } from "../../plugins/agents/chat/mod.ts";
-import models, { fake, type LlmAdapter } from "../../plugins/models/mod.ts";
-import usage from "../../plugins/billing/usage/mod.ts";
+import chat, { type Message, tool } from "../../features/agents/chat/mod.ts";
+import models, { fake, type LlmAdapter } from "../../features/models/mod.ts";
+import usage from "../../features/billing/usage/mod.ts";
 
 const args = parseArgs(Deno.args, {
   string: ["turns", "rtt", "executor", "postgres"],
@@ -81,7 +81,7 @@ const agent = (model: string, tools: string[] = []) => ({
   model: `instant/${model}`,
   tools,
 });
-const bench = definePlugin({
+const bench = defineFeature({
   name: "bench",
   resources: {
     provider: { instant: { adapter: "instant" } },
@@ -110,14 +110,14 @@ const bench = definePlugin({
 });
 
 // With --ledger, every model call is also recorded in the usage ledger.
-const plugins = [models, chat, ...(args.ledger ? [usage] : []), bench];
+const features = [models, chat, ...(args.ledger ? [usage] : []), bench];
 
 const PATH = "/core/executors";
 
 if (args.executor) {
   const url = `ws://127.0.0.1:${args.executor}${PATH}`;
   const executor = createExecutor({
-    plugins,
+    features,
     transport: { type: "websocket", config: { url, allowInsecureLoopback: true } },
     key: envVar("PAIRZ_EXECUTOR_KEY"),
   });
@@ -127,11 +127,11 @@ if (args.executor) {
 
 /** Starts the runtime; with `--remote`, its executor is another process. */
 async function start(store: Parameters<typeof createRuntime>[0]["store"]) {
-  if (!args.remote) return { runtime: await createRuntime({ store, plugins }) };
+  if (!args.remote) return { runtime: await createRuntime({ store, features }) };
   const key = crypto.randomUUID();
   const runtime = await createRuntime({
     store,
-    plugins,
+    features,
     key,
     executors: 0,
     transports: [{ type: "websocket", config: { path: PATH } }],

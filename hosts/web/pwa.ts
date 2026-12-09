@@ -12,7 +12,7 @@
  *   can't reach says so, in the theme's colours, and retries when back.
  * - **Never in the way:** it handles only GET requests to the app's own
  *   origin for pages, `/app/` and `/assets/`; the socket, sign-in, files,
- *   orgs and plugins' routes go straight to the network.
+ *   orgs and features' routes go straight to the network.
  * - **A new version:** the worker carries the code's version, so a deploy
  *   changes it; the browser finds it (on load, and when the page asks), and
  *   the page offers "A new version is ready" (`install.ts`), which moves to
@@ -247,7 +247,7 @@ function within(path) {
   }
 }
 
-// A push (plugins/interfaces/push): every one is shown, as browsers require of a visible push.
+// A push (features/interfaces/push): every one is shown, as browsers require of a visible push.
 self.addEventListener("push", (event) => {
   let notice = {};
   try {

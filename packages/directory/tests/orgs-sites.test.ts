@@ -8,11 +8,11 @@
  * lobby lets no visitor in. (Ported from the orgs host's tests.)
  */
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { type Actor, contactsPool, createRuntime, definePlugin } from "pairz";
+import { type Actor, contactsPool, createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import models from "pairz/plugins/models";
-import { chat } from "pairz/plugins/agents";
-import { webLines } from "pairz/plugins/interfaces";
+import models from "pairz/features/models";
+import { chat } from "pairz/features/agents";
+import { webLines } from "pairz/features/interfaces";
 import { setClientAddress } from "pairz";
 import { test } from "pairz/testing";
 import { BASE, browser, served } from "./orgs-served.ts";
@@ -39,12 +39,12 @@ test("an org's site chat: its page at the org's address, and visitors let in the
     open: async (org, given) =>
       await createRuntime({
         store: memoryStore(),
-        plugins: [
+        features: [
           models,
           chat,
           webLines,
           ...given,
-          definePlugin({
+          defineFeature({
             name: "sites",
             resources: {
               agents: { guide: { instructions: "Help.", model: "fake/echo" } },

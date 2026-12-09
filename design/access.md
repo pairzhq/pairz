@@ -57,7 +57,7 @@ boundary: the runtime enforces, so agents can be naive and still safe.
   queries, Views, collections) is checked only where a call from outside comes in, never inside the
   work it starts. Every key has a scope: identity makes no keys of its own (see "Developer keys").
 - **Direct writes from outside** (REST, the socket) reach a collection only where a rule speaks for
-  its writes, asked as the outsider's own (`direct`). A plugin whose records only its Actions may
+  its writes, asked as the outsider's own (`direct`). A feature whose records only its Actions may
   change refuses there: spaces, memberships, invitations and requests; people and sessions; keys;
   contacts; messages and what a turn is doing; routines; computers, desks, previews, apps and cloud
   computers; chats (`thread`), messages, files and what was shown after an answer (`shown`);
@@ -141,7 +141,7 @@ it to that: in Launch, North reaches Launch and its sources alone (design/work.m
 ## Paying only for what you use
 
 The runtime gains an actor on jobs and events and one guard hook; everything else is the access
-plugin.
+feature.
 
 | Level            | Who                                  | Cost                                                    |
 | ---------------- | ------------------------------------ | ------------------------------------------------------- |
@@ -172,13 +172,13 @@ space.
   even a browser running the whole runtime: trust comes from who it is, not from its code.
 - **Two ways to prove it:** our workers show the deployment secret (compared in constant time);
   everything else shows a credential stored in the database (a session, an API key, a computer's
-  key), revoked by deleting it. The plugin that knows a credential says who it proves: its `who` for
-  an HTTP request (asked once per request, the answer kept a few seconds), a worker kind's `admit`
-  for a computer's connection. A browser's socket shows a one-time ticket that `/connect` gave for
-  its cookie. TLS to the configured address proves the owner.
+  key), revoked by deleting it. The feature that knows a credential says who it proves: its `who`
+  for an HTTP request (asked once per request, the answer kept a few seconds), a worker kind's
+  `admit` for a computer's connection. A browser's socket shows a one-time ticket that `/connect`
+  gave for its cookie. TLS to the configured address proves the owner.
 - **Browsers** sign in with Google once: the sign-in route (`/signin/google`) calls the sign-in
   Action (it verifies the person and starts a session), then sets the session as an httpOnly, Secure
-  cookie through the runtime (`ctx.cookies`). Sign-in methods are plugins; the runtime knows
+  cookie through the runtime (`ctx.cookies`). Sign-in methods are features; the runtime knows
   cookies, and identity knows sessions. Email sign-in (`emailSignIn`) is another: its routes call
   its Actions the same way, and its secrets (password hashes, codes, links' tokens) are the system's
   alone, hashed or sealed, never in the log.
@@ -203,7 +203,7 @@ the socket (`Authorization: Bearer <key>`).
   be there. Keys show among the space's members, where its managers revoke them.
 - **Its scope says what it may ask for:** `call`, `query`, `view`, `read` and `write`, each a list
   of exact names. The lists are typed because names collide across kinds (`message` is a collection
-  and a View); there are no wildcards, so a key never quietly gains an Action a plugin adds later.
+  and a View); there are no wildcards, so a key never quietly gains an Action a feature adds later.
   Every key has one.
 - **The runtime checks the scope only where a call from outside comes in** (`inScope`): beside an
   Action's `allow`, before a query, a View rendered for it, and its direct reads and writes. A key
@@ -230,7 +230,7 @@ actor's work makes (reads and deletes ANDed with the rule, inserts and what upda
 `ctx.as(actor)` / `ctx.as()` with `via`; constant-time key comparison. See
 `runtime/tests/actor.test.ts`.
 
-The access plugin's first part, `spaces` (`plugins/access`):
+The access feature's first part, `spaces` (`features/access`):
 
 - **Spaces and members are documents** (`space`, `member`: `person:ana` → `launch`, role `editor`),
   not edges: every change is an event (the audit trail), reads are cached by the owner, and observed
@@ -247,7 +247,7 @@ The access plugin's first part, `spaces` (`plugins/access`):
   with (`invitation.send` by its managers, `invitation.accept`, `invitation.decline`, which its
   managers use to take one back); `member.set` changes a person's role once they're in, and lets
   agents and spaces in. Sending answers the same whether the address has an account; invitations are
-  read by the space's managers and whom they're to (the identity plugin's `person.email`, the
+  read by the space's managers and whom they're to (the identity feature's `person.email`, the
   address a sign-in verified); each person reads only their own `person` record.
 - **A Personal space is its person's alone:** only agents join it (to work there for them). Inviting
   a person or a space into it, granting a request for it, or asking into it (`request_access`) is
@@ -270,7 +270,7 @@ Also built:
   `/invite`, `/spaces`, `/work`. Agents get a "where you are" context (the space, its members, what
   it draws on).
 - **Identity** (`identity`): people; credentials kept as SHA-256 hashes of their secrets, shown once
-  (sessions; keys were credentials too until 2026-11-06, and are now the api plugin's, each with a
+  (sessions; keys were credentials too until 2026-11-06, and are now the api feature's, each with a
   scope); `credential.actor` says who a secret proves, which identity's `who` asks for a request's
   session cookie; revoking is deleting. Each person sees only their own credentials.
 - **Google sign-in** (`google`, with `clientId`): `google.sign-in` verifies an ID token (RS256 on
@@ -289,7 +289,7 @@ Also built:
   the app's default agents, the first answering its new chats (`space.agent` changes which). Chat
   asks who answers in a space through its optional `roster` resource (`space.roster`), so only they
   answer, are mentioned or messaged there (`not_here` otherwise); without spaces, chat reads nothing
-  for it. People make agents with the team plugin (`agent.create`, kept in its `agent` collection,
+  for it. People make agents with the team feature (`agent.create`, kept in its `agent` collection,
   which it shares as `{ member: "agent", write: "manage" }`, and tells chat about through chat's
   `agentSources`): one belongs where it was made, whose managers change it, and is read wherever it
   works; a manager adds an agent they've met (one the app declares, or one that belongs to or works

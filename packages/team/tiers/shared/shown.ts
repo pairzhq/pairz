@@ -21,8 +21,8 @@
  * (`yours`) beside the app's (`price`, which pages choosing for others show).
  */
 import type { ReadContext } from "pairz";
-import type { ModelRef, OfferedModel, Provider } from "pairz/plugins/models/contract";
-import { agentsOf } from "pairz/plugins/agents/contract";
+import type { ModelRef, OfferedModel, Provider } from "pairz/features/models/contract";
+import { agentsOf } from "pairz/features/agents/contract";
 import { personOf } from "pairz";
 import { harnessesOf, type Plans, plansFor } from "./plans.ts";
 import {
@@ -223,7 +223,7 @@ const entriesOf = (ctx: ReadContext, ref: ModelRef) =>
     return found ? [found] : [];
   });
 
-/** What the models plugin offers of each model (its name, whether an org's key pays), each asked once. */
+/** What the models feature offers of each model (its name, whether an org's key pays), each asked once. */
 async function offeredOf(ctx: ReadContext, ids: string[]) {
   const unique = [...new Set(ids)];
   const offered = await Promise.all(

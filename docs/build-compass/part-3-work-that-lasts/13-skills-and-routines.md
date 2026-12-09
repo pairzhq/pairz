@@ -10,8 +10,8 @@ status: stable
 
 > Part 3 · Code: `chapter-13` · Reference:
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
-> [schedules](../../reference.md#schedules), [skills](../../reference/plugins/skills.md),
-> [routines](../../reference/plugins/routines.md)
+> [schedules](../../reference.md#schedules), [skills](../../reference/features/skills.md),
+> [routines](../../reference/features/routines.md)
 
 ## The pain
 
@@ -31,8 +31,8 @@ to test the schedule without waiting a day.
 
 ```text
 Read node_modules/pairz/AGENTS.md, reference.md (Schedules: a manual clock in tests) and the
-skills, skills-web, routines and routines-web plugin pages. Add `skills` and `routines` after
-the access plugins; give every space Pairz's `planning` skill; put the two web front ends in the
+skills, skills-web, routines and routines-web feature pages. Add `skills` and `routines` after
+the access features; give every space Pairz's `planning` skill; put the two web front ends in the
 browser; add production's "Skills" paragraph to the charter. Test with a manual clock that a
 routine an agent schedules runs on time, as its person, on the record; and that a skill is
 listed in the prompt but read only when asked.
@@ -45,16 +45,16 @@ message sent to an agent on a schedule, for a person.
 
 Seven files change: `git diff chapter-12 chapter-13`.
 
-### Two plugins and a skill
+### Two features and a skill
 
 `app.ts` adds `skills` and `routines` right after `devSignIn`, in production's order.
-`plugins/compass/resources/skills.ts` fills the skills plugin's `skills` resource:
+`features/compass/resources/skills.ts` fills the skills feature's `skills` resource:
 
 ```ts
-import { planning } from "pairz/plugins/agents";
+import { planning } from "pairz/features/agents";
 
 /**
- * The app's skills, in every space (the skills plugin's `skills` resource): Pairz's `planning`,
+ * The app's skills, in every space (the skills feature's `skills` resource): Pairz's `planning`,
  * read when a task calls for a plan. A space's own are made there, by its people and agents.
  */
 export default { planning };
@@ -64,7 +64,8 @@ export default { planning };
 - **A space's own skills are made there,** by its people or its agents (`skill.create`), as the test
   does.
 - **No tools to list.** `read_skill`, `schedule_routine`, `list_routines` and `cancel_routine` are
-  offered to every agent by their plugins: Pairz's plugins offer their tools; you list your own.
+  offered to every agent by `skills` and `routines`: Pairz's features offer their tools; you list
+  your own.
 
 `front.ts` adds `skillsWeb` and `routinesWeb` after `memoryWeb`: each space gets Skills and
 Routines. The charter gains production's line, after "Look before you say it's missing":
@@ -81,7 +82,7 @@ Routines. The charter gains production's line, after "Look before you say it's m
 const runtime = await createRuntime({
   store,
   ...(options.clock ? { clock: options.clock } : {}),
-  plugins: [...plugins(options.settings), script, testWho, ...(options.plugins ?? [])],
+  features: [...features(options.settings), script, testWho, ...(options.features ?? [])],
 });
 ```
 
@@ -173,7 +174,7 @@ assert.match(north.sent[1].messages.at(-1)?.text ?? "", /1\. Nothing is in Doing
 
 ## Review it
 
-1. **Compose and configure** (AGENTS.md, "Entry points"): two plugins and a resource. No skill or
+1. **Compose and configure** (AGENTS.md, "Entry points"): two features and a resource. No skill or
    routine code in the diff.
 2. **Know-how is a resource** (AGENTS.md, "How Pairz works": a resource is configuration as named
    plain objects): `skills: { planning }`.
@@ -216,8 +217,8 @@ north: You said: ana (via routine "Stuck work"): What's stuck on the board?
 --- routine.runs: [{"routine":"<id>","in":"personal:ana","at":"…","outcome":"sent","thread":"<id>","message":"<id>","by":"ana",…
 ```
 
-And `/prompt` in the terminal, cut short: every tool North has now, most offered by Pairz's plugins,
-and the skills it can read:
+And `/prompt` in the terminal, cut short: every tool North has now, most offered by Pairz's
+features, and the skills it can read:
 
 ```text
 ── tools · north

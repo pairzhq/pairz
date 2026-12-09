@@ -12,7 +12,7 @@
  * export const Units = unitObject<Env>(async ({ storage, env, secret }) => ({
  *   store: await durableStore(storage),
  *   blobs: r2Blobs(env.BLOBS),
- *   plugins: plugins({ links: { origin: env.ORIGIN, secret } }),
+ *   features: features({ links: { origin: env.ORIGIN, secret } }),
  * }));
  * export default unitWorker<Env>({ binding: "UNITS", unitOf: atPath("/s") });
  * ```
@@ -193,7 +193,7 @@ export type UnitObjectClass<Env, S extends DurableStorage> = new (
 
 /**
  * The Durable Object class whose instances are units' owners: each runs its
- * unit's runtime, as `open` makes it (its store, plugins, blobs: everything
+ * unit's runtime, as `open` makes it (its store, features, blobs: everything
  * but the clock, which is the object's alarm).
  */
 export function unitObject<Env, S extends DurableStorage = DurableStorage>(

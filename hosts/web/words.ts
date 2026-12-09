@@ -2,13 +2,13 @@
  * Every word Pairz's web front ends show is the app's to change. Each front end
  * keeps its words by key, in English, beside the code that shows them
  * (`defineWords("chat", { send: "Send" })` gives back `say("send")`); an app
- * gives its own in a `words` resource, on any of the plugins the page runs
- * (`web({ plugins })`), under the full key (`chat.send`), merged over the
- * English in order like every resource (a later plugin's win; `null` takes an
+ * gives its own in a `words` resource, on any of the features the page runs
+ * (`web({ features })`), under the full key (`chat.send`), merged over the
+ * English in order like every resource (a later feature's win; `null` takes an
  * override back out). An app that gives none looks exactly as before.
  *
  * ```ts
- * definePlugin({
+ * defineFeature({
  *   name: "words",
  *   resources: {
  *     words: {
@@ -30,7 +30,7 @@
  * the same in a View, a component or a plain function.
  */
 import { createElement, Fragment, type ReactNode } from "react";
-import type { Plugins } from "../../runtime/mod.ts";
+import type { Features } from "../../runtime/mod.ts";
 import { merge } from "../../runtime/registry.ts";
 
 /** A phrase, or its forms by plural category (chosen by the `count` blank). */
@@ -106,11 +106,11 @@ export const fill = (text: string, blanks: Blanks): string =>
   );
 
 /**
- * The app's words: the `words` resources of its plugins merged in order (a later one's win),
+ * The app's words: the `words` resources of its features merged in order (a later one's win),
  * keeping only phrases (a string, or plural forms of strings). Anything else is ignored.
  */
-export function wordsOf(plugins: Plugins): Words {
-  const merged = merge(plugins as Parameters<typeof merge>[0], { elsewhere: true }).resources
+export function wordsOf(features: Features): Words {
+  const merged = merge(features as Parameters<typeof merge>[0], { elsewhere: true }).resources
     .words as Record<string, unknown> | undefined;
   const words: Words = {};
   for (const [key, value] of Object.entries(merged ?? {})) {
@@ -123,7 +123,7 @@ export function wordsOf(plugins: Plugins): Words {
   return words;
 }
 
-/** Sets the words the page says (`web` does, from its plugins); returns how to put back what was. */
+/** Sets the words the page says (`web` does, from its features); returns how to put back what was. */
 export function setWords(words: Words): () => void {
   const before = given;
   given = words;

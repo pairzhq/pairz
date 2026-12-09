@@ -1,7 +1,7 @@
 /**
  * A terminal over the runtime: chat with the agents and inspect what the
- * runtime did. The screen is the plugins' terminal Views, drawn with Ink
- * (see plugins/interfaces/terminal), and their commands; this file only wires
+ * runtime did. The screen is the features' terminal Views, drawn with Ink
+ * (see features/interfaces/terminal), and their commands; this file only wires
  * the runtime and adds debugging commands. Every message prints its timing,
  * database round trips, jobs sent to executors and calls they made back to
  * the owner.
@@ -26,21 +26,21 @@
  */
 import { parseArgs } from "@std/cli/parse-args";
 import { serve } from "@oxian/oxian-js/adapters/deno";
-import { createMetrics, createRuntime, definePlugin, type Event } from "../../runtime/mod.ts";
+import { createMetrics, createRuntime, defineFeature, type Event } from "../../runtime/mod.ts";
 import { envVar } from "../../runtime/legacy-env.ts";
 import { otlp, text } from "../../exporters/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { withLatency } from "../../stores/latency/mod.ts";
-import type { Agent } from "../../plugins/agents/chat/mod.ts";
-import { terminalShell } from "../../plugins/interfaces/terminal/terminal.ts";
+import type { Agent } from "../../features/agents/chat/mod.ts";
+import { terminalShell } from "../../features/interfaces/terminal/terminal.ts";
 import { accent as cyan, type Commands, dim, red, terminal } from "../../hosts/terminal/mod.ts";
-import { chatTerminal, memoryTerminal } from "../../plugins/agents/terminal.ts";
-import { usageTerminal } from "../../plugins/billing/terminal.ts";
-import { accessTerminal } from "../../plugins/access/spaces/terminal.ts";
-import { computersTerminal } from "../../plugins/compute/computers/terminal.ts";
-import app, { EXECUTORS, KEY_FILE, plugins } from "./app.ts";
+import { chatTerminal, memoryTerminal } from "../../features/agents/terminal.ts";
+import { usageTerminal } from "../../features/billing/terminal.ts";
+import { accessTerminal } from "../../features/access/spaces/terminal.ts";
+import { computersTerminal } from "../../features/compute/computers/terminal.ts";
+import app, { EXECUTORS, features, KEY_FILE } from "./app.ts";
 
 const args = parseArgs(Deno.args, {
   string: ["rtt", "executors", "listen", "sqlite", "postgres", "as"],
@@ -74,8 +74,8 @@ const meter = createMetrics({
 const runtime = await createRuntime({
   store,
   // What every process has, then how it all looks in this terminal.
-  plugins: [
-    ...plugins,
+  features: [
+    ...features,
     terminalShell,
     chatTerminal,
     memoryTerminal,
@@ -84,7 +84,7 @@ const runtime = await createRuntime({
     computersTerminal,
     // Computers connect where executors do.
     ...(listen
-      ? [definePlugin({
+      ? [defineFeature({
         name: "computers-here",
         resources: { computers: { url: `ws://127.0.0.1:${listen}${EXECUTORS}` } },
       })]
@@ -117,7 +117,7 @@ async function executorKey() {
   return key;
 }
 
-/** Debugging: what the runtime did. The conversation itself is the plugins' (their Views and commands). */
+/** Debugging: what the runtime did. The conversation itself is the features' (their Views and commands). */
 const debugging: Commands = {
   "/events": {
     description: "The last events in the log",

@@ -1,8 +1,8 @@
 /**
  * The same app serving many orgs behind one address, on Node (see
- * design/tenancy.md and the directory plugin): a directory runtime signs
+ * design/tenancy.md and the directory feature): a directory runtime signs
  * people in and knows their orgs, and its `fetch` is the whole app; each org
- * is a runtime of its own (app.ts's plugins, the page, and
+ * is a runtime of its own (app.ts's features, the page, and
  * `directory.member`), opened when first used and closed when idle
  * (`runtimes`), in memory here. The directory hands each request it doesn't
  * answer itself, sockets included, to its org's runtime. Sign in by name on
@@ -16,18 +16,18 @@ import { parseArgs } from "node:util";
 import {
   contactsPool,
   createRuntime,
-  definePlugin,
+  defineFeature,
   type Runtime,
   runtimes,
   type Store,
 } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
-import { devSignIn, identity } from "../../plugins/access/mod.ts";
+import { devSignIn, identity } from "../../features/access/mod.ts";
 import { directory, type OrgInfo } from "@pairz/directory";
 import { type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
 import { bundle, listen } from "../../hosts/web/node/mod.ts";
-import { plugins } from "./app.ts";
+import { features } from "./app.ts";
 
 const { values } = parseArgs({ options: { port: { type: "string", default: "8080" } } });
 
@@ -38,7 +38,7 @@ const code = () => bundled ??= bundle(new URL("./browser.tsx", import.meta.url))
 /** The page, the same wherever it's served (an org's under its address: `page.base`). */
 const page = [
   webPage,
-  definePlugin({
+  defineFeature({
     name: "page",
     resources: { page: { title: "Pairz", code }, theme: themeOf([]) },
   }),
@@ -56,23 +56,23 @@ const orgs = runtimes(async (id) => {
   if (!stores.has(id)) stores.set(id, memoryStore());
   return await createRuntime({
     store: stores.get(id)!,
-    plugins: [...plugins, ...page, directory.member(dir, org)],
+    features: [...features, ...page, directory.member(dir, org)],
     executors: 2,
     browsers: { pool: visitors },
   });
 });
 
 /** The page for someone signed in nowhere: the sign-in page, the ways to the directory's. */
-const lobby = await createRuntime({ store: memoryStore(), plugins: page });
+const lobby = await createRuntime({ store: memoryStore(), features: page });
 
 // The directory signs people in: by name, from this machine only.
 const dir: Runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [
+  features: [
     identity,
     directory,
     devSignIn,
-    definePlugin({ name: "directory-settings", resources: { directory: { orgs, lobby } } }),
+    defineFeature({ name: "directory-settings", resources: { directory: { orgs, lobby } } }),
   ],
 });
 

@@ -280,7 +280,7 @@ export function createTimers(options: {
       if (op.op === "disconnect") throw invalid("A disconnect goes on its own.");
       if (op.op !== "schedule" && op.op !== "unschedule") return op;
       if (op.timer in schedules) {
-        throw invalid(`Timer "${op.timer}" is declared by a plugin: change it in configuration`);
+        throw invalid(`Timer "${op.timer}" is declared by a feature: change it in configuration`);
       }
       if (op.op === "unschedule") {
         return { op: "delete", collection: TIMERS, filter: { _id: op.timer }, options: {} };
@@ -324,7 +324,7 @@ export function createTimers(options: {
         }
       }
 
-      // Declared timers, as the plugins declare them now; ones no longer declared go.
+      // Declared timers, as the features declare them now; ones no longer declared go.
       const now = clock.now();
       const names = Object.keys(schedules);
       const found = await store.find(TIMERS, {

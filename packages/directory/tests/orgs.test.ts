@@ -12,7 +12,7 @@
  * only in words for anyone. (Ported from the orgs host's tests.)
  */
 import { assert, assertEquals } from "@std/assert";
-import { type Actor, createRuntime, definePlugin, type Runtime, setClientAddress } from "pairz";
+import { type Actor, createRuntime, defineFeature, type Runtime, setClientAddress } from "pairz";
 import { connect } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { listen } from "pairz/web/node";
@@ -268,8 +268,8 @@ test("orgs: a page in an org no longer yours lands you in one that is", async ()
 
 test("orgs: an org's address reaches it without a session; inviting an outsider to a space invites them to the org", async () => {
   const app = await served({
-    plugins: () => [
-      definePlugin({
+    features: () => [
+      defineFeature({
         name: "probe",
         routes: {
           "/probe": (_request, { runtime }) =>
@@ -336,7 +336,7 @@ test("orgs: a browser's socket reaches its org through the directory, by its add
         },
       },
       ticket,
-      plugins: [],
+      features: [],
     });
     clients.push(client);
     await client.ready;
@@ -385,7 +385,7 @@ test({
       ticket: async () =>
         ((await (await ana.send("POST", `/o/${acme}/connect`)).json()) as { ticket: string })
           .ticket,
-      plugins: [],
+      features: [],
     });
     try {
       await client.ready;
@@ -613,7 +613,7 @@ test("orgs: an org's runtime closes when idle, and opens again with its rows and
     open: async (org, given) => {
       opened.push(org.id);
       if (!stores.has(org.id)) stores.set(org.id, memoryStore());
-      return await createRuntime({ store: stores.get(org.id)!, plugins: given });
+      return await createRuntime({ store: stores.get(org.id)!, features: given });
     },
   });
   try {

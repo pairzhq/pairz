@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import type { Actor, Runtime } from "pairz";
-import { heard } from "../../plugins/boards/lib/said.ts";
+import { heard } from "../../features/boards/lib/said.ts";
 import { ana, bob, failure, join, outputs, peekAs, start, stores } from "./start.ts";
 
 /** Has the conversation's agent call `name` with `input`; what it answered. */

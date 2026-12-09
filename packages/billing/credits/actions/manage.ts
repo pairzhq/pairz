@@ -12,7 +12,7 @@
  * twice answers from the log.
  */
 import { type Context, defineAction, failure, forbidden, inPerson, invalid, personOf } from "pairz";
-import { runsOrg } from "pairz/plugins/access/contract";
+import { runsOrg } from "pairz/features/access/contract";
 import type { Credit } from "../collections/credit.ts";
 import type { Plan } from "../collections/plan.ts";
 import {

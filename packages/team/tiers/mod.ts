@@ -47,7 +47,7 @@
  * credits go (`planCredits`).
  *
  * ```ts
- * plugins: [models, chat, ...access, tiers, definePlugin({
+ * features: [models, chat, ...access, tiers, defineFeature({
  *   name: "app",
  *   resources: {
  *     tierKinds: { north: { title: "Decides" }, east: { title: "Builds" } },
@@ -74,7 +74,7 @@
  * })]
  * ```
  */
-import { definePlugin, type Plugin } from "pairz";
+import { defineFeature, type Feature } from "pairz";
 import {
   capAction,
   checkFallback,
@@ -93,7 +93,7 @@ import { appTiersOf } from "./shared/tiers.ts";
 
 export * from "./contract.ts";
 
-export const tiers: Plugin = definePlugin({
+export const tiers: Feature = defineFeature({
   name: "tiers",
   // Its choices are an org's, its spaces' and its conversations', changed by who runs them.
   requires: ["chat", "spaces"],

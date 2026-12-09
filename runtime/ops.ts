@@ -1,5 +1,5 @@
 /**
- * Every storage operation a plugin can make, as plain data. Executors send
+ * Every storage operation a feature can make, as plain data. Executors send
  * them to the owner; the owner performs each against its store. One collection
  * call is one op.
  */

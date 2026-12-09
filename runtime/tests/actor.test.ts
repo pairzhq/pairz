@@ -10,7 +10,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Event,
   type Runtime,
   type Store,
@@ -28,7 +28,7 @@ type Note = { _id: string; owner: string; text: string };
 const text = { type: "string" } as const;
 const person = (actor: Actor) => actor.kind === "person";
 
-const plugin = definePlugin({
+const feature = defineFeature({
   name: "notes",
   events: {
     "note.counted": { schema: { type: "object", properties: { n: { type: "integer" } } } },
@@ -41,7 +41,7 @@ const plugin = definePlugin({
         all: { allow: person, run: (notes) => notes.find({}, { sort: { text: 1 } }) },
         // A query knows who asks.
         asker: { allow: person, run: (_, __, ctx) => Promise.resolve(ctx.actor?.id ?? "system") },
-        // Lets no one from outside: the system's, and plugin code's.
+        // Lets no one from outside: the system's, and feature code's.
         count: (notes) => notes.countDocuments({}),
       },
     }),
@@ -155,7 +155,7 @@ const each = (name: string, fn: (runtime: Runtime, store: Store) => Promise<void
   for (const [kind, make] of Object.entries(stores)) {
     test(`${kind}: ${name}`, async () => {
       const store = await make();
-      const runtime = await createRuntime({ store, plugins: [plugin] });
+      const runtime = await createRuntime({ store, features: [feature] });
       try {
         await fn(runtime, store);
       } finally {

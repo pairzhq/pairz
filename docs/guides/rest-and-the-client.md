@@ -12,7 +12,7 @@ the same Actions and rules as the app's own page.
 
 ## Who calls
 
-The runtime answers `/api/` itself, for whoever plugins' `who` say a request is:
+The runtime answers `/api/` itself, for whoever features' `who` say a request is:
 
 - a developer key's person, with the key's scope;
 - a session from the app's own page;
@@ -63,7 +63,7 @@ Private fields are never returned, filtered by or written.
 Every write is the caller's own. The owner's guard keeps it within their reach, the schema checks it
 (an update's values, and the document it leaves), and it's recorded as its events.
 
-Plugins' collections that only their Actions may change say so in their rules. Spaces and
+Collections that only their feature's Actions may change say so in their rules. Spaces and
 memberships, sessions, keys, messages, routines and computers are some of them.
 
 ## Errors
@@ -93,8 +93,8 @@ The client (`connect(url, { over: "http" })`) throws the same: an error with the
 
 ## Keys
 
-The `api` plugin (from `pairz/plugins/interfaces`, beside `spaces`) gives people developer keys, and
-`apiWeb` is where they make them on the web. A person makes a key in a space, for the Actions,
+The `api` feature (from `pairz/features/interfaces`, beside `spaces`) gives people developer keys,
+and `apiWeb` is where they make them on the web. A person makes a key in a space, for the Actions,
 queries, Views and collections it may use there. That's its scope, and every key has one:
 
 ```ts
@@ -131,7 +131,7 @@ A key is its person, so an Action that lets people in (`people`) lets their key 
 the person decides is `inPerson`, and since 1.0.0-rc.32 that never lets a key in, even when its
 scope lists it. That's these Actions:
 
-| Plugin             | Actions                                                                                                                                                                                                                           |
+| Feature            | Actions                                                                                                                                                                                                                           |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `identity`         | `session.end`, `person.rename`                                                                                                                                                                                                    |
 | `spaces`           | `space.create`, `space.leave`, `member.set`, `member.remove`, `invitation.send`, `invitation.accept`, `invitation.decline`, `request.grant`, `request.deny`, `org.role`, `org.remove`, `org.invite`, `org.uninvite`, `org.rename` |
@@ -155,12 +155,12 @@ scope lists it. That's these Actions:
 A key can't list keys either: the `api_key.mine` query is `inPerson` too. The person does these
 themselves, on the app's page or in its terminal.
 
-Each plugin's [reference page](../reference/plugins.md) says who may call each of its Actions.
+Each feature's [reference page](../reference/features.md) says who may call each of its Actions.
 
 ## The client
 
-The client, `connect` from `pairz`, is spelled like plugin code's `ctx.db.collection`. It works over
-the socket or over HTTP, and only how `app` is made differs:
+The client, `connect` from `pairz`, is spelled like feature code's `ctx.db.collection`. It works
+over the socket or over HTTP, and only how `app` is made differs:
 
 ```ts
 import { connect } from "pairz";

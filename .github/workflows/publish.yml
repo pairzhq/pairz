@@ -70,7 +70,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           deno=$(jq -r .version deno.json)
           npm=$(jq -r .version package.json)
-          program=$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' plugins/compute/computers/program/version.ts)
+          program=$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' features/compute/computers/program/version.ts)
           if [ "$version" != "$deno" ] || [ "$version" != "$npm" ] || [ "$version" != "$program" ]; then
             echo "::error::tag $GITHUB_REF_NAME, deno.json $deno, package.json $npm, the computer program $program: they must agree"
             exit 1

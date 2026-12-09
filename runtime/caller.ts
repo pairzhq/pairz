@@ -1,7 +1,7 @@
 /**
  * Who's calling, as far as the network says: the caller's address, from the
  * header the app's front sets, believed only through the front. What a
- * plugin that limits callers by address reads them with (MCP's servers,
+ * feature that limits callers by address reads them with (MCP's servers,
  * the web sites), from the app's one `caller` resource (`CallerSettings`).
  *
  * - **With `front`** (the front's secret): a request without it came around
@@ -17,7 +17,7 @@
  * - **Exempt ranges** (a shared proxy's: OpenAI's) apply only to an address
  *   read this way, never to one the caller claims.
  *
- * Nothing here is kept: what limits count is the plugin's to keep.
+ * Nothing here is kept: what limits count is the feature's to keep.
  */
 import { frontOf } from "./site.ts";
 
@@ -33,9 +33,9 @@ import { frontOf } from "./site.ts";
  *   Cloud Run's appends the address it saw), the entry that many from the
  *   end. A list header needs it: its first entries are the caller's to say.
  *
- * A plugin may exempt CIDR ranges of its own (a shared proxy such as OpenAI's,
+ * A feature may exempt CIDR ranges of its own (a shared proxy such as OpenAI's,
  * every ChatGPT user's calls behind a few addresses): `callerFrom`'s `exempt`.
- * Callers in them aren't limited by address; the plugin's other limits
+ * Callers in them aren't limited by address; the feature's other limits
  * still hold. An address that can't be read is
  * counted with every other such call, as one caller. Without settings, no
  * limit goes by address.
@@ -103,7 +103,7 @@ const same = (a: string, b: string) => {
 
 /**
  * Who calls, by the app's `caller` settings; undefined without them (nothing goes by address).
- * `exempt` are CIDR ranges (a plugin's, for what it serves) whose callers aren't limited by address.
+ * `exempt` are CIDR ranges (a feature's, for what it serves) whose callers aren't limited by address.
  */
 export function callerFrom(
   request: Request,
@@ -267,7 +267,7 @@ export function privateAddress(text: string): boolean {
   return !!at && inRanges(at, PRIVATE);
 }
 
-/** What's wrong with how a plugin reads who's calling, if anything (checked when the app starts). */
+/** What's wrong with how a feature reads who's calling, if anything (checked when the app starts). */
 export function callerProblem(caller: CallerSettings | undefined): string | undefined {
   if (!caller) return undefined;
   if (typeof caller.header !== "string" || !/^[a-z0-9-]{1,64}$/i.test(caller.header)) {
@@ -289,7 +289,7 @@ export function callerProblem(caller: CallerSettings | undefined): string | unde
   return undefined;
 }
 
-/** What's wrong with ranges a plugin exempts from limits by address, if anything. */
+/** What's wrong with ranges a feature exempts from limits by address, if anything. */
 export function exemptProblem(exempt: string[] | undefined): string | undefined {
   if (exempt === undefined) return undefined;
   if (!Array.isArray(exempt)) return "exempt is a list of CIDR ranges (192.0.2.0/24)";

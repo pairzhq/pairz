@@ -1,6 +1,6 @@
 /**
- * Merges plugins into one registry of primitives. The owner and every
- * executor build the same registry from the same plugins.
+ * Merges features into one registry of primitives. The owner and every
+ * executor build the same registry from the same features.
  */
 import { missingCollectionSchema } from "./collection.ts";
 import { Validator } from "@cfworker/json-schema";
@@ -11,11 +11,11 @@ import type {
   Context,
   Description,
   EventDef,
+  Feature,
+  Features,
   Guard,
   Labels,
   Merged,
-  Plugin,
-  Plugins,
   ProcessorDef,
   ReadContext,
   Resources,
@@ -160,29 +160,29 @@ export type Registry = {
   resources: Resources;
   adapters: Adapters;
   schedules: Record<string, ScheduleDef>;
-  /** The plugins' startup checks, run by `checked` once the runtime has what they ask. */
-  checks: { name: string; check: NonNullable<Plugin["check"]> }[];
-  /** Who reaches what: every plugin's rules, which restrict together. */
+  /** The features' startup checks, run by `checked` once the runtime has what they ask. */
+  checks: { name: string; check: NonNullable<Feature["check"]> }[];
+  /** Who reaches what: every feature's rules, which restrict together. */
   guards: Guard[];
-  /** Which plugin each guard is (by position in `guards`). */
-  guardPlugins: string[];
+  /** Which feature each guard is (by position in `guards`). */
+  guardFeatures: string[];
   /**
-   * Each collection's plugin, and whether it says who reaches it (its own
+   * Each collection's feature, and whether it says who reaches it (its own
    * guard, or its own `shared` entry): a rule of another's alone opening it
    * is warned of (owner.ts).
    */
-  ruledBy: Record<string, { plugin: string; own: boolean }>;
+  ruledBy: Record<string, { feature: string; own: boolean }>;
   /** What looks wrong at startup, though the app runs (see `warningsOf`): logged once. */
   warnings: string[];
-  /** What reads reveal to writes: the last plugin's. */
+  /** What reads reveal to writes: the last feature's. */
   labels?: Labels;
   /** Kinds of worker, by name. */
   workers: Record<string, WorkerKind>;
-  /** Plugins' routes, by pattern, each with the plugin that declares it (see runtime/routes.ts). */
-  routes: Record<string, { route: Route; plugin: string }>;
-  /** Plugins' `who`, in plugin order: the first that answers says who a request is. */
-  whos: { plugin: string; who: Who }[];
-  /** What each plugin builds on, by name (its `requires`). */
+  /** Features' routes, by pattern, each with the feature that declares it (see runtime/routes.ts). */
+  routes: Record<string, { route: Route; feature: string }>;
+  /** Features' `who`, in feature order: the first that answers says who a request is. */
+  whos: { feature: string; who: Who }[];
+  /** What each feature builds on, by name (its `requires`). */
   requires: Record<string, string[]>;
 };
 
@@ -215,14 +215,14 @@ export const says = (schema: unknown): boolean =>
 /**
  * What looks wrong, though the app runs: a collection whose schema names no
  * fields (its documents may hold anything, and writes check nothing); one
- * that another plugin's `shared` rule alone opens to outsiders (its own
- * plugin says nothing of who may reach it). A guard can't be read without
+ * that another feature's `shared` rule alone opens to outsiders (its own
+ * feature says nothing of who may reach it). A guard can't be read without
  * running it, so only `shared` entries are looked at.
  */
 function warningsOf(
-  plugins: Plugin[],
+  features: Feature[],
   registry: Registry,
-  declaredBy: Map<string, Plugin>,
+  declaredBy: Map<string, Feature>,
 ): string[] {
   const out: string[] = [];
   for (const [name, def] of Object.entries(registry.collections)) {
@@ -233,9 +233,9 @@ function warningsOf(
       );
     }
   }
-  const sharedOf = (p: Plugin) =>
+  const sharedOf = (p: Feature) =>
     plain(p.resources?.shared) ? Object.keys(p.resources.shared as object) : [];
-  for (const other of plugins) {
+  for (const other of features) {
     for (const name of sharedOf(other)) {
       const own = declaredBy.get(name);
       if (!own || own === other || own.guard || sharedOf(own).includes(name)) continue;
@@ -287,16 +287,16 @@ function distance(a: string, b: string): number {
 }
 
 /**
- * Plugins merge in order. Collections, Actions and Processors are unique: two
- * of one name are a mistake. Everything else is configuration a later plugin
+ * Features merge in order. Collections, Actions and Processors are unique: two
+ * of one name are a mistake. Everything else is configuration a later feature
  * may change: resources and schedules patch entry by entry (see `patch`), and
  * a later View, adapter or route replaces an earlier one of its name; `null`
- * removes any of them. Each plugin's `who` is kept, in order. What each plugin `requires` must be there, except in a
- * client's (`elsewhere`), which loads front ends whose plugins live with the
- * owner. Each plugin's startup check runs later (`checked`).
+ * removes any of them. Each feature's `who` is kept, in order. What each feature `requires` must be there, except in a
+ * client's (`elsewhere`), which loads front ends whose features live with the
+ * owner. Each feature's startup check runs later (`checked`).
  */
-export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Registry {
-  const plugins = (list as unknown[]).flat(Infinity) as Plugin[];
+export function merge(list: Features, options: { elsewhere?: boolean } = {}): Registry {
+  const features = (list as unknown[]).flat(Infinity) as Feature[];
   const registry: Registry = {
     collections: {},
     actions: {},
@@ -308,7 +308,7 @@ export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Reg
     schedules: {},
     checks: [],
     guards: [],
-    guardPlugins: [],
+    guardFeatures: [],
     ruledBy: {},
     warnings: [],
     workers: {},
@@ -332,17 +332,17 @@ export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Reg
       else target[name] = value;
     }
   };
-  // Which plugin declared each collection, for the warnings below.
-  const declaredBy = new Map<string, Plugin>();
-  for (const plugin of plugins) {
-    for (const [name, def] of Object.entries(plugin.collections ?? {})) {
+  // Which feature declared each collection, for the warnings below.
+  const declaredBy = new Map<string, Feature>();
+  for (const feature of features) {
+    for (const [name, def] of Object.entries(feature.collections ?? {})) {
       if ("schema" in def) {
         if (def.schema === missingCollectionSchema) {
           throw invalid(
             `Collection "${name}" has no schema: run \`pairz gen\` or write \`schema\`.`,
           );
         }
-        const allow = plugin.defaults?.allow;
+        const allow = feature.defaults?.allow;
         const queries = allow && def.queries && Object.fromEntries(
           Object.entries(def.queries).map(([key, q]) => [
             key,
@@ -350,28 +350,30 @@ export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Reg
           ]),
         );
         into(registry.collections, { [name]: queries ? { ...def, queries } : def }, "collection");
-        declaredBy.set(name, plugin);
+        declaredBy.set(name, feature);
         continue;
       }
-      // A patch: indexes on a collection an earlier plugin declared (its definition stays as it is).
+      // A patch: indexes on a collection an earlier feature declared (its definition stays as it is).
       const declared = registry.collections[name];
       if (!declared) {
-        throw invalid(`${plugin.name} adds indexes to "${name}", which no earlier plugin declares`);
+        throw invalid(
+          `${feature.name} adds indexes to "${name}", which no earlier feature declares`,
+        );
       }
       registry.collections[name] = {
         ...declared,
         indexes: [...declared.indexes ?? [], ...def.indexes],
       };
     }
-    for (const [name, def] of Object.entries(plugin.actions ?? {})) {
+    for (const [name, def] of Object.entries(feature.actions ?? {})) {
       if (def.as !== undefined && (typeof def.as !== "string" || !def.as.trim())) {
         throw invalid(`Action "${name}" needs a named grant in as`);
       }
-      const allow = def.allow ?? plugin.defaults?.allow;
+      const allow = def.allow ?? feature.defaults?.allow;
       into(registry.actions, { [name]: allow === def.allow ? def : { ...def, allow } }, "action");
     }
-    into(registry.events, plugin.events, "event");
-    for (const [name, def] of Object.entries(plugin.processors ?? {})) {
+    into(registry.events, feature.events, "event");
+    for (const [name, def] of Object.entries(feature.processors ?? {})) {
       if (def.as !== undefined && (typeof def.as !== "string" || !def.as.trim())) {
         throw invalid(`Processor "${name}" needs a named grant in as`);
       }
@@ -379,29 +381,29 @@ export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Reg
         throw invalid(`Processor "${name}" start can only be "now": without it, the first event`);
       }
     }
-    into(registry.processors, plugin.processors, "processor");
-    replace(registry.views, plugin.views ?? {});
-    for (const [kind, entries] of Object.entries(plugin.resources ?? {})) {
+    into(registry.processors, feature.processors, "processor");
+    replace(registry.views, feature.views ?? {});
+    for (const [kind, entries] of Object.entries(feature.resources ?? {})) {
       registry.resources[kind] = patch(registry.resources[kind], entries) as Record<
         string,
         unknown
       >;
     }
-    for (const [port, entries] of Object.entries(plugin.adapters ?? {})) {
+    for (const [port, entries] of Object.entries(feature.adapters ?? {})) {
       replace(registry.adapters[port] ??= {}, entries);
     }
-    into(registry.workers, plugin.workers, "worker kind");
-    if (plugin.guard) {
-      registry.guards.push(plugin.guard);
-      registry.guardPlugins.push(plugin.name);
+    into(registry.workers, feature.workers, "worker kind");
+    if (feature.guard) {
+      registry.guards.push(feature.guard);
+      registry.guardFeatures.push(feature.name);
     }
-    if (plugin.who) registry.whos.push({ plugin: plugin.name, who: plugin.who });
-    for (const [key, route] of Object.entries(plugin.routes ?? {})) {
+    if (feature.who) registry.whos.push({ feature: feature.name, who: feature.who });
+    for (const [key, route] of Object.entries(feature.routes ?? {})) {
       if (route === null) delete registry.routes[key];
-      else registry.routes[key] = { route, plugin: plugin.name };
+      else registry.routes[key] = { route, feature: feature.name };
     }
-    if (plugin.labels) registry.labels = plugin.labels;
-    for (const [name, entry] of Object.entries(plugin.schedules ?? {})) {
+    if (feature.labels) registry.labels = feature.labels;
+    for (const [name, entry] of Object.entries(feature.schedules ?? {})) {
       if (entry === null) delete registry.schedules[name];
       else registry.schedules[name] = patch(registry.schedules[name], entry) as ScheduleDef;
     }
@@ -424,33 +426,33 @@ export function merge(list: Plugins, options: { elsewhere?: boolean } = {}): Reg
     if (kind.includes(":")) throw invalid(`Worker kind "${kind}" can't have ":" in its name`);
     for (const action of [def.admit, def.ready, def.gone]) {
       if (action && !registry.actions[action]) {
-        throw invalid(`Worker kind "${kind}" names "${action}", which no plugin declares`);
+        throw invalid(`Worker kind "${kind}" names "${action}", which no feature declares`);
       }
     }
   }
-  // What each plugin builds on is there.
-  const names = new Set(plugins.map((p) => p.name));
-  for (const plugin of options.elsewhere ? [] : plugins) {
-    const missing = (plugin.requires ?? []).filter((name) => !names.has(name));
-    if (missing.length) throw invalid(`${plugin.name} needs ${missing.join(", ")}: add it too`);
+  // What each feature builds on is there.
+  const names = new Set(features.map((p) => p.name));
+  for (const feature of options.elsewhere ? [] : features) {
+    const missing = (feature.requires ?? []).filter((name) => !names.has(name));
+    if (missing.length) throw invalid(`${feature.name} needs ${missing.join(", ")}: add it too`);
   }
-  registry.checks = plugins.flatMap((p) => p.check ? [{ name: p.name, check: p.check }] : []);
-  if (!options.elsewhere) registry.warnings = warningsOf(plugins, registry, declaredBy);
-  for (const [name, plugin] of declaredBy) {
-    const shared = plugin.resources?.shared;
+  registry.checks = features.flatMap((p) => p.check ? [{ name: p.name, check: p.check }] : []);
+  if (!options.elsewhere) registry.warnings = warningsOf(features, registry, declaredBy);
+  for (const [name, feature] of declaredBy) {
+    const shared = feature.resources?.shared;
     registry.ruledBy[name] = {
-      plugin: plugin.name,
-      own: !!plugin.guard || (plain(shared) && Object.hasOwn(shared, name)),
+      feature: feature.name,
+      own: !!feature.guard || (plain(shared) && Object.hasOwn(shared, name)),
     };
   }
-  registry.requires = Object.fromEntries(plugins.map((p) => [p.name, p.requires ?? []]));
+  registry.requires = Object.fromEntries(features.map((p) => [p.name, p.requires ?? []]));
   return registry;
 }
 
 /**
- * Runs every plugin's startup check on the merged configuration, in order;
+ * Runs every feature's startup check on the merged configuration, in order;
  * the first that throws stops the runtime from starting. What their checks
- * say is off (a part waiting on a setting), by plugin, to be told.
+ * say is off (a part waiting on a setting), by feature, to be told.
  */
 export async function checked(registry: Registry, call: Merged["call"]): Promise<string[]> {
   const merged: Merged = {
@@ -466,7 +468,7 @@ export async function checked(registry: Registry, call: Merged["call"]): Promise
       const said = await check(merged);
       if (typeof said === "string" && said) off.push(`${name}: ${said}`);
     } catch (error) {
-      // A plugin's own words at startup, for its developer: not a request's.
+      // A feature's own words at startup, for its developer: not a request's.
       throw failure(
         "invalid",
         `${name}: ${error instanceof Error ? error.message : String(error)}`,
@@ -479,7 +481,7 @@ export async function checked(registry: Registry, call: Merged["call"]): Promise
 /** Each registry's description, made once. */
 const descriptions = new WeakMap<Registry, Description>();
 
-/** What a registry's plugins declare (see `Description`), made once and kept. */
+/** What a registry's features declare (see `Description`), made once and kept. */
 export function described(registry: Registry): Description {
   let made = descriptions.get(registry);
   if (made) return made;
@@ -504,7 +506,7 @@ export function described(registry: Registry): Description {
 /** Each unrecorded Action's input check, made once. */
 const inputChecks = new WeakMap<ActionDef, (value: unknown) => void>();
 
-/** A declared grant is checked before plugin code can pass it on to another Action or read. */
+/** A declared grant is checked before feature code can pass it on to another Action or read. */
 export function runAction<R>(
   registry: Registry,
   name: string,
@@ -614,7 +616,7 @@ export async function readCall<R>(
 }
 
 /**
- * Checks an event a plugin emits: declared, and its data as declared. Each
+ * Checks an event a feature emits: declared, and its data as declared. Each
  * schema is compiled the first time its type is emitted.
  */
 export function events(
@@ -623,7 +625,7 @@ export function events(
   const checks = new Map<string, (value: unknown) => void>();
   return (type, data) => {
     const def = registry.events[type];
-    if (!def) throw invalid(`Undeclared event "${type}": a plugin declares it in its events`);
+    if (!def) throw invalid(`Undeclared event "${type}": a feature declares it in its events`);
     let check = checks.get(type);
     if (!check) checks.set(type, check = compile(def.schema, `event "${type}"`));
     check(data);

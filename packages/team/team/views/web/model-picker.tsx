@@ -31,7 +31,7 @@ import {
   Notice,
   Skeleton,
 } from "pairz/web";
-import type { OfferedModel, OfferedProvider } from "pairz/plugins/models/contract";
+import type { OfferedModel, OfferedProvider } from "pairz/features/models/contract";
 import { formatList } from "pairz/web/words";
 import { say } from "./words.ts";
 

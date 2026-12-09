@@ -1,7 +1,7 @@
 /**
  * The owner (cell): the only holder of its store. It commits every write,
  * sequences events, publishes events and live frames, and schedules
- * Processors. Plugin code runs in executors, which reach the store only by
+ * Processors. Feature code runs in executors, which reach the store only by
  * sending ops to the owner over Oxian.
  */
 import type { AppName } from "./names.ts";
@@ -17,8 +17,8 @@ import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
 import type {
   Description,
+  Features,
   Guard,
-  Plugins,
   ProcessorDef,
   ReadContext,
   RenderOptions,
@@ -209,7 +209,7 @@ export type Owner<
    * An actor (anyone but the system) reads it only as they read the
    * collection directly from outside: where a rule speaks for its reads by
    * them, and their scope (a key's) lists it. Elsewhere it's refused
-   * (`forbidden`): a collection no rule speaks for is plugin code's alone,
+   * (`forbidden`): a collection no rule speaks for is feature code's alone,
    * and the runtime's own (`sys.*`) nobody's outside.
    *
    * The owner reads it itself, so it crosses no wire: a query's answer comes
@@ -231,7 +231,7 @@ export type Owner<
     item: unknown,
     options?: RenderOptions,
   ): Promise<R | undefined>;
-  /** What the plugins declare: collections' schemas, Actions, Views by name, resources. */
+  /** What the features declare: collections' schemas, Actions, Views by name, resources. */
   describe(): Description;
   /**
    * Observes a View: its output now, and again whenever what it read
@@ -277,20 +277,20 @@ export type Owner<
   stats(): Stats;
   /**
    * SQL beside the collections, for trusted host code only (the maintenance
-   * plugin's routes): plugin code never gets it. See runtime/maintain.ts.
+   * feature's routes): feature code never gets it. See runtime/maintain.ts.
    */
   maintenance: Maintenance;
   /** The Oxian Hypervisor executors connect to; serve it to accept remote executors. */
   hypervisor: Hypervisor;
   /**
-   * Answers a request (see fetch.ts): plugins' routes, as whoever the
+   * Answers a request (see fetch.ts): features' routes, as whoever the
    * request is, and the runtime's own paths, its socket (`/oxian`) and
    * `POST /connect`. A host only calls it: `Deno.serve(runtime.fetch)`.
    * `info` is what a listener gives beside the request (Deno's, Bun's server).
    */
   fetch(request: Request, info?: unknown): Promise<Response>;
   /**
-   * Plugins' workers, for trusted host code (a route streaming a request to a
+   * Features' workers, for trusted host code (a route streaming a request to a
    * computer): what `ctx.workers.dispatch` sends from an Action, with the
    * job's input as bytes (`body`, streamed) rather than JSON. Fails with code
    * `offline` when none with that id is connected, `invalid` for a workload
@@ -411,7 +411,7 @@ function same(a: string, b: string): boolean {
 export async function createOwner(
   options: {
     store: Store;
-    plugins: Plugins;
+    features: Features;
     transports: Transport[];
     /** Executors connecting over a remote transport must present this key. */
     key?: string;
@@ -426,7 +426,7 @@ export async function createOwner(
     cache?: { documents?: number; queries?: number; kept?: number } | false;
     /** Where the owner records its metrics (jobs, ops, commits, events, lag, cache). */
     metrics?: Metrics;
-    /** What plugin code (`ctx.fetch`) calls outside services with (default: the platform's). */
+    /** What feature code (`ctx.fetch`) calls outside services with (default: the platform's). */
     fetch?: typeof fetch;
     /** What timers run on (the system's by default; `manualClock` in tests). */
     clock?: Clock;
@@ -455,7 +455,7 @@ export async function createOwner(
   }
   const limited = limitsProblem(options.browsers);
   if (limited) throw invalid(limited);
-  const registry = merge(options.plugins);
+  const registry = merge(options.features);
   checkHttp(registry);
   // What looks wrong: told through `warn` (the console, once a message, by default).
   const warn = options.warn === false ? () => {} : options.warn ?? warnOnce;
@@ -583,7 +583,7 @@ export async function createOwner(
   const memory = fleeting.size ? memoryStore() : undefined;
   const inMemory = (op: Op): boolean => "collection" in op && fleeting.has(op.collection);
   const known = (op: Op) => {
-    // What plugin code writes holds no `$blob` key (see blobs.ts). Offloading looks as it walks
+    // What feature code writes holds no `$blob` key (see blobs.ts). Offloading looks as it walks
     // what's stored; an upsert's filter (it seeds the new document) and in-memory writes (never
     // offloaded) are looked at here. So are an update's field paths: `{ $set: { "a.$blob": … } }`
     // would make one, as would a path through `__proto__` reach every object's prototype.
@@ -798,7 +798,7 @@ export async function createOwner(
     cause?: string;
     actor?: Actor;
     /**
-     * The writes are plugin code's or a caller's, not the owner's own: what they store may
+     * The writes are feature code's or a caller's, not the owner's own: what they store may
      * hold no `$blob` key, as only the owner makes references (offloading refuses one).
      */
     foreign?: true;
@@ -1024,7 +1024,7 @@ export async function createOwner(
       rules,
     );
     if (said === true) return;
-    // What it goes beyond, as the labels' plugin says it, or as the runtime does.
+    // What it goes beyond, as the labels' feature says it, or as the runtime does.
     const beyond = typeof said === "string" && said.trim()
       ? said
       : "what the actor it acts for may do";
@@ -1197,7 +1197,7 @@ export async function createOwner(
     return values;
   };
 
-  // Who reaches what: the plugins' rules, as filters (see `Guard`). They read freely, and what
+  // Who reaches what: the features' rules, as filters (see `Guard`). They read freely, and what
   // they work out over and over (reach) is kept until a commit changes what it read (kept.ts).
   // `track` hears each read, kept or not: an observed View follows what its rules read.
   function ruling(
@@ -1289,28 +1289,28 @@ export async function createOwner(
       );
       if (said !== undefined) {
         found = true;
-        speaking.push(registry.guardPlugins[i]);
+        speaking.push(registry.guardFeatures[i]);
       }
     }
     if (found) foreignRule(collection, speaking);
     return found;
   };
   /**
-   * Said once a collection: an outsider let in by another plugin's guard alone, where the
-   * collection's own plugin says nothing of who reaches it (no guard, no `shared` entry of its own).
+   * Said once a collection: an outsider let in by another feature's guard alone, where the
+   * collection's own feature says nothing of who reaches it (no guard, no `shared` entry of its own).
    */
   const foreignRuled = new Set<string>();
   const foreignRule = (collection: string, speaking: string[]) => {
     const ruled = registry.ruledBy[collection];
-    if (!ruled || ruled.own || speaking.includes(ruled.plugin) || foreignRuled.has(collection)) {
+    if (!ruled || ruled.own || speaking.includes(ruled.feature) || foreignRuled.has(collection)) {
       return;
     }
     foreignRuled.add(collection);
     warn(
-      `Collection "${collection}" (${ruled.plugin}) was opened to an outsider by ` +
+      `Collection "${collection}" (${ruled.feature}) was opened to an outsider by ` +
         `${
           [...new Set(speaking)].join(", ")
-        }'s guard alone: say who reaches it in ${ruled.plugin}.`,
+        }'s guard alone: say who reaches it in ${ruled.feature}.`,
     );
   };
   /**
@@ -1426,7 +1426,7 @@ export async function createOwner(
    * delete) of a declared collection, never `sys.*`; never naming a private
    * field; and only where a rule speaks for the collection's reads (or
    * writes) by them, asked as their own (`direct`), and their scope lists it.
-   * A collection no rule speaks for is plugin code's alone.
+   * A collection no rule speaks for is feature code's alone.
    */
   const admitted = async (actor: Actor, op: StoreOp): Promise<void> => {
     if (!("collection" in op) || !OUTSIDE.has(op.op)) {
@@ -1771,11 +1771,11 @@ export async function createOwner(
     return request.outside && last && isRead(last) ? hidden(last, value) : value;
   };
 
-  // Workers of plugins' kinds (computers…): admitted by their kind's Action, then found by id.
+  // Workers of features' kinds (computers…): admitted by their kind's Action, then found by id.
   const connected = workerPresence();
   /** What a worker shows to reconnect: a secret of its own, for a day. */
   const resumed = expiring<string, { kind: string; id: string }>(DAY);
-  /** Who a worker of a plugin's kind is, from `<kind>:<secret>`; undefined: not one. */
+  /** Who a worker of a feature's kind is, from `<kind>:<secret>`; undefined: not one. */
   const workerOf = async (credential: { kind: string; capability: unknown }) => {
     const capability = String(credential.capability);
     const kind = capability.slice(0, Math.max(capability.indexOf(":"), 0));
@@ -1793,7 +1793,7 @@ export async function createOwner(
     return { kind, id: String(who.id) };
   };
 
-  // Remote executors prove the shared key; a browser, a ticket `/connect` issued; a plugin's
+  // Remote executors prove the shared key; a browser, a ticket `/connect` issued; a feature's
   // worker, what its kind's Action knows. Oxian fences their sessions.
   let generation = 0;
   const admit: HypervisorOptions["admit"] = async (
@@ -1938,7 +1938,7 @@ export async function createOwner(
       timeoutMs: WORK_MS,
       admit: (context) => {
         const job = context.parent?.operationId;
-        // Only executors, in a job, reach storage or send work on: browsers and plugins'
+        // Only executors, in a job, reach storage or send work on: browsers and features'
         // workers ask nothing here.
         const provider = context.definition.providerId;
         if (!job || provider === BROWSER || provider.startsWith("worker:")) return undefined;
@@ -2009,7 +2009,7 @@ export async function createOwner(
     rule: (actor, collection) => rule(actor, "read", collection),
     watch: (remote, actor) => observers.observe(READ_VIEW, remote, { actor }),
   });
-  // The runtime as a fetch handler: its socket, `/connect`, `/api/`, and plugins' routes.
+  // The runtime as a fetch handler: its socket, `/connect`, `/api/`, and features' routes.
   const http = createFetch({
     registry,
     runtime: () => api,
@@ -2035,7 +2035,7 @@ export async function createOwner(
   };
 
   /**
-   * A job's work sent on to a worker of a plugin's kind: it says first
+   * A job's work sent on to a worker of a feature's kind: it says first
    * (its metadata) whether that worker took it, then streams its output.
    */
   const sending =

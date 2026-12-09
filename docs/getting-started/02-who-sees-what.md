@@ -12,7 +12,7 @@ status: stable
 > [Who, for whom, where](../reference.md#who-for-whom-where),
 > [Who may call](../reference.md#who-may-call-allow),
 > [Rules: `guard` and `labels`](../reference.md#rules-guard-and-labels),
-> [spaces](../reference/plugins/spaces.md), [contacts](../reference/plugins/contacts.md)
+> [spaces](../reference/features/spaces.md), [contacts](../reference/features/contacts.md)
 
 ## The pain
 
@@ -43,14 +43,14 @@ Three parts: who is asking, where things live, and one rule.
 
 ### Who is asking
 
-Pairz's `access` plugins know who is who: `spaces` keeps spaces and their members, `identity` keeps
+Pairz's `access` features know who is who: `spaces` keeps spaces and their members, `identity` keeps
 people, and `contacts` keeps people from outside. `app.ts` adds them, with Pairz's `models` and
 `chat`, because a customer's chat is chat's `thread`. Staff are **people**, and the desk is a
 **space** Sam manages:
 
 ```ts
-/** Every plugin the salon runs, in order: the server, the scripts and the tests run this list. */
-export function plugins(): Plugin[] {
+/** Every feature the salon runs, in order: the server, the scripts and the tests run this list. */
+export function features(): Feature[] {
   return [models, chat, ...access, devSignIn, bookings, salon];
 }
 
@@ -90,12 +90,12 @@ writer's. Nothing in the Actions filters anything.
 
 If Bia reads bookings, she sees only hers. So "is Tuesday free?" can't be asked of `booking`: it
 goes to a second collection, `collections/slot_taken.ts`, which no rule speaks for. Nobody outside
-the app reads it; only plugin code does:
+the app reads it; only the feature's own code does:
 
 ```ts
 /**
  * A slot taken (its `_id` is the slot's: `tue-10`), and the booking that took it. No rule speaks
- * for it, so only the plugin's code reads it: a customer learns a slot is gone, never whose it is.
+ * for it, so only the feature's code reads it: a customer learns a slot is gone, never whose it is.
  */
 export interface SlotTaken {
   /** The booking that took it. */
@@ -162,7 +162,7 @@ run: async (ctx, input: Input) => {
   still check that the booking lands within the caller's reach.
 - **Both writes, one transaction** (`transaction: true`, from chapter 1): a write the rules refuse
   ends it, and nothing is kept, not even the `slot_taken`.
-- `Thread` is chat's type for its documents, from `pairz/plugins/agents`: a plugin built on chat
+- `Thread` is chat's type for its documents, from `pairz/features/agents`: a feature built on chat
   imports its contract, never its code.
 
 `booking.cancel` deletes the booking and frees its slot, in one transaction too. It takes the slot,
@@ -170,13 +170,13 @@ since a slot is booked once, and someone else's booking isn't found, for the sam
 
 ### Who may call, and what never comes from outside
 
-`plugin.ts` now says what bookings builds on, who may call, and one rule `shared` can't say:
+`feature.ts` now says what bookings builds on, who may call, and one rule `shared` can't say:
 
 ```ts
-import { byCollection, failure, peopleOrContacts, type Plugin } from "pairz";
+import { byCollection, failure, type Feature, peopleOrContacts } from "pairz";
 
 export default {
-  // A booking is part of a chat, in a space: chat's and spaces' plugins come first.
+  // A booking is part of a chat, in a space: chat's and spaces' features come first.
   requires: ["chat", "spaces"],
   // Who may call bookings' Actions and queries: people and contacts, and agents working for them.
   defaults: { allow: peopleOrContacts },
@@ -189,7 +189,7 @@ export default {
       return undefined;
     },
   }),
-} satisfies Partial<Plugin>;
+} satisfies Partial<Feature>;
 ```
 
 - **`allow`** says who may call, whichever way the call comes in. For an agent it's asked of the
@@ -227,13 +227,13 @@ await assert.rejects(
 - **The rule is data, in `resources/shared.ts`,** and no Action filters by who's asking: no
   `if (actor.kind === "contact")`, no `where: { thread }` added by hand. AGENTS.md: "Rules at the
   data, `shared` first".
-- **Whether a slot is free comes from a collection no rule speaks for,** read only by plugin code.
-  An Action that reads `booking` to check a slot would miss other customers' bookings, since it runs
-  as its caller: Caio would double-book Bia's Tuesday.
+- **Whether a slot is free comes from a collection no rule speaks for,** read only by the feature's
+  own code. An Action that reads `booking` to check a slot would miss other customers' bookings,
+  since it runs as its caller: Caio would double-book Bia's Tuesday.
 - **A `guard` for what `shared` can't say, by collection.** `byCollection({ booking: … })`, never a
   guard that answers for every collection.
-- **`requires` names what the plugin builds on,** and it imports only their contracts (`Thread`,
-  from `pairz/plugins/agents`). `tests/boundaries.test.ts` fails otherwise.
+- **`requires` names what the feature builds on,** and it imports only their contracts (`Thread`,
+  from `pairz/features/agents`). `tests/boundaries.test.ts` fails otherwise.
 - **The tests call as each actor,** a contact included, and assert refusals with `assert.rejects`,
   not only what works.
 - **Names match the reference and the `.d.ts`, not memory:** `peopleOrContacts`, `byCollection`,

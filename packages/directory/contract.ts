@@ -1,5 +1,5 @@
 /**
- * The directory plugin's contract: what other plugins' front ends use of it
+ * The directory feature's contract: what other features' front ends use of it
  * in the browser, its browser half (views/web/orgs.ts): the person's orgs
  * and invitations, going between them, and staff's console. They reach the
  * rest over HTTP, at the directory's routes (`/orgs`, `/console/orgs`,

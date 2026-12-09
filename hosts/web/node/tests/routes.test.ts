@@ -12,7 +12,7 @@ import {
   type Actor,
   createRuntime,
   defineAction,
-  definePlugin,
+  defineFeature,
   type Route,
 } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
@@ -44,7 +44,7 @@ const echoRoute: Route = (request) => {
   return response;
 };
 
-const hooks = definePlugin({
+const hooks = defineFeature({
   name: "hooks",
   actions: {
     "probe.who": defineAction({
@@ -71,7 +71,7 @@ const closed = (ws: WebSocket) =>
   new Promise<void>((resolve) => ws.addEventListener("close", () => resolve(), { once: true }));
 
 test("without a page: the app's routes, a route's socket, /health, and nothing else", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [hooks] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [hooks] });
   const server = await listen(runtime.fetch);
   const base = `http://127.0.0.1:${server.port}`;
   try {
@@ -117,10 +117,10 @@ async function echo(url: string) {
 test("with the page, the routes take sockets of their own too", async () => {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       hooks,
       webPage,
-      definePlugin({
+      defineFeature({
         name: "settings",
         resources: { page: { code: { entry: "app.js", files: { "app.js": "" } } } },
       }),
@@ -136,7 +136,7 @@ test("with the page, the routes take sockets of their own too", async () => {
 });
 
 test("without a page, the runtime's own socket still takes its clients", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [testWho, hooks] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [testWho, hooks] });
   const server = await listen(runtime.fetch);
   const ana: Actor = { kind: "person", id: "ana" };
   const client = connect({
@@ -145,7 +145,7 @@ test("without a page, the runtime's own socket still takes its clients", async (
       config: { url: `ws://127.0.0.1:${server.port}/oxian`, allowInsecureLoopback: true },
     },
     ticket: () => ticketFor(runtime, ana),
-    plugins: [],
+    features: [],
   });
   try {
     await client.ready;
@@ -158,7 +158,7 @@ test("without a page, the runtime's own socket still takes its clients", async (
 });
 
 test("shutting down lets a running request finish, and stops listening", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), plugins: [hooks] });
+  const runtime = await createRuntime({ store: memoryStore(), features: [hooks] });
   const server = await listen(runtime.fetch);
   const base = `http://127.0.0.1:${server.port}`;
   const relay = await opened(`ws://127.0.0.1:${server.port}/relay`);

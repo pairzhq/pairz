@@ -1,8 +1,8 @@
 /**
- * Plugins compose; they don't style (the product packages' neither). A
- * plugin's own CSS (its `.css` files, `style={{…}}` props, SVG paint
+ * Features compose; they don't style (the product packages' neither). A
+ * feature's own CSS (its `.css` files, `style={{…}}` props, SVG paint
  * attributes) is only its layout, on the theme's variables, so a theme
- * rebrands every plugin. This fails on what would escape the theme on the
+ * rebrands every feature. This fails on what would escape the theme on the
  * web:
  *
  * - **Colour literals**, anywhere in a declaration: hex (`#fff`), `rgb()`,
@@ -17,7 +17,7 @@
  * It allows `var(--…)`, `color-mix()` over variables (`color-mix(in oklab,
  * var(--primary) 9%, var(--background))`), `transparent`, `currentColor`,
  * `inherit` (and `initial`, `unset`, `none`), and any length that isn't a
- * radius. Comments are ignored, and so is a plugin's own theme resource
+ * radius. Comments are ignored, and so is a feature's own theme resource
  * (`resources/theme.ts`), where colours are data. Hosts aren't checked: the
  * web host's theme and toolkit are where the literals live.
  */
@@ -163,7 +163,7 @@ export function problems(source: string, stylesheet = false): string[] {
 }
 
 /**
- * A plugin's code and CSS: its .ts, .tsx and .css files, but not its tests, its own theme
+ * A feature's code and CSS: its .ts, .tsx and .css files, but not its tests, its own theme
  * resource or the modules generated from its .css files.
  */
 function files(dir: string): string[] {
@@ -235,9 +235,9 @@ test("the styles rule: what it allows, and what it doesn't", () => {
   );
 });
 
-test("plugins style only their layout, on the theme's variables", () => {
-  // The standard plugins, and the product packages' (packages/).
-  const found = ["plugins", "packages"].flatMap((dir) => files(join(ROOT, dir))).flatMap((path) =>
+test("features style only their layout, on the theme's variables", () => {
+  // The standard features, and the product packages' (packages/).
+  const found = ["features", "packages"].flatMap((dir) => files(join(ROOT, dir))).flatMap((path) =>
     problems(readFileSync(path, "utf8"), path.endsWith(".css")).map((p) =>
       `${relative(ROOT, path).split(sep).join("/")}:${p}`
     )

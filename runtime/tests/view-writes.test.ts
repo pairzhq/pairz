@@ -10,7 +10,7 @@ import {
   type Actor,
   createRuntime,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type ViewContext,
 } from "../mod.ts";
 import { connect } from "../client.ts";
@@ -31,7 +31,7 @@ type Memos = {
   locked(): Promise<unknown>;
 };
 
-const memos = definePlugin({
+const memos = defineFeature({
   name: "memos",
   collections: {
     memo: defineCollection({
@@ -68,7 +68,7 @@ const memos = definePlugin({
   },
 });
 
-const front = definePlugin({ name: "memos-web", views: memos.views });
+const front = defineFeature({ name: "memos-web", views: memos.views });
 
 async function until(check: () => boolean, what: string, ms = 2_000) {
   for (let i = 0; i < ms / 10 && !check(); i++) await new Promise((r) => setTimeout(r, 10));
@@ -77,7 +77,7 @@ async function until(check: () => boolean, what: string, ms = 2_000) {
 
 test("in the owner: a View's handlers write as its viewer, under the rules and the schema", async () => {
   const store = memoryStore();
-  const rt = await createRuntime({ store, plugins: [memos, testWho] });
+  const rt = await createRuntime({ store, features: [memos, testWho] });
   try {
     const view = rt.observe<Memos>("memos", {}, { actor: ana });
     const ready = await view.ready;
@@ -120,13 +120,13 @@ test("in a browser: a View's handlers write through the person's own connection"
   const topic = `view-writes.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    plugins: [memos, testWho],
+    features: [memos, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const client = connect({
     transport: { type: "in-process", config: { topic } },
     ticket: () => ticketFor(rt, ana),
-    plugins: [front],
+    features: [front],
   });
   try {
     await client.ready;

@@ -24,7 +24,7 @@ function sources(dir: string): string[] {
 }
 
 test("nothing imports React's DOM client as it's imported: the host and the widget load it to draw", () => {
-  const eager = ["hosts", "plugins", "packages", "runtime"].flatMap((dir) =>
+  const eager = ["hosts", "features", "packages", "runtime"].flatMap((dir) =>
     sources(join(ROOT, dir))
   )
     .filter((file) =>

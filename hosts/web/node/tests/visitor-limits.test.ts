@@ -10,18 +10,18 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
   type Actor,
   createRuntime,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type ViewContext,
 } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../../../plugins/models/mod.ts";
-import { chat } from "../../../../plugins/agents/chat/mod.ts";
-import { access } from "../../../../plugins/access/mod.ts";
-import { webLines } from "../../../../plugins/interfaces/web/lines.ts";
+import models, { type LlmAdapter } from "../../../../features/models/mod.ts";
+import { chat } from "../../../../features/agents/chat/mod.ts";
+import { access } from "../../../../features/access/mod.ts";
+import { webLines } from "../../../../features/interfaces/web/lines.ts";
 import { test } from "../../../../testing/mod.ts";
-import { attached } from "../../../../plugins/agents/tests/fixtures/files.ts";
+import { attached } from "../../../../features/agents/tests/fixtures/files.ts";
 import { listen, type Listener } from "../serve.ts";
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -36,7 +36,7 @@ const script: LlmAdapter = {
   },
 };
 
-const app = definePlugin({
+const app = defineFeature({
   name: "app",
   resources: {
     provider: { script: { adapter: "script" }, ear: { adapter: "ear" } },
@@ -63,7 +63,7 @@ const app = definePlugin({
 });
 
 /** What a page reads, as whoever it is. */
-const page = definePlugin({
+const page = defineFeature({
   name: "page",
   views: {
     // Every live document but one: a read that names nothing, run again on every change.
@@ -86,7 +86,7 @@ const ana: Actor = { kind: "person", id: "ana" };
 async function setup(fn: (server: Listener, runtime: Runtime) => Promise<void>) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [models, chat, ...access, webLines, app],
+    features: [models, chat, ...access, webLines, app],
   });
   const server = await listen(runtime.fetch);
   try {
@@ -133,7 +133,7 @@ const browser = (server: Listener, ticket: string): Client =>
       },
     },
     ticket: () => Promise.resolve(ticket),
-    plugins: [page],
+    features: [page],
   });
 
 /** A member's 20-chunk turn, from asking to its answer, in ms. */

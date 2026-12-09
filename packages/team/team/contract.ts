@@ -1,5 +1,5 @@
 /**
- * The team plugin's contract: the shape of an agent people made, and of the
+ * The team feature's contract: the shape of an agent people made, and of the
  * hints its model picker takes on the web. The rest is reached by name: its
  * collection `agent`, its queries (`agent.known`, `agent.options`), its
  * Actions (`agent.create`, `agent.update`, `agent.delete`, `agent.draft`),

@@ -1,6 +1,6 @@
 /**
  * The field paths a write may name. A part that starts with `$` would let
- * an update build what plugin code can't write whole (`{ $set: { "a.$blob":
+ * an update build what feature code can't write whole (`{ $set: { "a.$blob":
  * … } }` makes a blob reference), and one through `__proto__` would change
  * every object's prototype (Node and Bun follow it; Deno has no `__proto__`).
  * So no part of an update's path, or an upsert's seed, may start with `$` or
@@ -9,7 +9,13 @@
  * reference (a large string's stand-in) as it does at a string.
  */
 import { assertEquals, assertThrows } from "@std/assert";
-import { createRuntime, defineAction, defineCollection, definePlugin, type Store } from "../mod.ts";
+import {
+  createRuntime,
+  defineAction,
+  defineCollection,
+  defineFeature,
+  type Store,
+} from "../mod.ts";
 import { applyUpdate, get, matches, seedOf } from "../mongo.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
@@ -123,7 +129,7 @@ test("a read follows a document's own fields, never its prototype's", () => {
   assertEquals(matches({ _id: "x" }, { "toString": { $exists: true } }), false);
 });
 
-const profiles = definePlugin({
+const profiles = defineFeature({
   name: "profiles",
   collections: {
     profile: defineCollection({
@@ -144,8 +150,8 @@ const profiles = definePlugin({
 });
 
 for (const [name, make] of Object.entries(stores)) {
-  test(`${name}: plugin code's updates name no $ field and never the prototype`, async () => {
-    const runtime = await createRuntime({ store: await make(), plugins: [profiles] });
+  test(`${name}: feature code's updates name no $ field and never the prototype`, async () => {
+    const runtime = await createRuntime({ store: await make(), features: [profiles] });
     const patch = (id: string, update: unknown, upsert = true) =>
       runtime.call("profile.patch", { json: JSON.stringify({ id, update, upsert }) });
     try {

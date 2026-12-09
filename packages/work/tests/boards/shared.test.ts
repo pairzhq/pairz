@@ -12,11 +12,11 @@ import {
   columnOf,
   DEFAULT_COLUMNS,
   stageOf,
-} from "../../plugins/boards/lib/columns.ts";
-import { daysUntil, dueSaid } from "../../plugins/boards/lib/dates.ts";
-import { between, byOrder, indexOf, orderAt, STEP } from "../../plugins/boards/lib/order.ts";
-import { type Someone, whoIs } from "../../plugins/boards/lib/people.ts";
-import { heard, onBoard } from "../../plugins/boards/lib/said.ts";
+} from "../../features/boards/lib/columns.ts";
+import { daysUntil, dueSaid } from "../../features/boards/lib/dates.ts";
+import { between, byOrder, indexOf, orderAt, STEP } from "../../features/boards/lib/order.ts";
+import { type Someone, whoIs } from "../../features/boards/lib/people.ts";
+import { heard, onBoard } from "../../features/boards/lib/said.ts";
 
 const cards = (...orders: number[]) => orders.map((order, i) => ({ _id: `c${i}`, order }));
 

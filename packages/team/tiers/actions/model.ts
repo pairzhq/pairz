@@ -12,15 +12,15 @@
  * Where the app has plans (providers with `harness`), the chain goes with
  * the plans its person has connected now, in the plans' order, and the
  * models those that said so run: `{ model: chain, harnesses, served? }`
- * (none for a turn that's nobody's), and the models plugin runs each model
+ * (none for a turn that's nobody's), and the models feature runs each model
  * on them before its API, model by model (see shared/plans.ts). Where the
  * org uses members' subscriptions whenever possible (its `plansFirst`),
  * every model on their plans first, then the tier's `fallbacks` on their
  * plans only: `{ …, plansFirst: true, planFallbacks? }`. Asking which they
- * have is one read per plugin that keeps plans, beside the rest.
+ * have is one read per feature that keeps plans, beside the rest.
  */
 import { defineAction, personOf } from "pairz";
-import { connectedOf } from "pairz/plugins/models/contract";
+import { connectedOf } from "pairz/features/models/contract";
 import { harnessesOf, plansOf } from "../shared/plans.ts";
 import { levelsOf, orgTiersOf } from "../shared/shown.ts";
 import { entryOf, kindOf, onPlans, tierIn } from "../shared/tiers.ts";

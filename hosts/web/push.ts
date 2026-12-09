@@ -1,5 +1,5 @@
 /**
- * The page's side of push notifications (plugins/interfaces/push): whether
+ * The page's side of push notifications (features/interfaces/push): whether
  * this browser can have them, and turning them on and off for it, with the
  * service worker the page registered (`/sw.js`, see pwa.ts).
  *

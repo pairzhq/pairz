@@ -1,5 +1,5 @@
 /**
- * A remote executor for the terminal agent: runs its plugins' code in this
+ * A remote executor for the terminal agent: runs its features' code in this
  * process and reaches the owner only over Oxian's WebSocket transport.
  *
  *   deno task chat --listen=8787 --executors=0   the owner, in one terminal
@@ -11,7 +11,7 @@
 import { parseArgs } from "@std/cli/parse-args";
 import { createExecutor } from "../../runtime/mod.ts";
 import { envVar } from "../../runtime/legacy-env.ts";
-import { EXECUTORS, KEY_FILE, plugins } from "./app.ts";
+import { EXECUTORS, features, KEY_FILE } from "./app.ts";
 
 const args = parseArgs(Deno.args, { string: ["port", "id"] });
 const url = `ws://127.0.0.1:${args.port ?? 8787}${EXECUTORS}`;
@@ -30,7 +30,7 @@ async function ownerKey() {
 
 const executor = createExecutor({
   id: args.id,
-  plugins,
+  features,
   transport: { type: "websocket", config: { url, allowInsecureLoopback: true } },
   key: envVar("PAIRZ_EXECUTOR_KEY") ?? await ownerKey(),
 });

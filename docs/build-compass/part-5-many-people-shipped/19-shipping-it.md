@@ -1,6 +1,6 @@
 ---
 title: "Chapter 19: Shipping it"
-description: "Compass kept and served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one for every org, one process writing at a time, measurements over OpenTelemetry, and the check in CI. The app's plugins don't change: the host chooses."
+description: "Compass kept and served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one for every org, one process writing at a time, measurements over OpenTelemetry, and the check in CI. The app's features don't change: the host chooses."
 section: Build Compass
 order: 190
 status: stable
@@ -24,7 +24,7 @@ no idea how long the model calls take.
 ## The problem
 
 You want Compass kept, on SQLite and files on one machine, and on PostgreSQL in production, with the
-same plugins and tests on both. Many orgs should share a database without reaching each other's
+same features and tests on both. Many orgs should share a database without reaching each other's
 rows. During a deploy, only one process should write. Large values should be kept once, apart. The
 runtimes should report how they're doing, without code of yours. And `npm run check` should run on
 every push.
@@ -197,14 +197,14 @@ CI's service will be the first.
 
 ### What Pairz guarantees
 
-- **Three stores, one behaviour.** The same plugins and tests on memory, SQLite and PostgreSQL; only
-  the host chooses.
+- **Three stores, one behaviour.** The same features and tests on memory, SQLite and PostgreSQL;
+  only the host chooses.
 - **Tenants kept apart by the store.** Many orgs share a schema, and each store reads and writes
   only its own rows.
 - **One writer at a time.** On PostgreSQL, the lease, taken before the app opens. A process that
   loses its store answers 503, and `serve` stops it.
 - **Large values kept once, apart.** A string over 16 KiB, such as a long document or a file,
-  becomes a blob by its hash; with `fileBlobs`, a file. Plugins, queries and Views never see the
+  becomes a blob by its hash; with `fileBlobs`, a file. Features, queries and Views never see the
   difference.
 - **Measurements without code.** Model calls (time, tokens, cost), jobs and commits, by runtime.
 

@@ -12,7 +12,7 @@ status: stable
 > [AGENTS.md](https://github.com/pairzhq/pairz/blob/main/AGENTS.md),
 > [a business app's screens](../../guides/a-business-apps-screens.md),
 > [the web toolkit](../../guides/the-web-toolkit.md),
-> [spaces on the web](../../reference/plugins/spaces-web.md)
+> [spaces on the web](../../reference/features/spaces-web.md)
 
 ## The pain
 
@@ -53,10 +53,10 @@ Eleven files change: `git diff chapter-3 chapter-4`.
 
 ### The Board tab
 
-`plugins/board/views/web/panel/board.tsx`:
+`features/board/views/web/panel/board.tsx`:
 
 ```tsx
-import type { Reached } from "pairz/plugins/access/contract";
+import type { Reached } from "pairz/features/access/contract";
 import type { ViewContext } from "pairz";
 import type { ReactNode } from "react";
 import type { Board, Card } from "../../../contract.ts";
@@ -124,12 +124,12 @@ export default function board(item: { _id: string }, ctx: ViewContext<ReactNode>
 - **The address opens a card.** `?tab=board&card=<id>` shows `dialog:card` over the board, through
   `ctx.show`, in the View's body, so a card has a link of its own and Back closes it.
 
-`plugins/board/lib/columns.ts` holds a new board's columns, To do, Doing and Done. `done` is the id
+`features/board/lib/columns.ts` holds a new board's columns, To do, Doing and Done. `done` is the id
 the tally counts.
 
 ### The columns
 
-`plugins/board/lib/web/Columns.tsx` draws the boards. It's a component, not a View, because it asks
+`features/board/lib/web/Columns.tsx` draws the boards. It's a component, not a View, because it asks
 before a delete with `useConfirm`, a React hook, and a View holds no hooks. Its pieces are all the
 toolkit's: a `Grid` of column `Card`s, each card a small `Card` with a link to its dialog and a
 `Menu`. A card's menu:
@@ -185,7 +185,7 @@ with CSS of its own.
 
 ### The card's dialog
 
-`plugins/board/views/web/dialog/card.tsx` is a-business-apps-screens.md's form in a dialog:
+`features/board/views/web/dialog/card.tsx` is a-business-apps-screens.md's form in a dialog:
 
 ```tsx
 /** What the form says of a field the schema refuses: the schema's own words are for developers. */
@@ -239,28 +239,28 @@ return (
 
 ### The tab, and the look
 
-The Board tab is a `spaceTabs` entry, a resource the spaces plugin reads to place tabs on a space's
-page. Only the browser reads it, so it's in the board plugin's `resources/web/` folder:
-`plugins/board/resources/web/spaceTabs.ts`.
+The Board tab is a `spaceTabs` entry, a resource the spaces feature reads to place tabs on a space's
+page. Only the browser reads it, so it's in the board feature's `resources/web/` folder:
+`features/board/resources/web/spaceTabs.ts`.
 
 ```ts
 /** The board's tab on every space's page (spaces' front end): the space's boards, `panel:board`. */
 export default { board: { title: "Board", view: "panel:board", icon: "check-circle", order: 20 } };
 ```
 
-The compiler sends what's in `views/web/` and `resources/web/` to the browser, in the plugin's
-`web.ts` (`#pairz/plugins/board/web.ts`), and leaves it out of the server's `mod.ts`.
+The compiler sends what's in `views/web/` and `resources/web/` to the browser, in the feature's
+`web.ts` (`#pairz/features/board/web.ts`), and leaves it out of the server's `mod.ts`.
 
-Compass's look is `plugins/compass/resources/web/theme.ts`: production Compass's colours for light
-and dark, and its mark as the logo, as plain data, the `theme` resource. So the compass plugin has a
-web front end too, `compassWeb`, and `front.ts` lists plugins and nothing else:
+Compass's look is `features/compass/resources/web/theme.ts`: production Compass's colours for light
+and dark, and its mark as the logo, as plain data, the `theme` resource. So the compass feature has
+a web front end too, `compassWeb`, and `front.ts` lists features and nothing else:
 
 ```ts
 /**
  * Compass's front ends, for the browser: Pairz's web shell, chats and spaces, the board (its Views
  * and its tab on a space's page), and Compass's own (its look).
  */
-export const front: Plugin[] = [webShell, chatWeb, spacesWeb, boardWeb, compassWeb];
+export const front: Feature[] = [webShell, chatWeb, spacesWeb, boardWeb, compassWeb];
 ```
 
 `server.ts` puts the same theme in the page itself (`theme: themeOf([compassWeb])`), so the first
@@ -268,9 +268,9 @@ paint is in Compass's colours, before the code loads.
 
 ### The test
 
-`tests/kit.ts` lets a test add the browser's plugins (`start(moves, { plugins: front })`), so it can
-observe a web View as a page does. `tests/describe.test.ts` lists `boardWeb` and `compassWeb`. The
-chapter's test watches the tab as Ana while things change:
+`tests/kit.ts` lets a test add the browser's features (`start(moves, { features: front })`), so it
+can observe a web View as a page does. `tests/describe.test.ts` lists `boardWeb` and `compassWeb`.
+The chapter's test watches the tab as Ana while things change:
 
 ```ts
 // The tab, observed as Ana, as her page shows it on Launch's page.
@@ -325,7 +325,7 @@ It also presses "Make a board" and Delete, and checks that the record names Ana 
 
 1. **One View per file, components in `lib/web/`, what only the browser reads in `resources/web/`**
    (AGENTS.md: "Files and names"; "Start a project"). Two Views, one component, the tab and the
-   theme as resources. The Views have no hooks or state, and `front.ts` defines no plugin.
+   theme as resources. The Views have no hooks or state, and `front.ts` defines no feature.
 2. **Views read in their body, from named queries; handlers save or call Actions** (AGENTS.md:
    "Views read; handlers save, or call Actions"). No `fetch`, no `/api/`, no effect.
 3. **A plain save where it's a save, the Action where it's more** (AGENTS.md: "Plain saves are
@@ -352,7 +352,7 @@ npm run check
 ✔ moves keep the order; a plain save can't move a card, nor put one off its board (93.007084ms)
 ✔ a card reaching Done counts once on its board's tally (36.51975ms)
 ✔ the Board tab is live, and what its handlers write is Ana's (75.898708ms)
-✔ each plugin imports another only through its contract, and requires it (1.946375ms)
+✔ each feature imports another only through its contract, and requires it (1.946375ms)
 ✔ board describes itself without problems (1.624375ms)
 ✔ board-web describes itself without problems (0.38775ms)
 ✔ compass describes itself without problems (0.086458ms)

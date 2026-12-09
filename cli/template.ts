@@ -58,19 +58,19 @@ export default [
     ".prettierrc.json": json({ printWidth: 100 }),
     ".prettierignore": ".pairz/\npairz-env.d.ts\nSURFACE.md\npackage-lock.json\n",
     ".gitignore": "node_modules/\n.pairz/build/\n.env\n",
-    "app.ts": `import { identity } from "pairz/plugins/access/identity";
-import { devSignIn } from "pairz/plugins/access/dev";
-import orders from "#pairz/plugins/orders/mod.ts";
+    "app.ts": `import { identity } from "pairz/features/access/identity";
+import { devSignIn } from "pairz/features/access/dev";
+import orders from "#pairz/features/orders/mod.ts";
 
-export function plugins() {
+export function features() {
   return [identity, devSignIn, orders];
 }
 `,
-    "plugins/orders/plugin.ts": `import { people, type Plugin } from "pairz";
+    "features/orders/feature.ts": `import { people, type Feature } from "pairz";
 
-export default { defaults: { allow: people } } satisfies Partial<Plugin>;
+export default { defaults: { allow: people } } satisfies Partial<Feature>;
 `,
-    "plugins/orders/collections/order.ts": `import { defineCollection } from "pairz";
+    "features/orders/collections/order.ts": `import { defineCollection } from "pairz";
 
 type Order = { shipped: boolean };
 
@@ -80,7 +80,7 @@ export default defineCollection<Order>({
   },
 });
 `,
-    "plugins/orders/actions/order.ship.ts": `import { defineAction, failure } from "pairz";
+    "features/orders/actions/order.ship.ts": `import { defineAction, failure } from "pairz";
 
 export default defineAction({
   description: "Ship a pending order",
@@ -92,7 +92,7 @@ export default defineAction({
   },
 });
 `,
-    "plugins/orders/views/web/web.shell.tsx": `import type { ViewContext } from "pairz";
+    "features/orders/views/web/web.shell.tsx": `import type { ViewContext } from "pairz";
 import { Page, Text } from "pairz/web";
 
 export default function orders(_: unknown, ctx: ViewContext) {
@@ -104,26 +104,26 @@ export default function orders(_: unknown, ctx: ViewContext) {
   );
 }
 `,
-    "front.ts": `import orders from "#pairz/plugins/orders/web.ts";
+    "front.ts": `import orders from "#pairz/features/orders/web.ts";
 
-export const plugins = [orders];
+export const features = [orders];
 `,
     "browser.tsx": `import { web } from "pairz/web";
-import { plugins } from "./front.ts";
+import { features } from "./front.ts";
 
-await web({ root: document.getElementById("app")!, plugins });
+await web({ root: document.getElementById("app")!, features });
 `,
     "server.ts": `import { existsSync } from "node:fs";
-import { createRuntime, definePlugin } from "pairz";
+import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { bundle, listen } from "pairz/web/node";
 import { webPage } from "pairz/web/server";
-import { plugins } from "./app.ts";
+import { features } from "./app.ts";
 
 // This machine's settings (OPENAI_API_KEY=…), from .env when there is one.
 if (existsSync(".env")) process.loadEnvFile();
 
-const page = definePlugin({
+const page = defineFeature({
   name: "page",
   resources: {
     page: { title: "Orders", code: () => bundle(new URL("./browser.tsx", import.meta.url)) },
@@ -131,7 +131,7 @@ const page = definePlugin({
 });
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [...plugins(), webPage, page],
+  features: [...features(), webPage, page],
 });
 const server = await listen(runtime.fetch, { port: 8080 });
 console.log(\`Orders on \${server.url}\`);
@@ -190,7 +190,7 @@ for (const child of children) {
     "tests/orders.test.ts": `import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describe } from "pairz/describe";
-import orders from "#pairz/plugins/orders/mod.ts";
+import orders from "#pairz/features/orders/mod.ts";
 
 test("orders describes itself without problems", async () => {
   assert.deepEqual((await describe(orders)).listing.problems, []);

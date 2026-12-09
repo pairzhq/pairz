@@ -8,8 +8,8 @@ status: stable
 
 # Chapter 5: ChatGPT, Claude and Gemini, over MCP
 
-> Chapter 5 · Code: `chapter-5` · Reference: [mcp](../reference/plugins/mcp.md),
-> [contacts](../reference/plugins/contacts.md),
+> Chapter 5 · Code: `chapter-5` · Reference: [mcp](../reference/features/mcp.md),
+> [contacts](../reference/features/contacts.md),
 > [A public MCP server](../guides/public-mcp-server.md)
 
 ## The pain
@@ -28,7 +28,7 @@ what was booked, and by which way in.
 ## The request
 
 ```text
-Read node_modules/pairz/AGENTS.md and node_modules/pairz/docs/reference/plugins/mcp.md.
+Read node_modules/pairz/AGENTS.md and node_modules/pairz/docs/reference/features/mcp.md.
 Open the concierge's four tools to assistants outside, as an MCP server at /mcp/salon. With no
 sign-in, each conversation is a contact with a chat of its own at the desk. The app needs to know
 where it is and a secret: take them as settings, from SALON_ORIGIN and SALON_SECRET in the server.
@@ -37,11 +37,11 @@ Keep dev sign-in off at a public origin. Test it through the server's own route,
 
 ## The solution
 
-Pairz's `mcp` plugin turns a few lines of settings into an MCP server.
+Pairz's `mcp` feature turns a few lines of settings into an MCP server.
 
 ### The server
 
-`app.ts` adds `mcp` to the plugins, and declares a server, `salon`, among the salon's settings:
+`app.ts` adds `mcp` to the features, and declares a server, `salon`, among the salon's settings:
 
 ```ts
 ...(settings.links ? { links: settings.links } : {}),
@@ -83,15 +83,15 @@ const origin = process.env.SALON_ORIGIN || `http://127.0.0.1:${port}`;
 const secret = process.env.SALON_SECRET || randomBytes(32).toString("hex");
 ```
 
-Settings change resources, never the list of plugins: `pairz gen` calls `plugins()` with no settings
-to learn the app's names, and a plugin left out there would have none. A plugin missing a setting it
-needs starts with that part off, and says so once at start. Dev sign-in lets anyone in by name, so
-with a public origin, where it would let in anyone a tunnel forwards, it's off and its route answers
-404:
+Settings change resources, never the list of features: `pairz gen` calls `features()` with no
+settings to learn the app's names, and a feature left out there would have none. A feature missing a
+setting it needs starts with that part off, and says so once at start. Dev sign-in lets anyone in by
+name, so with a public origin, where it would let in anyone a tunnel forwards, it's off and its
+route answers 404:
 
 ```ts
-export function plugins(settings: Settings = {}): Plugin[] {
-  // Every plugin, always: settings change resources, never this list. One missing a setting it
+export function features(settings: Settings = {}): Feature[] {
+  // Every feature, always: settings change resources, never this list. One missing a setting it
   // needs starts with that part off, and says so (dev sign-in, where the origin is public).
   return [models, chat, ...access, devSignIn, mcp, bookings, salon(settings)];
 }
@@ -177,8 +177,8 @@ Widgets, in chapter 7, are ChatGPT's and Claude's only.
   so.
 - **The secret is a setting from the environment,** never in code, and 32 bytes or more.
   `.env.example` lists `SALON_SECRET` and `SALON_ORIGIN`.
-- **Every plugin is listed, always.** No plugin is added or left out by a setting: dev sign-in turns
-  itself off at a public origin, and says so.
+- **Every feature is listed, always.** No feature is added or left out by a setting: dev sign-in
+  turns itself off at a public origin, and says so.
 - **The tests go through `runtime.fetch`,** the server's own route, as a client posts it: no port,
   no network.
 - **Names match the reference and the `.d.ts`, not memory:** the `mcp` resource's fields (`in`,

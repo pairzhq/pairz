@@ -51,7 +51,7 @@ A theme is a `theme` resource (see
   them all.
 
 ```ts
-definePlugin({
+defineFeature({
   name: "brand",
   resources: {
     theme: {
@@ -262,7 +262,7 @@ its `footer` at the window's foot. Taller than the window, it grows, and the foo
 ```
 
 **A form with parts.** `Form` is a `<form>` whose parts take part in its save: each joins with
-`useFormSubmit(handler)`, another plugin's View shown inside it too (a shown View is in the form's
+`useFormSubmit(handler)`, another feature's View shown inside it too (a shown View is in the form's
 React tree). On submit, each part's handler runs in the order they joined: values it returns are
 handed to the form's `onSubmit(values, form)`; nothing means it saved its own part; `false` stops
 the save (the part says why); a throw stops it, and the form says the failure's words at its top.
@@ -439,7 +439,7 @@ import { DatePicker, Field, Input, RecordDialog } from "pairz/web";
     `updateOne({ _id: change._id }, change.update)`. To keep `null` for a cleared field, set `null`
     for each name in `unset`. An Action takes `set` and `unset` as its input.
 - **Nothing changed**: `onSave` isn't called, and the dialog just closes.
-- **Parts**: a `useFormSubmit` part shown in the fields (another plugin's View) takes part in the
+- **Parts**: a `useFormSubmit` part shown in the fields (another feature's View) takes part in the
   save; what it hands up goes over the edits, compared with the record as an edit is (a part handing
   back the stored value writes nothing). The values are read when the save starts, after the parts,
   so what was typed while a part uploaded is saved. In a dialog View, call `ctx.show` in the View's

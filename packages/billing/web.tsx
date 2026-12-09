@@ -7,7 +7,7 @@
  * ```ts
  * import { creditsWeb } from "@pairz/billing/web";
  *
- * await web({ plugins: [webShell, chatWeb, spacesWeb, usageWeb, creditsWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, usageWeb, creditsWeb], root });
  * ```
  */
 export { creditsWeb } from "./credits/web.tsx";

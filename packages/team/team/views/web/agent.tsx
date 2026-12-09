@@ -36,8 +36,8 @@ import {
   Skeleton,
   Title,
 } from "pairz/web";
-import type { Agent, Team } from "pairz/plugins/agents/contract";
-import { runs, useStanding } from "pairz/plugins/interfaces/contract";
+import type { Agent, Team } from "pairz/features/agents/contract";
+import { runs, useStanding } from "pairz/features/interfaces/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { KindField, type KindOption } from "./agent-describe.tsx";
 import { spaceStep } from "./agent-steps.tsx";
@@ -49,10 +49,10 @@ import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** Where the org's own agents belong, as the access plugin keeps it: the org itself. */
+/** Where the org's own agents belong, as the access feature keeps it: the org itself. */
 const ORG = "*";
 
-/** A membership, as the spaces plugin keeps it: the agent works in `space` as `role`. */
+/** A membership, as the spaces feature keeps it: the agent works in `space` as `role`. */
 type Seat = { _id: string; space: string; member: string; role: string; on?: string };
 
 export const agentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {

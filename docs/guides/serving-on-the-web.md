@@ -1,6 +1,6 @@
 ---
 title: "Serving on the web"
-description: "The runtime answers HTTP itself: runtime.fetch, plugins' routes and who, the page on Node and in the browser, sign-in and its page's words, and apps with no page at all."
+description: "The runtime answers HTTP itself: runtime.fetch, features' routes and who, the page on Node and in the browser, sign-in and its page's words, and apps with no page at all."
 section: Guides
 order: 1
 ---
@@ -12,7 +12,7 @@ The runtime answers HTTP itself, so a host only listens and calls it.
 ## One fetch handler
 
 `runtime.fetch(request)` takes a web-standard `Request` and returns a `Response`, for every request
-the app gets. A host knows no plugin:
+the app gets. A host knows none of the app's features:
 
 ```ts
 Deno.serve({ port: 8080 }, runtime.fetch); // Deno
@@ -23,15 +23,15 @@ On Cloudflare Workers the owner lives in a Durable Object, through `pairz/worker
 [On Cloudflare Workers](#on-cloudflare-workers)). A store has one owner, and a Worker runs in many
 isolates, so `export default { fetch: runtime.fetch }` alone would start an owner in each.
 
-What it answers comes from the app's plugins. The same call serves a signed-in workspace, a public
+What it answers comes from the app's features. The same call serves a signed-in workspace, a public
 site where visitors chat with an agent, or a WhatsApp app with no page at all:
 
 | Part                                                       | Comes from                                                                                   |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `POST /connect`, the socket (`/oxian`), `/api/`, `/health` | the runtime itself                                                                           |
-| Webhooks, APIs, sockets of their own                       | plugins' `routes`                                                                            |
-| Who a request is (if nobody says, it's anonymous)          | plugins' `who`: identity's sessions, the api plugin's keys, site visitors                    |
-| The page and its code (without it, there's no page)        | the page plugin (`webPage`) and the `page` resource                                          |
+| Webhooks, APIs, sockets of their own                       | features' `routes`                                                                           |
+| Who a request is (if nobody says, it's anonymous)          | features' `who`: identity's sessions, the api feature's keys, site visitors                  |
+| The page and its code (without it, there's no page)        | the page feature (`webPage`) and the `page` resource                                         |
 | Signing in and out (without them, nobody signs in)         | `googleSignIn`, `emailSignIn`, `passwordSignIn`, `devSignIn` (this machine), `POST /signout` |
 
 A runtime whose store another process opened has stopped serving, and every request gets a 503 with
@@ -41,18 +41,18 @@ it again. With `Deno.serve`, add `runtime.lost.then(() => Deno.exit(1))`.
 
 ## Routes
 
-A route is a plain function on a plugin, keyed by a URL pattern. Routes deal with HTTP, and Actions
+A route is a plain function on a feature, keyed by a URL pattern. Routes deal with HTTP, and Actions
 do the work, given plain data:
 
 ```ts
-import { defineAction, definePlugin, type Route } from "pairz";
+import { defineAction, defineFeature, type Route } from "pairz";
 
 const ping: Route = async (request, { runtime }) => {
   if (request.method !== "POST") return new Response("Only POST", { status: 405 });
   return Response.json(await runtime.call("relay.ping", { body: await request.text() }));
 };
 
-const relay = definePlugin({
+const relay = defineFeature({
   name: "relay",
   actions: {
     "relay.ping": defineAction({
@@ -83,8 +83,8 @@ What a route throws is answered by its code: `invalid` is a 400, `unauthorized` 
 403, `not_found` a 404 and `too_many` a 429. Anything else is a 500.
 
 Patterns are matched in a fixed order. The more specific pattern comes first, and the catch-all `/*`
-comes last. A later plugin's route replaces an earlier one with the same pattern, and `null` removes
-it.
+comes last. A later feature's route replaces an earlier one with the same pattern, and `null`
+removes it.
 
 A key can also be a whole URL pattern with a host, such as a preview's. It then takes every request
 to the hosts it matches, whatever the path.
@@ -93,13 +93,13 @@ No route may take `/connect`, `/oxian` or anything under `/api`. Those are the r
 
 ## Who a request is
 
-Each plugin may have a `who`: a function from the request to an actor, or nothing, so the next
-plugin can say. The runtime asks each in plugin order, once per request. If none answers, the
-request is anonymous, `{ kind: "anonymous", id: "" }`.
+Each feature may have a `who`: a function from the request to an actor, or nothing, so the next
+feature can say. The runtime asks each in the order the app lists them, once per request. If none
+answers, the request is anonymous, `{ kind: "anonymous", id: "" }`.
 
 What a `who` queries is kept for 5 seconds, so a page's burst of requests asks once.
 
-Apps rarely write one. Identity, the api plugin and the site chat each have theirs. Identity's is
+Apps rarely write one. Identity, the api feature and the site chat each have theirs. Identity's is
 the whole of it:
 
 ```ts
@@ -112,7 +112,7 @@ who: (_request, { cookies, query }) => {
 ## Cookies
 
 The runtime names and sets cookies. A route sets and clears its credential's cookie through
-`ctx.cookies`: `get(name)`, `set(name, secret, { days, sameSite })` and `clear(name)`. No plugin
+`ctx.cookies`: `get(name)`, `set(name, secret, { days, sameSite })` and `clear(name)`. No feature
 writes `Set-Cookie` itself.
 
 Every cookie is `HttpOnly`, on the whole site (`Path=/`), and never has a `Domain`. Over https it's
@@ -121,8 +121,8 @@ one in its place. Only over plain http to this machine (`localhost`, or a name u
 `acme.localhost`), or to one on its network (a private address, a `.local` name), does it keep its
 plain name.
 
-A cookie is `SameSite=Lax` unless its plugin asks for `Strict`, as a site visitor's does. A response
-that sets one is never cached.
+A cookie is `SameSite=Lax` unless its feature asks for `Strict`, as a site visitor's does. A
+response that sets one is never cached.
 
 The app renames cookies with a `cookies` resource, such as
 `{ names: { session: "dir" }, suffix: "_acme" }`. That's how runtimes that share a host keep theirs
@@ -162,34 +162,34 @@ forged or expired header is ignored and taken off. See
 
 ## A web app on Node
 
-The server composes the app's plugins with the page plugin, and listens:
+The server composes the app's features with the page feature, and listens:
 
 ```ts
 // server.ts
 import process from "node:process";
-import { createRuntime, definePlugin } from "pairz";
+import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { devSignIn } from "pairz/plugins/access";
+import { devSignIn } from "pairz/features/access";
 import { webPage } from "pairz/web/server";
 import { themeOf } from "pairz/web/theme";
 import { bundle, listen } from "pairz/web/node";
-import { plugins } from "./app.ts"; // models, chat, access, … and the app's own
+import { features } from "./app.ts"; // models, chat, access, … and the app's own
 
 // This machine alone, unless HOST says (0.0.0.0: everyone's).
 const hostname = process.env.HOST ?? "127.0.0.1";
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [
-    ...plugins,
+  features: [
+    ...features,
     // Sign in by name: only from this machine (off where the links origin is public).
     devSignIn,
     webPage,
-    definePlugin({
+    defineFeature({
       name: "page",
       resources: {
         // The browser's code, bundled once, on the page's first request.
         page: { title: "Notes", code: () => bundle(new URL("./browser.tsx", import.meta.url)) },
-        theme: themeOf([]), // Pairz's look; a brand passes its theme plugins
+        theme: themeOf([]), // Pairz's look; a brand passes the features that set its theme
       },
     }),
   ],
@@ -208,14 +208,14 @@ The browser's code runs the web host with the front ends it shows:
 ```tsx
 // browser.tsx
 import { web } from "pairz/web";
-import { webShell } from "pairz/plugins/interfaces/web";
-import { chatWeb, memoryWeb } from "pairz/plugins/agents/web";
+import { webShell } from "pairz/features/interfaces/web";
+import { chatWeb, memoryWeb } from "pairz/features/agents/web";
 import { teamWeb } from "@pairz/team/web";
-import { spacesWeb } from "pairz/plugins/access/web";
+import { spacesWeb } from "pairz/features/access/web";
 
 await web({
   root: document.getElementById("app")!,
-  plugins: [webShell, chatWeb, spacesWeb, teamWeb, memoryWeb],
+  features: [webShell, chatWeb, spacesWeb, teamWeb, memoryWeb],
   start: async (client) => ({
     space: (await client.call<{ space: string }>("space.personal", {})).space,
   }),
@@ -225,7 +225,7 @@ await web({
 On Node, `bundle` needs `esbuild` installed beside Pairz, and the front ends' types need
 `@types/react`.
 
-The page plugin serves 4 kinds of things:
+The page feature serves 4 kinds of things:
 
 - the code under `/app/`, split where it imports lazily (math, a terminal);
 - the app's own files under `/assets/` (`page.assets`);
@@ -264,7 +264,7 @@ code, its `wrangler.jsonc`, and what's different there.
 
 ## Signing in
 
-Each way to sign in is a plugin. Add the ones the app uses.
+Each way to sign in is a feature. Add the ones the app uses.
 
 - **By name, on this machine** (`devSignIn`). It's for trying an app out. The socket's address and
   the host must both be this machine's (`localhost`, a name under it, or a loopback address), with
@@ -289,11 +289,11 @@ app under an id of their own, they sign in as that person, as they are.
 Email sign-in, with Resend sending the mail:
 
 ```ts
-plugins: [
-  ...plugins,
+features: [
+  ...features,
   email,
   emailSignIn,
-  definePlugin({
+  defineFeature({
     name: "app",
     resources: {
       links: { origin: "https://app.example.com", secret: process.env.LINKS_SECRET },
@@ -340,7 +340,7 @@ await ctx.call("email.send", {
 
 A file with an `id` is inline: the HTML points to it as `cid:logo` (`<img src="cid:logo">`), so a
 big logo needn't be a data URL in the 500,000 characters of `html`. It needs `html`, and goes as a
-`multipart/related` part with a `Content-ID`. `mime` (exported by the email plugin) writes a
+`multipart/related` part with a `Content-ID`. `mime` (exported by the email feature) writes a
 message's source, for an adapter of your own.
 
 ```ts
@@ -353,10 +353,10 @@ the app's that says who may, and a migration brings people with the hashes anoth
 `email.import` takes them as well:
 
 ```ts
-plugins: [
-  ...plugins,
+features: [
+  ...features,
   passwordSignIn,
-  definePlugin({
+  defineFeature({
     name: "app",
     // A CPF typed with its dots and dash is the same CPF.
     resources: { passwordSignIn: { ignore: ".-/" } },
@@ -384,8 +384,8 @@ Signing out is `POST /signout`. It ends the session, disconnects its browsers an
 The sign-in page is the app's, in every word. Beside the form it shows the app's logo (its theme's
 `logo`), its name (the page's title) and its own pitch.
 
-Both come from the `signInPage` resource of the browser's plugins, the ones `web({ plugins })` runs.
-It merges over Pairz's, as the theme does:
+Both come from the `signInPage` resource of the browser's features, the ones `web({ features })`
+runs. It merges over Pairz's, as the theme does:
 
 - `words` patch one by one, by key. `SIGN_IN_WORDS`, from `pairz/web`, lists them all, with their
   blanks such as `{email}` and `{seconds}`.
@@ -399,7 +399,7 @@ It merges over Pairz's, as the theme does:
 
 An app that says nothing shows Pairz's words and pitch. Refusals are said in these words, by their
 code, never in the server's. In Brazilian Portuguese, they're all said already: `ptBR`, from
-`pairz/web/pt-br`, first among the page's plugins, gives every word of the sign-in page, Pairz's
+`pairz/web/pt-br`, first among the page's features, gives every word of the sign-in page, Pairz's
 pitch, and every word of the front ends (hosts/web/WORDS.md).
 
 What the app's own data says, the server sends as the app declared it: its tiers' descriptions, its
@@ -435,7 +435,7 @@ An app in Portuguese, with its own pitch and a few words its own way (the rest a
 
 ```tsx
 // browser.tsx
-const brand = definePlugin({
+const brand = defineFeature({
   name: "brand",
   resources: {
     theme: { light: { primary: "#0F172A" }, logo: { mark: myMark } },
@@ -458,15 +458,15 @@ const brand = definePlugin({
   },
 });
 // ptBR (from pairz/web/pt-br) first: the brand, after it, has the last word.
-await web({ root, plugins: [ptBR, webShell, chatWeb, spacesWeb, brand] });
+await web({ root, features: [ptBR, webShell, chatWeb, spacesWeb, brand] });
 // server: page: { title: "Exemplo", lang: "pt-BR", code }, theme: themeOf([brand]),
 //         emailSignIn: { app: "Exemplo", messages: { verify: { subject: "{code} é o seu código" } } }
 ```
 
 ## Apps without a page
 
-An app people use on WhatsApp or on the phone needs no page. Leave the page plugin out, and
-`runtime.fetch` answers 4 things: its plugins' routes (Meta's webhook, Twilio's), the runtime's own
+An app people use on WhatsApp or on the phone needs no page. Leave the page feature out, and
+`runtime.fetch` answers 4 things: its features' routes (Meta's webhook, Twilio's), the runtime's own
 paths, `GET /health` for whatever watches it, and a 404 for anything else.
 
 Nobody signs in there. A webhook's request is anonymous, so its route checks the request's
@@ -478,7 +478,7 @@ import process from "node:process";
 import { createRuntime } from "pairz";
 import { listen } from "pairz/web/node";
 
-const runtime = await createRuntime({ store, plugins });
+const runtime = await createRuntime({ store, features });
 const server = await listen(runtime.fetch, { hostname: "0.0.0.0", port: 8080 });
 process.once("SIGTERM", async () => {
   await server.shutdown();
@@ -528,8 +528,8 @@ Tests need no listener:
 await runtime.fetch(new Request("http://localhost/hooks/ping", init));
 ```
 
-To connect a client in the process as someone, add `testWho` from `pairz/testing` to the plugins,
-and take its tickets from `/connect` with `ticketFor(runtime, actor)`.
+To connect a client in the process as someone, add `testWho` from `pairz/testing` to the runtime's
+features, and take its tickets from `/connect` with `ticketFor(runtime, actor)`.
 
 ## Related
 

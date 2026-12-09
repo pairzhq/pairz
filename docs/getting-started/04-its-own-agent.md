@@ -8,7 +8,7 @@ status: stable
 
 # Chapter 4: Its own agent
 
-> Chapter 4 · Code: `chapter-4` · Reference: [chat](../reference/plugins/chat.md),
+> Chapter 4 · Code: `chapter-4` · Reference: [chat](../reference/features/chat.md),
 > [Models and providers](../reference.md#models-and-providers),
 > [Who may call](../reference.md#who-may-call-allow),
 > [Test without an API key](https://github.com/pairzhq/pairz/blob/main/AGENTS.md#test-without-an-api-key-the-default-loop)
@@ -30,8 +30,8 @@ one.
 
 ```text
 Read node_modules/pairz/AGENTS.md ("Test without an API key"),
-node_modules/pairz/docs/guides/the-compiler.md ("A plugin, end to end") and
-node_modules/pairz/docs/reference/plugins/chat.md.
+node_modules/pairz/docs/guides/the-compiler.md ("A feature, end to end") and
+node_modules/pairz/docs/reference/features/chat.md.
 Give the salon an agent, the concierge, answering the desk's chats. Its tools list the free slots,
 list the bookings, book in the chat it works in, and cancel: cancel is booking.cancel itself, as a
 tool. Give each tool a View for what the model reads. Its model is an alias the app sets: OpenAI with
@@ -71,7 +71,7 @@ model: {
 ```
 
 `app.ts` reads no environment itself: the server passes the key in, and a test passes nothing, so
-both run the same plugins.
+both run the same features.
 
 ### Its tools
 
@@ -141,7 +141,7 @@ moves, one per call, and keeps what each call sent it. `start({ moves })` points
 alias at it, with a provider and an adapter of the test's own. The app's code doesn't change:
 
 ```ts
-const script = definePlugin({
+const script = defineFeature({
   name: "test-script",
   resources: {
     provider: { script: { adapter: "script" } },
@@ -216,7 +216,7 @@ app's checked names (`pairz-env.d.ts`) list only the app's.
 - **The tests script the model** and need no key: `npm test` runs offline, in the agent's sandbox as
   in yours.
 - **Names match the reference and the `.d.ts`, not memory:** `tool`, `Agent`, `LlmAdapter`,
-  `ctx.thread` are chat's and the models plugin's.
+  `ctx.thread` are chat's and the models feature's.
 
 ## Check it works
 

@@ -1,7 +1,7 @@
 /**
  * What access costs: 100,000 notes in 1,000 spaces, read as the system and
  * as a person who is a member of 10, 100 or 500 of them (through the access
- * plugin's rules), the latest 50 each time. Each figure is a full query
+ * feature's rules), the latest 50 each time. Each figure is a full query
  * through the runtime (a job on an executor, its reads at the owner).
  *
  *   deno run -A examples/access-bench.ts                 SQLite (a temporary file)
@@ -32,11 +32,11 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
 } from "../runtime/mod.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
-import { access } from "../plugins/access/mod.ts";
+import { access } from "../features/access/mod.ts";
 
 const args = parseArgs(Deno.args, { string: ["postgres"], boolean: ["uncached"] });
 const N = 100_000, SPACES = 1_000;
@@ -49,7 +49,7 @@ if ("drop" in store) Object.assign(store, { close: (store as { drop(): Promise<v
 
 const text = { type: "string" } as const;
 const CONTACTS = 10_000;
-const app = definePlugin({
+const app = defineFeature({
   name: "bench",
   resources: { shared: { note: { part: "chat" }, chat: {} } },
   collections: {
@@ -145,7 +145,7 @@ const app = definePlugin({
 // --uncached: every read goes to the store, as the first read of anything does.
 const runtime = await createRuntime({
   store,
-  plugins: [...access, app],
+  features: [...access, app],
   ...(args.uncached ? { cache: false as const } : {}),
 });
 try {

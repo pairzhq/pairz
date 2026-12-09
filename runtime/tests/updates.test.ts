@@ -1,6 +1,6 @@
 /**
  * Updates keep to the schema on every store, as MongoDB's `$jsonSchema`
- * validator does with `validationLevel: "strict"`: from plugin code and from
+ * validator does with `validationLevel: "strict"`: from feature code and from
  * outside (REST), what an update sets, removes, counts and adds is checked, and
  * so is what it leaves. What's refused changes nothing, so the stores agree on
  * what they hold (an indexed field never holds a list). An update says what
@@ -13,7 +13,7 @@ import {
   createRuntime,
   defineAction,
   defineCollection,
-  definePlugin,
+  defineFeature,
   type Runtime,
   type Store,
 } from "../mod.ts";
@@ -77,7 +77,7 @@ type Customer = {
   note?: string;
 };
 
-const probe = definePlugin({
+const probe = defineFeature({
   name: "probe",
   collections: { customer },
   // People write customers directly (REST, the socket), as plain apps do; their own reads
@@ -121,7 +121,7 @@ const each = (name: string, fn: (rt: Runtime) => Promise<void>) => {
   for (const [kind, make] of Object.entries(stores)) {
     test(`${kind}: ${name}`, async () => {
       store = await make();
-      const rt = await createRuntime({ store, plugins: [probe, testWho] });
+      const rt = await createRuntime({ store, features: [probe, testWho] });
       try {
         await rt.call("customer.seed", {});
         await fn(rt);
@@ -265,7 +265,7 @@ each("$push takes $each, and refuses the modifiers it doesn't support", async (r
 
 // Older documents that predate their schema may still be updated: what an update adds to what was
 // wrong is refused (every store can tell that alike), and valid documents stay valid.
-const legacy = definePlugin({
+const legacy = defineFeature({
   name: "legacy",
   collections: {
     old: defineCollection({ schema: customer.schema }),
@@ -292,7 +292,7 @@ for (const [kind, make] of Object.entries(stores)) {
     await store.transaction(epoch, async (tx) => {
       await tx.insert("old", [{ _id: "was", price: 3 }, { _id: "ok", name: "A", price: 1 }]);
     });
-    const rt = await createRuntime({ store, plugins: [legacy] });
+    const rt = await createRuntime({ store, features: [legacy] });
     try {
       const update = (collection: string, id: string, update: unknown) =>
         rt.call("old.update", { collection, id, update });
@@ -367,14 +367,14 @@ test("a schema failure says the rule its field broke, in a closed object too", a
     required: ["title"],
     additionalProperties: false,
   } as const;
-  const cards = definePlugin({
+  const cards = defineFeature({
     name: "cards",
     collections: { card: defineCollection({ schema: card }) },
     guard: (actor, { collection }) =>
       collection !== "card" || actor.kind !== "person" ? undefined : true,
     actions: { "card.add": defineAction({ input: card, run: () => null }) },
   });
-  const rt = await createRuntime({ store: memoryStore(), plugins: [cards, testWho] });
+  const rt = await createRuntime({ store: memoryStore(), features: [cards, testWho] });
   try {
     // A write from outside (REST), and an Action's input: the same words, and the field.
     const told = (error: Error & { detail?: { field: string } }) => [

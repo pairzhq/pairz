@@ -23,12 +23,12 @@ over MCP. The agent thinks with an OpenAI model, so the file needs an `OPENAI_AP
 call needs no model.
 
 ```ts
-import { type Actor, createRuntime, defineAction, definePlugin, peopleOrContacts } from "pairz";
+import { type Actor, createRuntime, defineAction, defineFeature, peopleOrContacts } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { models } from "pairz/plugins/models";
-import { chat, tool } from "pairz/plugins/agents";
-import { access } from "pairz/plugins/access";
-import { mcp } from "pairz/plugins/interfaces";
+import { models } from "pairz/features/models";
+import { chat, tool } from "pairz/features/agents";
+import { access } from "pairz/features/access";
+import { mcp } from "pairz/features/interfaces";
 
 const booking = {
   type: "object",
@@ -36,7 +36,7 @@ const booking = {
   required: ["slot", "in"],
 } as const;
 
-const salon = definePlugin({
+const salon = defineFeature({
   name: "salon",
   collections: { booking: { schema: booking } },
   actions: {
@@ -78,7 +78,7 @@ const salon = definePlugin({
 
 const runtime = await createRuntime({
   store: memoryStore(),
-  plugins: [models, chat, ...access, mcp, salon],
+  features: [models, chat, ...access, mcp, salon],
 });
 
 // The record: every write names who made it, for whom, and where.
@@ -150,7 +150,7 @@ ana sees: Tue 10:00, Wed 15:00
 ## Install and run
 
 Start a new app with `npx pairz@1.0.0-rc.95 init orders`. The starter includes the compiler, a
-plugin, a web page and tests. [Start an app](docs/guides/the-compiler.md#start-an-app).
+feature, a web page and tests. [Start an app](docs/guides/the-compiler.md#start-an-app).
 
 To add the runtime to an existing project:
 
@@ -197,26 +197,27 @@ From there it's the same for everyone: the work is an Action, what anyone sees i
 decide what's in reach, and the record keeps it. Your own agents are one more client. `chat` runs
 the model, and its tools call your Actions as the agent, for its person, where the chat is.
 
-The contract is built from 6 primitives, and the runtime knows nothing else. An app is a list of
-plugins, yours and Pairz's, each made of them.
+The contract is built from 6 primitives, and the runtime knows nothing else. An app is a set of
+features that a runtime runs, yours and Pairz's. A feature is an area of the app, its data, rules,
+Actions and screens, made of the primitives.
 
-| Primitive       | What it is                                                                                       | What it replaces                                        |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| **Actions**     | What can be done, by name, with a JSON Schema input and an `allow` asked of every caller         | your API endpoints and your agent's tools, at once      |
-| **Views**       | How data shows in one place: React in the browser, Ink in the terminal, text in a model's prompt | your UI, your terminal output and your prompt templates |
-| **Processors**  | What happens when events happen, in order per key, at least once, from a durable cursor          | your job queue and your event handlers                  |
-| **Collections** | Documents with a JSON Schema, read and written with the MongoDB collection API                   | your data layer                                         |
-| **Resources**   | Configuration as named plain objects (`agents`, `tools`, `mcp`…) that later plugins patch        | your config, and the fork you'd need to change a plugin |
-| **Adapters**    | One implementation of a port, by name: a model provider's protocol, an embedder, a search engine | your provider clients                                   |
+| Primitive       | What it is                                                                                       | What it replaces                                         |
+| --------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| **Actions**     | What can be done, by name, with a JSON Schema input and an `allow` asked of every caller         | your API endpoints and your agent's tools, at once       |
+| **Views**       | How data shows in one place: React in the browser, Ink in the terminal, text in a model's prompt | your UI, your terminal output and your prompt templates  |
+| **Processors**  | What happens when events happen, in order per key, at least once, from a durable cursor          | your job queue and your event handlers                   |
+| **Collections** | Documents with a JSON Schema, read and written with the MongoDB collection API                   | your data layer                                          |
+| **Resources**   | Configuration as named plain objects (`agents`, `tools`, `mcp`…) that later features patch       | your config, and the fork you'd need to change a feature |
+| **Adapters**    | One implementation of a port, by name: a model provider's protocol, an embedder, a search engine | your provider clients                                    |
 
-Plugins reach each other only by name. They call each other's Actions, fill each other's resource
-kinds and hear each other's events. A plugin that builds on another imports only its contract, never
-its code.
+Features reach each other only by name. They call each other's Actions, fill each other's resource
+kinds and hear each other's events. A feature that builds on another imports only its contract,
+never its code.
 
 ## Why it's safe to open your app to AI
 
 An agent reaches what its person reaches, in the space it works in, and `allow` holds for tools too.
-The runtime keeps these promises at every door, so your plugins don't have to.
+The runtime keeps these promises at every door, so your features don't have to.
 
 - **Every caller is someone, somewhere.** It's a person, an agent working for one, a contact,
   someone signed out or the system. Where the work happens (`in`) goes with the caller, into
@@ -235,7 +236,7 @@ The runtime keeps these promises at every door, so your plugins don't have to.
 - **A model never holds your keys.** Tools use them in code, for the person. A connected account's
   tokens are a private field that no View, event or actor's read gets.
 - **Everything is on the record.** Every write and Action call is an event naming who acted, for
-  whom and where. Only what a plugin declares stays off it, like live state kept in memory.
+  whom and where. Only what a feature declares stays off it, like live state kept in memory.
 - **Retries don't duplicate.** A call sent again with its id answers from the log. A tool call that
   already returned isn't run again, and an MCP call that changes things, sent again, is answered
   from the first.
@@ -244,10 +245,10 @@ The runtime keeps these promises at every door, so your plugins don't have to.
 
 ## In the box
 
-Pairz's own plugins are built the way yours are. Add the ones you need, and change them through
-their resources instead of forking them. They come by theme from `pairz/plugins/<theme>`, or one at
-a time (`pairz/plugins/interfaces/mcp`), and their front ends from `/web` and `/terminal` beside the
-theme.
+Pairz's standard features are built the way yours are. Add the ones you need, and change them
+through their resources instead of forking them. They come by theme from `pairz/features/<theme>`,
+or one at a time (`pairz/features/interfaces/mcp`), and their front ends from `/web` and `/terminal`
+beside the theme.
 
 **The doors**
 
@@ -315,10 +316,10 @@ theme.
   [maintenance](docs/operations/maintenance.md), [metrics](docs/operations/metrics.md) and
   [memory](docs/operations/memory.md).
 - **[Reference](docs/reference.md)** lists every entry point, primitive, event type and schedule,
-  with a page for each plugin, read from the plugin itself.
+  with a page for each feature, read from the feature itself.
 - **[Architecture](docs/architecture.md)** shows how the runtime keeps its contract: the owner and
   its executors, the store, events and Views, the ways in, and the invariants.
-- **[Design records](design/)** hold the decisions behind plugins, Views, access, work (who, for
+- **[Design records](design/)** hold the decisions behind features, Views, access, work (who, for
   whom, where), memory and tenancy.
 - **[AGENTS.md](AGENTS.md)** is the map for coding agents (Claude Code, Codex, Cursor, Gemini)
   building an app with Pairz: short, with a link to the docs page for each job. It ships in the

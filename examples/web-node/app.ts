@@ -1,20 +1,20 @@
 /**
- * The app: its plugins and their resources, plain objects. An assistant in
+ * The app: its features and their resources, plain objects. An assistant in
  * every new space, conversations in spaces (each person's Personal space, and
  * the shared ones they join), agents people make (team), and what agents
  * remember (memory). Without `OPENAI_API_KEY`, it runs offline: the fake model
  * echoes, and hash embeddings match words.
  */
 import process from "node:process";
-import { definePlugin, type Plugins } from "../../runtime/mod.ts";
-import { models } from "../../plugins/models/mod.ts";
-import { chat, history, memory, tool } from "../../plugins/agents/mod.ts";
+import { defineFeature, type Features } from "../../runtime/mod.ts";
+import { models } from "../../features/models/mod.ts";
+import { chat, history, memory, tool } from "../../features/agents/mod.ts";
 import { team } from "@pairz/team";
-import { access } from "../../plugins/access/mod.ts";
+import { access } from "../../features/access/mod.ts";
 
 const apiKey = process.env.OPENAI_API_KEY;
 
-const app = definePlugin({
+const app = defineFeature({
   name: "web-node",
   resources: {
     provider: apiKey ? { openai: { apiKey } } : {},
@@ -42,4 +42,4 @@ const app = definePlugin({
 });
 
 /** Everything the server runs; the browser loads only the front ends (browser.tsx). */
-export const plugins: Plugins = [models, chat, history, memory, ...access, team, app];
+export const features: Features = [models, chat, history, memory, ...access, team, app];

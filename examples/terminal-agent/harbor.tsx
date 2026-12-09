@@ -8,4 +8,4 @@ import { web } from "../../hosts/web/mod.ts";
 import { harbor } from "./brands.ts";
 import { front, start } from "./front.ts";
 
-await web({ root: document.getElementById("app")!, plugins: [...front, harbor], start });
+await web({ root: document.getElementById("app")!, features: [...front, harbor], start });

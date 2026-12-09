@@ -7,7 +7,7 @@
  * should be.
  */
 import { assert, assertEquals, assertMatch } from "@std/assert";
-import { createRuntime, definePlugin } from "../../../runtime/mod.ts";
+import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { webPage } from "../server.ts";
@@ -15,7 +15,7 @@ import { manifestOf, precacheOf, versionOf, workerOf } from "../pwa.ts";
 import { themeOf } from "../theme/css.ts";
 import { coverage, iconPng, outlines, rgbaOf } from "../theme/png.ts";
 
-const brand = definePlugin({
+const brand = defineFeature({
   name: "brand",
   resources: {
     theme: {
@@ -41,7 +41,7 @@ test("the manifest: the app's name, its colours and its icons, from the theme", 
     ["any", "any"],
   ]);
   // A mark that's an image file is the icon as it is, with the theme's PNG.
-  const image = definePlugin({
+  const image = defineFeature({
     name: "image",
     resources: {
       theme: { logo: { mark: "/assets/brand/mark.svg", icon: "/assets/brand/icon.png" } },
@@ -91,9 +91,9 @@ test("the worker carries the code's version, and handles only pages, code and ho
 test("the server: the manifest, the worker at the root, and the page linking them", async () => {
   const runtime = await createRuntime({
     store: memoryStore(),
-    plugins: [
+    features: [
       webPage,
-      definePlugin({
+      defineFeature({
         name: "settings",
         resources: {
           page: { code: { entry: "app.js", files: { "app.js": "1" } }, title: "Test" },

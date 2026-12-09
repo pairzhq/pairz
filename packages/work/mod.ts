@@ -2,21 +2,21 @@
  * Work (`@pairz/work`): kanban boards and shared Markdown documents, in a
  * space, for people and agents. `boards` (a board's columns and cards, and
  * the tools agents move them with) and `documents` (Markdown with versions,
- * merged when two edit at once, and who has one open), each a plugin of its
+ * merged when two edit at once, and who has one open), each a feature of its
  * own beside Pairz's `chat` and `spaces`, which they require:
  *
  * ```ts
  * import { boards, documents } from "@pairz/work";
  *
- * const runtime = await createRuntime({ store, plugins: [models, chat, ...access, boards, documents, app] });
+ * const runtime = await createRuntime({ store, features: [models, chat, ...access, boards, documents, app] });
  * ```
  *
  * Their web front ends are `@pairz/work/web`; their shapes,
  * `@pairz/work/contract`.
  */
-import type { Plugin } from "pairz";
-import boardsPlugin from "./.pairz/build/plugins/boards/mod.ts";
-import documentsPlugin from "./.pairz/build/plugins/documents/mod.ts";
+import type { Feature } from "pairz";
+import boardsFeature from "./.pairz/build/features/boards/mod.ts";
+import documentsFeature from "./.pairz/build/features/documents/mod.ts";
 
 export * from "./contract.ts";
 
@@ -28,7 +28,7 @@ export * from "./contract.ts";
  * - **Boards** (`board`) live in a space, with their columns in order (a new
  *   one starts with Backlog, To do, Doing, Blocked, In review and Done);
  *   **cards** (`card`) are on a board, in a column, at an order there. Both
- *   are shared in spaces, so the spaces plugin's rules keep every read and
+ *   are shared in spaces, so the spaces feature's rules keep every read and
  *   write to what the actor reaches: everyone there reads them, its editors
  *   change them.
  * - **People** use the Actions: `board.create`, `board.update` (its name,
@@ -47,10 +47,10 @@ export * from "./contract.ts";
  * Its front end is `boardsWeb` (`@pairz/work/web`).
  *
  * ```ts
- * plugins: [models, chat, ...access, boards]
+ * features: [models, chat, ...access, boards]
  * ```
  */
-export const boards: Plugin = boardsPlugin;
+export const boards: Feature = boardsFeature;
 
 /**
  * Documents: shared Markdown in a space, for people and agents: the
@@ -72,7 +72,7 @@ export const boards: Plugin = boardsPlugin;
  *   `list_documents`, `read_document`, `write_document`,
  *   `append_document`, `edit_document`. Each change reads and writes in one
  *   transaction, so agents never conflict, and it's a version like any.
- * - **Shared in spaces** (spaces' `shared` resource): the access plugin's
+ * - **Shared in spaces** (spaces' `shared` resource): the access feature's
  *   rules keep every read and write to what the actor reaches; a viewer
  *   reads, an editor writes, and anyone who reads a document may say
  *   they're there. Nothing outside writes them directly (the REST API, a
@@ -83,7 +83,7 @@ export const boards: Plugin = boardsPlugin;
  * import, `@pairz/work/contract`.
  *
  * ```ts
- * plugins: [models, chat, ...access, documents]
+ * features: [models, chat, ...access, documents]
  * ```
  */
-export const documents: Plugin = documentsPlugin;
+export const documents: Feature = documentsFeature;
