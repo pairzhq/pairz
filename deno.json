@@ -86,7 +86,7 @@
     "computer": "deno run -A features/compute/computers/program/main.ts",
     "executor": "deno run -A --env-file=.env examples/terminal-agent/executor.ts",
     "bench": "deno run -A --unstable-no-legacy-abort examples/terminal-agent/bench.ts",
-    "catalog": "deno run --allow-net=models.dev --allow-read=features/models/shared/catalog.json --allow-write=features/models/shared/catalog.json scripts/catalog.ts",
+    "catalog": "deno run --allow-net=models.dev --allow-read=features/models/lib/catalog.json --allow-write=features/models/lib/catalog.json scripts/catalog.ts",
     "web": "deno run -A --unstable-no-legacy-abort --env-file=.env examples/terminal-agent/web.ts",
     "web:node": "node examples/web-node/server.ts",
     "build:npm": "node scripts/npm/build.ts",
@@ -151,7 +151,7 @@
   "fmt": {
     "lineWidth": 100,
     "exclude": [
-      "features/models/shared/catalog.json",
+      "features/models/lib/catalog.json",
       "hosts/web/WORDS.md",
       "packages/*/WORDS.md",
       "**/SURFACE.md",

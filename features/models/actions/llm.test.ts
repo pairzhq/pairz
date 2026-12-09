@@ -9,24 +9,20 @@
  * whoever asked to say what to do. Answers `{ text, ms }`.
  */
 import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
-import { complete } from "../shared/generate.ts";
-import { loadCatalog, resolve } from "../shared/choice.ts";
+import { complete } from "../lib/generate.ts";
+import { loadCatalog, resolve } from "../lib/choice.ts";
 
 /** What a test asks. */
 const ASK = "Answer with one word: ready.";
 
-/** `llm.test`: see the module's doc. */
-export const test = defineAction({
+export default defineAction({
   description: "Tries one model your own plan pays for with a short question, to show it answers",
   record: false,
-  input: {
-    type: "object",
-    properties: { model: { type: "string", pattern: "^[^/]+/.+" } },
-    required: ["model"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @pattern ^[^/]+/.+ */
+    model: string;
+  }) => {
     await loadCatalog();
     const [chosen] = resolve(ctx.resources, input.model);
     if (chosen?.tags?.paid !== "subscription") {

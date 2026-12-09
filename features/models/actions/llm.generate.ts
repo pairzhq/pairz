@@ -4,14 +4,15 @@
  * `{ type: "delta", text }` frames while the answer streams.
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import type { ModelRef } from "../shared/choice.ts";
-import { complete } from "../shared/generate.ts";
-import type { LlmMessage, LlmTool } from "../shared/types.ts";
-import { request } from "../shared/request.ts";
+import type { ModelRef } from "../lib/choice.ts";
+import { complete } from "../lib/generate.ts";
+import type { LlmMessage, LlmTool } from "../lib/types.ts";
+import { request } from "../lib/request.ts";
 
-export const generate = defineAction({
+export default defineAction({
   description: "One model call: the whole answer (and its deltas on a channel, when named)",
   record: false,
+  // Hand-written: a model is a string, an object or a list, a type union without null.
   input: {
     type: "object",
     properties: { ...request, stream: { type: "string" } },

@@ -1,5 +1,5 @@
 /**
- * Writes `features/models/shared/catalog.json`: what models.dev knows about every
+ * Writes `features/models/lib/catalog.json`: what models.dev knows about every
  * provider and model, kept to what the runtime uses: how to reach a provider
  * (its protocol and URL), and per model its cost, how its reasoning is
  * controlled, what it reads besides text, and its limits.
@@ -10,7 +10,7 @@
  * every field is checked, and URLs that aren't plain https are left out.
  */
 const SOURCE = "https://models.dev/api.json";
-const OUT = new URL("../features/models/shared/catalog.json", import.meta.url);
+const OUT = new URL("../features/models/lib/catalog.json", import.meta.url);
 
 /** The protocol each models.dev SDK package speaks, as Pairz's adapters are named. */
 const PROTOCOLS: Record<string, string> = {

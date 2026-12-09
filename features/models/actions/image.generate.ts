@@ -5,11 +5,12 @@
  * names the images kept (the `image` collection), never their content.
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import type { ModelRef } from "../shared/choice.ts";
-import { generateImages, type ImageReference } from "../shared/image.ts";
+import type { ModelRef } from "../lib/choice.ts";
+import { generateImages, type ImageReference } from "../lib/image.ts";
 
-export const generateImage = defineAction({
+export default defineAction({
   description: "Images from a prompt and images to work from, kept and named by id",
+  // Hand-written: a model is a string, an object or a list, a type union without null.
   input: {
     type: "object",
     properties: {

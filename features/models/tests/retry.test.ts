@@ -6,8 +6,8 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import type { LlmAdapter, LlmChunk } from "../mod.ts";
-import { complete, generate } from "../shared/generate.ts";
-import { alive } from "../shared/provider.ts";
+import { complete, generate } from "../lib/generate.ts";
+import { alive } from "../lib/provider.ts";
 import { test } from "../../../testing/mod.ts";
 
 /** An adapter whose calls go as `script` says, by attempt (1, 2…). */

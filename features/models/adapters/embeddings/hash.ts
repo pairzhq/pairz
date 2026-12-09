@@ -3,7 +3,7 @@
  * plural stripped) adds to a few dimensions picked by its hash, so texts that
  * share words have similar vectors. No meaning beyond word overlap.
  */
-import type { EmbeddingsAdapter } from "../../shared/embed.ts";
+import type { EmbeddingsAdapter } from "../../lib/embed.ts";
 
 const words = (text: string) =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
@@ -16,7 +16,7 @@ function hash(word: string, seed: number) {
   return h >>> 0;
 }
 
-export const hashEmbeddings: EmbeddingsAdapter = {
+const hashEmbeddings: EmbeddingsAdapter = {
   embed({ dimensions = 256, input }) {
     const vectors = input.map((text) => {
       const vector = new Array<number>(dimensions).fill(0);
@@ -30,3 +30,5 @@ export const hashEmbeddings: EmbeddingsAdapter = {
     return Promise.resolve({ vectors, usage: { input: 0, output: 0 } });
   },
 };
+
+export default hashEmbeddings;

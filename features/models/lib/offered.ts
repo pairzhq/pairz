@@ -28,7 +28,7 @@
  * can be brought for a provider. `models.plans`: the app's plans, each with
  * the models it pays for, as people call them ("Claude", "GPT").
  */
-import { type Context, defineAction, people } from "../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import {
   catalog,
   keyable,
@@ -36,15 +36,15 @@ import {
   type ModelInfo,
   type ModelKeys,
   type Provider,
-} from "../shared/choice.ts";
+} from "./choice.ts";
 import {
   type PlanConnected,
   type PlanOn,
   plansConnectedOf,
   plansInOrder,
   servedAs,
-} from "../shared/plans.ts";
-import { EFFORTS } from "../shared/types.ts";
+} from "./plans.ts";
+import { EFFORTS } from "./types.ts";
 
 /** Most models a search answers. */
 const FOUND = 50;
@@ -358,85 +358,72 @@ async function providersOf(ctx: Context): Promise<OfferedProvider[]> {
   );
 }
 
-export const offered = defineAction({
-  description: "The providers and models an agent can be given",
-  record: false,
-  input: {
-    type: "object",
-    properties: {
-      provider: { type: "string" },
-      search: { type: "string", maxLength: 100 },
-      model: { type: "string" },
-      /** As a model people's turns run on their plans first: each with the plans that run it. */
-      plans: { type: "boolean" },
-    },
-    additionalProperties: false,
-  },
-  allow: people,
-  run: async (ctx, input) => {
-    await loadCatalog();
-    const declared = (ctx.resources.provider ?? {}) as Record<string, Provider>;
-    const plans = input.plans ? await plansNow(ctx, declared) : undefined;
-    const all = await providersOf(ctx);
-    const providers = plans ? withPlans(plans, all) : all;
-    const known = new Map(providers.map((p) => [p.id, p]));
-    const label = (models: OfferedModel[]) =>
-      plans ? models.map((m) => labelled(plans, m)) : models;
-    const modelsOf = (id: string): OfferedModel[] =>
-      plans && declared[id]?.harness
-        ? ownOf(plans, id).map((name) => ownModel(id, name, declared))
-        : Object.entries(listedIn(id, declared[id])?.models ?? {})
-          .filter(([, info]) => usable(info))
-          .map(([name, info]) =>
-            shownModel(id, titled(id, declared[id]), name, info, !!known.get(id)?.ready)
-          );
+/** What `models.offered` answers (see above). */
+export async function offer(
+  ctx: Context,
+  input: { provider?: string; search?: string; model?: string; plans?: boolean },
+) {
+  await loadCatalog();
+  const declared = (ctx.resources.provider ?? {}) as Record<string, Provider>;
+  const plans = input.plans ? await plansNow(ctx, declared) : undefined;
+  const all = await providersOf(ctx);
+  const providers = plans ? withPlans(plans, all) : all;
+  const known = new Map(providers.map((p) => [p.id, p]));
+  const label = (models: OfferedModel[]) => plans ? models.map((m) => labelled(plans, m)) : models;
+  const modelsOf = (id: string): OfferedModel[] =>
+    plans && declared[id]?.harness
+      ? ownOf(plans, id).map((name) => ownModel(id, name, declared))
+      : Object.entries(listedIn(id, declared[id])?.models ?? {})
+        .filter(([, info]) => usable(info))
+        .map(([name, info]) =>
+          shownModel(id, titled(id, declared[id]), name, info, !!known.get(id)?.ready)
+        );
 
-    if (input.model) {
-      const slash = input.model.indexOf("/");
-      const id = input.model.slice(0, slash);
-      const name = input.model.slice(slash + 1);
-      const info = listedIn(id, declared[id])?.models[name];
-      const shown = info
-        ? shownModel(id, titled(id, declared[id]), name, info, !!known.get(id)?.ready)
-        : declared[id]?.harness
-        ? ownModel(id, name, declared)
-        : null;
-      return {
-        provider: known.get(id) ?? null,
-        model: shown && label(await atPrices(ctx, known, [shown]))[0],
-      };
-    }
-    if (input.provider) {
-      return {
-        provider: known.get(input.provider) ?? null,
-        models: label(await atPrices(ctx, known, modelsOf(input.provider).sort(newest))),
-      };
-    }
-    const words = fold(input.search ?? "").split(/\s+/).filter(Boolean);
-    if (words.length) {
-      const models = label(
-        providers.flatMap((p) =>
-          modelsOf(p.id).filter((m) => has(words, `${p.name} ${p.id} ${m.name} ${m.id}`))
-        ),
-      );
-      // Those that can be used first (a key, or the asker's plan), then the newest.
-      const now = (m: OfferedModel) => Number(m.ready || !!m.yours);
-      return {
-        providers: providers.filter((p) => has(words, `${p.name} ${p.id}`)),
-        models: await atPrices(
-          ctx,
-          known,
-          models.sort((a, b) => now(b) - now(a) || newest(a, b)).slice(0, FOUND),
-        ),
-      };
-    }
-    const keys = ctx.resources.modelKeys as ModelKeys | undefined;
-    const may = keys
-      ? await ctx.call<{ set: boolean }>(keys.may, {}).catch(() => ({ set: false }))
-      : { set: false };
-    return { providers, set: may.set };
-  },
-});
+  if (input.model) {
+    const slash = input.model.indexOf("/");
+    const id = input.model.slice(0, slash);
+    const name = input.model.slice(slash + 1);
+    const info = listedIn(id, declared[id])?.models[name];
+    const shown = info
+      ? shownModel(id, titled(id, declared[id]), name, info, !!known.get(id)?.ready)
+      : declared[id]?.harness
+      ? ownModel(id, name, declared)
+      : null;
+    return {
+      provider: known.get(id) ?? null,
+      model: shown && label(await atPrices(ctx, known, [shown]))[0],
+    };
+  }
+  if (input.provider) {
+    return {
+      provider: known.get(input.provider) ?? null,
+      models: label(await atPrices(ctx, known, modelsOf(input.provider).sort(newest))),
+    };
+  }
+  const words = fold(input.search ?? "").split(/\s+/).filter(Boolean);
+  if (words.length) {
+    const models = label(
+      providers.flatMap((p) =>
+        modelsOf(p.id).filter((m) => has(words, `${p.name} ${p.id} ${m.name} ${m.id}`))
+      ),
+    );
+    // Those that can be used first (a key, or the asker's plan), then the newest.
+    const now = (m: OfferedModel) => Number(m.ready || !!m.yours);
+    return {
+      providers: providers.filter((p) => has(words, `${p.name} ${p.id}`)),
+      models: await atPrices(
+        ctx,
+        known,
+        models.sort((a, b) => now(b) - now(a) || newest(a, b)).slice(0, FOUND),
+      ),
+    };
+  }
+  const keys = ctx.resources.modelKeys as ModelKeys | undefined;
+  const may = keys
+    ? await ctx.call<{ set: boolean }>(keys.may, {}).catch(() => ({ set: false }))
+    : { set: false };
+  return { providers, set: may.set };
+}
 
 /** One of the app's plans, as `models.plans` says it. */
 export type PlanPays = {
@@ -480,33 +467,14 @@ function paysFor(plan: string, declared: Record<string, Provider>): string[] {
   return [...new Set(words.filter(Boolean))];
 }
 
-export const plansAction = defineAction({
-  description: "The app's plans, in their order, each with the models it pays for",
-  record: false,
-  allow: people,
-  run: async (ctx): Promise<PlanPays[]> => {
-    const declared = (ctx.resources.provider ?? {}) as Record<string, Provider>;
-    const names = plansInOrder(declared);
-    if (names.length) await loadCatalog();
-    return names.map((id) => ({
-      id,
-      plan: declared[id].harness!.plan,
-      pays: paysFor(id, declared),
-    }));
-  },
-});
-
-export const keyableAction = defineAction({
-  description: "Whether a key can be brought for a provider",
-  record: false,
-  input: {
-    type: "object",
-    properties: { provider: { type: "string" } },
-    required: ["provider"],
-    additionalProperties: false,
-  },
-  run: async (_ctx, input) => {
-    await loadCatalog();
-    return keyable(input.provider);
-  },
-});
+/** What `models.plans` answers: the app's plans, in their order, each with what it pays for. */
+export async function plansPaid(ctx: Context): Promise<PlanPays[]> {
+  const declared = (ctx.resources.provider ?? {}) as Record<string, Provider>;
+  const names = plansInOrder(declared);
+  if (names.length) await loadCatalog();
+  return names.map((id) => ({
+    id,
+    plan: declared[id].harness!.plan,
+    pays: paysFor(id, declared),
+  }));
+}

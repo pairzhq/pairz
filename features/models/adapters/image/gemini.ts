@@ -5,9 +5,9 @@
  * `count` images are as many calls, made together; what they made, said and
  * used is added up.
  */
-import { post, type Usage, usageOf } from "../../shared/provider.ts";
-import type { ImageAdapter, ImageAnswer, ImageRequest } from "../../shared/image.ts";
-import { GEMINI } from "../llm/gemini.ts";
+import { post, type Usage, usageOf } from "../../lib/provider.ts";
+import type { ImageAdapter, ImageAnswer, ImageRequest } from "../../lib/image.ts";
+import { GEMINI } from "../../lib/endpoints.ts";
 
 type Part = { text?: string; thought?: boolean; inlineData?: { mimeType?: string; data?: string } };
 
@@ -108,7 +108,7 @@ const added = (a: Usage | undefined, b: Usage | undefined): Usage | undefined =>
   return usageOf(sum as Usage);
 };
 
-export const gemini: ImageAdapter = {
+const gemini: ImageAdapter = {
   async generate(request) {
     const calls = await Promise.allSettled(
       Array.from({ length: request.count ?? 1 }, () => once(request)),
@@ -130,3 +130,5 @@ export const gemini: ImageAdapter = {
     };
   },
 };
+
+export default gemini;

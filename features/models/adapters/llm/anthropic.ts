@@ -1,6 +1,6 @@
 /** Anthropic Messages API, streaming. */
-import { alive, post, sse, usageOf } from "../../shared/provider.ts";
-import type { ModelInfo } from "../../shared/choice.ts";
+import { alive, post, sse, usageOf } from "../../lib/provider.ts";
+import type { ModelInfo } from "../../lib/choice.ts";
 import {
   answerable,
   type Effort,
@@ -8,9 +8,9 @@ import {
   type LlmMessage,
   type StopReason,
   type Usage,
-} from "../../shared/types.ts";
+} from "../../lib/types.ts";
 
-export const ANTHROPIC = {
+const ANTHROPIC = {
   name: "Anthropic",
   baseURL: "https://api.anthropic.com/v1",
   auth: (apiKey: string) => ({ "x-api-key": apiKey }),
@@ -145,7 +145,7 @@ const stopOf = (reason: string): StopReason =>
     ? "refusal"
     : "end";
 
-export const anthropic: LlmAdapter = {
+const anthropic: LlmAdapter = {
   media: ["image", "pdf"],
   async *generate(
     {
@@ -278,3 +278,5 @@ export const anthropic: LlmAdapter = {
     }
   },
 };
+
+export default anthropic;

@@ -1,9 +1,9 @@
 /** OpenAI embeddings, and every OpenAI-compatible provider's: POST /embeddings. */
-import { post } from "../../shared/provider.ts";
-import { OPENAI } from "../llm/openai-compatible.ts";
-import type { EmbeddingsAdapter } from "../../shared/embed.ts";
+import { post } from "../../lib/provider.ts";
+import { OPENAI } from "../../lib/endpoints.ts";
+import type { EmbeddingsAdapter } from "../../lib/embed.ts";
 
-export const openai: EmbeddingsAdapter = {
+const openai: EmbeddingsAdapter = {
   async embed({ connection, dimensions, options, input, signal }) {
     const response = await post(connection, OPENAI, "/embeddings", {
       model: connection.model,
@@ -24,3 +24,5 @@ export const openai: EmbeddingsAdapter = {
     };
   },
 };
+
+export default openai;

@@ -13,10 +13,10 @@ import models, {
   type LlmMessage,
   type LlmRequest,
 } from "../mod.ts";
-import { anthropic } from "../adapters/llm/anthropic.ts";
-import { gemini, schemaFor, UNSIGNED } from "../adapters/llm/gemini.ts";
-import { openaiCompletions } from "../adapters/llm/openai-compatible.ts";
-import { openaiResponses } from "../adapters/llm/openai.ts";
+import anthropic from "../adapters/llm/anthropic.ts";
+import gemini, { schemaFor, UNSIGNED } from "../adapters/llm/gemini.ts";
+import openaiCompletions from "../adapters/llm/openai-compatible.ts";
+import openaiResponses from "../adapters/llm/openai.ts";
 import { serve, test } from "../../../testing/mod.ts";
 
 type Seen = { path: string; headers: Headers; body: unknown; form?: FormData; raw?: string };

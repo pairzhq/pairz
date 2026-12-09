@@ -28,7 +28,7 @@
  * - the `connectedPlans` resource: which of a person's plans they've connected (ConnectedPlans),
  *   and the models those that said so run and where each runs (PlansConnected)
  */
-import type { Cost } from "./shared/choice.ts";
+import type { Cost } from "./lib/choice.ts";
 
 export type {
   Cost,
@@ -40,13 +40,13 @@ export type {
   Prices,
   Provider,
   Resolved,
-} from "./shared/choice.ts";
-export type { Caller } from "./shared/provider.ts";
-export type { OfferedModel, OfferedProvider, PlanPays } from "./actions/offered.ts";
-export type { Completion, Generate } from "./shared/generate.ts";
-export type { Embedding } from "./shared/embed.ts";
-export type { Transcript } from "./shared/transcribe.ts";
-export type { ImageMade, ImageReference, Images } from "./shared/image.ts";
+} from "./lib/choice.ts";
+export type { Caller } from "./lib/provider.ts";
+export type { OfferedModel, OfferedProvider, PlanPays } from "./lib/offered.ts";
+export type { Completion, Generate } from "./lib/generate.ts";
+export type { Embedding } from "./lib/embed.ts";
+export type { Transcript } from "./lib/transcribe.ts";
+export type { ImageMade, ImageReference, Images } from "./lib/image.ts";
 export type { Image } from "./collections/image.ts";
 export type {
   Effort,
@@ -59,17 +59,24 @@ export type {
   LlmTool,
   StopReason,
   ToolCall,
-} from "./shared/types.ts";
-export type { ModelCall, ModelUse, UseContext, UseListener } from "./shared/use.ts";
+} from "./lib/types.ts";
+export type { ModelCall, ModelUse, UseContext, UseListener } from "./lib/use.ts";
 /** Metered uses outside models (a web search) ask and tell the same listeners a model call does. */
-export { mayUse, used } from "./shared/use.ts";
-export type { ConnectedPlans, PlanOn, PlansConnected } from "./shared/plans.ts";
+export { mayUse, used } from "./lib/use.ts";
+export type { ConnectedPlans, PlanOn, PlansConnected } from "./lib/plans.ts";
 /**
  * Which plans the person a call is for has connected now (`connectedOf`, each
  * `connectedPlans` source asked as them), and the app's plans in their order
  * (`plansInOrder`): what a model list goes with, wherever it's put together.
  */
-export { connectedOf, plansInOrder } from "./shared/plans.ts";
+export { connectedOf, plansInOrder } from "./lib/plans.ts";
+
+export type { EmbeddingsAdapter } from "./lib/embed.ts";
+export type { ImageAdapter, ImageAnswer, ImageData, ImageRequest } from "./lib/image.ts";
+export type { Endpoint, Usage } from "./lib/provider.ts";
+export { EFFORTS } from "./lib/types.ts";
+/** The offline model (`"fake/echo"`), instant; `fake({ delayMs })` types slowly, for demos. */
+export { fake } from "./lib/fake.ts";
 
 /** What `models.price` answers: the catalog's cost for a model, and which catalog said it. */
 export type Price = { cost?: Cost; source: string };

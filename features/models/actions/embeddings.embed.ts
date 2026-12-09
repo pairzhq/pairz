@@ -1,11 +1,12 @@
 /** `embeddings.embed`: vectors for texts. Unrecorded: in a job, a query or a View it runs inline. */
 import { defineAction } from "../../../runtime/mod.ts";
-import type { ModelRef } from "../shared/choice.ts";
-import { embed as embedText } from "../shared/embed.ts";
+import type { ModelRef } from "../lib/choice.ts";
+import { embed as embedText } from "../lib/embed.ts";
 
-export const embed = defineAction({
+export default defineAction({
   description: "Vectors for texts",
   record: false,
+  // Hand-written: a model is a string or an object, a type union without null.
   input: {
     type: "object",
     properties: {

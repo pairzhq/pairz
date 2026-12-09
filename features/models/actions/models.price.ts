@@ -4,18 +4,12 @@
  * use with it when the app has no rate of its own.
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import { catalog, loadCatalog, lookup } from "../shared/choice.ts";
+import { catalog, loadCatalog, lookup } from "../lib/choice.ts";
 
-export const price = defineAction({
+export default defineAction({
   description: "A model's price in the catalog, by its catalog id",
   record: false,
-  input: {
-    type: "object",
-    properties: { catalog: { type: "string" } },
-    required: ["catalog"],
-    additionalProperties: false,
-  },
-  run: async (_ctx, input) => {
+  run: async (_ctx, input: { catalog: string }) => {
     await loadCatalog();
     const cost = lookup(input.catalog)?.cost;
     // Where catalog prices come from, and when it was fetched.

@@ -18,7 +18,7 @@ import { chat } from "../../agents/chat/mod.ts";
 import { history } from "../../agents/history/mod.ts";
 import { memory, memoryExtraction } from "../../agents/memory/mod.ts";
 import usage, { rate, type UsageRecord } from "../mod.ts";
-import { catalog, loadCatalog, lookup } from "../../models/shared/choice.ts";
+import { catalog, loadCatalog, lookup } from "../../models/lib/choice.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
 // The tests read the catalog's prices themselves: it's loaded on first use.

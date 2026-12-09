@@ -1,4 +1,4 @@
-# Weekly: refresh the models.dev snapshot (features/models/shared/catalog.json) and
+# Weekly: refresh the models.dev snapshot (features/models/lib/catalog.json) and
 # open a pull request when prices, models or limits changed. Nothing changed:
 # the script leaves the file as it is, and no pull request opens.
 name: Catalog
@@ -32,4 +32,4 @@ jobs:
             Prices, models, reasoning levels or limits changed on models.dev.
             Records already made keep the cost they were rated at; `usage.rerate`
             appends adjustments if past usage should follow.
-          add-paths: features/models/shared/catalog.json
+          add-paths: features/models/lib/catalog.json

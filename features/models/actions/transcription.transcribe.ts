@@ -1,12 +1,13 @@
 /** `transcription.transcribe`: speech to text from outside, with the audio as base64. */
 import { defineAction } from "../../../runtime/mod.ts";
-import type { ModelRef } from "../shared/choice.ts";
-import { transcribe as transcribeAudio } from "../shared/transcribe.ts";
+import type { ModelRef } from "../lib/choice.ts";
+import { transcribe as transcribeAudio } from "../lib/transcribe.ts";
 
 /** Base64 to bytes, with web standards only. */
 const decodeBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-export const transcribe = defineAction({
+export default defineAction({
+  // Hand-written: a model is a string, an object or a list, a type union without null.
   input: {
     type: "object",
     properties: {

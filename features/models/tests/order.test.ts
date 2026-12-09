@@ -8,8 +8,8 @@
  */
 import { assertEquals } from "@std/assert";
 import type { LlmMessage } from "../mod.ts";
-import { gemini } from "../adapters/llm/gemini.ts";
-import { answerable, LEFT_OUT } from "../shared/types.ts";
+import gemini from "../adapters/llm/gemini.ts";
+import { answerable, LEFT_OUT } from "../lib/types.ts";
 import { serve, test } from "../../../testing/mod.ts";
 
 /** South's window, as it opened: mid-turn, then the message it was asked in. */

@@ -7,8 +7,8 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createRuntime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmMessage } from "../mod.ts";
-import { loadCatalog, resolve } from "../shared/choice.ts";
-import { FILES, filesFor, mediumOf } from "../shared/files.ts";
+import { loadCatalog, resolve } from "../lib/choice.ts";
+import { FILES, filesFor, mediumOf } from "../lib/files.ts";
 import { test } from "../../../testing/mod.ts";
 
 // Resolving reads the catalog, loaded on first use: a test here resolves directly.
