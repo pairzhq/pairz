@@ -7,7 +7,7 @@
  * shown, the business's name). Its credentials aren't here: they're in
  * `whatsapp_secret`, which nothing outside reads and no event carries.
  */
-import { defineCollection, type Infer } from "../../../../runtime/mod.ts";
+import { defineCollection, type Infer } from "../../../runtime/mod.ts";
 
 const numberSchema = {
   type: "object",
@@ -30,7 +30,7 @@ const numberSchema = {
     open: { type: "boolean" },
     /** Who answers its customers: an agent of its space (else who answers new chats there). */
     agent: { type: "string" },
-    /** Hours of quiet after which a customer's next message starts a new chat (`GAP`). */
+    /** Hours of quiet after which a customer's next message starts a new chat (`GAP`, lib/times.ts). */
     gap: { type: "number" },
     /** Messages a customer may send a minute (20): more go unanswered. */
     rate: { type: "integer" },
@@ -69,22 +69,7 @@ const numberSchema = {
   required: ["in", "phoneId", "phone", "at"],
 } as const;
 
-/**
- * Hours a customer's chat stays the one they're in, quiet: past them, their
- * next message starts a new chat. Twelve: a conversation that goes on later
- * the same day (asking in the morning, paying at lunch) stays one chat, and
- * one the next morning starts afresh, inside the 24 hours Meta lets a
- * business answer freely.
- */
-export const GAP = 12;
-
-/**
- * Seconds a customer's chat waits, quiet, before its agent answers: people
- * send two or three short messages a few seconds apart, and each answer
- * costs a turn and a message.
- */
-export const QUIET = 4;
-
-export const number = defineCollection({ schema: numberSchema, indexes: [["phoneId"]] });
+// Hand-written: its fallback's `params` is an anyOf, which a type can't give.
+export default defineCollection({ schema: numberSchema, indexes: [["phoneId"]] });
 
 export type WhatsAppNumber = Infer<typeof numberSchema> & { _id: string };

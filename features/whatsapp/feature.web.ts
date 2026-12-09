@@ -10,30 +10,8 @@
  * await web({ features: [webShell, chatWeb, spacesWeb, whatsappWeb], root });
  * ```
  */
-import { defineFeature, type Feature } from "../../../runtime/mod.ts";
-import { whatsappPaletteView } from "./views/web/palette.ts";
-import { whatsappView } from "./views/web/space.tsx";
+import type { Feature } from "../../runtime/mod.ts";
 
-export const whatsappWeb: Feature = defineFeature({
-  name: "whatsapp-web",
+export default {
   requires: ["whatsapp", "web-shell"],
-  views: {
-    "whatsapp.space": whatsappView,
-    "whatsapp.palette": whatsappPaletteView,
-  },
-  resources: {
-    palette: { whatsapp: { view: "whatsapp.palette", order: 40 } },
-    spaceTabs: {
-      whatsapp: {
-        title: "WhatsApp",
-        view: "whatsapp.space",
-        icon: "chat-round",
-        under: "settings",
-        group: "Channels",
-        order: 40,
-      },
-    },
-  },
-});
-
-export default whatsappWeb;
+} satisfies Partial<Feature>;

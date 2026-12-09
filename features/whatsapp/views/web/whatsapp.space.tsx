@@ -11,7 +11,7 @@
  * (`hints.mode: "panel"`), the same, compact.
  */
 import { type ReactNode, useState } from "react";
-import type { ViewContext } from "../../../../../runtime/mod.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   Badge,
   Button,
@@ -22,18 +22,23 @@ import {
   Notice,
   Skeleton,
   Time,
-} from "../../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../../access/spaces/contract.ts";
-import type { Team } from "../../../../agents/chat/contract.ts";
+} from "../../../../hosts/web/mod.ts";
+import type { Reached } from "../../../access/spaces/contract.ts";
+import type { Team } from "../../../agents/chat/contract.ts";
 import type { WhatsAppCode, WhatsAppNumber, WhatsAppPhone } from "../../contract.ts";
-import { ConnectDialog, DisconnectDialog, ReplaceDialog, WebhookDialog } from "./connect.tsx";
-import { CustomerLine } from "./line.tsx";
-import { type Place, YourPhone } from "./phone.tsx";
-import STYLE from "./style.css.ts";
+import {
+  ConnectDialog,
+  DisconnectDialog,
+  ReplaceDialog,
+  WebhookDialog,
+} from "../../lib/web/connect.tsx";
+import { CustomerLine } from "../../lib/web/line.tsx";
+import { type Place, YourPhone } from "../../lib/web/phone.tsx";
+import STYLE from "../../lib/web/style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-export const whatsappView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
+const whatsappView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   const numbers = ctx.db.collection<WhatsAppNumber>("whatsapp_number")
     .find({ in: id }, { sort: { at: 1 } }).value;
@@ -261,3 +266,5 @@ function WhatsApp(
     </div>
   );
 }
+
+export default whatsappView;

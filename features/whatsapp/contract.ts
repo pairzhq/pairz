@@ -36,17 +36,18 @@
  * `whatsapp.unlink`, `whatsapp.move`, `whatsapp.set`, `whatsapp.block`,
  * `whatsapp.template`).
  */
-export { GAP, type WhatsAppNumber } from "./collections/number.ts";
-export { type WhatsAppPhone, WINDOW } from "./collections/phone.ts";
-export type { WhatsAppCode } from "./collections/code.ts";
-export type { WhatsAppThread } from "./collections/thread.ts";
+export type { WhatsAppNumber } from "./collections/whatsapp_number.ts";
+export type { WhatsAppPhone } from "./collections/whatsapp_phone.ts";
+export { GAP, WINDOW } from "./lib/times.ts";
+export type { WhatsAppCode } from "./collections/whatsapp_code.ts";
+export type { WhatsAppThread } from "./collections/whatsapp_thread.ts";
 export type {
   DeclaredNumber,
   TemplateSend,
   WhatsAppSettings,
   WhatsAppTemplate,
   WhatsAppTemplatesSettings,
-} from "./shared/settings.ts";
+} from "./lib/settings.ts";
 export {
   buttons,
   type Card,
@@ -61,4 +62,5 @@ export {
   text,
   type WaMedia,
   type WaPart,
-} from "./shared/parts.ts";
+} from "./lib/parts.ts";
+export { hookRoute } from "./lib/hook.ts";

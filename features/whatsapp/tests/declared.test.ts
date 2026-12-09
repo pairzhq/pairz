@@ -5,14 +5,14 @@
  * the same space; nobody takes the line's agent out of it.
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import { createRuntime, defineFeature, type Runtime } from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models from "../../../models/mod.ts";
-import { chat, type Thread } from "../../../agents/chat/mod.ts";
-import { access } from "../../../access/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import { createRuntime, defineFeature, type Runtime } from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models from "../../models/mod.ts";
+import { chat, type Thread } from "../../agents/chat/mod.ts";
+import { access } from "../../access/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
-import { sign } from "../shared/signature.ts";
+import { sign } from "../lib/signature.ts";
 import { echo, fakeGraph, TOKEN } from "./setup.ts";
 
 const CARLA = "5511911112222";

@@ -58,7 +58,7 @@
  *   it failed to fetch). A tap comes back as its title, with its id.
  *   Pictures and files go as links (public ones; signed ones to the app's
  *   routes and files, with its `links` resource), or uploaded to Meta.
- * - **The webhook** (`/hooks/whatsapp/<number>`, `routes/hook.ts`) checks Meta's signature
+ * - **The webhook** (`/hooks/whatsapp/<number>`, `lib/hook.ts`) checks Meta's signature
  *   before anything else. Credentials are kept where no event and no reader outside reaches them.
  *
  * ```ts
@@ -76,77 +76,14 @@
  * }
  * ```
  */
-import { defineFeature, type Feature, linksOf } from "../../../runtime/mod.ts";
-import { connectAction, credentialsAction } from "./actions/connect.ts";
-import { disconnectAction, webhookAction } from "./actions/disconnect.ts";
-import { numberAction, receiveAction } from "./actions/hook.ts";
-import { linkAction, moveAction, unlinkAction } from "./actions/link.ts";
-import { blockAction, setAction } from "./actions/set.ts";
-import { templateAction } from "./actions/template.ts";
-import { typingAction } from "./actions/typing.ts";
-import { code } from "./collections/code.ts";
-import { number } from "./collections/number.ts";
-import { phone } from "./collections/phone.ts";
-import { rate } from "./collections/rate.ts";
-import { blocked } from "./collections/blocked.ts";
-import { secret } from "./collections/secret.ts";
-import { sent } from "./collections/sent.ts";
-import { templated } from "./collections/template.ts";
-import { chat } from "./collections/thread.ts";
-import { typing } from "./collections/typing.ts";
-import { received } from "./events/received.ts";
-import { undelivered } from "./events/undelivered.ts";
-import { forgetProcessor } from "./processors/forget.ts";
-import { receiveProcessor } from "./processors/receive.ts";
-import { replyProcessor, undeliveredProcessor } from "./processors/reply.ts";
-import { hookRoute } from "./routes/hook.ts";
-import { messageView } from "./views/message.ts";
-import { rules } from "./shared/rules.ts";
-import { numbersOf, templatesOf } from "./shared/settings.ts";
-import { fallbackOf, wrongIn } from "./shared/template.ts";
+import { type Feature, linksOf } from "../../runtime/mod.ts";
+import { hookRoute } from "./lib/hook.ts";
+import { rules } from "./lib/rules.ts";
+import { numbersOf, templatesOf } from "./lib/settings.ts";
+import { fallbackOf, wrongIn } from "./lib/template.ts";
 
-export { hookRoute } from "./routes/hook.ts";
-export * from "./contract.ts";
-
-export const whatsapp: Feature = defineFeature({
-  name: "whatsapp",
+export default {
   requires: ["chat", "spaces", "contacts"],
-  collections: {
-    whatsapp_number: number,
-    whatsapp_secret: secret,
-    whatsapp_phone: phone,
-    whatsapp_code: code,
-    whatsapp_thread: chat,
-    whatsapp_sent: sent,
-    whatsapp_template: templated,
-    whatsapp_typing: typing,
-    whatsapp_rate: rate,
-    whatsapp_blocked: blocked,
-  },
-  events: { "whatsapp.received": received, "whatsapp.undelivered": undelivered },
-  actions: {
-    "whatsapp.connect": connectAction,
-    "whatsapp.credentials": credentialsAction,
-    "whatsapp.disconnect": disconnectAction,
-    "whatsapp.webhook": webhookAction,
-    "whatsapp.number": numberAction,
-    "whatsapp.receive": receiveAction,
-    "whatsapp.link": linkAction,
-    "whatsapp.unlink": unlinkAction,
-    "whatsapp.move": moveAction,
-    "whatsapp.set": setAction,
-    "whatsapp.block": blockAction,
-    "whatsapp.template": templateAction,
-    "whatsapp.typing": typingAction,
-  },
-  processors: {
-    "whatsapp.receive": receiveProcessor,
-    "whatsapp.reply": replyProcessor,
-    "whatsapp.undelivered": undeliveredProcessor,
-    "whatsapp.forget": forgetProcessor,
-  },
-  // WhatsApp's Views: what a message is there (a feature's additions bring their own).
-  views: { "whatsapp.message": messageView },
   guard: rules,
   // At start: links to what it sends (a secret too short is refused), the app's own numbers and
   // its templates.
@@ -175,13 +112,6 @@ export const whatsapp: Feature = defineFeature({
     }
   },
   // Meta's webhook: each connected number's, and the app's own numbers' under it.
+  // Its route takes everything under its path (a bare *), so its Routes stay here.
   routes: { "/hooks/whatsapp/*": hookRoute },
-  resources: {
-    whatsapp: {},
-    whatsappTemplates: {},
-    // A number lives in a space: its members see it, its managers change it.
-    shared: { whatsapp_number: { write: "manage" } },
-  },
-});
-
-export default whatsapp;
+} satisfies Partial<Feature>;

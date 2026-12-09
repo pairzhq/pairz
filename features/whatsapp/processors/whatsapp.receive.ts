@@ -17,7 +17,7 @@
  *   they're told is in the number's `language`.
  * - **When it wrote**, for a phone the number writes to (a linked person's,
  *   a customer's): Meta lets the number write to it freely for 24 hours
- *   after, and only templates past them (see processors/reply.ts).
+ *   after, and only templates past them (see processors/whatsapp.reply.ts).
  * - **Someone linked**, still in the number's space: their message is
  *   marked read (with "typing…") and becomes `chat.send`, as them, in
  *   their WhatsApp conversation, in the space they chose (their Personal
@@ -26,7 +26,7 @@
  *   chat transcribes audio as it's sent). A reply quoting a message sent
  *   to them there (an agent's, or a person's at the desk), or one sent while
  *   an agent waits on their answer there, answers it. `/new`, `/space` and
- *   `/help` are commands (see shared/commands.ts).
+ *   `/help` are commands (see lib/commands.ts).
  * - **A tap** (a button, a list's row, a carousel card's reply) comes as its
  *   title, with what it meant (`tap.id`) and the addition it was in
  *   (`tap.key`), answering the message it was on.
@@ -38,11 +38,11 @@
  * from the log, and what it makes has ids from the message, so it makes the
  * same ones.
  */
-import type { Actor, Context, Event, ProcessorDef } from "../../../../runtime/mod.ts";
-import type { WhatsAppCode } from "../collections/code.ts";
-import type { WhatsAppPhone } from "../collections/phone.ts";
-import { blockedKey } from "../collections/blocked.ts";
-import type { WhatsAppSent } from "../collections/sent.ts";
+import type { Actor, Context, Event, ProcessorDef } from "../../../runtime/mod.ts";
+import type { WhatsAppCode } from "../collections/whatsapp_code.ts";
+import type { WhatsAppPhone } from "../collections/whatsapp_phone.ts";
+import { blockedKey } from "../lib/blocked.ts";
+import type { WhatsAppSent } from "../collections/whatsapp_sent.ts";
 import {
   type Command,
   commandOf,
@@ -50,16 +50,15 @@ import {
   type Named,
   pickSpace,
   spaceName,
-} from "../shared/commands.ts";
-import { fetchMedia, markRead } from "../shared/graph.ts";
-import { type Connected, connected, send } from "../shared/number.ts";
-import { mediaOf, tapOf, type WaMessage, wordsOf } from "../shared/payload.ts";
-import { MAX_FILE_BYTES } from "../shared/settings.ts";
-import { AGAIN, typingTimer } from "../shared/typing.ts";
-import { may } from "../../../access/spaces/contract.ts";
-import { CONTACT } from "../../../contacts/contract.ts";
-import { GAP, QUIET } from "../collections/number.ts";
-import { CUSTOMERS, type Lines } from "../shared/customers.ts";
+} from "../lib/commands.ts";
+import { fetchMedia, markRead } from "../lib/graph.ts";
+import { type Connected, connected, send } from "../lib/number.ts";
+import { mediaOf, tapOf, type WaMessage, wordsOf } from "../lib/payload.ts";
+import { MAX_FILE_BYTES } from "../lib/settings.ts";
+import { AGAIN, typingTimer } from "../lib/typing.ts";
+import { may } from "../../access/spaces/contract.ts";
+import { GAP, QUIET } from "../lib/times.ts";
+import { CUSTOMERS, type Lines } from "../lib/customers.ts";
 
 type Received = { number: string; from: string; name?: string; message: WaMessage };
 
@@ -68,7 +67,7 @@ const DAY = 24 * HOUR;
 /** Wrong codes a phone may send in an hour. */
 const TRIES = 5;
 
-export const receiveProcessor: ProcessorDef = {
+const receiveProcessor: ProcessorDef = {
   on: "whatsapp.received",
   key: (event) => `${event.data.number}:${event.data.from}`,
   run: async (ctx, event) => {
@@ -637,3 +636,5 @@ async function commanded(
     `Now talking in *${spaceName(picked)}*: your next message starts a conversation there.`,
   );
 }
+
+export default receiveProcessor;

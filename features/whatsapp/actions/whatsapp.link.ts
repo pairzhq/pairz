@@ -1,38 +1,23 @@
 /**
- * A person's phone and a connected number:
- *
- * - `whatsapp.link`: a six-digit code to send the number from WhatsApp,
- *   which links the phone it comes from to them (see processors/receive.ts).
- *   Only someone in the number's space gets one; it works once, for minutes,
- *   and a new one replaces it.
- * - `whatsapp.unlink`: that phone is theirs no more; it's a stranger to the
- *   number again.
- * - `whatsapp.move`: where their messages from there go (a space they may
- *   write in); a new conversation starts there with the next one.
+ * `whatsapp.link`: a six-digit code to send the number from WhatsApp, which
+ * links the phone it comes from to them (see processors/whatsapp.receive.ts).
+ * Only someone in the number's space gets one; it works once, for minutes,
+ * and a new one replaces it.
  */
-import { defineAction, failure, inPerson } from "../../../../runtime/mod.ts";
-import type { WhatsAppNumber } from "../collections/number.ts";
-import { CODE_MINUTES } from "../shared/settings.ts";
-import { may } from "../../../access/spaces/contract.ts";
-
-const which = {
-  type: "object",
-  properties: { number: { type: "string" } },
-  required: ["number"],
-  additionalProperties: false,
-} as const;
+import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
+import type { WhatsAppNumber } from "../collections/whatsapp_number.ts";
+import { CODE_MINUTES } from "../lib/settings.ts";
 
 /** Six random digits. */
 const digits = () =>
   String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
 
-export const linkAction = defineAction({
+export default defineAction({
   description: "A code to send a WhatsApp number from your phone, to link it to you",
-  input: which,
   // Its answer links a phone to them: kept out of the log.
   record: false,
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: { number: string }) => {
     // Only someone who reaches its space: read as them, under the rules.
     const number = await ctx.db.collection<WhatsAppNumber>("whatsapp_number")
       .findOne({ _id: input.number });
@@ -58,40 +43,5 @@ export const linkAction = defineAction({
         if ((error as { code?: string }).code !== "duplicate_key" || tries > 5) throw error;
       }
     }
-  },
-});
-
-export const unlinkAction = defineAction({
-  description: "Unlinks your phone from a WhatsApp number",
-  input: which,
-  allow: inPerson,
-  run: async (ctx, input) => {
-    // Their own only: the rules keep a person to their phones.
-    const gone = await ctx.db.collection("whatsapp_phone").deleteMany({ number: input.number });
-    return { unlinked: gone.acknowledged ? gone.deletedCount : 0 };
-  },
-});
-
-export const moveAction = defineAction({
-  description: "Where your messages from WhatsApp go: a space you may write in",
-  input: {
-    type: "object",
-    properties: { number: { type: "string" }, space: { type: "string" } },
-    required: ["number", "space"],
-    additionalProperties: false,
-  },
-  allow: inPerson,
-  run: async (ctx, input) => {
-    if (!await may(ctx, "write", input.space)) {
-      throw failure("forbidden", "You can't write in that space.");
-    }
-    const moved = await ctx.db.collection("whatsapp_phone").updateMany(
-      { number: input.number, person: ctx.actor!.id },
-      { $set: { space: input.space }, $unset: { thread: "" } },
-    );
-    if (!moved.acknowledged || !moved.matchedCount) {
-      throw failure("not_found", "Your phone isn't linked to that number.");
-    }
-    return { space: input.space };
   },
 });

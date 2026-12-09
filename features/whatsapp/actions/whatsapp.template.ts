@@ -15,17 +15,18 @@
  * refuses (a template it hasn't approved, a parameter it won't take) is on
  * the record as that delivery's failure (`template_refused`).
  */
-import { defineAction, failure, people } from "../../../../runtime/mod.ts";
-import type { Thread } from "../../../agents/chat/contract.ts";
-import { CONTACT } from "../../../contacts/contract.ts";
-import { may } from "../../../access/spaces/contract.ts";
-import type { WhatsAppThread } from "../collections/thread.ts";
-import { connected } from "../shared/number.ts";
-import { templateOf } from "../shared/template.ts";
+import { defineAction, failure, people } from "../../../runtime/mod.ts";
+import type { Thread } from "../../agents/chat/contract.ts";
+import { CONTACT } from "../../contacts/contract.ts";
+import { may } from "../../access/spaces/contract.ts";
+import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
+import { connected } from "../lib/number.ts";
+import { templateOf } from "../lib/template.ts";
 
 const said = (code: string, message: string) => failure(code, message, { public: true });
 
-export const templateAction = defineAction({
+// Its input stays hand-written: its `params` is an anyOf (in order, or by name).
+export default defineAction({
   description: "Sends a WhatsApp template message in a WhatsApp chat",
   input: {
     type: "object",

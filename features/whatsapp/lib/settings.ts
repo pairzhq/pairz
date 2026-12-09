@@ -5,7 +5,7 @@
  * Meta approved for its numbers (the `whatsappTemplates` resource), by the
  * app's name for each.
  */
-import type { Resources } from "../../../../runtime/mod.ts";
+import type { Resources } from "../../../runtime/mod.ts";
 
 /**
  * A template message Meta approved, as the app declares it: its name and

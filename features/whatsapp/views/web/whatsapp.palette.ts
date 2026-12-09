@@ -5,11 +5,11 @@
  * haven't, connecting one when it has none.
  */
 import type { ReactNode } from "react";
-import type { ViewContext } from "../../../../../runtime/mod.ts";
-import type { PaletteGroup } from "../../../../../hosts/web/mod.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
+import type { PaletteGroup } from "../../../../hosts/web/mod.ts";
 import type { WhatsAppNumber, WhatsAppPhone } from "../../contract.ts";
 
-export const whatsappPaletteView = (
+const whatsappPaletteView = (
   _: unknown,
   ctx: ViewContext<ReactNode>,
 ): PaletteGroup[] | null => {
@@ -36,3 +36,5 @@ export const whatsappPaletteView = (
     }],
   }];
 };
+
+export default whatsappPaletteView;

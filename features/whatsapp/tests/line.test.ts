@@ -6,9 +6,9 @@
  * says how to link.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { type Actor, defineAction, defineFeature } from "../../../../runtime/mod.ts";
-import type { Message, Thread } from "../../../agents/chat/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import { type Actor, defineAction, defineFeature } from "../../../runtime/mod.ts";
+import type { Message, Thread } from "../../agents/chat/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { hookRoute } from "../mod.ts";
 import {
   ana,
@@ -197,7 +197,7 @@ test("Meta delivering a customer's message again changes nothing: one contact, o
         }],
       }],
     });
-    const { sign } = await import("../shared/signature.ts");
+    const { sign } = await import("../lib/signature.ts");
     const signature = await sign("app-secret-for-tests-0123", new TextEncoder().encode(body));
     for (let i = 0; i < 3; i++) {
       await serve(
@@ -428,7 +428,7 @@ test("a number the app declares answers customers with no person connecting or o
           }],
         }],
       });
-      const { sign } = await import("../shared/signature.ts");
+      const { sign } = await import("../lib/signature.ts");
       const answered = await serve(
         new Request(hook, {
           method: "POST",

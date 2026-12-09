@@ -3,10 +3,10 @@
  * record of which WhatsApp chats were its, and the templates said to it
  * there: nothing of it stays.
  */
-import type { ProcessorDef } from "../../../../runtime/mod.ts";
-import type { WhatsAppThread } from "../collections/thread.ts";
+import type { ProcessorDef } from "../../../runtime/mod.ts";
+import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
 
-export const forgetProcessor: ProcessorDef = {
+const forgetProcessor: ProcessorDef = {
   on: "contact.deleted",
   key: (event) => String(event.data._id),
   run: async (ctx, event) => {
@@ -23,3 +23,5 @@ export const forgetProcessor: ProcessorDef = {
     });
   },
 };
+
+export default forgetProcessor;

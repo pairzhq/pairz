@@ -9,10 +9,10 @@
  * plainly, on the record.
  */
 import { assert, assertEquals } from "@std/assert";
-import type { Actor } from "../../../../runtime/mod.ts";
-import type { Message } from "../../../agents/chat/mod.ts";
-import { test } from "../../../../testing/mod.ts";
-import { split, toWhatsApp } from "../shared/text.ts";
+import type { Actor } from "../../../runtime/mod.ts";
+import type { Message } from "../../agents/chat/mod.ts";
+import { test } from "../../../testing/mod.ts";
+import { split, toWhatsApp } from "../lib/text.ts";
 import {
   ana,
   ANA_PHONE,

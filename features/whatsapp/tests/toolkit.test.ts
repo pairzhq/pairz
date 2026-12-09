@@ -4,7 +4,7 @@
  * joining the part after it, as one message, when there's room.
  */
 import { assertEquals, assertThrows } from "@std/assert";
-import { test } from "../../../../testing/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import {
   buttons,
   carousel,
@@ -16,7 +16,7 @@ import {
   text,
   type WaPart,
 } from "../contract.ts";
-import { joined } from "../shared/parts.ts";
+import { joined } from "../lib/parts.ts";
 
 const x = (n: number) => "x".repeat(n);
 const choice = (id: string, title = "Choose"): Choice => ({ id, title });

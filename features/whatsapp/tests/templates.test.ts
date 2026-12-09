@@ -15,15 +15,15 @@ import {
   defineAction,
   defineFeature,
   type Resources,
-} from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../../models/mod.ts";
-import { type Approval, chat, type Message, tool } from "../../../agents/chat/mod.ts";
-import { access } from "../../../access/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+} from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models, { type LlmAdapter } from "../../models/mod.ts";
+import { type Approval, chat, type Message, tool } from "../../agents/chat/mod.ts";
+import { access } from "../../access/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
-import { split, toWhatsApp } from "../shared/text.ts";
-import { sign } from "../shared/signature.ts";
+import { split, toWhatsApp } from "../lib/text.ts";
+import { sign } from "../lib/signature.ts";
 import {
   ana,
   ANA_PHONE,

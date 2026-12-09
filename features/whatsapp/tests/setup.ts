@@ -13,15 +13,15 @@ import {
   type Feature,
   type Runtime,
   type ViewContext,
-} from "../../../../runtime/mod.ts";
-import { memoryStore } from "../../../../stores/memory/mod.ts";
-import models, { type LlmAdapter } from "../../../models/mod.ts";
-import { chat, type Message, type Thread } from "../../../agents/chat/mod.ts";
-import { access } from "../../../access/mod.ts";
-import { serve as listen } from "../../../../testing/mod.ts";
+} from "../../../runtime/mod.ts";
+import { memoryStore } from "../../../stores/memory/mod.ts";
+import models, { type LlmAdapter } from "../../models/mod.ts";
+import { chat, type Message, type Thread } from "../../agents/chat/mod.ts";
+import { access } from "../../access/mod.ts";
+import { serve as listen } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
-import { sign } from "../shared/signature.ts";
-import type { WaMessage } from "../shared/payload.ts";
+import { sign } from "../lib/signature.ts";
+import type { WaMessage } from "../lib/payload.ts";
 
 export const ana: Actor = { kind: "person", id: "ana" };
 export const bob: Actor = { kind: "person", id: "bob" };

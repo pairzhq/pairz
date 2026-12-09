@@ -4,11 +4,11 @@
  * delivery carries, and the commands people type.
  */
 import { assert, assertEquals } from "@std/assert";
-import { test } from "../../../../testing/mod.ts";
-import { LIMIT, split, toWhatsApp } from "../shared/text.ts";
-import { same, sign, signed } from "../shared/signature.ts";
-import { inboundOf, mediaOf, tapOf, type WaMessage, wordsOf } from "../shared/payload.ts";
-import { commandOf, pickSpace } from "../shared/commands.ts";
+import { test } from "../../../testing/mod.ts";
+import { LIMIT, split, toWhatsApp } from "../lib/text.ts";
+import { same, sign, signed } from "../lib/signature.ts";
+import { inboundOf, mediaOf, tapOf, type WaMessage, wordsOf } from "../lib/payload.ts";
+import { commandOf, pickSpace } from "../lib/commands.ts";
 
 test("Markdown, as WhatsApp formats it; code as it is", () => {
   assertEquals(
@@ -164,7 +164,7 @@ test("commands: only those there are; spaces by name, any case, or the start of 
 });
 
 test("a number as links and words: WhatsApp's link with a code typed in, a code in two groups", async () => {
-  const { chatLink, digitsOf, grouped, unreachable } = await import("../views/web/words.ts");
+  const { chatLink, digitsOf, grouped, unreachable } = await import("../lib/web/words.ts");
   assertEquals(digitsOf("+1 555-0100"), "15550100");
   assertEquals(chatLink("+1 555-0100"), "https://wa.me/15550100");
   assertEquals(chatLink("+1 555-0100", "482913"), "https://wa.me/15550100?text=482913");

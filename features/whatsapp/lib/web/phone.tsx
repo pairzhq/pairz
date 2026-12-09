@@ -16,7 +16,7 @@ import {
   Select,
   Spinner,
   Time,
-} from "../../../../../hosts/web/mod.ts";
+} from "../../../../hosts/web/mod.ts";
 import type { WhatsAppCode, WhatsAppNumber, WhatsAppPhone } from "../../contract.ts";
 import { chatLink, grouped, shown } from "./words.ts";
 

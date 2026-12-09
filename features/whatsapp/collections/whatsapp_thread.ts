@@ -5,21 +5,21 @@
  * app or the space's people) goes out to the phone, even after they've moved
  * on to a new conversation. Each person reads their own.
  */
-import { defineCollection, type Infer } from "../../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-const threadSchema = {
-  type: "object",
-  properties: {
-    number: { type: "string" },
-    /** The phone's WhatsApp id. */
-    phone: { type: "string" },
-    person: { type: "string" },
-    contact: { type: "string" },
-    at: { type: "string" },
-  },
-  required: ["number", "phone", "at"],
-} as const;
+interface ThreadFields {
+  number: string;
+  // The phone's WhatsApp id.
+  phone: string;
+  person?: string;
+  contact?: string;
+  at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export const chat = defineCollection({ schema: threadSchema, indexes: [["contact"]] });
+export default defineCollection<ThreadFields>({
+  indexes: [["contact"]],
+});
 
-export type WhatsAppThread = Infer<typeof threadSchema> & { _id: string };
+export type WhatsAppThread = ThreadFields & { _id: string };

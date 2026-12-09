@@ -15,16 +15,18 @@
  * strangers are told how to link their phone; its chats stay where they are.
  * A Personal space's number isn't opened: it's its person's alone.
  */
-import { defineAction, failure, inPerson } from "../../../../runtime/mod.ts";
-import { GAP, type WhatsAppNumber } from "../collections/number.ts";
-import type { WhatsAppThread } from "../collections/thread.ts";
-import { blockedKey } from "../collections/blocked.ts";
-import { mustManage } from "./connect.ts";
-import { PERSONAL } from "../../../access/spaces/contract.ts";
-import type { TemplateSend } from "../shared/settings.ts";
-import { fallbackOf } from "../shared/template.ts";
 
-export const setAction = defineAction({
+import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
+import type { WhatsAppNumber } from "../collections/whatsapp_number.ts";
+import { GAP } from "../lib/times.ts";
+import { mustManage } from "../lib/connect.ts";
+import { PERSONAL } from "../../access/spaces/contract.ts";
+import type { TemplateSend } from "../lib/settings.ts";
+import { fallbackOf } from "../lib/template.ts";
+
+// Its input stays hand-written: its `fallback` is an anyOf (null, or a template), and so
+// are its `params`.
+export default defineAction({
   description:
     "Opens a WhatsApp number to anyone (a customer line) or closes it, and sets who answers there, its gap, rate, quiet, language and fallback",
   input: {
@@ -119,40 +121,5 @@ export const setAction = defineAction({
     }
     const now = await numbers.findOne({ _id: found._id });
     return { open: !!now?.open, agent: now?.agent ?? null, gap: now?.gap ?? GAP };
-  },
-});
-
-/**
- * `whatsapp.block`: those who manage a number's space block the phone of
- * one of its chats (a customer who abuses the line), or let it in again:
- * what a blocked phone sends goes nowhere, and nothing is said to it, even
- * once the contact is erased (the block is kept by the phone's hash).
- */
-export const blockAction = defineAction({
-  description: "Blocks the phone behind a WhatsApp chat, or lets it in again",
-  input: {
-    type: "object",
-    properties: { thread: { type: "string" }, blocked: { type: "boolean" } },
-    required: ["thread", "blocked"],
-    additionalProperties: false,
-  },
-  allow: inPerson,
-  run: async (ctx, input) => {
-    const system = ctx.as().db;
-    const chat = await system.collection<WhatsAppThread>("whatsapp_thread")
-      .findOne({ _id: input.thread });
-    const number = chat
-      ? await system.collection<WhatsAppNumber>("whatsapp_number").findOne({ _id: chat.number })
-      : null;
-    if (!chat || !number) throw failure("not_found", "No WhatsApp chat here.");
-    await mustManage(ctx, number.in, "block a phone");
-    const _id = await blockedKey(number._id, chat.phone);
-    const blocks = system.collection("whatsapp_blocked");
-    if (input.blocked) {
-      await blocks.replaceOne({ _id }, { number: number._id, at: new Date().toISOString() }, {
-        upsert: true,
-      });
-    } else await blocks.deleteOne({ _id });
-    return { blocked: input.blocked };
   },
 });

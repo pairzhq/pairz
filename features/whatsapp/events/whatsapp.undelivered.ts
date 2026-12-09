@@ -4,9 +4,9 @@
  * fetch, say). Its id is WhatsApp's message id, so a status Meta sends again
  * records nothing new.
  */
-import type { EventDef } from "../../../../runtime/mod.ts";
+import type { EventDef } from "../../../runtime/mod.ts";
 
-export const undelivered: EventDef = {
+const undelivered: EventDef = {
   description: "A message a connected WhatsApp number sent wasn't delivered",
   schema: {
     type: "object",
@@ -23,3 +23,5 @@ export const undelivered: EventDef = {
     required: ["number", "wamid", "to"],
   },
 };
+
+export default undelivered;

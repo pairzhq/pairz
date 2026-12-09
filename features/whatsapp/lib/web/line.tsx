@@ -6,8 +6,8 @@
  * a new one). Everyone else is told it's open, and what that means.
  */
 import { type ReactNode, useState } from "react";
-import { Button, Icon, message, Notice, Select } from "../../../../../hosts/web/mod.ts";
-import type { Agent } from "../../../../agents/chat/contract.ts";
+import { Button, Icon, message, Notice, Select } from "../../../../hosts/web/mod.ts";
+import type { Agent } from "../../../agents/chat/contract.ts";
 import { GAP, type WhatsAppNumber } from "../../contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

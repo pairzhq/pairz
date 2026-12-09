@@ -17,7 +17,7 @@ import {
   message,
   Notice,
   Skeleton,
-} from "../../../../../hosts/web/mod.ts";
+} from "../../../../hosts/web/mod.ts";
 import type { WhatsAppNumber } from "../../contract.ts";
 import { unreachable } from "./words.ts";
 

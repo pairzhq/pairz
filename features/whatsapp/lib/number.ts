@@ -7,9 +7,9 @@
  * hours since the phone last wrote fails as that (`window_closed`), once; a
  * template it refuses (not approved, a parameter it won't take), once too.
  */
-import type { Actor, Context } from "../../../../runtime/mod.ts";
-import type { WhatsAppNumber } from "../collections/number.ts";
-import type { WhatsAppSecret } from "../collections/secret.ts";
+import type { Actor, Context } from "../../../runtime/mod.ts";
+import type { WhatsAppNumber } from "../collections/whatsapp_number.ts";
+import type { WhatsAppSecret } from "../collections/whatsapp_secret.ts";
 import {
   type Graph,
   refused,

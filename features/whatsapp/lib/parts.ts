@@ -12,7 +12,7 @@
  * })))
  * ```
  */
-import { invalid } from "../../../../runtime/mod.ts";
+import { invalid } from "../../../runtime/mod.ts";
 import { LIMIT } from "./text.ts";
 
 /**

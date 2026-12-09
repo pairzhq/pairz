@@ -9,52 +9,43 @@
  * those the number writes to, when it last wrote (`wrote`). Each person
  * reads their own.
  */
-import { defineCollection, type Infer } from "../../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-const phoneSchema = {
-  type: "object",
-  properties: {
-    /** The connected number it wrote to. */
-    number: { type: "string" },
-    /** Its WhatsApp id: the phone number, digits only. */
-    phone: { type: "string" },
-    /** The name its WhatsApp profile shows. */
-    name: { type: "string" },
-    /** Whose phone it is, once linked. */
-    person: { type: "string" },
-    linked: { type: "string" },
-    /** The space their messages go to; their Personal space without one. */
-    space: { type: "string" },
-    /** The conversation their messages go to; a new one without it. */
-    thread: { type: "string" },
-    /** On an open number, the contact it is (someone outside the org). */
-    contact: { type: "string" },
-    /**
-     * When it last wrote to the number (to the minute): the number writes to
-     * it freely for Meta's 24 hours after (`WINDOW`), and past them only
-     * templates reach it. Unknown (a phone that hasn't written since), it's
-     * Meta that says.
-     */
-    wrote: { type: "string" },
-    /** When it was last told how to link: once a day. */
-    told: { type: "string" },
-    /** Codes it sent that didn't match, since `since`. */
-    tries: { type: "integer" },
-    since: { type: "string" },
-    at: { type: "string" },
-  },
-  required: ["number", "phone", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface PhoneFields {
+  // The connected number it wrote to.
+  number: string;
+  // Its WhatsApp id: the phone number, digits only.
+  phone: string;
+  // The name its WhatsApp profile shows.
+  name?: string;
+  // Whose phone it is, once linked.
+  person?: string;
+  linked?: string;
+  // The space their messages go to; their Personal space without one.
+  space?: string;
+  // The conversation their messages go to; a new one without it.
+  thread?: string;
+  // On an open number, the contact it is (someone outside the org).
+  contact?: string;
+  // When it last wrote to the number (to the minute): the number writes to
+  // it freely for Meta's 24 hours after (`WINDOW`, lib/times.ts), and past
+  // them only templates reach it. Unknown (a phone that hasn't written
+  // since), it's Meta that says.
+  wrote?: string;
+  // When it was last told how to link: once a day.
+  told?: string;
+  // Codes it sent that didn't match, since `since`.
+  /** @integer */
+  tries?: number;
+  since?: string;
+  at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-/**
- * Hours a number may write to a phone freely after it last wrote: Meta's
- * customer service window. Past them, only a template message reaches it.
- */
-export const WINDOW = 24;
-
-export const phone = defineCollection({
-  schema: phoneSchema,
+export default defineCollection<PhoneFields>({
   indexes: [["person"], ["contact"]],
 });
 
-export type WhatsAppPhone = Infer<typeof phoneSchema> & { _id: string };
+export type WhatsAppPhone = PhoneFields & { _id: string };

@@ -6,7 +6,7 @@
 import { assert, assertEquals } from "@std/assert";
 import { test } from "../../../testing/mod.ts";
 import type { Thread } from "../chat/mod.ts";
-import { ana, said, setup, threadsOf } from "../../interfaces/whatsapp/tests/setup.ts";
+import { ana, said, setup, threadsOf } from "../../whatsapp/tests/setup.ts";
 
 const CARLA = "5511911112222";
 

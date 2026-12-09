@@ -34,36 +34,37 @@
  * the number's `fallback` template goes in its place, once, its `{name}` and
  * `{text}` filled; with none, it fails once, plainly (`window_closed`, the
  * `processor.failed` on the record), and stays in the app. Meta taking one
- * and then saying so is handled the same way (see `undeliveredProcessor`).
+ * and then saying so is handled the same way. The Processors are
+ * processors/whatsapp.reply.ts and processors/whatsapp.undelivered.ts; this
+ * file has what they share.
  */
-import type { Actor, Context, ProcessorDef, Viewer } from "../../../../runtime/mod.ts";
-import {
-  type Addition,
-  type AdditionEntry,
-  type AdditionShown,
-  isAnswer,
-  type Message,
-} from "../../../agents/chat/contract.ts";
-import { CONTACT } from "../../../contacts/contract.ts";
-import { type WhatsAppPhone, WINDOW } from "../collections/phone.ts";
-import type { WhatsAppSent } from "../collections/sent.ts";
-import type { WhatsAppTemplated } from "../collections/template.ts";
-import type { WhatsAppThread } from "../collections/thread.ts";
-import { CUSTOMERS } from "../shared/customers.ts";
-import { refused, type WaTemplate, WINDOW_CLOSED } from "../shared/graph.ts";
-import { type Connected, connected, pastWindow, send } from "../shared/number.ts";
-import { joined, type WaPart } from "../shared/parts.ts";
-import type { TemplateSend } from "../shared/settings.ts";
-import { fallbackOf } from "../shared/template.ts";
+import type { Actor, Context, Viewer } from "../../../runtime/mod.ts";
+import type {
+  Addition,
+  AdditionEntry,
+  AdditionShown,
+  Message,
+} from "../../agents/chat/contract.ts";
+import { CONTACT } from "../../contacts/contract.ts";
+import type { WhatsAppPhone } from "../collections/whatsapp_phone.ts";
+import { WINDOW } from "./times.ts";
+import type { WhatsAppSent } from "../collections/whatsapp_sent.ts";
+import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
+import { CUSTOMERS } from "./customers.ts";
+import { refused, type WaTemplate, WINDOW_CLOSED } from "./graph.ts";
+import { type Connected, connected, pastWindow, send } from "./number.ts";
+import { joined, type WaPart } from "./parts.ts";
+import type { TemplateSend } from "./settings.ts";
+import { fallbackOf } from "./template.ts";
 
 /** One WhatsApp message: a part, the ids it's recorded under, and the addition it's of. */
-type Out = { ids: string[]; part: WaPart; key?: string };
+export type Out = { ids: string[]; part: WaPart; key?: string };
 
 /** Sends what goes to `to` (a part, or a template), once: each of its ids recorded, so a retry skips it. */
 type Sending = (out: Out | { ids: string[]; part: WaTemplate; key?: undefined }) => Promise<void>;
 
 /** Whom a WhatsApp chat is with, as messages name them, and as they read: none, when it's no one's. */
-function addresseeOf(chat: WhatsAppThread | null) {
+export function addresseeOf(chat: WhatsAppThread | null) {
   const to = chat?.person ?? (chat?.contact ? `${CONTACT}${chat.contact}` : undefined);
   if (!chat || !to) return undefined;
   const reader: Actor = chat.person
@@ -74,7 +75,7 @@ function addresseeOf(chat: WhatsAppThread | null) {
 }
 
 /** Sending what goes out after `said` in its chat, once: what went already is `done`. */
-async function delivering(
+export async function delivering(
   ctx: Context,
   on: Connected,
   chat: WhatsAppThread,
@@ -109,79 +110,16 @@ async function delivering(
  * name them): addressed to them, or said to the whole chat (to nobody in
  * particular) by anyone but a turn; never what they said themselves.
  */
-const goesTo = (said: Pick<Message, "from" | "to" | "turn">, to: string): boolean =>
+export const goesTo = (said: Pick<Message, "from" | "to" | "turn">, to: string): boolean =>
   said.from !== to &&
   ((said.to ?? []).includes(to) || (!said.to?.length && said.turn === undefined));
-
-export const replyProcessor: ProcessorDef = {
-  on: "message.created",
-  // Anyone's, but never a step or what's kept private: whom it's to is the chat's to say, below.
-  where: { "doc.private": { $ne: true } },
-  key: (event) => String((event.data.doc as Message | undefined)?.thread),
-  run: async (ctx, event) => {
-    const said = event.data.doc as Message;
-    const system = ctx.as().db;
-    const chat = await system.collection<WhatsAppThread>("whatsapp_thread")
-      .findOne({ _id: said.thread });
-    const whom = addresseeOf(chat);
-    if (!chat || !whom || !goesTo(said, whom.to)) return;
-    const { reader, viewer } = whom;
-    // Only what they may read: an answer drawing on what they can't see (its sources) stays here.
-    if (!await ctx.as(reader).db.collection("message").findOne({ _id: said._id })) return;
-    // Something goes back to them: "typing…" is over (actions/typing.ts).
-    await system.collection("whatsapp_typing").deleteOne({ _id: said.thread });
-    const on = await connected(ctx, chat.number);
-    if (!on) return;
-    const { sending, done } = await delivering(ctx, on, chat, said, reader);
-    // Gone as a template already: nothing else of it goes.
-    if (done.has(`${said._id}:${TEMPLATE}`)) return;
-    const [templated, phone] = await Promise.all([
-      system.collection<WhatsAppTemplated>("whatsapp_template").findOne({ _id: said._id }),
-      system.collection<WhatsAppPhone>("whatsapp_phone")
-        .findOne({ _id: `${chat.number}:${chat.phone}` }),
-    ]);
-    // A template said there: it goes in the message's place, whenever.
-    if (templated) {
-      const { name, language, components } = templated;
-      const part: WaTemplate = {
-        type: "template",
-        name,
-        language,
-        ...(components ? { components } : {}),
-      };
-      return void await sending({ ids: [`${said._id}:${TEMPLATE}`], part });
-    }
-    const own = await ownOf(ctx, on, chat, said, whom);
-    const instead = (cause?: unknown) =>
-      fallback(ctx, { on, chat, said, own, phone, sending }, cause);
-    // Past Meta's 24 hours since the phone last wrote: only a template reaches it.
-    if (closed(phone)) return void await instead();
-    try {
-      const additions = isAnswer(said) ? await additionsAfter(ctx, said, viewer, reader) : [];
-      const mine: Out[] = own.map((part, i) => ({ ids: [`${said._id}:${i}`], part }));
-      // Its last text goes with the first addition, as one message, when that has room.
-      const last = mine.at(-1);
-      const lead = last?.part.type === "text" && additions[0] ? last : undefined;
-      for (const out of lead ? mine.slice(0, -1) : mine) await sending(out);
-      for (const [n, addition] of additions.entries()) {
-        await show(ctx, said, addition, sending, done, n === 0 ? lead : undefined);
-        // Not shown with it (refused, with nothing instead): the answer still goes, before the rest.
-        if (n === 0 && lead && !done.has(lead.ids[0])) await sending(lead);
-      }
-    } catch (error) {
-      // Meta says the 24 hours are past, though the phone's `wrote` didn't know.
-      if ((error as { code?: string }).code !== "window_closed") throw error;
-      await instead(error);
-    }
-  },
-};
 
 /**
  * A message's own parts, as its `whatsapp.message` View shows it to whom it
  * goes. A turn that failed tells a customer only that, in their line's
  * language: never its error.
  */
-async function ownOf(
+export async function ownOf(
   ctx: Context,
   on: Connected,
   chat: WhatsAppThread,
@@ -195,10 +133,10 @@ async function ownOf(
 }
 
 /** What a message that went as a template is on the ledger as, beside its id: `<message>:template`. */
-const TEMPLATE = "template";
+export const TEMPLATE = "template";
 
 /** Whether Meta's 24 hours since a phone last wrote are past, as far as the app knows. */
-const closed = (phone: WhatsAppPhone | null) =>
+export const closed = (phone: WhatsAppPhone | null) =>
   !!phone?.wrote && Date.now() - Date.parse(phone.wrote) >= WINDOW * 3_600_000;
 
 /** What a message would have said on WhatsApp, in words: its texts and captions, else its files. */
@@ -218,7 +156,7 @@ const wordsIn = (own: WaPart[]) =>
  * said. With none, it fails, plainly (`window_closed`), and stays in the app;
  * a fallback its settings got wrong fails as that, once.
  */
-async function fallback(
+export async function fallback(
   ctx: Context,
   { on, chat, said, own, phone, sending }: {
     on: Connected;
@@ -244,71 +182,8 @@ async function fallback(
   await sending({ ids: [`${said._id}:${TEMPLATE}`], part });
 }
 
-/**
- * What Meta took and then couldn't deliver (`whatsapp.undelivered`): past
- * the 24 hours since the phone last wrote, the message's number's fallback
- * template goes in its place, once; an addition's part (a picture Meta
- * failed to fetch, a carousel) goes as that addition's fallback, once (its
- * parts on the ledger), with the answer's text when it went with it.
- * Anything else undelivered is only logged, with why.
- */
-export const undeliveredProcessor: ProcessorDef = {
-  on: "whatsapp.undelivered",
-  key: (event) => `${event.data.number}:${event.data.to}`,
-  run: async (ctx, event) => {
-    const { wamid, errors } = event.data as { wamid: string; errors?: unknown[] };
-    const system = ctx.as().db;
-    const sent = await system.collection<WhatsAppSent>("whatsapp_sent").find({ wamid });
-    if (sent.length && pastIn(errors)) return void await late(ctx, sent[0], errors);
-    // An addition's part (`<message>:<key>:<n>`), not one of its fallback's (`…:<key>:f<n>`).
-    const failed = sent.find((s) =>
-      s.key && s._id.startsWith(`${s.message}:${s.key}:`) &&
-      !s._id.startsWith(`${s.message}:${s.key}:f`)
-    );
-    if (!failed) {
-      if (sent.length) {
-        console.error(
-          `whatsapp: message ${wamid} (${sent[0].message}) wasn't delivered${whyNot(errors)}`,
-        );
-      }
-      return;
-    }
-    const key = failed.key!;
-    const [said, chat] = await Promise.all([
-      system.collection<Message>("message").findOne({ _id: failed.message }),
-      system.collection<WhatsAppThread>("whatsapp_thread").findOne({ _id: failed.thread }),
-    ]);
-    const whom = addresseeOf(chat);
-    const on = chat ? await connected(ctx, chat.number) : null;
-    if (!said || !chat || !whom || !on) return;
-    const [addition] = await additionsAfter(ctx, said, whom.viewer, whom.reader, key);
-    if (!addition?.fallback?.length) {
-      return console.error(`whatsapp: addition "${key}" wasn't delivered, and has no fallback`);
-    }
-    const { sending } = await delivering(ctx, on, chat, said, whom.reader);
-    const outs = addition.fallback.map((part, i): Out => ({
-      ids: [`${said._id}:${key}:f${i}`],
-      part,
-      key,
-    }));
-    // The answer's text, if it went in the same message: with the fallback (or just before it).
-    const lost = sent.find((s) => /^\d+$/.test(s._id.slice(s.message.length + 1)));
-    const own = lost
-      ? (await ctx.as(whom.reader).render("whatsapp.message", said, { viewer: whom.viewer }) ??
-        []) as WaPart[]
-      : [];
-    const words = lost ? own[Number(lost._id.slice(said._id.length + 1))] : undefined;
-    if (words?.type === "text") {
-      const together = joined(words.text, outs[0].part, true);
-      if (together) outs[0] = { ...outs[0], part: together };
-      else outs.unshift({ ids: [`${said._id}:${key}:fa`], part: words, key });
-    }
-    for (const out of outs) await sending(out);
-  },
-};
-
 /** Whether Meta says a message didn't go for being past the 24 hours since the phone last wrote. */
-const pastIn = (errors: unknown[] | undefined) =>
+export const pastIn = (errors: unknown[] | undefined) =>
   ((errors ?? []) as { code?: number }[]).some((e) => e?.code === WINDOW_CLOSED);
 
 /**
@@ -316,7 +191,7 @@ const pastIn = (errors: unknown[] | undefined) =>
  * wrote: its number's fallback template in its place, once; with none, it's
  * logged, and stays in the app.
  */
-async function late(ctx: Context, sent: WhatsAppSent, errors: unknown[] | undefined) {
+export async function late(ctx: Context, sent: WhatsAppSent, errors: unknown[] | undefined) {
   const system = ctx.as().db;
   const [said, chat] = await Promise.all([
     system.collection<Message>("message").findOne({ _id: sent.message }),
@@ -340,7 +215,7 @@ async function late(ctx: Context, sent: WhatsAppSent, errors: unknown[] | undefi
 }
 
 /** Why Meta says it couldn't deliver a message, as a log line ends: its codes and titles. */
-function whyNot(errors: unknown[] | undefined): string {
+export function whyNot(errors: unknown[] | undefined): string {
   const said = (errors ?? []) as { code?: number; title?: string; message?: string }[];
   if (pastIn(said)) {
     return ": past the 24 hours since the phone last wrote, only a template message reaches it";
@@ -356,7 +231,7 @@ function whyNot(errors: unknown[] | undefined): string {
  * see, never what whoever's work it was reaches); those already shown in
  * this chat (by key) left out. A View that fails is logged and left out.
  */
-async function additionsAfter(
+export async function additionsAfter(
   ctx: Context,
   said: Message,
   viewer: Viewer,
@@ -406,7 +281,7 @@ async function additionsAfter(
  * in its first part when there's room), then records it. A part Meta refuses
  * sends its fallback instead (the lead joining it, or going first).
  */
-async function show(
+export async function show(
   ctx: Context,
   said: Message,
   addition: Addition<WaPart>,

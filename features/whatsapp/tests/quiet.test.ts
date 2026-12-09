@@ -6,10 +6,10 @@
  * answers, once. Time is the runtime's clock, moved by hand.
  */
 import { assert, assertEquals } from "@std/assert";
-import { manualClock } from "../../../../runtime/mod.ts";
-import type { LlmAdapter, LlmMessage } from "../../../models/mod.ts";
-import { test } from "../../../../testing/mod.ts";
-import type { Message, Thread } from "../../../agents/chat/mod.ts";
+import { manualClock } from "../../../runtime/mod.ts";
+import type { LlmAdapter, LlmMessage } from "../../models/mod.ts";
+import { test } from "../../../testing/mod.ts";
+import type { Message, Thread } from "../../agents/chat/mod.ts";
 import { ana, type Setup, setup } from "./setup.ts";
 
 const CARLA = "5511911112222";

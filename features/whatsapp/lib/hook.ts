@@ -12,11 +12,16 @@
  * Anyone may call it; it reads the number's credentials as the system, which
  * it must to check anything.
  */
-import { bodyOf, type Route } from "../../../../runtime/mod.ts";
-import type { HookNumber } from "../actions/hook.ts";
-import { same, signed } from "../shared/signature.ts";
+import { bodyOf, type Route } from "../../../runtime/mod.ts";
+import { same, signed } from "./signature.ts";
 
 /** The largest delivery it reads. */
+/** Where each number's webhook is. */
+export const HOOKS = "/hooks/whatsapp/";
+
+/** A number's name and what checks Meta's calls to it. */
+export type HookNumber = { number: string; verify: string; secret: string };
+
 const MOST = 4 * 1024 * 1024;
 
 const plain = (status: number, body: string) =>

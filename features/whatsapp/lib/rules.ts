@@ -7,8 +7,8 @@
  * directly from outside: a phone is linked by its code, a number connected
  * by its managers, a template said in a chat, through the feature's Actions.
  */
-import type { Filter, Guard } from "../../../../runtime/mod.ts";
-import { failure, personOf } from "../../../../runtime/mod.ts";
+import type { Filter, Guard } from "../../../runtime/mod.ts";
+import { failure, personOf } from "../../../runtime/mod.ts";
 
 const OWN = new Set(["whatsapp_phone", "whatsapp_code", "whatsapp_thread"]);
 

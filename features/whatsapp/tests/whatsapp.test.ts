@@ -7,12 +7,12 @@
  * the person, someone who left, and a token Meta refuses.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import type { Actor } from "../../../../runtime/mod.ts";
-import type { Message } from "../../../agents/chat/mod.ts";
-import { test } from "../../../../testing/mod.ts";
+import type { Actor } from "../../../runtime/mod.ts";
+import type { Message } from "../../agents/chat/mod.ts";
+import { test } from "../../../testing/mod.ts";
 import type { WhatsAppNumber, WhatsAppPhone } from "../mod.ts";
-import { sign } from "../shared/signature.ts";
-import { toWhatsApp } from "../shared/text.ts";
+import { sign } from "../lib/signature.ts";
+import { toWhatsApp } from "../lib/text.ts";
 import {
   ana,
   ANA_PHONE,

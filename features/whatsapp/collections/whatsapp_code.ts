@@ -5,27 +5,24 @@
  * and sees it go once it's used). No events: whoever reads the log can't
  * link a phone as someone else; the link is what's on the record.
  */
-import { defineCollection, type Infer } from "../../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-const codeSchema = {
-  type: "object",
-  properties: {
-    /** The connected number it's for. */
-    number: { type: "string" },
-    /** Six digits. */
-    code: { type: "string" },
-    /** Whose phone it links. */
-    person: { type: "string" },
-    expires: { type: "string" },
-    at: { type: "string" },
-  },
-  required: ["number", "code", "person", "expires", "at"],
-} as const;
+interface CodeFields {
+  // The connected number it's for.
+  number: string;
+  // Six digits.
+  code: string;
+  // Whose phone it links.
+  person: string;
+  expires: string;
+  at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export const code = defineCollection({
-  schema: codeSchema,
+export default defineCollection<CodeFields>({
   events: false,
   indexes: [["person"]],
 });
 
-export type WhatsAppCode = Infer<typeof codeSchema> & { _id: string };
+export type WhatsAppCode = CodeFields & { _id: string };

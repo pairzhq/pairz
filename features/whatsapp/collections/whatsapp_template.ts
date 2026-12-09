@@ -6,29 +6,26 @@
  * message's delivery finds it. No events (the message is what's on the
  * record), and nothing outside reads it; it's erased with its contact.
  */
-import { defineCollection, type Infer } from "../../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-const templateSchema = {
-  type: "object",
-  properties: {
-    /** Its chat. */
-    thread: { type: "string" },
-    /** The app's name for it (`whatsappTemplates`). */
-    template: { type: "string" },
-    /** Meta's name for it, and its language. */
-    name: { type: "string" },
-    language: { type: "string" },
-    /** As the Graph API takes them: its body's parameters, a header's, a button's. */
-    components: { type: "array", items: { type: "object" } },
-    at: { type: "string" },
-  },
-  required: ["thread", "template", "name", "language", "at"],
-} as const;
+interface TemplatedFields {
+  // Its chat.
+  thread: string;
+  // The app's name for it (`whatsappTemplates`).
+  template: string;
+  // Meta's name for it, and its language.
+  name: string;
+  language: string;
+  // As the Graph API takes them: its body's parameters, a header's, a button's.
+  components?: Record<string, unknown>[];
+  at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export const templated = defineCollection({
-  schema: templateSchema,
+export default defineCollection<TemplatedFields>({
   events: false,
   indexes: [["thread"]],
 });
 
-export type WhatsAppTemplated = Infer<typeof templateSchema> & { _id: string };
+export type WhatsAppTemplated = TemplatedFields & { _id: string };

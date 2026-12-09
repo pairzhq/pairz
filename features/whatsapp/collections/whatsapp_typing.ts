@@ -5,20 +5,18 @@
  * goes back to them (actions/typing.ts). Kept in memory: gone on restart, when
  * it matters least.
  */
-import { defineCollection, type Infer } from "../../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-const typingSchema = {
-  type: "object",
-  properties: {
-    number: { type: "string" },
-    /** The message being answered. */
-    wamid: { type: "string" },
-    /** When it came. */
-    at: { type: "string" },
-  },
-  required: ["number", "wamid", "at"],
-} as const;
+interface TypingFields {
+  number: string;
+  // The message being answered.
+  wamid: string;
+  // When it came.
+  at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export const typing = defineCollection({ durable: false, schema: typingSchema });
+export default defineCollection<TypingFields>({ durable: false });
 
-export type WhatsAppTyping = Infer<typeof typingSchema> & { _id: string };
+export type WhatsAppTyping = TypingFields & { _id: string };

@@ -4,7 +4,7 @@
  * and filled in, as the Graph API takes it, and as chats show it. A
  * number's fallback is one too, its `{name}` and `{text}` filled first.
  */
-import { failure, type Resources } from "../../../../runtime/mod.ts";
+import { failure, type Resources } from "../../../runtime/mod.ts";
 import type { WaTemplate } from "./graph.ts";
 import { type TemplateSend, templatesOf, type WhatsAppTemplate } from "./settings.ts";
 

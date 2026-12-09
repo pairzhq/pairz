@@ -6,21 +6,14 @@
  * unkeyed: someone holding the database could find it by trying every phone
  * number. No events.
  */
-import { defineCollection } from "../../../../runtime/mod.ts";
+import { defineCollection } from "../../../runtime/mod.ts";
 
-export const blocked = defineCollection({
-  schema: {
-    type: "object",
-    properties: { number: { type: "string" }, at: { type: "string" } },
-    required: ["number", "at"],
-  },
-  events: false,
-});
-
-/** A blocked phone's key: the number, and the phone's hash. */
-export async function blockedKey(number: string, phone: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(phone));
-  return `${number}:${
-    [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("")
-  }`;
+interface BlockedFields {
+  number: string;
+  at: string;
+  // Open, as the old schema was: a document may hold other fields.
+  [field: string]: unknown;
 }
+
+// Its key: lib/blocked.ts.
+export default defineCollection<BlockedFields>({ events: false });

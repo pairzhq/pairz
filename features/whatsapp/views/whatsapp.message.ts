@@ -7,14 +7,14 @@
  * otherwise with a `whatsapp.message` View of its own (the last
  * feature's wins).
  */
-import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Message } from "../../../agents/chat/contract.ts";
-import { joined, type WaPart } from "../shared/parts.ts";
-import { split, toWhatsApp } from "../shared/text.ts";
+import type { ViewContext } from "../../../runtime/mod.ts";
+import type { Message } from "../../agents/chat/contract.ts";
+import { joined, type WaPart } from "../lib/parts.ts";
+import { split, toWhatsApp } from "../lib/text.ts";
 
 const PICTURE = 5 * 1024 * 1024;
 
-export const messageView = (m: Message, _ctx: ViewContext): WaPart[] => {
+const messageView = (m: Message, _ctx: ViewContext): WaPart[] => {
   const texts = split(toWhatsApp(m.text ?? "")).filter(Boolean);
   const files = (m.files ?? []).map((f): WaPart =>
     /^image\/(jpeg|png)$/.test(f.type) && f.size <= PICTURE
@@ -26,3 +26,5 @@ export const messageView = (m: Message, _ctx: ViewContext): WaPart[] => {
   const captioned = texts.length === 1 && files.length ? joined(texts[0], files[0]) : undefined;
   return captioned ? [captioned, ...files.slice(1)] : [...words, ...files];
 };
+
+export default messageView;

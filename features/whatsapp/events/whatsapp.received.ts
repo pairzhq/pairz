@@ -3,9 +3,9 @@
  * webhook delivered it (signed by the Meta app). Its id is WhatsApp's
  * message id, so a delivery Meta sends again records nothing new.
  */
-import type { EventDef } from "../../../../runtime/mod.ts";
+import type { EventDef } from "../../../runtime/mod.ts";
 
-export const received: EventDef = {
+const received: EventDef = {
   description: "Someone sent a connected WhatsApp number a message",
   schema: {
     type: "object",
@@ -22,3 +22,5 @@ export const received: EventDef = {
     required: ["number", "from", "message"],
   },
 };
+
+export default received;
