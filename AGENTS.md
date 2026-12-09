@@ -2,7 +2,7 @@
 
 A map for coding agents (Claude Code, Codex, Cursor, Gemini) building an app with Pairz: read it
 whole, then the page it links for the job at hand, before you write code. It goes with
-`pairz@1.0.0-rc.94` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
+`pairz@1.0.0-rc.95` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
 links (`node_modules/pairz/docs/`, listed in [llms.txt](llms.txt)). Unsure of a name? Read its page
 or the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess. As an Agent Skill:
 `npx skills add pairzhq/pairz`.
@@ -44,7 +44,7 @@ the runtime, by name: one that builds on another says so (`requires: ["chat"]`) 
 ## Start a project
 
 ```sh
-npx pairz@1.0.0-rc.94 init orders && cd orders     # Node 24 or newer
+npx pairz@1.0.0-rc.95 init orders && cd orders     # Node 24 or newer
 npm run check && npm run dev
 ```
 
@@ -60,7 +60,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.94). Read node_modules/pairz/AGENTS.md first;
+This app runs on Pairz (pairz@1.0.0-rc.95). Read node_modules/pairz/AGENTS.md first;
 node_modules/pairz/llms.txt lists the installed guides.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks

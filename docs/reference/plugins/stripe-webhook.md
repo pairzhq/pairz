@@ -63,7 +63,7 @@ It also reads `billing` and `org`, resource kinds the app and other plugins fill
 
 It builds on no other plugin.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.94`, for `pairz` `1.0.0-rc.94`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.95`, for `pairz` `1.0.0-rc.95`: install
 it beside `pairz`.
 
 ## Listing

@@ -208,7 +208,7 @@ It also reads `caller`, `org` and `widgets`, resource kinds the app and other pl
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md) and
 [`contacts`](contacts.md): add them too.
 
-It ships with `pairz@1.0.0-rc.94`.
+It ships with `pairz@1.0.0-rc.95`.
 
 ## What it does on its own
 
