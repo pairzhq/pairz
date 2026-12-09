@@ -13,6 +13,24 @@
   browsers send and take it
   ([QUERY: a read with a body](docs/guides/rest-and-the-client.md#query-a-read-with-a-body)). Test:
   `runtime/tests/api.test.ts`.
+- **`GET /api/openapi.json`: the REST API as an OpenAPI 3.1 document, made for its caller.** It
+  comes from the same view of what the caller may use as `GET /api/`: someone signed out sees what's
+  open to them (and gets the document, where `GET /api/` answers 401), a person what lets them in, a
+  key only its scope. Each Action is a `POST` with its input as the body and the `Idempotency-Key`
+  header; each collection has the operations its rules allow, its schema without private fields;
+  named queries, Views and events follow. Errors are `{ error: { code, message, detail? } }`, and it
+  names the developer key (Bearer) and the session's cookie. Schemas are JSON Schema 2020-12, as
+  `jsonSchemaDialect` says. OpenAPI 3.1 has no `QUERY` field, so each read says it in its
+  description ([the OpenAPI document](docs/guides/rest-and-the-client.md#the-openapi-document)).
+  Test: `runtime/tests/openapi.test.ts`.
+
+### Changed
+
+- **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose
+  `allow` admits the caller, asked as `describe` asks it (or may, depending on the input), and for a
+  key, those its scope names too. A collection whose rule plainly lets nothing through (a field
+  `$in: []`) isn't listed, nor is a View nothing registered. A new `emits` lists the events the
+  caller may emit.
 
 ## 1.0.0-rc.96 — 2026-12-09
 

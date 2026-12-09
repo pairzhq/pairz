@@ -31,7 +31,9 @@
  *   text/event-stream` gets its result, then each new result after a commit
  *   that changes it, as server-sent events (`data:` each result, `event:
  *   failed` a failure).
- * - `GET /api/`: the reference: what this caller may use.
+ * - `GET /api/`: the reference: what this caller may use (see `reach`).
+ *   `GET /api/openapi.json`: the same, as an OpenAPI 3.1 document (see
+ *   openapi.ts), for anyone: someone anonymous is shown what's open to them.
  *
  * **QUERY** is HTTP's safe method with a body: a read, like GET, whose JSON
  * goes in the body instead of the address. Nothing takes it for a write: any
@@ -56,9 +58,12 @@
  * may call it from a browser with a key (a key is a header, never sent by
  * itself); with a session's cookie, only the app's own page can.
  */
-import { callIdOf, holderOf, type Scope } from "./actor.ts";
+import { callIdOf, holderOf, inScope, type Scope } from "./actor.ts";
 import { bodyOf } from "./body.ts";
 import { READ_VIEW, type Remote } from "./browsers.ts";
+import type { JSONSchema } from "./define.ts";
+import { admission, minimalOf } from "./describe.ts";
+import { openapi } from "./openapi.ts";
 import type { Registry } from "./registry.ts";
 import { matches } from "./mongo.ts";
 import type { Observation, Output } from "./observe.ts";
@@ -187,8 +192,8 @@ export type ApiEnv = {
     filter: Filter | undefined,
     access: "read" | "write",
   ): Promise<boolean>;
-  /** The filter an actor's reads of a collection keep to; none: unrestricted. */
-  rule(actor: Actor, collection: string): Promise<Filter | undefined>;
+  /** The filter an actor's reads (or writes) of a collection keep to; none: unrestricted. */
+  rule(actor: Actor, collection: string, access?: "read" | "write"): Promise<Filter | undefined>;
   /** One read, watched as an actor (checked before): what a browser's watched read is. */
   watch(remote: Remote, actor: Actor): Observation<unknown>;
 };
@@ -196,14 +201,70 @@ export type ApiEnv = {
 export type Api = {
   /**
    * Answers a request under `/api/`, as `actor`; `again` asks who the
-   * request is now, unkept (a stream asks it at each ping).
+   * request is now, unkept (a stream asks it at each ping). `base` is the
+   * app's, where it's under one (`/o/acme`): what the OpenAPI document's
+   * server says.
    */
-  answer(request: Request, actor: Actor, again: () => Promise<Actor>): Promise<Response>;
+  answer(
+    request: Request,
+    actor: Actor,
+    again: () => Promise<Actor>,
+    base?: string,
+  ): Promise<Response>;
   /** Ends an actor's streams, at once: they were signed out, their key revoked. */
   end(actor: Actor): void;
   /** Ends every stream (the runtime closes). */
   close(): void;
 };
+
+/**
+ * What a caller may use from outside (`GET /api/`, and the OpenAPI
+ * document): each Action and query whose `allow` lets them in, or may with
+ * some input, and their scope lists; the Views their scope lists; the
+ * collections a rule speaks for, for them, unless it plainly lets nothing
+ * through (`nothing`); the events they may emit; and, for someone signed
+ * in, following what happens.
+ */
+export type Reach = {
+  actor: { kind: string; id: string; key?: string };
+  actions: Entry[];
+  queries: Entry[];
+  views: { name: string; method: "GET"; path: string }[];
+  collections: { name: string; read: boolean; write: boolean; path: string }[];
+  emits: {
+    type: string;
+    description?: string;
+    schema?: JSONSchema;
+    method: "POST";
+    path: string;
+  }[];
+  /** Following what happens: nobody holds a stream anonymously. */
+  events?: { method: "GET"; path: string };
+};
+
+/** An Action or a query, as the reference lists it. */
+type Entry = {
+  name: string;
+  description?: string;
+  input?: JSONSchema;
+  method: "POST";
+  path: string;
+};
+
+/**
+ * Whether a rule plainly lets nothing through, as rules say "none": a field
+ * `$in: []`, in an `$and`, or in each of an `$or`'s.
+ */
+function nothing(filter: Filter): boolean {
+  return Object.entries(filter).some(([key, value]) => {
+    if (key === "$and") return Array.isArray(value) && value.some(nothing);
+    if (key === "$or") return Array.isArray(value) && value.length > 0 && value.every(nothing);
+    const $in = !key.startsWith("$") && value && typeof value === "object"
+      ? (value as { $in?: unknown }).$in
+      : undefined;
+    return Array.isArray($in) && $in.length === 0;
+  });
+}
 
 /** Whether a request is a read with a body: HTTP's `QUERY`. */
 const querying = (request: Request) => request.method === "QUERY";
@@ -530,96 +591,95 @@ export function createApi(env: ApiEnv): Api {
     }, `: following what ${actor.kind} ${actor.id} may see\n`);
   };
 
-  /** `GET /api/`: what this caller may use; with a scope, only what it lists. */
-  const reference = async (actor: Actor) => {
+  /**
+   * What this caller may use (see `Reach`). An `allow` is asked as
+   * `describe` asks it, with a minimal input: one that reads the input, or
+   * waits on the app's data, may let them in, and is listed.
+   */
+  const reach = async (actor: Actor): Promise<Reach> => {
+    const lets = (
+      allow: Parameters<typeof admission>[0] | undefined,
+      what: keyof Scope,
+      name: string,
+      input: unknown,
+    ) => !!allow && inScope(actor, what, name) && admission(allow, actor, input) !== "no";
+    const entry = (
+      name: string,
+      def: { description?: string; input?: JSONSchema },
+      path: string,
+    ): Entry => ({
+      name,
+      ...(def.description ? { description: def.description } : {}),
+      ...(def.input ? { input: def.input } : {}),
+      method: "POST",
+      path,
+    });
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+    const collections = await Promise.all(
+      Object.keys(registry.collections).filter((name) => !name.startsWith("sys.")).map(
+        async (name) => {
+          const open = async (access: "read" | "write") =>
+            await env.ruled(actor, name, undefined, access).catch(() => false) &&
+            !await env.rule(actor, name, access).then(
+              (rule) => !!rule && nothing(rule),
+              () => true,
+            );
+          const [read, write] = await Promise.all([open("read"), open("write")]);
+          return read || write
+            ? [{ name, read, write, path: `/api/collections/${enc(name)}` }]
+            : [];
+        },
+      ),
+    );
+    return {
+      actor: {
+        kind: actor.kind,
+        id: actor.id,
+        ...(typeof actor.key === "string" ? { key: actor.key } : {}),
+      },
+      actions: Object.entries(registry.actions).flatMap(([name, def]) =>
+        lets(def.allow, "call", name, minimalOf(def.input) ?? {})
+          ? [entry(name, def, `/api/actions/${enc(name)}`)]
+          : []
+      ).sort(byName),
+      queries: Object.entries(registry.collections).flatMap(([collection, def]) =>
+        Object.entries(def.queries ?? {}).flatMap(([q, query]) => {
+          const name = `${collection}.${q}`;
+          return typeof query === "object" && lets(query.allow, "query", name, {})
+            ? [entry(name, query, `/api/queries/${enc(name)}`)]
+            : [];
+        })
+      ).sort(byName),
+      views: Object.keys(registry.views).filter((name) =>
+        name !== READ_VIEW && inScope(actor, "view", name)
+      ).sort().map((name) => ({ name, method: "GET", path: `/api/views/${enc(name)}` })),
+      collections: collections.flat().sort(byName),
+      // A scope lists no events: a key emits none.
+      emits: Object.entries(registry.events).flatMap(([type, def]) => {
+        const allow = def.allow;
+        return actor.scope === undefined && allow && admission((a) => allow(a), actor) !== "no"
+          ? [{
+            type,
+            ...(def.description ? { description: def.description } : {}),
+            ...(def.schema ? { schema: def.schema } : {}),
+            method: "POST" as const,
+            path: `/api/events/${enc(type)}`,
+          }]
+          : [];
+      }).sort((a, b) => a.type.localeCompare(b.type)),
+      ...(actor.kind === "anonymous" ? {} : { events: { method: "GET", path: "/api/events" } }),
+    };
+  };
+
+  /** `GET /api/`: what this caller may use; nobody is told how to be someone. */
+  const reference = (actor: Actor) => {
     if (actor.kind === "anonymous") {
       throw Object.assign(
         fault("unauthorized", "Sign in, or call with a key: `Authorization: Bearer <key>`."),
         { headers: { "www-authenticate": 'Bearer realm="api"' } },
       );
     }
-    const scope = actor.scope as Scope | undefined;
-    const action = (name: string) => {
-      const def = registry.actions[name];
-      return {
-        name,
-        ...(def.description ? { description: def.description } : {}),
-        ...(def.input ? { input: def.input } : {}),
-        method: "POST" as const,
-        path: `/api/actions/${enc(name)}`,
-      };
-    };
-    const query = (name: string) => {
-      const dot = name.lastIndexOf(".");
-      const def = registry.collections[name.slice(0, dot)]?.queries?.[name.slice(dot + 1)];
-      const about = typeof def === "object" ? def : undefined;
-      return {
-        name,
-        ...(about?.description ? { description: about.description } : {}),
-        ...(about?.input ? { input: about.input } : {}),
-        method: "POST" as const,
-        path: `/api/queries/${enc(name)}`,
-      };
-    };
-    const view = (name: string) => ({
-      name,
-      method: "GET" as const,
-      path: `/api/views/${enc(name)}`,
-    });
-    const collection = (name: string, read: boolean, write: boolean) => ({
-      name,
-      read,
-      write,
-      path: `/api/collections/${enc(name)}`,
-    });
-    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-    const who = {
-      kind: actor.kind,
-      id: actor.id,
-      ...(typeof actor.key === "string" ? { key: actor.key } : {}),
-    };
-    const events = { method: "GET" as const, path: "/api/events" };
-    if (scope !== undefined && scope !== null) {
-      const read = new Set(scope.read ?? []);
-      const write = new Set(scope.write ?? []);
-      return {
-        actor: who,
-        actions: (scope.call ?? []).filter((name) => registry.actions[name]).map(action),
-        queries: (scope.query ?? []).map(query),
-        views: (scope.view ?? []).map(view),
-        collections: [...new Set([...read, ...write])].map((name) =>
-          collection(name, read.has(name), write.has(name))
-        ),
-        events,
-      };
-    }
-    // Unscoped: everything that lets someone in from outside (an `allow`), and the collections
-    // a rule speaks for, for them.
-    const collections = await Promise.all(
-      Object.keys(registry.collections).filter((name) => !name.startsWith("sys.")).map(
-        async (name) => {
-          const [read, write] = await Promise.all([
-            env.ruled(actor, name, undefined, "read").catch(() => false),
-            env.ruled(actor, name, undefined, "write").catch(() => false),
-          ]);
-          return read || write ? [collection(name, read, write)] : [];
-        },
-      ),
-    );
-    return {
-      actor: who,
-      actions: Object.entries(registry.actions).flatMap(([name, def]) =>
-        def.allow ? [action(name)] : []
-      ).sort(byName),
-      queries: Object.entries(registry.collections).flatMap(([name, def]) =>
-        Object.entries(def.queries ?? {}).flatMap(([q, query]) =>
-          typeof query === "object" && query.allow ? [`${name}.${q}`] : []
-        )
-      ).sort().map(query),
-      views: Object.keys(registry.views).filter((name) => name !== READ_VIEW).sort().map(view),
-      collections: collections.flat().sort(byName),
-      events,
-    };
+    return reach(actor);
   };
 
   /** `/api/collections/<name>` and `…/<id>`: reads, watches and writes, as the caller's own. */
@@ -768,7 +828,7 @@ export function createApi(env: ApiEnv): Api {
     return json(first.status === "ready" ? first.value : null);
   };
 
-  const answer: Api["answer"] = async (request, actor, again) => {
+  const answer: Api["answer"] = async (request, actor, again, base = "") => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     // A credential that proves nobody (a key revoked, or never made) isn't anonymous: it's refused.
     if (actor.kind === "anonymous" && request.headers.has("authorization")) {
@@ -802,6 +862,10 @@ export function createApi(env: ApiEnv): Api {
       if (kind === "" && name === undefined) {
         if (request.method !== "GET") throw allowOnly("GET", "The reference");
         return json(await reference(actor));
+      }
+      if (kind === "openapi.json" && name === undefined) {
+        if (request.method !== "GET") throw allowOnly("GET", "The OpenAPI document");
+        return json(await openapi(await reach(actor), registry, { site: url, base }));
       }
       switch (kind) {
         case "collections":

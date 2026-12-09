@@ -76,7 +76,8 @@ The REST API at `/api/` is the same contract over plain HTTP:
   answers what the first did;
 - `/api/queries/<collection>.<query>`, `/api/views/<name>` and `POST /api/events/<type>`;
 - `GET /api/events`, what commits, of what the caller may see;
-- `GET /api/`, what this caller may use.
+- `GET /api/`, what this caller may use, and `GET /api/openapi.json`, the same as an OpenAPI 3.1
+  document.
 
 `QUERY` is HTTP's safe method with a body: the read a `GET` makes, with its JSON in the body instead
 of the address. It's never a write: it calls no Action, and any site may send one.
@@ -84,6 +85,11 @@ of the address. It's never a write: it calls no Action, and any site may send on
 Any `GET` or `QUERY` with `Accept: text/event-stream` becomes a watch: its result, then a new one
 after each commit that changes it. A stream asks `who` again every 20 seconds, so a revoked key ends
 it.
+
+`GET /api/` and the OpenAPI document come from one view of what the caller may use: each Action and
+query whose `allow` lets them in, asked as `describe` asks it, and what their scope lists; the
+collections a rule speaks for, for them; the Views; and the events they may emit. Someone signed out
+gets the OpenAPI document of what's open to them, and a 401 from `GET /api/`.
 
 A developer key is its person, with the key's id and a `scope` that lists exactly what it may use.
 Its `in` is the key's own space, and it reaches what its membership there and its person both reach.
