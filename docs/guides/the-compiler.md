@@ -69,11 +69,14 @@ feature takes its own fields from `feature.web.ts` or `feature.terminal.ts`, as 
 from `feature.ts`: a front end that draws in another feature's front end says so there
 (`requires: ["web-shell"]`). A folder under a View's host supplies a colon in its name, including on
 Windows, and a folder under `routes/` a segment of its path: `routes/orders/open.ts` is the Route at
-`/orders/open`. Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI
-components in `lib/`. Other features import only a feature's `contract.ts`. The compiler skips both,
-but for the `.css` files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A
-misplaced file in a declaration folder, a missing default export or two files giving the same host
-View its name stops generation.
+`/orders/open`. A Route's file or folder named `[name]` is a parameter, `[...name]` the rest of the
+path: `routes/hooks/[line].ts` is `/hooks/:line`, `routes/files/[...path].ts` is `/files/:path*`. A
+pattern these can't say (a bare `*`, a host) goes in `feature.ts`, with the feature's other Routes.
+Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI components in `lib/`.
+Other features import only a feature's `contract.ts`. The compiler skips both, but for the `.css`
+files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A misplaced file in a
+declaration folder, a missing default export or two files giving the same host View its name stops
+generation.
 
 Give the orders feature a shared caller rule in `features/orders/feature.ts`:
 
@@ -141,11 +144,13 @@ import-map aliases it cannot resolve on its own.
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `string`, `number`, `boolean`, `null`                             | A value of that JSON type                                                                      |
 | `"ship"`, `1 \| 2`, `true`                                        | A constant or an enum                                                                          |
-| `field?: T`, `field: T \| undefined`                              | The field may be omitted. `T \| null` also accepts an explicit `null`                          |
+| `field?: T`, `field: T \| undefined`                              | The field may be omitted                                                                       |
+| `T \| null`                                                       | `type: [T, "null"]`, with `T`'s constraints: a `T` or an explicit `null`                       |
 | `T[]`, `readonly T[]`, `[string, number?]`                        | Array items, or the length and each position of a tuple. A trailing rest has its own item type |
 | `Date`                                                            | Generation fails. Use `string` with `/** @format date-time */` for a JSON timestamp            |
 | Objects, intersections of object types, `Pick`, `Omit`, `Partial` | Named fields and which ones are required. Extra fields are refused                             |
 | `Record<string, T>`                                               | Any string key, with its value checked against `T`                                             |
+| `[key: string]: unknown`, `& Record<string, unknown>`             | An open object: its named fields checked, any other field taken (no `additionalProperties`)    |
 | A union of objects                                                | The input must fit at least one complete variant (`anyOf`)                                     |
 
 The description comes from the field or its type. A comment on the field takes precedence. Write
@@ -173,6 +178,10 @@ need a hand-written schema too. The error names the Action and the path, such as
 `input.lines[].quantity`. Specify `input` by hand for such a type, for constraints the type and tags
 cannot express, to share a schema, or in a feature with a hand-written `mod.ts`. An explicit `input`
 always wins.
+
+An open object is how a document with fields of its own making is written: give its type an
+`unknown` index signature (`interface Contact { in: string; [field: string]: unknown }`). Its named
+fields are checked as usual, and other fields are kept as they come.
 
 A field or a list can embed a collection's type (`Infer<typeof schema>`); its `$defs` and `$ref`s
 carry over. On Deno, `gen` resolves type imports through the app's module graph, its import map

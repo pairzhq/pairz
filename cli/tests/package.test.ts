@@ -28,6 +28,9 @@ const FILES = {
   "features/sign-in/contract.ts": 'export const COOKIE = "session";\n',
   "features/sign-in/routes/signin/dev.ts": "export default () => new Response();\n",
   "features/sign-in/routes/me.ts": "export default () => new Response();\n",
+  "features/sign-in/routes/hooks/[name].ts": "export default () => new Response();\n",
+  "features/sign-in/routes/hooks/[name]/over.ts": "export default () => new Response();\n",
+  "features/sign-in/routes/files/[...path].ts": "export default () => new Response();\n",
   "features/sign-in/resources/web/names.ts": "export default { person: {} };\n",
   "features/sign-in/views/context/who.ts": 'export default () => "Ana";\n',
   "features/sign-in/tests/sign-in.test.ts": "// Its tests, beside it.\n",
@@ -55,8 +58,11 @@ test("a package's feature gets its entries in its folder: by name, with its cont
     /\/\*\* Sign-in: people say who they are\. \*\/\nexport const signIn: Feature = defineFeature\(\{/,
   );
   assert.match(mod, /^export default signIn;$/m);
-  // Routes nest by folder; a View's folder is a colon.
-  assert.match(mod, /"\/me": routeMe,\n {4}"\/signin\/dev": routeSigninDev,/);
+  // Routes nest by folder, \`[name]\` a parameter and \`[...name]\` the rest; a View's folder is a colon.
+  assert.match(
+    mod,
+    /routes: \{\n {4}"\/files\/:path\*": routeFilesPath,\n {4}"\/hooks\/:name\/over": routeHooksNameOver,\n {4}"\/hooks\/:name": routeHooksName,\n {4}"\/me": routeMe,\n {4}"\/signin\/dev": routeSigninDev,/,
+  );
   assert.match(mod, /"context:who": viewContextWho,/);
   assert.doesNotMatch(mod, /AppDocuments|tests\//);
   const web = read(root, "features/sign-in/web.ts");

@@ -38,6 +38,10 @@ function invalid(file: string): never {
   );
 }
 
+/** A Route's path segment from its file or folder name: `[org]` is `:org`, `[...rest]` `:rest*`. */
+const segment = (name: string) =>
+  name.replace(/^\[\.\.\.(\w+)\]$/, ":$1*").replace(/^\[(\w+)\]$/, ":$1");
+
 /** Views and resources in a host's folder (`views/web/`, `resources/terminal/`) are that host's. */
 const hostOf = (kind: Primitive, folder?: string): Host | undefined =>
   (kind === "views" || kind === "resources") && (folder === "web" || folder === "terminal")
@@ -62,7 +66,7 @@ function scan(folder: Folder, kind: Primitive, parts: string[] = []) {
     if (!stem || (kind === "actions" && !/^[^.]+(?:\.[^.]+)+$/.test(stem))) invalid(file);
     if (kind === "adapters" && parts.length !== 1) invalid(file);
     const key = kind === "routes"
-      ? "/" + [...parts, stem].join("/")
+      ? "/" + [...parts, stem].map(segment).join("/")
       : kind === "views"
       ? [...prefix, stem].join(":")
       : stem;

@@ -9,15 +9,25 @@
   `--check` fails while an entry is stale.
   [A package of features](docs/guides/the-compiler.md#a-package-of-features).
 - **A folder under `routes/` is a segment of the path:** `routes/orders/open.ts` is `/orders/open`.
+  A file or folder named `[name]` is a parameter, `[...name]` the rest of the path:
+  `routes/hooks/[line].ts` is `/hooks/:line`, `routes/files/[...path].ts` is `/files/:path*`.
+- **Open objects from types:** an `unknown` index signature (`[field: string]: unknown`, or
+  `& Record<string, unknown>`) gives an object schema without `additionalProperties`, its named
+  fields checked and any other taken, for a collection's documents and an Action's input alike.
 - **Pairz's own features move to folders of their own,** built by the compiler: `identity`,
   `contacts` and `dev-sign-in` first, at `pairz/features/identity`, `pairz/features/contacts` (and
   `/web`) and `pairz/features/dev-sign-in`. `pairz/features/access` and its entries export them as
   before. `hash` is in identity's contract now. Nothing they declare changes.
 
+### Changed
+
+- **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
+  beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
+  `type: ["integer", "null"]`. What it accepts is the same; run `pairz gen` to update the build.
+
 ### Fixed
 
-- **An optional or nullable `boolean` is a boolean in a generated schema,** not
-  `enum: [false, true]`.
+- **An optional `boolean` is a boolean in a generated schema,** not `enum: [false, true]`.
 - **`pairz gen` finds a Deno app's TypeScript without `node_modules` when another npm package, such
   as React, comes first in the app's module graph.**
 

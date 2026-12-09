@@ -98,7 +98,11 @@ test("one program reads the Actions, their imports, descriptions and constraints
   assert.deepEqual(fields.prepaid, { const: true });
   assert.deepEqual(fields.approved, { type: "boolean" });
   assert.deepEqual(fields.rush, { type: "boolean" });
-  assert.deepEqual(fields.gift, { anyOf: [{ type: "boolean" }, { type: "null" }] });
+  // `T | null` is `type: [T, "null"]`, its constraints beside it.
+  assert.deepEqual(fields.gift, { type: ["boolean", "null"] });
+  assert.deepEqual(fields.coupon, { type: ["string", "null"], maxLength: 40 });
+  assert.deepEqual(fields.seats, { type: ["integer", "null"], minimum: 0 });
+  assert.deepEqual(fields.tags, { type: ["array", "null"], items: { type: "string" } });
   assert.deepEqual(fields.status, { enum: ["draft", "sent"] });
   assert.deepEqual(fields.canceled, { type: "null" });
   assert.deepEqual(fields.weights, {
@@ -275,6 +279,46 @@ test("collections keep nested ids, omit the runtime id, and respect explicit dec
   });
   assert.equal(results.get(explicit), undefined);
   assert.equal(results.get(action), undefined);
+});
+
+test("an index signature of unknown leaves a document or an input open, as a hand-written schema does", async () => {
+  const dir = tempDir();
+  const collection = join(dir, "contact.ts");
+  const action = join(dir, "contact.note.ts");
+  writeFileSync(
+    collection,
+    `interface Contact { in: string; name?: string; [key: string]: unknown }
+    export default defineCollection<Contact>({});`,
+  );
+  writeFileSync(
+    action,
+    `export default { run(_ctx: unknown, input: {
+      contact: string;
+      meta?: Record<string, unknown>;
+      context?: { id: string } & Record<string, unknown>;
+    }) {} }`,
+  );
+  const results = await schemasFromTypes([{ file: collection, kind: "collections" }, {
+    file: action,
+    kind: "actions",
+  }], { ts });
+  const document = generated(results, collection);
+  assert.deepEqual(document, {
+    type: "object",
+    properties: { in: { type: "string" }, name: { type: "string" } },
+    required: ["in"],
+  });
+  const input = generated(results, action);
+  assert.equal(input.additionalProperties, false);
+  assert.deepEqual(input.properties!.meta, { type: "object" });
+  assert.deepEqual(input.properties!.context, {
+    type: "object",
+    properties: { id: { type: "string" } },
+    required: ["id"],
+  });
+  const check = validator(document, "contact");
+  check({ in: "s-1", via: "whatsapp", seen: 3 });
+  assert.throws(() => check({ name: "Ana" }), { code: "invalid" });
 });
 
 test("a named query's typed params give its input, as run's do an Action's; untyped or explicit ones none", async () => {

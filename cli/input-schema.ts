@@ -251,7 +251,9 @@ function documented(
     } else if (name === "integer" || (name === "type" && /^\{?integer\}?$/.test(value))) {
       // An integer constraint also applies when the property's type includes null.
       if (schema.type === "number") tags.type = "integer";
-      else tags.multipleOf = 1;
+      else if (Array.isArray(schema.type) && schema.type.includes("number")) {
+        tags.type = schema.type.map((t) => t === "number" ? "integer" : t);
+      } else tags.multipleOf = 1;
     }
   }
   return { ...schema, ...tags };
@@ -364,16 +366,25 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
       const boolean = variants.filter((t) => t.flags & F.BooleanLiteral).length === 2;
       const others = boolean ? variants.filter((t) => !(t.flags & F.BooleanLiteral)) : variants;
       if (boolean && !others.length) return { type: "boolean" };
+      const nodes = node && api.isUnionTypeNode(node) ? node.types : [];
+      const nodeOf = (t: ts.Type) => nodes.find((n) => checker.getTypeFromTypeNode(n) === t);
+      // `T | null`, of one type: `type: [T, "null"]`, as a schema written by hand says it.
+      const kept = others.filter((t) => !(t.flags & F.Null));
+      if (kept.length < others.length && kept.length === (boolean ? 0 : 1)) {
+        const inner = boolean
+          ? { type: "boolean" as const }
+          : convert(kept[0], path, nodeOf(kept[0]));
+        if (typeof inner.type === "string" && !("enum" in inner) && !("const" in inner)) {
+          return { ...inner, type: [inner.type, "null"] };
+        }
+      }
       const values = others.map((t) => literal(t, r));
       const order = (a: unknown, b: unknown) => compare(JSON.stringify(a), JSON.stringify(b));
       if (!boolean && values.every((v) => v !== undefined)) return { enum: values.sort(order) };
-      const nodes = node && api.isUnionTypeNode(node) ? node.types : [];
       return {
         anyOf: [
           ...boolean ? [{ type: "boolean" as const }] : [],
-          ...others.map((t) =>
-            convert(t, path, nodes.find((n) => checker.getTypeFromTypeNode(n) === t))
-          ),
+          ...others.map((t) => convert(t, path, nodeOf(t))),
         ].sort(order),
       };
     }
@@ -472,6 +483,14 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     const indexes = checker.getIndexInfosOfType(type);
     if (indexes.some((i) => !(i.keyType.flags & F.String))) {
       return fail("only string index signatures can be generated");
+    }
+    // `[key: string]: unknown` (or `& Record<string, unknown>`) leaves it open: any other field.
+    if (indexes.length && indexes[0].type.flags & F.Unknown) {
+      return {
+        type: "object",
+        ...(entries.length ? { properties: Object.fromEntries(entries) } : {}),
+        ...(required.length ? { required } : {}),
+      };
     }
     return {
       type: "object",

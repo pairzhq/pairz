@@ -64,6 +64,14 @@ export interface Order {
   approved: boolean;
   rush?: boolean;
   gift?: boolean | null;
+  /** @maxLength 40 */
+  coupon?: string | null;
+  /**
+   * @integer
+   * @minimum 0
+   */
+  seats?: number | null;
+  tags?: string[] | null;
   prepaid?: true;
   discount: number | null;
   reason: string | undefined;
