@@ -11,7 +11,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Prompt, tool } from "../../agents/chat/mod.ts";
+import { chat, type Prompt, tool } from "../../chat/mod.ts";
 import { history, type Summary } from "../mod.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 import { attached } from "../../agents/tests/fixtures/files.ts";

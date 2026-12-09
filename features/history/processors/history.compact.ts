@@ -7,7 +7,7 @@
  */
 import { type Context, defineProcessor, type Event } from "../../../runtime/mod.ts";
 import type { Completion, LlmMessage } from "../../models/contract.ts";
-import type { Message } from "../../agents/chat/contract.ts";
+import type { Message } from "../../chat/contract.ts";
 import type { Line, Outline, Steps } from "../collections/outline.ts";
 import type { Summary } from "../collections/summary.ts";
 import { type HistorySettings, settingsOf } from "../lib/settings.ts";

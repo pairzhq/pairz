@@ -1,6 +1,6 @@
 import type { ViewContext } from "../../../runtime/mod.ts";
 import type { LlmMessage } from "../../models/contract.ts";
-import type { Message } from "../../agents/chat/contract.ts";
+import type { Message } from "../../chat/contract.ts";
 import type { Line, Outline } from "../collections/outline.ts";
 import type { Summary } from "../collections/summary.ts";
 import { node, type Outlined } from "../lib/lines.ts";

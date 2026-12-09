@@ -9,7 +9,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import type { LlmFile, LlmMessage } from "../../models/contract.ts";
-import { type File, FILE_CHARS, type Message, textual } from "../../agents/chat/contract.ts";
+import { type File, FILE_CHARS, type Message, textual } from "../../chat/contract.ts";
 import { lineOf, size } from "./lines.ts";
 
 /** An image, at the most providers charge for one (about 1.15 megapixels). */

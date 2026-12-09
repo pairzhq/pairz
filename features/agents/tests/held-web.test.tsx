@@ -16,11 +16,11 @@ import { setWords } from "../../../hosts/web/mod.ts";
 import { englishLeft, pseudoWords } from "../../../testing/words.ts";
 import { test } from "../../../testing/mod.ts";
 import type { Message, Thread } from "../chat/mod.ts";
-import { messageView } from "../chat/views/web/message.tsx";
-import { messageView as llmMessageView } from "../chat/views/message.ts";
-import { type Listed, matches, threadTitle, titleOf } from "../chat/views/web/listed.ts";
-import { recentView } from "../chat/views/web/recent.tsx";
-import { chatPaletteView } from "../chat/views/web/palette.tsx";
+import { messageView } from "../../chat/lib/web/message.tsx";
+import llmMessageView from "../../chat/views/llm.message.ts";
+import { type Listed, matches, threadTitle, titleOf } from "../../chat/lib/web/listed.ts";
+import { recentView } from "../../chat/lib/web/recent.tsx";
+import { chatPaletteView } from "../../chat/lib/web/palette.tsx";
 import { messageView as whatsAppView } from "../../interfaces/whatsapp/views/message.ts";
 import { messageView as voiceView } from "../../interfaces/voice/views/message.ts";
 

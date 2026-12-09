@@ -6,7 +6,7 @@
  * starts with "general", which stays; opening a space goes back to the
  * channel last open there. Routine runs, side work agents started and chats
  * from before are listed apart, under "Other conversations"; renaming one
- * makes it a channel. Same threads either way (shared/threads.ts): only how
+ * makes it a channel. Same threads either way (chat's lib/threads.ts): only how
  * they're presented changes.
  *
  * ```ts

@@ -8,10 +8,10 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createRuntime, defineAction, defineFeature, type Store } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Prompt, tool } from "../../agents/chat/mod.ts";
+import { chat, type Prompt, tool } from "../../chat/mod.ts";
 import { history, type Summary } from "../mod.ts";
 import { IMAGE, PAGE, pagesOf, weigh } from "../lib/weight.ts";
-import { windowStart } from "../../agents/chat/shared/lineage.ts";
+import { windowStart } from "../../chat/lib/lineage.ts";
 import { test } from "../../../testing/mod.ts";
 import { attached } from "../../agents/tests/fixtures/files.ts";
 

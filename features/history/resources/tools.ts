@@ -4,7 +4,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import type { LlmMessage } from "../../models/contract.ts";
-import { type Message, tool } from "../../agents/chat/contract.ts";
+import { type Message, tool } from "../../chat/contract.ts";
 import type { Summary } from "../collections/summary.ts";
 import { lineOf, node, type Outlined, stepOf } from "../lib/lines.ts";
 import { namesFor } from "../../access/spaces/contract.ts";

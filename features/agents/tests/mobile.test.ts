@@ -6,7 +6,7 @@
  */
 import { assert, assertMatch, assertStringIncludes } from "@std/assert";
 import BASE from "../../../hosts/web/style.css.ts";
-import CHAT from "../chat/views/web/style.css.ts";
+import CHAT from "../../chat/lib/web/style.css.ts";
 import { test } from "../../../testing/mod.ts";
 
 /** The body of the CSS rule for `selector` (its first, and outside any @media). */

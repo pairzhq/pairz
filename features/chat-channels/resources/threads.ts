@@ -1,4 +1,4 @@
-import type { ThreadsSettings } from "../../agents/chat/contract.ts";
+import type { ThreadsSettings } from "../../chat/contract.ts";
 
 // Threads as channels: added by name from a space's list, the space opening on the last one.
 export default {

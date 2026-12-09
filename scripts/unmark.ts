@@ -24,7 +24,7 @@ import process from "node:process";
 import type { Store } from "../runtime/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
-import { storeReads, unmark } from "../features/agents/chat/shared/unmark.ts";
+import { storeReads, unmark } from "../features/chat/lib/unmark.ts";
 
 const USAGE = `Usage: deno task unmark --dry-run
 
