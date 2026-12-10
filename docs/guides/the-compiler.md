@@ -1003,3 +1003,81 @@ test("each feature imports another only through its contract, and requires it", 
   );
 });
 ```
+
+### End to end: the app as its page drives it
+
+A test of the running app drives it as its page does. The page doesn't call a JSON API: it signs in
+at a sign-in route, trades the session's cookie for a ticket at `POST /connect`, and talks to the
+server over its socket, where its Views read and its handlers call. `testClient(url)`, from
+`pairz/testing`, is the page's own code for all of that, without a browser: what a test sends is
+what a person's browser sends, so a suite runs at the speed of the app, not of a browser. Drive the
+app with it, not with a browser; keep a browser for what only one shows (layout, focus).
+
+`tests/orders.e2e.test.ts`:
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createRuntime } from "pairz";
+import { memoryStore } from "pairz/stores/memory";
+import { listen } from "pairz/web/node";
+import { testClient } from "pairz/testing";
+import { features } from "../app.ts";
+import { features as front } from "../front.ts";
+
+test("Ana places an order, sees it waiting, and ships it", async () => {
+  // The app as it ships, on a port of this machine, in test mode.
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: features(),
+    testMode: true,
+  });
+  const server = await listen(runtime.fetch);
+  const ana = testClient(server.url.href, { features: front });
+  try {
+    await ana.signIn({ name: "Ana" }); // as the sign-in page does (here, dev sign-in's form)
+    const waiting = ana.observe<number>("orders.waiting"); // a View of the app's front end
+    const { id } = await ana.call<{ id: string }>("order.place", { item: "tea" });
+    assert.equal(await waiting.until((count) => count === 1), 1); // what the page shows, once it does
+    assert.equal(await ana.query("order.pending"), 1);
+    await ana.call("order.ship", { id });
+    assert.equal(await waiting.until((count) => count === 0), 0);
+    await ana.signOut();
+  } finally {
+    await ana.close();
+    await server.shutdown();
+    await runtime.close();
+  }
+});
+```
+
+| `testClient(url, { features?, fetch? })` | What it does                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `signIn(how)`                            | signs in as the sign-in page's form does, `{ identifier, password }`, `{ email, password }` or `{ name }` (dev sign-in), and connects; who it is |
+| `call(action, input?, { id?, in? })`     | calls an Action as the person, as a page's handler does                                                                                          |
+| `query(name, params?)`                   | runs a named query as the person (`"order.pending"`)                                                                                             |
+| `observe(view, item?, { in? })`          | observes a View here, as the page does; `until(test, ms?)` resolves once what it shows passes `test` (5 s, then fails with what it showed)       |
+| `db.collection(name)`                    | the collection as the page reads and writes it: a form's plain save, a watch                                                                     |
+| `fetch(path, init?)`                     | a request to the app's routes with the client's cookies                                                                                          |
+| `signOut()`, `close()`, `actor`          | signs out as the page does; leaves the app; who it's signed in as                                                                                |
+
+`features` are the app's web front ends, as its page's code lists them (`front.ts`): the Views it
+observes run in the test, their reads from the server under the person's rules, as in the browser.
+Cookies are kept as a browser keeps them for one app, and a POST carries the app's `Origin`, as a
+page's does. Sign in with a password the test made (`password.set`, as the system), or by name where
+the app lists dev sign-in.
+
+**Test mode.** A suite signs in far more often than a person, and Pairz counts what one person asks:
+sign-in tries (10 an account and 30 a caller in 15 minutes), tickets (30 a person a minute) and
+browsers (16 a person at once). `createRuntime({ testMode: true })` lifts all of them, for a test
+server alone: it answers only this machine's requests (a loopback socket, to a loopback host, with
+nothing saying a proxy forwarded it), and refuses anything else with a 403, sockets included;
+`listen` refuses to serve it on an address other than loopback (`0.0.0.0`); and it doesn't start
+where the app's `links` origin is public. Features see it as `ctx.testMode`, to lift limits of their
+own. Leave it off where the app serves anyone: there it doesn't start, or answers this machine
+alone.
+
+Start the server once per file and give each test its own client, for speed; a test of what someone
+else sees opens a client for them too. What the client doesn't do: a sign-in that leaves the page
+(Google's), and cookies told apart by path or domain. Signing out ends that person's connections
+everywhere, as the page's sign-out does; another client signed in as them connects again on its own.

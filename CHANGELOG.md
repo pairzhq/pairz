@@ -1,3 +1,30 @@
+## Unreleased
+
+### Added
+
+- **`testClient`, in `pairz/testing`: drive the running app as its web page does, with no browser.**
+  A Pairz page talks to its server over its socket, so an end-to-end test that sends what the page
+  sends had to drive a real browser for every step, many times slower than the protocol.
+  `testClient(url, { features })` is the page's own code without one: it signs in as the sign-in
+  page's form does (`{ identifier, password }`, `{ email, password }`, or `{ name }` for dev
+  sign-in), trades the session's cookie for a ticket at `/connect`, connects over the same socket,
+  and runs the app's front-end Views in the test, their reads from the server under the person's
+  rules. Then `call`, `query`, `observe(view)` with `until(test)` to wait for what it shows, `db`
+  for a form's plain save, `fetch` for the app's routes, `signOut` and `close`. Cookies are kept as
+  a browser keeps them. The sign-in screen's `post` moved to `hosts/web/signin-post.ts` and the
+  page's `/me` lookup to `shownOf` in `hosts/web/session.ts`, so both use the same code.
+  [End to end](docs/guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it). Test:
+  `testing/client.test.ts`.
+- **Test mode: `createRuntime({ testMode: true })`, for a test server on this machine.** A suite
+  signs in far more often than a person, and each app relaxed the limits with code of its own. Test
+  mode lifts them all: sign-in's tries (password and email sign-in), each person's tickets a minute
+  and browsers at once. It's safe by construction: the runtime answers only this machine's requests
+  (a loopback socket, to a loopback host, nothing forwarded) and refuses anything else with a 403,
+  sockets included; `listen` refuses to serve it on any address but loopback; and it doesn't start
+  where the app's `links` origin is public. Features see it as `ctx.testMode`. `fromHere(request)`,
+  dev sign-in's test of a request from this machine, moved into the runtime (`pairz`), with
+  `forwarded`.
+
 ## 1.0.0-rc.98 — 2026-12-10
 
 ### Changed

@@ -1008,6 +1008,7 @@ What feature code gets. `Context` is an Action's, a Processor's and a tool's.
 | `branch(key)`                           | this context with its calls and timers named apart, for identical calls of work run at once                 |
 | `cancel(target)`, `disconnect(actor)`   | stops a running call or delivery; ends an actor's browsers                                                  |
 | `workers`, `fetch`, `metrics`           | workers by kind and id; the outside `fetch` (a test's fake, if given); counters, histograms and gauges      |
+| `testMode`                              | true on a test server (`createRuntime({ testMode: true })`): lift limits on how much one caller asks        |
 | `resources`, `adapters`                 | the merged configuration                                                                                    |
 | `describe()`                            | what the app declares, as `runtime.describe()`: its collections, Actions and Views by name, and resources   |
 | `kept(key, work)`                       | what a rule works out, kept until a commit changes what it read. Only the owner keeps it; here it just runs |
@@ -1055,6 +1056,7 @@ const runtime = await createRuntime({ store, features });
 | `fetch`      | what `ctx.fetch` calls outside services with                                                                                      |
 | `browsers`   | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
 | `fenceCheck` | how often an idle owner checks it still holds its store (5 000 ms); `false`, never                                                |
+| `testMode`   | a test server on this machine: it answers this machine alone, and lifts sign-in, ticket and browser limits ([tests](#tests))      |
 
 | Method                                              | What it does                                                                                                |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -1118,10 +1120,11 @@ The rest of `pairz`:
   secrets still accepted, the current one first.
 - **For routes:** `bodyOf(request, most)` and `jsonOf(request, most?)` read a body up to a size (16
   KiB of JSON by default), undefined past it. `clientAddress(request)` is the socket's peer;
-  `loopback`, `nearby`, `loopbackAddress` and `privateAddress` say what a host or address is;
-  `hostMatches(pattern, host)` (`*.run.app`) and `ownHost(hosts, host)` match hosts. `vouched` says
-  whether a request carries the front's secret, under one of `FRONTS`' headers. `cookieSafe` says
-  whether a value fits a cookie.
+  `fromHere(request)` says it's this machine's, to this machine, with nothing forwarded
+  (`forwarded`); `loopback`, `nearby`, `loopbackAddress` and `privateAddress` say what a host or
+  address is; `hostMatches(pattern, host)` (`*.run.app`) and `ownHost(hosts, host)` match hosts.
+  `vouched` says whether a request carries the front's secret, under one of `FRONTS`' headers.
+  `cookieSafe` says whether a value fits a cookie.
 - **Limits by address:** `callerOf(ctx)` reads the app's `caller` settings and
   `callerFrom(request,
   caller, exempt?)` says who calls by them; `countedOf`, `networksOf`,
@@ -1318,6 +1321,14 @@ Every edge of an app is a port a test replaces, and the app under test is the on
   `resources.email.capture.directory` keeps each message as an `.eml` file.
 - **HTTP:** `runtime.fetch(new Request("http://localhost/…"))` answers routes, the REST API and MCP
   with no port.
+- **End to end:** `testClient(url, { features? })` drives the running app as its web page does, with
+  the page's own code and no browser: `signIn({ identifier, password })` (or `{ email, password }`,
+  or `{ name }` for dev sign-in), `call`, `query`, `observe(view)` with `until(test)`, `db`,
+  `fetch`, `signOut` and `close`. Serve the app with `createRuntime({ testMode: true })`: it answers
+  this machine alone (403 otherwise; `listen` refuses any address but loopback; it doesn't start
+  with a public `links` origin), and lifts sign-in's tries, tickets a minute and browsers at once,
+  so a suite signs in as often as it runs
+  ([end to end](guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it)).
 - **Who calls:** `testWho` believes the `x-test-actor` header, `ticketFor(runtime, actor)` gives an
   in-process client its ticket, and `openTo(actor, features)` lists what a kind of caller is let
   into. Test what callers may not do as well as what they may: call as someone else, and expect the
@@ -1326,9 +1337,9 @@ Every edge of an app is a port a test replaces, and the app under test is the on
   `boundaries` (from `pairz/testing`) hold the app's own features to their declarations and imports,
   a test each.
 
-`pairz/testing` runs one suite on Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`.
-[Its tests, offline](guides/the-compiler.md#its-tests-offline) has a whole kit on these fakes
-(`tests/kit.ts`), and a feature's tests on it.
+`pairz/testing` runs one suite on Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`,
+`testClient`. [Its tests, offline](guides/the-compiler.md#its-tests-offline) has a whole kit on
+these fakes (`tests/kit.ts`), and a feature's tests on it.
 
 ```ts
 import type { LlmAdapter, LlmRequest } from "pairz/features/models/contract";
@@ -1508,6 +1519,9 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Collections](#collections).
 - Test without an API key → a scripted `LlmAdapter`, `memoryStore` →
   [Its tests, offline](guides/the-compiler.md#its-tests-offline).
+- Drive the running app in end-to-end tests, as its page does, with no browser → `testClient`,
+  `createRuntime({ testMode: true })` →
+  [End to end](guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it).
 
 **Actions, access and mail**
 
