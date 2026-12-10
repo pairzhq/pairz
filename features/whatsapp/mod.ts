@@ -286,8 +286,153 @@ export const whatsapp: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "whatsapp.set": actionWhatsappSet,
-    "whatsapp.template": actionWhatsappTemplate,
+    "whatsapp.set": {
+      ...actionWhatsappSet,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "maxItems": 20
+                  },
+                  "params": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 1024
+                        },
+                        "maxItems": 100
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 1024
+                        }
+                      }
+                    ]
+                  },
+                  "template": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "template"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "gap": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 720
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pt"
+            ]
+          },
+          "number": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "quiet": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "whatsapp.template": {
+      ...actionWhatsappTemplate,
+      input: {
+        "type": "object",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 20
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "params": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                "maxItems": 100
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 1024
+                }
+              }
+            ]
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1
+          },
+          "thread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "whatsapp.typing": {
       ...actionWhatsappTyping,
       input: {
@@ -383,7 +528,102 @@ export const whatsapp: Feature = defineFeature({
         ]
       },
     },
-    "whatsapp_number": collectionWhatsappNumber,
+    "whatsapp_number": {
+      ...collectionWhatsappNumber,
+      schema: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "declared": {
+            "type": "boolean"
+          },
+          "fallback": {
+            "type": "object",
+            "properties": {
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "params": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "template": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "template"
+            ]
+          },
+          "gap": {
+            "type": "number"
+          },
+          "in": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pt"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "phoneId": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "quiet": {
+            "type": "number"
+          },
+          "rate": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "in",
+          "phone",
+          "phoneId"
+        ]
+      },
+    },
     "whatsapp_phone": {
       ...collectionWhatsappPhone,
       schema: {

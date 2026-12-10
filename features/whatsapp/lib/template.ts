@@ -11,6 +11,25 @@ import { type TemplateSend, templatesOf, type WhatsAppTemplate } from "./setting
 /** The longest a template's body may be, filled, as Meta takes it. */
 const BODY = 1024;
 
+// A template as `whatsapp.template` and `whatsapp.set` (a number's fallback) take it. Comments here
+// are `//`, or tags alone: a doc comment would be a description their schemas never had.
+
+/** @maxLength 1024 */
+export type Param = string;
+/** @maxItems 100 */
+export type InOrder = Param[];
+
+export type TemplateInput = {
+  // The app's name for the template (`whatsappTemplates`).
+  /** @minLength 1 */
+  template: string;
+  // Its body's parameters: in order, or by name.
+  params?: InOrder | Record<string, Param>;
+  // Meta's own components besides its body: a header's, a button's.
+  /** @maxItems 20 */
+  components?: Record<string, unknown>[];
+};
+
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 
 /**

@@ -21,39 +21,29 @@ import { CONTACT } from "../../contacts/contract.ts";
 import { may } from "../../access/spaces/contract.ts";
 import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
 import { connected } from "../lib/number.ts";
-import { templateOf } from "../lib/template.ts";
+import { type TemplateInput, templateOf } from "../lib/template.ts";
 
 const said = (code: string, message: string) => failure(code, message, { public: true });
 
-// Its input stays hand-written: its `params` is an anyOf (in order, or by name).
 export default defineAction({
   description: "Sends a WhatsApp template message in a WhatsApp chat",
-  input: {
-    type: "object",
-    properties: {
-      /** The WhatsApp chat. */
-      thread: { type: "string" },
-      /** The app's name for the template (`whatsappTemplates`). */
-      template: { type: "string", minLength: 1 },
-      /** Its body's parameters: in order, or by name. */
-      params: {
-        anyOf: [
-          { type: "array", items: { type: "string", maxLength: 1024 }, maxItems: 100 },
-          { type: "object", additionalProperties: { type: "string", maxLength: 1024 } },
-        ],
-      },
-      /** Meta's own components besides its body: a header's, a button's. */
-      components: { type: "array", items: { type: "object" }, maxItems: 20 },
-      /** What caused it: the same id sends once in a chat. */
-      id: { type: "string", minLength: 1, maxLength: 120 },
-      /** The agent it's said as: one that answers in the chat. */
-      from: { type: "string", minLength: 1 },
-    },
-    required: ["thread", "template"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input): Promise<{ message: string }> => {
+  run: async (
+    ctx,
+    input: TemplateInput & {
+      // The WhatsApp chat.
+      thread: string;
+      // What caused it: the same id sends once in a chat.
+      /**
+       * @minLength 1
+       * @maxLength 120
+       */
+      id?: string;
+      // The agent it's said as: one that answers in the chat.
+      /** @minLength 1 */
+      from?: string;
+    },
+  ): Promise<{ message: string }> => {
     const system = ctx.as().db;
     const chat = await system.collection<WhatsAppThread>("whatsapp_thread")
       .findOne({ _id: input.thread });

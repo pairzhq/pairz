@@ -22,53 +22,39 @@ import { GAP } from "../lib/times.ts";
 import { mustManage } from "../lib/connect.ts";
 import { PERSONAL } from "../../access/spaces/contract.ts";
 import type { TemplateSend } from "../lib/settings.ts";
-import { fallbackOf } from "../lib/template.ts";
+import { fallbackOf, type TemplateInput } from "../lib/template.ts";
 
-// Its input stays hand-written: its `fallback` is an anyOf (null, or a template), and so
-// are its `params`.
 export default defineAction({
   description:
     "Opens a WhatsApp number to anyone (a customer line) or closes it, and sets who answers there, its gap, rate, quiet, language and fallback",
-  input: {
-    type: "object",
-    properties: {
-      number: { type: "string" },
-      open: { type: "boolean" },
-      agent: { type: ["string", "null"] },
-      /** Hours. */
-      gap: { type: "number", minimum: 1, maximum: 720 },
-      /** Messages a customer may send a minute. */
-      rate: { type: "integer", minimum: 1, maximum: 600 },
-      /** Seconds a customer may write on before the agent answers. */
-      quiet: { type: "number", minimum: 0, maximum: 30 },
-      language: { type: "string", enum: ["en", "pt"] },
-      /** A template the app declares, for messages past Meta's 24 hours; null, none. */
-      fallback: {
-        anyOf: [
-          { type: "null" },
-          {
-            type: "object",
-            properties: {
-              template: { type: "string", minLength: 1 },
-              params: {
-                anyOf: [
-                  { type: "array", items: { type: "string", maxLength: 1024 }, maxItems: 100 },
-                  { type: "object", additionalProperties: { type: "string", maxLength: 1024 } },
-                ],
-              },
-              components: { type: "array", items: { type: "object" }, maxItems: 20 },
-            },
-            required: ["template"],
-            additionalProperties: false,
-          },
-        ],
-      },
-    },
-    required: ["number"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    number: string;
+    open?: boolean;
+    agent?: string | null;
+    // Hours.
+    /**
+     * @minimum 1
+     * @maximum 720
+     */
+    gap?: number;
+    // Messages a customer may send a minute.
+    /**
+     * @integer
+     * @minimum 1
+     * @maximum 600
+     */
+    rate?: number;
+    // Seconds a customer may write on before the agent answers.
+    /**
+     * @minimum 0
+     * @maximum 30
+     */
+    quiet?: number;
+    language?: "en" | "pt";
+    // A template the app declares, for messages past Meta's 24 hours; null, none.
+    fallback?: null | TemplateInput;
+  }) => {
     const numbers = ctx.db.collection<WhatsAppNumber>("whatsapp_number");
     const found = await numbers.findOne({ _id: input.number });
     if (!found) throw failure("not_found", "No such number here.");
