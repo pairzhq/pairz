@@ -138,7 +138,7 @@ It also reads `email`, resource kinds the app and other features fill.
 
 The runtime doesn't start without [`identity`](identity.md) and [`email`](email.md): add them too.
 
-It ships with `pairz@1.0.0-rc.98`.
+It ships with `pairz@1.0.0-rc.99`.
 
 ## What it does on its own
 

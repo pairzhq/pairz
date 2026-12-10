@@ -18,7 +18,7 @@ import { schemasFromTypes } from "./input-schema.ts";
 import { writeCss } from "./css.ts";
 import { folders, generated, modules, specifier } from "./folders.ts";
 import { appLayout, asWritten, packageName } from "./legacy.ts";
-import { ownFeatures, SURFACE, surface } from "./surface.ts";
+import { ownFeatures, SURFACE, surface, unsaidIn } from "./surface.ts";
 
 function ensureDirectory(dir: string) {
   mkdirSync(dir, { recursive: true });
@@ -133,7 +133,8 @@ async function schemasFor(root: string, selected: ReturnType<typeof folders>) {
  * (`SURFACE.md`, see `surface`). In check mode, it still writes the build, which is ignored (a
  * fresh clone has none), and fails on a stale or missing names file or surface instead of writing
  * them: what is committed must be current. Current is the app's own names; a name an installed
- * package adds since doesn't fail it (see `names`).
+ * package adds since doesn't fail it (see `names`). An own Action that writes with
+ * `record: false` and says no reason is a warning, and fails the check.
  */
 export async function generate(root: string, check = false): Promise<void> {
   const selected = folders(root);
@@ -185,7 +186,11 @@ async function buildApp(
   const committed = check && existsSync(file) ? readFileSync(file, "utf8") : undefined;
   update(file, await names(root, listed, front, committed), check);
   // What the app's own features let callers do, committed, so a change to it shows as a diff.
-  update(join(root, SURFACE), await surface(root, listed), check);
+  const { text, unsaid } = await surface(root, listed);
+  update(join(root, SURFACE), text, check);
+  // A write off the record says why: gen warns, and the check fails until it does.
+  if (unsaid.length && check) throw new Error(unsaidIn(unsaid));
+  if (unsaid.length) console.warn(unsaidIn(unsaid));
 }
 
 /** Moves the selected assembly into source control and keeps existing package imports working. */

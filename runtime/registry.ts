@@ -104,9 +104,53 @@ export function compile(schema: unknown, label: string): (value: unknown) => voi
         why?.error ?? "invalid",
         why?.instanceLocation ?? "#",
         why?.keyword,
+        allowedFields(schema, result.errors, why),
       );
     }
   };
+}
+
+type Unit = { instanceLocation: string; keyword: string; keywordLocation: string; error: string };
+
+/**
+ * For a field a closed object refuses (`additionalProperties: false`), the fields that object
+ * does take, so the refusal can list them: read from the object's own schema, found by the
+ * `additionalProperties` error the validator gives beside the refusal (through local `$ref`s).
+ * `undefined` when the refusal isn't of a field, or its object's schema can't be found.
+ */
+export function allowedFields(
+  schema: unknown,
+  errors: Unit[],
+  why: Unit | undefined,
+): string[] | undefined {
+  if (why?.keyword !== "false") return undefined;
+  const at = why.instanceLocation.split("/");
+  const parent = at.slice(0, -1).join("/");
+  const key = unescapePointer(at.at(-1) ?? "");
+  const closed = errors.find((e) =>
+    e.keyword === "additionalProperties" && e.instanceLocation === parent &&
+    e.error.includes(`"${key}"`)
+  );
+  if (!closed) return undefined;
+  const object = pointed(schema, closed.keywordLocation.replace(/\/additionalProperties$/, ""));
+  const properties = (object as { properties?: unknown } | undefined)?.properties;
+  return plain(properties) ? Object.keys(properties) : plain(object) ? [] : undefined;
+}
+
+/** The schema a validator's keyword location names, following the local `$ref`s on its way. */
+function pointed(root: unknown, location: string): unknown {
+  let node = root;
+  for (
+    const part of location.replace(/^#\/?/, "").split("/").filter(Boolean).map(unescapePointer)
+  ) {
+    if (!node || typeof node !== "object") return undefined;
+    if (part === "$ref") {
+      const ref = (node as { $ref?: unknown }).$ref;
+      if (typeof ref !== "string" || !ref.startsWith("#")) return undefined;
+      node = pointed(root, ref);
+    } else node = (node as Record<string, unknown>)[part];
+  }
+  return node;
 }
 
 /**
@@ -131,18 +175,24 @@ export const deepest = <E extends { instanceLocation: string; keywordLocation: s
  * field that's missing, that field), for a form to show it there. Marked
  * `schema`, so writes from outside can say it to their caller (see owner.ts).
  * `rule` is the validator's keyword; a `false` schema's says the value is
- * "not allowed".
+ * "not allowed", and, given the fields its object takes (`allowed`, from
+ * `allowedFields`), names the field and lists them.
  */
 export function schemaFailure(
   label: string,
   error: string,
   location: string,
   rule?: string,
+  allowed?: string[],
 ): Error & { code: string; detail?: { field: string }; schema: true } {
   const path = location.replace(/^#\/?/, "").split("/").filter(Boolean).map(unescapePointer);
   const missing = rule === "required" ? /property "([^"]+)"/.exec(error)?.[1] : undefined;
   const field = [...path, ...(missing ? [missing] : [])].join(".");
-  const words = rule === "false" ? "not allowed" : error;
+  const words = rule !== "false"
+    ? error
+    : allowed && path.length
+    ? notAField(path, allowed)
+    : "not allowed";
   return Object.assign(invalid(`${label}: ${words} (${location})`), {
     ...(field ? { detail: { field } } : {}),
     schema: true as const,
@@ -150,6 +200,18 @@ export function schemaFailure(
 }
 
 const unescapePointer = (part: string) => part.replaceAll("~1", "/").replaceAll("~0", "~");
+
+/**
+ * A field a closed object doesn't take, named, with the ones it does: `field "zip" is not
+ * allowed; the allowed fields are name, city`, or `…of "address" are…` inside one.
+ */
+export function notAField(path: string[], allowed: string[]): string {
+  const where = path.length > 1 ? ` of "${path.slice(0, -1).join(".")}"` : "";
+  const list = allowed.length
+    ? `the allowed fields${where} are ${allowed.join(", ")}`
+    : `no fields are allowed${where ? ` in "${path.slice(0, -1).join(".")}"` : " here"}`;
+  return `field "${path.join(".")}" is not allowed; ${list}`;
+}
 
 export type Registry = {
   collections: Record<string, CollectionDef>;

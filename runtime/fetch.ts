@@ -30,6 +30,19 @@
  * - **Features' routes** (see routes.ts), as whoever the request is. A route
  *   takes a WebSocket of its own with `ctx.upgrade()` (see `upgradeRoute`).
  * - `GET /health`, when no route takes it: `ok`. Anything else is a 404.
+ * - **In test mode** (`createRuntime({ testMode: true })`, for a server an
+ *   app's end-to-end tests drive): only this machine's requests are answered
+ *   (`fromHere`: a loopback socket, to a loopback host, nothing forwarded);
+ *   anything else is refused (403), sockets included. So what test mode
+ *   lifts (tickets a minute, browsers at once, sign-in's tries) is lifted
+ *   for nobody else. It doesn't start where the app's `links` origin is
+ *   public (`testModeProblem`), where a proxy on this machine could make
+ *   anyone this machine, and `listen` and `serve` (`pairz/web/node`) serve
+ *   it on a loopback address alone (`testModeOf`). A limit: a proxy or a
+ *   forwarder on this machine that says nothing of whom it forwards for
+ *   (nginx's `proxy_pass` to 127.0.0.1 as it comes, a raw TCP forwarder)
+ *   can't be told from this machine, so test mode is never for a machine
+ *   with one passing outside traffic to the app.
  * - **Once its store is lost** (another owner took it, see `Owner.lost`):
  *   503 to every request, sockets, webhooks and `/health` included, with
  *   `retry-after` (5 s) and `{ error }`; and to the request that found it
@@ -70,9 +83,11 @@ import {
   carriesFront,
   carryFrom,
   crossSite,
+  fromHere,
   frontId,
   FRONTS,
   hostsProblem,
+  nearby,
   ownHost,
   PERSON,
   signedPerson,
@@ -362,6 +377,36 @@ const losses = new WeakMap<object, Promise<Lost>>();
 export const lostOf = (fetch: unknown): Promise<Lost> | undefined =>
   typeof fetch === "function" ? losses.get(fetch) : undefined;
 
+/** Runtimes' own fetch handlers, in test mode: see `testModeOf`. */
+const testing = new WeakSet<object>();
+
+/**
+ * Whether `fetch` is the handler of a runtime in test mode (`runtime.fetch`),
+ * which answers this machine alone: a listener of Pairz's (`listen`) serves
+ * it on a loopback address only.
+ */
+export const testModeOf = (fetch: unknown): boolean =>
+  typeof fetch === "function" && testing.has(fetch);
+
+/**
+ * Why a runtime can't run in test mode, if it can't: the app's `links`
+ * origin is public (not this machine, nor one on its network), so it's
+ * served somewhere a proxy on its machine could make anyone this machine.
+ */
+export function testModeProblem(resources: Registry["resources"]): string | undefined {
+  const origin = (resources.links as { origin?: unknown } | undefined)?.origin;
+  if (typeof origin !== "string" || !origin) return undefined;
+  let host: string | undefined;
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    // Unreadable: taken as public.
+  }
+  if (host !== undefined && nearby(host)) return undefined;
+  return `testMode is for a test server on this machine: the app's links origin (${origin}) ` +
+    "is public. Leave testMode off where the app is served to anyone.";
+}
+
 /**
  * What's wrong with how features and settings shape the runtime's HTTP, thrown:
  * a route that isn't a pattern or takes the runtime's own paths, a bad
@@ -393,6 +438,8 @@ export function createFetch(deps: {
   hypervisor: Hypervisor;
   api: Api;
   lost: { now(): boolean; promise: Promise<Lost> };
+  /** Test mode: it answers this machine's requests alone (see the module's header). */
+  testMode?: boolean;
 }): {
   fetch(request: Request, info?: ListenerInfo): Promise<Response>;
   forget(actor: Actor): void;
@@ -600,6 +647,11 @@ export function createFetch(deps: {
     const url = new URL(request.url);
     const peer = clientAddress(request) === undefined ? peerOf(request, info) : undefined;
     if (peer) setClientAddress(request, peer);
+    if (deps.testMode && !fromHere(request)) {
+      return json({ error: "This app runs in test mode: it answers this machine only" }, {
+        status: 403,
+      });
+    }
     if (fromDeno(info)) upgradable.set(request, request);
     let site: URL;
     try {
@@ -657,5 +709,6 @@ export function createFetch(deps: {
   };
 
   losses.set(fetch, deps.lost.promise);
+  if (deps.testMode) testing.add(fetch);
   return { fetch, forget };
 }

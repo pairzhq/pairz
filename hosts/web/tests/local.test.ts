@@ -11,13 +11,13 @@ import { assert, assertEquals } from "@std/assert";
 import {
   createRuntime,
   defineFeature,
+  fromHere,
   nearby,
   type Runtime,
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { identity } from "../../../features/identity/mod.ts";
-import { fromHere } from "../../../features/dev-sign-in/lib/here.ts";
 import { test } from "../../../testing/mod.ts";
 
 const FRONT = { secret: "front-secret-0123456789abcdef" };

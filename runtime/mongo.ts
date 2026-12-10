@@ -376,10 +376,19 @@ export function sortAndPage<T>(docs: T[], options: FindOptions = {}): T[] {
 
 /**
  * What an upsert's new document starts from, as MongoDB has it: the filter's
- * equality fields, those of its top-level `$and` clauses too (a rule's filter
- * joins the caller's that way), and its `_id`, or a new one.
+ * equality fields (`equalitiesOf`), and its `_id`, or a new one.
  */
 export function seedOf(filter: Filter): Doc {
+  const seed = equalitiesOf(filter);
+  return { ...seed, _id: String(seed._id ?? crypto.randomUUID()) } as Doc;
+}
+
+/**
+ * A filter's equality fields, by path: those of its top-level `$and` clauses
+ * too (a rule's filter joins the caller's that way), a later clause's over an
+ * earlier one's.
+ */
+export function equalitiesOf(filter: Filter): Record<string, unknown> {
   const seed: Record<string, unknown> = {};
   // What it takes, it writes.
   const checked = (path: string) => (checkPath(path), path);
@@ -392,7 +401,7 @@ export function seedOf(filter: Filter): Doc {
     }
   };
   take(filter);
-  return { ...seed, _id: String(seed._id ?? crypto.randomUUID()) } as Doc;
+  return seed;
 }
 
 /**

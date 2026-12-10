@@ -14,7 +14,7 @@ feature Pairz ships has [a page of its own](reference/features.md), read from th
 
 ## Install
 
-Start a new app with `npx pairz@1.0.0-rc.98 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.99 init orders`. The starter includes the compiler, a
 feature, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder,
 and pins `pairz` to the exact version that made it.
 [Start an app](guides/the-compiler.md#start-an-app).
@@ -24,18 +24,18 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.98   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.99   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
 `deno add jsr:@pairz/pairz` gets an older version. At 1.0, stable installs drop `@next` and the
 version.
 
-On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.98"`), and the imports
+On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.99"`), and the imports
 read the same everywhere. 3 pieces need a package of their own, installed beside it: `esbuild` to
 bundle the page's code on Node (`bundle`), `@electric-sql/pglite` for PostgreSQL in the process, and
 `@types/react` for the front ends' types. A product's features are packages of their own too, at
-Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.98`): see
+Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.99`): see
 [Product packages](#product-packages).
 
 ## Entry points
@@ -106,7 +106,7 @@ that feature and what it imports, and nothing else. By what they're for:
 ## Product packages
 
 What a product does its own way, rather than what every app needs, is a package of its own, released
-with Pairz at its version: `@pairz/work@1.0.0-rc.98` goes with `pairz@1.0.0-rc.98`. Each has the
+with Pairz at its version: `@pairz/work@1.0.0-rc.99` goes with `pairz@1.0.0-rc.99`. Each has the
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
@@ -486,9 +486,11 @@ hand-written `input` always wins. With a hand-written `mod.ts`, supply `input` y
 | `transaction` | `true` runs the whole Action in one transaction and allows `tx.call` to join it                                        |
 
 Every recorded call is on the record (`action.started`, then `action.completed` or `action.failed`),
-retryable by id, and everything it causes is its caller's, where its caller is. Queries, Views and
-startup checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`)
-reads as them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
+retryable by id, and everything it causes is its caller's, where its caller is. An app's own Action
+that writes with `record: false` says why in a comment above it, or `pairz gen --check` fails
+([writes off the record](guides/the-compiler.md#writes-off-the-record)). Queries, Views and startup
+checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`) reads as
+them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
 
 #### Plain saves and Actions
 
@@ -694,8 +696,9 @@ rolls them back. If every inventory Action shares the check, move it to `default
 `tx.call`. A throw rolls back the writes. A recorded failure still has its own failure record.
 Nested `ctx.transaction` joins it. Inside it, `ctx.call` can call Actions declaring either
 `transaction: true` or `atomic: true`. Streams, fetches and worker calls are refused there: keep
-slow work out of it. Use `atomic: true` alone to let an Action join a caller's transaction while
-keeping ordinary calls as they were. A read-only query or View can't start a transactional Action.
+slow work out of it. `ctx.disconnect` there ends the browsers once it commits, and none if it rolls
+back. Use `atomic: true` alone to let an Action join a caller's transaction while keeping ordinary
+calls as they were. A read-only query or View can't start a transactional Action.
 
 A transaction also holds writes to collections declared `durable: false`: its reads see them, and
 they take effect only when the durable commit does, so a failed write rolls back both kinds (with
@@ -934,15 +937,20 @@ REST API at `/api/`) and features' routes. Hosts only listen: `Deno.serve(runtim
   agent `ctx.actor.id` is the agent's.
 - **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
   filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
-  what updates leave, must match it. `true` restricts nothing, and `undefined` means the collection
-  has no rule. `write` says which write it's asked about (`"insert"`, `"update"`, `"replace"`,
-  `"delete"`); a rule may throw to refuse one, so people may add and change documents but not delete
-  them. On an update or a replace, `changed` names the top-level fields it may change: an update's,
-  those its operators name (`$set: { "due.day": … }` names `due`, whether or not the value differs);
-  a replace's, every field. The owner asks it on every op an actor's work makes. `direct` marks an
-  outsider's own read or write (REST and scripts, the socket, a View's handler), asked before it
-  runs; feature code's (an Action's, a tool's, a Processor's) isn't. A collection no rule speaks for
-  never reaches an outsider's own reads and writes.
+  what updates leave, must match it. An upsert's new document takes its filter's equalities and the
+  rule's: one whose filter the rule contradicts (another `_id` than the person's own, where a person
+  reaches only theirs) is refused, as an insert out of reach is, never made under the rule's. A
+  filter that names a document out of reach otherwise (by a field the rule doesn't fix) isn't seen
+  before the write: the upsert fails as that document's duplicate, or makes one in reach, so upsert
+  by `_id`. `true` restricts nothing, and `undefined` means the collection has no rule. `write` says
+  which write it's asked about (`"insert"`, `"update"`, `"replace"`, `"delete"`); a rule may throw
+  to refuse one, so people may add and change documents but not delete them. On an update or a
+  replace, `changed` names the top-level fields it may change: an update's, those its operators name
+  (`$set: { "due.day": … }` names `due`, whether or not the value differs); a replace's, every
+  field. The owner asks it on every op an actor's work makes. `direct` marks an outsider's own read
+  or write (REST and scripts, the socket, a View's handler), asked before it runs; feature code's
+  (an Action's, a tool's, a Processor's) isn't. A collection no rule speaks for never reaches an
+  outsider's own reads and writes.
 - **A field only Actions change:** refuse a direct write that changes it, and people edit the rest
   with plain saves. `card.move` still sets `column`:
 
@@ -1008,6 +1016,7 @@ What feature code gets. `Context` is an Action's, a Processor's and a tool's.
 | `branch(key)`                           | this context with its calls and timers named apart, for identical calls of work run at once                 |
 | `cancel(target)`, `disconnect(actor)`   | stops a running call or delivery; ends an actor's browsers                                                  |
 | `workers`, `fetch`, `metrics`           | workers by kind and id; the outside `fetch` (a test's fake, if given); counters, histograms and gauges      |
+| `testMode`                              | true on a test server (`createRuntime({ testMode: true })`): lift limits on how much one caller asks        |
 | `resources`, `adapters`                 | the merged configuration                                                                                    |
 | `describe()`                            | what the app declares, as `runtime.describe()`: its collections, Actions and Views by name, and resources   |
 | `kept(key, work)`                       | what a rule works out, kept until a commit changes what it read. Only the owner keeps it; here it just runs |
@@ -1055,6 +1064,7 @@ const runtime = await createRuntime({ store, features });
 | `fetch`      | what `ctx.fetch` calls outside services with                                                                                      |
 | `browsers`   | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
 | `fenceCheck` | how often an idle owner checks it still holds its store (5 000 ms); `false`, never                                                |
+| `testMode`   | a test server on this machine: it answers this machine alone, and lifts sign-in, ticket and browser limits ([tests](#tests))      |
 
 | Method                                              | What it does                                                                                                |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -1118,10 +1128,11 @@ The rest of `pairz`:
   secrets still accepted, the current one first.
 - **For routes:** `bodyOf(request, most)` and `jsonOf(request, most?)` read a body up to a size (16
   KiB of JSON by default), undefined past it. `clientAddress(request)` is the socket's peer;
-  `loopback`, `nearby`, `loopbackAddress` and `privateAddress` say what a host or address is;
-  `hostMatches(pattern, host)` (`*.run.app`) and `ownHost(hosts, host)` match hosts. `vouched` says
-  whether a request carries the front's secret, under one of `FRONTS`' headers. `cookieSafe` says
-  whether a value fits a cookie.
+  `fromHere(request)` says it's this machine's, to this machine, with nothing forwarded
+  (`forwarded`); `loopback`, `nearby`, `loopbackAddress` and `privateAddress` say what a host or
+  address is; `hostMatches(pattern, host)` (`*.run.app`) and `ownHost(hosts, host)` match hosts.
+  `vouched` says whether a request carries the front's secret, under one of `FRONTS`' headers.
+  `cookieSafe` says whether a value fits a cookie.
 - **Limits by address:** `callerOf(ctx)` reads the app's `caller` settings and
   `callerFrom(request,
   caller, exempt?)` says who calls by them; `countedOf`, `networksOf`,
@@ -1318,6 +1329,15 @@ Every edge of an app is a port a test replaces, and the app under test is the on
   `resources.email.capture.directory` keeps each message as an `.eml` file.
 - **HTTP:** `runtime.fetch(new Request("http://localhost/…"))` answers routes, the REST API and MCP
   with no port.
+- **End to end:** `testClient(url, { features? })` drives the running app as its web page does, with
+  the page's own code and no browser: `signIn({ identifier, password })` (or `{ email, password }`,
+  or `{ name }` for dev sign-in), `call`, `query`, `observe(view)` with `until(test)`, `db`,
+  `fetch`, `signOut` and `close`. Serve the app with `createRuntime({ testMode: true })`: it answers
+  this machine alone (403 otherwise; `listen` and `serve` refuse any address but loopback; it
+  doesn't start with a public `links` origin), and lifts sign-in's tries, tickets a minute and
+  browsers at once, so a suite signs in as often as it runs. It trusts loopback: never turn it on
+  where a proxy or a forwarder on the machine passes outside traffic to the app
+  ([end to end](guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it)).
 - **Who calls:** `testWho` believes the `x-test-actor` header, `ticketFor(runtime, actor)` gives an
   in-process client its ticket, and `openTo(actor, features)` lists what a kind of caller is let
   into. Test what callers may not do as well as what they may: call as someone else, and expect the
@@ -1326,9 +1346,9 @@ Every edge of an app is a port a test replaces, and the app under test is the on
   `boundaries` (from `pairz/testing`) hold the app's own features to their declarations and imports,
   a test each.
 
-`pairz/testing` runs one suite on Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`.
-[Its tests, offline](guides/the-compiler.md#its-tests-offline) has a whole kit on these fakes
-(`tests/kit.ts`), and a feature's tests on it.
+`pairz/testing` runs one suite on Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`,
+`testClient`. [Its tests, offline](guides/the-compiler.md#its-tests-offline) has a whole kit on
+these fakes (`tests/kit.ts`), and a feature's tests on it.
 
 ```ts
 import type { LlmAdapter, LlmRequest } from "pairz/features/models/contract";
@@ -1357,54 +1377,35 @@ builds a whole kit on them, which later chapters extend.
 
 ## Table exports, PDF images and barcodes
 
-| API                                                                                     | What an app gives it                                                                                                                                                                                                                                                                                       |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DataTable` from `pairz/web`                                                            | `formats` adds or replaces named serializers. `exportChoices` chooses a menu with custom names, `exportName` the file's base name, and `exportAll` all matching rows available to the table. `footerRows` holds totals by column key.                                                                      |
-| `TableExportFormats` from `pairz/web`                                                   | A React context. Its `value` is the app's record of named formats. A table's `formats` takes precedence.                                                                                                                                                                                                   |
-| `DataTable.toolbarContent`, `showSinglePageSize`                                        | A React node places controls beside the built-ins. `toolbar={false}` hides the toolbar. The page-size flag also works on `Pagination`.                                                                                                                                                                     |
-| `exportFile(format, sheet, name, options?)`                                             | Gives `{ file, type, content }`. A `TableExportFormat` supplies `label`, `extension`, MIME `type` and `serialize(sheet, name, options)` returning text or bytes. Use `exportTableFile` with `options.formats` for custom names or raw scalar cells. Use `downloadTableFile` to save the file in a browser. |
-| `TableExportOptions` (DataTable’s `tableExportOptions`)                                 | `csv` sets `quote`, `delimiter`, `lineEnding`, `finalNewline` and `header`. `json` takes `"records"` or `"table"`. `tableName` names the SQL table. `values: "raw"` reads a table's field values in place of column text. `pdf` holds `TablePdfOptions`.                                                   |
-| `tableSheet(columns, rows, footerRows?, values?)`                                       | Pass the chosen columns in order. Gives `{ headers, keys, rows, footerRows }` for the serializers, with untitled columns omitted. Sheets made by hand need only `headers` and `rows`.                                                                                                                      |
-| `exportTableFile("pdf", sheet, name, { pdf })`                                          | The file's content holds PDF bytes. Set `size`, `orientation`, `title`, `titleLines`, `subtitle`, `headerImage`, `columns` (width in points and alignment by key or in exported order), `fontSize`, `headerColor`, `headerText` and `stripeColor`. Totals come from the sheet.                             |
-| `pdfImage(bytesOrDataUrl)`                                                              | Resolves to a reusable `PdfImage`. In `drawDocumentPdf` draw `{ image, x, y, width, height }`. In a table header use `{ image, width, height }`.                                                                                                                                                           |
-| `ProductBarcode`, `barcodeBars(value, width?, options?)`, `barcodePng(value, options?)` | SVG, vector bars or PNG bytes. Each takes `format` of `"code128"` (default), `"code39"`, `"ean8"` or `"ean13"`. The same options work on a `drawDocumentPdf` barcode. `barcodePng` is async.                                                                                                               |
-| `code128`, `code39`, `ean8`, `ean13`, `eanDigits`                                       | The first four give alternating bar and space widths in modules. `code39(value, { check: true })` includes Mod 43. `eanDigits(value, length)` (8 or 13) completes or verifies an EAN.                                                                                                                      |
+These are the web toolkit's, and [its guide](guides/the-web-toolkit.md) is their home: each option,
+limit and example is there. The functions that make files (`exportFile`, `exportTableFile`,
+`tableSheet`, `documentPdf`, `drawDocumentPdf`, `pdfImage`, `barcodeBars`, `barcodePng`, `code128`,
+`code39`, `ean8`, `ean13`, `eanDigits`) are also in `pairz/web/export`, with no React, so an Action
+makes the same file as a screen.
 
-An Action can make the same product file as the screen. The file functions live in
-`pairz/web/export`, with no React or browser setup.
-
-```ts
-import { exportTableFile } from "pairz/web/export";
-
-const stock = {
-  headers: ["Product", "Units"],
-  rows: [["Coffee", 12]],
-  footerRows: [["Total", 12]],
-};
-const file = exportTableFile("sql", stock, "stock-count", { tableName: "products" });
-// stock-count.sql, with one INSERT into products per row, including the total.
-```
-
-The toolkit guide has examples of a custom file format, toolbar buttons, an invoice with a logo, and
-product labels. [Exporting a table](guides/the-web-toolkit.md#exporting-a-table) ·
-[A toolbar of your own](guides/the-web-toolkit.md#a-toolbar-of-your-own) ·
-[Printing a table](guides/the-web-toolkit.md#printing-a-table) ·
-[Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- A table's files, totals and formats (`DataTable`'s `exports`, `exportChoices`, `exportName`,
+  `exportAll`, `footerRows`, `formats`, `tableExportOptions`; `TableExportFormats`,
+  `TableExportFormat`, `TableExportOptions`, `exportFile`, `exportTableFile`, `tableSheet`,
+  `downloadTableFile`) → [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Controls beside the table's own (`toolbarContent`, `toolbar={false}`, `showSinglePageSize`) →
+  [A toolbar of your own](guides/the-web-toolkit.md#a-toolbar-of-your-own).
+- A table as a PDF (`TablePdfOptions`, in `tableExportOptions.pdf` or `exportTableFile("pdf", …)`) →
+  [Printing a table](guides/the-web-toolkit.md#printing-a-table).
+- A document drawn as a PDF (`documentPdf`, `drawDocumentPdf`) →
+  [PDFs on a server](guides/the-web-toolkit.md#pdfs-on-a-server).
+- Barcodes and logos (`Barcode`, `ProductBarcode`, `barcodeBars`, `barcodePng`, the encoders,
+  `pdfImage`) → [Barcodes](guides/the-web-toolkit.md#barcodes),
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
 
 ## The web's look and words
 
-- **The theme:** the web host owns a vocabulary of tokens and its defaults, which are Pairz's look.
-  An app rebrands with a `theme` resource (`{ radius, font, logo, tokens, light, dark }`), applied
-  from the first paint. `tokens` are the same on light and dark screens (sizes, radii); `light` and
-  `dark` are each screen's colours. Besides the theme's own (`primary`, `border`…), each toolkit
-  piece has tokens for its sizes and surfaces (`button-height`, `table-stripe`), with Pairz's values
-  as defaults. The default fonts are served under `/assets/pairz/`. A theme's own come from Google
-  Fonts or from the app's `page.assets`.
-- **The toolkit:** front ends compose the host's pieces (`Button`, `DataTable`, `DateRangePicker`,
-  `Dialog`, `Stack`, `Grid`…) and write no CSS: the theme is their look. An app's own components,
-  made of them, live in `lib/`. A route's own page uses them too (`routePage` from
-  `pairz/web/server`, with `Screen` to centre a card in the window).
-  [The web toolkit](guides/the-web-toolkit.md) shows every piece and lists every token.
+- **The theme and the toolkit:** an app rebrands with a `theme` resource
+  (`{ radius, font, logo, tokens, light, dark }`), and its front ends compose the toolkit's pieces
+  (`Button`, `DataTable`, `Dialog`, `Stack`…) and write no CSS. The web toolkit guide is their home:
+  [theming without CSS](guides/the-web-toolkit.md#theming-without-css) has the theme and its tokens,
+  and [the guide](guides/the-web-toolkit.md) every piece and every token's default
+  ([an app's own components](guides/a-business-apps-screens.md#shared-ui-an-apps-own-components)
+  live in `lib/`).
 - **Words:** every word the web front ends show is English by key (`chat.send`), and an app changes
   any with a `words` resource. The keys and their English are in
   [WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md). Blanks are `{name}`.
@@ -1498,6 +1499,8 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Watch and check](guides/the-compiler.md#watch-and-check).
 - Review what a change did to who may do what → `SURFACE.md`'s diff →
   [Reviewing a change: the surface first](guides/the-compiler.md#reviewing-a-change-the-surface-first).
+- Keep business writes on the record → `pairz gen --check`, a reason by `record: false` →
+  [Writes off the record](guides/the-compiler.md#writes-off-the-record).
 - Take over a feature's assembly → `pairz gen --eject [feature]` →
   [Mix generated and hand-written features](guides/the-compiler.md#mix-generated-and-hand-written-features).
 - Validate an Action's annotated input → `defineAction({ run })`, `pairz gen` →
@@ -1508,6 +1511,9 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Collections](#collections).
 - Test without an API key → a scripted `LlmAdapter`, `memoryStore` →
   [Its tests, offline](guides/the-compiler.md#its-tests-offline).
+- Drive the running app in end-to-end tests, as its page does, with no browser → `testClient`,
+  `createRuntime({ testMode: true })` →
+  [End to end](guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it).
 
 **Actions, access and mail**
 
@@ -1525,6 +1531,9 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [A grant and a transaction for the whole Action](#a-grant-and-a-transaction-for-the-whole-action).
 - Make the people who run a single-org app its owners → the `orgPeople` resource →
   [The org's people](#the-orgs-people).
+- Import existing users, their roles and password hashes, all or nothing → `transaction: true`,
+  `person.set`, `password.import`, `org.join` →
+  [Importing existing users](guides/serving-on-the-web.md#importing-existing-users).
 - Act on events on the app's own authority, for nobody → a Processor's `as: "order-review"` →
   [Processors](#processors).
 - Add a Processor that ignores the events already logged → its `start: "now"` →

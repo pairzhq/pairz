@@ -12,8 +12,9 @@
  * - **The browser's code** bundles from the installed package
  *   (`pairz/web/node`'s `bundle`), split as on Deno, the web host's
  *   polyfills kept (the package's `sideEffects`).
- * - **The command:** its bin as `npm publish` leaves it, `pairz --help`, and a
- *   starter app made with `pairz init` that passes `pairz gen --check`.
+ * - **The command:** its bin as `npm publish` leaves it, `pairz --help`,
+ *   `pairz docs` reading the installed docs, and a starter app made with
+ *   `pairz init` that passes `pairz gen --check`.
  * - **The product packages** built beside it (`dist/packages/<name>/`, by
  *   `npm run build`), when there are: packed and installed with it, together,
  *   from their tarballs; an org's runtime with a feature of each (a board, an
@@ -298,6 +299,8 @@ try {
       "reference/features/email.md",
       "guides/the-compiler.md",
       "guides/the-web-toolkit.md",
+      "digest.md",
+      "reference/exports.md",
     ]
   ) {
     if (!existsSync(join(installed, "docs", page))) throw new Error(`Missing docs/${page}`);
@@ -340,6 +343,17 @@ try {
   if (before !== after) throw new Error(`npm publishes the bin ${before} as ${after}`);
   const help = run("npx", ["--no-install", "pairz", "--help"], dir);
   if (!help.startsWith("Usage: pairz")) throw new Error(`pairz --help said: ${help}`);
+  step("the installed docs, a section and an export at a time");
+  const said = run("npx", ["--no-install", "pairz", "docs", "createRuntime"], dir);
+  if (!said.includes('import { createRuntime } from "pairz";')) {
+    throw new Error(`pairz docs createRuntime said: ${said}`);
+  }
+  const section = run(
+    "npx",
+    ["--no-install", "pairz", "docs", "guides/the-web-toolkit#forms"],
+    dir,
+  );
+  if (!section.includes("## Forms")) throw new Error(`pairz docs …#forms said: ${section}`);
   step("the installed bin starts an app with checked registry names");
   const starter = join(dir, "starter");
   mkdirSync(starter);

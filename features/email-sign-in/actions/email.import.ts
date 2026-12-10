@@ -6,7 +6,7 @@
  * or `$2y$`, or ours: see password sign-in's lib/password.ts). It's made again our way, the
  * first time they sign in. Run again, it updates what it made; an address that's someone else's
  * already is refused. The system's alone (a migration), and unrecorded: its
- * input holds the hash.
+ * input holds the hash. Atomic: an import calls it in its transaction.
  */
 import { defineAction, failure } from "../../../runtime/mod.ts";
 import type { Login } from "../collections/email_login.ts";
@@ -16,6 +16,7 @@ import { keepPerson, readable } from "../../password-sign-in/contract.ts";
 export default defineAction({
   description: "Brings in a person with a confirmed address and their password's hash as it is",
   record: false,
+  atomic: true,
   run: async (ctx, input: {
     /**
      * @minLength 1

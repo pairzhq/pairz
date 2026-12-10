@@ -13,6 +13,22 @@ export const session: { client?: Client; viewer?: Viewer } = {};
 export type Shown = { name?: unknown; email?: unknown };
 
 /**
+ * What identity's `/me` says the person signed in at the app at `base` is
+ * shown as (`""`: this origin's root); nothing, for anyone else.
+ */
+export async function shownOf(
+  base: string,
+  send: typeof fetch = globalThis.fetch.bind(globalThis),
+): Promise<Shown> {
+  const response = await send(`${base}/me`).catch(() => undefined);
+  if (!response?.ok) {
+    await response?.body?.cancel().catch(() => {});
+    return {};
+  }
+  return await response.json().catch(() => null) as Shown | null ?? {};
+}
+
+/**
  * Whom Views are shown to: a person by their id, with their name and email;
  * a contact as messages name it.
  */

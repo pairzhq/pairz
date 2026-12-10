@@ -113,8 +113,9 @@ await ctx.transaction(async (tx) => {
 
 - **Only atomic Actions.** An Action declares `atomic: true` when it does only what commits with a
   transaction: `db`, `graph`, `emit`, `schedule`, its own `transaction`, and calls of other atomic
-  Actions. Called into one, its `ctx.stream`, `ctx.fetch`, `ctx.workers`, `ctx.cancel` and
-  `ctx.disconnect` throw. Called any other way, it's an Action like any.
+  Actions. Called into one, its `ctx.stream`, `ctx.fetch`, `ctx.workers` and `ctx.cancel` throw, and
+  `ctx.disconnect` ends the browsers once the transaction commits (none if it rolls back). Called
+  any other way, it's an Action like any.
 - **Checked as `ctx.call` is,** as the caller's actor: its `allow`, its input. An Action that isn't
   atomic, or isn't there, is refused before any of it runs, and that ends nothing.
 - **Bound to the transaction.** Its reads see the transaction's writes, its writes are the

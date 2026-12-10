@@ -52,7 +52,7 @@ import {
   SESSION,
 } from "./browsers.ts";
 import { expiring } from "./expiring.ts";
-import { checkHttp, createFetch, SOCKET } from "./fetch.ts";
+import { checkHttp, createFetch, SOCKET, testModeProblem } from "./fetch.ts";
 import { createTickets } from "./tickets.ts";
 import { memoryStore } from "./memory.ts";
 import {
@@ -72,12 +72,14 @@ import {
   check,
   checkPath,
   checkProjection,
+  equalitiesOf,
   get,
   matches,
   project,
   seedOf,
 } from "./mongo.ts";
 import {
+  allowedFields,
   canonical,
   checked,
   compile,
@@ -446,6 +448,14 @@ export async function createOwner(
      * `clock`. `false` never checks: a store no other process can open.
      */
     fenceCheck?: number | false;
+    /**
+     * Test mode, for a server an app's end-to-end tests drive on this machine
+     * (see fetch.ts): it answers this machine's requests alone, and lifts
+     * what keeps one person from asking too much: tickets a minute, browsers
+     * at once, and what features count (`ctx.testMode`: sign-in's tries). It
+     * doesn't start where the app's `links` origin is public.
+     */
+    testMode?: boolean;
   },
 ): Promise<Owner> {
   const { store } = options;
@@ -457,12 +467,19 @@ export async function createOwner(
   if (limited) throw invalid(limited);
   const registry = merge(options.features);
   checkHttp(registry);
+  const testMode = options.testMode === true;
+  const untestable = testMode ? testModeProblem(registry.resources) : undefined;
+  if (untestable) throw invalid(untestable);
   // What looks wrong: told through `warn` (the console, once a message, by default).
   const warn = options.warn === false ? () => {} : options.warn ?? warnOnce;
   for (const message of registry.warnings) warn(message);
   // What browsers connect with: a one-time ticket, from `POST /connect` (see fetch.ts).
   const tickets = createTickets(
-    options.browsers?.tickets !== undefined ? { perMinute: options.browsers.tickets } : {},
+    testMode
+      ? { perMinute: Infinity }
+      : options.browsers?.tickets !== undefined
+      ? { perMinute: options.browsers.tickets }
+      : {},
   );
   // The socket `runtime.fetch` accepts, `/oxian`, beside the transports the app gives.
   const transports: Transport[] =
@@ -570,7 +587,8 @@ export async function createOwner(
       const known = new Set(had.map(key));
       const why = deepest(now.filter((p) => !known.has(key(p))));
       const label = `collection "${collection}"`;
-      if (why) throw schemaFailure(label, why.error, why.instanceLocation, why.keyword);
+      const allowed = allowedFields(registry.collections[collection].schema, now, why);
+      if (why) throw schemaFailure(label, why.error, why.instanceLocation, why.keyword, allowed);
     }
   };
   const vectorFields = (collection: string) => registry.collections[collection]?.vectors ?? [];
@@ -667,9 +685,13 @@ export async function createOwner(
         fields: fields.map((path) => {
           const type = path === "_id" ? undefined : scalarOf(def.schema, path);
           if (!type) {
+            const absent = path === "_id" ? undefined : absentField(def.schema, path);
             throw invalid(
-              `Collection "${name}" indexes "${path}", which its schema doesn't type as a string, ` +
-                `number or boolean`,
+              absent
+                ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
+                  `${absent}. Add "${path}" to the schema, or index one of its fields`
+                : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
+                  `string, number or boolean`,
             );
           }
           return { path, type };
@@ -1341,6 +1363,21 @@ export async function createOwner(
     filter && Object.keys(filter).length ? { $and: [filter, rule] } : rule;
 
   /**
+   * An upsert under a rule makes its new document from the caller's filter and
+   * the rule's equalities (see `seedOf`). Where the rule's say otherwise than
+   * the caller's (another `_id` than the rule's own), the document the caller
+   * names is out of their reach: refused, as an insert of it is, rather than
+   * made under the rule's.
+   */
+  const madeInReach = (collection: string, filter: Filter, rule: Filter) => {
+    const named = equalitiesOf(filter);
+    const made = equalitiesOf(both(filter, rule));
+    if (Object.keys(named).some((path) => !sameJson(named[path], made[path]))) {
+      throw forbidden(`That "${collection}" document would be out of your reach.`);
+    }
+  };
+
+  /**
    * An actor's ops within the rules: reads, updates and deletes reach only
    * what matches; inserts must; and what updates leave must still match
    * (`keep`, checked as they're written).
@@ -1402,6 +1439,7 @@ export async function createOwner(
             rule(actor, "write", op.collection, undefined, reads, op.op, changed),
           ]);
           if (all) keep.set(op.collection, all);
+          if (found && op.options.upsert) madeInReach(op.collection, op.filter, found);
           return found ? { ...op, filter: both(op.filter, found) } : op;
         }
       }
@@ -2017,6 +2055,7 @@ export async function createOwner(
     hypervisor,
     api: rest,
     lost: { now: () => lostWith !== undefined, promise: losing.promise },
+    testMode,
   });
   /**
    * A worker kind's Action hears one come or go, as the system; its failure
@@ -2079,7 +2118,18 @@ export async function createOwner(
       api.call(action, input, { actor, ...(id !== undefined ? { id: callIdOf(actor, id) } : {}) }),
     emit: (type, data, actor) => emit(type, data, { actor }),
     dispatch: (input) => hypervisor.dispatch(input),
-    ...(options.browsers ? { limits: options.browsers } : {}),
+    // In test mode, anyone's browsers at once are as many as a suite opens.
+    ...(testMode
+      ? {
+        limits: {
+          ...options.browsers,
+          sockets: Infinity,
+          contact: { ...options.browsers?.contact, sockets: Infinity },
+        },
+      }
+      : options.browsers
+      ? { limits: options.browsers }
+      : {}),
   });
 
   // Sends a job to an executor; its live frames are published as they arrive.
@@ -2920,6 +2970,30 @@ function refusedView<R>(error: Error): Observation<R> {
     ready: Promise.resolve(failed),
     close: () => {},
   };
+}
+
+/**
+ * When a dot path names no field of a schema (through properties; any key of an object with
+ * `additionalProperties` or `patternProperties` is one), what its schema has instead, in words:
+ * `its fields are name, total` or `the fields of "address" are city`.
+ */
+function absentField(schema: unknown, path: string): string | undefined {
+  let node = schema as Record<string, unknown> | undefined;
+  const keys = path.split(".");
+  for (const [i, key] of keys.entries()) {
+    const properties = (node?.properties ?? {}) as Record<string, unknown>;
+    if (Object.hasOwn(properties, key)) {
+      node = properties[key] as Record<string, unknown> | undefined;
+      continue;
+    }
+    // Only an object that says its fields, and takes no others, tells a field it doesn't have.
+    const open = ["additionalProperties", "patternProperties", "anyOf", "oneOf", "allOf", "$ref"]
+      .some((k) => node?.[k] !== undefined && !(k === "additionalProperties" && node[k] === false));
+    if (open || !node?.properties || typeof node.properties !== "object") return undefined;
+    const of = i ? `the fields of "${keys.slice(0, i).join(".")}"` : "its fields";
+    return `${of} are ${Object.keys(properties).join(", ")}`;
+  }
+  return undefined;
 }
 
 /** The scalar type a schema gives a dot path (through properties and additionalProperties), if one. */

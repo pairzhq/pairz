@@ -113,9 +113,21 @@ type Held = {
   ensure(): void;
   /** Runs work in it (an atomic Action, a transaction joining it): failing, it ends it. */
   join<R>(work: () => Promise<R>): Promise<R>;
+  /** Does `work` once it commits; never, if it rolls back (ending browsers: `ctx.disconnect`). */
+  after(work: () => Promise<unknown>): void;
   commit(): Promise<void>;
   abort(): Promise<void>;
 };
+
+/** The op that ends an actor's browsers (see `Context.disconnect`). */
+const ending = (actor: Actor): Op => ({
+  op: "disconnect",
+  actor: {
+    kind: actor.kind,
+    id: actor.id,
+    ...(typeof actor.key === "string" ? { key: actor.key } : {}),
+  },
+});
 
 /** Whether ops for `a` and `b` may go in one request. */
 const alike = (a: Who, b: Who) =>
@@ -158,6 +170,8 @@ export function createExecutor(
     metrics?: Metrics;
     /** What feature code (`ctx.fetch`) calls outside services with (default: the platform's). */
     fetch?: typeof fetch;
+    /** Its runtime runs in test mode: feature code sees `ctx.testMode`. */
+    testMode?: boolean;
   },
 ): Executor {
   const registry = merge(options.features);
@@ -221,6 +235,7 @@ export function createExecutor(
   const holding = (job: Reach, opener: Who): Held => {
     const id = crypto.randomUUID();
     const queued: Sent[] = [];
+    const later: (() => Promise<unknown>)[] = [];
     let begun = false;
     let active = true;
     let chain: Promise<unknown> = Promise.resolve();
@@ -243,6 +258,7 @@ export function createExecutor(
       if (!active) return;
       active = false;
       queued.length = 0;
+      later.length = 0;
       await chain;
       if (begun) await job.send({ tx: id, ops: [], end: "abort", ...opener }).catch(() => {});
     };
@@ -264,6 +280,10 @@ export function createExecutor(
         queued.push({ op, who });
       },
       ensure,
+      after(work) {
+        ensure();
+        later.push(work);
+      },
       async join(work) {
         ensure();
         try {
@@ -291,6 +311,8 @@ export function createExecutor(
             throw error;
           }
         } else if (runs.length) await job.send({ ops: runs[0].ops, ...runs[0].who });
+        // Committed: what waited for it. A failure here changes nothing committed.
+        for (const work of later.splice(0)) await work().catch(() => {});
       },
       abort,
     };
@@ -560,7 +582,8 @@ export function createExecutor(
    * reads see the transaction's writes and its writes are the transaction's,
    * its own `transaction` joins it (flattened), and it calls only atomic
    * Actions, in it too. What can't be rolled back, or waits on the world,
-   * throws: streams, `fetch`, workers, cancelling, ending browsers.
+   * throws: streams, `fetch`, workers, cancelling. Ending browsers waits for
+   * the commit.
    */
   const joined = (
     job: Reach,
@@ -611,12 +634,17 @@ export function createExecutor(
       schedule: async (action, input, when) => tx.schedule(action, input, when),
       unschedule: async (timer) => Number(await run({ op: "unschedule", timer })) > 0,
       cancel: refused("ctx.cancel"),
-      disconnect: refused("ctx.disconnect"),
+      // Browsers end once what ended who they were commits; none, if it rolls back.
+      disconnect: (other) => {
+        held.after(() => job.send({ ops: [ending(other)], ...who }));
+        return Promise.resolve(0);
+      },
       render: presenter(registry.views, () => reading(run, job.record, actor, runAs)),
       kept: (_key, work) => work(ctx),
       record: (name, doc) => job.record(name, doc),
       metrics,
       fetch: refused("ctx.fetch"),
+      ...(options.testMode ? { testMode: true } : {}),
       resources: registry.resources,
       adapters: registry.adapters,
       describe: () => described(registry),
@@ -691,23 +719,14 @@ export function createExecutor(
       },
       unschedule: async (timer) => Number(await run({ op: "unschedule", timer })) > 0,
       cancel: async (target) => Boolean(await run({ op: "cancel", ...target } as Op)),
-      disconnect: async (actor) =>
-        Number(
-          await run({
-            op: "disconnect",
-            actor: {
-              kind: actor.kind,
-              id: actor.id,
-              ...(typeof actor.key === "string" ? { key: actor.key } : {}),
-            },
-          }),
-        ),
+      disconnect: async (actor) => Number(await run(ending(actor))),
       render: presenter(registry.views, () => reading(run, record, actor, runAs)),
       // Kept only in the owner, for its rules: here it's worked out each time.
       kept: (_key, work) => work(ctx),
       record: (name, doc) => record(name, doc),
       metrics,
       fetch: outside,
+      ...(options.testMode ? { testMode: true } : {}),
       resources: registry.resources,
       adapters: registry.adapters,
       describe: () => described(registry),

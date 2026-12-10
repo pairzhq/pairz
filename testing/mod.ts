@@ -4,9 +4,10 @@
  * temporary files, environment variables, a local HTTP server, a child
  * process, serving an owner's Hypervisor to remote executors, saying
  * who a request is (`testWho`, `ticketFor`), what a kind of caller is let
- * into (`openTo`), a computer that runs nothing (`fakeComputer`), and a
+ * into (`openTo`), a computer that runs nothing (`fakeComputer`), a
  * worker of the Oxian this Pairz runs on (`createWorker`), for fakes of
- * what else connects as one.
+ * what else connects as one, and a running app driven as its web page
+ * drives it (`testClient`).
  *
  * Only tests import this module; library code uses web standards alone.
  */
@@ -31,6 +32,21 @@ export { boundaries } from "./boundaries.ts";
  * app tests its agents' computer work, and the yes it waits for, offline.
  */
 export { type FakeComputer, fakeComputer } from "./computer.ts";
+/**
+ * A test's client of a running app (`testClient(url)`): the app as its web
+ * page drives it, over the same socket, with no browser. It signs in as the
+ * sign-in page does, calls Actions, runs named queries, observes Views (and
+ * waits for what they show), and signs out; cookies are kept as a browser
+ * keeps them.
+ */
+export {
+  type SignInWith,
+  type TestActor,
+  type TestClient,
+  testClient,
+  type TestClientOptions,
+  type TestView,
+} from "./client.ts";
 import {
   type ActionDef,
   type Actor,

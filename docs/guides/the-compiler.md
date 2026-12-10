@@ -16,14 +16,14 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.98 init orders
+npx pairz@1.0.0-rc.99 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.98"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.99"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
@@ -414,7 +414,7 @@ resources. The compiler itself loads the declaration modules and calls `features
 handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.98/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.99/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
 
@@ -503,8 +503,10 @@ project settings. The starter's `npm run dev` runs it beside the server with Nod
 `pairz gen --check` writes the build directory, which you don't commit, so a fresh clone or another
 checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts`, `SURFACE.md`
 ([the surface first](#reviewing-a-change-the-surface-first)) or a `.css` file's module is stale or
-missing, and leaves them as it found them. It also fails when a declaration can't be generated. In
-CI, install dependencies, then run `npm run check`.
+missing, and leaves them as it found them. It also fails when a declaration can't be generated, and
+when an Action writes off the record without saying why
+([writes off the record](#writes-off-the-record)). In CI, install dependencies, then run
+`npm run check`.
 
 In `pairz-env.d.ts`, the check compares the app's own names: those of its features in `features/`,
 each named as its folder (generated or written by hand), and their Views. An installed package's
@@ -527,7 +529,8 @@ who may do what, in a few lines. Then open only the code behind its risky lines.
 For each of the app's features, by name, its sections come riskiest first:
 
 1. **Who may do what:** each Action and named query, with whom its `allow` lets in (person · agent ·
-   contact · public · key: ✓, ✗ or "depends on input"), and the tool that gives it to agents. An
+   contact · public · key: ✓, ✗ or "depends on input"), and the tool that gives it to agents; an
+   Action that writes off the record, with why ([writes off the record](#writes-off-the-record)). An
    event outsiders may emit is there too.
 2. **Goes past the caller:** the Actions and Processors that run as a named grant (`as`), and the
    `.as(…)` and `grant(…)` calls in the feature's own files. `.as()` is the system, which no rule
@@ -636,10 +639,40 @@ approve that? The Processor runs as a grant, past the mover's reach, on every ca
 `processors/notify.ts` and check that what it tells stays within what each reader may see. The rest
 of the change is code the surface says nothing new about.
 
+### Writes off the record
+
+Every business write is on the record: `record: false` is for reads and working state (a cart's
+edits, suggestions as someone types), never for the business event itself, like a sale. To keep a
+password or a large field out of the log, name it in `private` and keep the Action recorded.
+
+So an Action of the app's own that says `record: false` and writes (its file calls a collection's
+`insertOne`, `updateOne`, `replaceOne`, `deleteOne`, their `Many` forms, `findOneAnd…`, `bulkWrite`,
+or opens a `transaction`) says why, in a comment just above `record: false`, or after it on its
+line:
+
+```ts
+export default defineAction({
+  description: "Keeps a cart's lines as they're edited",
+  // Working state: the sale that ends it is on the record.
+  record: false,
+  run: (ctx, input: { cart: string; lines: Line[] }) =>
+    ctx.db.collection("cart").updateOne({ _id: input.cart }, { $set: { lines: input.lines } }),
+});
+```
+
+`SURFACE.md` shows it on the Action's line,
+`· writes off the record: Working state: the sale that ends it is on the record.`, for the reviewer
+to ask whether it is. With no reason, `pairz gen` lists the files and says what to do, and
+`pairz gen --check` fails. A reason doesn't make it right: it makes it said, where review sees it.
+
+The scan reads the Action's own file, as text: a write inside a helper it imports isn't seen, and an
+Action that only reads needs no reason.
+
 ### What it doesn't show
 
-- **What happens inside.** It shows declarations, not what `run` reads, writes or sends. Edge cases
-  stay the reviewer's job: the surface says where to look, not that the code is right.
+- **What happens inside.** It shows declarations, not what `run` reads, writes or sends (beyond
+  whether an unrecorded Action's own file writes). Edge cases stay the reviewer's job: the surface
+  says where to look, not that the code is right.
 - **`allow` beyond the made-up callers.** Each `allow` is asked about a person, an agent, a contact,
   someone signed out and a key, each with a minimal input. "Depends on input" means it reads the
   input to decide: read that `allow`. A routine and the maintenance key are on the feature's
@@ -1003,3 +1036,87 @@ test("each feature imports another only through its contract, and requires it", 
   );
 });
 ```
+
+### End to end: the app as its page drives it
+
+A test of the running app drives it as its page does. The page doesn't call a JSON API: it signs in
+at a sign-in route, trades the session's cookie for a ticket at `POST /connect`, and talks to the
+server over its socket, where its Views read and its handlers call. `testClient(url)`, from
+`pairz/testing`, is the page's own code for all of that, without a browser: what a test sends is
+what a person's browser sends, so a suite runs at the speed of the app, not of a browser. Drive the
+app with it, not with a browser; keep a browser for what only one shows (layout, focus).
+
+`tests/orders.e2e.test.ts`:
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createRuntime } from "pairz";
+import { memoryStore } from "pairz/stores/memory";
+import { listen } from "pairz/web/node";
+import { testClient } from "pairz/testing";
+import { features } from "../app.ts";
+import { features as front } from "../front.ts";
+
+test("Ana places an order, sees it waiting, and ships it", async () => {
+  // The app as it ships, on a port of this machine, in test mode.
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: features(),
+    testMode: true,
+  });
+  const server = await listen(runtime.fetch);
+  const ana = testClient(server.url.href, { features: front });
+  try {
+    await ana.signIn({ name: "Ana" }); // as the sign-in page does (here, dev sign-in's form)
+    const waiting = ana.observe<number>("orders.waiting"); // a View of the app's front end
+    const { id } = await ana.call<{ id: string }>("order.place", { item: "tea" });
+    assert.equal(await waiting.until((count) => count === 1), 1); // what the page shows, once it does
+    assert.equal(await ana.query("order.pending"), 1);
+    await ana.call("order.ship", { id });
+    assert.equal(await waiting.until((count) => count === 0), 0);
+    await ana.signOut();
+  } finally {
+    await ana.close();
+    await server.shutdown();
+    await runtime.close();
+  }
+});
+```
+
+| `testClient(url, { features?, fetch? })` | What it does                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `signIn(how)`                            | signs in as the sign-in page's form does, `{ identifier, password }`, `{ email, password }` or `{ name }` (dev sign-in), and connects; who it is |
+| `call(action, input?, { id?, in? })`     | calls an Action as the person, as a page's handler does                                                                                          |
+| `query(name, params?)`                   | runs a named query as the person (`"order.pending"`)                                                                                             |
+| `observe(view, item?, { in? })`          | observes a View here, as the page does; `until(test, ms?)` resolves once what it shows passes `test` (5 s, then fails with what it showed)       |
+| `db.collection(name)`                    | the collection as the page reads and writes it: a form's plain save, a watch                                                                     |
+| `fetch(path, init?)`                     | a request to the app's routes with the client's cookies                                                                                          |
+| `signOut()`, `close()`, `actor`          | signs out as the page does; leaves the app; who it's signed in as                                                                                |
+
+`features` are the app's web front ends, as its page's code lists them (`front.ts`): the Views it
+observes run in the test, their reads from the server under the person's rules, as in the browser.
+Cookies are kept as a browser keeps them for one app, and a POST carries the app's `Origin`, as a
+page's does. Sign in with a password the test made (`password.set`, as the system), or by name where
+the app lists dev sign-in.
+
+**Test mode.** A suite signs in far more often than a person, and Pairz counts what one person asks:
+sign-in tries (10 an account and 30 a caller in 15 minutes), tickets (30 a person a minute) and
+browsers (16 a person at once). `createRuntime({ testMode: true })` lifts all of them, for a test
+server alone: it answers only this machine's requests (a loopback socket, to a loopback host, with
+nothing saying a proxy forwarded it), and refuses anything else with a 403, sockets included;
+`listen` and `serve` (`pairz/web/node`) refuse to serve it on an address other than loopback
+(`0.0.0.0`); and it doesn't start where the app's `links` origin is public. Features see it as
+`ctx.testMode`, to lift limits of their own.
+
+**A limit, as dev sign-in's:** test mode trusts loopback, so whatever a proxy or a forwarder on the
+same machine passes to the app is this machine's to it. nginx's default
+`proxy_pass http://127.0.0.1:…` sets `Host: 127.0.0.1` and adds no header saying it forwarded, and a
+raw TCP forwarder (`socat`, an SSH tunnel) adds nothing at all: through either, anyone is "here",
+with the limits lifted. So turn it on only for a test server, never on a machine where a proxy or a
+forwarder passes outside traffic to the app.
+
+Start the server once per file and give each test its own client, for speed; a test of what someone
+else sees opens a client for them too. What the client doesn't do: a sign-in that leaves the page
+(Google's), and cookies told apart by path or domain. Signing out ends that person's connections
+everywhere, as the page's sign-out does; another client signed in as them connects again on its own.

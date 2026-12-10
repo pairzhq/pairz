@@ -66,7 +66,7 @@ Nothing to set. It reads `links`, resource kinds the app and other features fill
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.98`.
+It ships with `pairz@1.0.0-rc.99`.
 
 ## Listing
 

@@ -18,7 +18,7 @@
  * fast for plain `$set` and counters.
  */
 import { dereference, type OutputUnit, validate, Validator } from "@cfworker/json-schema";
-import { deepest, schemaFailure } from "./registry.ts";
+import { deepest, notAField, schemaFailure } from "./registry.ts";
 
 type Schema = Record<string, unknown> | boolean | undefined;
 
@@ -52,8 +52,10 @@ const unsure = (schema: Schema) =>
  * object on the way is plain (setting inside it can't break a rule of its
  * own); refused; or not to be told here.
  */
-type Found = { schema: Schema; plain: boolean } | { refused: true } | { unsure: true };
-type Step = { schema: Schema } | { refused: true } | { unsure: true };
+type Found = { schema: Schema; plain: boolean } | Refused | { unsure: true };
+type Step = { schema: Schema } | Refused | { unsure: true };
+/** A path the schema refuses; `fields`, when a closed object refuses it, are those it takes. */
+type Refused = { refused: true; fields?: string[] };
 
 function step(schema: Schema, key: string): Step {
   if (schema === undefined || schema === true) return { schema: true };
@@ -73,7 +75,7 @@ function step(schema: Schema, key: string): Step {
   const patterns = Object.keys((schema.patternProperties ?? {}) as Record<string, Schema>);
   if (patterns.some((pattern) => new RegExp(pattern, "u").test(key))) return { unsure: true };
   const extra = schema.additionalProperties as Schema;
-  if (extra === false) return { refused: true };
+  if (extra === false) return { refused: true, fields: Object.keys(properties ?? {}) };
   return { schema: extra ?? true };
 }
 
@@ -119,6 +121,14 @@ export function updateCheck(
   const refuse = (path: string, why: string, rule?: string) => {
     throw schemaFailure(label, why, `#/${path.replaceAll(".", "/")}`, rule);
   };
+  /** A path to no field: named, with the fields its object takes when it's a closed one. */
+  const notField = (path: string, found: Refused) =>
+    refuse(
+      path,
+      found.fields
+        ? notAField(path.split("."), found.fields)
+        : `"${path}" isn't a field this collection has`,
+    );
   const required = (parent: Schema, key: string) =>
     typeof parent === "object" && Array.isArray(parent.required) && parent.required.includes(key);
 
@@ -136,7 +146,7 @@ export function updateCheck(
     for (const operator of ["$set", "$setOnInsert", "$min", "$max"]) {
       for (const [path, value] of each(operator)) {
         const found = find(root, path);
-        if ("refused" in found) refuse(path, `"${path}" isn't a field this collection has`);
+        if ("refused" in found) notField(path, found);
         else if ("unsure" in found) sure = false;
         else {
           const why = fits(found.schema, value);
@@ -168,7 +178,7 @@ export function updateCheck(
           refuse(path, `${operator} takes a number`);
         }
         const found = find(root, path);
-        if ("refused" in found) refuse(path, `"${path}" isn't a field this collection has`);
+        if ("refused" in found) notField(path, found);
         else if ("unsure" in found) sure = false;
         else {
           const types = typesOf(found.schema);
@@ -185,7 +195,7 @@ export function updateCheck(
     for (const operator of ["$push", "$addToSet"]) {
       for (const [path, value] of each(operator)) {
         const found = find(root, path);
-        if ("refused" in found) refuse(path, `"${path}" isn't a field this collection has`);
+        if ("refused" in found) notField(path, found);
         else if ("unsure" in found) sure = false;
         else {
           const list = found.schema;

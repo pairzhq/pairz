@@ -104,9 +104,10 @@ It's the layout of Pairz's own features: a folder per primitive, one declaration
 `mod.ts` only puts them together. Don't invent others.
 
 **Give the project its own guide.** Write a short `AGENTS.md` at its root that says it runs on
-Pairz, sends agents to `node_modules/pairz/AGENTS.md` and https://pairz.ai/llms.txt, and names the
-commands (`npm test`, `npm run check`) and where things are. Add a `CLAUDE.md` holding the one line
-`@AGENTS.md`, since Claude Code reads `CLAUDE.md` and follows the import.
+Pairz, sends agents to `node_modules/pairz/AGENTS.md`, then `node_modules/pairz/docs/digest.md` and
+`npx pairz docs <topic or name>` for the rest, and names the commands (`npm test`, `npm run check`)
+and where things are. Add a `CLAUDE.md` holding the one line `@AGENTS.md`, since Claude Code reads
+`CLAUDE.md` and follows the import.
 
 ## 2. The data, under the rules
 

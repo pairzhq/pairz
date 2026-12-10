@@ -200,6 +200,39 @@ export default defineAction({
   );
 });
 
+test("gen warns of an Action that writes off the record and says no reason; check fails until it does", () => {
+  const dir = app();
+  const file = "features/orders/actions/order.note.ts";
+  writeFileSync(
+    join(dir, file),
+    `import { defineAction } from "pairz";
+
+export default defineAction({
+  record: false,
+  run: (ctx, { id, note }: { id: string; note: string }) =>
+    ctx.db.collection("order").updateOne({ _id: id }, { $set: { note } }),
+});
+`,
+  );
+  const said =
+    /These Actions write with `record: false`, and say no reason:\n- features\/orders\/actions\/order\.note\.ts\n/;
+  assert.match(gen(dir), said);
+  assert.match(gen(dir, ["--check"], true), said);
+  writeFileSync(
+    join(dir, file),
+    read(dir, file).replace(
+      "  record: false,",
+      "  // Working state: a note while it's being written.\n  record: false,",
+    ),
+  );
+  assert.doesNotMatch(gen(dir), /say no reason/);
+  gen(dir, ["--check"]);
+  assert.match(
+    read(dir, "SURFACE.md"),
+    /^- Action `order\.note`: .* · writes off the record: Working state: a note while it's being written\.$/m,
+  );
+});
+
 test("gen writes each feature's lib/ CSS as the module beside it, which check keeps current", async () => {
   const dir = app();
   const css = join(dir, "features/orders/lib/orders.css");

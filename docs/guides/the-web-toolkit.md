@@ -1,6 +1,6 @@
 ---
 title: "The web toolkit"
-description: "The pieces web front ends are made of, laid out and themed without CSS: layout, forms, confirmations, records in dialogs and refused fields, table exports and totals, dates (ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets."
+description: "The pieces web front ends are made of, laid out and themed without CSS: layout, matching an existing screen (alignment, toolbar order, prefixes, placeholders, empty lists), forms, confirmations, records in dialogs and refused fields, table exports (typed JSON, when asked) and totals, dates (instants and day-times across time zones, ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets."
 section: Guides
 order: 8
 ---
@@ -17,6 +17,14 @@ app's own CSS: its print layout.
 ```tsx
 import { Button, DataTable, Field, Input, Page, Stack, Toolbar } from "pairz/web";
 ```
+
+Each piece's props are a type of the same name, `InputProps`, `DataTableProps<Row>`,
+`TabsProps<Value>`, `ToolbarProps`, and so are the options they take: `Column<Row>`, `Tab<Value>`
+(its key is `value`), `MenuItem`, `ListGroupItem`, `PickerOption`, `AutocompleteOption`, `Detail`,
+`AppBarItem`, `Tile`, `ConfirmOptions` (`title`, `message`, `danger`, `confirmLabel`, `cancelLabel`,
+`toast`, `onConfirm`), `ToastOptions`, `TableExportOptions`, and `IconLike` and `IconName` for
+icons. Look an option up in its type (`node_modules/pairz/**/*.d.ts`) rather than guess it: a prop a
+piece doesn't have fails the type check.
 
 The pieces, by job:
 
@@ -38,8 +46,13 @@ The pieces, by job:
 
 ## Theming without CSS
 
-A theme is a `theme` resource (see
-[The web's look and words](../reference.md#the-webs-look-and-words)). It sets three kinds of tokens:
+A theme is a `theme` resource, `{ radius, font, logo, tokens, light, dark }`, among the page's
+features, applied from the first paint (the server's page takes `theme: themeOf(features)`, from
+`pairz/web/theme`). The host owns the tokens' vocabulary, and their defaults are Pairz's look. The
+default fonts are served under `/assets/pairz/`; a theme's own come from Google Fonts or from the
+app's `page.assets`. The page's words are a resource too:
+[the web's look and words](../reference.md#the-webs-look-and-words). A theme sets three kinds of
+tokens:
 
 - **The theme's own** in `light` and `dark`: `primary`, `background`, `border`, `success`… (shadcn's
   names, and the toolkit's), with `radius` and `font`. Every piece reads them.
@@ -89,7 +102,7 @@ Gaps are steps of one spacing scale, `xs` (4px), `sm` (8px), `md` (12px), `lg` (
 | `Card`              | A surface; with `title` (and `icon`, `action`), a heading over its body.                                                                                                                               |
 | `ListGroup`         | Rows one under another: links, actions, or text, with a description, an icon and an `end`; the `active` one marked. `flush` inside a card.                                                             |
 | `Screen`            | A frame that fills the window: what it holds centred in the window's height at `screen-width`, and a `footer` kept at the window's foot. For a sign-in or a route's own page.                          |
-| `Text`, `Heading`   | Words in the theme's type: `Text` with a `size`, `tone`, `weight`, `align`, `mono`, `truncate`; `Heading` `h1` to `h4`.                                                                                |
+| `Text`, `Heading`   | Words in the theme's type: `Text` with a `size`, `tone`, `weight`, `align`, `mono`, `truncate`; `Heading` `h1` to `h4`, with an `align` too.                                                           |
 
 A list screen:
 
@@ -157,22 +170,74 @@ its `footer` at the window's foot. Taller than the window, it grows, and the foo
 </Screen>;
 ```
 
+## Matching an existing screen
+
+Rebuilding a screen people already use, match where its words sit, the order of its controls, its
+fields' prefixes and placeholders, and what an empty list says, with these props, not CSS:
+
+| To match                                    | Use                                                                                                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A centred title and subtitle                | `Page align="center"` (its `title` and `description`); `Heading align` and `Text align` (`start`, `center`, `end`) elsewhere                                                                                |
+| A field's hint, or its error, under it      | `Field hintAlign` (`start`, `center`, `end`)                                                                                                                                                                |
+| Labels beside their fields, set to the end  | `Field layout="row"`, and the theme token `field-row-label-align: end`                                                                                                                                      |
+| A table's cells, and its headers            | a column's `align` (`left`, `right`, `center`: cells and header), and `headerAlign` for a header that sits elsewhere than its cells                                                                         |
+| Things in a row, spaced or centred          | `Stack direction="row"` with `align` and `justify`; `Toolbar` with `start`, `grow` and `end`                                                                                                                |
+| A table toolbar's order and sides           | `DataTable toolbarLayout={{ start: […], end: […] }}`, of `content` (`toolbarContent`), `actions`, `search`, `columns` and `export`; `searchPlaceholder` for the search box's words                          |
+| A currency sign or a unit at a field's side | `Input addon` and `addonEnd` (joined outside the box, `Select` and the pickers too); `Input icon` (words as an element, `icon={<span>R$</span>}`) and `end` inside it                                       |
+| A placeholder                               | `placeholder` on `Input`, `Textarea`, `Select` (a first option of no value), `Picker`, `TagsInput`, `DatePicker`, `DateRangePicker` and `DateTimePicker`; `MultiPicker none`; `DataTable searchPlaceholder` |
+| What an empty list says                     | **`DataTable empty`**, on every table: "No customers yet", not the default "Nothing to show"; an `EmptyState` for a screen with nothing at all                                                              |
+| A JSON export with numbers and booleans     | `DataTable tableExportOptions={{ values: "typed" }}`, asked for: the fields at the columns' keys, so a column with its own `text` exports its field, not its words (below)                                  |
+
+```tsx
+<Page title="Sales" description="This month, by register" align="center">
+  <DataTable
+    columns={[
+      { key: "register", title: "Register", headerAlign: "center" },
+      { key: "total", title: "Total", align: "right", text: (s) => money(s.total) },
+    ]}
+    rows={sales}
+    rowKey={(s) => s.id}
+    empty="No sales this month."
+    searchPlaceholder="Find a register"
+    toolbarContent={<Button icon="plus" href="/sales/new">New sale</Button>}
+    toolbarLayout={{ start: ["search"], end: ["content", "export"] }}
+  />
+</Page>;
+<Field label="Price" hint="Before tax" hintAlign="end">
+  {(control) => <Input {...control} addon="$" inputMode="decimal" placeholder="0.00" />}
+</Field>;
+```
+
+**A JSON export stays the screen's words unless the table asks for `values: "typed"`.** An old
+screen whose JSON a script reads with numbers in it (`12.5`, `true`) needs `typed`; but `typed`
+takes each number or boolean from the field at the column's key, whatever the column's own `text`
+shows: a total kept in cents and shown as `$12.50` exports `1250`, a status code shown as "Paid"
+exports `2`, a date kept as epoch milliseconds exports the number. Ask for it only where the file's
+reader wants those stored values ([values](#exporting-a-table)).
+
+What none of these reaches is a gap to report
+([when the toolkit lacks something](a-business-apps-screens.md#when-the-toolkit-lacks-something)),
+not CSS of the screen's own.
+
 ## Forms
 
-- **`Field`** labels a control: a `hint` under it, or the `error` in its place. `required` adds a
-  mark that screen readers say as "required". Its children are a function of the control's props, or
-  the control itself with `htmlFor`. `layout="row"` puts the label in a column beside the control,
-  and it stacks again under 560px. `labelWidth` (30% by default) and `controlWidth` (the rest by
-  default) are each a share of the whole row, as a grid's columns are: `"33.33%"` and `"66.67%"`
-  fill the row, `"25%"` and `"50%"` leave its last quarter empty, and a length (`"320px"`) is the
-  most the control takes. The tokens `field-row-label-width` and `field-row-control-width` set them
-  for every field. Before rc.54, `controlWidth` was a share of the control's own column: an older
-  `"50%"` beside a 30% label is now about `"35%"`.
+- **`Field`** labels a control: a `hint` under it, or the `error` in its place, at its start or
+  where `hintAlign` says (`center`, `end`). `required` adds a mark that screen readers say as
+  "required". Its children are a function of the control's props, or the control itself with
+  `htmlFor`; as a function (`{(control) => <Input {...control} />}`), the error is tied to the
+  control for screen readers too (`aria-invalid`, `aria-describedby`). `layout="row"` puts the label
+  in a column beside the control, and it stacks again under 560px. `labelWidth` (30% by default) and
+  `controlWidth` (the rest by default) are each a share of the whole row, as a grid's columns are:
+  `"33.33%"` and `"66.67%"` fill the row, `"25%"` and `"50%"` leave its last quarter empty, and a
+  length (`"320px"`) is the most the control takes. The tokens `field-row-label-width` and
+  `field-row-control-width` set them for every field. Before rc.54, `controlWidth` was a share of
+  the control's own column: an older `"50%"` beside a 30% label is now about `"35%"`.
 - **`Input`**: `sm`, `md`, `lg`; an `icon` inside the box; `end` for buttons that act on it;
   **`addon`** and **`addonEnd`**, segments outside the box and joined to it: words or an icon get a
   tinted face, and a button or a `Switch` there is the segment itself.
-- **`Select`** (with `addon` and `addonEnd`, as `Input`'s), **`Textarea`**, **`Checkbox`**, and
-  **`Radio`** (radios sharing a `name` are one choice).
+- **`Select`** (with `addon` and `addonEnd`, as `Input`'s, and a `placeholder`: a first option of no
+  value, muted while chosen, so the children don't add an empty one of their own), **`Textarea`**,
+  **`Checkbox`**, and **`Radio`** (radios sharing a `name` are one choice).
 - **`Switch`**: a setting that takes effect as it's flipped (`role="switch"`), with words `on` and
   `off` if wanted; `joined="end"` in an `addonEnd`.
 - **`TagsInput`**: values as tags. Enter or a comma adds what's typed, a paste of "a, b, c" adds
@@ -483,7 +548,9 @@ rarer ones they leave to the app:
 A save the schema refuses names the field in `detail.field` (`price`, `lines.0.qty`), and an
 Action's `failure` can too:
 `failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`. A schema's
-words are for developers, so a form says each field's refusal its own way.
+words are for developers, so a form says each field's refusal its own way. The browser's own checks
+(`required`, `type="email"`) run before any save; the schema checks what they let through, for every
+caller.
 
 In a `RecordDialog`, give each `Field` its `error={form.error(name)}`, and `errors` the words by
 field. A refusal shows under the field that asks for it, or under a field that holds it (`lines` for
@@ -530,12 +597,18 @@ const columns: Column<Item>[] = [
   { key: "edit", title: "", label: "Edit", render: (i) => <Button size="xs" href={`/items/${i.id}`}>Edit</Button> },
 ];
 <DataTable columns={columns} rows={items} rowKey={(i) => i.id} exportName="items"
+  empty="No items yet. Add the first with New item."
   actions={(ticked, clear) => <Button size="sm" icon="trash" disabled={!ticked.length} onClick={…}>Delete</Button>} />
 ```
 
+- **Say what an empty table means: `empty`.** Every table says what having no rows means where it is
+  ("No customers yet", "No sales on these days"). Without it, every list says the same "Nothing to
+  show" (`toolkit.noRows`).
+
 - A column titled `""` holds links or buttons: it isn't sorted, searched, chosen or exported; its
   `label` names it for screen readers. `text` is what search, sorting and the files use; `numeric`
-  sorts by number; `hidden` starts it hidden in the chooser.
+  sorts by number; `hidden` starts it hidden in the chooser. `align` (`left`, `right`, `center`)
+  places its cells and its header; `headerAlign` places the header alone.
 - **Search** finds every word typed in any titled column, whatever its case and accents ("zoe
   muller" finds "Zoë Müller"), 500 ms after the last key.
 - A click on a row ticks it (not on a link, button or field in it); the header's box ticks the page.
@@ -548,7 +621,7 @@ const columns: Column<Item>[] = [
   `pageSize` is the rows to a page at first (25), and `pageSizes` the sizes to choose from (10, 25,
   50, 100 by default).
 - `label` says what the table is to screen readers ("Items"), and `empty` what it says when no row
-  shows ("Nothing to show" by default).
+  shows ("Nothing to show" by default: give each table its own).
 
 **Two modes.** By default the table has every row, and searches, sorts and pages them itself. With a
 `total`, it shows the page it's given, and its `state` (`{ search, sort, order, offset, limit }`) is
@@ -625,7 +698,7 @@ as `<exportName>.<ext>`; `exports` picks the formats (`["csv", "xlsx", "pdf"]` b
 | `csv`               | every cell quoted, with a BOM so Excel reads accents (`bom: false` leaves it out)                                                                                          |
 | `xlsx`              | a real workbook: numbers stay numbers, `007` stays text, never a formula                                                                                                   |
 | `pdf`               | Helvetica, A4 landscape, the header on every page; `title`, `orientation`, `headerColor`, `headerText`, `stripeColor`, `fontSize`; text outside Windows-1252 prints as "?" |
-| `json`              | records by header (`json: "table"`: `{ header, data }`)                                                                                                                    |
+| `json`              | records by header (`json: "table"`: `{ header, data }`), each cell its words                                                                                               |
 | `xml`, `txt`, `sql` | `<tabledata>`; CSV again; one `INSERT` per row                                                                                                                             |
 | `excel`             | an HTML table as `.xls` (Excel warns as it opens it)                                                                                                                       |
 
@@ -676,26 +749,42 @@ const formats = {
 />;
 ```
 
-- **Values.** Files use each column's `text(row)` by default. Give a rendered cell a `text` function
-  for its words. `values: "raw"` reads the fields by column key and preserves scalar values for
-  typed formats. Untitled button columns stay on screen.
+- **Values.** `values` says what a file's cells are. `display`, every format's default, JSON's
+  included, is each column's `text(row)`: the words the screen shows. Give a rendered cell a `text`
+  function for its words. `typed`, only when a table asks for it, is the field at the column's key
+  when it's a number or a boolean, and the column's words otherwise. **A column with a `text` of its
+  own then exports the field, not its words:** a price kept in cents and shown as `$12.50` exports
+  `1250`, a status code shown as "Paid" exports `2`, and a date kept as epoch milliseconds exports
+  `1765324800000`. Ask for it where the file's reader wants the stored values (another system, a
+  script), and keep `display` where it wants what people see. `raw` is the field at each column's
+  key, whatever it is (a column whose key holds an object, or none, is then `"[object Object]"` or
+  `""`: give it `display` or `typed`). Untitled button columns stay on screen.
 - **Totals.** Give `footerRows` as records keyed by column. The same totals appear under the table
   and in every built-in file, even when someone hides a column. The app supplies totals for the
-  desired range. The older `footer` slot draws any extra markup on screen.
+  desired range. The older `footer` slot draws any extra markup on screen, and isn't exported.
 - **CSV and TXT.** The defaults are `quote: "always"`, a comma (use any single delimiter character
   except a quote or line break), `lineEnding: "\n"`, a header and no final newline. With
   `quote: "needed"`, a quote, delimiter or line break in a field makes it quoted. Set
   `header: false` to start with the first data row. Set `bom: false` on `tableExportOptions` for a
   file without the byte-order mark.
 - **JSON and SQL.** `json: "records"` gives objects by header. `json: "table"` gives
-  `{ header, data }` with cells keyed by position. Its default is text and `values: "raw"` preserves
-  their scalar types. `tableName` sets the SQL table independently of the file name. SQL quotes null
-  and booleans by default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
-- **In an Action.** Use `exportFile` for a built-in format with string and number cells. For custom
-  format names or raw cells use `exportTableFile` from `pairz/web/export`. Give it a sheet with
-  `{ headers, rows, footerRows }`, in column order, or use
-  `tableSheet(chosenColumns, rows, totalsByKey, "raw")` to make one. A server-paged table can export
-  the rows it has. For the whole list, the Action reads the matching rows as its caller.
+  `{ header, data }` with cells keyed by position, the shape older table libraries write. A table's
+  JSON is the screen's words in both, as those libraries write it. `values: "typed"` keeps numbers
+  and booleans as numbers and booleans, from the fields at the columns' keys, so a column whose own
+  `text` formats its field (a price, a status, a date) exports the field instead (see **Values**). A
+  sheet given to `exportFile` or `exportTableFile` is written as its cells are, but `json: "table"`
+  writes them as text unless `values` is `typed` or `raw`. `tableName` sets the SQL table
+  independently of the file name. SQL quotes null and booleans by default. Use `values: "raw"` for
+  `NULL`, `TRUE` and `FALSE`.
+- **In an Action.** An Action makes the same file as the screen: the file functions live in
+  `pairz/web/export`, with no React or browser setup (example below). Use `exportFile` for a
+  built-in format with string and number cells. For custom format names (in `options.formats`) or
+  raw scalar cells, use `exportTableFile`. Give it a sheet with `{ headers, rows, footerRows }`, in
+  column order: a sheet made by hand needs only `headers` and `rows`. Or make one with
+  `tableSheet(chosenColumns, rows, totalsByKey, "typed")` (or `"raw"`, or `"display"`): the chosen
+  columns in order give `{ headers, keys, rows, footerRows }`, with untitled columns left out. A
+  server-paged table can export the rows it has. For the whole list, the Action reads the matching
+  rows as its caller.
 
 Use `tableExportOptions` for the full set of file settings. When supplied, this prop takes the place
 of `exportOptions`. With `values: "raw"`, XLSX stores strings as text cells and finite numbers as
@@ -720,11 +809,33 @@ const options: TableExportOptions = { csv: { delimiter: ";", quote: "needed" }, 
 <Button onClick={() => downloadTableFile("csv", stock, "stock", options)}>Download stock</Button>;
 ```
 
+The same product file from an Action, with no React:
+
+```ts
+import { exportTableFile } from "pairz/web/export";
+
+const stock = {
+  headers: ["Product", "Units"],
+  rows: [["Coffee", 12]],
+  footerRows: [["Total", 12]],
+};
+const file = exportTableFile("sql", stock, "stock-count", { tableName: "products" });
+// stock-count.sql, with one INSERT into products per row, including the total.
+```
+
 ## A toolbar of your own
 
-Give `toolbarContent` a button or filter to put it beside the built-in controls. Use `actions` for
-buttons that take selected rows. `showSinglePageSize` keeps the page-size menu visible when one size
-fits.
+Give `toolbarContent` a button or filter to put it beside the built-in controls (`toolbar={false}`
+hides the toolbar). Use `actions` for buttons that take selected rows. `showSinglePageSize` keeps
+the page-size menu visible when one size fits, on a `DataTable` and on `Pagination` alike.
+
+`toolbarLayout` says where each part goes, and in what order: `start` from the toolbar's start,
+`end` pushed to its end, each a list of `content` (`toolbarContent`), `actions`, `search`, `columns`
+(the chooser) and `export`. By default it's
+`{ start: ["content", "actions"], end: ["search", "columns", "export"] }`. A side not given keeps
+its default parts, less those the other side took, so `{ start: ["search"] }` puts the search first
+and leaves the chooser and the export at the end. A part neither side lists isn't shown.
+`searchPlaceholder` is the search box's words ("Search" by default).
 
 ```tsx
 <DataTable
@@ -732,6 +843,8 @@ fits.
   columns={columns}
   rowKey={(p) => p.name}
   toolbarContent={<Button href="/products/new">New product</Button>}
+  toolbarLayout={{ start: ["search"], end: ["export", "content"] }}
+  searchPlaceholder="Find a product"
   pageSize={25}
   pageSizes={[25]}
   showSinglePageSize
@@ -865,6 +978,44 @@ page language's.
   name="received_at"
 />;
 ```
+
+### Time zones: instants and day-times
+
+A time is one of two kinds, and a field holds one kind always:
+
+- **An instant** is a moment, the same everywhere: an ISO string with its zone
+  (`2026-11-16T17:30:05.000Z`, what `new Date().toISOString()` writes), as the record's events and a
+  document's `createdAt` are. It's shown on a clock: the app's time zone says its day and time, so
+  when the app's zone setting changes, the time shown moves with it, as it should. `Time` says it in
+  words, and `DetailList` does too.
+- **A day-time** is a clock time, with no zone: `YYYY-MM-DD HH:mm` or `YYYY-MM-DD HH:mm:ss`, the
+  app's clock as it read. `DateTimePicker` writes it, `nowIn(timeZone, 1, undefined, true)` gives
+  now as one, and `formatPattern(value, "dd/MM/yyyy HH:mm:ss")` or `formatDayTime` shows it as
+  written. Nothing moves it: a changed zone setting, the browser's zone or the server's don't.
+  `DetailList` shows a date-time without a zone as written too.
+
+A business record's own time (a sale rung up, a visit booked, an entry in a ledger) is a day-time:
+what the shop's clock said, shown as written. That's also what an app being rebuilt kept when it
+stored local times with no zone: keep them as day-times, and never convert them to instants with a
+guessed zone. Keep an instant for what must name one moment across places (a reminder that goes out,
+an event of the record), and show it in the app's zone.
+
+Two conversions, both explicit:
+
+```ts
+import { dateOfDayTime, formatPattern, nowIn } from "pairz/web";
+
+// An instant, read on the app's clock: a day-time, to show or to keep as the record's own.
+const atTheShop = nowIn("America/Sao_Paulo", 1, new Date("2026-11-16T17:30:05Z"), true);
+// "2026-11-16 14:30:05"
+formatPattern(atTheShop, "dd/MM/yyyy HH:mm:ss"); // "16/11/2026 14:30:05"
+// A day-time, as the moment it names in a zone: to compare with instants.
+dateOfDayTime("2026-11-16 14:30:05", "America/Sao_Paulo")?.toISOString();
+// "2026-11-16T17:30:05.000Z"
+```
+
+Day-times sort and compare as text (`at >= "2026-11-01" && at <= "2026-11-30 23:59:59"`), so a range
+of a report reads them as they're stored.
 
 ### Date ranges with seconds
 
@@ -1080,6 +1231,18 @@ drawn that way), and `<Icon src="/assets/…png" />` an image file. `Avatar` sho
 `https:`, the app's own origin, or one picked but not yet sent (a `blob:` or image `data:` address);
 `initial={false}` draws an empty box when there's none.
 
+The names are `ICONS`, and `IconName` is their type, both from `pairz/web`: `activity`, `alert`,
+`archive`, `attach`, `ban`, `bell`, `bot`, `branch`, `building`, `cart`, `chart`, `chat`,
+`chat-round`, `check`, `check-circle`, `chevron`, `chevron-down`, `chevron-left`, `close`,
+`compose`, `computer`, `copy`, `credit-card`, `down`, `download`, `enter`, `external`, `eye`,
+`eye-off`, `file`, `folder`, `gift`, `globe`, `hash`, `home`, `image`, `info`, `invite`, `lock`,
+`mail`, `menu`, `mic`, `mic-off`, `more`, `move`, `note`, `panel`, `pause`, `pencil`, `person`,
+`piggy-bank`, `play`, `plus`, `refresh`, `restore`, `retry`, `search`, `selector`, `send`, `server`,
+`settings`, `share`, `shield`, `sidebar`, `signout`, `sparkles`, `star`, `stop`, `tags`, `terminal`,
+`tool`, `trash`, `users`, `waveform`. A name that isn't one fails the type check. One that gets past
+it (from data, or cast) draws a plain ring where the icon goes, so the layout holds, and the console
+says which name, once: draw a glyph the set lacks with `drawing` or `src`.
+
 ```tsx
 const GLYPH = {
   viewBox: "0 0 16 16",
@@ -1114,7 +1277,9 @@ elsewhere; letters and digits match the key pressed, so Alt+1 works whatever it 
 waits while a modal dialog or a popover is open (unless the screen is in it: `within`), and while
 someone types in a field unless it says `inFields`; a handled key's default is prevented. The
 shell's own keys (⌘K, the palette) come first. `shortcutLabel("Alt+1")` says it as the keyboard does
-(⌥1, or Alt+1).
+(⌥1, or Alt+1), to show in a `Kbd`. A View holds no hooks, so `useShortcuts` goes in a component the
+screen draws ([an example](a-business-apps-screens.md#dates): the visits board's
+`{ "Alt+N": add }`).
 
 ## Printing
 
@@ -1158,10 +1323,16 @@ const receipt = documentPdf([[
 
 ## Barcodes
 
-`Barcode` draws an SVG of whole-pixel bars. `width` sets the space available, `height` the bars'
-height, and `caption` shows the value beneath. Its quiet margins are on by default. Code 128 packs
-digit pairs where they fit (`set="B"` uses text throughout). Use `ProductBarcode` with
-`format="code39"`, `format="ean8"` or `format="ean13"` for the other symbols.
+`Barcode` draws an SVG of whole-pixel bars, black on white by default (`barcode-color`,
+`barcode-background`). `width` sets the space available, `height` the bars' height, and `caption`
+shows the value beneath. Its quiet margins are on by default. Code 128 packs digit pairs where they
+fit (`set="B"` uses text throughout). Use `ProductBarcode` with `format="code39"`, `format="ean8"`
+or `format="ean13"` for the other symbols.
+
+The same symbol comes three ways: `ProductBarcode` (SVG), `barcodeBars(value, width?, options?)`
+(vector bars) and `barcodePng(value, options?)` (PNG bytes, async). Each takes `format`: `"code128"`
+(the default), `"code39"`, `"ean8"` or `"ean13"`, and the same options work on a `drawDocumentPdf`
+barcode ([below](#images-and-barcodes-in-a-document)).
 
 ## Images and barcodes in a document
 
@@ -1189,8 +1360,8 @@ export async function invoiceFiles(logoBytes: Uint8Array) {
 
 EAN-8 takes seven digits and EAN-13 takes twelve, or give the complete number and its check digit is
 verified. Keep leading zeros by passing a string. Code 39 accepts uppercase letters, digits, space
-and `-.$/+%`. The encoders return alternating bar and space widths in modules. Use `barcodeBars`
-when a renderer needs each bar's position and width.
+and `-.$/+%`. The encoders (`code128`, `code39`, `ean8`, `ean13`) return alternating bar and space
+widths in modules. Use `barcodeBars` when a renderer needs each bar's position and width.
 
 ```ts
 import { barcodeBars, type BarcodeOptions, code39, ean13, ean8, eanDigits } from "pairz/web/export";

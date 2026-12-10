@@ -9,7 +9,8 @@
  * it's refused (`too_many`). A count is taken whether or not the account
  * exists, so the refusal says nothing about that. Password sign-in counts
  * in `password_rate` (by identifier); email sign-in, which takes these from
- * its contract, in `email_rate` (by address).
+ * its contract, in `email_rate` (by address). In test mode (`ctx.testMode`:
+ * a test server, answering this machine alone) nothing is counted.
  */
 import { type Context, failure } from "../../../runtime/mod.ts";
 import type { Rate } from "../collections/password_rate.ts";
@@ -55,6 +56,8 @@ export async function take(
   whose: string,
   now: number,
 ): Promise<void> {
+  // A test server signs its suite in as often as it runs.
+  if (ctx.testMode) return;
   const most = counting.limits?.[kind] ?? LIMITS[kind];
   const window = kind === "sends" ? HOUR : QUARTER;
   const start = Math.floor(now / window) * window;

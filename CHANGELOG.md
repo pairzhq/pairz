@@ -1,3 +1,147 @@
+## 1.0.0-rc.99 — 2026-12-10
+
+### Changed
+
+What an existing app sees change, with no change of its own, first: its check, a `Select`'s options,
+and a detail page's date-times.
+
+- **An app's Action that writes with `record: false` says why, or `pairz gen --check` fails: an app
+  with one fails its check until it does.** Every business write is on the record; `record: false`
+  is for reads and working state. So an Action of the app's own features whose file writes (a
+  collection's `insertOne`, `updateOne`, `replaceOne`, `deleteOne`, their `Many` forms,
+  `findOneAnd…`, `bulkWrite`, or a `transaction`) and says `record: false` gives its reason in a
+  comment just above it, or after it on its line. `SURFACE.md` shows it on the Action's line
+  (`· writes off the record: <reason>`), for review. Without one, `pairz gen` lists the files and
+  says what to do, and `pairz gen --check` fails: **an app with such an Action fails its check**
+  until it drops `record: false` (naming a secret field in `private` instead) or says why. The scan
+  reads the Action's own file, as text: a write in a helper it imports isn't seen
+  ([Writes off the record](docs/guides/the-compiler.md#writes-off-the-record)). Tests:
+  `cli/tests/surface.test.ts`, `testing/compiler.test.ts`.
+- **`Select placeholder` adds a first option of no value: an app that passed `placeholder` and its
+  own empty option shows two.** `placeholder` did nothing on a `Select` before (a `<select>` has no
+  placeholder); it's now `<option value="">` with its words, first, muted while it's the choice. An
+  app that gave both (`placeholder="Choose…"` and `<option value="">Choose…</option>`) drops its own
+  option. Test: `hosts/web/tests/toolkit-forms.test.tsx`.
+- **`DetailList` shows a date-time with no zone as written: what a detail page says changes.**
+  `2026-11-16 14:30:05` (a day-time, as `DateTimePicker` and `nowIn` write it) was read as an
+  instant in the browser's zone and said in words ("3 hours ago", the date on hover); it's now its
+  date and time as written ("Nov 16, 2026, 2:30:05 PM"), whatever the page's or the app's zone. A
+  field that kept an instant without its zone now shows the clock time stored, not the reader's:
+  write it with its zone (`toISOString()`). One with a zone (`…Z`, `-03:00`) is an instant, as
+  before. The guide's
+  [time zones: instants and day-times](docs/guides/the-web-toolkit.md#time-zones-instants-and-day-times)
+  says which a field keeps (a record's own time is a day-time, so a changed zone setting never moves
+  it), and how to convert between them (`nowIn`, `dateOfDayTime`). Test:
+  `hosts/web/tests/time-zones.test.tsx`.
+- **`ctx.disconnect` in a transaction ends the browsers once it commits, and none if it rolls
+  back.** It threw in an atomic Action called into one, and in a `transaction: true` Action. There
+  it now answers 0 at once, and ends them after the commit. So a password an admin replaces in a
+  transaction ends the person's sessions only if it commits.
+- **A field a closed schema refuses is named, with the fields it takes.** A document or an input
+  with a field its object doesn't have (`additionalProperties: false`, as the compiler makes them)
+  said `input: not allowed (#/zip)`; it now says
+  `input: field "zip" is not allowed; the allowed fields are name, city (#/zip)`, and inside an
+  object `…the allowed fields of "address" are city (#/address/zip)`, through local `$ref`s. An
+  update's `$set` of such a field says the same. `detail.field` is as before. Test:
+  `runtime/tests/updates.test.ts`.
+- **An index on a field the schema lacks names the field and the schema's fields:**
+  `Collection "expense" indexes "supplierId", a field its schema doesn't have: its fields are amount, supplier. Add "supplierId" to the schema, or index one of its fields`.
+  A field it has but doesn't type as a scalar is said as before. Test:
+  `runtime/tests/warnings.test.ts`.
+- **An icon name the toolkit doesn't have draws a plain ring** instead of nothing, and the console
+  says which name, once. Test: `hosts/web/tests/layout.test.tsx`.
+- **Each web topic has one home in the docs.** The reference's table exports, PDFs, barcodes and
+  theme point to [the web toolkit](docs/guides/the-web-toolkit.md), which now holds every option,
+  limit and example they had, and [a business app's screens](docs/guides/a-business-apps-screens.md)
+  keeps its recipes and links to the toolkit for each piece's details.
+
+### Added
+
+- **Importing existing users is all or nothing.** An app's Action with `transaction: true` brings
+  people from the system it replaces, with their roles and the password hashes that system kept, in
+  one transaction: identity's Actions are atomic now, so they join it (`person.set`,
+  `password.import`, `password.set`, `password.remove`, `email.import`, `credential.revoke`, and
+  spaces' `org.join` and `member.set`), and a failure midway leaves no person, account, role or
+  record of the app's behind. Called any other way, each runs as before.
+  [Importing existing users](docs/guides/serving-on-the-web.md#importing-existing-users) has the
+  Action, the hashes `password.import` reads (bcrypt's `$2a$`, `$2b$` and `$2y$`, Pairz 0.x's
+  `salt:hash` and Pairz's own) and its limits. Test:
+  `features/password-sign-in/tests/import.test.ts`.
+- **`testClient`, in `pairz/testing`: drive the running app as its web page does, with no browser.**
+  A Pairz page talks to its server over its socket, so an end-to-end test that sends what the page
+  sends had to drive a real browser for every step, many times slower than the protocol.
+  `testClient(url, { features })` is the page's own code without one: it signs in as the sign-in
+  page's form does (`{ identifier, password }`, `{ email, password }`, or `{ name }` for dev
+  sign-in), trades the session's cookie for a ticket at `/connect`, connects over the same socket,
+  and runs the app's front-end Views in the test, their reads from the server under the person's
+  rules. Then `call`, `query`, `observe(view)` with `until(test)` to wait for what it shows, `db`
+  for a form's plain save, `fetch` for the app's routes, `signOut` and `close`. Cookies are kept as
+  a browser keeps them. The sign-in screen's `post` moved to `hosts/web/signin-post.ts` and the
+  page's `/me` lookup to `shownOf` in `hosts/web/session.ts`, so both use the same code.
+  [End to end](docs/guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it). Test:
+  `testing/client.test.ts`.
+- **Test mode: `createRuntime({ testMode: true })`, for a test server on this machine.** A suite
+  signs in far more often than a person, and each app relaxed the limits with code of its own. Test
+  mode lifts them all: sign-in's tries (password and email sign-in), each person's tickets a minute
+  and browsers at once. The runtime answers only this machine's requests (a loopback socket, to a
+  loopback host, nothing saying it was forwarded) and refuses anything else with a 403, sockets
+  included; `listen` and `serve` refuse to serve it on any address but loopback; and it doesn't
+  start where the app's `links` origin is public. **A limit:** it trusts loopback, so a proxy or a
+  forwarder on the same machine (nginx's default `proxy_pass http://127.0.0.1:…`, a raw TCP
+  forwarder) makes whoever it passes on "this machine": never turn it on where one passes outside
+  traffic to the app
+  ([end to end](docs/guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it)). Features see
+  it as `ctx.testMode`. `fromHere(request)`, dev sign-in's test of a request from this machine,
+  moved into the runtime (`pairz`), with `forwarded`.
+- **Matching an existing screen, with props:** `Field hintAlign` (`start`, `center`, `end`) places a
+  field's hint or error; `Heading align`, as `Text`'s; a table column's `headerAlign` places its
+  header apart from its cells; `DataTable toolbarLayout` orders the toolbar's parts and puts each at
+  its start or end (`{ start: ["search"], end: ["content", "export"] }`), and `searchPlaceholder`
+  says its search box's words; `Select placeholder`, a first option of no value (see Changed). The
+  guide's [matching an existing screen](docs/guides/the-web-toolkit.md#matching-an-existing-screen)
+  lists them with the props already there (an `Input`'s `addon`, `addonEnd`, `icon` and `end` for a
+  currency sign or a unit, each picker's placeholder), and puts a table's own `empty` words first.
+  Tests: `hosts/web/tests/data-table.test.tsx`, `toolkit-forms.test.tsx`, `layout.test.tsx`.
+- **A table's files can keep numbers and booleans typed, when it asks:**
+  `tableExportOptions={{ values: "typed" }}` writes the field at a column's key when it's a number
+  or a boolean, else the column's words, in JSON's two shapes and every other format. A column with
+  a `text` of its own then exports the field, not its words: a price kept in cents and shown as
+  `$12.50` exports `1250`, a status code shown as "Paid" exports `2`. The default is as before: each
+  cell the screen's words. [Exporting a table](docs/guides/the-web-toolkit.md#exporting-a-table).
+  Test: `hosts/web/tests/json-export.test.ts`.
+- **Each toolkit piece's props are a type of its name, from `pairz/web`:** `InputProps`,
+  `FieldProps`, `ToolbarProps`, `TextProps`, `DataTableProps<Row>`, `TabsProps<Value>`,
+  `PickerProps<Value>`, `RowsEditorProps<Row>` and the rest, beside the option types already there
+  (`Tab`, `ConfirmOptions`, `MenuItem`, `Column`…), and `ICONS`, `IconName` and `IconLike`. The
+  guide lists the option types and every icon name.
+  [The web toolkit](docs/guides/the-web-toolkit.md). Test: `hosts/web/tests/option-types.test.ts`.
+- **The API in brief, and `pairz docs`: a coding agent looks things up instead of reading every
+  guide.** [`docs/digest.md`](docs/digest.md) lists every export of every entry point, a line each,
+  within 48 kB: a function's parameters, with an object parameter's keys (a component's props), a
+  constant's type, the icons' names, and the types by name, then the first words of its doc.
+  `npx pairz docs <name>` prints one export whole: its import, its signature with each option's doc,
+  its doc, and the sections that explain it. `npx pairz docs <words>` prints the section whose
+  heading says them, and `npx pairz docs <page>#<heading>` one section as the docs link it; a long
+  page prints its outline, and `npx pairz docs` lists every page and its sections, with their sizes.
+  It reads the installed package's docs. `llms.txt` gives each page's size, and AGENTS.md and the
+  Agent Skill send agents to the digest and `pairz docs` first. Both pages are made from the code
+  (`deno run -A scripts/digest.ts`, `--check` in CI).
+
+### Fixed
+
+- **An upsert of a document out of the caller's reach is refused, not made under the rule's id.**
+  Under a rule that fixes a field (a person reaches only their own record, `{ _id: actor.id }`), an
+  upsert whose filter named another value (another person's `_id`) matched nothing, and made a
+  document under the rule's value instead: the caller's own record, with what was meant for
+  another's (or failed as its duplicate, when it was there). It's refused now, as an insert out of
+  reach is: `That "person" document would be out of your reach.`, by every way in (an Action, REST's
+  `?upsert=true`, the socket). An upsert whose filter names a document out of reach by a field the
+  rule doesn't fix is a limit: [rules](docs/reference.md#rules-guard-and-labels). Test:
+  `runtime/tests/actor.test.ts`.
+- **`person.set` keeps the person it names, whoever's code calls it.** Called from an Action acting
+  for a person (an admin's), it wrote that person's own record instead, since their reach is only
+  themselves. It writes as the system now, as password sign-in's Actions do.
+
 ## 1.0.0-rc.98 — 2026-12-10
 
 ### Changed

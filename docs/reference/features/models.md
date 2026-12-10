@@ -141,7 +141,7 @@ and `usage`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.98`.
+It ships with `pairz@1.0.0-rc.99`.
 
 ## Listing
 

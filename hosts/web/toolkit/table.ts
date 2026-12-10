@@ -37,7 +37,10 @@ export type Column<R> = {
   text?(row: R): string;
   /** Sorted by value: `row[key]` when it's a number, else the number in its text. */
   numeric?: boolean;
+  /** Where its cells' contents sit, and its header's unless `headerAlign` says: `left` by default. */
   align?: "left" | "right" | "center";
+  /** Where its header's title sits, when not where its cells' do (`align`). */
+  headerAlign?: "left" | "right" | "center";
   /** Its width: pixels, or any CSS length (`"30%"`). Without it, the table shares the width out. */
   width?: number | string;
   /** Its cells kept on one line (a date, an amount). */
