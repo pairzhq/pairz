@@ -349,9 +349,9 @@ attachments: [{ filename: "logo.png", content: logoBase64, id: "logo" }],
 ```
 
 Accounts by username are trusted code's. An admin's screen calls `password.set` through an Action of
-the app's that says who may, and a migration brings people with the hashes another app kept
-(bcrypt's `$2a$`, `$2b$` and `$2y$` too: hashed again Pairz's way at the first sign-in).
-`email.import` takes them as well:
+the app's that says who may, and an import brings people with the hashes another app kept (bcrypt's
+`$2a$`, `$2b$` and `$2y$` too: hashed again Pairz's way at the first sign-in), all or nothing
+([Importing existing users](#importing-existing-users)). `email.import` takes them as well:
 
 ```ts
 features: [
@@ -379,6 +379,99 @@ A person signed in changes their own with `POST /signin/password/change` `{ pass
 `password.remove` `{ person }` takes an account away, and ends its sessions.
 
 Signing out is `POST /signout`. It ends the session, disconnects its browsers and clears the cookie.
+
+## Importing existing users
+
+An app that replaces another brings its people: who they are, what they are there (an employee, a
+customer, a supplier, an admin) and the passwords they sign in with. Bring them in one Action of the
+app's with `transaction: true`, so they all come or none does. Identity's Actions are atomic: called
+in it, they join its transaction, and so do the app's own writes.
+
+- **Who they are:** `person.set` `{ person, name?, email? }`, under the id the app gives them (the
+  old system's, often).
+- **How they sign in:** `password.import` `{ person, identifier, hash, name?, at? }`, by username,
+  with the hash the old system kept; `email.import` `{ person, email, hash, name?, at? }`, by email,
+  confirmed. `password.set` `{ person, identifier, password? }` makes an account with a new
+  password, or none yet.
+- **Their roles:** `org.join` `{ person, role? }` lets them into the org as an `owner`, `admin`,
+  `finance`, `member` or `guest`; `member.set`, called as the system, seats them in a space with a
+  role. What they are in the app (an employee, a customer) is the app's own records, written with
+  `ctx.db` in the same transaction.
+
+```ts
+// features/people/actions/people.import.ts
+import { defineAction, inPerson } from "pairz";
+import { must, ORG } from "pairz/features/spaces/contract";
+
+type Legacy = {
+  id: string; // their id in the old system, kept as theirs here
+  name: string;
+  email?: string;
+  username: string;
+  hash: string; // as the old system kept it
+  roles: ("employee" | "customer" | "supplier")[];
+  admin?: boolean;
+};
+
+export default defineAction({
+  description: "Brings in the old system's people, with their roles and passwords, all or nothing",
+  allow: inPerson,
+  transaction: true,
+  // The hashes stay off the record; everything it writes is on it.
+  private: ["people"],
+  run: async (ctx, input: { people: Legacy[] }) => {
+    await must(ctx, "manage", ORG, "Only the org's owners and admins import people.");
+    for (const p of input.people) {
+      await ctx.call("person.set", { person: p.id, name: p.name, email: p.email });
+      await ctx.call("password.import", { person: p.id, identifier: p.username, hash: p.hash });
+      await ctx.call("org.join", { person: p.id, role: p.admin ? "admin" : "member" });
+      for (const role of p.roles) {
+        // Run again, it updates what it made.
+        await ctx.db.collection(role).replaceOne(
+          { _id: p.id },
+          { _id: p.id, person: p.id, name: p.name },
+          { upsert: true },
+        );
+      }
+    }
+    return { imported: input.people.length };
+  },
+});
+```
+
+An admin's screen calls it (through `POST /api/actions/people.import`, as them), or a script, as the
+system (`runtime.call("people.import", { people })`). Anything that fails midway, a hash it can't
+read, an identifier that's someone else's or a write of the app's, rolls it all back: no person, no
+account, no role, no record of the app's. Fix the input and run it again.
+
+**The hashes it reads.** `password.import` and `email.import` keep a hash as it is, and make it
+again Pairz's way the first time its person signs in:
+
+| Format    | How it looks                                                         | Kept by                                                   |
+| --------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| bcrypt    | `$2a$`, `$2b$` or `$2y$`, cost 04 to 15: `$2y$10$…` (60 characters)  | PHP's `password_hash`, Laravel, Rails, Parse              |
+| Pairz 0.x | `<salt>:<hash>`: 32 and 64 hex digits, PBKDF2-SHA256, 100,000 rounds | apps on Pairz 0.x                                         |
+| Pairz     | `pbkdf2-sha256$<stages>x<iterations>$<salt>$<hash>`, base64url       | another Pairz app (what `password.set` and sign-ups keep) |
+
+Any other (an unsalted MD5 or SHA-1, argon2, scrypt, another app's PBKDF2) is refused (`invalid`),
+and with it the whole import. Check the hashes before importing. For people whose hash Pairz can't
+read, make an account with no password (`password.set` without `password`), and an admin gives them
+one later; with email sign-in, someone whose email you kept (`person.set`) chooses one with "Forgot
+your password?".
+
+**On the record.** The import is a business write: keep it recorded, and name what mustn't be in the
+log in `private` (here, the list, with its hashes). `password.import` is unrecorded itself, since
+its input holds a hash, but what it writes is on the record without it, as the import's.
+
+**Limits.**
+
+- In the transaction, `ctx.call` reaches only atomic Actions: identity's above, and the app's own
+  declared `atomic: true`. A welcome message isn't one: send it once the import has committed, from
+  a Processor hearing an event the import emits.
+- One transaction holds the store's writer while it runs, and other writes wait for it. Bring a
+  large set in batches, each all or nothing.
+- A new password for someone who had one (`password.set`) ends their sessions once the transaction
+  commits, and none if it rolls back.
 
 ## The sign-in page's words
 

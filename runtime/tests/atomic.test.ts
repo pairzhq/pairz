@@ -7,6 +7,7 @@
  * again and one after a commit answers from the record. Each write answers
  * to the call that made it. A callee that isn't atomic is refused before
  * any of it runs; one that fails, or reaches the world, rolls it all back.
+ * Browsers it ends, it ends once the transaction commits.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
@@ -475,3 +476,68 @@ each(
   },
   ["memory"],
 );
+
+test("ending browsers in a transaction waits for its commit, and ends none if it rolls back", async () => {
+  // Who a request is, kept a moment: forgotten when its actor's browsers end.
+  let asked = 0;
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [defineFeature({
+      name: "door",
+      collections: {
+        pass: defineCollection({
+          schema: { type: "object", properties: { at: { type: "string" } } },
+          queries: {
+            actor: () => {
+              asked++;
+              return ana;
+            },
+          },
+        }),
+      },
+      who: (request, { query }) =>
+        request.headers.get("x-pass") ? query<Actor | null>("pass.actor", {}) : null,
+      routes: { "/me": (_request, { actor }) => Response.json({ actor }) },
+      actions: {
+        "pass.end": defineAction({
+          atomic: true,
+          input: object,
+          run: async (ctx) => ({ ended: await ctx.disconnect(ana) }),
+        }),
+        "pass.revoke": defineAction({
+          transaction: true,
+          input: { type: "object", properties: { fail: { type: "boolean" } } },
+          run: async (ctx, { fail }) => {
+            await ctx.db.collection("pass").insertOne({ _id: "revoked", at: "now" });
+            const ended = await ctx.call("pass.end", {});
+            if (fail) throw failure("stopped", "Stopped before it committed.");
+            return ended;
+          },
+        }),
+      },
+    })],
+  });
+  try {
+    const me = async () =>
+      await (await runtime.fetch(
+        new Request("http://localhost/me", { headers: { "x-pass": "1" } }),
+      )).json();
+    assertEquals(await me(), { actor: ana });
+    await me();
+    assertEquals(asked, 1);
+    // Rolled back: her browsers stay, and who she was is still kept.
+    await assertRejects(
+      () => runtime.call("pass.revoke", { fail: true }),
+      Error,
+      "Stopped before it committed.",
+    );
+    await me();
+    assertEquals(asked, 1);
+    // Committed: they end then, so who a request of hers is gets asked again.
+    assertEquals(await runtime.call("pass.revoke", {}), { ended: 0 });
+    await me();
+    assertEquals(asked, 2);
+  } finally {
+    await runtime.close();
+  }
+});

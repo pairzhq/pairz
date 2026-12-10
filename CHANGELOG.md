@@ -1,3 +1,31 @@
+## Unreleased
+
+### Added
+
+- **Importing existing users is all or nothing.** An app's Action with `transaction: true` brings
+  people from the system it replaces, with their roles and the password hashes that system kept, in
+  one transaction: identity's Actions are atomic now, so they join it (`person.set`,
+  `password.import`, `password.set`, `password.remove`, `email.import`, `credential.revoke`, and
+  spaces' `org.join` and `member.set`), and a failure midway leaves no person, account, role or
+  record of the app's behind. Called any other way, each runs as before.
+  [Importing existing users](docs/guides/serving-on-the-web.md#importing-existing-users) has the
+  Action, the hashes `password.import` reads (bcrypt's `$2a$`, `$2b$` and `$2y$`, Pairz 0.x's
+  `salt:hash` and Pairz's own) and its limits. Test:
+  `features/password-sign-in/tests/import.test.ts`.
+
+### Changed
+
+- **`ctx.disconnect` in a transaction ends the browsers once it commits, and none if it rolls
+  back.** It threw in an atomic Action called into one, and in a `transaction: true` Action. There
+  it now answers 0 at once, and ends them after the commit. So a password an admin replaces in a
+  transaction ends the person's sessions only if it commits.
+
+### Fixed
+
+- **`person.set` keeps the person it names, whoever's code calls it.** Called from an Action acting
+  for a person (an admin's), it wrote that person's own record instead, since their reach is only
+  themselves. It writes as the system now, as password sign-in's Actions do.
+
 ## 1.0.0-rc.98 — 2026-12-10
 
 ### Changed

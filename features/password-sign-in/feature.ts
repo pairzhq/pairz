@@ -9,7 +9,9 @@
  *   through an Action of the app's that says who may), `password.import`
  *   brings one with the hash another app kept (bcrypt's `$2a$`, `$2b$`,
  *   `$2y$`; hashed again our way at the first sign-in), and
- *   `password.remove` takes one away, with every session.
+ *   `password.remove` takes one away, with every session. Each is atomic:
+ *   an import calls them in its transaction, with identity's `person.set`
+ *   and the app's own records, all or nothing.
  * - **Signing in:** `password.sign-in` `{ identifier, password }`, one
  *   refusal for anything wrong (`unauthorized`), as slow for an identifier
  *   nobody has. An identifier is read without spaces and case, and without
