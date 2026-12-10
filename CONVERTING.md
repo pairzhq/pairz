@@ -128,7 +128,9 @@ does this:
     gives an enum of one. Where the old schema has a bare enum (`{ enum: ["a", "b"] }`, no `type`),
     type it as the union anyway: `same-features` takes the two as the same when the type takes every
     member (all strings with `string`, numbers with `number`, whole numbers with `integer`), and
-    prints how many it took that way (`--verbose` lists them).
+    prints how many it took that way (`--verbose` lists them). An enum spread from a constant
+    (`{ enum: [...ENGINES] }`) can be its type, `(typeof ENGINES)[number]` or `keyof typeof PANEL`,
+    when the constant's type keeps the literals (`as const`, not `: Record<string, string>`).
   - `T | null` gives `type: [T, "null"]`, with T's constraints alongside. `@integer` on
     `number | null` gives `type: ["integer", "null"]`. An object or null (`Open | null`) gives
     `anyOf: [T, { type: "null" }]`, in the order written: `null | Template` puts null first.
@@ -152,7 +154,9 @@ does this:
 - **A schema constant, embedded:** `field: Infer<typeof CONST>` or `field?: Infer<typeof CONST>`
   gives `CONST` exactly as it is written, a bare `{ enum: [...] }` included. In a union it stays a
   branch of its own: `Infer<typeof LATEST> | null` gives `anyOf: [LATEST, { type: "null" }]`, as
-  `chat.archive`'s `latest` and boards' `orNull(…)` say it.
+  `chat.archive`'s `latest` and boards' `orNull(…)` say it. The compiler must read `CONST` as a
+  value: whatever it names must be `as const` too (boards' `LIMITS`, routines' `KINDS`). Otherwise
+  it quietly writes the TypeScript type instead, its constraints lost: `same-features` shows it.
 - **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
   almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
   see `features/contacts/actions/contact.start.ts`. The same holds for a type alias a collection's
