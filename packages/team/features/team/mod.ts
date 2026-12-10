@@ -280,7 +280,80 @@ export const team: Feature = defineFeature({
     },
   },
   collections: {
-    "agent": collectionAgent,
+    "agent": {
+      ...collectionAgent,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "effort": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "like": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "off": {
+            "type": "boolean"
+          },
+          "tools": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "add": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "remove": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "instructions",
+          "name"
+        ]
+      },
+    },
   },
   resources: {
     "agentSources": resourceAgentSources,

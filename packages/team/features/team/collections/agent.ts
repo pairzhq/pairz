@@ -23,60 +23,43 @@
  * - `team`: the org's team, for its page: the app's agents (as the org has
  *   them: as they are, changed, or taken off), then the org's own.
  */
-import { defineCollection, type Infer, people } from "pairz";
+import { defineCollection, people } from "pairz";
 import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/features/agents/contract";
 import { definitionOf } from "../lib/definition.ts";
 import { ORG } from "pairz/features/access/contract";
 
-const agentSchema = {
-  type: "object",
-  properties: {
-    /** What it's shown as ("Maya"); its `_id` is what it's called by. */
-    name: { type: "string" },
-    /** What it does, for people and for other agents deciding whom to message. */
-    description: { type: "string" },
-    instructions: { type: "string" },
-    /** `"provider/model"` or an alias (see the models feature). */
-    model: { type: "string" },
-    effort: { type: "string" },
-    /**
-     * Names of `tools` resources it may call, and `send_message` to talk to
-     * others. The org's version of one of the app's keeps what it changed of
-     * the app's: those it added and took away (`{ add, remove }`); a whole
-     * list there, saved before rc.83, reads as the app's plus what it has
-     * beyond them, and is kept as changes when it's next saved.
-     */
-    tools: {
-      anyOf: [
-        { type: "array", items: { type: "string" } },
-        {
-          type: "object",
-          properties: {
-            add: { type: "array", items: { type: "string" } },
-            remove: { type: "array", items: { type: "string" } },
-          },
-          additionalProperties: false,
-        },
-      ],
-    },
-    /** An emoji it's shown with. */
-    icon: { type: "string" },
-    /** Where it was made: who manage that space change it; `*`, the org's own. */
-    in: { type: "string" },
-    /** One of the app's the org took off its team (on the org's version of it). */
-    off: { type: "boolean" },
-    /** One of the app's agents whose model it takes, where the app chooses models. */
-    like: { type: "string" },
-    /** Who made it: `person:ana`. */
-    by: { type: "string" },
-    at: { type: "string" },
-  },
-  // The org's version of one of the app's has no model of its own: the app's (and its tiers) choose.
-  required: ["name", "instructions", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface AgentFields {
+  // What it's shown as ("Maya"); its `_id` is what it's called by.
+  name: string;
+  // What it does, for people and for other agents deciding whom to message.
+  description?: string;
+  instructions: string;
+  // `"provider/model"` or an alias (see the models feature). The org's version of one of the
+  // app's has none of its own: the app's (and its tiers) choose.
+  model?: string;
+  effort?: string;
+  // Names of `tools` resources it may call, and `send_message` to talk to others. The org's
+  // version of one of the app's keeps what it changed of the app's: those it added and took away
+  // (`{ add, remove }`); a whole list there, saved before rc.83, reads as the app's plus what it
+  // has beyond them, and is kept as changes when it's next saved.
+  tools?: string[] | { add?: string[]; remove?: string[] };
+  // An emoji it's shown with.
+  icon?: string;
+  // Where it was made: who manage that space change it; `*`, the org's own.
+  in?: string;
+  // One of the app's the org took off its team (on the org's version of it).
+  off?: boolean;
+  // One of the app's agents whose model it takes, where the app chooses models.
+  like?: string;
+  // Who made it: `person:ana`.
+  by?: string;
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export default defineCollection({
-  schema: agentSchema,
+export default defineCollection<AgentFields>({
   queries: {
     known: {
       description: "Every agent the asker has met: the app's, and people's in spaces they reach",
@@ -158,7 +141,7 @@ export default defineCollection({
   },
 });
 
-export type AgentDoc = Infer<typeof agentSchema> & { _id: string };
+export type AgentDoc = AgentFields & { _id: string };
 
 /**
  * An agent of the org's team, as its page shows it: one of the app's as it is
