@@ -93,6 +93,8 @@ world. Check what the model read, the record, what a person sees, and what calle
   nothing is left to run.
 - **Mail in tests:** `captureEmail()`. Open development mail as files with
   `resources.email.capture.directory`.
+- **[End to end, drive the app with `testClient`, not a browser](docs/guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it),**
+  served with `createRuntime({ testMode: true })`.
 
 The kit and its tests: [its tests, offline](docs/guides/the-compiler.md#its-tests-offline). Every
 fake: [tests](docs/reference.md#tests).

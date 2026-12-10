@@ -4,9 +4,8 @@
  * (`dev.sign-in`) and sets the session's cookie. From anywhere else, there's
  * no such route: a 404.
  */
-import { jsonOf, type Route } from "../../../../runtime/mod.ts";
+import { fromHere, jsonOf, type Route } from "../../../../runtime/mod.ts";
 import { signedIn } from "../../../identity/contract.ts";
-import { fromHere } from "../../lib/here.ts";
 import { publicOrigin } from "../../lib/nearby.ts";
 
 const json = (value: unknown, status = 200) =>

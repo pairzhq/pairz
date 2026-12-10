@@ -52,7 +52,7 @@ import {
   SESSION,
 } from "./browsers.ts";
 import { expiring } from "./expiring.ts";
-import { checkHttp, createFetch, SOCKET } from "./fetch.ts";
+import { checkHttp, createFetch, SOCKET, testModeProblem } from "./fetch.ts";
 import { createTickets } from "./tickets.ts";
 import { memoryStore } from "./memory.ts";
 import {
@@ -446,6 +446,14 @@ export async function createOwner(
      * `clock`. `false` never checks: a store no other process can open.
      */
     fenceCheck?: number | false;
+    /**
+     * Test mode, for a server an app's end-to-end tests drive on this machine
+     * (see fetch.ts): it answers this machine's requests alone, and lifts
+     * what keeps one person from asking too much: tickets a minute, browsers
+     * at once, and what features count (`ctx.testMode`: sign-in's tries). It
+     * doesn't start where the app's `links` origin is public.
+     */
+    testMode?: boolean;
   },
 ): Promise<Owner> {
   const { store } = options;
@@ -457,12 +465,19 @@ export async function createOwner(
   if (limited) throw invalid(limited);
   const registry = merge(options.features);
   checkHttp(registry);
+  const testMode = options.testMode === true;
+  const untestable = testMode ? testModeProblem(registry.resources) : undefined;
+  if (untestable) throw invalid(untestable);
   // What looks wrong: told through `warn` (the console, once a message, by default).
   const warn = options.warn === false ? () => {} : options.warn ?? warnOnce;
   for (const message of registry.warnings) warn(message);
   // What browsers connect with: a one-time ticket, from `POST /connect` (see fetch.ts).
   const tickets = createTickets(
-    options.browsers?.tickets !== undefined ? { perMinute: options.browsers.tickets } : {},
+    testMode
+      ? { perMinute: Infinity }
+      : options.browsers?.tickets !== undefined
+      ? { perMinute: options.browsers.tickets }
+      : {},
   );
   // The socket `runtime.fetch` accepts, `/oxian`, beside the transports the app gives.
   const transports: Transport[] =
@@ -2017,6 +2032,7 @@ export async function createOwner(
     hypervisor,
     api: rest,
     lost: { now: () => lostWith !== undefined, promise: losing.promise },
+    testMode,
   });
   /**
    * A worker kind's Action hears one come or go, as the system; its failure
@@ -2079,7 +2095,18 @@ export async function createOwner(
       api.call(action, input, { actor, ...(id !== undefined ? { id: callIdOf(actor, id) } : {}) }),
     emit: (type, data, actor) => emit(type, data, { actor }),
     dispatch: (input) => hypervisor.dispatch(input),
-    ...(options.browsers ? { limits: options.browsers } : {}),
+    // In test mode, anyone's browsers at once are as many as a suite opens.
+    ...(testMode
+      ? {
+        limits: {
+          ...options.browsers,
+          sockets: Infinity,
+          contact: { ...options.browsers?.contact, sockets: Infinity },
+        },
+      }
+      : options.browsers
+      ? { limits: options.browsers }
+      : {}),
   });
 
   // Sends a job to an executor; its live frames are published as they arrive.

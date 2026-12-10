@@ -40,26 +40,12 @@ import { Input } from "./toolkit/input.tsx";
 import { Notice } from "./toolkit/notice.tsx";
 import { Spinner } from "./toolkit/spinner.tsx";
 
-/** What signing in answers: who, and (with many orgs) the org they land in. */
-export type SignedIn = { person: string; org?: { name: string; kind: "personal" | "team" } };
+import { post, type SignedIn } from "./signin-post.ts";
+
+export { post, type SignedIn };
 
 /** A refusal as a sign-in route said it: its words, and its code (`unverified`, `too_many`…). */
 type Refused = Error & { code?: string };
-
-/** A sign-in route asked: what it answers, or its refusal thrown (`offline`: no answer at all). */
-export async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  }).catch(() => undefined);
-  if (!response) throw Object.assign(new Error("offline"), { code: "offline" });
-  const answer = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw Object.assign(new Error(answer.error ?? response.statusText), { code: answer.code });
-  }
-  return answer as T;
-}
 
 /**
  * A phrase with blanks filled by what's drawn there (an address in bold, a

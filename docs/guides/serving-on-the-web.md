@@ -625,6 +625,11 @@ await runtime.fetch(new Request("http://localhost/hooks/ping", init));
 To connect a client in the process as someone, add `testWho` from `pairz/testing` to the runtime's
 features, and take its tickets from `/connect` with `ticketFor(runtime, actor)`.
 
+An end-to-end test serves the app on a port in test mode (`createRuntime({ testMode: true })`) and
+drives it as its page does, with `testClient(url)` from `pairz/testing`: signing in, Actions,
+queries and Views over the same socket, with no browser
+([end to end](the-compiler.md#end-to-end-the-app-as-its-page-drives-it)).
+
 ## Related
 
 - [Many stores behind one address](many-stores.md): one `fetch` for many units, on SQLite,

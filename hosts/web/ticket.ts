@@ -29,16 +29,23 @@ const busy = (status: number) => status >= 500 || status === 429 || status === 4
 
 /**
  * A ticket for one connection from the app at `base` (`""` for this
- * origin's root), or nothing when the browser is nobody (401).
+ * origin's root), or nothing when the browser is nobody (401). It asks
+ * `most` times at most (the page: until it's answered), then throws what
+ * the last answer said.
  */
 export async function ticketFrom(
   base: string,
   send: typeof fetch = globalThis.fetch.bind(globalThis),
+  most = Infinity,
 ): Promise<{ ticket: string; actor: Who } | undefined> {
   for (let tries = 0;; tries++) {
     const response = await send(`${base}/connect`, { method: "POST" }).catch(() => undefined);
     if (response?.status === 401) return undefined;
-    if (response && !busy(response.status)) return await answered(response, "couldntConnect");
+    const last = tries + 1 >= most;
+    if (response && (!busy(response.status) || last)) {
+      return await answered(response, "couldntConnect");
+    }
+    if (last) throw new Error(say("couldntConnect"));
     await response?.body?.cancel().catch(() => {});
     await pause(backoff(tries));
   }

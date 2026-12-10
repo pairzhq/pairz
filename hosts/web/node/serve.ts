@@ -10,6 +10,10 @@
  * what's this machine's alone goes by (dev sign-in). Bun and Deno run it
  * too, through their Node compatibility.
  *
+ * A runtime in test mode (`createRuntime({ testMode: true })`) answers this
+ * machine alone: it's served on a loopback address only, and listening
+ * elsewhere (`0.0.0.0`) is refused.
+ *
  * Serving a runtime's own handler (`runtime.fetch`), it also stops when that
  * runtime loses its store to another owner (`runtime.lost`): it stops
  * listening (its sockets close, and clients reconnect, to whoever serves
@@ -18,7 +22,8 @@
 import process from "node:process";
 import type { Hypervisor } from "@oxian/oxian-js";
 import { serve as oxian } from "@oxian/oxian-js/adapters/node";
-import { lostOf, upgradeOf } from "../../../runtime/fetch.ts";
+import { lostOf, testModeOf, upgradeOf } from "../../../runtime/fetch.ts";
+import { loopback } from "../../../runtime/site.ts";
 
 /** Where to listen. */
 export type ListenOptions = {
@@ -59,6 +64,11 @@ export async function listen(
   options: ListenOptions = {},
 ): Promise<Listener> {
   const { hostname = "127.0.0.1", port = 0, signal, stopped = exit } = options;
+  if (testModeOf(fetch) && !loopback(hostname)) {
+    throw new Error(
+      `A runtime in test mode answers this machine only: listen on 127.0.0.1, not ${hostname}`,
+    );
+  }
   // Oxian's adapter asks what it serves only to prepare requests, after asking once if it's open.
   // A runtime's own socket goes to its Hypervisor's decision directly (`upgradeOf`); any other
   // answer, a route's socket included, as it is.
