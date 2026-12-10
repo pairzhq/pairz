@@ -139,7 +139,7 @@ What each Action takes (`features.json` has each whole schema):
 | `tiers.plansFirst` | `on`            |                                                              |
 | `tiers.remove`     | `tier`          |                                                              |
 | `tiers.restore`    | `tier`          |                                                              |
-| `tiers.save`       |                 | `tier`, `title`, `description`, `kinds`, `fallbacks`, `from` |
+| `tiers.save`       |                 | `description`, `fallbacks`, `from`, `kinds`, `tier`, `title` |
 
 ## Where it shows
 

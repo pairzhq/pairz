@@ -57,7 +57,7 @@ What each Action takes (`features.json` has each whole schema):
 | Action        | Required | Optional                        |
 | ------------- | -------- | ------------------------------- |
 | `shell.print` | `person` | `hints`, `item`, `kind`, `text` |
-| `shell.set`   | `person` | `open`, `listed`, `space`       |
+| `shell.set`   | `person` | `listed`, `open`, `space`       |
 
 ## Where it shows
 

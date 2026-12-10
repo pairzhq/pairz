@@ -89,14 +89,14 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required                          | Optional                                                         |
 | ---------------- | --------------------------------- | ---------------------------------------------------------------- |
-| `routine.create` | `in`, `text`, `agent`, `schedule` | `name`, `post`, `chatName`, `thread`, `paused`                   |
+| `routine.create` | `agent`, `in`, `schedule`, `text` | `chatName`, `name`, `paused`, `post`, `thread`                   |
 | `routine.delete` | `routine`                         |                                                                  |
 | `routine.fire`   | `routine`                         |                                                                  |
 | `routine.origin` | `id`                              |                                                                  |
 | `routine.pause`  | `routine`                         |                                                                  |
 | `routine.resume` | `routine`                         |                                                                  |
 | `routine.run`    | `routine`                         |                                                                  |
-| `routine.update` | `routine`                         | `name`, `text`, `agent`, `schedule`, `post`, `chatName`, `adopt` |
+| `routine.update` | `routine`                         | `adopt`, `agent`, `chatName`, `name`, `post`, `schedule`, `text` |
 
 Agents act through its 4 tools, as whoever they work for:
 

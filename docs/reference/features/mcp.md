@@ -165,7 +165,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required                              | Optional                           |
 | ------------------ | ------------------------------------- | ---------------------------------- |
-| `mcp.call`         | `line`, `tool`, `input`, `call`, `by` | `thread`, `user`, `address`, `app` |
+| `mcp.call`         | `by`, `call`, `input`, `line`, `tool` | `address`, `app`, `thread`, `user` |
 | `mcp.conversation` | `conversations`                       |                                    |
 | `mcp.prune`        | nothing                               |                                    |
 | `mcp.public`       | `input`, `line`, `tool`               |                                    |

@@ -48,9 +48,9 @@ It keeps 3 collections, 2 of them on the record.
 
 | Collection         | Kept as                    | Fields                                                                                                                           |
 | ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `document`         | documents                  | `in`, `title`, `text`, `version`, `size`, `createdBy`, `createdAt`, `savedBy`, `savedAt`, `savedFor`                             |
-| `documentPresence` | in memory, gone on restart | `document`, `in`, `who`, `state`, `at`                                                                                           |
-| `documentVersion`  | documents                  | `document`, `in`, `version`, `title`, `text`, `by`, `for`, `at`, `kind`, `merged`, `base`, `from`, `added`, `removed`, `renamed` |
+| `document`         | documents                  | `createdAt`, `createdBy`, `in`, `savedAt`, `savedBy`, `savedFor`, `size`, `text`, `title`, `version`                             |
+| `documentPresence` | in memory, gone on restart | `at`, `document`, `in`, `state`, `who`                                                                                           |
+| `documentVersion`  | documents                  | `added`, `at`, `base`, `by`, `document`, `for`, `from`, `in`, `kind`, `merged`, `removed`, `renamed`, `text`, `title`, `version` |
 
 The access rules cover `document`, `documentPresence` and `documentVersion`: each document is in a
 space, and only those who reach the space reach it.
@@ -82,12 +82,12 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action              | Required                    | Optional        |
 | ------------------- | --------------------------- | --------------- |
-| `document.create`   | `in`                        | `title`, `text` |
+| `document.create`   | `in`                        | `text`, `title` |
 | `document.delete`   | `document`                  |                 |
 | `document.presence` | `document`, `page`, `state` |                 |
 | `document.rename`   | `document`, `title`         |                 |
 | `document.restore`  | `document`, `version`       |                 |
-| `document.save`     | `document`, `base`, `text`  | `title`         |
+| `document.save`     | `base`, `document`, `text`  | `title`         |
 
 Agents act through its 5 tools, as whoever they work for:
 

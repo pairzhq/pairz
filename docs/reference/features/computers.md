@@ -91,8 +91,8 @@ It keeps 7 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                                                                                             |
 | ------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `computer`   | documents | `owner`, `name`, `secret`, `pending`, `online`, `seen`, `info`, `approve`, `status`, `engines`, `at`; private: `pending`, `secret` |
-| `desk`       | documents | `in`, `computer`, `owner`, `name`, `online`, `seen`, `info`, `folder`, `approve`, `status`, `answers`, `default`, `at`             |
+| `computer`   | documents | `approve`, `at`, `engines`, `info`, `name`, `online`, `owner`, `pending`, `secret`, `seen`, `status`; private: `pending`, `secret` |
+| `desk`       | documents | `answers`, `approve`, `at`, `computer`, `default`, `folder`, `in`, `info`, `name`, `online`, `owner`, `seen`, `status`             |
 | `domain`     | documents | `at`, `by`, `certificate`, `name`, `space`, `token`, `verified`                                                                    |
 | `enrollment` | documents | `computer`, `expires`, `in`, `owner`                                                                                               |
 | `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `name`, `sealed`, `secret`, `space`, `value`; private: `sealed`                            |
@@ -185,15 +185,15 @@ What each Action takes (`features.json` has each whole schema):
 | Action                        | Required                                                   | Optional                                              |
 | ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
 | `computer.admit`              | `secret`                                                   |                                                       |
-| `computer.allowOrigin`        | `kind`, `id`, `desk`, `agent`, `work`, `allow`             |                                                       |
-| `computer.allowed`            | `thread`, `agent`, `kind`, `detail`                        | `computer`, `preview`                                 |
+| `computer.allowOrigin`        | `agent`, `allow`, `desk`, `id`, `kind`, `work`             |                                                       |
+| `computer.allowed`            | `agent`, `detail`, `kind`, `thread`                        | `computer`, `preview`                                 |
 | `computer.claimNames`         | nothing                                                    |                                                       |
 | `computer.code`               |                                                            | `in`                                                  |
 | `computer.connected`          | nothing                                                    |                                                       |
 | `computer.default`            | `desk`                                                     |                                                       |
-| `computer.engine`             | `engine`, `model`, `instructions`, `tools`, `prompt`, `id` | `computer`, `session`, `from`, `results`              |
+| `computer.engine`             | `engine`, `id`, `instructions`, `model`, `prompt`, `tools` | `computer`, `from`, `results`, `session`              |
 | `computer.engine.cancel`      | `computer`, `session`                                      |                                                       |
-| `computer.engine.login`       | `computer`, `engine`                                       | `input`, `stop`, `install`                            |
+| `computer.engine.login`       | `computer`, `engine`                                       | `input`, `install`, `stop`                            |
 | `computer.engine.logout`      | `computer`, `engine`                                       |                                                       |
 | `computer.engines`            | nothing                                                    |                                                       |
 | `computer.enrollment`         | `computer`                                                 |                                                       |
@@ -202,10 +202,10 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.mark`               | `computer`, `status`                                       |                                                       |
 | `computer.move`               | `desk`, `to`                                               |                                                       |
 | `computer.prepare`            | `computer`                                                 |                                                       |
-| `computer.preview`            |                                                            | `in`, `desk`, `computer`, `job`, `port`, `visibility` |
+| `computer.preview`            |                                                            | `computer`, `desk`, `in`, `job`, `port`, `visibility` |
 | `computer.preview.visibility` | `label`, `visibility`                                      |                                                       |
 | `computer.previews`           |                                                            | `in`                                                  |
-| `computer.provision`          | `owner`, `name`                                            | `in`, `approve`                                       |
+| `computer.provision`          | `name`, `owner`                                            | `approve`, `in`                                       |
 | `computer.publish`            | `label`, `name`                                            |                                                       |
 | `computer.publish.check`      | `name`                                                     | `label`                                               |
 | `computer.ready`              | `id`                                                       |                                                       |
@@ -220,7 +220,7 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.upload`             | `desk`, `path`                                             |                                                       |
 | `computer.view`               | `desk`                                                     |                                                       |
 | `computer.watch`              | `id`                                                       |                                                       |
-| `computer.work`               | `desk`, `work`                                             | `input`, `as`                                         |
+| `computer.work`               | `desk`, `work`                                             | `as`, `input`                                         |
 | `domain.claim`                | `host`, `name`                                             |                                                       |
 | `domain.list`                 |                                                            | `in`                                                  |
 | `domain.remove`               | `host`                                                     |                                                       |

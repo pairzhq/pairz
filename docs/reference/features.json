@@ -19,34 +19,30 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "person",
-            "provider",
-            "status",
+            "connected",
+            "expires",
             "label",
+            "person",
             "plan",
             "problem",
-            "connected",
+            "provider",
             "refreshed",
-            "expires",
-            "rev"
+            "rev",
+            "status"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "person": {
+              "connected": {
                 "type": "string"
               },
-              "provider": {
+              "expires": {
                 "type": "string"
-              },
-              "status": {
-                "enum": [
-                  "connected",
-                  "needs_reconnect",
-                  "revoked"
-                ]
               },
               "label": {
+                "type": "string"
+              },
+              "person": {
                 "type": "string"
               },
               "plan": {
@@ -55,25 +51,30 @@
               "problem": {
                 "type": "string"
               },
-              "connected": {
+              "provider": {
                 "type": "string"
               },
               "refreshed": {
                 "type": "string"
               },
-              "expires": {
-                "type": "string"
-              },
               "rev": {
                 "type": "integer"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "connected",
+                  "needs_reconnect",
+                  "revoked"
+                ]
               }
             },
             "required": [
+              "connected",
+              "label",
               "person",
               "provider",
-              "status",
-              "label",
-              "connected"
+              "status"
             ]
           },
           "durable": true,
@@ -1207,26 +1208,26 @@
           "summary": "",
           "kind": "documents",
           "fields": [
+            "archived",
+            "at",
+            "by",
+            "columns",
+            "description",
             "in",
             "name",
-            "description",
-            "columns",
-            "archived",
-            "by",
-            "at",
-            "updatedBy",
-            "updated"
+            "updated",
+            "updatedBy"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "in": {
+              "archived": {
                 "type": "string"
               },
-              "name": {
+              "at": {
                 "type": "string"
               },
-              "description": {
+              "by": {
                 "type": "string"
               },
               "columns": {
@@ -1247,27 +1248,27 @@
                   ]
                 }
               },
-              "archived": {
+              "description": {
                 "type": "string"
               },
-              "by": {
+              "in": {
                 "type": "string"
               },
-              "at": {
-                "type": "string"
-              },
-              "updatedBy": {
+              "name": {
                 "type": "string"
               },
               "updated": {
                 "type": "string"
+              },
+              "updatedBy": {
+                "type": "string"
               }
             },
             "required": [
-              "in",
-              "name",
+              "at",
               "columns",
-              "at"
+              "in",
+              "name"
             ]
           },
           "durable": true,
@@ -1287,42 +1288,45 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "in",
+            "assignee",
+            "at",
             "board",
+            "by",
             "column",
+            "description",
+            "due",
+            "in",
+            "labels",
             "order",
             "title",
-            "description",
-            "assignee",
-            "labels",
-            "due",
-            "by",
-            "at",
-            "updatedBy",
-            "updated"
+            "updated",
+            "updatedBy"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "in": {
+              "assignee": {
+                "type": "string"
+              },
+              "at": {
                 "type": "string"
               },
               "board": {
                 "type": "string"
               },
-              "column": {
+              "by": {
                 "type": "string"
               },
-              "order": {
-                "type": "number"
-              },
-              "title": {
+              "column": {
                 "type": "string"
               },
               "description": {
                 "type": "string"
               },
-              "assignee": {
+              "due": {
+                "type": "string"
+              },
+              "in": {
                 "type": "string"
               },
               "labels": {
@@ -1331,29 +1335,26 @@
                   "type": "string"
                 }
               },
-              "due": {
-                "type": "string"
+              "order": {
+                "type": "number"
               },
-              "by": {
-                "type": "string"
-              },
-              "at": {
-                "type": "string"
-              },
-              "updatedBy": {
+              "title": {
                 "type": "string"
               },
               "updated": {
                 "type": "string"
+              },
+              "updatedBy": {
+                "type": "string"
               }
             },
             "required": [
-              "in",
+              "at",
               "board",
               "column",
+              "in",
               "order",
-              "title",
-              "at"
+              "title"
             ]
           },
           "durable": true,
@@ -1391,28 +1392,28 @@
           "input": {
             "type": "object",
             "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 20
+              },
+              "description": {
+                "maxLength": 20000,
+                "type": "string"
+              },
               "in": {
                 "type": "string",
                 "minLength": 1
               },
               "name": {
-                "type": "string",
+                "maxLength": 80,
                 "minLength": 1,
-                "maxLength": 80
-              },
-              "description": {
-                "type": "string",
-                "maxLength": 20000
-              },
-              "columns": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 20,
-                "items": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                }
+                "type": "string"
               }
             },
             "required": [
@@ -1470,33 +1471,15 @@
           "input": {
             "type": "object",
             "properties": {
+              "archived": {
+                "type": "boolean"
+              },
               "board": {
                 "type": "string",
                 "minLength": 1
               },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 80
-              },
-              "description": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 20000
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "archived": {
-                "type": "boolean"
-              },
               "columns": {
                 "type": "array",
-                "minItems": 1,
-                "maxItems": 20,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -1504,18 +1487,36 @@
                       "type": "string"
                     },
                     "name": {
-                      "type": "string",
+                      "maxLength": 40,
                       "minLength": 1,
-                      "maxLength": 40
+                      "type": "string"
                     }
                   },
                   "required": [
                     "name"
                   ],
                   "additionalProperties": false
-                }
+                },
+                "minItems": 1,
+                "maxItems": 20
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "maxLength": 20000,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "into": {
+                "type": "string"
+              },
+              "name": {
+                "maxLength": 80,
+                "minLength": 1,
                 "type": "string"
               }
             },
@@ -1543,16 +1544,9 @@
           "input": {
             "type": "object",
             "properties": {
-              "board": {
-                "type": "string",
-                "minLength": 1
-              },
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "column": {
+              "assignee": {
+                "maxLength": 200,
+                "pattern": "^(person|agent):.+$",
                 "type": "string"
               },
               "at": {
@@ -1561,27 +1555,34 @@
                   "bottom"
                 ]
               },
+              "board": {
+                "type": "string",
+                "minLength": 1
+              },
+              "column": {
+                "type": "string"
+              },
               "description": {
-                "type": "string",
-                "maxLength": 20000
-              },
-              "assignee": {
-                "type": "string",
-                "pattern": "^(person|agent):.+$",
-                "maxLength": 200
-              },
-              "labels": {
-                "type": "array",
-                "maxItems": 12,
-                "items": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 32
-                }
+                "maxLength": 20000,
+                "type": "string"
               },
               "due": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              "title": {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
               }
             },
             "required": [
@@ -1639,16 +1640,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "card": {
-                "type": "string",
-                "minLength": 1
-              },
-              "column": {
-                "type": "string"
-              },
-              "before": {
-                "type": "string"
-              },
               "after": {
                 "type": "string"
               },
@@ -1657,6 +1648,16 @@
                   "top",
                   "bottom"
                 ]
+              },
+              "before": {
+                "type": "string"
+              },
+              "card": {
+                "type": "string",
+                "minLength": 1
+              },
+              "column": {
+                "type": "string"
               }
             },
             "required": [
@@ -1684,48 +1685,27 @@
           "input": {
             "type": "object",
             "properties": {
+              "assignee": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "pattern": "^(person|agent):.+$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "card": {
                 "type": "string",
                 "minLength": 1
               },
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
               "description": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "maxLength": 20000
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "assignee": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "pattern": "^(person|agent):.+$",
-                    "maxLength": 200
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "labels": {
-                "anyOf": [
-                  {
-                    "type": "array",
-                    "maxItems": 12,
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 32
-                    }
+                    "maxLength": 20000,
+                    "type": "string"
                   },
                   {
                     "type": "null"
@@ -1735,13 +1715,34 @@
               "due": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
                   },
                   {
                     "type": "null"
                   }
                 ]
+              },
+              "labels": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "maxLength": 32,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 12,
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "title": {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
               }
             },
             "required": [
@@ -2180,67 +2181,117 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "owner",
-            "for",
-            "staff",
             "agent",
-            "thread",
-            "in",
-            "work",
-            "on",
-            "detail",
-            "text",
+            "answers",
+            "at",
+            "call",
             "covers",
+            "decided",
+            "detail",
+            "for",
+            "grant",
+            "in",
             "name",
+            "on",
+            "origin",
+            "owner",
             "people",
             "preview",
-            "answers",
-            "origin",
-            "call",
             "question",
             "reply",
+            "staff",
             "status",
-            "grant",
-            "at",
-            "decided"
+            "text",
+            "thread",
+            "work"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "owner": {
-                "type": "string"
-              },
-              "for": {
-                "type": "string"
-              },
-              "staff": {
-                "type": "boolean"
-              },
               "agent": {
                 "type": "string"
               },
-              "thread": {
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "always",
+                    "deny",
+                    "here",
+                    "me",
+                    "once",
+                    "origin",
+                    "thread"
+                  ]
+                }
+              },
+              "at": {
                 "type": "string"
               },
-              "in": {
-                "type": "string"
-              },
-              "work": {
-                "type": "string"
-              },
-              "on": {
-                "type": "string"
-              },
-              "detail": {
-                "type": "string"
-              },
-              "text": {
+              "call": {
                 "type": "string"
               },
               "covers": {
                 "type": "string"
               },
+              "decided": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "for": {
+                "type": "string"
+              },
+              "grant": {
+                "type": "string",
+                "enum": [
+                  "always",
+                  "deny",
+                  "here",
+                  "me",
+                  "once",
+                  "origin",
+                  "thread"
+                ]
+              },
+              "in": {
+                "type": "string"
+              },
               "name": {
+                "type": "string"
+              },
+              "on": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "rev": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "name",
+                  "rev"
+                ]
+              },
+              "owner": {
                 "type": "string"
               },
               "people": {
@@ -2249,92 +2300,44 @@
               "preview": {
                 "type": "string"
               },
-              "answers": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "once",
-                    "thread",
-                    "origin",
-                    "always",
-                    "deny",
-                    "here",
-                    "me"
-                  ]
-                }
-              },
-              "origin": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "rev": {
-                    "type": "integer"
-                  },
-                  "path": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "id",
-                  "name",
-                  "rev"
-                ]
-              },
-              "call": {
-                "type": "string"
-              },
               "question": {
                 "type": "string"
               },
               "reply": {
                 "type": "string"
               },
+              "staff": {
+                "type": "boolean"
+              },
               "status": {
                 "type": "string",
                 "enum": [
-                  "pending",
                   "allowed",
-                  "denied"
+                  "denied",
+                  "pending"
                 ]
               },
-              "grant": {
-                "enum": [
-                  "once",
-                  "thread",
-                  "origin",
-                  "always",
-                  "deny",
-                  "here",
-                  "me"
-                ]
-              },
-              "at": {
+              "text": {
                 "type": "string"
               },
-              "decided": {
+              "thread": {
+                "type": "string"
+              },
+              "work": {
                 "type": "string"
               }
             },
             "required": [
-              "owner",
-              "for",
-              "thread",
               "agent",
-              "work",
-              "on",
-              "detail",
               "answers",
+              "at",
+              "detail",
+              "for",
+              "on",
+              "owner",
               "status",
-              "at"
+              "thread",
+              "work"
             ]
           },
           "durable": true,
@@ -3539,24 +3542,25 @@
           "input": {
             "type": "object",
             "properties": {
-              "approval": {
-                "type": "string"
-              },
               "answer": {
+                "type": "string",
                 "enum": [
-                  "once",
-                  "thread",
-                  "origin",
                   "always",
                   "deny",
                   "here",
-                  "me"
+                  "me",
+                  "once",
+                  "origin",
+                  "thread"
                 ]
+              },
+              "approval": {
+                "type": "string"
               }
             },
             "required": [
-              "approval",
-              "answer"
+              "answer",
+              "approval"
             ],
             "additionalProperties": false
           },
@@ -3579,28 +3583,28 @@
           "input": {
             "type": "object",
             "properties": {
-              "thread": {
-                "type": "string",
-                "minLength": 1
-              },
               "archived": {
                 "type": "boolean"
               },
               "latest": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "type": "string"
                   },
                   {
                     "type": "null"
                   }
                 ]
+              },
+              "thread": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
-              "thread",
-              "archived"
+              "archived",
+              "thread"
             ],
             "additionalProperties": false
           },
@@ -5385,51 +5389,58 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "owner",
-            "name",
-            "secret",
-            "pending",
-            "online",
-            "seen",
-            "info",
             "approve",
-            "status",
+            "at",
             "engines",
-            "at"
+            "info",
+            "name",
+            "online",
+            "owner",
+            "pending",
+            "secret",
+            "seen",
+            "status"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "owner": {
+              "approve": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "jobs",
+                    "terminal",
+                    "writes"
+                  ]
+                }
+              },
+              "at": {
                 "type": "string"
+              },
+              "engines": {
+                "type": "object"
+              },
+              "info": {
+                "type": "object"
               },
               "name": {
-                "type": "string"
-              },
-              "secret": {
-                "type": "string"
-              },
-              "pending": {
                 "type": "string"
               },
               "online": {
                 "type": "boolean"
               },
-              "seen": {
+              "owner": {
                 "type": "string"
               },
-              "info": {
-                "type": "object"
+              "pending": {
+                "type": "string"
               },
-              "approve": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "terminal",
-                    "jobs",
-                    "writes"
-                  ]
-                }
+              "secret": {
+                "type": "string"
+              },
+              "seen": {
+                "type": "string"
               },
               "status": {
                 "type": "object",
@@ -5437,29 +5448,23 @@
                   "kind": {
                     "type": "string"
                   },
-                  "state": {
+                  "size": {
                     "type": "string"
                   },
-                  "size": {
+                  "state": {
                     "type": "string"
                   }
                 },
                 "required": [
                   "kind"
                 ]
-              },
-              "engines": {
-                "type": "object"
-              },
-              "at": {
-                "type": "string"
               }
             },
             "required": [
-              "owner",
-              "secret",
+              "at",
               "online",
-              "at"
+              "owner",
+              "secret"
             ]
           },
           "durable": true,
@@ -5507,74 +5512,23 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "in",
+            "answers",
+            "approve",
+            "at",
             "computer",
-            "owner",
+            "default",
+            "folder",
+            "in",
+            "info",
             "name",
             "online",
+            "owner",
             "seen",
-            "info",
-            "folder",
-            "approve",
-            "status",
-            "answers",
-            "default",
-            "at"
+            "status"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "in": {
-                "type": "string"
-              },
-              "computer": {
-                "type": "string"
-              },
-              "owner": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "online": {
-                "type": "boolean"
-              },
-              "seen": {
-                "type": "string"
-              },
-              "info": {
-                "type": "object"
-              },
-              "folder": {
-                "type": "string"
-              },
-              "approve": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "terminal",
-                    "jobs",
-                    "writes"
-                  ]
-                }
-              },
-              "status": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string"
-                  },
-                  "state": {
-                    "type": "string"
-                  },
-                  "size": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind"
-                ]
-              },
               "answers": {
                 "type": "string",
                 "enum": [
@@ -5582,21 +5536,73 @@
                   "owner"
                 ]
               },
-              "default": {
-                "type": "boolean"
+              "approve": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "jobs",
+                    "terminal",
+                    "writes"
+                  ]
+                }
               },
               "at": {
                 "type": "string"
+              },
+              "computer": {
+                "type": "string"
+              },
+              "default": {
+                "type": "boolean"
+              },
+              "folder": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
+              "info": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              },
+              "online": {
+                "type": "boolean"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "seen": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
               }
             },
             "required": [
-              "in",
-              "computer",
-              "owner",
-              "folder",
-              "online",
               "answers",
-              "at"
+              "at",
+              "computer",
+              "folder",
+              "in",
+              "online",
+              "owner"
             ]
           },
           "durable": true,
@@ -6106,7 +6112,14 @@
           "input": {
             "type": "object",
             "properties": {
-              "kind": {
+              "agent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "allow": {
+                "type": "boolean"
+              },
+              "desk": {
                 "type": "string",
                 "minLength": 1
               },
@@ -6114,32 +6127,26 @@
                 "type": "string",
                 "minLength": 1
               },
-              "desk": {
-                "type": "string",
-                "minLength": 1
-              },
-              "agent": {
+              "kind": {
                 "type": "string",
                 "minLength": 1
               },
               "work": {
+                "type": "string",
                 "enum": [
-                  "terminal",
                   "jobs",
+                  "terminal",
                   "writes"
                 ]
-              },
-              "allow": {
-                "type": "boolean"
               }
             },
             "required": [
-              "kind",
-              "id",
-              "desk",
               "agent",
-              "work",
-              "allow"
+              "allow",
+              "desk",
+              "id",
+              "kind",
+              "work"
             ],
             "additionalProperties": false
           },
@@ -6162,20 +6169,8 @@
           "input": {
             "type": "object",
             "properties": {
-              "thread": {
-                "type": "string"
-              },
               "agent": {
                 "type": "string"
-              },
-              "kind": {
-                "enum": [
-                  "terminal",
-                  "jobs",
-                  "writes",
-                  "publish",
-                  "destroy"
-                ]
               },
               "computer": {
                 "type": "string"
@@ -6183,15 +6178,28 @@
               "detail": {
                 "type": "string"
               },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "destroy",
+                  "jobs",
+                  "publish",
+                  "terminal",
+                  "writes"
+                ]
+              },
               "preview": {
+                "type": "string"
+              },
+              "thread": {
                 "type": "string"
               }
             },
             "required": [
-              "thread",
               "agent",
+              "detail",
               "kind",
-              "detail"
+              "thread"
             ],
             "additionalProperties": false
           },
@@ -6282,51 +6290,52 @@
           "input": {
             "type": "object",
             "properties": {
-              "engine": {
-                "enum": [
-                  "claude",
-                  "codex",
-                  "antigravity",
-                  "grok",
-                  "cursor"
-                ]
-              },
-              "model": {
-                "type": "string"
-              },
               "computer": {
                 "type": "string"
               },
-              "session": {
-                "type": "string"
-              },
-              "instructions": {
-                "type": "string"
-              },
-              "tools": {
-                "type": "array"
-              },
-              "prompt": {
-                "type": "array"
-              },
-              "id": {
-                "type": "string"
+              "engine": {
+                "type": "string",
+                "enum": [
+                  "antigravity",
+                  "claude",
+                  "codex",
+                  "cursor",
+                  "grok"
+                ]
               },
               "from": {
                 "type": "integer",
                 "minimum": 0
               },
+              "id": {
+                "type": "string"
+              },
+              "instructions": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "array"
+              },
               "results": {
+                "type": "array"
+              },
+              "session": {
+                "type": "string"
+              },
+              "tools": {
                 "type": "array"
               }
             },
             "required": [
               "engine",
-              "model",
+              "id",
               "instructions",
-              "tools",
+              "model",
               "prompt",
-              "id"
+              "tools"
             ],
             "additionalProperties": false
           },
@@ -6385,22 +6394,23 @@
                 "type": "string"
               },
               "engine": {
+                "type": "string",
                 "enum": [
+                  "antigravity",
                   "claude",
                   "codex",
-                  "antigravity",
-                  "grok",
-                  "cursor"
+                  "cursor",
+                  "grok"
                 ]
               },
               "input": {
                 "type": "string",
                 "maxLength": 4096
               },
-              "stop": {
+              "install": {
                 "type": "boolean"
               },
-              "install": {
+              "stop": {
                 "type": "boolean"
               }
             },
@@ -6433,12 +6443,13 @@
                 "type": "string"
               },
               "engine": {
+                "type": "string",
                 "enum": [
+                  "antigravity",
                   "claude",
                   "codex",
-                  "antigravity",
-                  "grok",
-                  "cursor"
+                  "cursor",
+                  "grok"
                 ]
               }
             },
@@ -6653,13 +6664,13 @@
           "input": {
             "type": "object",
             "properties": {
-              "in": {
+              "computer": {
                 "type": "string"
               },
               "desk": {
                 "type": "string"
               },
-              "computer": {
+              "in": {
                 "type": "string"
               },
               "job": {
@@ -6671,9 +6682,10 @@
                 "maximum": 65535
               },
               "visibility": {
+                "type": "string",
                 "enum": [
-                  "members",
-                  "link"
+                  "link",
+                  "members"
                 ]
               }
             },
@@ -6703,9 +6715,10 @@
                 "type": "string"
               },
               "visibility": {
+                "type": "string",
                 "enum": [
-                  "members",
-                  "link"
+                  "link",
+                  "members"
                 ]
               }
             },
@@ -6759,30 +6772,31 @@
           "input": {
             "type": "object",
             "properties": {
-              "owner": {
+              "approve": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "jobs",
+                    "terminal",
+                    "writes"
+                  ]
+                }
+              },
+              "in": {
                 "type": "string"
               },
               "name": {
                 "type": "string",
                 "minLength": 1
               },
-              "in": {
+              "owner": {
                 "type": "string"
-              },
-              "approve": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "terminal",
-                    "jobs",
-                    "writes"
-                  ]
-                }
               }
             },
             "required": [
-              "owner",
-              "name"
+              "name",
+              "owner"
             ],
             "additionalProperties": false
           },
@@ -6965,17 +6979,18 @@
           "input": {
             "type": "object",
             "properties": {
+              "answers": {
+                "type": "string",
+                "enum": [
+                  "asker",
+                  "owner"
+                ]
+              },
               "computer": {
                 "type": "string"
               },
               "in": {
                 "type": "string"
-              },
-              "answers": {
-                "enum": [
-                  "asker",
-                  "owner"
-                ]
               }
             },
             "required": [
@@ -7193,30 +7208,31 @@
           "input": {
             "type": "object",
             "properties": {
+              "as": {
+                "type": "string",
+                "pattern": "^agent:[\\w.-]+$"
+              },
               "desk": {
                 "type": "string"
-              },
-              "work": {
-                "enum": [
-                  "terminal",
-                  "jobs.start",
-                  "jobs.list",
-                  "jobs.logs",
-                  "jobs.stop",
-                  "files.list",
-                  "files.read",
-                  "files.write",
-                  "files.edit",
-                  "search",
-                  "wake"
-                ]
               },
               "input": {
                 "type": "object"
               },
-              "as": {
+              "work": {
                 "type": "string",
-                "pattern": "^agent:[\\w.-]+$"
+                "enum": [
+                  "files.edit",
+                  "files.list",
+                  "files.read",
+                  "files.write",
+                  "jobs.list",
+                  "jobs.logs",
+                  "jobs.start",
+                  "jobs.stop",
+                  "search",
+                  "terminal",
+                  "wake"
+                ]
               }
             },
             "required": [
@@ -11562,62 +11578,62 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "in",
-            "title",
-            "text",
-            "version",
-            "size",
-            "createdBy",
             "createdAt",
-            "savedBy",
+            "createdBy",
+            "in",
             "savedAt",
-            "savedFor"
+            "savedBy",
+            "savedFor",
+            "size",
+            "text",
+            "title",
+            "version"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "in": {
+              "createdAt": {
                 "type": "string"
-              },
-              "title": {
-                "type": "string"
-              },
-              "text": {
-                "type": "string"
-              },
-              "version": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "size": {
-                "type": "integer"
               },
               "createdBy": {
                 "type": "string"
               },
-              "createdAt": {
-                "type": "string"
-              },
-              "savedBy": {
+              "in": {
                 "type": "string"
               },
               "savedAt": {
                 "type": "string"
               },
+              "savedBy": {
+                "type": "string"
+              },
               "savedFor": {
                 "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
-              "in",
-              "title",
-              "text",
-              "version",
-              "size",
-              "createdBy",
               "createdAt",
+              "createdBy",
+              "in",
+              "savedAt",
               "savedBy",
-              "savedAt"
+              "size",
+              "text",
+              "title",
+              "version"
             ]
           },
           "durable": true,
@@ -11694,40 +11710,41 @@
           "summary": "",
           "kind": "live",
           "fields": [
+            "at",
             "document",
             "in",
-            "who",
             "state",
-            "at"
+            "who"
           ],
           "schema": {
             "type": "object",
             "properties": {
+              "at": {
+                "type": "string"
+              },
               "document": {
                 "type": "string"
               },
               "in": {
                 "type": "string"
               },
-              "who": {
-                "type": "string"
-              },
               "state": {
+                "type": "string",
                 "enum": [
-                  "open",
-                  "editing"
+                  "editing",
+                  "open"
                 ]
               },
-              "at": {
+              "who": {
                 "type": "string"
               }
             },
             "required": [
+              "at",
               "document",
               "in",
-              "who",
               "state",
-              "at"
+              "who"
             ]
           },
           "durable": false,
@@ -11743,91 +11760,92 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "document",
-            "in",
-            "version",
-            "title",
-            "text",
-            "by",
-            "for",
+            "added",
             "at",
+            "base",
+            "by",
+            "document",
+            "for",
+            "from",
+            "in",
             "kind",
             "merged",
-            "base",
-            "from",
-            "added",
             "removed",
-            "renamed"
+            "renamed",
+            "text",
+            "title",
+            "version"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "document": {
+              "added": {
+                "type": "integer"
+              },
+              "at": {
                 "type": "string"
               },
-              "in": {
-                "type": "string"
-              },
-              "version": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "title": {
-                "type": "string"
-              },
-              "text": {
-                "type": "string"
+              "base": {
+                "type": "integer"
               },
               "by": {
+                "type": "string"
+              },
+              "document": {
                 "type": "string"
               },
               "for": {
                 "type": "string"
               },
-              "at": {
+              "from": {
+                "type": "integer"
+              },
+              "in": {
                 "type": "string"
               },
               "kind": {
+                "type": "string",
                 "enum": [
+                  "append",
                   "create",
-                  "save",
+                  "edit",
                   "rename",
                   "restore",
-                  "write",
-                  "append",
-                  "edit"
+                  "save",
+                  "write"
                 ]
               },
               "merged": {
                 "type": "boolean"
-              },
-              "base": {
-                "type": "integer"
-              },
-              "from": {
-                "type": "integer"
-              },
-              "added": {
-                "type": "integer"
               },
               "removed": {
                 "type": "integer"
               },
               "renamed": {
                 "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
+              "added",
+              "at",
+              "by",
               "document",
               "in",
-              "version",
-              "title",
-              "text",
-              "by",
-              "at",
               "kind",
-              "added",
-              "removed"
+              "removed",
+              "text",
+              "title",
+              "version"
             ]
           },
           "durable": true,
@@ -11905,13 +11923,13 @@
                 "type": "string",
                 "minLength": 1
               },
-              "title": {
-                "type": "string",
-                "maxLength": 200
-              },
               "text": {
                 "type": "string",
                 "maxLength": 409600
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200
               }
             },
             "required": [
@@ -11976,10 +11994,11 @@
                 "pattern": "^[A-Za-z0-9_-]{1,40}$"
               },
               "state": {
+                "type": "string",
                 "enum": [
-                  "open",
                   "editing",
-                  "gone"
+                  "gone",
+                  "open"
                 ]
               }
             },
@@ -12077,13 +12096,13 @@
           "input": {
             "type": "object",
             "properties": {
-              "document": {
-                "type": "string",
-                "minLength": 1
-              },
               "base": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "document": {
+                "type": "string",
+                "minLength": 1
               },
               "text": {
                 "type": "string",
@@ -12095,8 +12114,8 @@
               }
             },
             "required": [
-              "document",
               "base",
+              "document",
               "text"
             ],
             "additionalProperties": false
@@ -14365,46 +14384,47 @@
                 "type": "string",
                 "minLength": 1
               },
-              "op": {
-                "enum": [
-                  "find",
-                  "findOne",
-                  "countDocuments",
-                  "aggregate",
-                  "query"
-                ]
-              },
               "filter": {
                 "type": "object"
-              },
-              "sort": {
-                "type": "object",
-                "additionalProperties": {
-                  "enum": [
-                    1,
-                    -1
-                  ]
-                }
               },
               "limit": {
                 "type": "integer",
                 "minimum": 0
               },
-              "skip": {
-                "type": "integer",
-                "minimum": 0
+              "name": {
+                "type": "string",
+                "minLength": 1
               },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "aggregate",
+                  "countDocuments",
+                  "find",
+                  "findOne",
+                  "query"
+                ]
+              },
+              "params": {},
               "pipeline": {
                 "type": "array",
                 "items": {
                   "type": "object"
                 }
               },
-              "name": {
-                "type": "string",
-                "minLength": 1
+              "skip": {
+                "type": "integer",
+                "minimum": 0
               },
-              "params": {}
+              "sort": {
+                "type": "object",
+                "additionalProperties": {
+                  "enum": [
+                    -1,
+                    1
+                  ]
+                }
+              }
             },
             "required": [
               "collection",
@@ -14435,17 +14455,6 @@
                 "type": "string",
                 "minLength": 1
               },
-              "op": {
-                "enum": [
-                  "insertOne",
-                  "insertMany",
-                  "updateOne",
-                  "updateMany",
-                  "replaceOne",
-                  "deleteOne",
-                  "deleteMany"
-                ]
-              },
               "doc": {
                 "type": "object"
               },
@@ -14458,6 +14467,18 @@
               },
               "filter": {
                 "type": "object"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "deleteMany",
+                  "deleteOne",
+                  "insertMany",
+                  "insertOne",
+                  "replaceOne",
+                  "updateMany",
+                  "updateOne"
+                ]
               },
               "update": {
                 "type": "object"
@@ -14792,48 +14813,49 @@
           "input": {
             "type": "object",
             "properties": {
-              "line": {
-                "type": "string"
-              },
-              "tool": {
-                "type": "string"
-              },
-              "input": {
-                "type": "object"
-              },
-              "call": {
-                "type": "string",
-                "maxLength": 120
-              },
-              "thread": {
-                "type": "string",
-                "maxLength": 60
-              },
-              "by": {
-                "enum": [
-                  "session",
-                  "handle",
-                  "new"
-                ]
-              },
-              "user": {
-                "type": "string",
-                "maxLength": 40
-              },
               "address": {
                 "type": "string",
                 "maxLength": 40
               },
               "app": {
                 "type": "boolean"
+              },
+              "by": {
+                "type": "string",
+                "enum": [
+                  "handle",
+                  "new",
+                  "session"
+                ]
+              },
+              "call": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "input": {
+                "type": "object"
+              },
+              "line": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "tool": {
+                "type": "string"
+              },
+              "user": {
+                "type": "string",
+                "maxLength": 40
               }
             },
             "required": [
-              "line",
-              "tool",
-              "input",
+              "by",
               "call",
-              "by"
+              "input",
+              "line",
+              "tool"
             ],
             "additionalProperties": false
           },
@@ -15237,54 +15259,57 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "person",
-            "in",
-            "name",
-            "url",
-            "status",
-            "shared",
-            "off",
-            "tools",
-            "era",
-            "version",
             "checked",
-            "staleAt",
-            "problem",
-            "issuer",
-            "resource",
-            "tokenEndpoint",
             "clientId",
-            "registration",
-            "scopes",
-            "wanted",
+            "era",
             "expires",
+            "in",
+            "issuer",
+            "name",
+            "off",
+            "person",
+            "problem",
             "refreshed",
-            "rev"
+            "registration",
+            "resource",
+            "rev",
+            "scopes",
+            "shared",
+            "staleAt",
+            "status",
+            "tokenEndpoint",
+            "tools",
+            "url",
+            "version",
+            "wanted"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "person": {
+              "checked": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "era": {
+                "type": "string",
+                "enum": [
+                  "legacy",
+                  "modern"
+                ]
+              },
+              "expires": {
                 "type": "string"
               },
               "in": {
                 "type": "string"
               },
+              "issuer": {
+                "type": "string"
+              },
               "name": {
                 "type": "string"
-              },
-              "url": {
-                "type": "string"
-              },
-              "status": {
-                "enum": [
-                  "signing_in",
-                  "connected",
-                  "needs_reconnect"
-                ]
-              },
-              "shared": {
-                "type": "boolean"
               },
               "off": {
                 "type": "array",
@@ -15292,41 +15317,23 @@
                   "type": "string"
                 }
               },
-              "tools": {
-                "type": "array"
-              },
-              "era": {
-                "enum": [
-                  "modern",
-                  "legacy"
-                ]
-              },
-              "version": {
-                "type": "string"
-              },
-              "checked": {
-                "type": "string"
-              },
-              "staleAt": {
+              "person": {
                 "type": "string"
               },
               "problem": {
                 "type": "string"
               },
-              "issuer": {
+              "refreshed": {
+                "type": "string"
+              },
+              "registration": {
                 "type": "string"
               },
               "resource": {
                 "type": "string"
               },
-              "tokenEndpoint": {
-                "type": "string"
-              },
-              "clientId": {
-                "type": "string"
-              },
-              "registration": {
-                "type": "string"
+              "rev": {
+                "type": "integer"
               },
               "scopes": {
                 "type": "array",
@@ -15334,28 +15341,45 @@
                   "type": "string"
                 }
               },
+              "shared": {
+                "type": "boolean"
+              },
+              "staleAt": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "connected",
+                  "needs_reconnect",
+                  "signing_in"
+                ]
+              },
+              "tokenEndpoint": {
+                "type": "string"
+              },
+              "tools": {
+                "type": "array"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
               "wanted": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 }
-              },
-              "expires": {
-                "type": "string"
-              },
-              "refreshed": {
-                "type": "string"
-              },
-              "rev": {
-                "type": "integer"
               }
             },
             "required": [
-              "person",
               "in",
               "name",
-              "url",
-              "status"
+              "person",
+              "status",
+              "url"
             ]
           },
           "durable": true,
@@ -16718,18 +16742,18 @@
           "input": {
             "type": "object",
             "properties": {
-              "model": {
-                "type": [
-                  "string",
-                  "object"
-                ]
-              },
               "input": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
                 "minItems": 1
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "object"
+                ]
               },
               "tags": {
                 "type": "object",
@@ -16739,8 +16763,8 @@
               }
             },
             "required": [
-              "model",
-              "input"
+              "input",
+              "model"
             ],
             "additionalProperties": false
           },
@@ -16754,6 +16778,15 @@
           "input": {
             "type": "object",
             "properties": {
+              "aspectRatio": {
+                "type": "string",
+                "pattern": "^[0-9]+:[0-9]+$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
               "model": {
                 "type": [
                   "string",
@@ -16767,14 +16800,9 @@
               },
               "references": {
                 "type": "array",
-                "maxItems": 14,
                 "items": {
                   "type": "object",
                   "properties": {
-                    "id": {
-                      "type": "string",
-                      "minLength": 1
-                    },
                     "collection": {
                       "type": "string",
                       "minLength": 1
@@ -16783,21 +16811,17 @@
                       "type": "string",
                       "minLength": 1
                     },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
                     "type": {
                       "type": "string"
                     }
                   },
                   "additionalProperties": false
-                }
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 4
-              },
-              "aspectRatio": {
-                "type": "string",
-                "pattern": "^[0-9]+:[0-9]+$"
+                },
+                "maxItems": 14
               },
               "size": {
                 "type": "string",
@@ -16826,13 +16850,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "model": {
-                "type": [
-                  "string",
-                  "object",
-                  "array"
-                ]
-              },
               "instructions": {
                 "type": "string"
               },
@@ -16842,20 +16859,21 @@
                   "type": "object",
                   "properties": {
                     "role": {
+                      "type": "string",
                       "enum": [
-                        "user",
                         "assistant",
-                        "tool"
+                        "tool",
+                        "user"
                       ]
                     },
                     "text": {
                       "type": "string"
                     },
-                    "toolCalls": {
-                      "type": "array"
-                    },
                     "toolCallId": {
                       "type": "string"
+                    },
+                    "toolCalls": {
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -16863,8 +16881,15 @@
                   ]
                 }
               },
-              "tools": {
-                "type": "array"
+              "model": {
+                "type": [
+                  "string",
+                  "object",
+                  "array"
+                ]
+              },
+              "stream": {
+                "type": "string"
               },
               "tags": {
                 "type": "object",
@@ -16872,13 +16897,13 @@
                   "type": "string"
                 }
               },
-              "stream": {
-                "type": "string"
+              "tools": {
+                "type": "array"
               }
             },
             "required": [
-              "model",
-              "messages"
+              "messages",
+              "model"
             ],
             "additionalProperties": false
           },
@@ -16892,6 +16917,12 @@
           "input": {
             "type": "object",
             "properties": {
+              "instructions": {
+                "type": "string"
+              },
+              "messages": {
+                "type": "array"
+              },
               "model": {
                 "type": [
                   "string",
@@ -16899,25 +16930,19 @@
                   "array"
                 ]
               },
-              "instructions": {
-                "type": "string"
-              },
-              "messages": {
-                "type": "array"
-              },
-              "tools": {
-                "type": "array"
-              },
               "tags": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "tools": {
+                "type": "array"
               }
             },
             "required": [
-              "model",
-              "messages"
+              "messages",
+              "model"
             ],
             "additionalProperties": false
           },
@@ -16968,11 +16993,12 @@
                 ]
               },
               "port": {
+                "type": "string",
                 "enum": [
-                  "llm",
                   "embeddings",
-                  "transcription",
-                  "image"
+                  "image",
+                  "llm",
+                  "transcription"
                 ]
               }
             },
@@ -17109,25 +17135,22 @@
           "input": {
             "type": "object",
             "properties": {
-              "model": {
-                "type": [
-                  "string",
-                  "object",
-                  "array"
-                ]
-              },
               "audio": {
                 "type": "string",
                 "description": "The audio, base64-encoded."
-              },
-              "type": {
-                "type": "string"
               },
               "filename": {
                 "type": "string"
               },
               "language": {
                 "type": "string"
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "object",
+                  "array"
+                ]
               },
               "prompt": {
                 "type": "string"
@@ -17137,11 +17160,14 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "type": {
+                "type": "string"
               }
             },
             "required": [
-              "model",
               "audio",
+              "model",
               "type"
             ],
             "additionalProperties": false
@@ -18630,6 +18656,14 @@
           "input": {
             "type": "object",
             "properties": {
+              "agent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "chatName": {
+                "type": "string",
+                "maxLength": 120
+              },
               "in": {
                 "type": "string",
                 "minLength": 1
@@ -18639,18 +18673,39 @@
                 "minLength": 1,
                 "maxLength": 80
               },
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 8000
+              "paused": {
+                "type": "boolean"
               },
-              "agent": {
-                "type": "string",
-                "minLength": 1
+              "post": {
+                "enum": [
+                  "new",
+                  "same"
+                ]
               },
               "schedule": {
-                "type": "object",
+                "additionalProperties": false,
                 "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "cron": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "days": {
+                    "items": {
+                      "maximum": 6,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "maxItems": 7,
+                    "type": "array"
+                  },
+                  "every": {
+                    "maximum": 168,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
                   "kind": {
                     "enum": [
                       "daily",
@@ -18664,27 +18719,6 @@
                   "time": {
                     "type": "string"
                   },
-                  "days": {
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 6
-                    },
-                    "maxItems": 7
-                  },
-                  "every": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 168
-                  },
-                  "at": {
-                    "type": "string"
-                  },
-                  "cron": {
-                    "type": "string",
-                    "maxLength": 120
-                  },
                   "timezone": {
                     "type": "string"
                   }
@@ -18692,31 +18726,23 @@
                 "required": [
                   "kind"
                 ],
-                "additionalProperties": false
+                "type": "object"
               },
-              "post": {
-                "enum": [
-                  "new",
-                  "same"
-                ]
-              },
-              "chatName": {
+              "text": {
                 "type": "string",
-                "maxLength": 120
+                "minLength": 1,
+                "maxLength": 8000
               },
               "thread": {
                 "type": "string",
                 "minLength": 1
-              },
-              "paused": {
-                "type": "boolean"
               }
             },
             "required": [
-              "in",
-              "text",
               "agent",
-              "schedule"
+              "in",
+              "schedule",
+              "text"
             ],
             "additionalProperties": false
           },
@@ -18897,27 +18923,56 @@
           "input": {
             "type": "object",
             "properties": {
-              "routine": {
+              "adopt": {
+                "type": "boolean"
+              },
+              "agent": {
                 "type": "string",
                 "minLength": 1
+              },
+              "chatName": {
+                "type": "string",
+                "maxLength": 120
               },
               "name": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 80
               },
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 8000
+              "post": {
+                "enum": [
+                  "new",
+                  "same"
+                ]
               },
-              "agent": {
+              "routine": {
                 "type": "string",
                 "minLength": 1
               },
               "schedule": {
-                "type": "object",
+                "additionalProperties": false,
                 "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "cron": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "days": {
+                    "items": {
+                      "maximum": 6,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "maxItems": 7,
+                    "type": "array"
+                  },
+                  "every": {
+                    "maximum": 168,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
                   "kind": {
                     "enum": [
                       "daily",
@@ -18931,27 +18986,6 @@
                   "time": {
                     "type": "string"
                   },
-                  "days": {
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 6
-                    },
-                    "maxItems": 7
-                  },
-                  "every": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 168
-                  },
-                  "at": {
-                    "type": "string"
-                  },
-                  "cron": {
-                    "type": "string",
-                    "maxLength": 120
-                  },
                   "timezone": {
                     "type": "string"
                   }
@@ -18959,20 +18993,12 @@
                 "required": [
                   "kind"
                 ],
-                "additionalProperties": false
+                "type": "object"
               },
-              "post": {
-                "enum": [
-                  "new",
-                  "same"
-                ]
-              },
-              "chatName": {
+              "text": {
                 "type": "string",
-                "maxLength": 120
-              },
-              "adopt": {
-                "type": "boolean"
+                "minLength": 1,
+                "maxLength": 8000
               }
             },
             "required": [
@@ -20795,10 +20821,11 @@
                 "type": "string"
               },
               "verb": {
+                "type": "string",
                 "enum": [
+                  "manage",
                   "read",
-                  "write",
-                  "manage"
+                  "write"
                 ]
               }
             },
@@ -21747,36 +21774,54 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "name",
+            "at",
+            "by",
             "description",
-            "instructions",
-            "model",
             "effort",
-            "tools",
             "icon",
             "in",
-            "off",
+            "instructions",
             "like",
-            "by",
-            "at"
+            "model",
+            "name",
+            "off",
+            "tools"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "name": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
                 "type": "string"
               },
               "description": {
                 "type": "string"
               },
+              "effort": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
               "instructions": {
+                "type": "string"
+              },
+              "like": {
                 "type": "string"
               },
               "model": {
                 "type": "string"
               },
-              "effort": {
+              "name": {
                 "type": "string"
+              },
+              "off": {
+                "type": "boolean"
               },
               "tools": {
                 "anyOf": [
@@ -21805,30 +21850,12 @@
                     "additionalProperties": false
                   }
                 ]
-              },
-              "icon": {
-                "type": "string"
-              },
-              "in": {
-                "type": "string"
-              },
-              "off": {
-                "type": "boolean"
-              },
-              "like": {
-                "type": "string"
-              },
-              "by": {
-                "type": "string"
-              },
-              "at": {
-                "type": "string"
               }
             },
             "required": [
-              "name",
+              "at",
               "instructions",
-              "at"
+              "name"
             ]
           },
           "durable": true,
@@ -22617,31 +22644,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "person": {
-                "type": "string"
-              },
-              "open": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string"
-                      },
-                      "item": {
-                        "type": "object"
-                      }
-                    },
-                    "required": [
-                      "kind",
-                      "item"
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "listed": {
                 "type": [
                   "array",
@@ -22650,6 +22652,31 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "open": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "item": {
+                        "type": "object"
+                      },
+                      "kind": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "kind"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "person": {
+                "type": "string"
               },
               "space": {
                 "type": [
@@ -23230,17 +23257,19 @@
           "input": {
             "type": "object",
             "properties": {
-              "tier": {
-                "type": "string"
-              },
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 40
-              },
               "description": {
                 "type": "string",
                 "maxLength": 200
+              },
+              "fallbacks": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 8
+              },
+              "from": {
+                "type": "string"
               },
               "kinds": {
                 "type": "object",
@@ -23252,15 +23281,13 @@
                   "maxItems": 8
                 }
               },
-              "fallbacks": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "maxItems": 8
-              },
-              "from": {
+              "tier": {
                 "type": "string"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
               }
             },
             "additionalProperties": false
@@ -26334,74 +26361,46 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "in",
-            "phoneId",
-            "phone",
-            "name",
-            "url",
-            "by",
-            "problem",
-            "open",
             "agent",
-            "gap",
-            "rate",
-            "quiet",
-            "language",
-            "fallback",
+            "at",
+            "by",
             "declared",
-            "at"
+            "fallback",
+            "gap",
+            "in",
+            "language",
+            "name",
+            "open",
+            "phone",
+            "phoneId",
+            "problem",
+            "quiet",
+            "rate",
+            "url"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "in": {
+              "agent": {
                 "type": "string"
               },
-              "phoneId": {
-                "type": "string"
-              },
-              "phone": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "url": {
+              "at": {
                 "type": "string"
               },
               "by": {
                 "type": "string"
               },
-              "problem": {
-                "type": "string"
-              },
-              "open": {
+              "declared": {
                 "type": "boolean"
-              },
-              "agent": {
-                "type": "string"
-              },
-              "gap": {
-                "type": "number"
-              },
-              "rate": {
-                "type": "integer"
-              },
-              "quiet": {
-                "type": "number"
-              },
-              "language": {
-                "type": "string",
-                "enum": [
-                  "en",
-                  "pt"
-                ]
               },
               "fallback": {
                 "type": "object",
                 "properties": {
-                  "template": {
-                    "type": "string"
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
                   },
                   "params": {
                     "anyOf": [
@@ -26419,29 +26418,57 @@
                       }
                     ]
                   },
-                  "components": {
-                    "type": "array",
-                    "items": {
-                      "type": "object"
-                    }
+                  "template": {
+                    "type": "string"
                   }
                 },
                 "required": [
                   "template"
                 ]
               },
-              "declared": {
+              "gap": {
+                "type": "number"
+              },
+              "in": {
+                "type": "string"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "pt"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "open": {
                 "type": "boolean"
               },
-              "at": {
+              "phone": {
+                "type": "string"
+              },
+              "phoneId": {
+                "type": "string"
+              },
+              "problem": {
+                "type": "string"
+              },
+              "quiet": {
+                "type": "number"
+              },
+              "rate": {
+                "type": "integer"
+              },
+              "url": {
                 "type": "string"
               }
             },
             "required": [
+              "at",
               "in",
-              "phoneId",
               "phone",
-              "at"
+              "phoneId"
             ]
           },
           "durable": true,
@@ -27071,38 +27098,10 @@
           "input": {
             "type": "object",
             "properties": {
-              "number": {
-                "type": "string"
-              },
-              "open": {
-                "type": "boolean"
-              },
               "agent": {
                 "type": [
                   "string",
                   "null"
-                ]
-              },
-              "gap": {
-                "type": "number",
-                "minimum": 1,
-                "maximum": 720
-              },
-              "rate": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 600
-              },
-              "quiet": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 30
-              },
-              "language": {
-                "type": "string",
-                "enum": [
-                  "en",
-                  "pt"
                 ]
               },
               "fallback": {
@@ -27113,9 +27112,12 @@
                   {
                     "type": "object",
                     "properties": {
-                      "template": {
-                        "type": "string",
-                        "minLength": 1
+                      "components": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        },
+                        "maxItems": 20
                       },
                       "params": {
                         "anyOf": [
@@ -27136,12 +27138,9 @@
                           }
                         ]
                       },
-                      "components": {
-                        "type": "array",
-                        "items": {
-                          "type": "object"
-                        },
-                        "maxItems": 20
+                      "template": {
+                        "type": "string",
+                        "minLength": 1
                       }
                     },
                     "required": [
@@ -27150,6 +27149,34 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "gap": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 720
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "pt"
+                ]
+              },
+              "number": {
+                "type": "string"
+              },
+              "open": {
+                "type": "boolean"
+              },
+              "quiet": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 30
+              },
+              "rate": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
               }
             },
             "required": [
@@ -27176,12 +27203,21 @@
           "input": {
             "type": "object",
             "properties": {
-              "thread": {
-                "type": "string"
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 20
               },
-              "template": {
+              "from": {
                 "type": "string",
                 "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
               },
               "params": {
                 "anyOf": [
@@ -27202,26 +27238,17 @@
                   }
                 ]
               },
-              "components": {
-                "type": "array",
-                "items": {
-                  "type": "object"
-                },
-                "maxItems": 20
-              },
-              "id": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "from": {
+              "template": {
                 "type": "string",
                 "minLength": 1
+              },
+              "thread": {
+                "type": "string"
               }
             },
             "required": [
-              "thread",
-              "template"
+              "template",
+              "thread"
             ],
             "additionalProperties": false
           },

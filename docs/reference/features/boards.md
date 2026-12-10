@@ -43,8 +43,8 @@ It keeps 2 collections, each on the record: every change to one is an event.
 
 | Collection | Kept as   | Fields                                                                                                                    |
 | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `board`    | documents | `in`, `name`, `description`, `columns`, `archived`, `by`, `at`, `updatedBy`, `updated`                                    |
-| `card`     | documents | `in`, `board`, `column`, `order`, `title`, `description`, `assignee`, `labels`, `due`, `by`, `at`, `updatedBy`, `updated` |
+| `board`    | documents | `archived`, `at`, `by`, `columns`, `description`, `in`, `name`, `updated`, `updatedBy`                                    |
+| `card`     | documents | `assignee`, `at`, `board`, `by`, `column`, `description`, `due`, `in`, `labels`, `order`, `title`, `updated`, `updatedBy` |
 
 The access rules cover `board` and `card`: each document is in a space, and only those who reach the
 space reach it.
@@ -69,13 +69,13 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action         | Required         | Optional                                                   |
 | -------------- | ---------------- | ---------------------------------------------------------- |
-| `board.create` | `in`, `name`     | `description`, `columns`                                   |
+| `board.create` | `in`, `name`     | `columns`, `description`                                   |
 | `board.delete` | `board`          |                                                            |
-| `board.update` | `board`          | `name`, `description`, `archived`, `columns`, `into`       |
-| `card.create`  | `board`, `title` | `column`, `at`, `description`, `assignee`, `labels`, `due` |
+| `board.update` | `board`          | `archived`, `columns`, `description`, `into`, `name`       |
+| `card.create`  | `board`, `title` | `assignee`, `at`, `column`, `description`, `due`, `labels` |
 | `card.delete`  | `card`           |                                                            |
-| `card.move`    | `card`           | `column`, `before`, `after`, `at`                          |
-| `card.update`  | `card`           | `title`, `description`, `assignee`, `labels`, `due`        |
+| `card.move`    | `card`           | `after`, `at`, `before`, `column`                          |
+| `card.update`  | `card`           | `assignee`, `description`, `due`, `labels`, `title`        |
 
 Agents act through its 6 tools, as whoever they work for:
 

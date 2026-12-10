@@ -83,7 +83,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action              | Required           | Optional                                                        |
 | ------------------- | ------------------ | --------------------------------------------------------------- |
-| `maintenance.read`  | `collection`, `op` | `filter`, `sort`, `limit`, `skip`, `pipeline`, `name`, `params` |
+| `maintenance.read`  | `collection`, `op` | `filter`, `limit`, `name`, `params`, `pipeline`, `skip`, `sort` |
 | `maintenance.write` | `collection`, `op` | `doc`, `docs`, `filter`, `update`, `upsert`                     |
 
 It answers 1 route over HTTP:

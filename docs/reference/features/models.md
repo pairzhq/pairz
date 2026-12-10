@@ -109,10 +109,10 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action                     | Required                 | Optional                                             |
 | -------------------------- | ------------------------ | ---------------------------------------------------- |
-| `embeddings.embed`         | `model`, `input`         | `tags`                                               |
-| `image.generate`           | `model`, `prompt`        | `references`, `count`, `aspectRatio`, `size`, `tags` |
-| `llm.generate`             | `model`, `messages`      | `instructions`, `tools`, `tags`, `stream`            |
-| `llm.stream`               | `model`, `messages`      | `instructions`, `tools`, `tags`                      |
+| `embeddings.embed`         | `input`, `model`         | `tags`                                               |
+| `image.generate`           | `model`, `prompt`        | `aspectRatio`, `count`, `references`, `size`, `tags` |
+| `llm.generate`             | `messages`, `model`      | `instructions`, `stream`, `tags`, `tools`            |
+| `llm.stream`               | `messages`, `model`      | `instructions`, `tags`, `tools`                      |
 | `llm.test`                 | `model`                  |                                                      |
 | `models.check`             | `model`, `port`          |                                                      |
 | `models.efforts`           | `model`                  |                                                      |
@@ -120,7 +120,7 @@ What each Action takes (`features.json` has each whole schema):
 | `models.offered`           |                          | `model`, `plans`, `provider`, `search`               |
 | `models.plans`             | nothing                  |                                                      |
 | `models.price`             | `catalog`                |                                                      |
-| `transcription.transcribe` | `model`, `audio`, `type` | `filename`, `language`, `prompt`, `tags`             |
+| `transcription.transcribe` | `audio`, `model`, `type` | `filename`, `language`, `prompt`, `tags`             |
 
 Other features call it through its adapters: `embeddings` (`hash`, `openai`, `openai-compatible`),
 `image` (`fake`, `gemini`, `openai`), `llm` (`anthropic`, `fake`, `gemini`, `openai`,

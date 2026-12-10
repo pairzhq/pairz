@@ -75,7 +75,7 @@ It keeps 3 collections, 1 of them on the record.
 
 | Collection    | Kept as                    | Fields                                                                                                                    |
 | ------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `account`     | documents                  | `person`, `provider`, `status`, `label`, `plan`, `problem`, `connected`, `refreshed`, `expires`, `rev`; private: `tokens` |
+| `account`     | documents                  | `connected`, `expires`, `label`, `person`, `plan`, `problem`, `provider`, `refreshed`, `rev`, `status`; private: `tokens` |
 | `accountFlow` | in memory, gone on restart | `expires`, `person`, `provider`, `redirect`, `verifier`                                                                   |
 | `modelKey`    | documents                  | `at`, `by`, `hint`, `person`, `provider`; private: `sealed`                                                               |
 

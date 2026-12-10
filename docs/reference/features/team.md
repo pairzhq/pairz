@@ -42,7 +42,7 @@ It keeps 1 collection, on the record: every change to it is an event.
 
 | Collection | Kept as   | Fields                                                                                                     |
 | ---------- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent`    | documents | `name`, `description`, `instructions`, `model`, `effort`, `tools`, `icon`, `in`, `off`, `like`, `by`, `at` |
+| `agent`    | documents | `at`, `by`, `description`, `effort`, `icon`, `in`, `instructions`, `like`, `model`, `name`, `off`, `tools` |
 
 The access rules cover `agent`: each document is in a space, and only those who reach the space
 reach it.

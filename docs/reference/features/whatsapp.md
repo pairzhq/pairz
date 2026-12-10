@@ -85,7 +85,7 @@ It keeps 10 collections, 3 of them on the record.
 | ------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `whatsapp_blocked`  | documents                           | `at`, `number`                                                                                                                              |
 | `whatsapp_code`     | documents                           | `at`, `code`, `expires`, `number`, `person`                                                                                                 |
-| `whatsapp_number`   | documents                           | `in`, `phoneId`, `phone`, `name`, `url`, `by`, `problem`, `open`, `agent`, `gap`, `rate`, `quiet`, `language`, `fallback`, `declared`, `at` |
+| `whatsapp_number`   | documents                           | `agent`, `at`, `by`, `declared`, `fallback`, `gap`, `in`, `language`, `name`, `open`, `phone`, `phoneId`, `problem`, `quiet`, `rate`, `url` |
 | `whatsapp_phone`    | documents                           | `at`, `contact`, `linked`, `name`, `number`, `person`, `phone`, `since`, `space`, `thread`, `told`, `tries`, `wrote`                        |
 | `whatsapp_rate`     | in memory, gone on restart          | `count`, `minute`                                                                                                                           |
 | `whatsapp_secret`   | documents                           | `secret`, `token`, `verify`; private: `secret`, `token`, `verify`                                                                           |
@@ -139,8 +139,8 @@ What each Action takes (`features.json` has each whole schema):
 | `whatsapp.move`        | `number`, `space`                  |                                                                 |
 | `whatsapp.number`      | `path`                             |                                                                 |
 | `whatsapp.receive`     | `number`, `payload`                |                                                                 |
-| `whatsapp.set`         | `number`                           | `open`, `agent`, `gap`, `rate`, `quiet`, `language`, `fallback` |
-| `whatsapp.template`    | `thread`, `template`               | `params`, `components`, `id`, `from`                            |
+| `whatsapp.set`         | `number`                           | `agent`, `fallback`, `gap`, `language`, `open`, `quiet`, `rate` |
+| `whatsapp.template`    | `template`, `thread`               | `components`, `from`, `id`, `params`                            |
 | `whatsapp.typing`      | `thread`                           |                                                                 |
 | `whatsapp.unlink`      | `number`                           |                                                                 |
 | `whatsapp.webhook`     | `number`                           |                                                                 |
