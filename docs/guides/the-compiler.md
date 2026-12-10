@@ -199,11 +199,13 @@ fields are checked as usual, and other fields are kept as they come.
 
 A field or a list can embed a collection's type (`Infer<typeof schema>`), optional or not; the
 schema is written as it is, and its `$defs` and `$ref`s carry over. In a union it stays a branch of
-its own: `Infer<typeof schema> | null` is `anyOf: [schema, { type: "null" }]`. On Deno, `gen`
-resolves type imports through the app's module graph, its import map included; an import it can't
-resolve is reported at the import. A bare name the map sends to a `.ts` file (a workspace package's
-`pairz`) needs no `allowImportingTsExtensions`, and an npm package's own dependencies come from
-Deno's cache, so `Infer` reads its schema's type without `node_modules`.
+its own: `Infer<typeof schema> | null` is `anyOf: [schema, { type: "null" }]`. The schema must be a
+literal, `as const`: `gen` fails on `Infer<typeof schema>` of one that isn't, naming it, since its
+widened type would lose what it says (whole numbers, bounds, formats). On Deno, `gen` resolves type
+imports through the app's module graph, its import map included; an import it can't resolve is
+reported at the import. A bare name the map sends to a `.ts` file (a workspace package's `pairz`)
+needs no `allowImportingTsExtensions`, and an npm package's own dependencies come from Deno's cache,
+so `Infer` reads its schema's type without `node_modules`.
 
 ## A collection from its type
 

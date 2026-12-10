@@ -609,6 +609,38 @@ test("an optional field typed Infer<typeof schema> gets that schema, as a requir
   }
 });
 
+test("Infer<typeof schema> of a schema that isn't `as const` fails, naming it, rather than losing its constraints", async () => {
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const dir = tempDir();
+  const action = join(dir, "seats.book.ts");
+  const collection = join(dir, "seat.ts");
+  const head = `import type { Infer } from ${JSON.stringify(define)};
+    const SEATS = { type: "integer", minimum: 1, maximum: 9 };
+    type Seats = Infer<typeof SEATS>;`;
+  writeFileSync(
+    action,
+    `${head}\n    export default { run(_: unknown, input: { seats: Seats }) {} }`,
+  );
+  writeFileSync(
+    collection,
+    `${head}\n    interface Seat { _id: string; seats: Infer<typeof SEATS> }
+    export default defineCollection<Seat>({});`,
+  );
+  const results = await schemasFromTypes([
+    { file: action, kind: "actions" },
+    { file: collection, kind: "collections" },
+  ], { ts });
+  for (const [file, at] of [[action, "input.seats"], [collection, "schema.seats"]]) {
+    assert.match(
+      results.get(file)?.error ?? "",
+      new RegExp(`${at}: Infer<typeof SEATS>: \`SEATS\` isn't a literal schema.*\`as const\``),
+    );
+  }
+});
+
 test("unions: kinds are one type list; an object or embedded schema with null, an anyOf; in the order written", async () => {
   // Each expected schema is one Pairz's features wrote by hand (`required` sorted, as gen sorts it).
   const dir = tempDir();

@@ -142,10 +142,15 @@ function constValue(type: ts.Type, at: ts.Node, r: Reader): unknown {
   return undefined;
 }
 
-/** Follow aliases to the collection's literal schema. Project simple closed objects field by field. */
+/**
+ * Follow aliases to the collection's literal schema. Project simple closed objects field by field.
+ * `Infer<typeof X>` of an `X` that isn't a literal (`as const`) is an error: its TypeScript type
+ * would lose what the schema says (whole numbers, bounds, formats).
+ */
 function collectionSchema(
   node: ts.TypeNode,
   r: Reader,
+  path: string,
   seen = new Set<ts.Node>(),
 ): Schema | undefined {
   const { api, checker } = r;
@@ -157,12 +162,21 @@ function collectionSchema(
   if (
     pairz(symbol, "Infer") && args[0] && api.isTypeQueryNode(args[0])
   ) {
-    const schema = constValue(checker.getTypeFromTypeNode(args[0]), args[0], r);
+    const value = checker.getTypeFromTypeNode(args[0]);
+    const schema = constValue(value, args[0], r);
     if (schema && typeof schema === "object" && !Array.isArray(schema)) return schema as Schema;
+    if (schema === undefined && !(value.flags & api.TypeFlags.Any)) {
+      const name = args[0].exprName.getText();
+      throw new Error(
+        `${path}: Infer<typeof ${name}>: \`${name}\` isn't a literal schema, so its types and ` +
+          `constraints would be lost: declare it \`as const\` (\`const ${name} = { … } as const\`), ` +
+          `with literal values only`,
+      );
+    }
     return;
   }
   if (r.standard(symbol) && ["Partial", "Pick", "Omit"].includes(symbol.name) && args[0]) {
-    const base = collectionSchema(args[0], r, seen);
+    const base = collectionSchema(args[0], r, path, seen);
     if (
       base?.type !== "object" || !base.properties || base.additionalProperties !== false ||
       Object.keys(base).some((k) =>
@@ -190,7 +204,7 @@ function collectionSchema(
     return { ...rest, properties, ...(needed?.length ? { required: needed } : {}) };
   }
   const alias = symbol.declarations?.find(api.isTypeAliasDeclaration);
-  if (alias && !alias.typeParameters) return collectionSchema(alias.type, r, seen);
+  if (alias && !alias.typeParameters) return collectionSchema(alias.type, r, path, seen);
 }
 
 /** Pairz's own declaration of `name` (Infer, Json, NoFields): in its runtime's define module. */
@@ -334,7 +348,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         if (!alias || alias.typeParameters) break;
         written = alias.type;
       }
-      const kept = written && collectionSchema(written, r);
+      const kept = written && collectionSchema(written, r, path);
       // The description of Infer itself describes the helper, not the input.
       if (kept && written && api.isTypeReferenceNode(written)) {
         const helper = r.symbolAt(written.typeName);
