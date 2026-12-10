@@ -31,7 +31,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { onOrgsChanged } from "pairz/features/web-shell/contract";
-import { type Client, connect } from "pairz/web";
+import type { Client } from "pairz/web";
 import { sayOrg } from "./words.ts";
 
 export type Org = { id: string; name: string; kind: "personal" | "team"; suspended?: true };
@@ -307,10 +307,14 @@ let directory: Promise<Client> | undefined;
 /**
  * Calls one of the directory's Actions, as whoever its session is (staff, for
  * the console): its runtime's client, over its REST API at the page's own
- * address. A refusal says what it is, as the routes' do.
+ * address. A refusal says what it is, as the routes' do. The web host, whose
+ * client this is, loads on the first call: the rest of this file runs without
+ * it (Node's tests load it, and can't load the host's .tsx).
  */
 async function ask<T>(action: string, input: Record<string, unknown> = {}): Promise<T> {
-  directory ??= connect(location.origin, { over: "http" });
+  directory ??= import("pairz/web").then(({ connect }) =>
+    connect(location.origin, { over: "http" })
+  );
   try {
     return await (await directory).call<T>(action, input);
   } catch (error) {
