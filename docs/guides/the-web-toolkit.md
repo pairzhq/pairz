@@ -1,6 +1,6 @@
 ---
 title: "The web toolkit"
-description: "The pieces web front ends are made of, laid out and themed without CSS: layout, matching an existing screen (alignment, toolbar order, prefixes, placeholders, empty lists), forms, confirmations, records in dialogs and refused fields, table exports (typed JSON) and totals, dates (instants and day-times across time zones, ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets."
+description: "The pieces web front ends are made of, laid out and themed without CSS: layout, matching an existing screen (alignment, toolbar order, prefixes, placeholders, empty lists), forms, confirmations, records in dialogs and refused fields, table exports (typed JSON, when asked) and totals, dates (instants and day-times across time zones, ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets."
 section: Guides
 order: 8
 ---
@@ -186,6 +186,7 @@ fields' prefixes and placeholders, and what an empty list says, with these props
 | A currency sign or a unit at a field's side | `Input addon` and `addonEnd` (joined outside the box, `Select` and the pickers too); `Input icon` (words as an element, `icon={<span>R$</span>}`) and `end` inside it                                       |
 | A placeholder                               | `placeholder` on `Input`, `Textarea`, `Select` (a first option of no value), `Picker`, `TagsInput`, `DatePicker`, `DateRangePicker` and `DateTimePicker`; `MultiPicker none`; `DataTable searchPlaceholder` |
 | What an empty list says                     | **`DataTable empty`**, on every table: "No customers yet", not the default "Nothing to show"; an `EmptyState` for a screen with nothing at all                                                              |
+| A JSON export with numbers and booleans     | `DataTable tableExportOptions={{ values: "typed" }}`, asked for: the fields at the columns' keys, so a column with its own `text` exports its field, not its words (below)                                  |
 
 ```tsx
 <Page title="Sales" description="This month, by register" align="center">
@@ -206,6 +207,13 @@ fields' prefixes and placeholders, and what an empty list says, with these props
   {(control) => <Input {...control} addon="$" inputMode="decimal" placeholder="0.00" />}
 </Field>;
 ```
+
+**A JSON export stays the screen's words unless the table asks for `values: "typed"`.** An old
+screen whose JSON a script reads with numbers in it (`12.5`, `true`) needs `typed`; but `typed`
+takes each number or boolean from the field at the column's key, whatever the column's own `text`
+shows: a total kept in cents and shown as `$12.50` exports `1250`, a status code shown as "Paid"
+exports `2`, a date kept as epoch milliseconds exports the number. Ask for it only where the file's
+reader wants those stored values ([values](#exporting-a-table)).
 
 What none of these reaches is a gap to report
 ([when the toolkit lacks something](a-business-apps-screens.md#when-the-toolkit-lacks-something)),
@@ -690,7 +698,7 @@ as `<exportName>.<ext>`; `exports` picks the formats (`["csv", "xlsx", "pdf"]` b
 | `csv`               | every cell quoted, with a BOM so Excel reads accents (`bom: false` leaves it out)                                                                                          |
 | `xlsx`              | a real workbook: numbers stay numbers, `007` stays text, never a formula                                                                                                   |
 | `pdf`               | Helvetica, A4 landscape, the header on every page; `title`, `orientation`, `headerColor`, `headerText`, `stripeColor`, `fontSize`; text outside Windows-1252 prints as "?" |
-| `json`              | records by header (`json: "table"`: `{ header, data }`), numbers and booleans typed                                                                                        |
+| `json`              | records by header (`json: "table"`: `{ header, data }`), each cell its words                                                                                               |
 | `xml`, `txt`, `sql` | `<tabledata>`; CSV again; one `INSERT` per row                                                                                                                             |
 | `excel`             | an HTML table as `.xls` (Excel warns as it opens it)                                                                                                                       |
 
@@ -741,14 +749,16 @@ const formats = {
 />;
 ```
 
-- **Values.** `values` says what a file's cells are. `display` is each column's `text(row)`, the
-  words the screen shows: every format's default but JSON's. Give a rendered cell a `text` function
-  for its words. `typed` is the field at the column's key when it's a number or a boolean, and the
-  column's words otherwise: **a table's JSON is `typed` unless it says otherwise**, so `12.5` stays
-  a number where the screen shows `$12.50`, and `true` stays `true` where it shows "Yes". `raw` is
-  the field at each column's key, whatever it is (a column whose key holds an object, or none, is
-  then `"[object Object]"` or `""`: give it `display` or `typed`). Untitled button columns stay on
-  screen.
+- **Values.** `values` says what a file's cells are. `display`, every format's default, JSON's
+  included, is each column's `text(row)`: the words the screen shows. Give a rendered cell a `text`
+  function for its words. `typed`, only when a table asks for it, is the field at the column's key
+  when it's a number or a boolean, and the column's words otherwise. **A column with a `text` of its
+  own then exports the field, not its words:** a price kept in cents and shown as `$12.50` exports
+  `1250`, a status code shown as "Paid" exports `2`, and a date kept as epoch milliseconds exports
+  `1765324800000`. Ask for it where the file's reader wants the stored values (another system, a
+  script), and keep `display` where it wants what people see. `raw` is the field at each column's
+  key, whatever it is (a column whose key holds an object, or none, is then `"[object Object]"` or
+  `""`: give it `display` or `typed`). Untitled button columns stay on screen.
 - **Totals.** Give `footerRows` as records keyed by column. The same totals appear under the table
   and in every built-in file, even when someone hides a column. The app supplies totals for the
   desired range. The older `footer` slot draws any extra markup on screen, and isn't exported.
@@ -759,11 +769,13 @@ const formats = {
   file without the byte-order mark.
 - **JSON and SQL.** `json: "records"` gives objects by header. `json: "table"` gives
   `{ header, data }` with cells keyed by position, the shape older table libraries write. A table's
-  JSON keeps numbers and booleans typed in both; `values: "display"` writes every cell as the
-  screen's words, as those libraries do. A sheet given to `exportFile` or `exportTableFile` is
-  written as its cells are, but `json: "table"` writes them as text unless `values` is `typed` or
-  `raw`. `tableName` sets the SQL table independently of the file name. SQL quotes null and booleans
-  by default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
+  JSON is the screen's words in both, as those libraries write it. `values: "typed"` keeps numbers
+  and booleans as numbers and booleans, from the fields at the columns' keys, so a column whose own
+  `text` formats its field (a price, a status, a date) exports the field instead (see **Values**). A
+  sheet given to `exportFile` or `exportTableFile` is written as its cells are, but `json: "table"`
+  writes them as text unless `values` is `typed` or `raw`. `tableName` sets the SQL table
+  independently of the file name. SQL quotes null and booleans by default. Use `values: "raw"` for
+  `NULL`, `TRUE` and `FALSE`.
 - **In an Action.** An Action makes the same file as the screen: the file functions live in
   `pairz/web/export`, with no React or browser setup (example below). Use `exportFile` for a
   built-in format with string and number cells. For custom format names (in `options.formats`) or

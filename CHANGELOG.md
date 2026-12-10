@@ -45,6 +45,13 @@
   them with the props already there (an `Input`'s `addon`, `addonEnd`, `icon` and `end` for a
   currency sign or a unit, each picker's placeholder), and puts a table's own `empty` words first.
   Tests: `hosts/web/tests/data-table.test.tsx`, `toolkit-forms.test.tsx`, `layout.test.tsx`.
+- **A table's files can keep numbers and booleans typed, when it asks:**
+  `tableExportOptions={{ values: "typed" }}` writes the field at a column's key when it's a number
+  or a boolean, else the column's words, in JSON's two shapes and every other format. A column with
+  a `text` of its own then exports the field, not its words: a price kept in cents and shown as
+  `$12.50` exports `1250`, a status code shown as "Paid" exports `2`. The default is as before: each
+  cell the screen's words. [Exporting a table](docs/guides/the-web-toolkit.md#exporting-a-table).
+  Test: `hosts/web/tests/json-export.test.ts`.
 - **Each toolkit piece's props are a type of its name, from `pairz/web`:** `InputProps`,
   `FieldProps`, `ToolbarProps`, `TextProps`, `DataTableProps<Row>`, `TabsProps<Value>`,
   `PickerProps<Value>`, `RowsEditorProps<Row>` and the rest, beside the option types already there
@@ -97,14 +104,6 @@
   `…not assignable to parameter of type 'RunPairzGenIfNew | "order"'`. A names file written before
   has none, and `pairz gen --check` still passes it; `pairz gen` adds it.
   [Typed names](docs/guides/the-compiler.md#typed-names). Test: `testing/compiler.test.ts`.
-- **A table's JSON keeps numbers and booleans typed.** A `DataTable`'s JSON export, in both of its
-  shapes, wrote every cell as the screen's words (`"$12.50"`, `"Yes"`). It now writes
-  `values:
-  "typed"`, new: the field at the column's key when it's a number or a boolean, else the
-  column's words. `tableExportOptions={{ values: "display" }}` writes the words, as before. Other
-  formats, and sheets given to `exportFile` and `exportTableFile`, are as they were.
-  [Exporting a table](docs/guides/the-web-toolkit.md#exporting-a-table). Test:
-  `hosts/web/tests/json-export.test.ts`.
 - **A date-time with no zone shows as written in `DetailList`.** `2026-11-16 14:30:05` (a day-time,
   as `DateTimePicker` and `nowIn` write it) was read as an instant in the browser's zone and said in
   words; it's now its date and time as written, whatever the page's or the app's zone. One with a

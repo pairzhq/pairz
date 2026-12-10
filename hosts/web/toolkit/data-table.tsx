@@ -419,13 +419,11 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
     for (const format of unknown) warned.current.add(format);
   }
   const save = (format: string) => {
-    // JSON keeps numbers and booleans typed unless the table says otherwise (see `values`).
-    const values = options.values ?? (format === "json" ? "typed" : undefined);
     const sheet = tableSheet(
       visibleTitled,
       props.exportAll ? matching : page,
       footerRows,
-      values,
+      options.values,
     );
     const pdf = options.pdf;
     const columns = visibleTitled.map((column, i) => ({
@@ -434,7 +432,6 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
     }));
     downloadTableFile(format, sheet, props.exportName ?? "export", {
       ...options,
-      values,
       formats: definitions,
       pdf: usesTableLayout(pdf, footerRows) ? { ...pdf, columns } : pdf,
     });
