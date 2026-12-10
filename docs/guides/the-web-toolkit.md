@@ -38,8 +38,13 @@ The pieces, by job:
 
 ## Theming without CSS
 
-A theme is a `theme` resource (see
-[The web's look and words](../reference.md#the-webs-look-and-words)). It sets three kinds of tokens:
+A theme is a `theme` resource, `{ radius, font, logo, tokens, light, dark }`, among the page's
+features, applied from the first paint (the server's page takes `theme: themeOf(features)`, from
+`pairz/web/theme`). The host owns the tokens' vocabulary, and their defaults are Pairz's look. The
+default fonts are served under `/assets/pairz/`; a theme's own come from Google Fonts or from the
+app's `page.assets`. The page's words are a resource too:
+[the web's look and words](../reference.md#the-webs-look-and-words). A theme sets three kinds of
+tokens:
 
 - **The theme's own** in `light` and `dark`: `primary`, `background`, `border`, `success`… (shadcn's
   names, and the toolkit's), with `radius` and `font`. Every piece reads them.
@@ -161,13 +166,15 @@ its `footer` at the window's foot. Taller than the window, it grows, and the foo
 
 - **`Field`** labels a control: a `hint` under it, or the `error` in its place. `required` adds a
   mark that screen readers say as "required". Its children are a function of the control's props, or
-  the control itself with `htmlFor`. `layout="row"` puts the label in a column beside the control,
-  and it stacks again under 560px. `labelWidth` (30% by default) and `controlWidth` (the rest by
-  default) are each a share of the whole row, as a grid's columns are: `"33.33%"` and `"66.67%"`
-  fill the row, `"25%"` and `"50%"` leave its last quarter empty, and a length (`"320px"`) is the
-  most the control takes. The tokens `field-row-label-width` and `field-row-control-width` set them
-  for every field. Before rc.54, `controlWidth` was a share of the control's own column: an older
-  `"50%"` beside a 30% label is now about `"35%"`.
+  the control itself with `htmlFor`; as a function (`{(control) => <Input {...control} />}`), the
+  error is tied to the control for screen readers too (`aria-invalid`, `aria-describedby`).
+  `layout="row"` puts the label in a column beside the control, and it stacks again under 560px.
+  `labelWidth` (30% by default) and `controlWidth` (the rest by default) are each a share of the
+  whole row, as a grid's columns are: `"33.33%"` and `"66.67%"` fill the row, `"25%"` and `"50%"`
+  leave its last quarter empty, and a length (`"320px"`) is the most the control takes. The tokens
+  `field-row-label-width` and `field-row-control-width` set them for every field. Before rc.54,
+  `controlWidth` was a share of the control's own column: an older `"50%"` beside a 30% label is now
+  about `"35%"`.
 - **`Input`**: `sm`, `md`, `lg`; an `icon` inside the box; `end` for buttons that act on it;
   **`addon`** and **`addonEnd`**, segments outside the box and joined to it: words or an icon get a
   tinted face, and a button or a `Switch` there is the segment itself.
@@ -483,7 +490,9 @@ rarer ones they leave to the app:
 A save the schema refuses names the field in `detail.field` (`price`, `lines.0.qty`), and an
 Action's `failure` can too:
 `failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`. A schema's
-words are for developers, so a form says each field's refusal its own way.
+words are for developers, so a form says each field's refusal its own way. The browser's own checks
+(`required`, `type="email"`) run before any save; the schema checks what they let through, for every
+caller.
 
 In a `RecordDialog`, give each `Field` its `error={form.error(name)}`, and `errors` the words by
 field. A refusal shows under the field that asks for it, or under a field that holds it (`lines` for
@@ -681,7 +690,7 @@ const formats = {
   typed formats. Untitled button columns stay on screen.
 - **Totals.** Give `footerRows` as records keyed by column. The same totals appear under the table
   and in every built-in file, even when someone hides a column. The app supplies totals for the
-  desired range. The older `footer` slot draws any extra markup on screen.
+  desired range. The older `footer` slot draws any extra markup on screen, and isn't exported.
 - **CSV and TXT.** The defaults are `quote: "always"`, a comma (use any single delimiter character
   except a quote or line break), `lineEnding: "\n"`, a header and no final newline. With
   `quote: "needed"`, a quote, delimiter or line break in a field makes it quoted. Set
@@ -691,11 +700,14 @@ const formats = {
   `{ header, data }` with cells keyed by position. Its default is text and `values: "raw"` preserves
   their scalar types. `tableName` sets the SQL table independently of the file name. SQL quotes null
   and booleans by default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
-- **In an Action.** Use `exportFile` for a built-in format with string and number cells. For custom
-  format names or raw cells use `exportTableFile` from `pairz/web/export`. Give it a sheet with
-  `{ headers, rows, footerRows }`, in column order, or use
-  `tableSheet(chosenColumns, rows, totalsByKey, "raw")` to make one. A server-paged table can export
-  the rows it has. For the whole list, the Action reads the matching rows as its caller.
+- **In an Action.** An Action makes the same file as the screen: the file functions live in
+  `pairz/web/export`, with no React or browser setup (example below). Use `exportFile` for a
+  built-in format with string and number cells. For custom format names (in `options.formats`) or
+  raw scalar cells, use `exportTableFile`. Give it a sheet with `{ headers, rows, footerRows }`, in
+  column order: a sheet made by hand needs only `headers` and `rows`. Or make one with
+  `tableSheet(chosenColumns, rows, totalsByKey, "raw")`: the chosen columns in order give
+  `{ headers, keys, rows, footerRows }`, with untitled columns left out. A server-paged table can
+  export the rows it has. For the whole list, the Action reads the matching rows as its caller.
 
 Use `tableExportOptions` for the full set of file settings. When supplied, this prop takes the place
 of `exportOptions`. With `values: "raw"`, XLSX stores strings as text cells and finite numbers as
@@ -720,11 +732,25 @@ const options: TableExportOptions = { csv: { delimiter: ";", quote: "needed" }, 
 <Button onClick={() => downloadTableFile("csv", stock, "stock", options)}>Download stock</Button>;
 ```
 
+The same product file from an Action, with no React:
+
+```ts
+import { exportTableFile } from "pairz/web/export";
+
+const stock = {
+  headers: ["Product", "Units"],
+  rows: [["Coffee", 12]],
+  footerRows: [["Total", 12]],
+};
+const file = exportTableFile("sql", stock, "stock-count", { tableName: "products" });
+// stock-count.sql, with one INSERT into products per row, including the total.
+```
+
 ## A toolbar of your own
 
-Give `toolbarContent` a button or filter to put it beside the built-in controls. Use `actions` for
-buttons that take selected rows. `showSinglePageSize` keeps the page-size menu visible when one size
-fits.
+Give `toolbarContent` a button or filter to put it beside the built-in controls (`toolbar={false}`
+hides the toolbar). Use `actions` for buttons that take selected rows. `showSinglePageSize` keeps
+the page-size menu visible when one size fits, on a `DataTable` and on `Pagination` alike.
 
 ```tsx
 <DataTable
@@ -1114,7 +1140,9 @@ elsewhere; letters and digits match the key pressed, so Alt+1 works whatever it 
 waits while a modal dialog or a popover is open (unless the screen is in it: `within`), and while
 someone types in a field unless it says `inFields`; a handled key's default is prevented. The
 shell's own keys (⌘K, the palette) come first. `shortcutLabel("Alt+1")` says it as the keyboard does
-(⌥1, or Alt+1).
+(⌥1, or Alt+1), to show in a `Kbd`. A View holds no hooks, so `useShortcuts` goes in a component the
+screen draws ([an example](a-business-apps-screens.md#dates): the visits board's
+`{ "Alt+N": add }`).
 
 ## Printing
 
@@ -1158,10 +1186,16 @@ const receipt = documentPdf([[
 
 ## Barcodes
 
-`Barcode` draws an SVG of whole-pixel bars. `width` sets the space available, `height` the bars'
-height, and `caption` shows the value beneath. Its quiet margins are on by default. Code 128 packs
-digit pairs where they fit (`set="B"` uses text throughout). Use `ProductBarcode` with
-`format="code39"`, `format="ean8"` or `format="ean13"` for the other symbols.
+`Barcode` draws an SVG of whole-pixel bars, black on white by default (`barcode-color`,
+`barcode-background`). `width` sets the space available, `height` the bars' height, and `caption`
+shows the value beneath. Its quiet margins are on by default. Code 128 packs digit pairs where they
+fit (`set="B"` uses text throughout). Use `ProductBarcode` with `format="code39"`, `format="ean8"`
+or `format="ean13"` for the other symbols.
+
+The same symbol comes three ways: `ProductBarcode` (SVG), `barcodeBars(value, width?, options?)`
+(vector bars) and `barcodePng(value, options?)` (PNG bytes, async). Each takes `format`: `"code128"`
+(the default), `"code39"`, `"ean8"` or `"ean13"`, and the same options work on a `drawDocumentPdf`
+barcode ([below](#images-and-barcodes-in-a-document)).
 
 ## Images and barcodes in a document
 
@@ -1189,8 +1223,8 @@ export async function invoiceFiles(logoBytes: Uint8Array) {
 
 EAN-8 takes seven digits and EAN-13 takes twelve, or give the complete number and its check digit is
 verified. Keep leading zeros by passing a string. Code 39 accepts uppercase letters, digits, space
-and `-.$/+%`. The encoders return alternating bar and space widths in modules. Use `barcodeBars`
-when a renderer needs each bar's position and width.
+and `-.$/+%`. The encoders (`code128`, `code39`, `ean8`, `ean13`) return alternating bar and space
+widths in modules. Use `barcodeBars` when a renderer needs each bar's position and width.
 
 ```ts
 import { barcodeBars, type BarcodeOptions, code39, ean13, ean8, eanDigits } from "pairz/web/export";

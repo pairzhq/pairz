@@ -1357,54 +1357,35 @@ builds a whole kit on them, which later chapters extend.
 
 ## Table exports, PDF images and barcodes
 
-| API                                                                                     | What an app gives it                                                                                                                                                                                                                                                                                       |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DataTable` from `pairz/web`                                                            | `formats` adds or replaces named serializers. `exportChoices` chooses a menu with custom names, `exportName` the file's base name, and `exportAll` all matching rows available to the table. `footerRows` holds totals by column key.                                                                      |
-| `TableExportFormats` from `pairz/web`                                                   | A React context. Its `value` is the app's record of named formats. A table's `formats` takes precedence.                                                                                                                                                                                                   |
-| `DataTable.toolbarContent`, `showSinglePageSize`                                        | A React node places controls beside the built-ins. `toolbar={false}` hides the toolbar. The page-size flag also works on `Pagination`.                                                                                                                                                                     |
-| `exportFile(format, sheet, name, options?)`                                             | Gives `{ file, type, content }`. A `TableExportFormat` supplies `label`, `extension`, MIME `type` and `serialize(sheet, name, options)` returning text or bytes. Use `exportTableFile` with `options.formats` for custom names or raw scalar cells. Use `downloadTableFile` to save the file in a browser. |
-| `TableExportOptions` (DataTable’s `tableExportOptions`)                                 | `csv` sets `quote`, `delimiter`, `lineEnding`, `finalNewline` and `header`. `json` takes `"records"` or `"table"`. `tableName` names the SQL table. `values: "raw"` reads a table's field values in place of column text. `pdf` holds `TablePdfOptions`.                                                   |
-| `tableSheet(columns, rows, footerRows?, values?)`                                       | Pass the chosen columns in order. Gives `{ headers, keys, rows, footerRows }` for the serializers, with untitled columns omitted. Sheets made by hand need only `headers` and `rows`.                                                                                                                      |
-| `exportTableFile("pdf", sheet, name, { pdf })`                                          | The file's content holds PDF bytes. Set `size`, `orientation`, `title`, `titleLines`, `subtitle`, `headerImage`, `columns` (width in points and alignment by key or in exported order), `fontSize`, `headerColor`, `headerText` and `stripeColor`. Totals come from the sheet.                             |
-| `pdfImage(bytesOrDataUrl)`                                                              | Resolves to a reusable `PdfImage`. In `drawDocumentPdf` draw `{ image, x, y, width, height }`. In a table header use `{ image, width, height }`.                                                                                                                                                           |
-| `ProductBarcode`, `barcodeBars(value, width?, options?)`, `barcodePng(value, options?)` | SVG, vector bars or PNG bytes. Each takes `format` of `"code128"` (default), `"code39"`, `"ean8"` or `"ean13"`. The same options work on a `drawDocumentPdf` barcode. `barcodePng` is async.                                                                                                               |
-| `code128`, `code39`, `ean8`, `ean13`, `eanDigits`                                       | The first four give alternating bar and space widths in modules. `code39(value, { check: true })` includes Mod 43. `eanDigits(value, length)` (8 or 13) completes or verifies an EAN.                                                                                                                      |
+These are the web toolkit's, and [its guide](guides/the-web-toolkit.md) is their home: each option,
+limit and example is there. The functions that make files (`exportFile`, `exportTableFile`,
+`tableSheet`, `documentPdf`, `drawDocumentPdf`, `pdfImage`, `barcodeBars`, `barcodePng`, `code128`,
+`code39`, `ean8`, `ean13`, `eanDigits`) are also in `pairz/web/export`, with no React, so an Action
+makes the same file as a screen.
 
-An Action can make the same product file as the screen. The file functions live in
-`pairz/web/export`, with no React or browser setup.
-
-```ts
-import { exportTableFile } from "pairz/web/export";
-
-const stock = {
-  headers: ["Product", "Units"],
-  rows: [["Coffee", 12]],
-  footerRows: [["Total", 12]],
-};
-const file = exportTableFile("sql", stock, "stock-count", { tableName: "products" });
-// stock-count.sql, with one INSERT into products per row, including the total.
-```
-
-The toolkit guide has examples of a custom file format, toolbar buttons, an invoice with a logo, and
-product labels. [Exporting a table](guides/the-web-toolkit.md#exporting-a-table) ·
-[A toolbar of your own](guides/the-web-toolkit.md#a-toolbar-of-your-own) ·
-[Printing a table](guides/the-web-toolkit.md#printing-a-table) ·
-[Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
+- A table's files, totals and formats (`DataTable`'s `exports`, `exportChoices`, `exportName`,
+  `exportAll`, `footerRows`, `formats`, `tableExportOptions`; `TableExportFormats`,
+  `TableExportFormat`, `TableExportOptions`, `exportFile`, `exportTableFile`, `tableSheet`,
+  `downloadTableFile`) → [Exporting a table](guides/the-web-toolkit.md#exporting-a-table).
+- Controls beside the table's own (`toolbarContent`, `toolbar={false}`, `showSinglePageSize`) →
+  [A toolbar of your own](guides/the-web-toolkit.md#a-toolbar-of-your-own).
+- A table as a PDF (`TablePdfOptions`, in `tableExportOptions.pdf` or `exportTableFile("pdf", …)`) →
+  [Printing a table](guides/the-web-toolkit.md#printing-a-table).
+- A document drawn as a PDF (`documentPdf`, `drawDocumentPdf`) →
+  [PDFs on a server](guides/the-web-toolkit.md#pdfs-on-a-server).
+- Barcodes and logos (`Barcode`, `ProductBarcode`, `barcodeBars`, `barcodePng`, the encoders,
+  `pdfImage`) → [Barcodes](guides/the-web-toolkit.md#barcodes),
+  [Images and barcodes in a document](guides/the-web-toolkit.md#images-and-barcodes-in-a-document).
 
 ## The web's look and words
 
-- **The theme:** the web host owns a vocabulary of tokens and its defaults, which are Pairz's look.
-  An app rebrands with a `theme` resource (`{ radius, font, logo, tokens, light, dark }`), applied
-  from the first paint. `tokens` are the same on light and dark screens (sizes, radii); `light` and
-  `dark` are each screen's colours. Besides the theme's own (`primary`, `border`…), each toolkit
-  piece has tokens for its sizes and surfaces (`button-height`, `table-stripe`), with Pairz's values
-  as defaults. The default fonts are served under `/assets/pairz/`. A theme's own come from Google
-  Fonts or from the app's `page.assets`.
-- **The toolkit:** front ends compose the host's pieces (`Button`, `DataTable`, `DateRangePicker`,
-  `Dialog`, `Stack`, `Grid`…) and write no CSS: the theme is their look. An app's own components,
-  made of them, live in `lib/`. A route's own page uses them too (`routePage` from
-  `pairz/web/server`, with `Screen` to centre a card in the window).
-  [The web toolkit](guides/the-web-toolkit.md) shows every piece and lists every token.
+- **The theme and the toolkit:** an app rebrands with a `theme` resource
+  (`{ radius, font, logo, tokens, light, dark }`), and its front ends compose the toolkit's pieces
+  (`Button`, `DataTable`, `Dialog`, `Stack`…) and write no CSS. The web toolkit guide is their home:
+  [theming without CSS](guides/the-web-toolkit.md#theming-without-css) has the theme and its tokens,
+  and [the guide](guides/the-web-toolkit.md) every piece and every token's default
+  ([an app's own components](guides/a-business-apps-screens.md#shared-ui-an-apps-own-components)
+  live in `lib/`).
 - **Words:** every word the web front ends show is English by key (`chat.send`), and an app changes
   any with a `words` resource. The keys and their English are in
   [WORDS.md](https://github.com/pairzhq/pairz/blob/main/hosts/web/WORDS.md). Blanks are `{name}`.

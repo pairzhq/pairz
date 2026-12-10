@@ -590,54 +590,19 @@ export const customersScreen = (where: Where, ctx: ViewContext<ReactNode>): Reac
 - **Filters** sit in a `Toolbar` over the table (`end` for filters and dates, `start` for the
   screen's buttons, `grow` for a field that takes the room left). Each moves the address with
   `tableQuery(where, state, extra)`, back to the first page; an `undefined` value takes a key away.
-- **A column titled `""`** holds links or buttons: it isn't sorted, searched or exported, and its
-  `label` names it for screen readers. `text` is what search, sorting and files use when a cell is
-  formatted.
+- **A column titled `""`** holds the row's links and buttons, named by its `label`; a formatted cell
+  gives its words in `text` ([columns](the-web-toolkit.md#tables-and-their-files)).
 - **Delete asks first.** A row's Delete is a component of the feature's `lib/web/` (a View holds no
-  hooks), and `useConfirm` asks in it: the dialog stays busy while the delete runs, says why if it's
-  refused, and closes once it's done. When the row goes with the record, the question goes with it,
-  and the toast still says it's deleted.
-  [Confirming an action](the-web-toolkit.md#confirming-an-action).
-
-```tsx
-// features/customers/lib/web/delete-customer.tsx
-import { IconButton, useConfirm } from "pairz/web";
-import type { ReactNode } from "react";
-import type { Customer } from "../../contract.ts";
-
-/** A customer's Delete, in their row: asks, then deletes. */
-export function DeleteCustomer({ customer, remove }: {
-  customer: Customer;
-  remove(): Promise<unknown>;
-}): ReactNode {
-  const [dialog, confirm] = useConfirm();
-  return (
-    <>
-      <IconButton
-        icon="trash"
-        label={`Delete ${customer.name}`}
-        size="sm"
-        onClick={() =>
-          confirm({
-            title: `Delete ${customer.name}?`,
-            message: "Their visits stay, under their name. This can't be undone.",
-            danger: true,
-            toast: "Customer deleted.",
-            onConfirm: remove,
-          })}
-      />
-      {dialog}
-    </>
-  );
-}
-```
-
-- **Exports:** the menu saves the visible columns of the rows shown, as `<exportName>.csv`, `.xlsx`
-  or `.pdf` (`exports` picks the formats). In server mode that's the page. To export every matching
-  row, either give the table every row (the visits list under Dates: `exportAll`), or add an Action
-  with `record: false` that returns them, and a `Menu` in the table's `actions` that saves them with
-  `download(format, { headers, rows }, name)`. Totals by column go in `footerRows`: they show under
-  the table and go in each file. A `footer`'s own markup isn't exported.
+  hooks), and `useConfirm` asks in it. Here it's `DeleteCustomer`, in
+  `features/customers/lib/web/delete-customer.tsx`: the toolkit's example in
+  [confirming an action](the-web-toolkit.md#confirming-an-action), with the contract's `Customer` as
+  its `customer`'s type. That section has what the question does while the delete runs, when it's
+  refused, and when the row goes with the record.
+- **Exports:** the menu saves the rows shown; in server mode that's the page. To export every
+  matching row, either give the table every row (the visits list under Dates: `exportAll`), or add
+  an Action with `record: false` that returns them, and a `Menu` in the table's `actions` that saves
+  them with `download(format, { headers, rows }, name)`. Formats, totals (`footerRows`) and file
+  settings: [exporting a table](the-web-toolkit.md#exporting-a-table).
 - **Search in the store** is a `$regex` with `$options: "i"`, and what someone typed is escaped
   first: it's text, never a pattern.
 
@@ -728,34 +693,16 @@ export const customerDialog = (
 };
 ```
 
-What the save sends:
-
-- **A new customer** is `{ kind: "create", values }`: the defaults (`since`, today) with what was
-  typed, for `insertOne`.
-- **A customer's edit** is `{ kind: "update", _id, set, unset, update }`, only what changed. A field
-  nobody touched isn't in it, so an email someone else changed while the dialog was open stays
-  theirs. A phone emptied is a clear (`unset`, `$unset` in `update`), not an empty string. With
-  nothing changed, the dialog just closes.
-- **While it saves**, Save is busy and the dialog stays open: Escape, the backdrop and Cancel wait.
-  It closes after the save answered, with a toast.
-
-Where its errors come from:
-
-- **The browser's own checks** run first: `required`, `type="email"`.
-- **The collection schema checks the save** for every caller. When it refuses a field, the error
-  names it in `detail.field`, and the dialog shows it under that field's `Field` (the one whose
-  `error` is `form.error(name)`), in `SAYS`' words, and moves the focus to it. A `Field` whose child
-  is a function of its control (`{(control) => <Input {...control} />}`) ties the error to the field
-  for screen readers too (`aria-invalid`, `aria-describedby`).
-- **A save through an Action** can receive a public `failure` from it, shown the same way: by its
-  field when it has a `detail.field`
-  (`failure("invalid", "Give the name.", { public: true, detail: { field: "name" } })`), at the
-  form's top otherwise.
-
-A row `Field` (`layout="row"`) puts its label in a column beside its control: `labelWidth` and
-`controlWidth` are each a share of the whole row (`"33.33%"` and `"66.67%"` fill it). Each record is
-a draft of its own: an error or an edit never shows on the next customer opened.
-[A record in a dialog](the-web-toolkit.md#a-record-in-a-dialog) has every binder and rule.
+The save sends only what changed: a new customer is `{ kind: "create", values }`, the defaults
+(`since`, today) with what was typed, for `insertOne`; an edit is
+`{ kind: "update", _id, set, unset, update }`, so an email someone else changed while the dialog was
+open stays theirs, and a phone emptied is a clear (`$unset`), not an empty string. A field the
+schema refuses shows under its `Field` (`error={form.error(name)}`), in `SAYS`' words, and an
+Action's public `failure` with a `detail.field` does too. Each record is a draft of its own: an
+error or an edit never shows on the next customer opened.
+[A record in a dialog](the-web-toolkit.md#a-record-in-a-dialog) has every binder, change and rule,
+[showing a refused field](the-web-toolkit.md#showing-a-refused-field) where the errors come from,
+and [forms](the-web-toolkit.md#forms) a row `Field`'s `labelWidth` and `controlWidth`.
 
 ## A View inside a View
 
@@ -1211,18 +1158,11 @@ export const visits: Feature = defineFeature({
 });
 ```
 
-- **`DatePicker`** picks a day; **`DateRangePicker`** a range, with presets (`presets`, or
-  `rangePresets(today, { keys, fiscalYearStart, min, max })`) and the range's From and To typed over
-  its months. Give `format` as a pattern where people type: a function can't be read back.
-- **`DateTimePicker`** picks a day and a time. A stored value's seconds stay until its time is
-  changed, so saving a record unchanged keeps them; `seconds` shows them in a field of their own,
-  and the value then always has them.
-- **`DateRangePicker` with `time`** gives each end a time (`00:00` to `23:59` for a preset). A
-  stored time with seconds sorts after its minute, so compare it with an end to the minute:
-  `at.slice(0, 16) <= range.end`.
-- **`DateRangePicker` with `seconds`** takes each end to the second (`00:00:00` to `23:59:59` for a
-  preset), typed whole in From and To and read back by the pattern it's shown in
-  ([date ranges with seconds](the-web-toolkit.md#date-ranges-with-seconds)).
+- **The pickers:** `DatePicker` (a day), `DateTimePicker` (a day and a time; a stored value's
+  seconds stay until its time is changed) and `DateRangePicker` (with `presets`, and `time` or
+  `seconds` on its ends). Give `format` as a pattern where people type: a function can't be read
+  back. Each one's props and rules: [dates](the-web-toolkit.md#dates) and
+  [date ranges with seconds](the-web-toolkit.md#date-ranges-with-seconds).
 - **Days compare as text** in the store (`$gte`, `$lte`), since `YYYY-MM-DD` sorts as it reads.
 
 ## Sign-in
@@ -1305,29 +1245,27 @@ export const invoiceScreen = (where: Where, ctx: ViewContext<ReactNode>): ReactN
 };
 ```
 
-- A printed page leaves out the frame's bars, buttons, toasts and a `Page`'s header (`printHeader`
-  keeps it). `NoPrint` marks more of the screen to leave out, and `PrintOnly` what only paper shows.
-- `Barcode` draws Code 128, black on white.
-- The paper's own layout (a receipt's width, an invoice's margins) is the one place an app writes
-  CSS: `@media print` rules, beside the document. Nothing else.
+- `NoPrint` marks what paper leaves out besides the frame, and `PrintOnly` what only paper shows;
+  the paper's own layout is the one place an app writes CSS (`@media print`, beside the document),
+  nothing else. What printing leaves out by itself: [printing](the-web-toolkit.md#printing).
+- `Barcode` draws Code 128 by default ([barcodes](the-web-toolkit.md#barcodes)).
 - The same document as a PDF on a server (to e-mail it) is `documentPdf` from `pairz/web/export`:
   see [PDFs on a server](the-web-toolkit.md#pdfs-on-a-server).
 
 ## Keyboard shortcuts
 
 A screen's keys are `useShortcuts` in one of its components (the visits board above:
-`{ "Alt+N": add }`), bound while the screen is shown. A key waits while someone types in a field,
-unless it says `inFields`, and while a dialog or a popover is open over the screen, unless the
-screen is in it (`within`). `shortcutLabel("Alt+N")` writes it as the keyboard does, in a `Kbd`.
-Don't add `keydown` listeners to the document.
+`{ "Alt+N": add }`), and `shortcutLabel` shows one in a `Kbd`. Don't add `keydown` listeners to the
+document. When a key waits (a field, a dialog over the screen):
+[shortcuts](the-web-toolkit.md#shortcuts).
 
 ## Files and pictures
 
-`FileInput` is the field: the browser's file field drawn as the toolkit's, with its own words
-(`chooseLabel`, `changeLabel`, `removeLabel`), a file already stored (`current`, removed by
-`onRemove`), and files dropped on it. A picture chosen but not yet sent shows in an `Avatar` from a
-`blob:` address (`URL.createObjectURL`), with `initial={false}` for an empty box when there's none.
-Sending it is the Action's: the form reads the file as a `data:` address and passes it in the input.
+`FileInput` is the field ([its props](the-web-toolkit.md#forms): its own words, a file already
+stored, files dropped on it). A picture chosen but not yet sent shows in an `Avatar` from a `blob:`
+address (`URL.createObjectURL`), with `initial={false}` for an empty box when there's none
+([icons](the-web-toolkit.md#icons)). Sending it is the Action's: the form reads the file as a
+`data:` address and passes it in the input.
 
 A service is saved by an Action, which keeps the picture out of the record of the call that sends it
 (its `private`). No rule speaks for `service`, so nothing outside, a View included, writes it
@@ -1657,9 +1595,9 @@ that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own words and
   `ConfirmDialog` reused for another record without a new `key`.
 - A `controlWidth` from rc.52–53 or from a CSS-grid habit. Both `labelWidth` and `controlWidth` are
   shares of the whole row: `"33.33%"` and `"66.67%"` fill it.
-- A workaround copied from an older release: since rc.54 the toolkit has `Screen`, typed range ends,
-  seconds, `hidden` on `Stack`, `Grid`, `Card` and text, fields that fit table cells, `detailOpen`,
-  `Toolbar grow`, a file field's own words and picture previews.
+- A workaround copied from an older release: the toolkit has grown since
+  ([when the toolkit lacks something](#when-the-toolkit-lacks-something) lists what), including
+  `hidden` on `Stack`, `Grid`, `Card` and text, and picture previews.
 
 ## Related
 
