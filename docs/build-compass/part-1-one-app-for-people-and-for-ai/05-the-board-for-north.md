@@ -327,7 +327,7 @@ await runtime.call("chat.send", { in: launch, text: "Mark it done." }, { actor: 
 await runtime.idle();
 assert.match(
   north.sent[3].messages.at(-1)?.text ?? "",
-  /^Error: update_card input: not allowed \(#\/column\)$/,
+  /^Error: update_card input: field "column" is not allowed; the allowed fields are .+ \(#\/column\)$/,
 );
 ```
 
@@ -392,7 +392,7 @@ isn't there, a column the board doesn't have, and a field the tool doesn't take:
 Error: You can't change anything in the space "personal:bruno" from this conversation. From your person's Personal space you reach every space they do; from any other, only that space and what it draws on. To have work done elsewhere, send it to whoever answers there (send_message's space or thread).
 Error: No card nope here.
 Error: “Launch” has no column “later”. Its columns: To do [todo], Doing [doing], Done [done].
-Error: update_card input: not allowed (#/column)
+Error: update_card input: field "column" is not allowed; the allowed fields are card, title, description, assignee, in (#/column)
 ```
 
 Each says what's wrong and what to do instead, so the model can try again.

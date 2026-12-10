@@ -148,7 +148,12 @@ export { Heading, Text, type TextTone } from "./toolkit/text.tsx";
 export { AppBar, type AppBarItem, TopBar } from "./toolkit/app-bar.tsx";
 export { type Tile, TileGrid } from "./toolkit/tile-grid.tsx";
 // Tables: rows to read, find and act on, their pages, and their files.
-export { DataTable, type ExportChoice, TableExportFormats } from "./toolkit/data-table.tsx";
+export {
+  DataTable,
+  type DataTableProps,
+  type ExportChoice,
+  TableExportFormats,
+} from "./toolkit/data-table.tsx";
 export { Pagination } from "./toolkit/pagination.tsx";
 export {
   type Column,
@@ -285,3 +290,5 @@ export { type Client, type ClientLink, connect, type Known } from "../../runtime
 export type { Widgets } from "./widgets.ts";
 
 export { tableSheet } from "./toolkit/table.ts";
+// Each piece's props, by name (`InputProps`, `TabsProps<T>`…), to look an option up, not guess it.
+export type * from "./toolkit/props.ts";

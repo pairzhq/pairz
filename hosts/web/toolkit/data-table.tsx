@@ -200,7 +200,7 @@ const ownClick = (event: MouseEvent) => !!(event.target as Element).closest?.(OW
 
 const ALIGN = { left: undefined, right: "pairz-table-right", center: "pairz-table-center" };
 
-type DataTableProps<R> = {
+export type DataTableProps<R> = {
   columns: Column<R>[];
   rows: R[];
   rowKey(row: R): Key;

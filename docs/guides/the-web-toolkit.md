@@ -18,6 +18,14 @@ app's own CSS: its print layout.
 import { Button, DataTable, Field, Input, Page, Stack, Toolbar } from "pairz/web";
 ```
 
+Each piece's props are a type of the same name, `InputProps`, `DataTableProps<Row>`,
+`TabsProps<Value>`, `ToolbarProps`, and so are the options they take: `Column<Row>`, `Tab<Value>`
+(its key is `value`), `MenuItem`, `ListGroupItem`, `PickerOption`, `AutocompleteOption`, `Detail`,
+`AppBarItem`, `Tile`, `ConfirmOptions` (`title`, `message`, `danger`, `confirmLabel`, `cancelLabel`,
+`toast`, `onConfirm`), `ToastOptions`, `TableExportOptions`, and `IconLike` and `IconName` for
+icons. Look an option up in its type (`node_modules/pairz/**/*.d.ts`) rather than guess it: a prop a
+piece doesn't have fails the type check.
+
 The pieces, by job:
 
 - **Layout:** `Page`, `Screen`, `Stack`, `Grid`, `GridItem`, `Toolbar`, `Split`, `Card`,
@@ -1079,6 +1087,18 @@ Every piece that takes an icon takes one of the toolkit's by name or any element
 drawn that way), and `<Icon src="/assets/…png" />` an image file. `Avatar` shows a picture from
 `https:`, the app's own origin, or one picked but not yet sent (a `blob:` or image `data:` address);
 `initial={false}` draws an empty box when there's none.
+
+The names are `ICONS`, and `IconName` is their type, both from `pairz/web`: `activity`, `alert`,
+`archive`, `attach`, `ban`, `bell`, `bot`, `branch`, `building`, `cart`, `chart`, `chat`,
+`chat-round`, `check`, `check-circle`, `chevron`, `chevron-down`, `chevron-left`, `close`,
+`compose`, `computer`, `copy`, `credit-card`, `down`, `download`, `enter`, `external`, `eye`,
+`eye-off`, `file`, `folder`, `gift`, `globe`, `hash`, `home`, `image`, `info`, `invite`, `lock`,
+`mail`, `menu`, `mic`, `mic-off`, `more`, `move`, `note`, `panel`, `pause`, `pencil`, `person`,
+`piggy-bank`, `play`, `plus`, `refresh`, `restore`, `retry`, `search`, `selector`, `send`, `server`,
+`settings`, `share`, `shield`, `sidebar`, `signout`, `sparkles`, `star`, `stop`, `tags`, `terminal`,
+`tool`, `trash`, `users`, `waveform`. A name that isn't one fails the type check. One that gets past
+it (from data, or cast) draws a plain ring where the icon goes, so the layout holds, and the console
+says which name, once: draw a glyph the set lacks with `drawing` or `src`.
 
 ```tsx
 const GLYPH = {

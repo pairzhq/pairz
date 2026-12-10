@@ -2,7 +2,7 @@
  * What looks wrong is said at startup, though the app runs: a collection whose
  * schema names no fields, and one another feature's `shared` rule alone opens.
  * An unknown Action, collection or query is refused naming the closest known
- * one.
+ * one; an index on a field the schema lacks, naming the fields it has.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createRuntime, defineAction, defineCollection, defineFeature } from "../mod.ts";
@@ -106,4 +106,46 @@ test("an outsider let in by another feature's guard alone is said, once a collec
   } finally {
     await rt2.close();
   }
+});
+
+test("an index on a field the schema lacks names the field and the fields it has", async () => {
+  const start = (indexes: string[][]) =>
+    createRuntime({
+      store: memoryStore(),
+      features: [defineFeature({
+        name: "spend",
+        collections: {
+          expense: defineCollection({
+            schema: {
+              type: "object",
+              properties: {
+                amount: { type: "number" },
+                supplier: { type: "object", properties: { name: { type: "string" } } },
+                notes: { type: "array", items: { type: "string" } },
+              },
+              additionalProperties: false,
+            },
+            indexes,
+          }),
+        },
+      })],
+    });
+  const said = async (indexes: string[][]) =>
+    (await assertRejects(() => start(indexes)) as Error).message;
+  assertEquals(
+    await said([["supplierId"]]),
+    `Collection "expense" indexes "supplierId", a field its schema doesn't have: its fields are ` +
+      `amount, supplier, notes. Add "supplierId" to the schema, or index one of its fields`,
+  );
+  assertEquals(
+    await said([["amount", "supplier.id"]]),
+    `Collection "expense" indexes "supplier.id", a field its schema doesn't have: the fields of ` +
+      `"supplier" are name. Add "supplier.id" to the schema, or index one of its fields`,
+  );
+  // A field it has, but not a scalar: as before.
+  assertEquals(
+    await said([["notes"]]),
+    `Collection "expense" indexes "notes", which its schema doesn't type as a string, number or ` +
+      `boolean`,
+  );
 });

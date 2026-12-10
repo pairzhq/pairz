@@ -494,6 +494,15 @@ With the starter app, `runtime.call("order.ship", { id })` compiles and a misspe
 Collection and query names are checked too. Views accept any string because another host can supply
 one at runtime. Apps without the declaration keep their string parameters.
 
+Each list of names ends with `RunPairzGenIfNew`, a type no string is, so the error on a name the
+file doesn't have says what to do:
+`Argument of type '"item"' is not assignable to parameter of
+type 'RunPairzGenIfNew | "order"'`. A
+collection, Action, query or View added since the last `pairz gen` isn't there yet: run `pairz gen`
+(or `npm run build`), and type-check again. A name that still fails is misspelt, or its feature
+isn't in `app.ts`. A file written before rc.99 has no `RunPairzGenIfNew`, and `pairz gen --check`
+still passes it; `pairz gen` adds it.
+
 ## Watch and check
 
 `pairz gen --watch` generates once and watches feature declarations, local TypeScript files and

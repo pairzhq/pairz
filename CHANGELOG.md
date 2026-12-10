@@ -1,3 +1,36 @@
+## Unreleased
+
+### Changed
+
+- **A field a closed schema refuses is named, with the fields it takes.** A document or an input
+  with a field its object doesn't have (`additionalProperties: false`, as the compiler makes them)
+  said `input: not allowed (#/zip)`; it now says
+  `input: field "zip" is not allowed; the allowed fields are name, city (#/zip)`, and inside an
+  object `…the allowed fields of "address" are city (#/address/zip)`, through local `$ref`s. An
+  update's `$set` of such a field says the same. `detail.field` is as before. Test:
+  `runtime/tests/updates.test.ts`.
+- **An index on a field the schema lacks names the field and the schema's fields:**
+  `Collection "expense" indexes "supplierId", a field its schema doesn't have: its fields are amount, supplier. Add "supplierId" to the schema, or index one of its fields`.
+  A field it has but doesn't type as a scalar is said as before. Test:
+  `runtime/tests/warnings.test.ts`.
+- **A type error on a name `pairz gen` hasn't seen says to run it.** Each list of names in
+  `pairz-env.d.ts` ends with `RunPairzGenIfNew` (from `pairz`), a type no string is, so
+  `ctx.db.collection("item")` before gen fails with
+  `…not assignable to parameter of type 'RunPairzGenIfNew | "order"'`. A names file written before
+  has none, and `pairz gen --check` still passes it; `pairz gen` adds it.
+  [Typed names](docs/guides/the-compiler.md#typed-names). Test: `testing/compiler.test.ts`.
+- **An icon name the toolkit doesn't have draws a plain ring** instead of nothing, and the console
+  says which name, once. Test: `hosts/web/tests/layout.test.tsx`.
+
+### Added
+
+- **Each toolkit piece's props are a type of its name, from `pairz/web`:** `InputProps`,
+  `FieldProps`, `ToolbarProps`, `TextProps`, `DataTableProps<Row>`, `TabsProps<Value>`,
+  `PickerProps<Value>`, `RowsEditorProps<Row>` and the rest, beside the option types already there
+  (`Tab`, `ConfirmOptions`, `MenuItem`, `Column`…), and `ICONS`, `IconName` and `IconLike`. The
+  guide lists the option types and every icon name.
+  [The web toolkit](docs/guides/the-web-toolkit.md). Test: `hosts/web/tests/option-types.test.ts`.
+
 ## 1.0.0-rc.98 — 2026-12-10
 
 ### Changed

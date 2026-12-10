@@ -1,5 +1,15 @@
 import type { AppDocuments, AppNames } from "./mod.ts";
 
+declare const notGenerated: unique symbol;
+
+/**
+ * A member of each list of names `pairz gen` writes (`pairz-env.d.ts`) that no string is: it
+ * stands for the names gen hasn't seen yet, so the type error on a name added since says what to
+ * do. `Argument of type '"item"' is not assignable to parameter of type 'RunPairzGenIfNew |
+ * "order"'`: when `item` is new, run `pairz gen`; when it isn't, it's not one of the app's names.
+ */
+export type RunPairzGenIfNew = string & { readonly [notGenerated]: never };
+
 /** A registry name from the app's generated declaration, or any string in a hand-written app. */
 export type AppName<K extends "actions" | "collections" | "queries" | "views"> = AppNames extends
   Record<K, infer N extends string> ? N : string;
