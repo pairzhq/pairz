@@ -267,7 +267,13 @@ test("eject keeps the app's imports working and gen leaves both hand-written fea
 
 test("watch reloads the app's imported collection when its query changes", async () => {
   const dir = app();
-  const child = spawn(process.execPath, [...args, "gen", "--watch"], { cwd: dir, stdio: "ignore" });
+  // Its own process group: what gen starts (an import map, a type's schema) stops with it, and
+  // writes nothing into the directory as it's removed.
+  const child = spawn(process.execPath, [...args, "gen", "--watch"], {
+    cwd: dir,
+    stdio: "ignore",
+    detached: process.platform !== "win32",
+  });
   const exited = new Promise((resolve) => child.once("exit", resolve));
   const waitFor = async (word: string, output = "pairz-env.d.ts") => {
     const file = join(dir, output);
@@ -292,7 +298,10 @@ test("watch reloads the app's imported collection when its query changes", async
     writeFileSync(join(dir, "invoice.ts"), source.replace("@minimum 1", "@minimum 5"));
     await waitFor('"minimum": 5', host + "/mod.ts");
   } finally {
-    child.kill();
+    try {
+      if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGTERM");
+      else child.kill();
+    } catch { /* already gone */ }
     await exited;
   }
 });
