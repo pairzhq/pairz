@@ -18,11 +18,13 @@ import {
 import { memoryStore } from "pairz/stores/memory";
 import models, { type LlmAdapter } from "pairz/features/models";
 import type { PlansConnected } from "pairz/features/models/contract";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
-import { usage } from "pairz/features/billing";
-import { team } from "../team/mod.ts";
-import { type Shown, tiers } from "../tiers/mod.ts";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { usage } from "pairz/features/usage";
+import { team } from "../features/team/mod.ts";
+import { type Shown, tiers } from "../features/tiers/mod.ts";
 import { test } from "pairz/testing";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -68,7 +70,9 @@ async function start(): Promise<Runtime> {
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       team,
       tiers,
       usage,

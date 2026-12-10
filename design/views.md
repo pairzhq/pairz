@@ -170,9 +170,9 @@ Three parts make a place work, and the words for them:
 
 ### The terminal
 
-- **Data** (`terminalFeature`, every process): `shell`, one document per person: what's `open` (a
-  kind and its item, such as `{ kind: "thread", item: { _id } }`) and what was `listed`, changed by
-  `shell.set`; `output`, what commands printed (`durable: false`), added by `shell.print`.
+- **Data** (`terminal`, the feature, every process): `shell`, one document per person: what's `open`
+  (a kind and its item, such as `{ kind: "thread", item: { _id } }`) and what was `listed`, changed
+  by `shell.set`; `output`, what commands printed (`durable: false`), added by `shell.print`.
 - **The shell** (`terminalShell`, the drawing process): the root `terminal.shell` View composes
   what's open through its kind's View, the scrollback and the composer; `"*"` shows anything field
   by field.

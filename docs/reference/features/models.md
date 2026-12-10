@@ -25,7 +25,7 @@ import { models } from "pairz/features/models";
 `llm` (text and tools), `embeddings` (text to vectors), `transcription` (speech to text) and `image`
 (pictures from words and pictures) all name a model as `"provider/model"` with the settings to call
 it with, declare each provider once as a `provider` resource, and let the models.dev catalog fill in
-what it leaves out (see `shared/choice.ts`).
+what it leaves out (see `lib/choice.ts`).
 
 - **llm:** settings `effort`, `maxTokens`, `temperature`, `options`. Other features call it by name:
   `llm.stream` (chunks as they come, from a job) or `llm.generate` (the whole answer). Adapters by
@@ -52,7 +52,7 @@ each with the models it pays for.
 
 Where another feature keeps orgs' own keys (the `modelKeys` resource), any provider in the catalog
 with an address of its own and a protocol we speak can be chosen, and an org's key for a provider
-goes on its calls, over the app's (`shared/choice.ts`). Those uses are tagged `paid: "own-key"`.
+goes on its calls, over the app's (`lib/choice.ts`). Those uses are tagged `paid: "own-key"`.
 
 A list of models is tried in order. Given a person's plans (`harnesses`: providers with `harness`,
 like `claude-plan` or `chatgpt`), each model runs on theirs that serve it, then on its API, model by
@@ -73,7 +73,7 @@ It keeps 1 collection.
 
 | Collection | Kept as   | Fields                                        |
 | ---------- | --------- | --------------------------------------------- |
-| `image`    | documents | `type`, `size`, `data`, `model`, `tags`, `at` |
+| `image`    | documents | `at`, `data`, `model`, `size`, `tags`, `type` |
 
 ## What it lets callers do
 
@@ -109,18 +109,18 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action                     | Required                 | Optional                                             |
 | -------------------------- | ------------------------ | ---------------------------------------------------- |
-| `embeddings.embed`         | `model`, `input`         | `tags`                                               |
-| `image.generate`           | `model`, `prompt`        | `references`, `count`, `aspectRatio`, `size`, `tags` |
-| `llm.generate`             | `model`, `messages`      | `instructions`, `tools`, `tags`, `stream`            |
-| `llm.stream`               | `model`, `messages`      | `instructions`, `tools`, `tags`                      |
+| `embeddings.embed`         | `input`, `model`         | `tags`                                               |
+| `image.generate`           | `model`, `prompt`        | `aspectRatio`, `count`, `references`, `size`, `tags` |
+| `llm.generate`             | `messages`, `model`      | `instructions`, `stream`, `tags`, `tools`            |
+| `llm.stream`               | `messages`, `model`      | `instructions`, `tags`, `tools`                      |
 | `llm.test`                 | `model`                  |                                                      |
 | `models.check`             | `model`, `port`          |                                                      |
 | `models.efforts`           | `model`                  |                                                      |
 | `models.keyable`           | `provider`               |                                                      |
-| `models.offered`           |                          | `provider`, `search`, `model`, `plans`               |
+| `models.offered`           |                          | `model`, `plans`, `provider`, `search`               |
 | `models.plans`             | nothing                  |                                                      |
 | `models.price`             | `catalog`                |                                                      |
-| `transcription.transcribe` | `model`, `audio`, `type` | `filename`, `language`, `prompt`, `tags`             |
+| `transcription.transcribe` | `audio`, `model`, `type` | `filename`, `language`, `prompt`, `tags`             |
 
 Other features call it through its adapters: `embeddings` (`hash`, `openai`, `openai-compatible`),
 `image` (`fake`, `gemini`, `openai`), `llm` (`anthropic`, `fake`, `gemini`, `openai`,
@@ -141,7 +141,7 @@ and `usage`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

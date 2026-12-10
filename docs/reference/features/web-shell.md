@@ -12,7 +12,7 @@ order: 3
 The web shell: the web's root View, which the web host observes for the address it's at.
 
 ```ts
-import { webShell } from "pairz/features/interfaces/web";
+import { webShell } from "pairz/features/web-shell";
 ```
 
 ## How it works
@@ -90,20 +90,13 @@ Its Views show on the web.
 
 ## What it needs
 
-You set it in `resources.shell`.
-
-| Setting         | Type               | Required | What it is                                                                                   |
-| --------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------- |
-| `shell.sidebar` | `"full" \| "rail"` | no       | How the sidebar starts on a wide screen, until the person chooses: `full` (whole) or `rail`. |
-
-It also reads `orgs`, `palette`, `panel`, `sidebar` and `userMenu`, resource kinds the app and other
-features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

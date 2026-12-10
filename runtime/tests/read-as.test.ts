@@ -3,7 +3,7 @@
  * read calls it too, read-only, as when an Action calls it. It used to be left
  * as the reader, quietly reading less than it asked for.
  */
-import { labels } from "../../features/access/spaces/shared/labels.ts";
+import { labels } from "../../features/spaces/lib/labels.ts";
 import { READ_VIEW } from "../browsers.ts";
 import { assertEquals, assertRejects } from "@std/assert";
 import {

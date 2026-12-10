@@ -487,35 +487,49 @@ function watched(value: unknown): { value: unknown; read: () => boolean } {
 
 type Allow = (actor: Actor, input: unknown) => boolean;
 
+/**
+ * Asks `allow` about one caller, with `input`, as the runtime asks it
+ * (`allows`), with no database: `some` when it reads the input, throws, or
+ * waits on the running app.
+ */
+export function admission(
+  // deno-lint-ignore no-explicit-any
+  allow: (actor: Actor, input: any, ctx: AllowContext) => unknown,
+  actor: Actor,
+  input: unknown = {},
+): Admission {
+  const given = watched(structuredClone(input));
+  try {
+    const yes = allows(
+      (a, i, ctx) => {
+        const answer = allow(a, i, ctx);
+        if (answer instanceof Promise) {
+          void answer.catch(() => {});
+          throw new Error("Admission depends on the running app");
+        }
+        return !!answer;
+      },
+      structuredClone(actor),
+      given.value,
+      () => {
+        throw new Error("A declaration has no database");
+      },
+    );
+    return given.read() ? "some" : yes ? "yes" : "no";
+  } catch {
+    return "some";
+  }
+}
+
 /** Asks `allow` about each made-up caller, with `input`: whom it lets in. */
-// deno-lint-ignore no-explicit-any
 export function probe(
+  // deno-lint-ignore no-explicit-any
   allow: (actor: Actor, input: any, ctx: AllowContext) => unknown,
   input: unknown = {},
 ): Callers {
   const callers = {} as Callers;
   for (const [kind, actor] of Object.entries(PROBES) as [CallerKind, Actor][]) {
-    const given = watched(structuredClone(input));
-    try {
-      const yes = allows(
-        (a, i, ctx) => {
-          const answer = allow(a, i, ctx);
-          if (answer instanceof Promise) {
-            void answer.catch(() => {});
-            throw new Error("Admission depends on the running app");
-          }
-          return !!answer;
-        },
-        structuredClone(actor),
-        given.value,
-        () => {
-          throw new Error("A declaration has no database");
-        },
-      );
-      callers[kind] = given.read() ? "some" : yes ? "yes" : "no";
-    } catch {
-      callers[kind] = "some";
-    }
+    callers[kind] = admission(allow, actor, input);
   }
   return callers;
 }

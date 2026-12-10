@@ -5,7 +5,7 @@
 import type { AppDocument, AppName, LocalQuery, ViewName } from "./names.ts";
 import type { FromSchema, JSONSchema } from "json-schema-to-ts";
 import { emptyInput } from "./action-input.ts";
-import { missingCollectionSchema } from "./collection.ts";
+import { missingSchema } from "./collection.ts";
 import type { Pipeline } from "./aggregate.ts";
 import type { Metrics } from "./metrics.ts";
 import type { Scheduled, ScheduleDef, ScheduleOptions, SchedulePatch } from "./schedules.ts";
@@ -22,6 +22,19 @@ import type { Owner } from "./owner.ts";
 /** The TypeScript type a JSON Schema describes. Deferred so generics stay cheap. */
 export type Infer<S> = S extends JSONSchema ? FromSchema<S> : never;
 export type { JSONSchema };
+
+/**
+ * Any JSON value. In a typed Action input or document, a field of this type takes anything
+ * (`pairz gen` writes `{}`, and `{ type: "array" }` for `Json[]`), where `unknown` is an error.
+ */
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+/**
+ * No fields: only `{}`. `pairz gen` writes
+ * `{ type: "object", properties: {}, additionalProperties: false }` for it, the schema an Action
+ * without an input parameter gets (`Record<string, never>` gives it without `properties`).
+ */
+export type NoFields = Record<string, never>;
 
 /**
  * A named kind of declaration (agents, tools, …) mapped by name. Opaque to the
@@ -539,7 +552,8 @@ export type ProcessorDef = {
  * an Action's lifecycle): what its data holds. Emitting a type nobody
  * declared fails, so every event is in some feature's contract. Every event
  * is durable: written in the emitting job's commit, then handled by
- * Processors in jobs of their own.
+ * Processors in jobs of their own. `defineEvent<T>` declares one by its
+ * data's type, for `pairz gen` to write its schema from.
  */
 export type EventDef = {
   description?: string;
@@ -839,7 +853,7 @@ export type Guard = (
   ctx: ReadContext,
 ) => Filter | true | undefined | Promise<Filter | true | undefined>;
 
-/** Features, in order; a theme's bundle is a list of its own, so lists may nest. */
+/** Features, in order; a bundle of features is a list of its own, so lists may nest. */
 export type Features = (Feature | Features)[];
 
 export const defineFeature = (feature: Feature): Feature => feature;
@@ -881,7 +895,19 @@ export function defineCollection<T extends object>(
   def: CollectionOptions<T> & { schema?: JSONSchema },
 ): CollectionOptions<T> & { schema: JSONSchema };
 export function defineCollection(def: Omit<CollectionDef, "schema"> & { schema?: JSONSchema }) {
-  return def.schema === undefined ? { ...def, schema: missingCollectionSchema } : def;
+  return def.schema === undefined ? { ...def, schema: missingSchema } : def;
+}
+
+type EventOptions = Omit<EventDef, "schema">;
+
+/** An event whose data is what its JSON Schema says. */
+export function defineEvent<const S extends JSONSchema>(
+  def: EventOptions & { schema: S },
+): EventOptions & { schema: S };
+/** Declare the type of an event's data for pairz gen to turn into the event's schema. */
+export function defineEvent<T extends object>(def: EventOptions & { schema?: never }): EventDef;
+export function defineEvent(def: EventOptions & { schema?: JSONSchema }): EventDef {
+  return def.schema === undefined ? { ...def, schema: missingSchema } : def as EventDef;
 }
 
 type ActionOptions<I, R> = Omit<ActionDef, "input" | "run" | "allow"> & {

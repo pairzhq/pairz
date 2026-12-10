@@ -40,7 +40,7 @@ answers it, and `computer.asked` lists the work it was asked once it ran.
 `computer.worker.stop()`.
 
 ```ts
-import { computers } from "pairz/features/compute";
+import { computers } from "pairz/features/computers";
 ```
 
 ## How it works
@@ -53,26 +53,26 @@ everything (its `ask`): of the person the agent works for, or the computer's own
 that to themselves. The agent's turn waits for it, and goes on once it's answered, the call running
 then. Work for platform staff on a computer that isn't theirs (an actor marked `staff`) is all
 asked, of its owner, once at a time, whatever the computer asks; and staff change nothing on it from
-its panel, its previews included (see shared/where.ts, `staffOn`). What a job serves gets an address
-of its own for the space's members (`computer.preview`, the `preview` tool), once the app names a
-domain for previews (`computers: { previews }`: see resources/previews.ts); published under a name
+its panel, its previews included (see lib/where.ts, `staffOn`). What a job serves gets an address of
+its own for the space's members (`computer.preview`, the `preview` tool), once the app names a
+domain for previews (`computers: { previews }`: see lib/previews.ts); published under a name
 (`computer.publish`, the `publish` tool, which asks first), it's open to anyone at `<name>.<domain>`
 on each of the app's publish domains (`computers: { publish }`), kept running, and at custom domains
-of the org's own, proven by a DNS TXT record (`domain.claim`, `domain.verify`: see
-shared/domains.ts). A space's environment (variables and secrets, its managers' `env.set`) is what
-its jobs and shells run with, and its apps; secrets are sealed with `computers: { key }`.
+of the org's own, proven by a DNS TXT record (`domain.claim`, `domain.verify`: see lib/domains.ts).
+A space's environment (variables and secrets, its managers' `env.set`) is what its jobs and shells
+run with, and its apps; secrets are sealed with `computers: { key }`.
 
 Files cross between a chat and its space's computer: an agent saves one sent in the chat into the
 folder (`save_file`, a write like any other) and sends one from the folder into the chat
 (`send_file`); a person puts files there from the computer's page (`PUT /computers/upload`, streamed
-through to it: routes/upload.ts), where they may change it (`computer.upload`).
+through to it: lib/upload.ts), where they may change it (`computer.upload`).
 
 A computer also runs its owner's plans: Claude Code, Codex, Antigravity, Grok Build or Cursor (its
 SDK), signed in there once (`computer.prepare` readies the computer: awake, on the app's release,
 its CLIs as they are; `computer.engines`, `computer.engine.login`, out with
 `computer.engine.logout`), so an agent's model calls for them run on their plan, through the CLI,
 instead of on an API key (the `claude-plan`, `codex-plan`, `gemini-plan`, `grok-plan` and
-`cursor-plan` providers and shared/engines.ts). The CLI is only the engine: the agent's instructions
+`cursor-plan` providers and lib/engines.ts). The CLI is only the engine: the agent's instructions
 replace its own (on Cursor, they go on top of its own, as a rule), its built-in tools are off, and
 the agent's tools reach it from the computer program. Each is a person's plan to the models feature
 (`harness`), and `computer.connected` (trusted code only) says which they've signed in.
@@ -82,7 +82,7 @@ features: [models, chat, ...access, computers],
 resources: { agents: { assistant: { tools: ["terminal", "read_file", "web_search"] } } }
 ```
 
-The computer program is `program/main.ts` (`deno task computer`). It connects to the owner as a
+The computer program is `lib/program/main.ts` (`deno task computer`). It connects to the owner as a
 `computer` worker, which `computer.admit` lets in; the feature sends it work through `ctx.workers`.
 
 ## What it keeps
@@ -91,13 +91,13 @@ It keeps 7 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                                                                                             |
 | ------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `computer`   | documents | `owner`, `name`, `secret`, `pending`, `online`, `seen`, `info`, `approve`, `status`, `engines`, `at`; private: `pending`, `secret` |
-| `desk`       | documents | `in`, `computer`, `owner`, `name`, `online`, `seen`, `info`, `folder`, `approve`, `status`, `answers`, `default`, `at`             |
-| `domain`     | documents | `name`, `space`, `token`, `by`, `at`, `verified`, `certificate`                                                                    |
-| `enrollment` | documents | `owner`, `expires`, `in`, `computer`                                                                                               |
-| `envVar`     | documents | `space`, `app`, `name`, `value`, `sealed`, `secret`, `computers`, `hint`, `by`, `at`; private: `sealed`                            |
-| `jobWatch`   | documents | `computer`, `job`, `name`, `scope`, `thread`, `in`, `agent`, `person`, `origin`, `at`                                              |
-| `preview`    | documents | `computer`, `space`, `folder`, `who`, `port`, `job`, `by`, `visibility`, `name`, `published`, `at`                                 |
+| `computer`   | documents | `approve`, `at`, `engines`, `info`, `name`, `online`, `owner`, `pending`, `secret`, `seen`, `status`; private: `pending`, `secret` |
+| `desk`       | documents | `answers`, `approve`, `at`, `computer`, `default`, `folder`, `in`, `info`, `name`, `online`, `owner`, `seen`, `status`             |
+| `domain`     | documents | `at`, `by`, `certificate`, `name`, `space`, `token`, `verified`                                                                    |
+| `enrollment` | documents | `computer`, `expires`, `in`, `owner`                                                                                               |
+| `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `name`, `sealed`, `secret`, `space`, `value`; private: `sealed`                            |
+| `jobWatch`   | documents | `agent`, `at`, `computer`, `in`, `job`, `name`, `origin`, `person`, `scope`, `thread`                                              |
+| `preview`    | documents | `at`, `by`, `computer`, `folder`, `job`, `name`, `port`, `published`, `space`, `visibility`, `who`                                 |
 
 The access rules cover `desk`, `domain`, `envVar` and `preview`: each document is in a space, and
 only those who reach the space reach it.
@@ -185,15 +185,15 @@ What each Action takes (`features.json` has each whole schema):
 | Action                        | Required                                                   | Optional                                              |
 | ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
 | `computer.admit`              | `secret`                                                   |                                                       |
-| `computer.allowOrigin`        | `kind`, `id`, `desk`, `agent`, `work`, `allow`             |                                                       |
-| `computer.allowed`            | `thread`, `agent`, `kind`, `detail`                        | `computer`, `preview`                                 |
+| `computer.allowOrigin`        | `agent`, `allow`, `desk`, `id`, `kind`, `work`             |                                                       |
+| `computer.allowed`            | `agent`, `detail`, `kind`, `thread`                        | `computer`, `preview`                                 |
 | `computer.claimNames`         | nothing                                                    |                                                       |
 | `computer.code`               |                                                            | `in`                                                  |
 | `computer.connected`          | nothing                                                    |                                                       |
 | `computer.default`            | `desk`                                                     |                                                       |
-| `computer.engine`             | `engine`, `model`, `instructions`, `tools`, `prompt`, `id` | `computer`, `session`, `from`, `results`              |
+| `computer.engine`             | `engine`, `id`, `instructions`, `model`, `prompt`, `tools` | `computer`, `from`, `results`, `session`              |
 | `computer.engine.cancel`      | `computer`, `session`                                      |                                                       |
-| `computer.engine.login`       | `computer`, `engine`                                       | `input`, `stop`, `install`                            |
+| `computer.engine.login`       | `computer`, `engine`                                       | `input`, `install`, `stop`                            |
 | `computer.engine.logout`      | `computer`, `engine`                                       |                                                       |
 | `computer.engines`            | nothing                                                    |                                                       |
 | `computer.enrollment`         | `computer`                                                 |                                                       |
@@ -202,16 +202,16 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.mark`               | `computer`, `status`                                       |                                                       |
 | `computer.move`               | `desk`, `to`                                               |                                                       |
 | `computer.prepare`            | `computer`                                                 |                                                       |
-| `computer.preview`            |                                                            | `in`, `desk`, `computer`, `job`, `port`, `visibility` |
+| `computer.preview`            |                                                            | `computer`, `desk`, `in`, `job`, `port`, `visibility` |
 | `computer.preview.visibility` | `label`, `visibility`                                      |                                                       |
 | `computer.previews`           |                                                            | `in`                                                  |
-| `computer.provision`          | `owner`, `name`                                            | `in`, `approve`                                       |
+| `computer.provision`          | `name`, `owner`                                            | `approve`, `in`                                       |
 | `computer.publish`            | `label`, `name`                                            |                                                       |
 | `computer.publish.check`      | `name`                                                     | `label`                                               |
 | `computer.ready`              | `id`                                                       |                                                       |
 | `computer.rename`             | `computer`, `name`                                         |                                                       |
 | `computer.running`            | `computer`                                                 |                                                       |
-| `computer.scope`              | `in`, `who`                                                | `computer`, `job`, `desk`                             |
+| `computer.scope`              | `in`, `who`                                                | `computer`, `desk`, `job`                             |
 | `computer.share`              | `computer`, `in`                                           | `answers`                                             |
 | `computer.unpreview`          | `label`                                                    |                                                       |
 | `computer.unpublish`          | `label`                                                    |                                                       |
@@ -220,13 +220,13 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.upload`             | `desk`, `path`                                             |                                                       |
 | `computer.view`               | `desk`                                                     |                                                       |
 | `computer.watch`              | `id`                                                       |                                                       |
-| `computer.work`               | `desk`, `work`                                             | `input`, `as`                                         |
+| `computer.work`               | `desk`, `work`                                             | `as`, `input`                                         |
 | `domain.claim`                | `host`, `name`                                             |                                                       |
 | `domain.list`                 |                                                            | `in`                                                  |
 | `domain.remove`               | `host`                                                     |                                                       |
 | `domain.verify`               | `host`                                                     |                                                       |
-| `env.set`                     | `in`, `name`                                               | `app`, `value`, `secret`, `computers`                 |
-| `env.unset`                   | `in`                                                       | `name`, `app`                                         |
+| `env.set`                     | `in`, `name`                                               | `app`, `computers`, `secret`, `value`                 |
+| `env.unset`                   | `in`                                                       | `app`, `name`                                         |
 | `env.values`                  | `in`                                                       | `app`, `computers`                                    |
 
 Agents act through its 15 tools, as whoever they work for:
@@ -300,7 +300,7 @@ It also reads `computerWake`, `customHostnames`, `directory`, `downloads`, `host
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## What it does on its own
 

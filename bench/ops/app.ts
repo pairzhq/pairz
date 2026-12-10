@@ -13,12 +13,21 @@
 import { type Actor, createRuntime, defineFeature, type Runtime } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { fake, type LlmAdapter, type LlmMessage, models } from "../../features/models/mod.ts";
-import { chat, history, memory, routines, skills, tool } from "../../features/agents/mod.ts";
-import { webTools } from "../../features/agents/webtools/mod.ts";
-import { access, accounts } from "../../features/access/mod.ts";
-import { usage } from "../../features/billing/mod.ts";
-import { computers } from "../../features/compute/mod.ts";
-import { api, push, whatsapp } from "../../features/interfaces/mod.ts";
+import { chat, tool } from "../../features/chat/mod.ts";
+import { history } from "../../features/history/mod.ts";
+import { memory } from "../../features/memory/mod.ts";
+import { routines } from "../../features/routines/mod.ts";
+import { skills } from "../../features/skills/mod.ts";
+import { webTools } from "../../features/webTools/mod.ts";
+import { spaces } from "../../features/spaces/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { contacts } from "../../features/contacts/mod.ts";
+import { accounts } from "../../features/accounts/mod.ts";
+import { usage } from "../../features/usage/mod.ts";
+import { computers } from "../../features/computers/mod.ts";
+import { api } from "../../features/api/mod.ts";
+import { push } from "../../features/push/mod.ts";
+import { whatsapp } from "../../features/whatsapp/mod.ts";
 import { testWho } from "../../testing/mod.ts";
 
 /** How many steps the worker takes. */
@@ -78,7 +87,9 @@ export async function start(more: Parameters<typeof createRuntime>[0]["features"
       chat,
       history,
       memory,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       accounts,
       skills,
       routines,

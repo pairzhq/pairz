@@ -16,7 +16,7 @@ Its settings are on [`memory`](memory.md)'s resource: `resources.memory.extracto
 required), `every` (8 shared messages) and `quiet` (10 minutes, in ms).
 
 ```ts
-import { memoryExtraction } from "pairz/features/agents";
+import { memoryExtraction } from "pairz/features/memory-extraction";
 ```
 
 ## What it keeps
@@ -54,7 +54,7 @@ You set it in `resources.memory`.
 
 The runtime doesn't start without [`memory`](memory.md) and [`models`](models.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## What it does on its own
 

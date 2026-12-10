@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { keyed, wordsList } from "pairz/testing/words";
-import { PHRASES } from "../views/web/words.ts";
+import { PHRASES } from "../features/directory/lib/web/words.ts";
 
 export function wordsDoc(): string {
   const words = Object.assign({}, ...Object.entries(PHRASES).map(([area, p]) => keyed(area, p)));

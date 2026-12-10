@@ -7,7 +7,7 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
-import SHELL from "../../../features/interfaces/web/shared/style.css.ts";
+import SHELL from "../../../features/web-shell/lib/style.css.ts";
 import BASE from "../style.css.ts";
 import { Form, useFormState, useFormSubmit } from "../toolkit/form.tsx";
 import { NoPrint, PrintOnly } from "../toolkit/print.tsx";

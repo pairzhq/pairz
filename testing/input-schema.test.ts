@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -96,13 +96,22 @@ test("one program reads the Actions, their imports, descriptions and constraints
   assert.deepEqual(fields.receipt, { type: "string", format: "email" });
   assert.deepEqual(fields.priority, { enum: [1, 2, 3] });
   assert.deepEqual(fields.prepaid, { const: true });
-  assert.deepEqual(fields.status, { enum: ["draft", "sent"] });
+  assert.deepEqual(fields.approved, { type: "boolean" });
+  assert.deepEqual(fields.rush, { type: "boolean" });
+  // `T | null` is `type: [T, "null"]`, its constraints beside it.
+  assert.deepEqual(fields.gift, { type: ["boolean", "null"] });
+  assert.deepEqual(fields.coupon, { type: ["string", "null"], maxLength: 40 });
+  assert.deepEqual(fields.seats, { type: ["integer", "null"], minimum: 0 });
+  assert.deepEqual(fields.tags, { type: ["array", "null"], items: { type: "string" } });
+  // String literals carry their type, one of them an enum of one.
+  assert.deepEqual(fields.status, { type: "string", enum: ["draft", "sent"] });
+  assert.deepEqual(fields.channel, { type: "string", enum: ["web"] });
+  // Any JSON value, on purpose: no constraint.
+  assert.deepEqual(fields.extras, {});
+  assert.deepEqual(fields.history, { type: "array" });
   assert.deepEqual(fields.canceled, { type: "null" });
-  assert.deepEqual(fields.weights, {
-    type: "object",
-    properties: {},
-    additionalProperties: { type: "number" },
-  });
+  // A Record's keys alone: no `properties`.
+  assert.deepEqual(fields.weights, { type: "object", additionalProperties: { type: "number" } });
 
   const p = generated(results, product).properties!;
   assert.deepEqual(p.original, productSchema);
@@ -274,6 +283,62 @@ test("collections keep nested ids, omit the runtime id, and respect explicit dec
   assert.equal(results.get(action), undefined);
 });
 
+test("an index signature of unknown leaves a document or an input open; of never, closes one with no field", async () => {
+  const dir = tempDir();
+  const collection = join(dir, "contact.ts");
+  const action = join(dir, "contact.note.ts");
+  writeFileSync(
+    collection,
+    `interface Contact { in: string; name?: string; [key: string]: unknown }
+    export default defineCollection<Contact>({});`,
+  );
+  writeFileSync(
+    action,
+    `export default { run(_ctx: unknown, input: {
+      contact: string;
+      meta?: Record<string, unknown>;
+      context?: { id: string } & Record<string, unknown>;
+    }) {} }`,
+  );
+  const nothing = join(dir, "contact.ping.ts");
+  const empty = join(dir, "contact.touch.ts");
+  writeFileSync(nothing, "export default { run(_ctx: unknown, _: Record<string, never>) {} }");
+  writeFileSync(empty, "export default { run(_ctx: unknown, _: {}) {} }");
+  const results = await schemasFromTypes([
+    { file: collection, kind: "collections" },
+    {
+      file: action,
+      kind: "actions",
+    },
+    { file: nothing, kind: "actions" },
+    { file: empty, kind: "actions" },
+  ], { ts });
+  // An Action that takes nothing: Record<string, never>. `{}` keeps its empty properties.
+  assert.deepEqual(generated(results, nothing), { type: "object", additionalProperties: false });
+  assert.deepEqual(generated(results, empty), {
+    type: "object",
+    properties: {},
+    additionalProperties: false,
+  });
+  const document = generated(results, collection);
+  assert.deepEqual(document, {
+    type: "object",
+    properties: { in: { type: "string" }, name: { type: "string" } },
+    required: ["in"],
+  });
+  const input = generated(results, action);
+  assert.equal(input.additionalProperties, false);
+  assert.deepEqual(input.properties!.meta, { type: "object" });
+  assert.deepEqual(input.properties!.context, {
+    type: "object",
+    properties: { id: { type: "string" } },
+    required: ["id"],
+  });
+  const check = validator(document, "contact");
+  check({ in: "s-1", via: "whatsapp", seen: 3 });
+  assert.throws(() => check({ name: "Ana" }), { code: "invalid" });
+});
+
 test("a named query's typed params give its input, as run's do an Action's; untyped or explicit ones none", async () => {
   const dir = tempDir();
   const typed = join(dir, "order.ts");
@@ -381,6 +446,7 @@ test({
       'import type {SchemaDraft} from "schemaTypes"; export default {run(_ctx: unknown, draft: SchemaDraft) {}}',
     );
     assert.deepEqual(generated(await inputSchemas([file]), file), {
+      type: "string",
       enum: ["2019-09", "2020-12", "4", "7"],
     });
   },
@@ -446,4 +512,644 @@ test("Deno import-map aliases resolve relative to the map and name missing impor
     (await inputSchemas([file], { ts })).get(file)?.error ?? "",
     /customer\.ts:1:\d+.*app\/missing\.ts/,
   );
+});
+
+test("a bare name the import map sends to a .ts file is read without allowImportingTsExtensions", async () => {
+  // A package's `pairz`, its workspace's runtime: a value import of it used to crash TypeScript.
+  const dir = tempDir();
+  writeFileSync(join(dir, "deno.json"), JSON.stringify({ imports: { kit: "./kit/mod.ts" } }));
+  mkdirSync(join(dir, "kit"));
+  writeFileSync(
+    join(dir, "kit/mod.ts"),
+    "export const defineAction = <T>(def: T) => def;\nexport type Customer = { name: string };",
+  );
+  const file = join(dir, "order.ts");
+  writeFileSync(
+    file,
+    `import { type Customer, defineAction } from "kit";
+    export default defineAction({ run(_: unknown, input: Customer) {} });`,
+  );
+  assert.deepEqual(generated(await inputSchemas([file], { ts }), file).properties, {
+    name: { type: "string" },
+  });
+});
+
+test({
+  name: "Deno reads an npm package's types through its own dependencies, from Deno's cache",
+  ignore: runtime !== "deno",
+  async fn() {
+    // json-schema-to-ts declares `types` without `exports`, and imports ts-algebra.
+    const dir = tempDir();
+    writeFileSync(
+      join(dir, "deno.json"),
+      JSON.stringify({ imports: { schemaTypes: "npm:json-schema-to-ts@3.1.1" }, lock: false }),
+    );
+    const file = join(dir, "routine.post.ts");
+    writeFileSync(
+      file,
+      `import type { FromSchema } from "schemaTypes";
+      const POST = { enum: ["new", "same"] } as const;
+      export default { run(_: unknown, input: { post?: FromSchema<typeof POST> }) {} }`,
+    );
+    assert.deepEqual(generated(await inputSchemas([file], { ts }), file).properties, {
+      post: { type: "string", enum: ["new", "same"] },
+    });
+  },
+});
+
+test("an optional field typed Infer<typeof schema> gets that schema, as a required one does", async () => {
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  // With the app's types resolved (its deno.json), and without them (`Infer` is then `any`).
+  for (const config of [true, false]) {
+    const dir = tempDir();
+    if (config) {
+      writeFileSync(
+        join(dir, "deno.json"),
+        JSON.stringify({
+          imports: { "json-schema-to-ts": "npm:json-schema-to-ts@3.1.1" },
+          lock: false,
+        }),
+      );
+    }
+    const head = `import type { Infer } from ${JSON.stringify(define)};
+    const POST = { enum: ["new", "same"] } as const;
+    type Post = Infer<typeof POST>;`;
+    const action = join(dir, "routine.create.ts");
+    const collection = join(dir, "routine.ts");
+    writeFileSync(
+      action,
+      `${head}
+      export default { run(_: unknown, input: { post?: Infer<typeof POST>; again?: Post | undefined;
+        always: Infer<typeof POST> }) {} }`,
+    );
+    writeFileSync(
+      collection,
+      `${head}
+      interface Routine { post?: Post; [field: string]: unknown }
+      export default defineCollection<Routine>({});`,
+    );
+    const results = await schemasFromTypes([
+      { file: action, kind: "actions" },
+      { file: collection, kind: "collections" },
+    ], { ts });
+    const post = { enum: ["new", "same"] };
+    assert.deepEqual(generated(results, action), {
+      type: "object",
+      properties: { again: post, always: post, post },
+      required: ["always"],
+      additionalProperties: false,
+    }, `with deno.json: ${config}`);
+    assert.deepEqual(generated(results, collection), {
+      type: "object",
+      properties: { post },
+    }, `with deno.json: ${config}`);
+  }
+});
+
+test("Infer<typeof schema> of a schema it can't read as literals fails, naming the value, rather than losing its constraints", async () => {
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const dir = tempDir();
+  const action = join(dir, "seats.book.ts");
+  const collection = join(dir, "seat.ts");
+  const computed = join(dir, "seats.hold.ts");
+  const head = `import type { Infer } from ${JSON.stringify(define)};
+    const SEATS = { type: "integer", minimum: 1, maximum: 9 };
+    type Seats = Infer<typeof SEATS>;`;
+  writeFileSync(
+    action,
+    `${head}\n    export default { run(_: unknown, input: { seats: Seats }) {} }`,
+  );
+  writeFileSync(
+    collection,
+    `${head}\n    interface Seat { _id: string; seats: Infer<typeof SEATS> }
+    export default defineCollection<Seat>({});`,
+  );
+  // `as const`, but a value TypeScript doesn't read as a literal: a product, a variable.
+  writeFileSync(
+    computed,
+    `import type { Infer } from ${JSON.stringify(define)};
+    const HOLD = { type: "integer", maximum: 60 * 60 } as const;
+    export default { run(_: unknown, input: { hold: Infer<typeof HOLD> }) {} }`,
+  );
+  const described = join(dir, "seats.note.ts");
+  writeFileSync(
+    described,
+    `import type { Infer } from ${JSON.stringify(define)};
+    const words = ["Up", "to", "an", "hour"].join(" ");
+    const NOTE = { type: "string", description: words } as const;
+    export default { run(_: unknown, input: { note: Infer<typeof NOTE> }) {} }`,
+  );
+  const results = await schemasFromTypes([
+    { file: action, kind: "actions" },
+    { file: collection, kind: "collections" },
+    { file: computed, kind: "actions" },
+    { file: described, kind: "actions" },
+  ], { ts });
+  for (const [file, at] of [[action, "input.seats"], [collection, "schema.seats"]]) {
+    assert.match(
+      results.get(file)?.error ?? "",
+      new RegExp(
+        `${at}: Infer<typeof SEATS>: \`SEATS.maximum\` isn't a literal \\(TypeScript reads it as ` +
+          `\`number\`\\).*\`as const\``,
+      ),
+    );
+  }
+  assert.match(
+    results.get(computed)?.error ?? "",
+    /input\.hold: Infer<typeof HOLD>: `HOLD\.maximum` isn't a literal \(TypeScript reads it as `number`\)/,
+  );
+  assert.match(
+    results.get(described)?.error ?? "",
+    /input\.note: Infer<typeof NOTE>: `NOTE\.description` isn't a literal \(TypeScript reads it as `string`\)/,
+  );
+});
+
+test("unions: kinds are one type list; an object or embedded schema with null, an anyOf; in the order written", async () => {
+  // Each expected schema is one Pairz's features wrote by hand (`required` sorted, as gen sorts it).
+  const dir = tempDir();
+  writeFileSync(
+    join(dir, "deno.json"),
+    JSON.stringify({
+      imports: { "json-schema-to-ts": "npm:json-schema-to-ts@3.1.1" },
+      lock: false,
+    }),
+  );
+  const json = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const files: Record<string, string> = {
+    // models' `models.efforts` and `embeddings.embed`: a model is a string, settings or a list.
+    "models.efforts.ts": `type ModelInput = string | Record<string, unknown> | Json[];
+      export default { run(_: unknown, input: { model: ModelInput }) {} }`,
+    "embeddings.embed.ts": `export default { run(_: unknown, input: {
+        model: string | Record<string, unknown>;
+        /** @minItems 1 */
+        input: string[];
+        tags?: Record<string, string>;
+      }) {} }`,
+    // terminal's `shell.set`: what's open, or null; a list or null.
+    "shell.set.ts":
+      `type Open = { kind: string; item: Record<string, unknown>; [field: string]: unknown };
+      export default { run(_: unknown, input: {
+        person: string;
+        open?: Open | null;
+        listed?: string[] | null;
+        space?: string | null;
+      }) {} }`,
+    // whatsapp's `whatsapp.set`: null, or a template whose params are in order or by name.
+    "whatsapp.set.ts": `/** @maxLength 1024 */
+      type Param = string;
+      /** @maxItems 100 */
+      type InOrder = Param[];
+      type Template = {
+        /** @minLength 1 */
+        template: string;
+        params?: InOrder | Record<string, Param>;
+        /** @maxItems 20 */
+        components?: Record<string, unknown>[];
+      };
+      export default { run(_: unknown, input: {
+        number: string;
+        agent?: string | null;
+        language?: "en" | "pt";
+        fallback?: null | Template;
+      }) {} }`,
+    // chat's `chat.archive`: a schema constant stays as written, its own branch beside null.
+    "chat.archive.ts": `const LATEST = { type: "string", minLength: 1 } as const;
+      export default { run(_: unknown, input: {
+        /** @minLength 1 */
+        thread: string;
+        archived: boolean;
+        latest?: Infer<typeof LATEST> | null;
+      }) {} }`,
+    // team's `agent` collection: its tools, a list or what the org added and took away.
+    "agent.ts": `interface Agent {
+        name: string;
+        tools?: string[] | { add?: string[]; remove?: string[] };
+        [field: string]: unknown;
+      }
+      export default defineCollection<Agent>({});`,
+    // Not written out (a mapped type): kinds in their usual order, null last.
+    "mapped.ts": `type Mapped = { [K in "value"]: null | number | string };
+      export default { run(_: unknown, input: Mapped) {} }`,
+  };
+  for (const [name, text] of Object.entries(files)) {
+    writeFileSync(
+      join(dir, name),
+      `import type { Infer, Json } from ${JSON.stringify(json)};\n${text}`,
+    );
+  }
+  const results = await schemasFromTypes(
+    Object.keys(files).map((name) => ({
+      file: join(dir, name),
+      kind: name === "agent.ts" ? "collections" as const : "actions" as const,
+    })),
+    { ts },
+  );
+  const schema = (name: string) => generated(results, join(dir, name));
+  const tags = { type: "object", additionalProperties: { type: "string" } };
+  assert.deepEqual(schema("models.efforts.ts"), {
+    type: "object",
+    properties: { model: { type: ["string", "object", "array"] } },
+    required: ["model"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(schema("embeddings.embed.ts"), {
+    type: "object",
+    properties: {
+      model: { type: ["string", "object"] },
+      input: { type: "array", items: { type: "string" }, minItems: 1 },
+      tags,
+    },
+    required: ["input", "model"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(schema("shell.set.ts"), {
+    type: "object",
+    properties: {
+      person: { type: "string" },
+      open: {
+        anyOf: [
+          {
+            type: "object",
+            properties: { kind: { type: "string" }, item: { type: "object" } },
+            required: ["item", "kind"],
+          },
+          { type: "null" },
+        ],
+      },
+      listed: { type: ["array", "null"], items: { type: "string" } },
+      space: { type: ["string", "null"] },
+    },
+    required: ["person"],
+    additionalProperties: false,
+  });
+  const param = { type: "string", maxLength: 1024 };
+  assert.deepEqual(schema("whatsapp.set.ts").properties, {
+    number: { type: "string" },
+    agent: { type: ["string", "null"] },
+    language: { type: "string", enum: ["en", "pt"] },
+    fallback: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          properties: {
+            template: { type: "string", minLength: 1 },
+            params: {
+              anyOf: [
+                { type: "array", items: param, maxItems: 100 },
+                { type: "object", additionalProperties: param },
+              ],
+            },
+            components: { type: "array", items: { type: "object" }, maxItems: 20 },
+          },
+          required: ["template"],
+          additionalProperties: false,
+        },
+      ],
+    },
+  });
+  assert.deepEqual(schema("chat.archive.ts"), {
+    type: "object",
+    properties: {
+      thread: { type: "string", minLength: 1 },
+      archived: { type: "boolean" },
+      latest: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
+    },
+    required: ["archived", "thread"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(schema("agent.ts"), {
+    type: "object",
+    properties: {
+      name: { type: "string" },
+      tools: {
+        anyOf: [
+          { type: "array", items: { type: "string" } },
+          {
+            type: "object",
+            properties: {
+              add: { type: "array", items: { type: "string" } },
+              remove: { type: "array", items: { type: "string" } },
+            },
+            additionalProperties: false,
+          },
+        ],
+      },
+    },
+    required: ["name"],
+  });
+  assert.deepEqual(schema("mapped.ts").properties, {
+    value: { type: ["string", "number", "null"] },
+  });
+});
+
+test("an alias, generic or of a union, keeps what its arguments' schemas and tags say; one gen can't read fails", async () => {
+  const dir = tempDir();
+  writeFileSync(
+    join(dir, "deno.json"),
+    JSON.stringify({
+      imports: { "json-schema-to-ts": "npm:json-schema-to-ts@3.1.1" },
+      lock: false,
+    }),
+  );
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const write = (name: string, source: string) => {
+    const path = join(dir, `${name}.ts`);
+    writeFileSync(
+      path,
+      `import type { Infer } from ${JSON.stringify(define)};
+      const INT = { type: "integer", minimum: 1 } as const;
+      const TXT = { type: "string", minLength: 3 } as const;
+      const WIDE = { type: "integer", minimum: 1 };
+      const OBJ = {
+        type: "object",
+        properties: { b: { type: "string", maxLength: 2 } },
+        additionalProperties: false,
+      } as const;
+      /** @maxLength 4 */
+      type Code = string;
+      type Nullable<T> = T | null;
+      type Box<T> = { value: T; maybe: Nullable<T> };
+      type Either = Infer<typeof INT> | Code;
+      interface Held<T> { value: T }
+      export default { run(_: unknown, input: ${source}) {} };`,
+    );
+    return path;
+  };
+  const kept = write(
+    "kept",
+    "{ e: Either | null; f: Nullable<Code>; g: Nullable<Infer<typeof TXT>>; h: Box<Infer<typeof TXT>> }",
+  );
+  const wide = write("wide", "{ a: Nullable<Infer<typeof WIDE>> }");
+  const held = write("held", "{ a: Held<Infer<typeof TXT>> }");
+  const joined = write("joined", "{ a: Infer<typeof OBJ> & { c: string } }");
+  const results = await schemasFromTypes(
+    [kept, wide, held, joined].map((file) => ({ file, kind: "actions" as const })),
+    { ts },
+  );
+  const txt = { type: "string", minLength: 3 };
+  assert.deepEqual(generated(results, kept).properties, {
+    e: {
+      anyOf: [{ type: "integer", minimum: 1 }, { type: "string", maxLength: 4 }, { type: "null" }],
+    },
+    f: { type: ["string", "null"], maxLength: 4 },
+    g: { anyOf: [txt, { type: "null" }] },
+    h: {
+      type: "object",
+      properties: { maybe: { anyOf: [txt, { type: "null" }] }, value: txt },
+      required: ["maybe", "value"],
+      additionalProperties: false,
+    },
+  });
+  // Never a wider schema: one that isn't `as const` says so; one gen reads TypeScript's type
+  // around (a generic interface, an intersection) names the field.
+  assert.match(
+    results.get(wide)?.error ?? "",
+    /input\.a: Infer<typeof WIDE>: `WIDE\.minimum` isn't/,
+  );
+  for (const [file, name] of [[held, "TXT"], [joined, "OBJ"]]) {
+    assert.match(
+      results.get(file)?.error ?? "",
+      new RegExp(`input\\.a: Infer<typeof ${name}> is in a type gen reads from TypeScript`),
+    );
+  }
+});
+
+test("NoFields is an input with no field, as an Action without an input parameter gets", async () => {
+  const dir = tempDir();
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const head = `import type { NoFields } from ${JSON.stringify(define)};\n`;
+  const empty = join(dir, "computer.engines.ts");
+  const nested = join(dir, "computer.claim.ts");
+  writeFileSync(empty, `${head}export default { run(_ctx: unknown, _: NoFields) {} }`);
+  writeFileSync(
+    nested,
+    `${head}export default { run(_ctx: unknown, input: { names?: NoFields; at: string }) {} }`,
+  );
+  const results = await inputSchemas([empty, nested], { ts });
+  const none = { type: "object", properties: {}, additionalProperties: false };
+  assert.deepEqual(generated(results, empty), none);
+  assert.deepEqual(generated(results, nested).properties, { names: none, at: { type: "string" } });
+  const check = validator(generated(results, empty), "computer.engines");
+  check({});
+  assert.throws(() => check({ any: 1 }), { code: "invalid" });
+});
+
+test("a doc comment on the line of the token before its field is the field's: tags and words", async () => {
+  const dir = tempDir();
+  const action = join(dir, "order.split.ts");
+  writeFileSync(
+    action,
+    `export default {
+      run(_ctx: unknown, input: {
+        lines: { sku: string; /** @minimum 1 */ quantity?: number };
+        note: { /** What's said. @maxLength 3 */ text: string };
+        size: string; /** The size's own, after it: not the next field's. */
+        weight: number;
+        boxes: number; /** @type {integer} */ crates: number;
+      }) {},
+    };`,
+  );
+  const results = await inputSchemas([action], { ts });
+  const fields = generated(results, action).properties as Record<string, Record<string, unknown>>;
+  assert.deepEqual(
+    (fields.lines.properties as Record<string, unknown>).quantity,
+    { type: "number", minimum: 1 },
+  );
+  assert.deepEqual(
+    (fields.note.properties as Record<string, unknown>).text,
+    { type: "string", description: "What's said.", maxLength: 3 },
+  );
+  assert.deepEqual(fields.weight, { type: "number" });
+  assert.deepEqual(fields.crates, { type: "integer" });
+});
+
+test("an event's data type gives its schema, closed unless an index signature opens it", async () => {
+  const dir = tempDir();
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const head = `import { defineEvent, type EventDef } from ${JSON.stringify(define)};\n`;
+  const write = (name: string, source: string) => {
+    const path = join(dir, `${name}.ts`);
+    writeFileSync(path, head + source);
+    return path;
+  };
+  const closed = write(
+    "order.shipped",
+    `// Not a description: a line comment.
+    type Shipped = {
+      // Its own id is a field like any other.
+      _id: string;
+      /** Who shipped it. */
+      by: string;
+      /** @integer @minimum 1 */
+      boxes: number;
+      carrier: "post" | "courier";
+      note?: string;
+    };
+    export default defineEvent<Shipped>({ description: "An order shipped" });`,
+  );
+  const open = write(
+    "turn.requested",
+    `export default defineEvent<{
+      thread: string;
+      /** @integer */
+      hops: number;
+      [field: string]: unknown;
+    }>({ description: "A turn is to be taken" });`,
+  );
+  const explicit = write(
+    "order.paid",
+    "export default defineEvent({ schema: { type: 'object' } });",
+  );
+  const written = write(
+    "order.lost",
+    "const lost: EventDef = { schema: { type: 'object' } };\nexport default lost;",
+  );
+  const untyped = write("order.found", "export default defineEvent({ description: 'Found' });");
+  const scalar = write("order.count", "export default defineEvent<string>({});");
+  const results = await schemasFromTypes(
+    [closed, open, explicit, written, untyped, scalar].map((file) => ({ file, kind: "events" })),
+    { ts },
+  );
+  assert.deepEqual(generated(results, closed), {
+    type: "object",
+    properties: {
+      _id: { type: "string" },
+      boxes: { type: "integer", minimum: 1 },
+      by: { type: "string", description: "Who shipped it." },
+      carrier: { type: "string", enum: ["courier", "post"] },
+      note: { type: "string" },
+    },
+    required: ["_id", "boxes", "by", "carrier"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(generated(results, open), {
+    type: "object",
+    properties: { hops: { type: "integer" }, thread: { type: "string" } },
+    required: ["hops", "thread"],
+  });
+  // Written by hand, with defineEvent or as an object: left as it is.
+  assert.equal(results.get(explicit), undefined);
+  assert.equal(results.get(written), undefined);
+  const hint = "write `schema` by hand for this event";
+  assert.match(
+    results.get(untyped)?.error ?? "",
+    /schema: give defineEvent the type of an event's data or a schema/,
+  );
+  assert.match(results.get(scalar)?.error ?? "", /schema: an event's data must be an object/);
+  for (const file of [untyped, scalar]) assert.ok(results.get(file)?.error?.endsWith(hint));
+});
+
+test("a resource entry's input comes from its run's typed first parameter, whatever its kind", async () => {
+  const dir = tempDir();
+  const write = (name: string, source: string) => {
+    const path = join(dir, `${name}.ts`);
+    writeFileSync(path, source);
+    return path;
+  };
+  // A helper that passes its entry through, as chat's tool() does.
+  const helper = "const entry = <I>(def: { description: string; run(input: I, ctx: unknown): " +
+    "unknown }) => def;\n";
+  const wrapped = write(
+    "book",
+    `${helper}type Booking = {
+      // The trip's code.
+      trip: string;
+      /** @minimum 1 */
+      seats: number;
+      note?: string;
+    };
+    export default entry({ description: "Books seats", run: (input: Booking, _ctx) => input.seats });`,
+  );
+  const plain = write(
+    "greet",
+    `export default {
+      description: "Greets someone",
+      run(input: { name: string; [field: string]: unknown }, _ctx: unknown) { return input.name; },
+    };`,
+  );
+  const empty = write(
+    "hang_up",
+    `${helper}export default entry({ description: "Hangs up", run(_: Record<string, never>) {} });`,
+  );
+  const explicit = write(
+    "search",
+    `export default { input: { type: "object" }, run(input: { q: string }) { return input.q; } };`,
+  );
+  const untyped = write(
+    "ping",
+    `${helper}export default entry({ description: "Pings", run: (_input, _ctx) => "pong" });`,
+  );
+  const settings = write("helper", `export default { model: "fake/echo" };`);
+  const dated = write("later", "export default { run(input: { at: Date }) {} };");
+  const results = await schemasFromTypes(
+    [wrapped, plain, empty, explicit, untyped, settings, dated].map((file) => ({
+      file,
+      kind: "resources" as const,
+    })),
+    { ts },
+  );
+  assert.deepEqual(generated(results, wrapped), {
+    type: "object",
+    properties: {
+      note: { type: "string" },
+      seats: { type: "number", minimum: 1 },
+      trip: { type: "string" },
+    },
+    required: ["seats", "trip"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(generated(results, plain), {
+    type: "object",
+    properties: { name: { type: "string" } },
+    required: ["name"],
+  });
+  assert.deepEqual(generated(results, empty), { type: "object", additionalProperties: false });
+  // An input written by hand, a run without a type, no run at all: nothing to write.
+  for (const file of [explicit, untyped, settings]) assert.equal(results.get(file), undefined);
+  const message = results.get(dated)?.error ?? "";
+  for (const part of [dated, "input.at", "Date", "write `input` by hand for this entry"]) {
+    assert.ok(message.includes(part), message);
+  }
+});
+
+test("a resource entry that default-exports a function or a class, a web component, is left alone", async () => {
+  const dir = tempDir();
+  const write = (name: string, source: string) => {
+    const path = join(dir, name);
+    writeFileSync(path, source);
+    return path;
+  };
+  const entries = [
+    write(
+      "Panel.tsx",
+      "export default function Panel(props: { name: string }) { return <div>{props.name}</div>; }",
+    ),
+    write("greet.ts", "export default function greet(input: { name: string }) { return input; }"),
+    write("Thing.ts", "export default class Thing { run(input: { name: string }) {} }"),
+    write("named.ts", "function named(input: { name: string }) {}\nexport default named;"),
+  ];
+  const results = await schemasFromTypes(
+    entries.map((file) => ({ file, kind: "resources" as const })),
+    { ts },
+  );
+  for (const file of entries) assert.equal(results.get(file), undefined, file);
 });

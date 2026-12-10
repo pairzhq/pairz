@@ -1,20 +1,15 @@
 /** Google Gemini generateContent API, streaming. */
 import type { JSONSchema } from "../../../../runtime/mod.ts";
-import { alive, post, sse, usageOf } from "../../shared/provider.ts";
-import type { ModelInfo } from "../../shared/choice.ts";
+import { GEMINI } from "../../lib/endpoints.ts";
+import { alive, post, sse, usageOf } from "../../lib/provider.ts";
+import type { ModelInfo } from "../../lib/choice.ts";
 import {
   answerable,
   type Effort,
   type LlmAdapter,
   type LlmMessage,
   type StopReason,
-} from "../../shared/types.ts";
-
-export const GEMINI = {
-  name: "Gemini",
-  baseURL: "https://generativelanguage.googleapis.com/v1beta",
-  auth: (apiKey: string) => ({ "x-goog-api-key": apiKey }),
-};
+} from "../../lib/types.ts";
 
 type Part = Record<string, unknown>;
 
@@ -182,7 +177,7 @@ const stopOf = (reason: unknown): StopReason | undefined =>
     ? "refusal"
     : undefined;
 
-export const gemini: LlmAdapter = {
+const gemini: LlmAdapter = {
   media: ["image", "pdf", "audio", "video"],
   async *generate(
     {
@@ -275,3 +270,5 @@ export const gemini: LlmAdapter = {
     }
   },
 };
+
+export default gemini;

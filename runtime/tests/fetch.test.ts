@@ -18,8 +18,8 @@ import {
 import { connect } from "../client.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { listen } from "../../hosts/web/node/serve.ts";
-import { identity } from "../../features/access/identity/mod.ts";
-import { devSignIn } from "../../features/access/dev/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { devSignIn } from "../../features/dev-sign-in/mod.ts";
 import { runtime as which, test, testWho, ticketFor } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };

@@ -4,5 +4,5 @@
  * for features built on them. The rest is reached by name, through the
  * runtime (`agent.create`, `tiers.choose`…).
  */
-export * from "./team/contract.ts";
-export * from "./tiers/contract.ts";
+export * from "./features/team/contract.ts";
+export * from "./features/tiers/contract.ts";

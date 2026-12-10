@@ -13,7 +13,7 @@ Memory's web front end, for the browser: what agents remember (the `memories` Vi
 terminal's `/memories` lists it: ★ for core memories, always in mind).
 
 ```ts
-import { memoryWeb } from "pairz/features/agents/web";
+import { memoryWeb } from "pairz/features/memory/web";
 ```
 
 ## How it works
@@ -47,7 +47,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`memory`](memory.md) and [`web-shell`](web-shell.md): add them
 too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

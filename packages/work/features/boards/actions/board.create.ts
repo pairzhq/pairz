@@ -3,27 +3,26 @@
  * rules say), with the team's usual columns (Backlog, To do, Doing,
  * Blocked, In review, Done) unless it's given its own.
  */
-import { defineAction, people } from "pairz";
-import { columnsNamed, DEFAULT_COLUMNS, MOST_COLUMNS } from "../lib/columns.ts";
+import { defineAction, type Infer, people } from "pairz";
+import { columnsNamed, DEFAULT_COLUMNS } from "../lib/columns.ts";
 import { invalid, said } from "../lib/errors.ts";
-import { COLUMN_NAME, DESCRIPTION, keyOf, NAME, newId } from "../lib/fields.ts";
+import { type COLUMN_NAME, type DESCRIPTION, keyOf, type NAME, newId } from "../lib/fields.ts";
 
 export default defineAction({
   description: "Makes a board in a space, with the usual columns unless given its own",
-  input: {
-    type: "object",
-    properties: {
-      in: { type: "string", minLength: 1 },
-      name: NAME,
-      description: DESCRIPTION,
-      /** Its columns' names, left to right. */
-      columns: { type: "array", minItems: 1, maxItems: MOST_COLUMNS, items: COLUMN_NAME },
-    },
-    required: ["in", "name"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    in: string;
+    name: Infer<typeof NAME>;
+    description?: Infer<typeof DESCRIPTION>;
+    // Its columns' names, left to right: at most MOST_COLUMNS (tests/boards/limits.test.ts).
+    /**
+     * @minItems 1
+     * @maxItems 20
+     */
+    columns?: Infer<typeof COLUMN_NAME>[];
+  }) => {
     const name = input.name.trim();
     if (!name) throw invalid("A board needs a name.");
     const names = input.columns?.map((c) => c.trim()).filter(Boolean);

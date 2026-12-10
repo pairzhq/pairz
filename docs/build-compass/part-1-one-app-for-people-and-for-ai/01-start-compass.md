@@ -99,7 +99,7 @@ export default { requires: ["chat"] } satisfies Partial<Feature>;
 `features/compass/resources/agents.ts` adds North to chat's `agents` resource:
 
 ```ts
-import type { Agent } from "pairz/features/agents";
+import type { Agent } from "pairz/features/chat";
 
 /**
  * The team, as chat's `agents` resource. North answers every new chat (`default`), and thinks
@@ -146,8 +146,11 @@ The list of features, in order, and the settings:
 ```ts
 import { defineFeature, type Feature } from "pairz";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access, devSignIn } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { devSignIn } from "pairz/features/dev-sign-in";
 import compass from "#pairz/features/compass/mod.ts";
 
 /** What the server, the terminal or a test passes in: app.ts reads no environment. */
@@ -187,7 +190,7 @@ function settingsFeature(settings: Settings): Feature {
 
 /** Every feature Compass runs, in order: the server, the terminal and the tests run this list. */
 export function features(settings: Settings = {}): Feature[] {
-  return [models, chat, ...access, devSignIn, compass, settingsFeature(settings)];
+  return [models, chat, spaces, identity, contacts, devSignIn, compass, settingsFeature(settings)];
 }
 ```
 
@@ -228,9 +231,9 @@ when it stops.
 ```ts
 import type { Feature } from "pairz";
 import type { Client } from "pairz/web";
-import { webShell } from "pairz/features/interfaces/web";
-import { chatWeb } from "pairz/features/agents/web";
-import { spacesWeb } from "pairz/features/access/web";
+import { webShell } from "pairz/features/web-shell";
+import { chatWeb } from "pairz/features/chat/web";
+import { spacesWeb } from "pairz/features/spaces/web";
 
 /** Compass's front ends, for the browser: Pairz's web shell, its chats and its spaces. */
 export const front: Feature[] = [webShell, chatWeb, spacesWeb];

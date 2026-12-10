@@ -13,7 +13,7 @@ Maintenance: HTTP endpoints for an app's operators, for when they can't reach it
 themselves (a client's network that keeps their database user out).
 
 ```ts
-import { maintenance } from "pairz/features/interfaces";
+import { maintenance } from "pairz/features/maintenance";
 ```
 
 ## How it works
@@ -46,8 +46,7 @@ The one place an app runs SQL of its own.
   (`isMaintenance`): a migration run again, or tried dry first, by its name and input.
 - **Blobs by id**, as stored (in the store, or the app's Blobs).
 
-The endpoints are in `resources/routes.ts`; what raw SQL does to the owner, in
-`runtime/maintain.ts`.
+The endpoints are in `lib/serve.ts`; what raw SQL does to the owner, in `runtime/maintain.ts`.
 
 ```ts
 features: [
@@ -84,7 +83,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action              | Required           | Optional                                                        |
 | ------------------- | ------------------ | --------------------------------------------------------------- |
-| `maintenance.read`  | `collection`, `op` | `filter`, `sort`, `limit`, `skip`, `pipeline`, `name`, `params` |
+| `maintenance.read`  | `collection`, `op` | `filter`, `limit`, `name`, `params`, `pipeline`, `skip`, `sort` |
 | `maintenance.write` | `collection`, `op` | `doc`, `docs`, `filter`, `update`, `upsert`                     |
 
 It answers 1 route over HTTP:
@@ -116,7 +115,7 @@ It also reads `org`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

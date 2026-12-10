@@ -13,12 +13,12 @@ The terminal's front end, for the process that draws: the `shell` View (what's o
 where you type), where you type's prompt, and the View any kind without its own falls back to.
 
 ```ts
-import { terminalShell } from "pairz/features/interfaces/terminal";
+import { terminalShell } from "pairz/features/terminal-shell";
 ```
 
 ## How it works
 
-Add it beside the terminal's data (`terminalFeature`, in every process) and the features' own
+Add it beside the terminal's data (the `terminal` feature, in every process) and the features' own
 terminal front ends; the host (`hosts/terminal`) draws it:
 
 ```ts
@@ -42,13 +42,13 @@ Its Views show in the terminal.
 
 ## What it needs
 
-Nothing to set. It reads `notices`, resource kinds the app and other features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 
 The runtime doesn't start without [`terminal`](terminal.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

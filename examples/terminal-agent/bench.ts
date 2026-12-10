@@ -22,9 +22,9 @@ import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { withLatency } from "../../stores/latency/mod.ts";
-import chat, { type Message, tool } from "../../features/agents/chat/mod.ts";
+import chat, { type Message, tool } from "../../features/chat/mod.ts";
 import models, { fake, type LlmAdapter } from "../../features/models/mod.ts";
-import usage from "../../features/billing/usage/mod.ts";
+import usage from "../../features/usage/mod.ts";
 
 const args = parseArgs(Deno.args, {
   string: ["turns", "rtt", "executor", "postgres"],

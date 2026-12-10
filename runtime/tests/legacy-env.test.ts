@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import process from "node:process";
 import { envVar, legacyName, ownVariable, withLegacyNames } from "../legacy-env.ts";
-import { childEnv } from "../../features/compute/computers/program/workloads/processes.ts";
+import { childEnv } from "../../features/computers/lib/program/workloads/processes.ts";
 import { test } from "../../testing/mod.ts";
 
 /** What `fn` warns, while it runs. */

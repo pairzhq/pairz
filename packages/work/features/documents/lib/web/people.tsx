@@ -8,8 +8,8 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import { namesIn } from "pairz/features/access/contract";
-import type { Agent, Team } from "pairz/features/agents/contract";
+import { namesIn } from "pairz/features/spaces/contract";
+import type { Agent, Team } from "pairz/features/chat/contract";
 import { Avatar } from "pairz/web";
 import { personName, whoOf } from "../who.ts";
 

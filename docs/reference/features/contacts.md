@@ -13,7 +13,7 @@ Contacts: people outside the org who talk to its agents, such as a WhatsApp cust
 business's number.
 
 ```ts
-import { contacts } from "pairz/features/access";
+import { contacts } from "pairz/features/contacts";
 ```
 
 ## How it works
@@ -46,7 +46,7 @@ It keeps 1 collection, on the record: every change to it is an event.
 
 | Collection | Kept as   | Fields                    |
 | ---------- | --------- | ------------------------- |
-| `contact`  | documents | `in`, `via`, `name`, `at` |
+| `contact`  | documents | `at`, `in`, `name`, `via` |
 
 The access rules cover `contact`: each document is in a space, and only those who reach the space
 reach it.
@@ -80,7 +80,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required        | Optional                   |
 | ---------------- | --------------- | -------------------------- |
-| `contact.chat`   | `contact`, `in` | `thread`, `agent`, `title` |
+| `contact.chat`   | `contact`, `in` | `agent`, `thread`, `title` |
 | `contact.forget` | `contact`       | `chats`                    |
 | `contact.start`  | `in`, `via`     | `id`, `name`               |
 
@@ -102,7 +102,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`spaces`](spaces.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

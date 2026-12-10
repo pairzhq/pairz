@@ -1,0 +1,209 @@
+/** Messages: what people and agents said, and agents' private steps (their tool calls). */
+import { defineCollection, type Json, people } from "../../../runtime/mod.ts";
+import { HISTORY } from "../lib/agents.ts";
+import { lineage } from "../lib/lineage.ts";
+import type { Integer, Step } from "../lib/types.ts";
+
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface MessageFields {
+  thread: string;
+  // An agent's name or a person's.
+  from: string;
+  to: string[];
+  text?: string;
+  // An agent's step: the tools it called, with what each returned.
+  toolCalls?: Json[];
+  // Seen only by its sender (an agent's steps).
+  private?: boolean;
+  // The message this one answers.
+  replyTo?: string;
+  // False when the sender wants no reply.
+  expectReply?: boolean;
+  // The subthread that hangs from this message.
+  subthread?: string;
+  // Said in a subthread first, this one ("Also send to the channel"): its copy here.
+  also?: string;
+  // Agent messages since the last person's message.
+  hops?: Integer;
+  // The turn that wrote it.
+  turn?: string;
+  failed?: boolean;
+  // The space its thread is in.
+  in?: string;
+  // Files attached to it: what they are, and their id in the `file` collection.
+  files?: {
+    id: string;
+    name: string;
+    type: string;
+    size: Integer;
+    // A recording's length (ms) and loudness over time, for its player.
+    voice?: { duration?: number; peaks?: number[]; [field: string]: unknown };
+    // What an audio file says.
+    transcript?: string;
+    [field: string]: unknown;
+  }[];
+  // Other spaces the work that wrote it read (the access feature's labels, for an agent's): on
+  // the record, for whoever moves its conversation; never a gate.
+  drew?: string[];
+  // It stands where a reply went that not everyone here could read, and says only where (never
+  // what it said, and no `text`): to the Personal space of `for`, the only one who could; with
+  // no `for`, nowhere anyone here reads. Handed back from another space (`via` delegated), it's
+  // that answer: it went to `for` alone, or stayed where it was written. Views say it in the
+  // reader's words; it's stored as what happened, not as a sentence.
+  held?: { for?: string; [field: string]: unknown };
+  // Its turn was stopped (`chat.stop`): what it had written so far.
+  stopped?: boolean;
+  // What it answers by a tap, not typed: the choice tapped (`id`: what it means, as the app gave
+  // it; its text is the `title`, what was read), and the addition it was in (`key`). A choice,
+  // not a permission: anyone can send any id, and agents read it as it came (`[tapped: <id>]`),
+  // so a tool acting on one checks it against what was shown there (`shown`, or the app's own
+  // record of what it offered).
+  tap?: { id: string; title?: string; key?: string; [field: string]: unknown };
+  // How a person's message came, when not typed there: sent for them by what they set up (a
+  // routine). It's still theirs; people and agents are told.
+  via?: {
+    // What sent it: `routine`.
+    kind: string;
+    // Which: "Morning news".
+    name: string;
+    // Where to see it, on this app.
+    path?: string;
+    [field: string]: unknown;
+  };
+  // Where an answer goes, when this was sent from another space: the chat that handed the work
+  // here, which its sender waits in.
+  back?: { thread: string; in?: string; from?: string; [field: string]: unknown };
+  // Its model's state (thinking, signatures) on a step or an answer: sent back to that model in
+  // its later calls, this turn's and the next ones'. Only trusted code reads it.
+  state?: Record<string, unknown>;
+  // What its sender was told before writing it, at the start of its turn (its `turn` contexts
+  // that said something new): sent to it again here, in later turns. Only trusted code reads it.
+  told?: { name: string; text: string; [field: string]: unknown }[];
+  // An agent's answer: how far its turn had read its thread (the `at` of the newest message
+  // there then). What others said there after that, while it wrote, it reads after the answer;
+  // a person's message it had read is answered by it.
+  knew?: string;
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
+
+export default defineCollection<MessageFields>({
+  // What it was told and its model's state are the agent's: people's reads and events go without.
+  private: ["told", "state"],
+  // A thread's messages by when they were written: every read of a conversation, an agent's
+  // window, its history's. The answer to a question, by what it answers; a turn's own, when its
+  // turn runs again.
+  indexes: [["thread", "at"], ["replyTo"], ["turn"]],
+  queries: {
+    /**
+     * Everything in a thread, oldest first, agents' private steps included.
+     * With `lineage`, a fork's history starts with what it inherited.
+     */
+    history: {
+      description: "Everything in a thread, oldest first, agents' private steps included",
+      allow: people,
+      // Its params untyped: a type would give the query an `input` it has never had.
+      run: (messages, params, ctx) => {
+        const { thread, lineage: inherited } = params as { thread: string; lineage?: boolean };
+        return inherited
+          ? lineage(ctx.db, thread, { limit: 1_000 })
+          : messages.find({ thread }).sort({ at: 1 });
+      },
+    },
+    /**
+     * A conversation as people read it, oldest first: the thread through its
+     * lineage, with the messages of the subthreads hanging from it beside
+     * its own, the last `limit` (40) of them.
+     */
+    conversation: {
+      description: "A conversation as people read it, its subthreads' messages beside its own",
+      allow: people,
+      run: async (messages, asked, ctx) => {
+        const params = asked as { thread: string; limit?: number; folded?: boolean };
+        const limit = params.limit ?? 40;
+        const own = await lineage(ctx.db, params.thread, { limit });
+        // Folded (channels'): subthreads show under their message, opened apart.
+        if (params.folded) return own;
+        // Opened on a subthread, its lineage holds the message it hangs from: its own messages
+        // are already there, and aren't added twice.
+        const subthreads = own.flatMap((m) =>
+          m.subthread && m.subthread !== params.thread ? [m.subthread] : []
+        );
+        const inside = subthreads.length
+          ? await messages.find({ thread: { $in: subthreads } }, { sort: { at: -1 }, limit })
+          : [];
+        const seen = new Set(own.map((m) => m._id));
+        return [...own, ...inside.filter((m) => !seen.has(m._id))].sort((a, b) =>
+          a.at < b.at ? -1 : a.at > b.at ? 1 : 0
+        )
+          .slice(-limit);
+      },
+    },
+    /**
+     * What an agent sees in a thread, oldest first: the thread through its
+     * lineage (shared messages and its own steps), and the replies to what it
+     * sent elsewhere, in place of the messages it sent (its steps show them).
+     */
+    visible: {
+      description: "What an agent sees in a thread, oldest first, with replies to what it sent",
+      run: async (messages, asked, ctx) => {
+        const params = asked as { thread: string; agent: string; since?: string };
+        // Summarized (another feature's), from where it says; else a window that moves in batches.
+        const recent = await lineage(ctx.db, params.thread, {
+          agent: params.agent,
+          ...(params.since !== undefined ? { since: params.since } : { batched: true }),
+        });
+        const sent = new Set(
+          recent.flatMap((m) =>
+            m.from === params.agent
+              ? ((m.toolCalls ?? []) as Step[]).flatMap((c) => c.sent ?? [])
+              : []
+          ),
+        );
+        // Replies to what it sent, wherever they were written: found by what they reply to.
+        const elsewhere = sent.size
+          ? (await messages.find({ replyTo: { $in: [...sent] }, to: params.agent })
+            .sort({ at: -1 })
+            .limit(HISTORY))
+            .filter((m) => m.thread !== params.thread)
+          : [];
+        return [...recent, ...elsewhere]
+          .filter((m) => !sent.has(m._id))
+          .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+      },
+    },
+    /**
+     * Questions to `person` that an agent is still waiting on, newest first.
+     * With `threads`, those asked there (a conversation and its subthreads):
+     * found by thread, not among every message to them.
+     */
+    questions: {
+      description: "Questions to a person that an agent is still waiting on, newest first",
+      allow: (actor, params: { person: string }) =>
+        actor.kind === "person" && actor.id === params.person,
+      run: async (messages, given, ctx) => {
+        const params = given as { person: string; threads?: string[] };
+        const asked = await messages.find(
+          {
+            ...(params.threads ? { thread: { $in: params.threads } } : {}),
+            to: params.person,
+            replyTo: { $exists: false },
+            expectReply: { $ne: false },
+          },
+          { sort: { at: -1 }, limit: 20 },
+        );
+        if (!asked.length) return [];
+        // The waits on any of them, in one read.
+        const open = new Set(
+          (await ctx.db.collection<{ waitingFor: string[] }>("wait")
+            .find({ waitingFor: { $in: asked.map((m) => m._id) } }))
+            .flatMap((w) => w.waitingFor),
+        );
+        return asked.filter((m) => open.has(m._id));
+      },
+    },
+  },
+});
+
+export type Message = MessageFields & { _id: string };

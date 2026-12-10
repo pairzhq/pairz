@@ -1,36 +1,11 @@
 /**
- * The directory feature's contract: what other features' front ends use of it
- * in the browser, its browser half (views/web/orgs.ts): the person's orgs
- * and invitations, going between them, and staff's console. They reach the
- * rest over HTTP, at the directory's routes (`/orgs`, `/console/orgs`,
- * `/console/codes`). Its own front end (web.tsx) is built on the same.
+ * The directory's contract (`@pairz/directory/contract`): what other
+ * features use of it, on the server as in the browser. `directoryMember(dir,
+ * org)`, what each org's runtime gets of it, and the shapes of its settings
+ * and records (`DirectorySettings`, `Operations`, `OrgInfo`, `OrgDoc`,
+ * `Membership`, `Invite`, `OrgHost`, `CreditCode`). It loads no React and
+ * nothing of the web: the browser half (`useOrgs`, `enterOrg`,
+ * `refreshOrgs`…) is `@pairz/directory/web`'s. See
+ * features/directory/contract.ts.
  */
-export {
-  answerOrgInvite,
-  arrived,
-  asStaff,
-  type ConsoleOrg,
-  consoleOrgs,
-  createGiftCode,
-  createOrg,
-  currentOrg,
-  deleteOrg,
-  enterOrg,
-  exportOrgUrl,
-  type GiftCode,
-  giftCodes,
-  loadOrgs,
-  moveOrg,
-  type Org,
-  type OrgInvite,
-  orgName,
-  type Orgs,
-  type OrgsState,
-  reenter,
-  refreshOrgs,
-  revokeGiftCode,
-  type Switching,
-  updateOrg,
-  useOrgs,
-  useSwitching,
-} from "./views/web/orgs.ts";
+export * from "./features/directory/contract.ts";

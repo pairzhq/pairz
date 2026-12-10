@@ -1,0 +1,25 @@
+/**
+ * Forgets one of the person's computers: it can't connect again (its program
+ * forgets it at its next try), every space it's in loses it, and what
+ * agents waited on it for (a turn waiting is told no, and goes on), and what
+ * they were let do there, go with it. Its files stay
+ * where they are, on the machine.
+ */
+import { defineAction, people } from "../../../runtime/mod.ts";
+import { withdraw } from "../../chat/contract.ts";
+
+export default defineAction({
+  description: "Forgets one of your computers",
+  allow: people,
+  run: async (ctx, input: { computer: string }) => {
+    const { deletedCount } = await ctx.db.collection("computer").deleteOne({ _id: input.computer });
+    if (deletedCount) {
+      // Its desks too, in every space it's in: the system's to remove.
+      await ctx.as().db.collection("desk").deleteMany({ computer: input.computer });
+      // A turn waiting on it is told no, and carries on without it.
+      await withdraw(ctx, { computer: input.computer });
+      await ctx.as().db.collection("grant").deleteMany({ computer: input.computer });
+    }
+    return { forgotten: deletedCount > 0 };
+  },
+});

@@ -10,19 +10,19 @@
  */
 import type { Client } from "../../hosts/web/mod.ts";
 import { defineFeature, type Features } from "../../runtime/mod.ts";
-import { webShell } from "../../features/interfaces/web/mod.ts";
-import { chatWeb } from "../../features/agents/chat/web.tsx";
+import { webShell } from "../../features/web-shell/mod.ts";
+import { chatWeb } from "../../features/chat/web.ts";
 import { teamWeb } from "@pairz/team/web";
-import { memoryWeb } from "../../features/agents/memory/web.tsx";
-import { spacesWeb } from "../../features/access/spaces/web.tsx";
+import { memoryWeb } from "../../features/memory/web.ts";
+import { spacesWeb } from "../../features/spaces/web.ts";
 import { directoryWeb } from "@pairz/directory/web";
-import { computersWeb } from "../../features/compute/computers/web.tsx";
-import { skillsWeb } from "../../features/agents/skills/web.tsx";
-import { routinesWeb } from "../../features/agents/routines/web.tsx";
-import { accountsWeb } from "../../features/access/accounts/web.tsx";
-import { usageWeb } from "../../features/billing/usage/web.tsx";
-import { apiWeb } from "../../features/interfaces/api/web.tsx";
-import { whatsappWeb } from "../../features/interfaces/whatsapp/web.tsx";
+import { computersWeb } from "../../features/computers/web.ts";
+import { skillsWeb } from "../../features/skills/web.ts";
+import { routinesWeb } from "../../features/routines/web.ts";
+import { accountsWeb } from "../../features/accounts/web.ts";
+import { usageWeb } from "../../features/usage/web.ts";
+import { apiWeb } from "../../features/api/web.ts";
+import { whatsappWeb } from "../../features/whatsapp/web.ts";
 import { gallery } from "./gallery.tsx";
 import { notesWeb } from "./notes-web.tsx";
 

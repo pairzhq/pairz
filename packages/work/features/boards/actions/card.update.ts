@@ -3,39 +3,33 @@
  * any of its title, description, assignee (someone in the space), labels and
  * due date; `null` clears one. Moving it is `card.move`.
  */
-import { defineAction, people } from "pairz";
+import { defineAction, type Infer, people } from "pairz";
 import { invalid, readOnly, said } from "../lib/errors.ts";
 import {
-  ASSIGNEE,
-  DESCRIPTION,
-  DUE,
+  type ASSIGNEE,
+  type DESCRIPTION,
+  type DUE,
   dueOf,
   keyOf,
-  LABELS,
+  type LABELS,
   labelsOf,
-  TITLE,
+  type TITLE,
 } from "../lib/fields.ts";
 import { cardOf, inSpace } from "../lib/load.ts";
 
-const orNull = <S>(schema: S) => ({ anyOf: [schema, { type: "null" }] }) as const;
-
 export default defineAction({
   description: "Changes a card: its title, description, assignee, labels or due date (null clears)",
-  input: {
-    type: "object",
-    properties: {
-      card: { type: "string", minLength: 1 },
-      title: TITLE,
-      description: orNull(DESCRIPTION),
-      assignee: orNull(ASSIGNEE),
-      labels: orNull(LABELS),
-      due: orNull(DUE),
-    },
-    required: ["card"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    card: string;
+    title?: Infer<typeof TITLE>;
+    // Null clears each of these.
+    description?: Infer<typeof DESCRIPTION> | null;
+    assignee?: Infer<typeof ASSIGNEE> | null;
+    labels?: Infer<typeof LABELS> | null;
+    due?: Infer<typeof DUE> | null;
+  }) => {
     const found = await cardOf(ctx, input.card);
     const set: Record<string, unknown> = {};
     const unset: Record<string, ""> = {};

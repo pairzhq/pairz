@@ -9,7 +9,9 @@ import { assert, assertEquals } from "@std/assert";
 import { createRuntime, type Viewer } from "../../../../runtime/mod.ts";
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { access } from "../../../../features/access/mod.ts";
+import { spaces } from "../../../../features/spaces/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
+import { contacts } from "../../../../features/contacts/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { followViewer, session, viewerOf } from "../../session.ts";
 import { listen, type Listener } from "../serve.ts";
@@ -47,7 +49,10 @@ const until = async (ready: () => boolean, what: string, ms = 5_000) => {
 };
 
 test("renamed here or in another tab, the page's viewer has the new name at once; cleared, their email", async () => {
-  const runtime = await createRuntime({ store: memoryStore(), features: [...access] });
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [spaces, identity, contacts],
+  });
   const server = await listen(runtime.fetch);
   const tabs: Client[] = [];
   let stop = () => {};

@@ -1,0 +1,40 @@
+/**
+ * `computer.allowed`: whether an agent may do something with its
+ * conversation's computer that another feature does for it (publishing what
+ * it serves, for the apps feature): `true`, or what the agent is told
+ * instead, as the computer tools tell it. Its person (or the computer's
+ * owner) is asked, and answers as they do for commands (see lib/ask.ts).
+ * Nobody calls it from outside: feature code does, for the agent's turn.
+ */
+import { defineAction } from "../../../runtime/mod.ts";
+import { allowed } from "../lib/ask.ts";
+import { whereFor } from "../lib/where.ts";
+
+export default defineAction({
+  description: "Whether an agent may do something with its conversation's computer",
+  run: async (ctx, input: {
+    thread: string;
+    agent: string;
+    kind: "terminal" | "jobs" | "writes" | "publish" | "destroy";
+    // The computer it's for (its name), when not the space's default.
+    computer?: string;
+    // What exactly, as its person reads it (and a yes this once covers).
+    detail: string;
+    preview?: string;
+  }): Promise<true | string> => {
+    const where = await whereFor(ctx, `agent:${input.agent}`, input.computer, {
+      asleep: input.kind === "destroy",
+    });
+    if ("missing" in where) return where.missing;
+    return await allowed(ctx, {
+      desk: where.desk,
+      for: where.person,
+      agent: input.agent,
+      thread: input.thread,
+      in: where.scope.space,
+      work: input.kind,
+      detail: input.detail,
+      ...(input.preview ? { preview: input.preview } : {}),
+    });
+  },
+});

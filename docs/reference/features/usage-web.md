@@ -13,7 +13,7 @@ Usage's web front end: where the app serves many orgs, the org page's Usage sect
 `orgSettings`).
 
 ```ts
-import { usageWeb } from "pairz/features/billing/web";
+import { usageWeb } from "pairz/features/usage/web";
 ```
 
 ## How it works
@@ -49,7 +49,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`usage`](usage.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

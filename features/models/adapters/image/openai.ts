@@ -5,9 +5,9 @@
  * `aspectRatio` (wide, tall or square). Its safety system saying no is a
  * refusal, not a failure.
  */
-import { post, usageOf } from "../../shared/provider.ts";
-import type { ImageAdapter } from "../../shared/image.ts";
-import { OPENAI } from "../llm/openai-compatible.ts";
+import { post, usageOf } from "../../lib/provider.ts";
+import type { ImageAdapter } from "../../lib/image.ts";
+import { OPENAI } from "../../lib/endpoints.ts";
 
 /** The size its models take for a shape, width to height. */
 function sizeFor(aspectRatio?: string): string | undefined {
@@ -21,7 +21,7 @@ const REFUSED = /moderation_blocked|content_policy_violation|safety system/i;
 /** Base64 to bytes, with web standards only. */
 const bytesOf = (data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 
-export const openai: ImageAdapter = {
+const openai: ImageAdapter = {
   async generate({ connection, options, prompt, references, count, aspectRatio, size, signal }) {
     const shape = size ?? sizeFor(aspectRatio);
     const fields: Record<string, unknown> = {
@@ -77,3 +77,5 @@ export const openai: ImageAdapter = {
     };
   },
 };
+
+export default openai;

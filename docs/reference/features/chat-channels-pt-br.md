@@ -12,7 +12,7 @@ order: 3
 Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 
 ```ts
-import { chatChannelsPtBR } from "pairz/features/agents/web";
+import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
 ```
 
 ## What it keeps
@@ -46,7 +46,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

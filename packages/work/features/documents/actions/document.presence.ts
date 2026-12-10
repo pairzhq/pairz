@@ -14,19 +14,15 @@ import { keyOf } from "../lib/text.ts";
 export default defineAction({
   description: "Says who has a document open, and whether they're editing it",
   record: false,
-  input: {
-    type: "object",
-    properties: {
-      document: { type: "string", minLength: 1 },
-      /** The page saying it: one of the person's tabs. */
-      page: { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$" },
-      state: { enum: ["open", "editing", "gone"] },
-    },
-    required: ["document", "page", "state"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    document: string;
+    // The page saying it: one of the person's tabs.
+    /** @pattern ^[A-Za-z0-9_-]{1,40}$ */
+    page: string;
+    state: "open" | "editing" | "gone";
+  }) => {
     const doc = await ctx.db.collection<Document>("document").findOne({ _id: input.document });
     if (!doc) return { present: false };
     const who = keyOf(ctx.actor!);

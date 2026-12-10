@@ -13,7 +13,7 @@ Google sign-in: `google.sign-in` turns a Google ID token into a person and a ses
 identity feature).
 
 ```ts
-import { googleSignIn } from "pairz/features/access";
+import { googleSignIn } from "pairz/features/google-sign-in";
 ```
 
 ## How it works
@@ -80,7 +80,7 @@ You set it in `resources.google`: 1 setting is required.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

@@ -22,11 +22,14 @@ import {
 } from "../../../runtime/mod.ts";
 import { createTickets } from "../../../runtime/tickets.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, devSignIn, identity } from "../../../features/access/mod.ts";
-import { chat } from "../../../features/agents/chat/mod.ts";
+import { spaces } from "../../../features/spaces/mod.ts";
+import { identity } from "../../../features/identity/mod.ts";
+import { contacts } from "../../../features/contacts/mod.ts";
+import { devSignIn } from "../../../features/dev-sign-in/mod.ts";
+import { chat } from "../../../features/chat/mod.ts";
 import models from "../../../features/models/mod.ts";
 import { test } from "../../../testing/mod.ts";
-import { attached } from "../../../features/agents/tests/fixtures/files.ts";
+import { attached } from "../../../features/chat/tests/fixtures/files.ts";
 import { type PageSettings, webPage } from "../server.ts";
 import { themeOf } from "../theme/css.ts";
 import type { Theme } from "../theme/default.ts";
@@ -624,7 +627,7 @@ test("a file someone sent: theirs to fetch, in parts, inline or saved; nobody el
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, devSignIn, app],
+    features: [models, chat, spaces, identity, contacts, devSignIn, app],
   });
   const signIn = async (name: string) =>
     sent(await rt.fetch(post("http://localhost:8790/signin/dev", { name })));

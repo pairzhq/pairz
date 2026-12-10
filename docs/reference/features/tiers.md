@@ -91,9 +91,9 @@ It keeps 3 collections, each on the record: every change to one is an event.
 
 | Collection     | Kept as   | Fields                                                                      |
 | -------------- | --------- | --------------------------------------------------------------------------- |
-| `modelChoice`  | documents | `space`, `thread`, `person`, `tier`, `cap`, `fixed`, `plansFirst`, `at`     |
-| `tierKind`     | documents | `title`, `description`, `base`, `at`                                        |
-| `tierTemplate` | documents | `title`, `description`, `order`, `agents`, `fallbacks`, `off`, `made`, `at` |
+| `modelChoice`  | documents | `at`, `cap`, `fixed`, `person`, `plansFirst`, `space`, `thread`, `tier`     |
+| `tierKind`     | documents | `at`, `base`, `description`, `title`                                        |
+| `tierTemplate` | documents | `agents`, `at`, `description`, `fallbacks`, `made`, `off`, `order`, `title` |
 
 Its named queries read for callers, as the rules let them:
 
@@ -131,15 +131,15 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required        | Optional                                                     |
 | ------------------ | --------------- | ------------------------------------------------------------ |
-| `tiers.cap`        |                 | `tier`, `fixed`                                              |
-| `tiers.choose`     | `tier`          | `space`, `thread`, `mine`                                    |
-| `tiers.kind`       | `title`, `base` | `kind`, `description`                                        |
+| `tiers.cap`        |                 | `fixed`, `tier`                                              |
+| `tiers.choose`     | `tier`          | `mine`, `space`, `thread`                                    |
+| `tiers.kind`       | `base`, `title` | `description`, `kind`                                        |
 | `tiers.model`      | `agent`         | `space`, `thread`                                            |
 | `tiers.order`      | `tiers`         |                                                              |
 | `tiers.plansFirst` | `on`            |                                                              |
 | `tiers.remove`     | `tier`          |                                                              |
 | `tiers.restore`    | `tier`          |                                                              |
-| `tiers.save`       |                 | `tier`, `title`, `description`, `kinds`, `fallbacks`, `from` |
+| `tiers.save`       |                 | `description`, `fallbacks`, `from`, `kinds`, `tier`, `title` |
 
 ## Where it shows
 
@@ -156,7 +156,7 @@ Nothing to set. It reads `agentSources`, `model`, `planCredits`, `planTier`, `pr
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.97`, for `pairz` `1.0.0-rc.97`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.98`, for `pairz` `1.0.0-rc.98`: install it
 beside `pairz`.
 
 ## Listing

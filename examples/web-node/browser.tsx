@@ -4,10 +4,11 @@
  * another. server.ts bundles it with esbuild.
  */
 import { type Client, web } from "../../hosts/web/mod.ts";
-import { webShell } from "../../features/interfaces/web/mod.ts";
-import { chatWeb, memoryWeb } from "../../features/agents/web.tsx";
+import { webShell } from "../../features/web-shell/mod.ts";
+import { chatWeb } from "../../features/chat/web.ts";
+import { memoryWeb } from "../../features/memory/web.ts";
 import { teamWeb } from "@pairz/team/web";
-import { spacesWeb } from "../../features/access/spaces/web.tsx";
+import { spacesWeb } from "../../features/spaces/web.ts";
 import { directoryWeb } from "@pairz/directory/web";
 
 await web({

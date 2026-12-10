@@ -10,7 +10,7 @@ order: 9
 A back-office app is mostly screens: lists to search and export, forms that add and change records,
 dates, a home page of places, a printed document or two. This guide builds them for the salon's
 staff: its customers, their visits, and the services it offers. Each recipe is whole files, in the
-place they go, and each compiles against `pairz@1.0.0-rc.97`.
+place they go, and each compiles against `pairz@1.0.0-rc.98`.
 
 The pieces themselves (every prop, every token) are in [the web toolkit](the-web-toolkit.md), and
 their names in the types: `node_modules/pairz/hosts/web/toolkit/*.d.ts`, and the theme's,
@@ -311,12 +311,15 @@ await web({ root: document.getElementById("app")!, features: front });
 ```ts
 // app.ts
 import type { Feature } from "pairz";
-import { access, passwordSignIn } from "pairz/features/access";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { passwordSignIn } from "pairz/features/password-sign-in";
 import { customers } from "./features/customers/mod.ts";
 import { visits } from "./features/visits/mod.ts";
 
 export function features(): Feature[] {
-  return [...access, passwordSignIn, customers, visits];
+  return [spaces, identity, contacts, passwordSignIn, customers, visits];
 }
 ```
 

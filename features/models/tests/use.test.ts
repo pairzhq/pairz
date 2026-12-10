@@ -1,6 +1,6 @@
 /** Who hears a model's use is waited for, so what it records goes with its job; one failing harms nothing. */
 import { assertEquals } from "@std/assert";
-import { used } from "../shared/use.ts";
+import { used } from "../lib/use.ts";
 import { test } from "../../../testing/mod.ts";
 
 const use = { meter: "llm", subject: "fake/echo", quantities: { input: 1 } };

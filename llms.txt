@@ -59,7 +59,7 @@
 - [A public MCP server: docs and data for anyone](docs/guides/public-mcp-server.md): A read-only MCP server anyone can call, that keeps nothing: what runs as the public, what it may read, what it lists, its limits, and the one rule for its tools.
 - [The web toolkit](docs/guides/the-web-toolkit.md): The pieces web front ends are made of, laid out and themed without CSS: layout, forms, confirmations, records in dialogs and refused fields, table exports and totals, dates (ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets.
 - [A business app's screens](docs/guides/a-business-apps-screens.md): The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS, and the common mistakes.
-- [The compiler: features from folders](docs/guides/the-compiler.md): Start an app with pairz init. Generate feature entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key.
+- [The compiler: features from folders](docs/guides/the-compiler.md): Start an app with pairz init. Generate feature entry points, Action inputs, collection and event schemas, and resource entries' inputs from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key.
 - [Chats: their lists, archive and files](docs/guides/chats.md): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them.
 - [Agents: their settings, tools and prompt](docs/guides/agents.md): An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent.
 
@@ -93,8 +93,8 @@
 - [credits](docs/reference/features/credits.md): Credits: what an org has to spend, and the check that stops it at its limit.
 - [credits-web](docs/reference/features/credits-web.md): Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).
 - [dev-sign-in](docs/reference/features/dev-sign-in.md): Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity feature).
-- [directory](docs/reference/features/directory.md): The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims.
-- [directory-member](docs/reference/features/directory-member.md): `member(dir, org)`: the feature each org's runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own features.
+- [directory](docs/reference/features/directory.md): The directory (`@pairz/directory`), for apps that serve many orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the ways to sign in, in front of every org's.
+- [directory-member](docs/reference/features/directory-member.md): What an org's runtime is given of the directory: `dir`, the directory's runtime, and the org.
 - [directory-web](docs/reference/features/directory-web.md): The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages.
 - [documents](docs/reference/features/documents.md): Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory.
 - [documents-web](docs/reference/features/documents-web.md): Documents' web front end, for the browser.
@@ -130,7 +130,7 @@
 - [terminal-shell](docs/reference/features/terminal-shell.md): The terminal's front end, for the process that draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt, and the View any kind without its own falls back to.
 - [tiers](docs/reference/features/tiers.md): Tiers: how hard an app's agents think, chosen by budget rather than model by model.
 - [tiers-web](docs/reference/features/tiers-web.md): Tiers' web front end, for the browser.
-- [usage](docs/reference/features/usage.md): Usage: what was used, what it cost, and what to charge for it, as a ledger.
+- [usage](docs/reference/features/usage.md): The usage ledger: records, rating, totals, rollups and re-rating.
 - [usage-terminal](docs/reference/features/usage-terminal.md): Usage's terminal front end: how totals look there, and `/usage`.
 - [usage-web](docs/reference/features/usage-web.md): Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).
 - [voice](docs/reference/features/voice.md): Voice: people call the app's phone number and talk to its agents, through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and sends text).

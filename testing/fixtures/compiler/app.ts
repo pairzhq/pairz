@@ -1,4 +1,4 @@
-import { identity } from "pairz/features/access/identity";
+import { identity } from "pairz/features/identity";
 import manual from "./features/manual/mod.ts";
 import orders from "#pairz/features/orders/mod.ts";
 

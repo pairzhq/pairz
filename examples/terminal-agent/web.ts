@@ -22,11 +22,14 @@ import { parseArgs } from "@std/cli/parse-args";
 import { createRuntime, defineFeature, type Features } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
-import { devSignIn, email, emailSignIn, googleSignIn } from "../../features/access/mod.ts";
+import { devSignIn } from "../../features/dev-sign-in/mod.ts";
+import { email } from "../../features/email/mod.ts";
+import { emailSignIn } from "../../features/email-sign-in/mod.ts";
+import { googleSignIn } from "../../features/google-sign-in/mod.ts";
 import { type Asset, type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
-import { computerDownloads } from "../../features/compute/computers/resources/downloads.ts";
-import { VERSION } from "../../features/compute/computers/program/version.ts";
+import { computerDownloads } from "../../features/computers/mod.ts";
+import { VERSION } from "../../features/computers/lib/program/version.ts";
 import { features } from "./app.ts";
 import { harbor } from "./brands.ts";
 

@@ -29,8 +29,9 @@ Built on the usage ledger, whose prices it counts.
   `room` is the smaller of balance and budget left, in the owner's memory, so asking costs no
   database read, and each use takes its price off. Memory can only say yes: before anyone's stopped,
   it's worked out again from what's kept.
-- **By hand now, by provider later:** staff change plans, give credits, waive and record payments; a
-  provider's webhook calls `billing.apply` with its own event id, which lands in the same place.
+- **By hand now, by provider later:** staff change plans, give credits, waive and record payments
+  (`billing.setPlan`, `billing.grant`, `billing.waive`, `billing.pay`); a provider's webhook calls
+  `billing.apply` with its own event id, which lands in the same place.
 - **`enforce`** off: nothing starts and nobody's stopped; staff can prepare.
 - **Who a plan is for** (`for`: personal or team orgs): an org of the other kind isn't offered it
   and can't be moved to it, by anyone. A plan can name the model tier its agents use while the org
@@ -52,10 +53,10 @@ It keeps 4 collections, 1 of them on the record.
 
 | Collection    | Kept as                             | Fields                                                                                                                                                                       |
 | ------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `billingPlan` | documents                           | `name`, `terms`, `seats`, `since`, `counting`, `anchor`, `channel`, `seller`, `customer`, `subscription`, `status`, `statusAt`, `ended`, `sandbox`, `budget`, `waived`, `at` |
-| `billingRoom` | in memory, gone on restart          | `credits`, `budget`, `limit`, `lowCredits`, `lowBudget`, `until`                                                                                                             |
-| `credit`      | records, appended and never changed | `kind`, `amount`, `at`, `expires`, `note`, `reason`, `by`, `takes`, `sandbox`                                                                                                |
-| `payment`     | records, appended and never changed | `channel`, `seller`, `ref`, `amount`, `currency`, `rate`, `fee`, `purpose`, `credits`, `note`, `by`, `sandbox`, `at`                                                         |
+| `billingPlan` | documents                           | `anchor`, `at`, `budget`, `channel`, `counting`, `customer`, `ended`, `name`, `sandbox`, `seats`, `seller`, `since`, `status`, `statusAt`, `subscription`, `terms`, `waived` |
+| `billingRoom` | in memory, gone on restart          | `budget`, `credits`, `limit`, `lowBudget`, `lowCredits`, `until`                                                                                                             |
+| `credit`      | records, appended and never changed | `amount`, `at`, `by`, `expires`, `kind`, `note`, `reason`, `sandbox`, `takes`                                                                                                |
+| `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `purpose`, `rate`, `ref`, `sandbox`, `seller`                                                         |
 
 ## What it lets callers do
 
@@ -96,23 +97,23 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action              | Required                               | Optional                            |
 | ------------------- | -------------------------------------- | ----------------------------------- |
-| `billing.apply`     |                                        | `payment`, `plan`, `period`         |
+| `billing.apply`     |                                        | `payment`, `period`, `plan`         |
 | `billing.budget`    | `usd`                                  |                                     |
 | `billing.check`     |                                        | `purpose`                           |
 | `billing.credits`   | nothing                                |                                     |
 | `billing.grant`     | `amount`, `reason`                     | `expires`                           |
 | `billing.may`       | nothing                                |                                     |
 | `billing.notice`    | nothing                                |                                     |
-| `billing.pay`       | `ref`, `amount`, `currency`, `purpose` | `rate`, `fee`, `credits`, `note`    |
+| `billing.pay`       | `amount`, `currency`, `purpose`, `ref` | `credits`, `fee`, `note`, `rate`    |
 | `billing.plan`      | nothing                                |                                     |
 | `billing.priceList` | nothing                                |                                     |
 | `billing.redeem`    | `code`                                 |                                     |
-| `billing.setPlan`   | `name`                                 | `terms`, `seats`, `channel`, `note` |
+| `billing.setPlan`   | `name`                                 | `channel`, `note`, `seats`, `terms` |
 | `billing.settle`    | nothing                                |                                     |
 | `billing.spent`     | `price`                                |                                     |
 | `billing.state`     | nothing                                |                                     |
 | `billing.tier`      | nothing                                |                                     |
-| `billing.waive`     | `what`                                 | `lift`, `reason`, `until`, `people` |
+| `billing.waive`     | `what`                                 | `lift`, `people`, `reason`, `until` |
 
 ## Where it shows
 
@@ -145,7 +146,7 @@ It also reads `directory` and `org`, resource kinds the app and other features f
 
 The runtime doesn't start without [`usage`](usage.md): add it too.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.97`, for `pairz` `1.0.0-rc.97`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.98`, for `pairz` `1.0.0-rc.98`: install
 it beside `pairz`.
 
 ## What it does on its own

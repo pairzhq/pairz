@@ -19,8 +19,10 @@ import { memoryStore } from "pairz/stores/memory";
 import { postgresStore } from "pairz/stores/postgres";
 import { models } from "pairz/features/models";
 import type { LlmAdapter, LlmMessage } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
 import { env, temporary } from "pairz/testing";
 import { boards } from "../../mod.ts";
 import type { Board, Card } from "../../features/boards/contract.ts";
@@ -90,7 +92,9 @@ export async function start(make: () => Store | Promise<Store>): Promise<Runtime
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       boards,
       defineFeature({
         name: "app",

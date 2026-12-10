@@ -1,6 +1,7 @@
 /**
- * Boards' and cards' fields as the Actions take them (JSON Schema), and
- * what's kept of what's given: names and titles trimmed, labels trimmed and
+ * Boards' and cards' fields as the Actions take them (JSON Schema, which
+ * their input types embed: `Infer<typeof TITLE>`), and what's kept of what's
+ * given: names and titles trimmed, labels trimmed and
  * once each, due dates real days. Who did something, as documents say it
  * (`person:ana`, `agent:north`), and new documents' ids: short, so agents
  * and links carry them easily.
@@ -15,7 +16,7 @@ export const LIMITS = {
   labels: 12,
   label: 32,
   column: 40,
-};
+} as const;
 
 export const NAME = { type: "string", minLength: 1, maxLength: LIMITS.name } as const;
 export const TITLE = { type: "string", minLength: 1, maxLength: LIMITS.title } as const;

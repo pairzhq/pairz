@@ -13,7 +13,7 @@ Routines: a message sent to an agent on a schedule, in a space ("every weekday a
 @researcher for the news on X").
 
 ```ts
-import { routines } from "pairz/features/agents";
+import { routines } from "pairz/features/routines";
 ```
 
 ## How it works
@@ -29,7 +29,7 @@ import { routines } from "pairz/features/agents";
   (`routineRun`). A maker who has left the space can't send there: the run fails as forbidden, and
   says so; a manager may take it over.
 - **Nobody watching:** a run's work carries the routine as its `origin`, on the actor (chat's
-  shared/origin.ts), so what needs a yes can be allowed for this routine alone (computers do, on its
+  lib/origin.ts), so what needs a yes can be allowed for this routine alone (computers do, on its
   page through `routinePanels`). Changing what it does makes a new version (`rev`): that yes ends.
 - **Actions:** `routine.create` (those who may write in the space), `routine.update`,
   `routine.pause`, `routine.resume`, `routine.delete` and `routine.run` (now), by its maker or a
@@ -49,8 +49,8 @@ It keeps 2 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                                                                                                           |
 | ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `routine`    | documents | `in`, `name`, `text`, `agent`, `schedule`, `post`, `thread`, `chatName`, `paused`, `by`, `rev`, `at`, `updated`, `next`, `since`, `last`, `runs` |
-| `routineRun` | documents | `routine`, `in`, `at`, `due`, `outcome`, `thread`, `message`, `error`, `note`, `by`                                                              |
+| `routine`    | documents | `agent`, `at`, `by`, `chatName`, `in`, `last`, `name`, `next`, `paused`, `post`, `rev`, `runs`, `schedule`, `since`, `text`, `thread`, `updated` |
+| `routineRun` | documents | `at`, `by`, `due`, `error`, `in`, `message`, `note`, `outcome`, `routine`, `thread`                                                              |
 
 The access rules cover `routine` and `routineRun`: each document is in a space, and only those who
 reach the space reach it.
@@ -89,14 +89,14 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required                          | Optional                                                         |
 | ---------------- | --------------------------------- | ---------------------------------------------------------------- |
-| `routine.create` | `in`, `text`, `agent`, `schedule` | `name`, `post`, `chatName`, `thread`, `paused`                   |
+| `routine.create` | `agent`, `in`, `schedule`, `text` | `chatName`, `name`, `paused`, `post`, `thread`                   |
 | `routine.delete` | `routine`                         |                                                                  |
 | `routine.fire`   | `routine`                         |                                                                  |
 | `routine.origin` | `id`                              |                                                                  |
 | `routine.pause`  | `routine`                         |                                                                  |
 | `routine.resume` | `routine`                         |                                                                  |
 | `routine.run`    | `routine`                         |                                                                  |
-| `routine.update` | `routine`                         | `name`, `text`, `agent`, `schedule`, `post`, `chatName`, `adopt` |
+| `routine.update` | `routine`                         | `adopt`, `agent`, `chatName`, `name`, `post`, `schedule`, `text` |
 
 Agents act through its 4 tools, as whoever they work for:
 
@@ -127,7 +127,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

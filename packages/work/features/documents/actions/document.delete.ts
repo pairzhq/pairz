@@ -7,14 +7,11 @@ import { fail, load, plainly } from "../lib/write.ts";
 
 export default defineAction({
   description: "Deletes a document and its history",
-  input: {
-    type: "object",
-    properties: { document: { type: "string", minLength: 1 } },
-    required: ["document"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    document: string;
+  }) => {
     return await ctx.transaction(async (tx) => {
       const doc = await load(tx.db, input.document);
       const gone = await tx.db.collection("document").deleteOne({ _id: doc._id });

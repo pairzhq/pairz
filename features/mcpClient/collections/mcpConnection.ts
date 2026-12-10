@@ -1,0 +1,74 @@
+/**
+ * A connection to an MCP server: whose it is, where it works, its server, how
+ * it stands, and its tools as the server last listed them. Its tokens (and a
+ * client secret, when it has one) are private fields, sealed with the feature's
+ * key. Its changes record no events (a lifecycle event copies the document).
+ */
+import { defineCollection, type Json } from "../../../runtime/mod.ts";
+import type { McpStatus, McpTool } from "../contract.ts";
+
+// Its document as the schema says it; `Connection` below is how code reads one.
+interface ConnectionFields {
+  person: string;
+  in: string;
+  name: string;
+  url: string;
+  status: McpStatus;
+  shared?: boolean;
+  off?: string[];
+  tools?: Json[];
+  era?: "modern" | "legacy";
+  version?: string;
+  checked?: string;
+  staleAt?: string;
+  problem?: string;
+  // Sign-in: what it was granted, where, and as which client.
+  issuer?: string;
+  resource?: string;
+  tokenEndpoint?: string;
+  clientId?: string;
+  registration?: string;
+  scopes?: string[];
+  wanted?: string[];
+  expires?: string;
+  refreshed?: string;
+  /** @integer */
+  rev?: number;
+  // Open: its tokens, and a client secret, are private fields beside these.
+  [field: string]: unknown;
+}
+
+export default defineCollection<ConnectionFields>({
+  events: false,
+  private: ["tokens", "secret"],
+  indexes: [["in"], ["person"]],
+});
+
+export type Connection = {
+  _id: string;
+  person: string;
+  in: string;
+  name: string;
+  url: string;
+  status: McpStatus;
+  shared?: boolean;
+  off?: string[];
+  tools?: McpTool[];
+  era?: "modern" | "legacy";
+  version?: string;
+  checked?: string;
+  staleAt?: string;
+  problem?: string;
+  issuer?: string;
+  resource?: string;
+  tokenEndpoint?: string;
+  clientId?: string;
+  registration?: string;
+  scopes?: string[];
+  wanted?: string[];
+  expires?: string;
+  refreshed?: string;
+  rev?: number;
+  tokens?: unknown;
+  secret?: unknown;
+};

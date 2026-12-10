@@ -12,7 +12,7 @@ order: 3
 Chat's terminal front end, for the process that draws the terminal.
 
 ```ts
-import { chatTerminal } from "pairz/features/agents/terminal";
+import { chatTerminal } from "pairz/features/chat/terminal";
 ```
 
 ## How it works
@@ -52,7 +52,7 @@ Nothing to set. It reads `agents`, resource kinds the app and other features fil
 The runtime doesn't start without [`chat`](chat.md) and [`terminal-shell`](terminal-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

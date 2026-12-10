@@ -1,6 +1,6 @@
 /**
  * The terminal agent app: just resources. Agents, tools and providers are
- * plain objects; the agents theme knows what to do with them. The
+ * plain objects; the chat feature knows what to do with them. The
  * assistant asks the researcher in subthreads, and you before anything it
  * can't undo. Agents remember across conversations (memory), and long
  * conversations are summarized as they grow (chat history). On your computer,
@@ -11,23 +11,22 @@
  */
 import { defineFeature } from "../../runtime/mod.ts";
 import { models } from "../../features/models/mod.ts";
-import {
-  chat,
-  history,
-  memory,
-  memoryExtraction,
-  planning,
-  routines,
-  skills,
-  tool,
-} from "../../features/agents/mod.ts";
+import { chat, tool } from "../../features/chat/mod.ts";
+import { history } from "../../features/history/mod.ts";
+import { memory } from "../../features/memory/mod.ts";
+import { memoryExtraction } from "../../features/memory-extraction/mod.ts";
+import { planning, skills } from "../../features/skills/mod.ts";
+import { routines } from "../../features/routines/mod.ts";
 import { team } from "@pairz/team";
-import { usage } from "../../features/billing/mod.ts";
-import { terminalFeature } from "../../features/interfaces/terminal/mod.ts";
-import { api } from "../../features/interfaces/api/mod.ts";
-import { whatsapp } from "../../features/interfaces/whatsapp/mod.ts";
-import { access, accounts } from "../../features/access/mod.ts";
-import { computers } from "../../features/compute/mod.ts";
+import { usage } from "../../features/usage/mod.ts";
+import { terminal } from "../../features/terminal/mod.ts";
+import { api } from "../../features/api/mod.ts";
+import { whatsapp } from "../../features/whatsapp/mod.ts";
+import { spaces } from "../../features/spaces/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { contacts } from "../../features/contacts/mod.ts";
+import { accounts } from "../../features/accounts/mod.ts";
+import { computers } from "../../features/computers/mod.ts";
 import { notes } from "./notes.ts";
 
 const apiKey = Deno.env.get("OPENAI_API_KEY");
@@ -178,7 +177,9 @@ export const features = [
   memory,
   ...(apiKey ? [memoryExtraction] : []),
   // Who reaches what: spaces, members (people and agents), and the rules conversations keep to.
-  ...access,
+  spaces,
+  identity,
+  contacts,
   // Outside accounts people connect for their agents: a ChatGPT plan they run on.
   accounts,
   // Agents people make, beside the app's (below).
@@ -191,7 +192,7 @@ export const features = [
   // People's computers, where agents run commands, browse and search (deno task computer).
   computers,
   // The terminal's data: where each person is, what their commands printed.
-  terminalFeature,
+  terminal,
   // Code calls the app with developer keys (/api/); people message their agents on WhatsApp.
   api,
   whatsapp,

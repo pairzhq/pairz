@@ -8,30 +8,33 @@
  * The same title and text as now saves nothing (`unchanged`).
  */
 import { defineAction, people } from "pairz";
-import { namesFor } from "pairz/features/access/contract";
+import { namesFor } from "pairz/features/spaces/contract";
 import { type DocumentVersion, versionId } from "../collections/documentVersion.ts";
 import { merge, mergeField } from "../lib/merge.ts";
-import { keyOf, LIMIT, TITLE, UNTITLED } from "../lib/text.ts";
+import { keyOf, UNTITLED } from "../lib/text.ts";
 import { agentNamer, nameOf, peopleOf } from "../lib/who.ts";
 import { commit, fail, load, plainly } from "../lib/write.ts";
 
 export default defineAction({
   description: "Saves a document's new text (and title) as its next version, " +
     "merging with what others saved since the version it started from",
-  input: {
-    type: "object",
-    properties: {
-      document: { type: "string", minLength: 1 },
-      /** The version the person started from. */
-      base: { type: "integer", minimum: 1 },
-      text: { type: "string", maxLength: 4 * LIMIT },
-      title: { type: "string", maxLength: TITLE },
-    },
-    required: ["document", "base", "text"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    document: string;
+    // The version the person started from.
+    /**
+     * @integer
+     * @minimum 1
+     */
+    base: number;
+    // At most 4 × LIMIT characters: LIMIT is in bytes (tests/documents/limits.test.ts).
+    /** @maxLength 409600 */
+    text: string;
+    // At most TITLE characters (tests/documents/limits.test.ts).
+    /** @maxLength 200 */
+    title?: string;
+  }) => {
     const author = { by: keyOf(ctx.actor!) };
     const asked = input.title === undefined ? undefined : input.title.trim() || UNTITLED;
     return await ctx.transaction(async (tx) => {

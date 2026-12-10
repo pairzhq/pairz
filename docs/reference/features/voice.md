@@ -13,7 +13,7 @@ Voice: people call the app's phone number and talk to its agents, through Twilio
 (Twilio hears them and speaks for the agent; the app gets and sends text).
 
 ```ts
-import { voice } from "pairz/features/interfaces";
+import { voice } from "pairz/features/voice";
 ```
 
 ## How it works
@@ -30,16 +30,16 @@ import { voice } from "pairz/features/interfaces";
   for good or so many days), by a hash of their number, and lift it (`voice.unblock`). Erasing a
   contact (`contact.forget`) erases its number here too, and erasing a chat what was kept of it;
   calls' records go after the number's `keep` days (30), once they're over.
-- **A call** (see routes/hook.ts, actions/ring.ts and routes/relay.ts): Twilio's webhook is checked
-  against Twilio's signature, taken within its caller's limits and the number's (else rejected as
-  busy: nothing is spent), and told to open the number's socket with a ticket good once, for a
-  minute. On the socket, what the caller says goes to the agent as theirs, one turn at a time (a new
-  prompt stops the turn still answering the one before), and what the agent writes for them is said
-  as it writes it; a caller speaking over it stops it there. A failed or too slow answer says a
-  short sentence in the number's language, never the error; a too long one is cut. Silence, a call
-  too long or too many prompts end it with a goodbye; the agent ends it too, once it said goodbye
-  (the `end_call` tool, offered to the agent answering a call while it goes on). A call that ends
-  stops its agent's turn. Each call is a small record (`voice_call`): when, how long, why it ended.
+- **A call** (see lib/hook.ts, lib/ring.ts and lib/relay.ts): Twilio's webhook is checked against
+  Twilio's signature, taken within its caller's limits and the number's (else rejected as busy:
+  nothing is spent), and told to open the number's socket with a ticket good once, for a minute. On
+  the socket, what the caller says goes to the agent as theirs, one turn at a time (a new prompt
+  stops the turn still answering the one before), and what the agent writes for them is said as it
+  writes it; a caller speaking over it stops it there. A failed or too slow answer says a short
+  sentence in the number's language, never the error; a too long one is cut. Silence, a call too
+  long or too many prompts end it with a goodbye; the agent ends it too, once it said goodbye (the
+  `end_call` tool, offered to the agent answering a call while it goes on). A call that ends stops
+  its agent's turn. Each call is a small record (`voice_call`): when, how long, why it ended.
 - **The phone has Views of its own:** what an agent writes is said through its `voice.message` View
   (the words, without Markdown), which an app may replace; the caller's chat is read as theirs, so
   only what they may read is said, and only of the turns their own words started.
@@ -61,9 +61,9 @@ It keeps 3 collections.
 
 | Collection      | Kept as   | Fields                                                                                                                                                                                                        |
 | --------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `voice_blocked` | documents | `line`, `in`, `thread`, `key`, `until`, `at`; private: `key`                                                                                                                                                  |
-| `voice_call`    | documents | `line`, `in`, `from`, `to`, `verified`, `erased`, `state`, `ticket`, `until`, `session`, `contact`, `thread`, `cut`, `end`, `reason`, `seconds`, `twilio`, `at`, `started`, `over`; private: `from`, `ticket` |
-| `voice_phone`   | documents | `line`, `phone`, `contact`, `thread`, `at`; private: `phone`                                                                                                                                                  |
+| `voice_blocked` | documents | `at`, `in`, `key`, `line`, `thread`, `until`; private: `key`                                                                                                                                                  |
+| `voice_call`    | documents | `at`, `contact`, `cut`, `end`, `erased`, `from`, `in`, `line`, `over`, `reason`, `seconds`, `session`, `started`, `state`, `thread`, `ticket`, `to`, `twilio`, `until`, `verified`; private: `from`, `ticket` |
+| `voice_phone`   | documents | `at`, `contact`, `line`, `phone`, `thread`; private: `phone`                                                                                                                                                  |
 
 The access rules cover `voice_blocked`: each document is in a space, and only those who reach the
 space reach it.
@@ -99,11 +99,11 @@ What each Action takes (`features.json` has each whole schema):
 | --------------- | -------------------------- | --------------------------- |
 | `voice.admit`   | `line`, `ticket`           |                             |
 | `voice.block`   | `thread`                   | `days`                      |
-| `voice.hangup`  | `call`                     | `status`, `error`, `reason` |
-| `voice.heard`   | `call`, `message`, `heard` |                             |
+| `voice.hangup`  | `call`                     | `error`, `reason`, `status` |
+| `voice.heard`   | `call`, `heard`, `message` |                             |
 | `voice.over`    | `call`, `reason`           |                             |
 | `voice.prune`   | nothing                    |                             |
-| `voice.ring`    | `line`, `call`             | `from`, `to`, `verstat`     |
+| `voice.ring`    | `call`, `line`             | `from`, `to`, `verstat`     |
 | `voice.start`   | `call`                     | `session`                   |
 | `voice.unblock` | `block`                    |                             |
 
@@ -162,7 +162,7 @@ You set it in `resources.voice`: 4 settings are required, and 1 is a secret, kep
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md) and
 [`contacts`](contacts.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## What it does on its own
 

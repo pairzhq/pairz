@@ -12,7 +12,7 @@ order: 3
 Identity: who people are and what proves it.
 
 ```ts
-import { identity } from "pairz/features/access";
+import { identity } from "pairz/features/identity";
 ```
 
 ## How it works
@@ -45,8 +45,8 @@ It keeps 2 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                |
 | ------------ | --------- | ----------------------------------------------------- |
-| `credential` | documents | `kind`, `person`, `hint`, `expires`, `staff`, `at`    |
-| `person`     | documents | `name`, `email`, `picture`, `accounts`, `named`, `at` |
+| `credential` | documents | `at`, `expires`, `hint`, `kind`, `person`, `staff`    |
+| `person`     | documents | `accounts`, `at`, `email`, `name`, `named`, `picture` |
 
 Its named queries read for callers, as the rules let them:
 
@@ -109,7 +109,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

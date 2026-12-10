@@ -42,7 +42,7 @@ It keeps 1 collection, on the record: every change to it is an event.
 
 | Collection | Kept as   | Fields                                                                                                     |
 | ---------- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent`    | documents | `name`, `description`, `instructions`, `model`, `effort`, `tools`, `icon`, `in`, `off`, `like`, `by`, `at` |
+| `agent`    | documents | `at`, `by`, `description`, `effort`, `icon`, `in`, `instructions`, `like`, `model`, `name`, `off`, `tools` |
 
 The access rules cover `agent`: each document is in a space, and only those who reach the space
 reach it.
@@ -83,14 +83,14 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action          | Required              | Optional                                                                                |
 | --------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `agent.create`  | `name`                | `in`, `from`, `description`, `instructions`, `model`, `effort`, `tools`, `icon`, `like` |
+| `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `like`, `model`, `tools` |
 | `agent.define`  | `names`               |                                                                                         |
 | `agent.delete`  | `agent`               |                                                                                         |
-| `agent.draft`   | `name`, `description` | `model`                                                                                 |
+| `agent.draft`   | `description`, `name` | `model`                                                                                 |
 | `agent.reset`   | `agent`               |                                                                                         |
 | `agent.restore` | `agent`               |                                                                                         |
 | `agent.sketch`  | `asked`               | `kinds`                                                                                 |
-| `agent.update`  | `agent`               | `name`, `description`, `instructions`, `model`, `effort`, `tools`, `icon`, `like`       |
+| `agent.update`  | `agent`               | `description`, `effort`, `icon`, `instructions`, `like`, `model`, `name`, `tools`       |
 
 Agents act through its tool, as whoever they work for:
 
@@ -125,7 +125,7 @@ fill.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.97`, for `pairz` `1.0.0-rc.97`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.98`, for `pairz` `1.0.0-rc.98`: install it
 beside `pairz`.
 
 ## Listing

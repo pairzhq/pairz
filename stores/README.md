@@ -115,7 +115,7 @@ API (fetch alone, no SDK).
   metadata server's token, kept until a minute before it expires, one request for a new one at a
   time however many wait. The account needs `storage.objects.create` and `storage.objects.get` on
   the bucket (Storage Object Creator and Viewer). Elsewhere, `token()` gives a token per request:
-  `googleToken()` from `pairz/features/compute` reads Application Default Credentials.
+  `googleToken()` from `pairz/google` reads Application Default Credentials.
 - **When it breaks:** each try may take `timeout` ms (default 30 s); the network, a timeout, 429 or
   a 5xx is tried twice more, about 200 then 400 ms apart. Other 4xx fail at once.
 - **Prefix:** one bucket can hold many runtimes' blobs (`prefix: "org_1/blobs"`). Content dedupes

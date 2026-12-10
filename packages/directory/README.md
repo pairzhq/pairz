@@ -13,13 +13,14 @@ It goes with Pairz at the same version (they're released together): `@pairz/dire
 `pairz@x.y.z`.
 
 The directory is a runtime of its own, in front of every org's: its `fetch` is the app's. It answers
-what's its own (signing in, `/orgs`, staff's `/console`) and hands everything else, sockets
-included, to the org's runtime, each opened when first used and closed when idle:
+what's its own (signing in, `/orgs`, its REST API for staff's console) and hands everything else,
+sockets included, to the org's runtime, each opened when first used and closed when idle:
 
 ```ts
 import { createRuntime, defineFeature, runtimes } from "pairz";
-import { googleSignIn, identity } from "pairz/features/access";
-import { directory } from "@pairz/directory";
+import { googleSignIn } from "pairz/features/google-sign-in";
+import { identity } from "pairz/features/identity";
+import { directory, directoryMember } from "@pairz/directory";
 
 const dir = await createRuntime({
   store,
@@ -36,7 +37,7 @@ const dir = await createRuntime({
 const orgs = runtimes(async (id) => {
   const org = await dir.query("org.info", { org: id });
   return org &&
-    await createRuntime({ store: storeOf(org), features: [...app, directory.member(dir, org)] });
+    await createRuntime({ store: storeOf(org), features: [...app, directoryMember(dir, org)] });
 });
 Deno.serve(dir.fetch);
 ```
@@ -52,11 +53,17 @@ import { directoryWeb } from "@pairz/directory/web";
 await web({ features: [webShell, chatWeb, spacesWeb, directoryWeb], root });
 ```
 
-| Import                      | What it has                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `@pairz/directory`          | `directory` (and `directory.member(dir, org)`, what each org's runtime gets of it)                          |
-| `@pairz/directory/web`      | `directoryWeb`, and the browser half: `useOrgs`, `enterOrg`, `createOrg`, `refreshOrgs`, `consoleOrgs`…     |
-| `@pairz/directory/contract` | the browser half, for other features' front ends: `useOrgs`, `orgName`, `asStaff`, `type Orgs`, `GiftCode`… |
+| Import                      | What it has                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/directory`          | `directory`, and `directoryMember(dir, org)`, what each org's runtime gets of it                                                  |
+| `@pairz/directory/web`      | `directoryWeb`, and the browser half: `useOrgs`, `enterOrg`, `createOrg`, `refreshOrgs`, `consoleOrgs`…                           |
+| `@pairz/directory/contract` | what other features use of it, with no React and nothing of the web: `directoryMember`, `DirectorySettings`, `OrgInfo`, `OrgDoc`… |
+
+Another feature's front end takes the browser half from `@pairz/directory/web`, and its server code
+the rest from `@pairz/directory/contract`, which loads none of the browser's. Through 1.0.0-rc.97,
+`@pairz/directory/contract` was the browser half;
+[`themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.98/scripts/themes-to-features.ts)
+moves an app's imports of it.
 
 Its collections are `org`, `membership`, `invite`, `staff`, `orgHost` and `creditCode`; its cookies,
 `dir` (`__Host-dir`), `org` and `s_<org>`. The roles in an org (owner, admin, member, guest) are the
@@ -70,3 +77,13 @@ Actions, events, Views, routes, resources) are the same, so an app's data stays 
 imports change, and the page adds `directoryWeb`. See
 [design/features.md](https://github.com/pairzhq/pairz/blob/main/design/features.md) and
 [design/tenancy.md](https://github.com/pairzhq/pairz/blob/main/design/tenancy.md).
+
+Staff's console (`/console`) calls the directory's Actions over its REST API, as the staff member
+signed in (`org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
+`code.create`, `code.revoke`); only an org's rows, as SQL, download from a route
+(`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…` and `/console/codes…` were
+routes that called those Actions as the system.
+
+A limit: `org.place` and `org.delete` close the org's runtime, and forget what's cached of it, in
+the process that runs them, so run the directory's executors in-process (not remote executors) when
+staff move or delete orgs.

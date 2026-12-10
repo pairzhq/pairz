@@ -15,8 +15,8 @@ import { createServer, request as forward } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createRuntime, defineFeature } from "../../../../runtime/mod.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { identity } from "../../../../features/access/identity/mod.ts";
-import { devSignIn } from "../../../../features/access/dev/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
+import { devSignIn } from "../../../../features/dev-sign-in/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen } from "../serve.ts";
 

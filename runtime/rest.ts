@@ -5,15 +5,19 @@
  * in `Authorization`; without one, the request is the browser's (its
  * cookie, from the app's own page).
  *
- * - **Reads:** `find`, `findOne` and `count` on a collection
- *   (`GET /api/collections/<name>?filter=…`), and named queries
- *   (`POST /api/queries/<name>`).
+ * - **Reads:** `find`, `findOne` and `count` on a collection, and named
+ *   queries, as `QUERY` with their JSON as the body
+ *   (`QUERY /api/collections/<name>`, `QUERY /api/queries/<name>`). Where
+ *   the platform's `fetch` can't send a `QUERY` with a body, and once one
+ *   didn't reach the API as one (see `notPassed`), as before: a collection's
+ *   `GET` with its JSON in the address, a query's `POST`.
  * - **Writes:** one document at a time, by filter (`POST`, `PATCH`, `PUT`
  *   and `DELETE` on `/api/collections/<name>`), answered as MongoDB does.
  * - **Calls** carry an `Idempotency-Key` (the caller's own id, else a new
  *   one): one that never got an answer (the network failed) is sent again,
  *   with the same key, for up to 30 s, and is done once.
- * - **Watches** open `Accept: text/event-stream`, and open again (longer
+ * - **Watches** are the same reads with `Accept: text/event-stream` (a
+ *   query's `GET`, where they aren't a `QUERY`), and open again (longer
  *   apart) when the stream drops, until stopped; refused (a 4xx but 429),
  *   it says why, and stops.
  */
@@ -33,12 +37,33 @@ const failure = (message: string, code?: string, status?: number) =>
     ...(status ? { status } : {}),
   });
 
+/** Whether this platform's `fetch` sends a `QUERY` with a body. */
+function sendsQuery(): boolean {
+  try {
+    new Request("http://localhost/", { method: "QUERY", body: "{}" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a refused `QUERY` didn't reach Pairz's API as one: refused in another shape than the
+ * API's (`{ error: { code, message } }`, its code lowercase words), by a proxy or a CDN in front of
+ * it that doesn't pass it on, or by a Pairz from before `QUERY` (its `method`, 405). Any other of
+ * the API's refusals is its answer (a View `unavailable`, 501); a gateway's 502, 503 or 504 says
+ * nothing of the method.
+ */
+const notPassed = ({ code, status }: { code?: unknown; status?: number }) =>
+  status !== undefined && (code === "method" ||
+    (!/^[a-z][a-z0-9_.-]*$/.test(String(code ?? "")) && ![502, 503, 504].includes(status)));
+
 /** A network failure (nothing answered), not a refusal: worth sending again. */
 const unanswered = (error: unknown) =>
   error instanceof TypeError || (error as { name?: string })?.name === "TypeError";
 
 /** What an answer that isn't ok says went wrong. */
-async function refusal(response: Response): Promise<Error> {
+async function refusal(response: Response): Promise<Error & { code?: string; status?: number }> {
   const said = await response.json().catch(() => undefined) as
     | { error?: { code?: string; message?: string } | string }
     | undefined;
@@ -96,6 +121,8 @@ export function restLink(
 ): Required<Pick<ClientLink, "read" | "call" | "emit" | "write" | "watch">> {
   const root = base.replace(/\/+$/, "");
   const send = options.fetch ?? globalThis.fetch.bind(globalThis);
+  /** Whether reads go as `QUERY`: until one didn't reach the API as one (see `notPassed`). */
+  let query = sendsQuery();
   const headers = (more: Record<string, string> = {}): Record<string, string> => ({
     accept: "application/json",
     ...(options.key ? { authorization: `Bearer ${options.key}` } : {}),
@@ -134,27 +161,38 @@ export function restLink(
     return `/api/collections/${enc(collection)}${query ? `?${query}` : ""}`;
   };
 
-  /** Where a read is asked, and how: a collection's GET, or a query's POST. */
-  const route = (read: Remote): { method: string; path: string; body?: unknown; one?: true } => {
+  type Route = { method: string; path: string; body?: unknown; one?: true };
+
+  /**
+   * Where a read is asked, and how: a `QUERY` with its JSON as the body; else
+   * a collection's GET, a query's POST (or its GET, `watching`).
+   */
+  const route = (read: Remote, watching = false): Route => {
     if ("query" in read) {
+      const path = `/api/queries/${enc(`${read.collection}.${read.query}`)}`;
+      const params = read.params ?? {};
+      if (query || !watching) return { method: query ? "QUERY" : "POST", path, body: params };
       return {
-        method: "POST",
-        path: `/api/queries/${enc(`${read.collection}.${read.query}`)}`,
-        body: read.params ?? {},
+        method: "GET",
+        path: `${path}?${new URLSearchParams({ params: JSON.stringify(params) })}`,
       };
     }
     const { op } = read;
+    /** A collection's read: its JSON as a QUERY's body, else in a GET's search. */
+    const asked = (collection: string, params: Record<string, unknown>): Route =>
+      query
+        ? { method: "QUERY", path: at(collection), body: params }
+        : { method: "GET", path: at(collection, params) };
     switch (op.op) {
       case "find":
-        return { method: "GET", path: at(op.collection, { filter: op.filter, ...op.options }) };
-      case "findOne":
-        return {
-          method: "GET",
-          path: at(op.collection, { filter: op.filter, ...op.options, limit: 1 }),
-          one: true,
-        };
+      case "findOne": {
+        // What a read over HTTP takes: no projection.
+        const { sort, limit, skip } = op.options ?? {};
+        if (op.op === "find") return asked(op.collection, { filter: op.filter, sort, limit, skip });
+        return { ...asked(op.collection, { filter: op.filter, sort, skip, limit: 1 }), one: true };
+      }
       case "count":
-        return { method: "GET", path: at(op.collection, { filter: op.filter, count: true }) };
+        return asked(op.collection, { filter: op.filter, count: true });
       default:
         throw failure(`The HTTP API doesn't ${op.op}: connect over the socket`, "unavailable");
     }
@@ -163,7 +201,14 @@ export function restLink(
   /** A read's value: `findOne`'s is the first found, or null. */
   const value = async (read: Remote): Promise<unknown> => {
     const { method, path, body, one } = route(read);
-    const found = await ask(method, path, body);
+    let found: unknown;
+    try {
+      found = await ask(method, path, body);
+    } catch (error) {
+      if (method !== "QUERY" || !notPassed(error as { status?: number })) throw error;
+      query = false;
+      return await value(read);
+    }
     return one ? (found as unknown[])[0] ?? null : found;
   };
 
@@ -232,16 +277,8 @@ export function restLink(
 
     watch(read, listener) {
       const stop = new AbortController();
-      // A watch is a GET: a query's params go in its search.
-      let given: { path: string; one?: true };
       try {
-        given = "query" in read
-          ? {
-            path: `/api/queries/${enc(`${read.collection}.${read.query}`)}?${new URLSearchParams({
-              params: JSON.stringify(read.params ?? {}),
-            })}`,
-          }
-          : route(read);
+        route(read, true);
       } catch (error) {
         queueMicrotask(() => listener(answerOf(error)));
         return () => {};
@@ -249,14 +286,28 @@ export function restLink(
       const follow = async (tries = 0): Promise<void> => {
         if (stop.signal.aborted) return;
         let again = true;
+        // Asked anew each time it opens: a server that refused a QUERY is asked with a GET.
+        const given = route(read, true);
         try {
           const response = await send(`${root}${given.path}`, {
-            headers: headers({ accept: "text/event-stream" }),
+            method: given.method,
+            headers: headers({
+              accept: "text/event-stream",
+              ...(given.body === undefined ? {} : { "content-type": "application/json" }),
+            }),
+            ...(given.body === undefined ? {} : { body: JSON.stringify(given.body) }),
             signal: stop.signal,
             credentials: "same-origin",
           });
           if (!response.ok) {
             const error = await refusal(response);
+            // A QUERY that didn't reach the API as one: asked again at once, as before it.
+            if (given.method === "QUERY" && notPassed(error)) {
+              query = false;
+              again = false;
+              void follow(tries);
+              return;
+            }
             // Refused: it says why, and stops (a busy moment, or the server's, is tried again).
             if (response.status < 500 && response.status !== 429) {
               again = false;

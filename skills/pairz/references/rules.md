@@ -124,7 +124,7 @@ an event in the transaction, and let the other feature's Processor react, idempo
 `personOf(ctx.actor)` is the person whose work this is, the one acting or the one an agent works
 for. `ctx.actor.id` is the agent's own id when an agent acts. Where the work is, is `ctx.in`, and a
 tool works where its chat is. A tool that takes a space as input checks it with `workIn`, from
-`pairz/features/agents/contract`.
+`pairz/features/chat/contract`.
 
 ## Going past the actor's reach is a named grant
 

@@ -11,23 +11,23 @@ import { setWords } from "pairz/web";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import type { ViewContext } from "pairz";
 import type { OfferedModel, OfferedProvider } from "pairz/features/models/contract";
-import type { Agent } from "pairz/features/agents/contract";
-import { AgentFields } from "../team/views/web/agent-fields.tsx";
-import { KnownAgents } from "../team/views/web/agent-known.tsx";
-import { NewAgent } from "../team/views/web/agent-new.tsx";
-import { agentPaletteView } from "../team/views/web/agent-palette.tsx";
-import { agentAddView } from "../team/views/web/agent-add.tsx";
-import { deleteStep } from "../team/views/web/agent-steps.tsx";
-import { agentView } from "../team/views/web/agent.tsx";
-import { listed } from "../team/views/web/agents.ts";
+import type { Agent } from "pairz/features/chat/contract";
+import { AgentFields } from "../features/team/lib/web/agent-fields.tsx";
+import { KnownAgents } from "../features/team/lib/web/agent-known.tsx";
+import { NewAgent } from "../features/team/lib/web/agent-new.tsx";
+import { agentPaletteView } from "../features/team/lib/web/agent-palette.tsx";
+import { agentAddView } from "../features/team/lib/web/agent-add.tsx";
+import { deleteStep } from "../features/team/lib/web/agent-steps.tsx";
+import { agentView } from "../features/team/lib/web/agent.tsx";
+import { listed } from "../features/team/lib/web/agents.ts";
 import {
   ModelRow,
   paidSaid,
   ProviderKey,
   Providers,
   Results,
-} from "../team/views/web/model-picker.tsx";
-import type { Place } from "../team/views/web/places.ts";
+} from "../features/team/lib/web/model-picker.tsx";
+import type { Place } from "../features/team/lib/web/places.ts";
 import { test } from "pairz/testing";
 import { wordsDoc } from "./words.ts";
 

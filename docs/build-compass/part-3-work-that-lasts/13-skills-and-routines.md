@@ -51,7 +51,7 @@ Seven files change: `git diff chapter-12 chapter-13`.
 `features/compass/resources/skills.ts` fills the skills feature's `skills` resource:
 
 ```ts
-import { planning } from "pairz/features/agents";
+import { planning } from "pairz/features/skills";
 
 /**
  * The app's skills, in every space (the skills feature's `skills` resource): Pairz's `planning`,

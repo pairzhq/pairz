@@ -12,7 +12,7 @@ order: 3
 Skills' web front end, for the browser.
 
 ```ts
-import { skillsWeb } from "pairz/features/agents/web";
+import { skillsWeb } from "pairz/features/skills/web";
 ```
 
 ## How it works
@@ -53,7 +53,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`skills`](skills.md) and [`web-shell`](web-shell.md): add them
 too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

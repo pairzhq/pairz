@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import process from "node:process";
 import { describe } from "../runtime/describe.ts";
@@ -16,7 +16,7 @@ import { merge } from "../runtime/registry.ts";
 import type { Feature, Features } from "../runtime/define.ts";
 import { schemasFromTypes } from "./input-schema.ts";
 import { writeCss } from "./css.ts";
-import { folders, modules } from "./folders.ts";
+import { folders, generated, modules, specifier } from "./folders.ts";
 import { appLayout, asWritten, packageName } from "./legacy.ts";
 import { ownFeatures, SURFACE, surface } from "./surface.ts";
 
@@ -105,9 +105,13 @@ async function names(root: string, features: Feature[], front: string[], committ
 }
 
 async function schemasFor(root: string, selected: ReturnType<typeof folders>) {
+  // Actions, collections and events; and each entry of a resource kind's folder, any host's.
   const files = selected.flatMap((folder) =>
-    folder.entries.mod.flatMap(({ file, kind }) =>
-      kind === "actions" || kind === "collections" ? [{ file, kind }] : []
+    Object.values(folder.entries).flat().flatMap(({ file, kind, group }) =>
+      kind === "actions" || kind === "collections" || kind === "events" ||
+        kind === "resources" && group
+        ? [{ file, kind }]
+        : []
     )
   );
   const config = join(root, "tsconfig.json");
@@ -210,4 +214,54 @@ export async function eject(root: string, name?: string): Promise<void> {
   }
   for (const [path, body] of files) writeFileSync(path, body, { flag: "wx" });
   update(file, JSON.stringify(pkg, null, 2) + "\n", false);
+}
+
+/**
+ * A package of features rather than an app (a product package, or Pairz itself): each feature's
+ * entry modules, written into its own folder and committed, as ejecting does. `mod.ts`, and
+ * `web.ts` and `terminal.ts` when it has something there, export it by name (see `modules`). They
+ * import the runtime from the package `pairz` depends on, or from `runtime`, a path from the root,
+ * for features inside Pairz (`runtime/mod.ts`). No app.ts, names file or SURFACE.md. In check mode,
+ * it writes nothing and fails on an entry that's stale, missing or left behind (a host the feature
+ * has nothing for now), and on a stale CSS module.
+ */
+export async function generatePackage(
+  root: string,
+  options: { check?: boolean; runtime?: string } = {},
+): Promise<void> {
+  if (options.runtime && !existsSync(resolve(root, options.runtime))) {
+    throw new Error(`No runtime at ${options.runtime}: give its path from ${root}.`);
+  }
+  const selected = folders(root, true);
+  const schemas = await schemasFor(root, selected);
+  const regenerate = [
+    "pairz gen --package",
+    ...options.runtime ? ["--runtime", options.runtime] : [],
+  ]
+    .join(" ");
+  const files = new Map<string, string>();
+  for (const folder of selected) {
+    const from = options.runtime
+      ? specifier(relative(folder.source, resolve(root, options.runtime)))
+      : packageName(root);
+    for (const [path, body] of modules(folder, folder.source, schemas, from, { regenerate })) {
+      files.set(path, body);
+    }
+  }
+  const left = selected.flatMap((folder) =>
+    ["web.ts", "terminal.ts"].map((name) => join(folder.source, name))
+  ).filter((path) => !files.has(path) && generated(path));
+  const stale = [...files].filter(([path, body]) =>
+    !existsSync(path) || readFileSync(path, "utf8").replaceAll("\r\n", "\n") !== body
+  ).map(([path]) => path);
+  const css = writeCss(selected.map((folder) => join(folder.source, "lib")), options.check);
+  if (options.check) {
+    const all = [...stale, ...left, ...css].map((path) => relative(root, path));
+    if (all.length) {
+      throw new Error(`Stale, missing or left behind: ${all.join(", ")}. Run ${regenerate}.`);
+    }
+    return;
+  }
+  for (const path of left) rmSync(path);
+  for (const path of stale) update(path, files.get(path)!, false);
 }

@@ -12,7 +12,7 @@ order: 3
 Computers' web front end, for the browser.
 
 ```ts
-import { computersWeb } from "pairz/features/compute/web";
+import { computersWeb } from "pairz/features/computers/web";
 ```
 
 ## How it works
@@ -75,15 +75,14 @@ Its Views show on the web.
 
 ## What it needs
 
-Nothing to set. It reads `computerKinds`, `envActions`, `jobActions`, `planList` and `userMenu`,
-resource kinds the app and other features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 
 The runtime doesn't start without [`computers`](computers.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

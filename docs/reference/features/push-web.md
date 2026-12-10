@@ -13,7 +13,7 @@ Push notifications' web front end, for the browser: Notifications (`/notificatio
 person's menu, where they turn them on for this device and off for any of theirs.
 
 ```ts
-import { pushWeb } from "pairz/features/interfaces/web";
+import { pushWeb } from "pairz/features/push/web";
 ```
 
 ## How it works
@@ -47,7 +47,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`push`](push.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

@@ -10,4 +10,4 @@
  * await web({ features: [webShell, chatWeb, spacesWeb, usageWeb, creditsWeb], root });
  * ```
  */
-export { creditsWeb } from "./credits/web.tsx";
+export { creditsWeb } from "./features/credits/web.ts";

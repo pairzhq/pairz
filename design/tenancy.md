@@ -105,10 +105,12 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
   domain, once its DNS proves it's the org's), so a host's claim never takes another org's name.
 - **Its own:** `GET /orgs` and `POST /orgs` (the account's orgs, a new one), `POST /orgs/enter`,
   `POST /orgs/invites/answer`, `POST /signout` out of every org it holds a session for (each ends
-  where its org is open; signing out never opens one), and staff's `/console/orgs…` and
-  `/console/codes…`.
+  where its org is open; signing out never opens one), and staff's download of an org's rows
+  (`GET /console/orgs/<id>/export`). Staff's console calls the rest as the staff member, over the
+  directory's REST API: `org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`,
+  `code.list`, `code.create`, `code.revoke`.
 
-**Each org's runtime** is the app's features plus `directory.member(dir, org)`, which gives it:
+**Each org's runtime** is the app's features plus `directoryMember(dir, org)`, which gives it:
 
 - which org it is (`resources.org`: its id, name, kind and address, `/o/<org>`). Where it's served
   comes with each request: the base the directory's way to it says (`/o/<org>` by its address or its
@@ -136,20 +138,20 @@ org's runtime.
 Every cookie keeps the name it had before forwarding, so nobody signs in again. The runtime knows
 nothing of orgs: each runtime's `cookies` resource renames what its features set.
 
-| Cookie                               | Name                  | Set by                                                  |
-| ------------------------------------ | --------------------- | ------------------------------------------------------- |
-| the directory's session              | `__Host-dir`          | the directory feature: `{ names: { session: "dir" } }`  |
-| which org the browser is in          | `__Host-org`          | the directory                                           |
-| an org's session                     | `__Host-s_<org>`      | `directory.member`: `{ names: { session: "s_<org>" } }` |
-| an org's other cookies (a visitor's) | `__Host-<name>_<org>` | `directory.member`: `{ suffix: "_<org>" }`              |
+| Cookie                               | Name                  | Set by                                                 |
+| ------------------------------------ | --------------------- | ------------------------------------------------------ |
+| the directory's session              | `__Host-dir`          | the directory feature: `{ names: { session: "dir" } }` |
+| which org the browser is in          | `__Host-org`          | the directory                                          |
+| an org's session                     | `__Host-s_<org>`      | `directoryMember`: `{ names: { session: "s_<org>" } }` |
+| an org's other cookies (a visitor's) | `__Host-<name>_<org>` | `directoryMember`: `{ suffix: "_<org>" }`              |
 
 (`__Host-` wherever the cookie is Secure: over plain http to this machine, the plain name.)
 
 ### The pool
 
 `runtimes(open, { idleMs })` (the runtime's) keeps the orgs' runtimes: the app says how to open one
-(`open(id)`: the org's store and features, `directory.member` among them; undefined for no such
-org), and gives the pool to the directory (`directory: { orgs }`).
+(`open(id)`: the org's store and features, `directoryMember` among them; undefined for no such org),
+and gives the pool to the directory (`directory: { orgs }`).
 
 - `get(id)` opens it on its first use, and hands the same one after; a failed opening is tried again
   on the next `get`.
@@ -263,4 +265,4 @@ install commands that carry the enrollment code:
 - it starts at login and updates itself, checking each download's hash;
 - signed and notarized downloads need the signing accounts, before the broad release;
 - the Linux build is also what an app's hosted computers run (Compass's cloud computers: its pool
-  mode, `pairz/features/compute/program`).
+  mode, `startPool` from `pairz/features/computers`).

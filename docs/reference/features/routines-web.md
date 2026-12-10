@@ -12,7 +12,7 @@ order: 3
 Routines' web front end, for the browser.
 
 ```ts
-import { routinesWeb } from "pairz/features/agents/web";
+import { routinesWeb } from "pairz/features/routines/web";
 ```
 
 ## How it works
@@ -46,14 +46,14 @@ Its Views show on the web.
 
 ## What it needs
 
-Nothing to set. It reads `routinePanels`, resource kinds the app and other features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 
 The runtime doesn't start without [`routines`](routines.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

@@ -32,7 +32,7 @@ In a View, the same query keeps the list live:
 const chats = ctx.db.collection("thread").query<Thread[]>("recent", { in: space }).value;
 ```
 
-`Thread` is the chat feature's type, from `pairz/features/agents/chat`. With `chatChannels`,
+`Thread` is the chat feature's type, from `pairz/features/chat`. With `chatChannels`,
 `channel: true` lists a space's channels alone, and `channel: false` every other thread.
 
 It answers at most `limit` chats (20 unless asked). A chat's subthreads, which agents open beside

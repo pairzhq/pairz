@@ -21,7 +21,7 @@ its previews and what it publishes included.
 
 ## Where the program comes from
 
-People's computers run the computer program, `features/compute/computers/program/`. It's a single
+People's computers run the computer program, `features/computers/lib/program/`. It's a single
 executable for macOS, Linux and Windows.
 
 Each Pairz release on GitHub has it, tagged `v<version>`. A release holds a binary per platform,
@@ -30,10 +30,10 @@ Each Pairz release on GitHub has it, tagged `v<version>`. A release holds a bina
 An app serves it from there by default. It can also serve a folder of its own, or point elsewhere:
 
 ```ts
-import { computerDownloads } from "pairz/features/compute/downloads";
+import { computerDownloads } from "pairz/features/computers";
 
 features: [...features, await computerDownloads()], // this Pairz's release
-features: [...features, await computerDownloads({ dir: "dist/computer/1.0.0-rc.97" })], // its own: /computer/download/
+features: [...features, await computerDownloads({ dir: "dist/computer/1.0.0-rc.98" })], // its own: /computer/download/
 features: [...features, await computerDownloads({ url: "https://downloads.example.com/computer/" })], // or elsewhere
 ```
 

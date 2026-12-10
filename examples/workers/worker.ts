@@ -7,7 +7,8 @@
  *   npm run smoke                     # what CI runs: sign in, a call, the socket, a restart
  */
 import { atPath, defineFeature } from "pairz";
-import { devSignIn, identity } from "pairz/features/access";
+import { devSignIn } from "pairz/features/dev-sign-in";
+import { identity } from "pairz/features/identity";
 import { durableStore } from "pairz/stores/durable";
 import { webPage } from "pairz/web/server";
 import { unitObject, unitWorker } from "pairz/workers";

@@ -12,7 +12,7 @@ order: 3
 Connected accounts' web front end, for the browser.
 
 ```ts
-import { accountsWeb } from "pairz/features/access/web";
+import { accountsWeb } from "pairz/features/accounts/web";
 ```
 
 ## How it works
@@ -54,15 +54,14 @@ Its Views show on the web.
 
 ## What it needs
 
-Nothing to set. It reads `accountSections` and `agentKinds`, resource kinds the app and other
-features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 
 The runtime doesn't start without [`accounts`](accounts.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

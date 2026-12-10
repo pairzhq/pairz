@@ -13,7 +13,7 @@ Password sign-in: people sign in by an identifier (a username, a badge number, a
 password, with the identity feature.
 
 ```ts
-import { passwordSignIn } from "pairz/features/access";
+import { passwordSignIn } from "pairz/features/password-sign-in";
 ```
 
 ## How it works
@@ -33,11 +33,12 @@ and there's no email to reset by.
 - **A new password:** the person signed in changes theirs (`password.change`, with the one they
   have); an admin sets one (`password.set`). Either ends their other sessions.
 
-It shares email sign-in's password hashing (PBKDF2-SHA256 in stages) and its limits: tries at an
-identifier, and what one caller asks, in 15 minutes (`passwordSignIn.limits`). Hashes are a private
-field; Actions whose input or answer holds a secret are unrecorded; only the system reads its
-collections. Its routes: `GET /signin/password` (it's here, for the page, which then offers it) and
-`POST /signin/password`, which sets the session's cookie, and `POST /signin/password/change`.
+Email sign-in shares its password hashing (PBKDF2-SHA256 in stages) and its limits, from its
+contract: here, tries at an identifier, and what one caller asks, in 15 minutes
+(`passwordSignIn.limits`). Hashes are a private field; Actions whose input or answer holds a secret
+are unrecorded; only the system reads its collections. Its routes: `GET /signin/password` (it's
+here, for the page, which then offers it) and `POST /signin/password`, which sets the session's
+cookie, and `POST /signin/password/change`.
 
 ```ts
 features: [
@@ -57,7 +58,7 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection       | Kept as                    | Fields                                             |
 | ---------------- | -------------------------- | -------------------------------------------------- |
-| `password_login` | documents                  | `person`, `hash`, `changed`, `at`; private: `hash` |
+| `password_login` | documents                  | `at`, `changed`, `hash`, `person`; private: `hash` |
 | `password_rate`  | in memory, gone on restart | `count`, `until`                                   |
 
 ## What it lets callers do
@@ -86,11 +87,11 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required                       | Optional           |
 | ------------------ | ------------------------------ | ------------------ |
-| `password.change`  | `password`, `new`              | `address`          |
-| `password.import`  | `person`, `identifier`, `hash` | `name`, `at`       |
+| `password.change`  | `new`, `password`              | `address`          |
+| `password.import`  | `hash`, `identifier`, `person` | `at`, `name`       |
 | `password.prune`   | nothing                        |                    |
 | `password.remove`  | `person`                       |                    |
-| `password.set`     | `person`, `identifier`         | `password`, `name` |
+| `password.set`     | `identifier`, `person`         | `name`, `password` |
 | `password.sign-in` | `identifier`, `password`       | `address`          |
 
 It answers 2 routes over HTTP:
@@ -119,7 +120,7 @@ You set it in `resources.passwordSignIn`.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## What it does on its own
 

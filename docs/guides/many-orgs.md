@@ -33,7 +33,7 @@ ways, the units' ways:
 Between finding the org and forwarding, the directory checks that the org is still there and isn't
 suspended, and that the browser's session there is good (else it enters the org first).
 
-URLs and cookie names are the same as with one runtime. `directory.member` keeps them apart per org.
+URLs and cookie names are the same as with one runtime. `directoryMember` keeps them apart per org.
 
 ## The code
 
@@ -43,8 +43,9 @@ The directory is its own package, `@pairz/directory`, at Pairz's version
 ```ts
 import { createRuntime, defineFeature, type Runtime, runtimes } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { devSignIn, identity } from "pairz/features/access";
-import { directory, type OrgInfo } from "@pairz/directory";
+import { devSignIn } from "pairz/features/dev-sign-in";
+import { identity } from "pairz/features/identity";
+import { directory, directoryMember, type OrgInfo } from "@pairz/directory";
 import { webPage } from "pairz/web/server";
 import { themeOf } from "pairz/web/theme";
 import { bundle, listen } from "pairz/web/node";
@@ -63,7 +64,7 @@ const orgs = runtimes(async (id) => {
   if (!org) return undefined;
   return await createRuntime({
     store: await storeOf(org),
-    features: [...features, ...page, directory.member(dir, org)],
+    features: [...features, ...page, directoryMember(dir, org)],
   });
 });
 
@@ -92,7 +93,7 @@ them, `dir.query("org.info", …)` doesn't type-check: ask the directory by a pl
 
 ## What each org's runtime gets
 
-`directory.member(dir, org)` gives each org's runtime 4 things:
+`directoryMember(dir, org)` gives each org's runtime 4 things:
 
 - which org it is, as `resources.org`, with its address, `/o/<org>` (where a computer reaches it);
 - its cookies' names: `s_<org>` for its session, and `<name>_<org>` for the rest;

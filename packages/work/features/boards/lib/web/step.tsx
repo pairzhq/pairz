@@ -9,7 +9,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import type { ShownCall } from "pairz/features/agents/contract";
+import type { ShownCall } from "pairz/features/chat/contract";
 import { Icon, Spinner } from "pairz/web";
 import { boardPath } from "../../contract.ts";
 import { heard } from "../said.ts";

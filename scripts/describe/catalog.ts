@@ -76,7 +76,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
       "## Mail in tests: the capture adapter",
       "",
       'Send invoices and receipts with `ctx.call("email.send", { to, subject, text, html, attachments })`.',
-      "For tests, import `captureEmail` from `pairz/features/access/email`. Register the mailbox",
+      "For tests, import `captureEmail` from `pairz/features/email`. Register the mailbox",
       "as an adapter and select it with the email resource:",
       "",
       "```ts",
@@ -96,13 +96,13 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   },
   spacesWeb: standard,
   contactsWeb: standard,
-  accessTerminal: standard,
+  spacesTerminal: standard,
   // Ways in.
   api: standard,
   apiWeb: standard,
   webShell: standard,
   webPage: standard,
-  terminalFeature: standard,
+  terminal: standard,
   terminalShell: standard,
   webLines: standard,
   mcp: standard,
@@ -121,7 +121,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   chat: standard,
   chatWeb: standard,
   chatChannels: standard,
-  chatChannelsPtBR: standard,
+  chatChannelsPtBr: standard,
   chatTerminal: standard,
   history: standard,
   memory: standard,
@@ -151,7 +151,6 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   },
   // Usage.
   usage: standard,
-  usageFeature: standard,
   usageWeb: standard,
   usageTerminal: standard,
   // Packages of their own.
@@ -161,7 +160,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   documentsWeb: work,
   directory: directory,
   directoryWeb: directory,
-  "directory.member": {
+  directoryMember: {
     ...directory,
     make: (member) =>
       (member as (dir: unknown, org: unknown) => Feature)(
@@ -169,7 +168,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
         { id: "acme", name: "Acme", kind: "team" },
       ),
     example:
-      "The directory gives each org's runtime this feature: `directory.member(dir, org)`. This page describes it for an org named Acme.",
+      "The directory gives each org's runtime this feature: `directoryMember(dir, org)`. This page describes it for an org named Acme.",
   },
   credits: billing,
   creditsWeb: billing,

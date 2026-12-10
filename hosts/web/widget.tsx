@@ -3,7 +3,7 @@
  * conversation (an MCP Apps host: ChatGPT, Claude…), as the web host draws them on the app's own
  * page. The server's half is widgets.ts (the template this runs in, and snapshots); the MCP
  * interface's lines say which tool's calls are shown through which View
- * (`features/interfaces/mcp`).
+ * (`features/mcp`).
  *
  * - **The bridge** is MCP Apps' (postMessage JSON-RPC with the host: `ui/initialize`, its host
  *   context, `ui/notifications/tool-result`, `host-context-changed`, `tools/call`,
@@ -53,7 +53,7 @@ export type WidgetOptions = {
   wait?: number;
 };
 
-/** What a tool result carries for its widget (see features/interfaces/mcp/resources/widgets.ts). */
+/** What a tool result carries for its widget (see features/mcp/lib/widgets.ts). */
 export type WidgetMeta = {
   view: string;
   item: unknown;

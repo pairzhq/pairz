@@ -12,7 +12,7 @@ order: 3
 Chat: threads where people and agents talk.
 
 ```ts
-import { chat } from "pairz/features/agents";
+import { chat } from "pairz/features/chat";
 ```
 
 ## How it works
@@ -126,15 +126,15 @@ It keeps 10 collections, 7 of them on the record.
 
 | Collection | Kept as                             | Fields                                                                                                                                                                                                                                                   |
 | ---------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `approval` | documents                           | `owner`, `for`, `staff`, `agent`, `thread`, `in`, `work`, `on`, `detail`, `text`, `covers`, `name`, `people`, `preview`, `answers`, `origin`, `call`, `question`, `reply`, `status`, `grant`, `at`, `decided`                                            |
-| `file`     | documents                           | `name`, `type`, `size`, `data`, `draft`, `voice`, `transcript`, `thread`, `in`, `private`, `at`                                                                                                                                                          |
-| `grant`    | documents                           | `owner`, `agent`, `work`, `on`, `thread`, `once`, `origin`, `rev`, `at`                                                                                                                                                                                  |
-| `intent`   | documents                           | `thread`, `agent`, `step`, `text`, `state`, `told`, `calls`, `outputs`, `asks`, `again`, `at`                                                                                                                                                            |
-| `live`     | in memory, gone on restart          | `thread`, `agent`, `turn`, `text`, `calls`, `retry`, `waking`, `open`, `in`, `at`                                                                                                                                                                        |
-| `message`  | documents                           | `thread`, `from`, `to`, `text`, `toolCalls`, `private`, `replyTo`, `expectReply`, `subthread`, `also`, `hops`, `turn`, `failed`, `in`, `files`, `drew`, `held`, `stopped`, `tap`, `via`, `back`, `state`, `told`, `knew`, `at`; private: `state`, `told` |
-| `shown`    | records, appended and never changed | `thread`, `in`, `key`, `after`, `medium`, `fallback`, `note`, `at`                                                                                                                                                                                       |
-| `thread`   | documents                           | `title`, `renamable`, `channel`, `starter`, `agents`, `parent`, `fork`, `in`, `about`, `held`, `archived`, `messages`, `opened`, `latest`, `at`                                                                                                          |
-| `wait`     | documents                           | `agent`, `thread`, `trigger`, `hops`, `waitingFor`, `received`, `step`, `at`                                                                                                                                                                             |
+| `approval` | documents                           | `agent`, `answers`, `at`, `call`, `covers`, `decided`, `detail`, `for`, `grant`, `in`, `name`, `on`, `origin`, `owner`, `people`, `preview`, `question`, `reply`, `staff`, `status`, `text`, `thread`, `work`                                            |
+| `file`     | documents                           | `at`, `data`, `draft`, `in`, `name`, `private`, `size`, `thread`, `transcript`, `type`, `voice`                                                                                                                                                          |
+| `grant`    | documents                           | `agent`, `at`, `on`, `once`, `origin`, `owner`, `rev`, `thread`, `work`                                                                                                                                                                                  |
+| `intent`   | documents                           | `again`, `agent`, `asks`, `at`, `calls`, `outputs`, `state`, `step`, `text`, `thread`, `told`                                                                                                                                                            |
+| `live`     | in memory, gone on restart          | `agent`, `at`, `calls`, `in`, `open`, `retry`, `text`, `thread`, `turn`, `waking`                                                                                                                                                                        |
+| `message`  | documents                           | `also`, `at`, `back`, `drew`, `expectReply`, `failed`, `files`, `from`, `held`, `hops`, `in`, `knew`, `private`, `replyTo`, `state`, `stopped`, `subthread`, `tap`, `text`, `thread`, `to`, `told`, `toolCalls`, `turn`, `via`; private: `state`, `told` |
+| `shown`    | records, appended and never changed | `after`, `at`, `fallback`, `in`, `key`, `medium`, `note`, `thread`                                                                                                                                                                                       |
+| `thread`   | documents                           | `about`, `agents`, `archived`, `at`, `channel`, `fork`, `held`, `in`, `latest`, `messages`, `opened`, `parent`, `renamable`, `starter`, `title`                                                                                                          |
+| `wait`     | documents                           | `agent`, `at`, `hops`, `received`, `step`, `thread`, `trigger`, `waitingFor`                                                                                                                                                                             |
 | `welcome`  | documents                           | `at`                                                                                                                                                                                                                                                     |
 
 The access rules cover `file`, `live`, `message`, `shown` and `thread`: each document is in a space,
@@ -200,26 +200,26 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action             | Required                             | Optional                                                                                                                             |
 | ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `chat.approve`     | `approval`, `answer`                 |                                                                                                                                      |
-| `chat.archive`     | `thread`, `archived`                 | `latest`                                                                                                                             |
-| `chat.attach`      | `name`, `data`                       | `type`, `voice`, `thread`                                                                                                            |
+| `chat.approve`     | `answer`, `approval`                 |                                                                                                                                      |
+| `chat.archive`     | `archived`, `thread`                 | `latest`                                                                                                                             |
+| `chat.attach`      | `data`, `name`                       | `thread`, `type`, `voice`                                                                                                            |
 | `chat.erase`       | `thread`                             |                                                                                                                                      |
 | `chat.forgetGrant` | `grant`                              |                                                                                                                                      |
-| `chat.fork`        | `thread`, `message`                  | `again`                                                                                                                              |
-| `chat.import`      | `thread`, `messages`                 | `in`, `title`, `agents`, `at`                                                                                                        |
-| `chat.keep`        |                                      | `dryRun`, `batch`                                                                                                                    |
+| `chat.fork`        | `message`, `thread`                  | `again`                                                                                                                              |
+| `chat.import`      | `messages`, `thread`                 | `agents`, `at`, `in`, `title`                                                                                                        |
+| `chat.keep`        |                                      | `batch`, `dryRun`                                                                                                                    |
 | `chat.move`        | `thread`, `to`                       |                                                                                                                                      |
 | `chat.notes`       | `thread`                             |                                                                                                                                      |
-| `chat.open`        | `in`                                 | `thread`, `agents`, `title`, `renamable`, `channel`, `starter`                                                                       |
+| `chat.open`        | `in`                                 | `agents`, `channel`, `renamable`, `starter`, `thread`, `title`                                                                       |
 | `chat.prune`       | nothing                              |                                                                                                                                      |
-| `chat.quiet`       | `thread`, `agent`, `trigger`, `hops` |                                                                                                                                      |
+| `chat.quiet`       | `agent`, `hops`, `thread`, `trigger` |                                                                                                                                      |
 | `chat.rename`      | `thread`, `title`                    | `channel`                                                                                                                            |
-| `chat.say`         | `id`, `thread`, `from`               | `text`, `to`, `files`                                                                                                                |
-| `chat.send`        |                                      | `thread`, `text`, `from`, `to`, `replyTo`, `in`, `files`, `transcribe`, `via`, `title`, `tap`, `renamable`, `quiet`, `under`, `also` |
-| `chat.shown`       | `thread`, `key`, `after`, `medium`   | `fallback`, `note`                                                                                                                   |
+| `chat.say`         | `from`, `id`, `thread`               | `files`, `text`, `to`                                                                                                                |
+| `chat.send`        |                                      | `also`, `files`, `from`, `in`, `quiet`, `renamable`, `replyTo`, `tap`, `text`, `thread`, `title`, `to`, `transcribe`, `under`, `via` |
+| `chat.shown`       | `after`, `key`, `medium`, `thread`   | `fallback`, `note`                                                                                                                   |
 | `chat.stop`        | `thread`                             | `agent`                                                                                                                              |
-| `chat.told`        | `thread`, `agent`                    |                                                                                                                                      |
-| `chat.unmark`      |                                      | `dryRun`, `batch`                                                                                                                    |
+| `chat.told`        | `agent`, `thread`                    |                                                                                                                                      |
+| `chat.unmark`      |                                      | `batch`, `dryRun`                                                                                                                    |
 | `chat.welcomed`    | nothing                              |                                                                                                                                      |
 
 Agents act through its 3 tools, as whoever they work for:
@@ -268,7 +268,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## What it does on its own
 

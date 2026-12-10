@@ -1,3 +1,154 @@
+## 1.0.0-rc.98 — 2026-12-10
+
+### Changed
+
+- **Each of Pairz's features has its own entry point, and the themes' are gone. This breaks every
+  app.** `pairz/features/agents`, `access`, `interfaces`, `compute` and `billing`, and every entry
+  under them, are gone, with no aliases. A feature is `pairz/features/<name>`, with `/web`,
+  `/terminal` and `/contract` where it has them (`pairz/features/chat`,
+  `pairz/features/dev-sign-in`, `pairz/features/spaces/web`, `pairz/features/chat/contract`), so an
+  app loads only the features it imports. Google's tokens are `pairz/google`, and `openapi` is
+  `pairz/features/openapi`. **Renamed:** `usageFeature` is `usage`, `terminalFeature` `terminal`,
+  `accessTerminal` `spacesTerminal`, `chatChannelsPtBR` `chatChannelsPtBr`, and the contracts'
+  `AccountProfile` and `WhatsAppSection` are accounts' and WhatsApp's `Profile` and `Section`.
+  `access` is gone: list `spaces, identity, contacts`. `AGENT_ROLES` is in
+  `pairz/features/spaces/web`, so no server loads React through spaces' contract.
+  [Entry points](docs/reference.md#entry-points).
+
+  **Moving an app:** take
+  [`scripts/themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.98/scripts/themes-to-features.ts)
+  (Node 24, no dependencies) and, in the app's folder, after updating Pairz:
+
+  ```sh
+  node themes-to-features.ts . --dry-run   # what it would change, writing nothing
+  node themes-to-features.ts .             # rewrites the imports
+  ```
+
+  An import from an old entry becomes one per feature its names went to
+  (`import { spaces, devSignIn } from "pairz/features/access"` is two), the renamed names are
+  renamed (a name the file has already, or has where a rename could change what it means, keeps the
+  old one as its alias), `...access` in an array is its three features, `directory.member` is
+  `directoryMember`, and `@pairz/directory/contract`'s browser half comes from
+  `@pairz/directory/web`; `jsr:` and `npm:` specifiers keep their version (a pinned one needs
+  1.0.0-rc.98). It lists what's for a person: a namespace import or an `import()` of a theme, a name
+  the file declares itself, and old entries left in prose or an import map (with a version too). An
+  app on 1.0.0-rc.95 or older runs rc.96's `plugins-to-features.ts` first. Test:
+  `scripts/tests/themes-to-features.test.ts`.
+- **Pairz's features, and the packages', are folders built by the compiler,** as an app's are
+  (`features/<name>/`, `packages/<pkg>/features/<name>/`), their schemas from types. A feature's
+  `contract.web.ts` is what only the browser loads, re-exported by its `web.ts` alone, and its
+  `contract.server.ts` what only the server loads, by its `mod.ts` alone (computers'
+  `computerDownloads` and `startPool`, from `pairz/features/computers`). Nothing they declare
+  changes but `@pairz/directory`'s, **which breaks**: `directory.member` is
+  `directoryMember(dir, org)`, and staff's console calls `org.list`, `org.suspend`, `org.rename`,
+  `org.place`, `org.delete`, `code.list`, `code.create` and `code.revoke` over the REST API as the
+  staff member, so the record names who it was (`org.delete` takes the org's name as they typed it,
+  `confirm`). The routes that called them as the system are gone (`/console/orgs`,
+  `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an
+  org's SQL download stays, at `/console/orgs/:org/export`. The directory's browser half is its
+  `contract.web.ts`, so `@pairz/directory` loads none of it on the server.
+- **`@pairz/directory/contract` is the directory's contract on the server too, and no longer its
+  browser half. This breaks the front ends that import it.** It has `directoryMember` and the types
+  of the directory's settings and records (`DirectorySettings`, `OrgInfo`, `OrgDoc`…), and loads no
+  React; `useOrgs`, `enterOrg`, `refreshOrgs`, `type Orgs` and the rest of the browser half are
+  `@pairz/directory/web`'s, where `themes-to-features.ts` moves an app's imports of them.
+- **Pairz's tools' inputs now say they're closed, as chat always enforced** (chat closes every
+  tool's input it offers and checks): each is written from its `run`'s type, in a file of its own
+  (`resources/tools/<name>.ts`), with `additionalProperties: false`. What each takes is the same.
+- **`pairz gen` fails on `Infer<typeof X>` of a schema it can't read as literals,** one that isn't
+  `as const` or holds a value TypeScript doesn't read as one (`description: words`,
+  `maximum: 60 * 60`), naming that value: it wrote the widened TypeScript type instead, without the
+  schema's whole numbers, bounds or formats. It fails too, naming the field, on one inside a type it
+  reads from TypeScript (an intersection, `Readonly<…>`, a generic interface), and reads one through
+  an alias, generic or not (`Nullable<Infer<typeof X>>`, `type Either = Infer<typeof X> | Code`), as
+  it reads a tagged alias's constraints there (`Nullable<Code>`).
+- **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
+  beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
+  `type: ["integer", "null"]`. An object or an embedded schema or null (`Open | null`,
+  `Infer<typeof schema> | null`) is `anyOf: [T, { type: "null" }]`, and a union's `anyOf` keeps the
+  order written (it was sorted). What it accepts is the same; run `pairz gen` to update the build.
+- **A string literal, or a union of them, is `{ type: "string", enum: [...] }`** in a generated
+  schema, one literal an enum of one (it was `const`). Model providers' tool schemas want the type.
+- **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
+- **`connect(url, { over: "http" })` reads and watches with `QUERY`.** Its `find`, `findOne`,
+  `countDocuments`, named queries and watches send their JSON as a `QUERY`'s body, not in the
+  address. Where the platform's `fetch` can't send a `QUERY`, and once one is refused other than by
+  the API itself (a proxy or a CDN that drops it, with any status but a gateway's 502, 503 or 504)
+  or by a Pairz from before it (405), it asks as before: a collection's `GET`, a query's `POST`, a
+  `GET` to watch. The API's own refusal (a View `unavailable`) is its answer
+  ([The client](docs/guides/rest-and-the-client.md#the-client)). Test:
+  `hosts/web/node/tests/client-api.test.ts`.
+- **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose
+  `allow` admits the caller, asked as `describe` asks it (or may, depending on the input), and for a
+  key, those its scope names too. A collection whose rule plainly lets nothing through (a field
+  `$in: []`) isn't listed, nor is a View nothing registered. A new `emits` lists the events the
+  caller may emit.
+
+### Added
+
+- **`QUERY` on the REST API: a read with a body.** HTTP's safe method with a body
+  ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008)) reads as `GET` does, with its JSON in the
+  body instead of the address: `QUERY /api/collections/<name>` with
+  `{ filter, sort, limit, skip, count }`, `QUERY /api/queries/<c>.<q>` with the params, and
+  `QUERY /api/views/<name>` with the item. It answers what the `GET` answers, under the same rules,
+  scope and errors, and with `Accept: text/event-stream` it's a watch. A collection's body refuses
+  any other field. It's never a write: it calls no Action, the cross-site rule lets any site send
+  one, as a `GET`, and the API's CORS lists it. Node 24, Deno, Bun, workerd (from v1.20250624.0) and
+  browsers send and take it
+  ([QUERY: a read with a body](docs/guides/rest-and-the-client.md#query-a-read-with-a-body)). Test:
+  `runtime/tests/api.test.ts`.
+- **`GET /api/openapi.json`: the REST API as an OpenAPI 3.1 document, made for its caller.** It
+  comes from the same view of what the caller may use as `GET /api/`: someone signed out sees what's
+  open to them (and gets the document, where `GET /api/` answers 401), a person what lets them in, a
+  key only its scope. Each Action is a `POST` with its input as the body and the `Idempotency-Key`
+  header; each collection has the operations its rules allow, its schema without private fields;
+  named queries, Views and events follow. Errors are `{ error: { code, message, detail? } }`, and it
+  names the developer key (Bearer) and the session's cookie. Schemas are JSON Schema 2020-12, as
+  `jsonSchemaDialect` says. OpenAPI 3.1 has no `QUERY` field, so each read says it in its
+  description ([the OpenAPI document](docs/guides/rest-and-the-client.md#the-openapi-document)).
+  Test: `runtime/tests/openapi.test.ts`.
+- **`pairz gen --package`: a package of features, rather than an app.** Each feature's entry points
+  go into its own folder, to commit with it (`features/<name>/mod.ts`, and `web.ts` or `terminal.ts`
+  when it has something there), exporting the feature by name (`ordersWeb`) and by default, and
+  re-exporting its `contract.ts`. `--runtime <path>` imports the runtime by path (Pairz itself),
+  `--check` fails while an entry is stale.
+  [A package of features](docs/guides/the-compiler.md#a-package-of-features).
+- **A folder under `routes/` is a segment of the path:** `routes/orders/open.ts` is `/orders/open`.
+  A file or folder named `[name]` is a parameter, `[...name]` the rest of the path:
+  `routes/hooks/[line].ts` is `/hooks/:line`, `routes/files/[...path].ts` is `/files/:path*`.
+- **Open objects from types:** an `unknown` index signature (`[field: string]: unknown`, or
+  `& Record<string, unknown>`) gives an object schema without `additionalProperties`, its named
+  fields checked and any other taken, for a collection's documents and an Action's input alike.
+- **`Json`, Pairz's type for any JSON value:** a field typed `Json` takes any value (`{}` in its
+  generated schema), `Json[]` any array (`type: "array"`). `unknown` stays an error, so that a field
+  that takes anything is one someone meant.
+- **`Record<string, never>` is an Action input with no field:**
+  `{ type: "object", additionalProperties: false }`. **`NoFields`**, from `pairz`, gives the same
+  with `properties: {}`, the schema an Action without an input parameter gets.
+- **Unions from types:** kinds alone are one type list, null last
+  (`string | Record<string, unknown> | Json[]` is `type: ["string", "object", "array"]`), and any
+  other union is an `anyOf`, in the order written.
+- **An event's schema from its type:** `defineEvent<T>({ description, allow? })` in
+  `events/<name>.ts`, and `pairz gen` writes its `schema` from `T`, by an Action input's rules
+  ([An event from its type](docs/guides/the-compiler.md#an-event-from-its-type)).
+- **A resource kind can be a folder, an entry a file:** `resources/<kind>/<name>.ts` is the entry
+  `<name>` of `resources.<kind>`, and an entry with a typed `run(input: I, …)` and no `input` gets
+  its `input` from `I`
+  ([A resource's entries](docs/guides/the-compiler.md#a-resources-entries-a-file-each)). Chat's
+  `tool()` takes no `input` then: `tool({ description, run: (input: I, ctx) => … })`.
+
+### Fixed
+
+- **An optional `boolean` is a boolean in a generated schema,** not `enum: [false, true]`.
+- **A doc comment on its field's line counts,** after the token before it, as in
+  `{ sku: string; /** @minimum 1 */ quantity?: number }`, for an Action's input, a collection's or
+  an event's: `pairz gen` dropped its tags and words. Test: `testing/input-schema.test.ts`.
+- **`pairz gen` finds a Deno app's TypeScript without `node_modules` when another npm package, such
+  as React, comes first in the app's module graph.**
+- **`pairz gen` reads `Infer<typeof schema>` on Deno, optional fields included,** where it read
+  `any` (an npm package's own dependencies come from Deno's cache), and a workspace package's bare
+  `pairz` no longer fails with "Debug Failure" without a `tsconfig.json`.
+
 ## 1.0.0-rc.97 — 2026-12-10
 
 ### Fixed

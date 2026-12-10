@@ -1,4 +1,4 @@
-import type { Infer } from "../../../runtime/define.ts";
+import type { Infer, Json } from "../../../runtime/define.ts";
 
 /** The customer's account code.
  * @minLength 2
@@ -62,6 +62,19 @@ export interface Order {
   priority: 1 | 2 | 3;
   status?: "draft" | "sent";
   approved: boolean;
+  rush?: boolean;
+  gift?: boolean | null;
+  /** @maxLength 40 */
+  coupon?: string | null;
+  /**
+   * @integer
+   * @minimum 0
+   */
+  seats?: number | null;
+  tags?: string[] | null;
+  channel?: "web";
+  extras?: Json;
+  history?: Json[];
   prepaid?: true;
   discount: number | null;
   reason: string | undefined;

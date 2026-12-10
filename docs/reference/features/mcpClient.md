@@ -12,7 +12,7 @@ order: 3
 MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
 
 ```ts
-import { mcpClient } from "pairz/features/agents";
+import { mcpClient } from "pairz/features/mcpClient";
 ```
 
 ## How it works
@@ -41,9 +41,9 @@ It keeps 3 collections.
 
 | Collection        | Kept as                    | Fields                                                                                                                                                                                                                                                                  |
 | ----------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcpConnection`   | documents                  | `person`, `in`, `name`, `url`, `status`, `shared`, `off`, `tools`, `era`, `version`, `checked`, `staleAt`, `problem`, `issuer`, `resource`, `tokenEndpoint`, `clientId`, `registration`, `scopes`, `wanted`, `expires`, `refreshed`, `rev`; private: `secret`, `tokens` |
-| `mcpFlow`         | in memory, gone on restart | `connection`, `person`, `verifier`, `redirect`, `issuer`, `issRequired`, `resource`, `tokenEndpoint`, `clientId`, `registration`, `scopes`, `expires`                                                                                                                   |
-| `mcpRegistration` | documents                  | `issuer`, `clientId`; private: `secret`                                                                                                                                                                                                                                 |
+| `mcpConnection`   | documents                  | `checked`, `clientId`, `era`, `expires`, `in`, `issuer`, `name`, `off`, `person`, `problem`, `refreshed`, `registration`, `resource`, `rev`, `scopes`, `shared`, `staleAt`, `status`, `tokenEndpoint`, `tools`, `url`, `version`, `wanted`; private: `secret`, `tokens` |
+| `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `verifier`                                                                                                                   |
+| `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                 |
 
 ## What it lets callers do
 
@@ -68,8 +68,8 @@ What each Action takes (`features.json` has each whole schema):
 | Action           | Required               | Optional                                      |
 | ---------------- | ---------------------- | --------------------------------------------- |
 | `mcp.authorize`  | `connection`           |                                               |
-| `mcp.callback`   |                        | `state`, `code`, `iss`, `error`               |
-| `mcp.connect`    | `url`, `name`, `space` | `shared`, `token`, `clientId`, `clientSecret` |
+| `mcp.callback`   |                        | `code`, `error`, `iss`, `state`               |
+| `mcp.connect`    | `name`, `space`, `url` | `clientId`, `clientSecret`, `shared`, `token` |
 | `mcp.disconnect` | `connection`           |                                               |
 | `mcp.refresh`    | `connection`           |                                               |
 | `mcp.set`        | `connection`           | `off`, `shared`                               |
@@ -111,7 +111,7 @@ You set it in `resources.mcpClient`, and 1 is a secret, kept out of your code.
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md),
 [`accounts`](accounts.md) and [`webTools`](webTools.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

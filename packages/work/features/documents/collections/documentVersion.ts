@@ -12,49 +12,53 @@
  * Its query `history` (`{ document }`) lists them newest first, without
  * their text: what a document's History shows.
  */
-import { defineCollection, type Infer, people } from "pairz";
+import { defineCollection, people } from "pairz";
 
 import type { Without } from "../lib/text.ts";
 
 export { versionId } from "../lib/text.ts";
 
-const versionSchema = {
-  type: "object",
-  properties: {
-    document: { type: "string" },
-    /** The document's space. */
-    in: { type: "string" },
-    version: { type: "integer", minimum: 1 },
-    title: { type: "string" },
-    text: { type: "string" },
-    /** Who saved it: `person:ana`, `agent:north`; for an agent, the person it worked for. */
-    by: { type: "string" },
-    for: { type: "string" },
-    at: { type: "string" },
-    kind: {
-      enum: ["create", "save", "rename", "restore", "write", "append", "edit"],
-    },
-    /** Saved over others' changes since `base`, the version it started from, merged by line. */
-    merged: { type: "boolean" },
-    base: { type: "integer" },
-    /** Restored: the version it brought back. */
-    from: { type: "integer" },
-    /** Lines added and removed since the version before. */
-    added: { type: "integer" },
-    removed: { type: "integer" },
-    /** The title before, when this one changed it. */
-    renamed: { type: "string" },
-  },
-  required: ["document", "in", "version", "title", "text", "by", "at", "kind", "added", "removed"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface VersionFields {
+  document: string;
+  // The document's space.
+  in: string;
+  /**
+   * @integer
+   * @minimum 1
+   */
+  version: number;
+  title: string;
+  text: string;
+  // Who saved it: `person:ana`, `agent:north`; for an agent, the person it worked for.
+  by: string;
+  for?: string;
+  at: string;
+  kind: "create" | "save" | "rename" | "restore" | "write" | "append" | "edit";
+  // Saved over others' changes since `base`, the version it started from, merged by line.
+  merged?: boolean;
+  /** @integer */
+  base?: number;
+  // Restored: the version it brought back.
+  /** @integer */
+  from?: number;
+  // Lines added and removed since the version before.
+  /** @integer */
+  added: number;
+  /** @integer */
+  removed: number;
+  // The title before, when this one changed it.
+  renamed?: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export type DocumentVersion = Infer<typeof versionSchema> & { _id: string };
+export type DocumentVersion = VersionFields & { _id: string };
 
 /** A version as History lists it: without its text. */
 export type Saved = Without<DocumentVersion, "text">;
 
-export default defineCollection({
-  schema: versionSchema,
+export default defineCollection<VersionFields>({
   indexes: [["document", "version"], ["in"]],
   queries: {
     history: {

@@ -12,7 +12,7 @@ order: 3
 Connected accounts: a person connects an outside account once, and agents working for them use it.
 
 ```ts
-import { accounts } from "pairz/features/access";
+import { accounts } from "pairz/features/accounts";
 ```
 
 ## How it works
@@ -75,9 +75,9 @@ It keeps 3 collections, 1 of them on the record.
 
 | Collection    | Kept as                    | Fields                                                                                                                    |
 | ------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `account`     | documents                  | `person`, `provider`, `status`, `label`, `plan`, `problem`, `connected`, `refreshed`, `expires`, `rev`; private: `tokens` |
-| `accountFlow` | in memory, gone on restart | `person`, `provider`, `verifier`, `redirect`, `expires`                                                                   |
-| `modelKey`    | documents                  | `hint`, `person`, `provider`, `by`, `at`; private: `sealed`                                                               |
+| `account`     | documents                  | `connected`, `expires`, `label`, `person`, `plan`, `problem`, `provider`, `refreshed`, `rev`, `status`; private: `tokens` |
+| `accountFlow` | in memory, gone on restart | `expires`, `person`, `provider`, `redirect`, `verifier`                                                                   |
+| `modelKey`    | documents                  | `at`, `by`, `hint`, `person`, `provider`; private: `sealed`                                                               |
 
 Its named queries read for callers, as the rules let them:
 
@@ -119,8 +119,8 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action               | Required              | Optional                 |
 | -------------------- | --------------------- | ------------------------ |
-| `account.callback`   | `provider`            | `code`, `state`, `error` |
-| `account.complete`   | `provider`, `address` |                          |
+| `account.callback`   | `provider`            | `code`, `error`, `state` |
+| `account.complete`   | `address`, `provider` |                          |
 | `account.connect`    | `provider`            | `origin`                 |
 | `account.connected`  | nothing               |                          |
 | `account.disconnect` | `provider`            |                          |
@@ -130,7 +130,7 @@ What each Action takes (`features.json` has each whole schema):
 | `modelKey.may`       | nothing               |                          |
 | `modelKey.open`      | `provider`            | `person`                 |
 | `modelKey.remove`    | `provider`            | `mine`                   |
-| `modelKey.set`       | `provider`, `key`     | `mine`                   |
+| `modelKey.set`       | `key`, `provider`     | `mine`                   |
 
 It answers 1 route over HTTP:
 
@@ -162,7 +162,7 @@ It also reads `accountProviders` and `org`, resource kinds the app and other fea
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## What it does on its own
 

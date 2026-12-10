@@ -17,11 +17,13 @@ import {
 import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../../../features/models/mod.ts";
-import { chat } from "../../../../features/agents/chat/mod.ts";
-import { access } from "../../../../features/access/mod.ts";
-import { webLines } from "../../../../features/interfaces/web/lines.ts";
+import { chat } from "../../../../features/chat/mod.ts";
+import { spaces } from "../../../../features/spaces/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
+import { contacts } from "../../../../features/contacts/mod.ts";
+import { webLines } from "../../../../features/web-lines/mod.ts";
 import { test } from "../../../../testing/mod.ts";
-import { attached } from "../../../../features/agents/tests/fixtures/files.ts";
+import { attached } from "../../../../features/chat/tests/fixtures/files.ts";
 import { listen, type Listener } from "../serve.ts";
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -86,7 +88,7 @@ const ana: Actor = { kind: "person", id: "ana" };
 async function setup(fn: (server: Listener, runtime: Runtime) => Promise<void>) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, webLines, app],
+    features: [models, chat, spaces, identity, contacts, webLines, app],
   });
   const server = await listen(runtime.fetch);
   try {

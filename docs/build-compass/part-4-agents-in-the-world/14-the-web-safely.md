@@ -86,7 +86,7 @@ them in; `app.ts` still reads no environment.
 
 ```ts
 import { failure } from "pairz";
-import type { SearchAdapter } from "pairz/features/agents/webtools";
+import type { SearchAdapter } from "pairz/features/webTools";
 
 /** One result, as Brave's API answers it. */
 type Result = { title?: string; url?: string; description?: string };

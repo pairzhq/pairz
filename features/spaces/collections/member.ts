@@ -1,0 +1,32 @@
+/**
+ * Memberships: who (a person, an agent, or another space) is a member of a
+ * space, with what role. A space that's a member of another draws on it:
+ * its members reach the other space too, with the role along that path. One
+ * may last until a time (`until`): past it, reach ignores it, and a timer
+ * removes it. They're documents, so every change is an event and reads are
+ * cached.
+ */
+import { defineCollection } from "../../../runtime/mod.ts";
+
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface MemberFields {
+  // Who: `person:ana`, `agent:north`, `space:marketing`.
+  member: string;
+  // Where: a space's id, or a document's when it's shared on its own (`on` its collection).
+  space: string;
+  role: string;
+  on?: string;
+  // A space drawing on this one lets its contacts read it too (`read`): reference a line's
+  // customers may see (a catalog, policies).
+  contacts?: "read";
+  // When it ends (ISO 8601): `member.set`'s `until`. None, it lasts.
+  until?: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
+
+export default defineCollection<MemberFields>({
+  indexes: [["member"], ["space"]],
+});
+
+export type Member = MemberFields & { _id: string };

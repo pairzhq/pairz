@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node", "react"]
   },
-  "include": ["**/*.ts", "**/*.tsx", ".pairz/build/**/*.ts"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

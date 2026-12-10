@@ -14,13 +14,15 @@ It goes with Pairz at the same version (they're released together): `@pairz/work
 ```ts
 import { createRuntime } from "pairz";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
 import { boards, documents } from "@pairz/work";
 
 const runtime = await createRuntime({
   store,
-  features: [models, chat, ...access, boards, documents, app],
+  features: [models, chat, spaces, identity, contacts, boards, documents, app],
 });
 ```
 
@@ -60,7 +62,7 @@ its imports change. See
 
 Each feature is laid out as an app's are, a file per declaration in `features/boards/` and
 `features/documents/` (`collections/`, `actions/`, `resources/`, `views/web/`, `resources/web/`,
-`feature.ts`, `lib/`), and `pairz gen` assembles them into `.pairz/build/`, which the package ships.
-After changing a declaration, run `deno run -A ../../cli/mod.ts gen` in this folder;
-`tests/assembly.test.ts` fails while the assembly is stale. (Its `pairz-env.d.ts` is ignored: the
-package ships none.)
+`feature.ts`, `lib/`), and `pairz gen --package` writes its entry points into its folder
+(`features/boards/mod.ts` and `web.ts`), which the package's own entries re-export. After changing a
+declaration, run `deno run -A ../../cli/mod.ts gen --package` in this folder and commit what it
+writes; `--check` fails while an entry point is stale.

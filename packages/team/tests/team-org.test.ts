@@ -11,12 +11,14 @@ import { type Actor, createRuntime, defineAction, defineFeature, type Runtime } 
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models, { type LlmAdapter } from "pairz/features/models";
-import { type Agent, chat, type Team } from "pairz/features/agents";
-import { tool } from "pairz/features/agents/contract";
-import { access } from "pairz/features/access";
-import { ORG } from "pairz/features/access/contract";
-import { team } from "../team/mod.ts";
-import { tiers } from "../tiers/mod.ts";
+import { type Agent, chat, type Team } from "pairz/features/chat";
+import { tool } from "pairz/features/chat/contract";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { ORG } from "pairz/features/spaces/contract";
+import { team } from "../features/team/mod.ts";
+import { tiers } from "../features/tiers/mod.ts";
 import { tempFile, test } from "pairz/testing";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -42,7 +44,9 @@ async function start(): Promise<Runtime> {
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       team,
       tiers,
       defineFeature({
@@ -152,7 +156,9 @@ async function release(path: string, defaults: string[]): Promise<Runtime> {
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       team,
       defineFeature({
         name: "app",
@@ -324,7 +330,9 @@ test("an agent's instructions are as long as the app lets them be: 100,000 chara
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       team,
       defineFeature({
         name: "app",

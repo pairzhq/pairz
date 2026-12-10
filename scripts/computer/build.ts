@@ -39,12 +39,12 @@ import {
   binaryName,
   type Manifest,
   PLATFORMS,
-} from "../../features/compute/computers/program/release.ts";
-import { VERSION } from "../../features/compute/computers/program/version.ts";
+} from "../../features/computers/lib/program/release.ts";
+import { VERSION } from "../../features/computers/lib/program/version.ts";
 
 const BUN = "bun@1.4.4";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const PROGRAM = join(ROOT, "features/compute/computers/program");
+const PROGRAM = join(ROOT, "features/computers/lib/program");
 const OUT = join(ROOT, "dist/computer", VERSION);
 const SCRIPTS = ["install.sh", "install.ps1"];
 

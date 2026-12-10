@@ -237,7 +237,7 @@ a model alias, never a model.
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/features/agents";
+import { tool } from "pairz/features/chat";
 
 resources: {
   shared: { task: {} },
@@ -300,15 +300,17 @@ model, which echoes what it's told and calls a tool, with no input, when the mes
 ```ts
 import { defineFeature, type Feature } from "pairz";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
 import { tasks } from "./features/tasks/mod.ts";
 
 export function features(settings: { openai?: string } = {}): Feature[] {
   const provider = settings.openai ? { openai: { apiKey: settings.openai } } : {};
   const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
   const app = defineFeature({ name: "app-settings", resources: { provider, model } });
-  return [models, chat, ...access, tasks, app];
+  return [models, chat, spaces, identity, contacts, tasks, app];
 }
 ```
 

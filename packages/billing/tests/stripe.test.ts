@@ -9,13 +9,15 @@ import { type Actor, createRuntime, defineAction, defineFeature, runtimes } from
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models from "pairz/features/models";
-import { access } from "pairz/features/access";
-import { chat } from "pairz/features/agents";
-import { usage } from "pairz/features/billing";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { chat } from "pairz/features/chat";
+import { usage } from "pairz/features/usage";
 import { credits, stripe, stripeWebhook } from "../mod.ts";
-import { encode } from "../stripe/shared/api.ts";
-import { verified } from "../stripe/shared/events.ts";
-import { sellerFor, type StripeSettings } from "../stripe/shared/settings.ts";
+import { encode } from "../features/stripe/lib/api.ts";
+import { verified } from "../features/stripe-webhook/lib/events.ts";
+import { sellerFor, type StripeSettings } from "../features/stripe/lib/settings.ts";
 import { tempFile, test } from "pairz/testing";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -89,7 +91,9 @@ async function setup(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       usage,
       credits,
       stripe,

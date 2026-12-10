@@ -14,7 +14,7 @@ writing right now, a message and its files, where you type, and at the top of th
 one.
 
 ```ts
-import { chatWeb } from "pairz/features/agents/web";
+import { chatWeb } from "pairz/features/chat/web";
 ```
 
 ## How it works
@@ -92,32 +92,18 @@ Its Views show on the web.
   `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`, `web.message`, `web.thread`.
 - **What it adds to resources:** `conversation` (`asks`), `palette` (`chats`), `sidebar` (`asks`,
   `start`), `spaceSidebar` (`chats`), `spaceTabs` (`chats`), `suggestions` (`draft`, `explain`,
-  `names`, `week`).
+  `names`, `week`), `threads` (`create`, `landing`, `named`, `replies`).
 
 ## What it needs
 
-You set it in `resources.threads`.
-
-| Setting           | Type                           | Required | What it is                                                                                                                                                                                                                                                   |
-| ----------------- | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `threads.create`  | `"header" \| "list" \| "none"` | no       | Where a person makes one (`"header"` unless said): `"header"` (the sidebar's top, a chat's header, a space's header, home), `"list"` ("Add" in a space's list of them, and its header), `"none"` (agents and Actions only).                                  |
-| `threads.named`   | `boolean`                      | no       | Whether one is named before it opens, and so listed as a channel (`thread.channel`): no unless said.                                                                                                                                                         |
-| `threads.landing` | `"new" \| "last"`              | no       | What home opens on (`"new"` unless said): `"new"`, an empty chat to start, or `"last"`: in the space it's in, the thread last opened on this device there, else the latest channel, else the space's starter, made then.                                     |
-| `threads.starter` | `string`                       | no       | The thread every space starts with, by its title (`"general"`): none by default.                                                                                                                                                                             |
-| `threads.replies` | `"inline" \| "folded"`         | no       | Where a thread hanging from a message shows, a subthread (`"inline"` unless said): `"inline"`, its messages beside the conversation's, or `"folded"`, under the message as "3 replies", opened beside it, with "Reply in thread" on every message (Slack's). |
-
-It also reads `agentSources`, `agents`, `askViews`, `composerControls`, `composerNotes`,
-`conversation`, `home`, `refusals`, `suggestions`, `toolViews` and `welcome`, resource kinds the app
-and other features fill.
+Nothing to set: it works as it comes.
 
 ## What it requires
 
 The runtime doesn't start without [`chat`](chat.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 
-It breaks 1 listing rule as it is:
-
-- Setting "threads" (ThreadsSettings) isn't in its contract.
+It keeps every listing rule.

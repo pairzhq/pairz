@@ -1,6 +1,6 @@
 /**
  * Two answers to one wait, checked off at the same moment (`$pull`, as
- * features/agents/chat/shared/delivery.ts does): the wait must end empty.
+ * features/chat/lib/delivery.ts does): the wait must end empty.
  * Lost updates leave one id in `waitingFor`, and its asker never resumes.
  */
 import { assertEquals } from "@std/assert";

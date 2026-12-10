@@ -9,8 +9,8 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createMetrics, createRuntime, defineFeature, type Metric } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../features/models/mod.ts";
-import { chat } from "../../features/agents/chat/mod.ts";
-import usage from "../../features/billing/usage/mod.ts";
+import { chat } from "../../features/chat/mod.ts";
+import usage from "../../features/usage/mod.ts";
 import { exposition, otlp, text } from "../mod.ts";
 import { serve, test } from "../../testing/mod.ts";
 

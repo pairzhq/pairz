@@ -1,6 +1,6 @@
 ---
 title: "The compiler: features from folders"
-description: "Start an app with pairz init. Generate feature entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
+description: "Start an app with pairz init. Generate feature entry points, Action inputs, collection and event schemas, and resource entries' inputs from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
 section: Guides
 order: 10
 ---
@@ -16,14 +16,14 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.97 init orders
+npx pairz@1.0.0-rc.98 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.97"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.98"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
@@ -45,10 +45,11 @@ Keep named queries with the collection they read.
 | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `collections/order.ts`           | Collection `order`, including its schema, indexes and queries                        |
 | `actions/order.ship.ts`          | Action `order.ship` (keep the dots in its filename)                                  |
-| `events/order.shipped.ts`        | Event `order.shipped`                                                                |
+| `events/order.shipped.ts`        | Event `order.shipped`, including its data's schema                                   |
 | `processors/receipt.ts`          | Processor `receipt`                                                                  |
 | `schedules/dispatch.ts`          | Schedule `dispatch`                                                                  |
 | `resources/tools.ts`             | The object of entries under `resources.tools`                                        |
+| `resources/steps/ship.ts`        | The entry `ship` of `resources.steps`: a kind's folder holds an entry a file         |
 | `adapters/mail/local.ts`         | `adapters.mail.local`                                                                |
 | `routes/orders.ts`               | The Route at `/orders`                                                               |
 | `views/orders.ts`                | Text View `orders`                                                                   |
@@ -68,10 +69,14 @@ the command palette (`palette`), a conversation's tool Views (`toolViews`), `sug
 feature takes its own fields from `feature.web.ts` or `feature.terminal.ts`, as the server's does
 from `feature.ts`: a front end that draws in another feature's front end says so there
 (`requires: ["web-shell"]`). A folder under a View's host supplies a colon in its name, including on
-Windows. Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI components in
-`lib/`. Other features import only a feature's `contract.ts`. The compiler skips both, but for the
-`.css` files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A misplaced file in
-a declaration folder, a missing default export or two files giving the same host View its name stops
+Windows, and a folder under `routes/` a segment of its path: `routes/orders/open.ts` is the Route at
+`/orders/open`. A Route's file or folder named `[name]` is a parameter, `[...name]` the rest of the
+path: `routes/hooks/[line].ts` is `/hooks/:line`, `routes/files/[...path].ts` is `/files/:path*`. A
+pattern these can't say (a bare `*`, a host) goes in `feature.ts`, with the feature's other Routes.
+Web and terminal Views can use `.ts` or `.tsx`. Put shared code and shared UI components in `lib/`.
+Other features import only a feature's `contract.ts`. The compiler skips both, but for the `.css`
+files in `lib/` (see [A feature package's CSS](#a-feature-packages-css)). A misplaced file in a
+declaration folder, a missing default export or two files giving the same host View its name stops
 generation.
 
 Give the orders feature a shared caller rule in `features/orders/feature.ts`:
@@ -139,13 +144,21 @@ import-map aliases it cannot resolve on its own.
 | The type says                                                     | The schema checks                                                                              |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `string`, `number`, `boolean`, `null`                             | A value of that JSON type                                                                      |
-| `"ship"`, `1 \| 2`, `true`                                        | A constant or an enum                                                                          |
-| `field?: T`, `field: T \| undefined`                              | The field may be omitted. `T \| null` also accepts an explicit `null`                          |
+| `"ship"`, `"ship" \| "collect"`                                   | One of those strings: `type: "string"` and an `enum`                                           |
+| `1 \| 2`, `true`                                                  | An enum, or a constant                                                                         |
+| `field?: T`, `field: T \| undefined`                              | The field may be omitted                                                                       |
+| `T \| null`                                                       | `type: [T, "null"]`, with `T`'s constraints: a `T` or an explicit `null`                       |
+| `{ … } \| null`, `Infer<typeof schema> \| null`                   | An object or `null`: `anyOf: [T, { type: "null" }]`, in the order written                      |
+| `string \| Record<string, unknown> \| Json[]`                     | One of those kinds: `type: ["string", "object", "array"]`, in the order written, `null` last   |
 | `T[]`, `readonly T[]`, `[string, number?]`                        | Array items, or the length and each position of a tuple. A trailing rest has its own item type |
 | `Date`                                                            | Generation fails. Use `string` with `/** @format date-time */` for a JSON timestamp            |
 | Objects, intersections of object types, `Pick`, `Omit`, `Partial` | Named fields and which ones are required. Extra fields are refused                             |
-| `Record<string, T>`                                               | Any string key, with its value checked against `T`                                             |
-| A union of objects                                                | The input must fit at least one complete variant (`anyOf`)                                     |
+| `Record<string, T>`                                               | Any string key, with its value checked against `T` (no `properties`)                           |
+| `Record<string, never>`                                           | No field at all: the input of an Action that takes nothing                                     |
+| `NoFields` (from `pairz`)                                         | No field at all, with `properties: {}`: what an Action without an input parameter gets         |
+| `[key: string]: unknown`, `& Record<string, unknown>`             | An open object: its named fields checked, any other field taken (no `additionalProperties`)    |
+| `Json`, `Json[]` (from `pairz`)                                   | Any JSON value (`{}`), or an array of them (`type: "array"`)                                   |
+| A union of objects, any other union                               | The input must fit at least one complete variant (`anyOf`), in the order written               |
 
 The description comes from the field or its type. A comment on the field takes precedence. Write
 tags in that JSDoc comment, one per line:
@@ -159,12 +172,22 @@ tags in that JSDoc comment, one per line:
   values such as `@default 1` or `@default false`. `@examples ["AB", "CD"]` gives a JSON array of
   examples.
 
+A comment counts on its field's line too, after the token before it
+(`{ sku: string; /** @minimum 1 */ quantity?: number }`). Tags on a field apply to the whole field.
+To constrain one member of a union, tag a named type for it: with
+`/** @maxItems 100 */ type InOrder = string[]`, `params?: InOrder | Record<string, string>` gives
+`anyOf` with `maxItems` in the array's branch only.
+
+A `/** */` comment is a description, on a field or on a type alias a field uses: write notes that
+aren't for callers as `//` comments, and tags alone in their own `/** */`. An enum kept in a
+constant is its type, `(typeof KINDS)[number]` or `keyof typeof PANELS`, when the constant is
+`as const`.
+
 If a collection already exports `type Product = Infer<typeof schema>`, use `Product` or, for
 example, `Pick<Product, "code">`. For a literal schema the generator can read the original
 constraints, such as the code's pattern. `Pick`, `Omit` and `Partial` on a simple closed object keep
-its selected fields' constraints. When a schema's value or projection can't be read that way, the
-generator derives the shape from TypeScript. To share every constraint exactly, use the schema
-itself as `input`.
+its selected fields' constraints. When a projection can't be read that way, the generator derives
+the shape from TypeScript. To share every constraint exactly, use the schema itself as `input`.
 
 A function, symbol, bigint, class instance, `any`, `unknown`, or a generic whose parameters are
 still open gives a generation error. Recursive types and tuples with a rest before a fixed suffix
@@ -173,9 +196,28 @@ need a hand-written schema too. The error names the Action and the path, such as
 cannot express, to share a schema, or in a feature with a hand-written `mod.ts`. An explicit `input`
 always wins.
 
-A field or a list can embed a collection's type (`Infer<typeof schema>`); its `$defs` and `$ref`s
-carry over. On Deno, `gen` resolves type imports through the app's module graph, its import map
-included; an import it can't resolve is reported at the import.
+`unknown` is an error on purpose: a field that takes anything is easy to leave by accident. Say so
+with `Json`, Pairz's type for any JSON value (`import type { Json } from "pairz"`): `data: Json`
+takes any value, `items: Json[]` any array.
+
+An open object is how a document with fields of its own making is written: give its type an
+`unknown` index signature (`interface Contact { in: string; [field: string]: unknown }`). Its named
+fields are checked as usual, and other fields are kept as they come.
+
+A field or a list can embed a collection's type (`Infer<typeof schema>`), optional or not, and
+through an alias, generic or not (`Nullable<Infer<typeof schema>>`, with
+`type Nullable<T> = T | null`); the schema is written as it is, and its `$defs` and `$ref`s carry
+over. In a union it stays a branch of its own: `Infer<typeof schema> | null` is
+`anyOf: [schema, { type: "null" }]`. The schema must be a literal, `as const`, with literal values
+only: `gen` fails on `Infer<typeof schema>` of one that isn't, or that holds a value TypeScript
+doesn't read as a literal (`maximum: 60 * 60`, a string built at run time), naming that value, since
+its widened type would lose what it says (whole numbers, bounds, formats). It fails too, naming the
+field, on one inside a type it reads from TypeScript (an intersection, a mapped type such as
+`Readonly<…>`, a generic interface), for the same reason. On Deno, `gen` resolves type imports
+through the app's module graph, its import map included; an import it can't resolve is reported at
+the import. A bare name the map sends to a `.ts` file (a workspace package's `pairz`) needs no
+`allowImportingTsExtensions`, and an npm package's own dependencies come from Deno's cache, so
+`Infer` reads its schema's type without `node_modules`.
 
 ## A collection from its type
 
@@ -208,7 +250,9 @@ rules, comments and tags as an Action input. Every insert, replace and update us
 collection checks. Setting `quantity` to zero with `$set` fails with `detail.field` equal to
 `quantity`. In a query or on `ctx.db.collection("order")`, a read returns an `Order` with a string
 `_id`. Leave the top-level `_id` out of the document type. The runtime assigns it on insert and
-checks the remaining fields against the schema.
+checks the remaining fields against the schema. Where code needs a document without its `_id`,
+export its fields' type (`OrderFields`, and `type Order = OrderFields & { _id: string }`) and use
+it: `Omit<Order, "_id">` of an open type keeps only its index signature.
 
 An explicit `schema` takes precedence. Use `defineCollection({ schema })` and `Infer<typeof schema>`
 to share an existing schema, or to write a feature by hand. Starting a type-only collection without
@@ -236,6 +280,87 @@ export default defineCollection({ schema });
 `pairz gen` and `pairz gen --check` stop on a conversion failure. It names the source file and field
 and leaves the build alone. Ejecting writes the current schemas into the feature's own `mod.ts`.
 After ejection, maintain those schemas there.
+
+## An event from its type
+
+A feature declares each event it emits, beyond its collections' changes and its Actions' lifecycle,
+in a file of `events/` named as the event. Give `defineEvent` the type of its data. In
+`features/orders/events/order.shipped.ts`:
+
+```ts
+import { defineEvent } from "pairz";
+
+export interface Shipped {
+  order: string;
+  /** @integer @minimum 1 */
+  boxes: number;
+  carrier?: "post" | "courier";
+}
+
+export default defineEvent<Shipped>({ description: "An order left the warehouse" });
+```
+
+The compiler writes the event's `schema` into the generated feature, with the same type rules,
+comments and tags as an Action's input: a closed object, unless an index signature opens it
+(`[field: string]: unknown`). An `_id` is a field like any other. Here:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "boxes": { "type": "integer", "minimum": 1 },
+    "carrier": { "type": "string", "enum": ["courier", "post"] },
+    "order": { "type": "string" }
+  },
+  "required": ["boxes", "order"],
+  "additionalProperties": false
+}
+```
+
+`ctx.emit("order.shipped", data)` is checked against it. The type doesn't type `emit` or a
+Processor's `event.data`: export it, as here, and import it where you emit or hear the event. The
+interface's own doc comment would be the schema's `description`, so comment it with `//`. An
+explicit `schema` wins (`defineEvent({ schema })`). Starting a type-only event without its generated
+schema reports the event's name and how to fix it.
+
+## A resource's entries, a file each
+
+A resource kind can be a folder: `resources/<kind>/<name>.ts` is the entry `<name>` of
+`resources.<kind>`, and the compiler gathers the folder's files into that kind's object. A kind is a
+file of entries or a folder of them, never both; a host's are in its folder
+(`resources/web/<kind>/<name>.ts`).
+
+**An entry's `input` from its `run`.** An entry whose default export has a `run` with a typed first
+parameter, `run(input: I, …)`, and no `input` gets `input` written from `I`, with the same type
+rules, comments and tags as an Action's input. The entry is the object as written, or the one a call
+wraps (`helper({ … })`, the call's first argument). An entry with an `input` of its own, or whose
+`run` leaves its first parameter untyped, is left as it is. The runtime gives resources no meaning:
+the feature that reads a kind says what its entries' `run` and `input` are for. In
+`features/orders/resources/steps/ship.ts`, for a `steps` kind another feature runs:
+
+```ts
+import type { Context } from "pairz";
+
+export default {
+  description: "Ships an order",
+  run: async (input: {
+    order: string;
+    /** @minimum 1 */
+    boxes?: number;
+  }, ctx: Context) => await ctx.call("order.ship", input),
+};
+```
+
+The generated feature has `resources.steps.ship` with `input`:
+
+```json
+{
+  "type": "object",
+  "properties": { "boxes": { "type": "number", "minimum": 1 }, "order": { "type": "string" } },
+  "required": ["order"],
+  "additionalProperties": false
+}
+```
 
 ## A named query's input from its type
 
@@ -289,7 +414,7 @@ resources. The compiler itself loads the declaration modules and calls `features
 handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.97/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.98/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
 
@@ -541,6 +666,60 @@ points in `features/orders/` with local imports and gives that feature a specifi
 `package.json`. Existing `#pairz` imports keep working. Commit these files and the regenerated
 names. `--eject` with no feature takes over all generated features.
 
+### Move a hand-written feature into folders
+
+The other way round, a feature written as one `defineFeature({ … })` moves into `features/<name>/` a
+declaration at a time, and declares the same (its name is its folder's). Keep its
+`describe(feature)` from before, as JSON, to compare with the generated one's after:
+
+| In `defineFeature({ … })`                                  | In `features/<name>/`                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| `requires`, `guard`, `who`, `check`, `labels`, `defaults`… | `feature.ts`: `export default { … } satisfies Partial<Feature>`   |
+| The Action `"order.ship": { … }`                           | `actions/order.ship.ts`: `export default defineAction({ … })`     |
+| The collection `order`, with its queries                   | `collections/order.ts`: `export default defineCollection<T>({…})` |
+| An event, Processor or schedule `x`                        | `events/x.ts`, `processors/x.ts`, `schedules/x.ts`                |
+| `resources.names` (its object of entries)                  | `resources/names.ts`, or an entry a file: `resources/names/x.ts`  |
+| `adapters.mail.local`                                      | `adapters/mail/local.ts`                                          |
+| The Route `/hooks/voice/:name/over`                        | `routes/hooks/voice/[name]/over.ts`                               |
+| The View `context:notes`                                   | `views/context/notes.ts`                                          |
+| Its web side's own fields, Views and resources (`x-web`)   | `feature.web.ts`, `views/web/…`, `resources/web/…`                |
+| Code that isn't a declaration (helpers, types, components) | `lib/`                                                            |
+| What other features use of it                              | `contract.ts`, `contract.web.ts`, `contract.server.ts`            |
+
+1. `git mv` the file to `feature.ts`, so its history follows, then move each declaration out to its
+   own file, with a default export.
+2. Give Action inputs, documents and events' data types where the type says what the schema did, by
+   the rules above. A resource entry with a `run` and an `input` moves to a file of its own
+   (`resources/<kind>/<name>.ts`), its `run` typed and its `input` gone
+   ([a resource's entries](#a-resources-entries-a-file-each)). Keep a schema by hand where the type
+   can't say it (`input`, `schema`).
+3. Run `pairz gen`, import the feature from `#pairz/features/<name>/mod.ts`, and compare its
+   `describe()`: a difference is a change to what it declares.
+
+A kind lives in folders or in `feature.ts`, never both: a feature with a Route no file name can say
+(a bare `*`, a host) keeps all its Routes in `feature.ts`. A View outside a host's folder is a `.ts`
+file: for a component, re-export it from `lib/`
+(`export { shellView as default } from "../lib/shell.tsx";`). A function that makes a feature stays
+one, in `lib/`, exported from `contract.ts`.
+
+## A package of features
+
+A package that ships features rather than an app, such as a product package, runs
+`pairz gen --package` where its `features/` folder is. It writes each feature's entry points into
+the feature's own folder, to commit with it: `features/orders/mod.ts`, and `web.ts` or `terminal.ts`
+when the feature has Views, resources or fields for that host. Each exports the feature by name, its
+name in camel case (`orders-web` is `ordersWeb`), and by default; each re-exports the feature's
+`contract.ts`, and the doc comment `feature.ts` opens with goes above the export. What only the
+browser loads (hooks, calls to the server) goes in `contract.web.ts`, which only `web.ts`
+re-exports, so the server's entry loads none of it. What only the server loads (Node's built-ins, a
+program) goes in `contract.server.ts`, which only `mod.ts` re-exports: a bundler follows even a lazy
+`import()`, so it can't stay in `contract.ts` when the feature has a web side. A package exports
+these files (`"./orders": "./features/orders/mod.ts"`), and needs no `app.ts`, names file or
+`SURFACE.md`. The files import `pairz` by name, or by a path when the package is Pairz itself
+(`--runtime runtime/mod.ts`). `pairz gen --package --check` writes nothing and fails while an entry
+is stale, missing or left behind. A feature folder with a `mod.ts` the compiler didn't write is
+assembled by hand and left alone; a feature's `tests/` folder is its tests, not declarations.
+
 ## A feature, end to end
 
 A collection, a tool that adds to it, an Action for what's more than a save, a View for the model, a
@@ -575,7 +754,7 @@ person it works for, under the rules):
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/features/agents";
+import { tool } from "pairz/features/chat";
 
 export default {
   // A plain save: the tool writes the collection, under the rules, as its agent's person.
@@ -683,8 +862,11 @@ when the message names it ("add task" for `add_task`).
 ```ts
 import { defineFeature, type Feature } from "pairz";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access, devSignIn } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { devSignIn } from "pairz/features/dev-sign-in";
 import orders from "#pairz/features/orders/mod.ts";
 import tasks from "#pairz/features/tasks/mod.ts";
 
@@ -693,7 +875,7 @@ export function features(settings: { openai?: string } = {}): Feature[] {
   const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
   const app = defineFeature({ name: "app-settings", resources: { provider, model } });
   // Settings change resources, never the list: `pairz gen` reads it with none.
-  return [models, chat, ...access, devSignIn, orders, tasks, app];
+  return [models, chat, spaces, identity, contacts, devSignIn, orders, tasks, app];
 }
 ```
 

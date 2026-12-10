@@ -12,7 +12,7 @@ order: 3
 Skills: know-how an agent reads only when it needs it.
 
 ```ts
-import { skills } from "pairz/features/agents";
+import { skills } from "pairz/features/skills";
 ```
 
 ## How it works
@@ -44,8 +44,8 @@ It keeps 2 collections, each on the record: every change to one is an event.
 
 | Collection  | Kept as   | Fields                                                              |
 | ----------- | --------- | ------------------------------------------------------------------- |
-| `skill`     | documents | `in`, `name`, `description`, `size`, `files`, `by`, `at`, `updated` |
-| `skillFile` | documents | `skill`, `in`, `path`, `text`                                       |
+| `skill`     | documents | `at`, `by`, `description`, `files`, `in`, `name`, `size`, `updated` |
+| `skillFile` | documents | `in`, `path`, `skill`, `text`                                       |
 
 The access rules cover `skill` and `skillFile`: each document is in a space, and only those who
 reach the space reach it.
@@ -74,9 +74,9 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action         | Required                                    | Optional                                       |
 | -------------- | ------------------------------------------- | ---------------------------------------------- |
-| `skill.create` | `in`, `name`, `description`, `instructions` | `files`                                        |
+| `skill.create` | `description`, `in`, `instructions`, `name` | `files`                                        |
 | `skill.delete` | `skill`                                     |                                                |
-| `skill.update` | `skill`                                     | `name`, `description`, `instructions`, `files` |
+| `skill.update` | `skill`                                     | `description`, `files`, `instructions`, `name` |
 
 Agents act through its tool, as whoever they work for:
 
@@ -105,7 +105,7 @@ Nothing to set. It reads `skills`, resource kinds the app and other features fil
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

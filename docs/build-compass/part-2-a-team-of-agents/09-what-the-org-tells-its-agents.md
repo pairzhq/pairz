@@ -88,7 +88,7 @@ export default defineCollection<Brief>({
 
 ```ts
 import { defineAction, failure, inPerson } from "pairz";
-import { must, ORG } from "pairz/features/access/contract";
+import { must, ORG } from "pairz/features/spaces/contract";
 import { BRIEF, LONGEST } from "../lib/brief.ts";
 
 /**

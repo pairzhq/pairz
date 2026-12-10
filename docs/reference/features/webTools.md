@@ -12,7 +12,7 @@ order: 3
 Web tools: agents that search the web and read a page, without a computer.
 
 ```ts
-import { webTools } from "pairz/features/agents";
+import { webTools } from "pairz/features/webTools";
 ```
 
 ## How it works
@@ -110,7 +110,7 @@ It also reads `spending`, resource kinds the app and other features fill.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

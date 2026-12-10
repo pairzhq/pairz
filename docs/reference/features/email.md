@@ -14,8 +14,8 @@ Email: the app's port for sending it.
 ## Mail in tests: the capture adapter
 
 Send invoices and receipts with `ctx.call("email.send", { to, subject, text, html, attachments })`.
-For tests, import `captureEmail` from `pairz/features/access/email`. Register the mailbox as an
-adapter and select it with the email resource:
+For tests, import `captureEmail` from `pairz/features/email`. Register the mailbox as an adapter and
+select it with the email resource:
 
 ```ts
 const inbox = captureEmail();
@@ -33,7 +33,7 @@ never sends, so an app whose `links` origin is public refuses to start with it, 
 [A complete test and .eml files on disk](../../build-compass/part-5-many-people-shipped/17-sign-in-and-people.md#the-test).
 
 ```ts
-import { email } from "pairz/features/access";
+import { email } from "pairz/features/email";
 ```
 
 ## How it works
@@ -66,7 +66,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action       | Required                | Optional                                 |
 | ------------ | ----------------------- | ---------------------------------------- |
-| `email.send` | `to`, `subject`, `text` | `html`, `from`, `replyTo`, `attachments` |
+| `email.send` | `subject`, `text`, `to` | `attachments`, `from`, `html`, `replyTo` |
 
 Other features call it through its adapters: `email` (`capture`, `console`, `resend`, `sendmail`,
 `smtp`).
@@ -96,7 +96,7 @@ It also reads `links`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

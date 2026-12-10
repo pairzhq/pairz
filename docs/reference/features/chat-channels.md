@@ -13,7 +13,7 @@ Channels, ready made: a feature for the page that shows a space's threads as cha
 instead of chats (ChatGPT-like).
 
 ```ts
-import { chatChannels } from "pairz/features/agents/web";
+import { chatChannels } from "pairz/features/chat-channels";
 ```
 
 ## How it works
@@ -22,13 +22,15 @@ A space's few named, long-lived threads, listed by name under it; each added by 
 ("Add channel") or the space's header, nowhere else; every space starts with "general", which stays;
 opening a space goes back to the channel last open there. Routine runs, side work agents started and
 chats from before are listed apart, under "Other conversations"; renaming one makes it a channel.
-Same threads either way: only how they're presented changes.
+Same threads either way (chat's lib/threads.ts): only how they're presented changes.
 
 ```ts
 // the page
-import { chatChannels, chatChannelsPtBR, chatWeb } from "pairz/features/agents/web";
+import { chatChannels } from "pairz/features/chat-channels";
+import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
+import { chatWeb } from "pairz/features/chat/web";
 await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
-// in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBR]
+// in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
 // the server, so agents keep side work in subthreads
 chat: {
   channels: true;
@@ -70,7 +72,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

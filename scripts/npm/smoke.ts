@@ -99,7 +99,7 @@ const APP = `import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { postgresStore } from "pairz/stores/postgres";
 import { models } from "pairz/features/models";
-import { chat, type Message } from "pairz/features/agents";
+import { chat, type Message } from "pairz/features/chat";
 
 const url = process.argv[2];
 const schema = \`npm_smoke_\${crypto.randomUUID().slice(0, 8)}\`;
@@ -121,10 +121,11 @@ console.log(\`  \${url ? "postgres" : "memory"}: \${reply.from}: \${reply.text}\
 `;
 
 const BROWSER = `import { web } from "pairz/web";
-import { webShell } from "pairz/features/interfaces/web";
-import { chatWeb, memoryWeb } from "pairz/features/agents/web";
-import { spacesWeb } from "pairz/features/access/web";
-import { computersWeb } from "pairz/features/compute/web";
+import { webShell } from "pairz/features/web-shell";
+import { chatWeb } from "pairz/features/chat/web";
+import { memoryWeb } from "pairz/features/memory/web";
+import { spacesWeb } from "pairz/features/spaces/web";
+import { computersWeb } from "pairz/features/computers/web";
 ${
   packages.length
     ? `import { boardsWeb, documentsWeb } from "@pairz/work/web";
@@ -149,9 +150,11 @@ await web({
 const PRODUCTS_APP = `import { type Actor, createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access, identity } from "pairz/features/access";
-import { usage } from "pairz/features/billing";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { usage } from "pairz/features/usage";
 import { boards, documents } from "@pairz/work";
 import { team, tiers } from "@pairz/team";
 import { credits } from "@pairz/billing";
@@ -166,7 +169,7 @@ const app = defineFeature({
 });
 const org = await createRuntime({
   store: memoryStore(),
-  features: [models, chat, ...access, usage, credits, team, tiers, boards, documents, app],
+  features: [models, chat, spaces, identity, contacts, usage, credits, team, tiers, boards, documents, app],
 });
 const ana: Actor = { kind: "person", id: "ana" };
 const { space } = await org.call<{ space: string }>("space.personal", {}, { actor: ana });

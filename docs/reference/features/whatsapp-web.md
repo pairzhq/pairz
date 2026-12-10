@@ -12,7 +12,7 @@ order: 3
 WhatsApp's web front end, for the browser.
 
 ```ts
-import { whatsappWeb } from "pairz/features/interfaces/web";
+import { whatsappWeb } from "pairz/features/whatsapp/web";
 ```
 
 ## How it works
@@ -50,7 +50,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`whatsapp`](whatsapp.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

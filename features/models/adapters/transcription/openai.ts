@@ -1,7 +1,7 @@
 /** OpenAI transcription: POST /audio/transcriptions (multipart). */
-import { post } from "../../shared/provider.ts";
-import { OPENAI } from "../llm/openai-compatible.ts";
-import type { TranscriptionAdapter } from "../../shared/transcribe.ts";
+import { post } from "../../lib/provider.ts";
+import { OPENAI } from "../../lib/endpoints.ts";
+import type { TranscriptionAdapter } from "../../lib/transcribe.ts";
 
 const EXTENSIONS: Record<string, string> = {
   "audio/webm": "webm",
@@ -16,7 +16,7 @@ const EXTENSIONS: Record<string, string> = {
   "audio/flac": "flac",
 };
 
-export const openai: TranscriptionAdapter = {
+const openai: TranscriptionAdapter = {
   async transcribe({ connection, options, audio, signal }) {
     const form = new FormData();
     const base = audio.type.split(";")[0].trim();
@@ -46,3 +46,5 @@ export const openai: TranscriptionAdapter = {
     };
   },
 };
+
+export default openai;

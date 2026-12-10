@@ -7,8 +7,11 @@ import type { Pipeline } from "./aggregate.ts";
 import type { Op } from "./ops.ts";
 import type { Doc, Filter, FindOptions, Update } from "./store.ts";
 
-/** A type-only declaration before gen supplies its collection schema. */
-export const missingCollectionSchema = { not: {} } as const;
+/**
+ * The schema of a type-only declaration (a collection's, an event's) until `pairz gen` writes it.
+ * Nothing fits it, and the runtime doesn't start with one left.
+ */
+export const missingSchema = { not: {} } as const;
 
 export type WithId<T> = T & { _id: string };
 

@@ -6,11 +6,21 @@
  * page says, and an app's own feature after it still has the last word.
  */
 import { assert, assertEquals, assertNotEquals } from "@std/assert";
-import "../../../features/agents/web.tsx";
-import "../../../features/access/web.tsx";
-import "../../../features/billing/web.tsx";
-import "../../../features/compute/web.tsx";
-import "../../../features/interfaces/web.tsx";
+import "../../../features/chat/web.ts";
+import "../../../features/chat-channels/mod.ts";
+import "../../../features/chat-channels-pt-br/mod.ts";
+import "../../../features/memory/web.ts";
+import "../../../features/skills/web.ts";
+import "../../../features/routines/web.ts";
+import "../../../features/spaces/web.ts";
+import "../../../features/accounts/web.ts";
+import "../../../features/contacts/web.ts";
+import "../../../features/usage/web.ts";
+import "../../../features/computers/web.ts";
+import "../../../features/web-shell/mod.ts";
+import "../../../features/api/web.ts";
+import "../../../features/push/web.ts";
+import "../../../features/whatsapp/web.ts";
 import "../mod.ts";
 import { defineFeature } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";

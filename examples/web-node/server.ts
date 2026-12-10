@@ -22,7 +22,7 @@ import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";
 import { bundle, listen } from "../../hosts/web/node/mod.ts";
-import { devSignIn } from "../../features/access/mod.ts";
+import { devSignIn } from "../../features/dev-sign-in/mod.ts";
 import { features } from "./app.ts";
 
 const { values } = parseArgs({

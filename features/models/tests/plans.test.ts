@@ -21,7 +21,7 @@ import models, {
   type PlanPays,
   type Provider,
 } from "../mod.ts";
-import { loadCatalog, resolve } from "../shared/choice.ts";
+import { loadCatalog, resolve } from "../lib/choice.ts";
 import { test } from "../../../testing/mod.ts";
 
 await loadCatalog();

@@ -12,7 +12,7 @@ order: 3
 Memory: what agents know across conversations.
 
 ```ts
-import { memory } from "pairz/features/agents";
+import { memory } from "pairz/features/memory";
 ```
 
 ## How it works
@@ -52,7 +52,7 @@ It keeps 2 collections, 1 of them on the record.
 
 | Collection       | Kept as   | Fields                                                                                                   |
 | ---------------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| `memory`         | documents | `text`, `about`, `core`, `in`, `by`, `source`, `was`, `at`, `updated`, `forgotten`; vectors: `embedding` |
+| `memory`         | documents | `about`, `at`, `by`, `core`, `forgotten`, `in`, `source`, `text`, `updated`, `was`; vectors: `embedding` |
 | `memoryProgress` | documents | `pending`                                                                                                |
 
 The access rules cover `memory`: each document is in a space, and only those who reach the space
@@ -127,7 +127,7 @@ You set it in `resources.memory`.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.97`.
+It ships with `pairz@1.0.0-rc.98`.
 
 ## Listing
 

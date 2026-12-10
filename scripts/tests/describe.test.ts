@@ -266,11 +266,17 @@ test({
   name: "sources: Pairz's own features, as their code shows them",
   ignore: runtime !== "deno",
   fn: async () => {
-    const access = join(ROOT, "features/access/mod.ts");
-    const google = await found(access, "googleSignIn", "google-sign-in", ROOT);
+    const google = await found(
+      join(ROOT, "features/google-sign-in/mod.ts"),
+      "googleSignIn",
+      "google-sign-in",
+      ROOT,
+    );
     // Its files, relative to the root scanned and posix on every OS.
-    assertEquals(google.home, "features/access/google/mod.ts");
-    assert(google.files.every((f) => f.startsWith("features/access/google/") && !f.includes("\\")));
+    assertEquals(google.home, "features/google-sign-in/mod.ts");
+    assert(
+      google.files.every((f) => f.startsWith("features/google-sign-in/") && !f.includes("\\")),
+    );
     assertEquals(google.reads, ["google"]);
     assertEquals(google.settings.map((s) => [s.kind, s.type, s.inContract]), [[
       "google",
@@ -280,16 +286,21 @@ test({
     assertEquals(google.settings[0].fields.map((f) => [f.name, f.optional]), [["clientId", false]]);
     assertMatch(google.summary!, /^Google sign-in: /);
 
-    // Two features in one file: the email port reads what its own declaration does.
-    const email = await found(access, "email", "email", ROOT);
-    const signIn = await found(access, "emailSignIn", "email-sign-in", ROOT);
+    // Two features that work together: the email port reads what its own declaration does.
+    const email = await found(join(ROOT, "features/email/mod.ts"), "email", "email", ROOT);
+    const signIn = await found(
+      join(ROOT, "features/email-sign-in/mod.ts"),
+      "emailSignIn",
+      "email-sign-in",
+      ROOT,
+    );
     assert(email.files.length < signIn.files.length);
     assert(email.reads.includes("email"));
     assert(signIn.reads.includes("emailSignIn"));
 
     // A map of entries: each WhatsApp number's settings, its token a secret.
     const whatsapp = await found(
-      join(ROOT, "features/interfaces/mod.ts"),
+      join(ROOT, "features/whatsapp/mod.ts"),
       "whatsapp",
       "whatsapp",
       ROOT,
@@ -323,7 +334,7 @@ test({
     ]);
     const markdown = await cli("packages/work/mod.ts", "boards", "--markdown");
     assert(new TextDecoder().decode(markdown.stdout).includes("## What it keeps"));
-    const wrong = await cli("features/agents/mod.ts", "openapi");
+    const wrong = await cli("features/openapi/mod.ts", "openapi");
     assertFalse(wrong.success);
     assertMatch(new TextDecoder().decode(wrong.stderr), /makes a feature/);
   },

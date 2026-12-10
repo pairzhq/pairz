@@ -26,9 +26,11 @@ call needs no model.
 import { type Actor, createRuntime, defineAction, defineFeature, peopleOrContacts } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { models } from "pairz/features/models";
-import { chat, tool } from "pairz/features/agents";
-import { access } from "pairz/features/access";
-import { mcp } from "pairz/features/interfaces";
+import { chat, tool } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { mcp } from "pairz/features/mcp";
 
 const booking = {
   type: "object",
@@ -78,7 +80,7 @@ const salon = defineFeature({
 
 const runtime = await createRuntime({
   store: memoryStore(),
-  features: [models, chat, ...access, mcp, salon],
+  features: [models, chat, spaces, identity, contacts, mcp, salon],
 });
 
 // The record: every write names who made it, for whom, and where.
@@ -149,7 +151,7 @@ ana sees: Tue 10:00, Wed 15:00
 
 ## Install and run
 
-Start a new app with `npx pairz@1.0.0-rc.97 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.98 init orders`. The starter includes the compiler, a
 feature, a web page and tests. [Start an app](docs/guides/the-compiler.md#start-an-app).
 
 To add the runtime to an existing project:
@@ -157,7 +159,7 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.97   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.98   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
@@ -170,7 +172,7 @@ Save the example as `salon.ts`, and run it with an OpenAI key:
 OPENAI_API_KEY=sk-… node salon.ts    # or bun salon.ts, or deno run -A salon.ts
 ```
 
-On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.97"`) so the
+On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.98"`) so the
 imports read the same everywhere. Pairz runs on Node 24+, Deno 2.9+ and Bun, and it's built on web
 standards, for the browser too. Cloudflare Workers runs it with each unit's owner in a Durable
 Object (`pairz/workers`).
@@ -246,9 +248,9 @@ The runtime keeps these promises at every door, so your features don't have to.
 ## In the box
 
 Pairz's standard features are built the way yours are. Add the ones you need, and change them
-through their resources instead of forking them. They come by theme from `pairz/features/<theme>`,
-or one at a time (`pairz/features/interfaces/mcp`), and their front ends from `/web` and `/terminal`
-beside the theme.
+through their resources instead of forking them. Each comes from its own entry point,
+`pairz/features/<name>` (`pairz/features/mcp`), and its front ends from `/web` and `/terminal`
+beside it (`pairz/features/chat/web`).
 
 **The doors**
 

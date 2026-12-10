@@ -230,7 +230,7 @@ actor's work makes (reads and deletes ANDed with the rule, inserts and what upda
 `ctx.as(actor)` / `ctx.as()` with `via`; constant-time key comparison. See
 `runtime/tests/actor.test.ts`.
 
-The access feature's first part, `spaces` (`features/access`):
+The access feature's first part, `spaces` (`features/spaces`):
 
 - **Spaces and members are documents** (`space`, `member`: `person:ana` → `launch`, role `editor`),
   not edges: every change is an event (the audit trail), reads are cached by the owner, and observed

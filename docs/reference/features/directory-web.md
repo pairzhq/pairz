@@ -35,9 +35,9 @@ Add it beside the web shell's, in the browser; without it, the shell has no org 
 - **Staff's console** (`console`, at `/console`): every org, to enter, rename, suspend, move, export
   or delete, and gift codes of credits.
 
-Its browser half (`useOrgs`, `enterOrg`, `refreshOrgs`…) is here too, and in its contract.ts for
-other features' front ends. Its words keep the keys they had in the shell (`shell.<key>`; see
-views/web/words.ts).
+Its browser half (`useOrgs`, `enterOrg`, `refreshOrgs`…) is in its contract.ts, for it and for other
+features' front ends. Its words keep the keys they had in the shell (`shell.<key>`; see
+lib/web/words.ts).
 
 ```ts
 await web({ features: [webShell, chatWeb, spacesWeb, directoryWeb], root });
@@ -66,7 +66,7 @@ Nothing to set. It reads `orgSettings`, resource kinds the app and other feature
 
 The runtime doesn't start without [`web-shell`](web-shell.md): add it too.
 
-It ships in a package of its own, `@pairz/directory@1.0.0-rc.97`, for `pairz` `1.0.0-rc.97`: install
+It ships in a package of its own, `@pairz/directory@1.0.0-rc.98`, for `pairz` `1.0.0-rc.98`: install
 it beside `pairz`.
 
 ## Listing

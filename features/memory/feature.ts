@@ -1,0 +1,57 @@
+/**
+ * Memory: what agents know across conversations.
+ *
+ * - A memory is one self-contained statement about someone or something: a
+ *   person ("Ana prefers venues with a garden"), the agent itself, one
+ *   thread, or everyone. Memories are documents with a vector field, so
+ *   recall is semantic when there is an embedder, and always matches words.
+ * - Agents have how to use memory in their stable system text, as Pairz's
+ *   own instructions: look (recall, and back through the conversation)
+ *   before saying they don't know or don't have something. As a conversation
+ *   begins, they're told the core memories about whoever is in it (the person
+ *   they work for too, there or not: a chat one agent handed another); after
+ *   that, each turn, the other memories most relevant to what it's about (the
+ *   latest message, the two before it, its title), each saying when and where
+ *   it was learned.
+ * - Agents remember, recall and forget with tools offered to all of them.
+ *   Remembering what they already know updates it instead of repeating it.
+ *   With spaces (the access feature), a memory lives where it was learned:
+ *   recall searches where the conversation is (in its person's own Personal
+ *   space, which only they see, everywhere they can read), or another space
+ *   it names (`in`), within what the conversation may draw on. Recall
+ *   also opens where a memory was learned (`source`).
+ * - With an extractor model (`memoryExtraction`, beside it), memories also
+ *   arrive on their own: every few messages, and once a conversation has been
+ *   quiet a while, it reads what was said since and writes down what's worth
+ *   keeping.
+ * - Memories move in from another app as they were (`memory.import`, the
+ *   system's): in a space, with whom each is about, who wrote it and when.
+ *
+ * Settings are the `memory` resource, which an app patches:
+ *
+ * ```ts
+ * resources: { memory: { embedder: "openai/text-embedding-3-small", extractor: "openai/gpt-5.4-mini" } }
+ * ```
+ *
+ * Works with the chat feature: it reads `message` and adds `context` entries
+ * and tools that chat gives its agents.
+ */
+import { failure, type Feature } from "../../runtime/mod.ts";
+import { settingsOf } from "./lib/settings.ts";
+
+export default {
+  requires: ["chat"],
+  // Its records change through its Actions, never written directly from outside.
+  guard: (_actor, { collection, access, direct }) => {
+    if (direct && access === "write" && ["memory", "memoryProgress"].includes(collection)) {
+      throw failure("forbidden", `"${collection}" changes through the memory feature's Actions.`, {
+        public: true,
+      });
+    }
+    return undefined;
+  },
+  async check(merged) {
+    const { embedder } = settingsOf(merged);
+    if (embedder) await merged.call("models.check", { model: embedder, port: "embeddings" });
+  },
+} satisfies Partial<Feature>;

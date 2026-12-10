@@ -7,7 +7,7 @@ order: 12
 
 # Agents: their settings, tools and prompt
 
-An agent is an entry of the `agents` resource, run by the `chat` feature (`pairz/features/agents`).
+An agent is an entry of the `agents` resource, run by the `chat` feature (`pairz/features/chat`).
 Its tools are entries of the `tools` resource, and what it reads is Views. Nothing in an agent's
 prompt is written by hand: a feature changes what a model reads the way it changes a screen, by
 adding Views.
@@ -58,7 +58,7 @@ A tool is either code, made with `tool()`, or an Action, by name.
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/features/agents";
+import { tool } from "pairz/features/chat";
 
 export const tools = {
   // An Action, as a tool: its description and input are the Action's, and calling it calls the
@@ -75,6 +75,31 @@ export const tools = {
   }),
 };
 ```
+
+Or give `run`'s input a type and leave `input` out: in a file of its own,
+`features/<feature>/resources/tools/<name>.ts`, `pairz gen` writes its `input` from that type, with
+the rules, comments and tags of an Action's
+([a resource's entries](the-compiler.md#a-resources-entries-a-file-each)).
+`features/bookings/resources/tools/book.ts`:
+
+```ts
+import { failure } from "pairz";
+import { tool } from "pairz/features/chat";
+
+export default tool({
+  description: "Books a slot, like 'Wed 15:00'.",
+  run: async ({ slot }: { slot: string }, ctx) => {
+    if (!ctx.in) throw failure("invalid", "Book in a space.", { public: true });
+    return await ctx.call("booking.make", { slot, in: ctx.in, thread: ctx.thread });
+  },
+});
+```
+
+The generated feature gives it
+`input: { type: "object", properties: { slot: { type: "string" } }, required: ["slot"], additionalProperties: false }`.
+A `run` whose input has no type, and no `input`, takes any object. So does a typed `run` outside a
+file of its own (inline in a feature's `tools`), and `tool<T>()` with no `input` and `run`'s input
+not annotated, even in one: `pairz gen` reads only the annotation, in a file of its own.
 
 A tool's `run` gets the input and a context: the feature code's `Context`
 ([Contexts](../reference.md#contexts)) as the agent working for its person, where the chat is

@@ -34,7 +34,9 @@ import {
 } from "../runtime/mod.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
-import { access } from "../features/access/mod.ts";
+import { spaces } from "../features/spaces/mod.ts";
+import { identity } from "../features/identity/mod.ts";
+import { contacts } from "../features/contacts/mod.ts";
 
 const args = parseArgs(Deno.args, { string: ["postgres", "runs"] });
 const SPACES = 1_000, NOTES = 50, MINE = 500;
@@ -127,7 +129,7 @@ const app = defineFeature({
   },
 });
 
-const runtime = await createRuntime({ store, features: [...access, app] });
+const runtime = await createRuntime({ store, features: [spaces, identity, contacts, app] });
 try {
   for (let from = 0; from < SPACES * NOTES; from += 5_000) {
     await runtime.call("bench.fill", { from });

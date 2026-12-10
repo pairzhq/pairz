@@ -2,7 +2,7 @@
  * Merges features into one registry of primitives. The owner and every
  * executor build the same registry from the same features.
  */
-import { missingCollectionSchema } from "./collection.ts";
+import { missingSchema } from "./collection.ts";
 import { Validator } from "@cfworker/json-schema";
 import type {
   ActionDef,
@@ -337,7 +337,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
   for (const feature of features) {
     for (const [name, def] of Object.entries(feature.collections ?? {})) {
       if ("schema" in def) {
-        if (def.schema === missingCollectionSchema) {
+        if (def.schema === missingSchema) {
           throw invalid(
             `Collection "${name}" has no schema: run \`pairz gen\` or write \`schema\`.`,
           );
@@ -371,6 +371,11 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
       }
       const allow = def.allow ?? feature.defaults?.allow;
       into(registry.actions, { [name]: allow === def.allow ? def : { ...def, allow } }, "action");
+    }
+    for (const [name, def] of Object.entries(feature.events ?? {})) {
+      if (def.schema === missingSchema) {
+        throw invalid(`Event "${name}" has no schema: run \`pairz gen\` or write \`schema\`.`);
+      }
     }
     into(registry.events, feature.events, "event");
     for (const [name, def] of Object.entries(feature.processors ?? {})) {
