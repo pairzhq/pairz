@@ -1,6 +1,6 @@
 ---
 title: "The web toolkit"
-description: "The pieces web front ends are made of, laid out and themed without CSS: layout, forms, confirmations, records in dialogs and refused fields, table exports and totals, dates (ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets."
+description: "The pieces web front ends are made of, laid out and themed without CSS: layout, matching an existing screen (alignment, toolbar order, prefixes, placeholders, empty lists), forms, confirmations, records in dialogs and refused fields, table exports (typed JSON) and totals, dates (instants and day-times across time zones, ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets."
 section: Guides
 order: 8
 ---
@@ -941,6 +941,44 @@ page language's.
   name="received_at"
 />;
 ```
+
+### Time zones: instants and day-times
+
+A time is one of two kinds, and a field holds one kind always:
+
+- **An instant** is a moment, the same everywhere: an ISO string with its zone
+  (`2026-11-16T17:30:05.000Z`, what `new Date().toISOString()` writes), as the record's events and a
+  document's `createdAt` are. It's shown on a clock: the app's time zone says its day and time, so
+  when the app's zone setting changes, the time shown moves with it, as it should. `Time` says it in
+  words, and `DetailList` does too.
+- **A day-time** is a clock time, with no zone: `YYYY-MM-DD HH:mm` or `YYYY-MM-DD HH:mm:ss`, the
+  app's clock as it read. `DateTimePicker` writes it, `nowIn(timeZone, 1, undefined, true)` gives
+  now as one, and `formatPattern(value, "dd/MM/yyyy HH:mm:ss")` or `formatDayTime` shows it as
+  written. Nothing moves it: a changed zone setting, the browser's zone or the server's don't.
+  `DetailList` shows a date-time without a zone as written too.
+
+A business record's own time (a sale rung up, a visit booked, an entry in a ledger) is a day-time:
+what the shop's clock said, shown as written. That's also what an app being rebuilt kept when it
+stored local times with no zone: keep them as day-times, and never convert them to instants with a
+guessed zone. Keep an instant for what must name one moment across places (a reminder that goes out,
+an event of the record), and show it in the app's zone.
+
+Two conversions, both explicit:
+
+```ts
+import { dateOfDayTime, formatPattern, nowIn } from "pairz/web";
+
+// An instant, read on the app's clock: a day-time, to show or to keep as the record's own.
+const atTheShop = nowIn("America/Sao_Paulo", 1, new Date("2026-11-16T17:30:05Z"), true);
+// "2026-11-16 14:30:05"
+formatPattern(atTheShop, "dd/MM/yyyy HH:mm:ss"); // "16/11/2026 14:30:05"
+// A day-time, as the moment it names in a zone: to compare with instants.
+dateOfDayTime("2026-11-16 14:30:05", "America/Sao_Paulo")?.toISOString();
+// "2026-11-16T17:30:05.000Z"
+```
+
+Day-times sort and compare as text (`at >= "2026-11-01" && at <= "2026-11-30 23:59:59"`), so a range
+of a report reads them as they're stored.
 
 ### Date ranges with seconds
 

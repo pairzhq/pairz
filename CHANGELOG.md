@@ -27,6 +27,14 @@
   formats, and sheets given to `exportFile` and `exportTableFile`, are as they were.
   [Exporting a table](docs/guides/the-web-toolkit.md#exporting-a-table). Test:
   `hosts/web/tests/json-export.test.ts`.
+- **A date-time with no zone shows as written in `DetailList`.** `2026-11-16 14:30:05` (a day-time,
+  as `DateTimePicker` and `nowIn` write it) was read as an instant in the browser's zone and said in
+  words; it's now its date and time as written, whatever the page's or the app's zone. One with a
+  zone (`…Z`, `-03:00`) is an instant, as before. The guide's
+  [time zones: instants and day-times](docs/guides/the-web-toolkit.md#time-zones-instants-and-day-times)
+  says which a field keeps (a record's own time is a day-time, so a changed zone setting never moves
+  it), and how to convert between them (`nowIn`, `dateOfDayTime`). Test:
+  `hosts/web/tests/time-zones.test.tsx`.
 - **An icon name the toolkit doesn't have draws a plain ring** instead of nothing, and the console
   says which name, once. Test: `hosts/web/tests/layout.test.tsx`.
 

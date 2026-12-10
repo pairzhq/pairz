@@ -830,6 +830,12 @@ time, with no zone. `todayIn(timeZone)` and `nowIn(timeZone, …)` give today an
 time zone, and every picker writes and reads in the app's `format` pattern. Never a `Date`'s ISO
 string, and never `toLocaleString`, which follow the browser and not the app.
 
+A record's own time (a visit, a sale) is a day-time, shown as written, so changing the app's zone
+setting never moves it; an instant (`…Z`, as the record's events are) is shown in the app's zone,
+and moves with it.
+[Time zones: instants and day-times](the-web-toolkit.md#time-zones-instants-and-day-times) has the
+convention, and the conversions between the two.
+
 This list has every visit of a range of days in the browser, so the table searches, sorts, pages and
 exports them itself, every matching row with `exportAll`:
 

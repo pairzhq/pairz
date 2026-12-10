@@ -1,6 +1,7 @@
 /**
- * One value, as a detail page shows it, by what it is: a time (in words, the
- * date on hover), Yes or No, a number grouped, an id in mono with a way to
+ * One value, as a detail page shows it, by what it is: a time (an instant,
+ * with its zone: in words, the date on hover; a day-time, with none: as
+ * written, never moved to another zone), Yes or No, a number grouped, an id in mono with a way to
  * copy it, a link to the web, text (long text clamped, with "Show more"), a
  * few short values as chips, and a document or list inside as a nested
  * detail list (folded when it's big). Nothing (null, empty) is a quiet "—".
@@ -14,7 +15,7 @@ import type { ReactNode } from "react";
 import { Chip } from "./chip.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { DetailList } from "./detail-list.tsx";
-import { formatDate, formatNumber, lang } from "../words.ts";
+import { formatDate, formatDateTime, formatNumber, lang } from "../words.ts";
 import { Icon } from "./icon.tsx";
 import { LongText } from "./long-text.tsx";
 import { safeHref } from "./markdown/spans.ts";
@@ -59,6 +60,28 @@ const ID_FIELD = /(?:^_?id|Id|_id)$/;
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** The zone a date-time ends with, which makes it an instant: without one, it's a day-time. */
+const ZONED = /(?:Z|[+-]\d{2}:?\d{2})$/;
+
+/**
+ * A day-time (`2026-11-16 14:30`, `…T14:30:05`: no zone) as written, in the page language's date
+ * and time: the clock time it says, whatever the page's or the app's zone.
+ */
+function dayTime(value: string): ReactNode {
+  const [day, time] = value.split(/[T ]/);
+  const [year, month, date] = day.split("-").map(Number);
+  const [hour, minute, second] = time.split(":").map((part) => Math.floor(Number(part)));
+  const seconds = second !== undefined;
+  return (
+    <time dateTime={`${day}T${time}`} className="pairz-value-day-time">
+      {formatDateTime(new Date(Date.UTC(year, month - 1, date, hour, minute, second ?? 0)), {
+        dateStyle: "medium",
+        timeStyle: seconds ? "medium" : "short",
+        timeZone: "UTC",
+      })}
+    </time>
+  );
+}
 const WEB = /^https?:\/\/\S+$/i;
 
 /** As many short values as show as chips; more, and fields, before a nested list folds. */
@@ -214,7 +237,9 @@ function shown(value: unknown, field: string, as: string | undefined, depth: num
     const name = field.split(".").at(-1) ?? "";
     if (as === "text") return <LongText text={value} />;
     if (as === "id" || ID_FIELD.test(name) || UUID.test(value)) return <Id id={value} />;
-    if (DATE_TIME.test(value)) return shown(value, field, "time", depth);
+    if (DATE_TIME.test(value)) {
+      return ZONED.test(value) ? shown(value, field, "time", depth) : dayTime(value);
+    }
     if (DATE.test(value)) {
       const [year, month, day] = value.split("-").map(Number);
       return (
