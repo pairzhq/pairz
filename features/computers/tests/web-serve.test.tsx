@@ -14,7 +14,7 @@ import type { Preview } from "../collections/preview.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
 import type { Job } from "../lib/workloads.ts";
-import type { Reached } from "../../access/spaces/contract.ts";
+import type { Reached } from "../../spaces/contract.ts";
 import { AddChoices, AddDialog } from "../lib/web/add.tsx";
 import { Desks } from "../lib/web/desks.tsx";
 import { jobActionsOf, kindsOf } from "../lib/web/kinds.ts";

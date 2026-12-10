@@ -14,11 +14,11 @@
  * maker can't see still says why.
  */
 import type { Context } from "../../../runtime/mod.ts";
-import type { Thread } from "../../agents/chat/contract.ts";
+import type { Thread } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
 import { chatTitle, routinePath, timing } from "./routines.ts";
-import { may, nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { may, nameOf, namesFor } from "../../spaces/contract.ts";
 
 export type Ran = Pick<RoutineRun, "outcome" | "thread" | "error"> & { run: string };
 

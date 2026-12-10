@@ -21,8 +21,8 @@
  * aborts, and it answers that it took too long.
  */
 import { type Actor, defineAction, failure, publicCallers } from "../../../runtime/mod.ts";
-import type { Step } from "../../agents/chat/contract.ts";
-import { runTool, toolsOf } from "../../agents/chat/contract.ts";
+import type { Step } from "../../chat/contract.ts";
+import { runTool, toolsOf } from "../../chat/contract.ts";
 import { forThePublic, serverOf } from "../lib/settings.ts";
 import { type PublicCalled, TOO_LONG } from "../lib/called.ts";
 import { shown, toldOf } from "../lib/shown.ts";

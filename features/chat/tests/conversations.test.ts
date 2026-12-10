@@ -11,7 +11,9 @@ import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.t
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { chat } from "../mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -49,7 +51,9 @@ test("an agent lists and reads conversations: its space's from anywhere, others'
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       defineFeature({
         name: "app",
         resources: {

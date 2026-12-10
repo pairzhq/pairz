@@ -18,7 +18,7 @@ import { type Context, defineAction } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { type Plan, type Reads, unmark } from "../lib/unmark.ts";
 import type { Integer } from "../lib/types.ts";
-import { isMaintenance } from "../../interfaces/maintenance/contract.ts";
+import { isMaintenance } from "../../maintenance/contract.ts";
 
 /** The system's reads, as plain documents. */
 const readsOf = (system: Context): Reads => ({

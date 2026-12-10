@@ -32,7 +32,7 @@ import type { Doc, Filter, Store } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { notesFor, notesOf } from "./notes.ts";
-import { PERSONAL } from "../../access/spaces/contract.ts";
+import { PERSONAL } from "../../spaces/contract.ts";
 
 /** What a migration reads with: plain documents, as the store keeps them. */
 export type Reads = {

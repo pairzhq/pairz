@@ -8,9 +8,13 @@
 import process from "node:process";
 import { defineFeature, type Features } from "../../runtime/mod.ts";
 import { models } from "../../features/models/mod.ts";
-import { chat, history, memory, tool } from "../../features/agents/mod.ts";
+import { chat, tool } from "../../features/chat/mod.ts";
+import { history } from "../../features/history/mod.ts";
+import { memory } from "../../features/memory/mod.ts";
 import { team } from "@pairz/team";
-import { access } from "../../features/access/mod.ts";
+import { spaces } from "../../features/spaces/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { contacts } from "../../features/contacts/mod.ts";
 
 const apiKey = process.env.OPENAI_API_KEY;
 
@@ -42,4 +46,14 @@ const app = defineFeature({
 });
 
 /** Everything the server runs; the browser loads only the front ends (browser.tsx). */
-export const features: Features = [models, chat, history, memory, ...access, team, app];
+export const features: Features = [
+  models,
+  chat,
+  history,
+  memory,
+  spaces,
+  identity,
+  contacts,
+  team,
+  app,
+];

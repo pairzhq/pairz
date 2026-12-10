@@ -10,7 +10,7 @@ import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
 import { deskIn, removeDesk } from "../lib/desks.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Moves one of your computers to another space",

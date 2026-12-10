@@ -9,7 +9,7 @@ import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/as
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "pairz";
-import type { OrgsSlot } from "pairz/features/interfaces/contract";
+import type { OrgsSlot } from "pairz/features/web-shell/contract";
 import { test } from "pairz/testing";
 import { directoryWeb, type Orgs, refreshOrgs } from "../web.ts";
 import { overlayView, switcherRailView, switcherView, useShellOrgs } from "../lib/web/switcher.tsx";

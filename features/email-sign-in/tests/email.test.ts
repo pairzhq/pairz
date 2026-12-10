@@ -21,7 +21,9 @@ import {
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { email } from "../../email/mod.ts";
 import { hashPassword, verifyPassword } from "../../password-sign-in/mod.ts";
 import { emailSignIn } from "../mod.ts";
@@ -92,7 +94,9 @@ async function start(options: Start = {}) {
   const rt = await createRuntime({
     store: options.store ?? memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       email,
       emailSignIn,
       expire,
@@ -954,7 +958,9 @@ test("codes the secret before sealed still work while the app changes its secret
 
 test("what the features need is checked as they start", async () => {
   const features = (resources: Record<string, Record<string, unknown>>) => [
-    ...access,
+    spaces,
+    identity,
+    contacts,
     email,
     emailSignIn,
     defineFeature({ name: "app", resources }),

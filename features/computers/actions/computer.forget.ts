@@ -6,7 +6,7 @@
  * where they are, on the machine.
  */
 import { defineAction, people } from "../../../runtime/mod.ts";
-import { withdraw } from "../../agents/chat/contract.ts";
+import { withdraw } from "../../chat/contract.ts";
 
 export default defineAction({
   description: "Forgets one of your computers",

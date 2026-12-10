@@ -18,7 +18,10 @@ import {
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { webPage } from "pairz/web/server";
-import { access, devSignIn, identity } from "pairz/features/access";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { devSignIn } from "pairz/features/dev-sign-in";
 import { directory, directoryMember, type Operations, type OrgInfo } from "../mod.ts";
 
 export const BASE = "http://localhost:8800";
@@ -53,7 +56,7 @@ export async function served(options: {
     const org = await dir.query<OrgInfo | null>("org.info", { org: id });
     if (!org) return undefined;
     opened.push([org.id, org.placement.schema]);
-    const given = [...access, webPage, page, ...options.features?.(org) ?? []];
+    const given = [spaces, identity, contacts, webPage, page, ...options.features?.(org) ?? []];
     const key = `${org.placement.schema}/${org.id}`;
     if (!stores.has(key)) stores.set(key, memoryStore());
     return options.open

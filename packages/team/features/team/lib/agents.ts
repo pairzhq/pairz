@@ -29,8 +29,8 @@ import {
   modelOf,
   SEND,
   type Tool,
-} from "pairz/features/agents/contract";
-import { must, ORG } from "pairz/features/access/contract";
+} from "pairz/features/chat/contract";
+import { must, ORG } from "pairz/features/spaces/contract";
 import { checkInstructions } from "./limits.ts";
 
 /** What an agent is made with, as people give it (`agent.create`, `agent.update`). */

@@ -6,7 +6,7 @@ import type { Summary } from "../collections/summary.ts";
 import { node, type Outlined } from "../lib/lines.ts";
 import { hasLines } from "../lib/summarized.ts";
 import summaryView from "./summary.ts";
-import { idsIn, namesIn, withNames } from "../../access/spaces/contract.ts";
+import { idsIn, namesIn, withNames } from "../../spaces/contract.ts";
 
 const HEADER = "Earlier in this conversation, summarized, oldest first. Each line is id+n|text: " +
   "the n messages from id on; a line whose id starts with s is your own steps (your tool calls " +

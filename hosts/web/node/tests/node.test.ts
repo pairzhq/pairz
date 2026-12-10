@@ -22,7 +22,8 @@ import {
 } from "../../../../runtime/mod.ts";
 import { connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { devSignIn, identity } from "../../../../features/access/mod.ts";
+import { devSignIn } from "../../../../features/dev-sign-in/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
 import { test, testWho, ticketFor } from "../../../../testing/mod.ts";
 import { webPage } from "../../server.ts";
 import { bundle, listen } from "../mod.ts";

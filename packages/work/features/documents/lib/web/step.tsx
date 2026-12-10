@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import type { ShownCall, Thread } from "pairz/features/agents/contract";
+import type { ShownCall, Thread } from "pairz/features/chat/contract";
 import { Button, Icon, Spinner } from "pairz/web";
 import type { Document } from "../../contract.ts";
 import { documentPath } from "../text.ts";

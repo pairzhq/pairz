@@ -20,8 +20,10 @@ import {
 import { connect } from "../../../runtime/client.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { api, type ApiKey, type KeyActor, roleOf } from "../mod.ts";
 import presets from "../resources/web/apiPresets.ts";
 import { test, testWho, ticketFor } from "../../../testing/mod.ts";
@@ -110,7 +112,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   const topic = `keys-test.${crypto.randomUUID()}`;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, api, app, testWho],
+    features: [models, chat, spaces, identity, contacts, api, app, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const clients: ReturnType<typeof connect>[] = [];

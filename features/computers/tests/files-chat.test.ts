@@ -11,9 +11,11 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Message, type Prompt, type ToolContext } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { attached } from "../../agents/tests/fixtures/files.ts";
+import { chat, type Message, type Prompt, type ToolContext } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { attached } from "../../chat/tests/fixtures/files.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../lib/tools.ts";
 import { type FilesPutHead, WORK } from "../lib/workloads.ts";
@@ -97,7 +99,7 @@ async function setup(
   const topic = `files-chat-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const puts: World["puts"] = [];

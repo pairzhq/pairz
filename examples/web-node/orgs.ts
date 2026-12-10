@@ -22,7 +22,8 @@ import {
   type Store,
 } from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
-import { devSignIn, identity } from "../../features/access/mod.ts";
+import { devSignIn } from "../../features/dev-sign-in/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
 import { directory, directoryMember, type OrgInfo } from "@pairz/directory";
 import { type Code, webPage } from "../../hosts/web/server.ts";
 import { themeOf } from "../../hosts/web/theme/css.ts";

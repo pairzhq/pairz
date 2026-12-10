@@ -5,7 +5,7 @@
  * into its chat alone.
  */
 import { principalOf } from "../../../runtime/mod.ts";
-import type { Tool } from "../../agents/chat/contract.ts";
+import type { Tool } from "../../chat/contract.ts";
 import { PERSONAL } from "../lib/personal.ts";
 import { memberKey } from "../lib/reach.ts";
 import { nameOf, namesFor } from "../lib/names.ts";

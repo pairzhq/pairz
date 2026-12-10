@@ -6,8 +6,10 @@
 import { assertEquals } from "@std/assert";
 import { type Actor, createRuntime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { spaces } from "../mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "./join.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -16,7 +18,7 @@ const refused = (promise: Promise<unknown>) =>
   promise.then(() => "done", (error) => (error as { code?: string }).code ?? "failed");
 
 test("members leave shared spaces; a space keeps a manager; Personal spaces stay their person's", async () => {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access] });
+  const rt = await createRuntime({ store: memoryStore(), features: [spaces, identity, contacts] });
   try {
     const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
       actor: ana,

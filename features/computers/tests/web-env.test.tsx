@@ -9,7 +9,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Reached } from "../../access/spaces/contract.ts";
+import type { Reached } from "../../spaces/contract.ts";
 import type { EnvVar } from "../contract.ts";
 import { envSpaceView } from "../lib/web/env.tsx";
 import { envLines, nameProblem, typedName } from "../lib/web/environment.ts";

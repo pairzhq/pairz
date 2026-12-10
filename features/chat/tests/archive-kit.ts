@@ -31,8 +31,10 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { chat, type Message, type Thread, tool } from "../mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
 
 export const ana: Actor = { kind: "person", id: "ana" };
 export const bob: Actor = { kind: "person", id: "bob" };
@@ -204,7 +206,7 @@ export async function archiveKit(
   });
   const runtime = await createRuntime({
     store: await (options.store ?? memoryStore)(),
-    features: [models, chat, ...access, app, ...(options.features ?? [])],
+    features: [models, chat, spaces, identity, contacts, app, ...(options.features ?? [])],
   });
   const events: Event[] = [];
   const stop = runtime.subscribe((item) => {

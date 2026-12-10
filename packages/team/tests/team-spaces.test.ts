@@ -8,9 +8,11 @@ import { assert, assertEquals } from "@std/assert";
 import { type Actor, createRuntime, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import models, { type LlmAdapter } from "pairz/features/models";
-import { type Agent, chat, type Message } from "pairz/features/agents";
+import { type Agent, chat, type Message } from "pairz/features/chat";
 import { team } from "../features/team/mod.ts";
-import { access } from "pairz/features/access";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
 import { join } from "./join.ts";
 import { test } from "pairz/testing";
 
@@ -44,7 +46,7 @@ const start = async () => {
   });
   return await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, team, app],
+    features: [models, chat, spaces, identity, contacts, team, app],
   });
 };
 

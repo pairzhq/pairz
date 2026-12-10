@@ -13,7 +13,7 @@ Summarizes each thread's older messages as they leave its tail, and sends agents
 recent messages whole (it replaces chat's `history` View).
 
 ```ts
-import { history } from "pairz/features/agents";
+import { history } from "pairz/features/history";
 ```
 
 ## What it keeps

@@ -15,7 +15,7 @@ import { defineAction } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { kept, RESULTS } from "../lib/kept.ts";
 import type { Integer, Step } from "../lib/types.ts";
-import { isMaintenance } from "../../interfaces/maintenance/contract.ts";
+import { isMaintenance } from "../../maintenance/contract.ts";
 
 /** Whether a result kept before needs keeping small: a file in it, or too long. */
 const heavy = (output: unknown) =>

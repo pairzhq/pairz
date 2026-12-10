@@ -10,7 +10,7 @@
  * the log; the others still are.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { toolsOf } from "../../../agents/chat/contract.ts";
+import { toolsOf } from "../../../chat/contract.ts";
 import type { Offering } from "../../lib/called.ts";
 
 /** Tools whose `offer` threw, said once each in this process. */

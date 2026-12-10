@@ -12,7 +12,7 @@ order: 3
 MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
 
 ```ts
-import { mcpClient } from "pairz/features/agents";
+import { mcpClient } from "pairz/features/mcpClient";
 ```
 
 ## How it works

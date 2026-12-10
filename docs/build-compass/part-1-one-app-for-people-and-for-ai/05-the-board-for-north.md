@@ -365,7 +365,7 @@ Moving a card is `move_card`'s, which is `card.move`.
    turn").
 6. **A feature imports another only through its contract, and requires it** (AGENTS.md: "Features
    reach each other only through the runtime"). `tool` and `workIn` come from
-   `pairz/features/agents/contract`, and `requires` lists `chat`. Names match the reference and the
+   `pairz/features/chat/contract`, and `requires` lists `chat`. Names match the reference and the
    `.d.ts`, not memory: `tool`, `workIn`, `ToolContext`, `WorkVerb`.
 
 ## Check it works

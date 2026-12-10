@@ -265,4 +265,4 @@ install commands that carry the enrollment code:
 - it starts at login and updates itself, checking each download's hash;
 - signed and notarized downloads need the signing accounts, before the broad release;
 - the Linux build is also what an app's hosted computers run (Compass's cloud computers: its pool
-  mode, `pairz/features/compute/program`).
+  mode, `startPool` from `pairz/features/computers`).

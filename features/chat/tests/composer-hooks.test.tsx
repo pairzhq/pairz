@@ -13,7 +13,7 @@ import { assert, assertEquals, assertRejects, assertStrictEquals } from "@std/as
 import { isValidElement, type ReactElement } from "react";
 import type { ViewContext } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
-import { handDraft, type Sending } from "../../agents/contract.ts";
+import { handDraft, type Sending } from "../contract.ts";
 import { beforeSend } from "../lib/web/before-send.ts";
 import { Composer } from "../lib/web/composer.tsx";
 import { conversationView } from "../lib/web/conversation.tsx";

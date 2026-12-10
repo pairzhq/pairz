@@ -29,7 +29,7 @@ import {
   Time,
   Title,
 } from "../../../../hosts/web/mod.ts";
-import type { Team, Thread } from "../../../agents/chat/contract.ts";
+import type { Team, Thread } from "../../../chat/contract.ts";
 import type { Listed, Routine } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
 import { chatTitle } from "../routines.ts";
@@ -41,7 +41,7 @@ import { useNow } from "./list.tsx";
 import { pickable } from "./new.tsx";
 import { picking, routinePath, routinesTab, standingOf, threadPath } from "./routines.ts";
 import STYLE from "./style.css.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };

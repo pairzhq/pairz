@@ -14,14 +14,14 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Button, EmptyState, Page, Skeleton, Title } from "../../../../hosts/web/mod.ts";
 import type { Computer } from "../../collections/computer.ts";
-import type { Team } from "../../../agents/chat/contract.ts";
+import type { Team } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
 import { jobActionsOf, kindByComputer, kindsOf, queryOf } from "./kinds.ts";
 import { type Named, namedOf } from "./names.ts";
 import { ComputerPage, type Space } from "./page.tsx";
 import STYLE from "./style.css.ts";
-import { namesIn } from "../../../access/spaces/contract.ts";
+import { namesIn } from "../../../spaces/contract.ts";
 
 export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const mine = ctx.db.collection("computer").query<Computer[]>("mine", {}).value;

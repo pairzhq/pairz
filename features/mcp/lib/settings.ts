@@ -17,13 +17,7 @@ import {
   type Merged,
   type Resources,
 } from "../../../runtime/mod.ts";
-import {
-  agentsOf,
-  SEND,
-  type Tool,
-  type ToolAnnotations,
-  toolsOf,
-} from "../../agents/chat/contract.ts";
+import { agentsOf, SEND, type Tool, type ToolAnnotations, toolsOf } from "../../chat/contract.ts";
 
 /** Who may call an entry: the model, the app's own widget (MCP Apps' `ui.visibility`). */
 export type Visibility = "model" | "app";

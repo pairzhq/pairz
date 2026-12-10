@@ -14,7 +14,7 @@
  * (`notStaffOn`): their agent can, its owner asked first (see lib/ask.ts).
  */
 import type { Context } from "../../../runtime/mod.ts";
-import { mustOwnOr } from "../../access/spaces/contract.ts";
+import { mustOwnOr } from "../../spaces/contract.ts";
 import type { Preview } from "../collections/preview.ts";
 import { fail, hostsOf } from "./claims.ts";
 import { removeDomain } from "./domains.ts";

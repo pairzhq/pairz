@@ -14,9 +14,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type ImageAdapter, type LlmAdapter } from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { history } from "../../agents/history/mod.ts";
-import { memory, memoryExtraction } from "../../agents/memory/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { history } from "../../history/mod.ts";
+import { memory } from "../../memory/mod.ts";
+import { memoryExtraction } from "../../memory-extraction/mod.ts";
 import usage, { rate, type UsageRecord } from "../mod.ts";
 import { catalog, loadCatalog, lookup } from "../../models/lib/choice.ts";
 import { tempFile, test } from "../../../testing/mod.ts";

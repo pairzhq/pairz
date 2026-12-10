@@ -58,8 +58,8 @@ export default [
     ".prettierrc.json": json({ printWidth: 100 }),
     ".prettierignore": ".pairz/\npairz-env.d.ts\nSURFACE.md\npackage-lock.json\n",
     ".gitignore": "node_modules/\n.pairz/build/\n.env\n",
-    "app.ts": `import { identity } from "pairz/features/access/identity";
-import { devSignIn } from "pairz/features/access/dev";
+    "app.ts": `import { identity } from "pairz/features/identity";
+import { devSignIn } from "pairz/features/dev-sign-in";
 import orders from "#pairz/features/orders/mod.ts";
 
 export function features() {

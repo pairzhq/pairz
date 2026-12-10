@@ -12,7 +12,7 @@ order: 3
 The usage ledger: records, rating, totals, rollups and re-rating.
 
 ```ts
-import { usage } from "pairz/features/billing";
+import { usage } from "pairz/features/usage";
 ```
 
 ## How it works

@@ -22,9 +22,11 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import usage from "../../billing/usage/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import usage from "../../usage/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { webLines } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -90,7 +92,17 @@ async function setup(
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, webLines, app, kept, ...options.features ?? []],
+    features: [
+      models,
+      chat,
+      spaces,
+      identity,
+      contacts,
+      webLines,
+      app,
+      kept,
+      ...options.features ?? [],
+    ],
   });
   try {
     const arrive = (address: string, more: Record<string, unknown> = {}, cookie?: string) =>
@@ -639,7 +651,9 @@ test("the app's previous secret: a visitor its cookie was signed for is still wh
       features: [
         models,
         chat,
-        ...access,
+        spaces,
+        identity,
+        contacts,
         webLines,
         defineFeature({
           name: "app",

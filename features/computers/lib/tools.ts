@@ -24,8 +24,8 @@
  * every time (see lib/publish.ts).
  */
 import { personOf, principalOf } from "../../../runtime/mod.ts";
-import type { File, Tool, ToolContext } from "../../agents/chat/contract.ts";
-import { FILE_DATA, tool } from "../../agents/chat/contract.ts";
+import type { File, Tool, ToolContext } from "../../chat/contract.ts";
+import { FILE_DATA, tool } from "../../chat/contract.ts";
 import type { JobWatch } from "../collections/jobWatch.ts";
 import { watchOf, watchTimer } from "./job-watch.ts";
 import { makePreview } from "./preview.ts";

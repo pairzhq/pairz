@@ -62,23 +62,22 @@ higher on Node 24. [Stores](stores.md) has the rest about SQLite.
 
 ## Each feature from its own entry point
 
-A theme's entry point (`pairz/features/interfaces`) loads every feature in it. Most features of
-`agents`, `access` and `interfaces` also have an entry point of their own, which loads that feature
-alone (`mcpClient`, `push`, `webLines`, `terminalFeature` and `maintenance` come only from their
-theme's). The docs app's features, imported one by one:
+Each feature's entry point loads that feature alone. Up to 1.0.0-rc.96, a theme's entry point
+(`pairz/features/interfaces`) loaded every feature in it. The docs app's features, imported one by
+one:
 
 ```ts
 import { models } from "pairz/features/models";
-import { chat, tool } from "pairz/features/agents/chat";
-import { spaces } from "pairz/features/access/spaces";
-import { identity } from "pairz/features/access/identity";
-import { contacts } from "pairz/features/access/contacts";
-import { mcp } from "pairz/features/interfaces/mcp";
+import { chat, tool } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { mcp } from "pairz/features/mcp";
 ```
 
 | Started, after one call | Deno 2.5.4 | Deno 2.9.2 | Node 24 |
 | ----------------------- | ---------: | ---------: | ------: |
-| The themes' entries     |        109 |        102 |     121 |
+| The themes' (rc.96)     |        109 |        102 |     121 |
 | Each feature's own      |         98 |         90 |     103 |
 
 The [reference](../reference.md#entry-points) lists every entry point.

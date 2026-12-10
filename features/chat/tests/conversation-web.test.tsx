@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
 import { conversationView } from "../lib/web/conversation.tsx";
 import { messageView } from "../lib/web/message.tsx";
-import { PERSONAL } from "../../access/spaces/contract.ts";
+import { PERSONAL } from "../../spaces/contract.ts";
 
 const at = new Date().toISOString();
 const message = (more: Record<string, unknown> = {}) => ({

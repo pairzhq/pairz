@@ -12,7 +12,7 @@ order: 3
 Skills' web front end, for the browser.
 
 ```ts
-import { skillsWeb } from "pairz/features/agents/web";
+import { skillsWeb } from "pairz/features/skills/web";
 ```
 
 ## How it works

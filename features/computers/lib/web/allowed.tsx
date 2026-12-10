@@ -6,7 +6,7 @@
 import { type ReactNode, useState } from "react";
 import { Button, Card, Icon, message, Time } from "../../../../hosts/web/mod.ts";
 import type { Desk } from "../../collections/desk.ts";
-import type { Grant } from "../../../agents/chat/contract.ts";
+import type { Grant } from "../../../chat/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

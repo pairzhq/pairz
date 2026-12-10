@@ -13,7 +13,7 @@ import { history, type Summary } from "../mod.ts";
 import { IMAGE, PAGE, pagesOf, weigh } from "../lib/weight.ts";
 import { windowStart } from "../../chat/lib/lineage.ts";
 import { test } from "../../../testing/mod.ts";
-import { attached } from "../../agents/tests/fixtures/files.ts";
+import { attached } from "../../chat/tests/fixtures/files.ts";
 
 const text = (m: LlmMessage) => m.text ?? "";
 const said = (messages: LlmMessage[]) => messages.map(text).join("\n");

@@ -12,7 +12,7 @@ order: 3
 WhatsApp's web front end, for the browser.
 
 ```ts
-import { whatsappWeb } from "pairz/features/interfaces/web";
+import { whatsappWeb } from "pairz/features/whatsapp/web";
 ```
 
 ## How it works

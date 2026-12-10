@@ -6,7 +6,7 @@
  * It runs as them from then on: its timer is set in the same commit.
  */
 import { defineAction, people, personOf } from "../../../runtime/mod.ts";
-import type { Thread } from "../../agents/chat/contract.ts";
+import type { Thread } from "../../chat/contract.ts";
 import {
   answersIn,
   forbidden,
@@ -17,7 +17,7 @@ import {
   timing,
 } from "../lib/routines.ts";
 import { type Given, normalize, whenOf } from "../lib/schedule.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Makes a routine: a message sent to an agent on a schedule, in a space",

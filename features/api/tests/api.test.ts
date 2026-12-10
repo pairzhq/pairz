@@ -19,8 +19,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat, type Message, type Thread } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message, type Thread } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { api, type ApiKey } from "../mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 
@@ -134,7 +136,7 @@ type Setup = {
 async function setup(fn: (s: Setup) => Promise<void>, whom: Actor | null = null) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, api, notes, app, testWho],
+    features: [models, chat, spaces, identity, contacts, api, notes, app, testWho],
   });
   try {
     const { space: personal } = await runtime.call<{ space: string }>(

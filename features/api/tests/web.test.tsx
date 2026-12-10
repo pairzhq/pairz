@@ -7,7 +7,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Reached } from "../../access/spaces/contract.ts";
+import type { Reached } from "../../spaces/contract.ts";
 import type { ApiKey } from "../contract.ts";
 import presets from "../resources/web/apiPresets.ts";
 import memberKeysView from "../views/web/api.members.tsx";

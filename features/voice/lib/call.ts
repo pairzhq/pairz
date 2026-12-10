@@ -29,7 +29,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import type { VoiceCall } from "../collections/voice_call.ts";
-import type { Thread } from "../../agents/chat/contract.ts";
+import type { Thread } from "../../chat/contract.ts";
 import type { VoiceNumber } from "./settings.ts";
 import { sha256 } from "./ring.ts";
 

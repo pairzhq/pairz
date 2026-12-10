@@ -12,8 +12,10 @@ import { join } from "node:path";
 import { type Actor, createRuntime, defineFeature, type Feature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { type Computer, computers } from "../mod.ts";
 import { computerDownloads, releaseOf } from "../mod.ts";
 import { VERSION } from "../lib/program/version.ts";
@@ -53,7 +55,15 @@ async function setup(
   const topic = `downloads-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, ...(downloads ? [downloads] : [])],
+    features: [
+      models,
+      chat,
+      spaces,
+      identity,
+      contacts,
+      computers,
+      ...(downloads ? [downloads] : []),
+    ],
     transports: [{ type: "in-process", config: { topic } }],
   });
   try {

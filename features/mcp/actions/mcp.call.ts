@@ -72,8 +72,8 @@ import {
   linksOf,
   secretsOf,
 } from "../../../runtime/mod.ts";
-import type { Step, Thread } from "../../agents/chat/contract.ts";
-import { runTool, toolsOf } from "../../agents/chat/contract.ts";
+import type { Step, Thread } from "../../chat/contract.ts";
+import { runTool, toolsOf } from "../../chat/contract.ts";
 import { sameCallOf, threadOf } from "../lib/keys.ts";
 import { appOnly, hintsOf, READ, type Server, serverOf } from "../lib/settings.ts";
 import { FAILED, shown, toldOf } from "../lib/shown.ts";

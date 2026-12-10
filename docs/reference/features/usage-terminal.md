@@ -12,7 +12,7 @@ order: 3
 Usage's terminal front end: how totals look there, and `/usage`.
 
 ```ts
-import { usageTerminal } from "pairz/features/billing/terminal";
+import { usageTerminal } from "pairz/features/usage/terminal";
 ```
 
 ## How it works

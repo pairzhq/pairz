@@ -10,7 +10,7 @@
  * a redirect to the page they asked for (`to`).
  */
 import type { Actor, Route } from "pairz";
-import { SESSION } from "pairz/features/access/contract";
+import { SESSION } from "pairz/features/identity/contract";
 import { json } from "../http.ts";
 import { readHandoff } from "../state.ts";
 

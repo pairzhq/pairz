@@ -7,7 +7,7 @@
  * (`read_skill`), not before.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Thread } from "../../../agents/chat/contract.ts";
+import type { Thread } from "../../../chat/contract.ts";
 import { skillsShown } from "../../lib/skills.ts";
 
 /** One line per skill: its name and what it's for, said on one line. */

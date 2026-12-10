@@ -43,7 +43,8 @@ The directory is its own package, `@pairz/directory`, at Pairz's version
 ```ts
 import { createRuntime, defineFeature, type Runtime, runtimes } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { devSignIn, identity } from "pairz/features/access";
+import { devSignIn } from "pairz/features/dev-sign-in";
+import { identity } from "pairz/features/identity";
 import { directory, directoryMember, type OrgInfo } from "@pairz/directory";
 import { webPage } from "pairz/web/server";
 import { themeOf } from "pairz/web/theme";

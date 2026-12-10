@@ -231,13 +231,13 @@ async function buildCore(out: string) {
   });
 
   /**
-   * What looks like it's meant to be imported (a theme or feature's `mod.ts`, a front end, a host or
-   * a store) yet no entry point reaches: a feature added without its theme's `mod.ts`, `web.tsx` or
-   * `terminal.ts` naming it, or a module deno.json doesn't export. Said, not refused.
+   * What looks like it's meant to be imported (a feature's `mod.ts`, `web.ts`, `terminal.ts` or
+   * `contract.ts`, a host or a store) yet no entry point reaches: a feature added without its
+   * entries in deno.json's exports, say. Said, not refused.
    */
   const reached = new Set(program.getSourceFiles().map((file) => relative(ROOT, file.fileName)));
   const PUBLIC =
-    /^(features\/[^/]+(\/[^/]+)?\/(mod\.ts|web\.tsx|terminal\.ts)|(hosts|stores(\/[^/]+)?)\/[^/]+\/mod\.ts)$/;
+    /^(features\/[^/]+\/(mod|web|terminal|contract)\.ts|(hosts|stores(\/[^/]+)?)\/[^/]+\/mod\.ts)$/;
   const unreached: string[] = [];
   const walk = async (dir: string): Promise<void> => {
     for (const entry of await readdir(join(ROOT, dir), { withFileTypes: true })) {
@@ -249,8 +249,8 @@ async function buildCore(out: string) {
   for (const dir of ["features", "hosts", "stores"]) await walk(dir);
   if (unreached.length) {
     console.warn(
-      `npm build: no entry point reaches these (deno.json's exports, or their theme's mod.ts, web.tsx ` +
-        `or terminal.ts, should name them):\n${unreached.map((path) => `  ${path}`).join("\n")}`,
+      `npm build: no entry point reaches these (deno.json's exports should name them):\n` +
+        unreached.map((path) => `  ${path}`).join("\n"),
     );
   }
 

@@ -7,7 +7,7 @@ order: 7
 
 # A public MCP server: docs and data for anyone
 
-A server is the `mcp` feature's (from `pairz/features/interfaces`), declared in `resources.mcp` and
+A server is the `mcp` feature's (from `pairz/features/mcp`), declared in `resources.mcp` and
 answered at `POST /mcp/<name>` (`/o/<org>/mcp/<name>` with many orgs). A server with `public: true`
 is anyone's, and keeps nothing. It's for a public, read-only server, such as a docs site's. Each
 call runs its tool as the public, `{ kind: "public", id: "" }`, in the server's space. Nothing is

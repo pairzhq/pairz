@@ -26,9 +26,11 @@ call needs no model.
 import { type Actor, createRuntime, defineAction, defineFeature, peopleOrContacts } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { models } from "pairz/features/models";
-import { chat, tool } from "pairz/features/agents";
-import { access } from "pairz/features/access";
-import { mcp } from "pairz/features/interfaces";
+import { chat, tool } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { mcp } from "pairz/features/mcp";
 
 const booking = {
   type: "object",
@@ -78,7 +80,7 @@ const salon = defineFeature({
 
 const runtime = await createRuntime({
   store: memoryStore(),
-  features: [models, chat, ...access, mcp, salon],
+  features: [models, chat, spaces, identity, contacts, mcp, salon],
 });
 
 // The record: every write names who made it, for whom, and where.
@@ -246,9 +248,9 @@ The runtime keeps these promises at every door, so your features don't have to.
 ## In the box
 
 Pairz's standard features are built the way yours are. Add the ones you need, and change them
-through their resources instead of forking them. They come by theme from `pairz/features/<theme>`,
-or one at a time (`pairz/features/interfaces/mcp`), and their front ends from `/web` and `/terminal`
-beside the theme.
+through their resources instead of forking them. Each comes from its own entry point,
+`pairz/features/<name>` (`pairz/features/mcp`), and its front ends from `/web` and `/terminal`
+beside it (`pairz/features/chat/web`).
 
 **The doors**
 

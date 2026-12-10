@@ -14,7 +14,7 @@ writing right now, a message and its files, where you type, and at the top of th
 one.
 
 ```ts
-import { chatWeb } from "pairz/features/agents/web";
+import { chatWeb } from "pairz/features/chat/web";
 ```
 
 ## How it works

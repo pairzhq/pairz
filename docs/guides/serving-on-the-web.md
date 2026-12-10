@@ -169,7 +169,7 @@ The server composes the app's features with the page feature, and listens:
 import process from "node:process";
 import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { devSignIn } from "pairz/features/access";
+import { devSignIn } from "pairz/features/dev-sign-in";
 import { webPage } from "pairz/web/server";
 import { themeOf } from "pairz/web/theme";
 import { bundle, listen } from "pairz/web/node";
@@ -208,10 +208,11 @@ The browser's code runs the web host with the front ends it shows:
 ```tsx
 // browser.tsx
 import { web } from "pairz/web";
-import { webShell } from "pairz/features/interfaces/web";
-import { chatWeb, memoryWeb } from "pairz/features/agents/web";
+import { webShell } from "pairz/features/web-shell";
+import { chatWeb } from "pairz/features/chat/web";
+import { memoryWeb } from "pairz/features/memory/web";
 import { teamWeb } from "@pairz/team/web";
-import { spacesWeb } from "pairz/features/access/web";
+import { spacesWeb } from "pairz/features/spaces/web";
 
 await web({
   root: document.getElementById("app")!,

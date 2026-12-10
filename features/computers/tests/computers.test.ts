@@ -8,10 +8,12 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Message, type Prompt, tool, type ToolContext } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
-import type { Approval } from "../../agents/chat/mod.ts";
+import { chat, type Message, type Prompt, tool, type ToolContext } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
+import type { Approval } from "../../chat/mod.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../lib/tools.ts";
 import { WORK } from "../lib/workloads.ts";
@@ -70,7 +72,7 @@ async function setup(
   const store = memoryStore();
   const rt = await createRuntime({
     store,
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   try {
@@ -504,7 +506,7 @@ test("an agent whose only computer tool another feature replaced isn't told of a
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app, search, searcher],
+    features: [models, chat, spaces, identity, contacts, computers, app, search, searcher],
   });
   try {
     const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });

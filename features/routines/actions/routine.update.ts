@@ -20,7 +20,7 @@ import {
   timing,
 } from "../lib/routines.ts";
 import { type Given, normalize } from "../lib/schedule.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Changes a routine: its name, message, agent, schedule or where it posts",

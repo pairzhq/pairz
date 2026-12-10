@@ -26,7 +26,7 @@ import { createRuntime, defineAction, defineFeature } from "../runtime/mod.ts";
 import { envVar } from "../runtime/legacy-env.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
-import { usageFeature } from "../features/billing/mod.ts";
+import { usage } from "../features/usage/mod.ts";
 
 const fill = defineFeature({
   name: "fill",
@@ -70,7 +70,7 @@ if ("drop" in store) Object.assign(store, { close: (store as { drop(): Promise<v
 const runtime = await createRuntime({
   store,
   features: [
-    usageFeature,
+    usage,
     defineFeature({
       name: "tenants",
       // Totals by tenant: an index on the ledger, and tenants kept apart in rollups.

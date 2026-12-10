@@ -12,7 +12,7 @@ order: 3
 Spaces' web front end.
 
 ```ts
-import { spacesWeb } from "pairz/features/access/web";
+import { spacesWeb } from "pairz/features/spaces/web";
 ```
 
 ## How it works

@@ -14,7 +14,7 @@ import type { Downloads } from "../lib/releases.ts";
 import { plainName } from "../lib/folder.ts";
 import { code, hash } from "../lib/secret.ts";
 import { settingsOf } from "../lib/settings.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "A one-time code to connect a computer to a space",

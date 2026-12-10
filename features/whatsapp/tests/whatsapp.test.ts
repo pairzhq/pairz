@@ -8,7 +8,7 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import type { Actor } from "../../../runtime/mod.ts";
-import type { Message } from "../../agents/chat/mod.ts";
+import type { Message } from "../../chat/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import type { WhatsAppNumber, WhatsAppPhone } from "../mod.ts";
 import { sign } from "../lib/signature.ts";

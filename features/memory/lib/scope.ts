@@ -7,16 +7,9 @@ import {
   type Message,
   type Thread,
   type ToolContext,
-} from "../../agents/chat/contract.ts";
+} from "../../chat/contract.ts";
 import type { Memory } from "../collections/memory.ts";
-import {
-  idsIn,
-  nameOf,
-  namesFor,
-  namesIn,
-  PERSONAL,
-  withNames,
-} from "../../access/spaces/contract.ts";
+import { idsIn, nameOf, namesFor, namesIn, PERSONAL, withNames } from "../../spaces/contract.ts";
 
 /**
  * Who is in a conversation, for whom memories are read; `in`, the space it's

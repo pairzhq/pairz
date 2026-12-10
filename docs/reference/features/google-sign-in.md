@@ -13,7 +13,7 @@ Google sign-in: `google.sign-in` turns a Google ID token into a person and a ses
 identity feature).
 
 ```ts
-import { googleSignIn } from "pairz/features/access";
+import { googleSignIn } from "pairz/features/google-sign-in";
 ```
 
 ## How it works

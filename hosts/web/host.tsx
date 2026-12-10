@@ -299,7 +299,7 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   show();
   // Renamed (here, or in another tab), every View draws again with their name as it is now.
   if (person) followViewer(client, first.actor, show);
-  // Notifications wait while this tab shows the app (see features/interfaces/push).
+  // Notifications wait while this tab shows the app (see features/push).
   if (person) reportLooking((action, input) => client.call(action as never, input));
   return client;
 }

@@ -7,7 +7,7 @@ import { heldTold, isAnswer } from "../lib/message.ts";
 import type { AdditionShown } from "../collections/shown.ts";
 import { filesShown, toolFiles } from "../lib/kept.ts";
 import { DELEGATED, type Step, type Told } from "../lib/types.ts";
-import { nameOf, namesIn } from "../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../spaces/contract.ts";
 
 /** Files a model may be shown as they are: images and PDFs (the models feature decides, by model). */
 const viewable = (type: string) =>

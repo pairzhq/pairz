@@ -3,8 +3,8 @@
  * lines and the JSON Schema nodes written by hand in them, over the paths
  * given (folders or files), as the working tree has them or as a git ref did.
  *
- *   deno run -A scripts/feature-size.ts features/access/spaces              # now
- *   deno run -A scripts/feature-size.ts --ref origin/main features/access/spaces
+ *   deno run -A scripts/feature-size.ts features/spaces                     # now
+ *   deno run -A scripts/feature-size.ts --ref origin/main features/spaces  # before
  *
  * It counts `.ts` and `.tsx` files, but for tests (`tests/`, `*.test.*`),
  * CSS modules (`*.css.ts`) and the compiler's entry points (they start

@@ -3,7 +3,7 @@ import { type Context, principalOf } from "../../../runtime/mod.ts";
 import type { LlmTool } from "../../models/contract.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import { beyond, nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { beyond, nameOf, namesFor } from "../../spaces/contract.ts";
 import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
 import { chatOf, subthreadOf } from "./chat-of.ts";
 import { starts } from "./delivery.ts";

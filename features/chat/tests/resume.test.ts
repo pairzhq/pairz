@@ -19,7 +19,7 @@ import models from "../../models/mod.ts";
 import { chat, type Message, type Prompt, type Step } from "../mod.ts";
 import { CUT_SHORT } from "../lib/delivery.ts";
 import { env, host, spawn, tempFile, test } from "../../../testing/mod.ts";
-import { type Booking, booking, type Run } from "../../agents/tests/fixtures/booking.ts";
+import { type Booking, booking, type Run } from "./fixtures/booking.ts";
 
 /** Where a store's data lives, so a later runtime can open it again. */
 type Place = { open(): Store | Promise<Store>; done(): Promise<void> };
@@ -315,7 +315,7 @@ test("memory: a tool its executor's crash cut short runs again as itself", async
   const children: ReturnType<typeof spawn>[] = [];
   const executor = () => {
     const child = spawn(
-      fileURLToPath(new URL("../../agents/tests/fixtures/executor.ts", import.meta.url)),
+      fileURLToPath(new URL("./fixtures/executor.ts", import.meta.url)),
       {
         args: [port],
         env: { PAIRZ_EXECUTOR_KEY: key },

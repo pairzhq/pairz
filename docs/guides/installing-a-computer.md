@@ -30,7 +30,7 @@ Each Pairz release on GitHub has it, tagged `v<version>`. A release holds a bina
 An app serves it from there by default. It can also serve a folder of its own, or point elsewhere:
 
 ```ts
-import { computerDownloads } from "pairz/features/compute/downloads";
+import { computerDownloads } from "pairz/features/computers";
 
 features: [...features, await computerDownloads()], // this Pairz's release
 features: [...features, await computerDownloads({ dir: "dist/computer/1.0.0-rc.96" })], // its own: /computer/download/

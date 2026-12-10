@@ -16,7 +16,7 @@ import type { Thread } from "../collections/thread.ts";
 import { type Tool, tool } from "../lib/types.ts";
 import { workIn } from "../lib/where.ts";
 import { readToolResult } from "../lib/results.ts";
-import { idsIn, nameOf, namesFor, withNames } from "../../access/spaces/contract.ts";
+import { idsIn, nameOf, namesFor, withNames } from "../../spaces/contract.ts";
 
 /** A conversation as `thread.recent` answers: with what it opens and ends with. */
 type Recent = Thread & { first?: string; last?: string };

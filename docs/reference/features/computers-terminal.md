@@ -12,7 +12,7 @@ order: 3
 Computers' terminal front end: `/computers` and `/computer`.
 
 ```ts
-import { computersTerminal } from "pairz/features/compute/terminal";
+import { computersTerminal } from "pairz/features/computers/terminal";
 ```
 
 ## How it works

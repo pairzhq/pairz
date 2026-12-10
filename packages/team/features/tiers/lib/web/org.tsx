@@ -42,7 +42,7 @@ import {
   Select,
   Skeleton,
 } from "pairz/web";
-import { runs } from "pairz/features/interfaces/contract";
+import { runs } from "pairz/features/web-shell/contract";
 import type { ModelPick } from "../../../team/contract.ts";
 import type { ModelShown, Shown, TierShown } from "../../contract.ts";
 import { say } from "./say.ts";

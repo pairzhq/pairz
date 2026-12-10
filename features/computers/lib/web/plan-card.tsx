@@ -24,7 +24,7 @@ import {
   sayText,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type { Account } from "../../../access/accounts/contract.ts";
+import type { Account } from "../../../accounts/contract.ts";
 import {
   type Card as Standing,
   cardOf,

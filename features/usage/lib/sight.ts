@@ -4,7 +4,7 @@
  * `org.me`); anyone else, their own.
  */
 import { type Context, type Filter, forbidden, personOf } from "../../../runtime/mod.ts";
-import { seesOrgUsage } from "../../access/spaces/contract.ts";
+import { seesOrgUsage } from "../../spaces/contract.ts";
 
 /**
  * What the caller sees: everyone's (`all`) when they see the org's (an owner,

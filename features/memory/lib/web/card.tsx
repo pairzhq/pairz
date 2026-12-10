@@ -17,7 +17,7 @@ import {
 import type { Memory } from "../../collections/memory.ts";
 import { moveStep } from "./move.ts";
 import { say } from "./words.ts";
-import { nameOf, withNames } from "../../../access/spaces/contract.ts";
+import { nameOf, withNames } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

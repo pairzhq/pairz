@@ -12,7 +12,7 @@ order: 3
 WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API.
 
 ```ts
-import { whatsapp } from "pairz/features/interfaces";
+import { whatsapp } from "pairz/features/whatsapp";
 ```
 
 ## How it works

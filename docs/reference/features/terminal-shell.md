@@ -13,7 +13,7 @@ The terminal's front end, for the process that draws: the `shell` View (what's o
 where you type), where you type's prompt, and the View any kind without its own falls back to.
 
 ```ts
-import { terminalShell } from "pairz/features/interfaces/terminal";
+import { terminalShell } from "pairz/features/terminal-shell";
 ```
 
 ## How it works

@@ -7,7 +7,7 @@
  * Nothing is sent to say "please wait". Called by its timer; by nobody else.
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import type { Live } from "../../agents/chat/contract.ts";
+import type { Live } from "../../chat/contract.ts";
 import type { WhatsAppTyping } from "../collections/whatsapp_typing.ts";
 import { markRead } from "../lib/graph.ts";
 import { connected } from "../lib/number.ts";

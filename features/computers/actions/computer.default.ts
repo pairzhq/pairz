@@ -1,7 +1,7 @@
 /** Makes a computer the one a space's agents use, when it has several: its owner's call, or its managers'. */
 import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Desk } from "../collections/desk.ts";
-import { mustOwnOr } from "../../access/spaces/contract.ts";
+import { mustOwnOr } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Makes a computer the one a space's agents use",

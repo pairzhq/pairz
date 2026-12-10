@@ -12,7 +12,7 @@ order: 3
 The developer API's web front end, for the browser.
 
 ```ts
-import { apiWeb } from "pairz/features/interfaces/web";
+import { apiWeb } from "pairz/features/api/web";
 ```
 
 ## How it works

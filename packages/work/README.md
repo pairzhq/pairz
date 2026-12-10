@@ -14,13 +14,15 @@ It goes with Pairz at the same version (they're released together): `@pairz/work
 ```ts
 import { createRuntime } from "pairz";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
 import { boards, documents } from "@pairz/work";
 
 const runtime = await createRuntime({
   store,
-  features: [models, chat, ...access, boards, documents, app],
+  features: [models, chat, spaces, identity, contacts, boards, documents, app],
 });
 ```
 

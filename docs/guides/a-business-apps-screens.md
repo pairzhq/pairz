@@ -311,12 +311,15 @@ await web({ root: document.getElementById("app")!, features: front });
 ```ts
 // app.ts
 import type { Feature } from "pairz";
-import { access, passwordSignIn } from "pairz/features/access";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { passwordSignIn } from "pairz/features/password-sign-in";
 import { customers } from "./features/customers/mod.ts";
 import { visits } from "./features/visits/mod.ts";
 
 export function features(): Feature[] {
-  return [...access, passwordSignIn, customers, visits];
+  return [spaces, identity, contacts, passwordSignIn, customers, visits];
 }
 ```
 

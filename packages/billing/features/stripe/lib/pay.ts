@@ -1,6 +1,6 @@
 /** What paying's Actions share: who may pay for the org, its plan as Stripe sees it, the org. */
 import { type Context, forbidden, invalid } from "pairz";
-import { runsOrg } from "pairz/features/access/contract";
+import { runsOrg } from "pairz/features/spaces/contract";
 import type { Plan } from "../../credits/contract.ts";
 import type { StripeSettings } from "./settings.ts";
 

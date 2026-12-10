@@ -5,7 +5,7 @@
  * never the caller. Only whoever would be asked there says it.
  */
 import { defineAction, forbidden, inPerson, invalid } from "../../../runtime/mod.ts";
-import { letOrigin, type Origin, originKey } from "../../agents/chat/contract.ts";
+import { letOrigin, type Origin, originKey } from "../../chat/contract.ts";
 import type { Desk } from "../collections/desk.ts";
 import { answererOf } from "../lib/where.ts";
 

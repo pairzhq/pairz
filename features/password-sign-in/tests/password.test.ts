@@ -16,7 +16,9 @@ import {
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { passwordSignIn } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -39,7 +41,9 @@ async function start(settings?: Record<string, unknown>) {
   const rt = await createRuntime({
     store,
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       passwordSignIn,
       peek,
       ...(settings

@@ -7,7 +7,7 @@
  * from what they are, in the reader's words (chat's, `chat.<key>`); another
  * feature's ask, in the words it asked with.
  */
-import { nameOf } from "../../access/spaces/contract.ts";
+import { nameOf } from "../../spaces/contract.ts";
 import type { Answer, Approval } from "../collections/approval.ts";
 import { BACK } from "./delivery.ts";
 import { SHARE } from "./share.ts";

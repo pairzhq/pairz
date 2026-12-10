@@ -13,7 +13,7 @@ Contacts: people outside the org who talk to its agents, such as a WhatsApp cust
 business's number.
 
 ```ts
-import { contacts } from "pairz/features/access";
+import { contacts } from "pairz/features/contacts";
 ```
 
 ## How it works

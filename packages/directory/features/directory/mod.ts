@@ -75,7 +75,8 @@ export * from "./contract.ts";
  * Today's names, so nobody signs in again.
  *
  * ```ts
- * import { identity, googleSignIn } from "pairz/features/access";
+ * import { identity } from "pairz/features/identity";
+ * import { googleSignIn } from "pairz/features/google-sign-in";
  * import { directory, directoryMember } from "@pairz/directory";
  *
  * const dir = await createRuntime({ store, features: [identity, googleSignIn, directory,

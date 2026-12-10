@@ -30,7 +30,7 @@ import {
   Textarea,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../access/spaces/contract.ts";
+import type { Reached } from "../../../spaces/contract.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import type { EnvChanged } from "../../contract.ts";
 import { nameProblem, oneLine, typedName } from "./environment.ts";

@@ -12,7 +12,7 @@ order: 3
 Chat's terminal front end, for the process that draws the terminal.
 
 ```ts
-import { chatTerminal } from "pairz/features/agents/terminal";
+import { chatTerminal } from "pairz/features/chat/terminal";
 ```
 
 ## How it works

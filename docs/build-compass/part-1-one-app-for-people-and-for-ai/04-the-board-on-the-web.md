@@ -56,7 +56,7 @@ Eleven files change: `git diff chapter-3 chapter-4`.
 `features/board/views/web/panel/board.tsx`:
 
 ```tsx
-import type { Reached } from "pairz/features/access/contract";
+import type { Reached } from "pairz/features/spaces/contract";
 import type { ViewContext } from "pairz";
 import type { ReactNode } from "react";
 import type { Board, Card } from "../../../contract.ts";

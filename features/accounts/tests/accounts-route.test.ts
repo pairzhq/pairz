@@ -13,7 +13,10 @@ import {
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, devSignIn } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { devSignIn } from "../../dev-sign-in/mod.ts";
 import { accounts, type Connecting } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { CLIENT, fakeOpenAI } from "./openai-fake.ts";
@@ -25,7 +28,9 @@ test("a provider that sends people back to the app finishes at its route, as its
   const rt = await createRuntime({
     store: memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       devSignIn,
       accounts,
       defineFeature({

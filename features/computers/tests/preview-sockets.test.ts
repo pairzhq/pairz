@@ -17,8 +17,10 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { listen } from "../../../hosts/web/node/serve.ts";
 import models from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { type Computer, computers } from "../mod.ts";
 import { createSockets } from "../lib/program/workloads/sockets.ts";
 import { createSpaces } from "../lib/program/workloads/spaces.ts";
@@ -104,7 +106,7 @@ test("a preview carries WebSockets, both ways, and keeps its computer awake mean
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const echo = await echoServer();

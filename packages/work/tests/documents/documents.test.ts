@@ -13,8 +13,10 @@ import { memoryStore } from "pairz/stores/memory";
 import { postgresStore } from "pairz/stores/postgres";
 import { models } from "pairz/features/models";
 import type { LlmAdapter, LlmMessage } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
 import { env, temporary, test } from "pairz/testing";
 import { type Document, documents, type Listed, type Presence, type Saved } from "../../mod.ts";
 import { nameOf } from "../../features/documents/lib/who.ts";
@@ -78,7 +80,9 @@ async function start(make: () => Store | Promise<Store>) {
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       documents,
       defineFeature({
         name: "app",

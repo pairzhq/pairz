@@ -30,7 +30,7 @@ import { liveWriter } from "../lib/live.ts";
 import { originOf } from "../lib/origin.ts";
 import { prepare, type Send } from "../lib/send.ts";
 import { previewOf, type Refused, refusedShare, shareAsk } from "../lib/share.ts";
-import { audience } from "../../access/spaces/contract.ts";
+import { audience } from "../../spaces/contract.ts";
 import { chatOf } from "../lib/chat-of.ts";
 import { noted, revived, startedWith } from "../lib/summary.ts";
 import { runTool, sourcedTools, type ToolAt, toolsOf, toolText } from "../lib/tools.ts";

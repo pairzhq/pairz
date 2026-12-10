@@ -7,7 +7,7 @@
  * read it, until someone shares it.
  */
 import { defineAction, defineCollection, defineFeature, people } from "../../runtime/mod.ts";
-import { tool } from "../../features/agents/mod.ts";
+import { tool } from "../../features/chat/mod.ts";
 
 export type Note = { _id: string; in: string; text: string; by: string; at?: string };
 type Space = { _id: string; name: string };

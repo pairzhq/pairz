@@ -50,7 +50,7 @@ What a browser says is said, never proved: it's what the record shows and what t
 a person's own reach isn't narrowed by it. What an agent reaches is set by its chat's space, which
 the turn reads itself. So the same trio reaches the same whichever way it came in: a host, a page
 (even one saying it's elsewhere), the terminal, a routine, a key, a hand-over
-(`features/access/tests/where.test.tsx`).
+(`features/spaces/tests/where.test.tsx`).
 
 ## What the spaces feature owns
 

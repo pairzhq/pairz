@@ -19,7 +19,7 @@ import type { PaletteGroup } from "../../../hosts/web/mod.ts";
 import { setWords } from "../../../hosts/web/words.ts";
 import { englishLeft, pseudoWords } from "../../../testing/words.ts";
 import { page } from "../../../hosts/web/tests/page.ts";
-import type { Account, ProviderShown } from "../../access/accounts/contract.ts";
+import type { Account, ProviderShown } from "../../accounts/contract.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
 import type { Prepared } from "../lib/engines.ts";

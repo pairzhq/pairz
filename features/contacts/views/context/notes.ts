@@ -7,8 +7,8 @@
  * Nothing for any other conversation.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Message, Thread } from "../../../agents/chat/contract.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import type { Message, Thread } from "../../../chat/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
 /** What a message says: its words, else what its audio says, else its file's name. */
 const said = (m: Message) =>

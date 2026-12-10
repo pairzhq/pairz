@@ -11,13 +11,13 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Page, Skeleton, Title } from "../../../../hosts/web/mod.ts";
-import { agentsShown } from "../../../agents/chat/contract.ts";
+import { agentsShown } from "../../../chat/contract.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { peopleOf } from "../../lib/scope.ts";
 import { MemoryList, type Named } from "../../lib/web/list.tsx";
 import STYLE from "../../lib/web/style.css.ts";
 import { say } from "../../lib/web/words.ts";
-import { namesIn } from "../../../access/spaces/contract.ts";
+import { namesIn } from "../../../spaces/contract.ts";
 
 type Space = { _id: string; name: string; kind: string };
 

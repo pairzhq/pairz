@@ -12,7 +12,7 @@ order: 3
 Connected accounts' web front end, for the browser.
 
 ```ts
-import { accountsWeb } from "pairz/features/access/web";
+import { accountsWeb } from "pairz/features/accounts/web";
 ```
 
 ## How it works

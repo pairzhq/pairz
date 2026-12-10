@@ -8,9 +8,11 @@ import { assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineFeature, type Runtime, setClientAddress } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import models, { type LlmAdapter } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
-import { webLines } from "pairz/features/interfaces";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { webLines } from "pairz/features/web-lines";
 import { openTo, test } from "pairz/testing";
 import { team, tiers } from "../mod.ts";
 
@@ -50,7 +52,9 @@ test("the org's version of one of the app's agents answers a contact's conversat
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       webLines,
       team,
       defineFeature({

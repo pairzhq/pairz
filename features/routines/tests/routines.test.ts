@@ -23,7 +23,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Message, type Prompt } from "../../agents/chat/mod.ts";
+import { chat, type Message, type Prompt } from "../../chat/mod.ts";
 import { type ListedRoutine, type RoutineRun, routines } from "../mod.ts";
 import {
   describe,
@@ -35,8 +35,10 @@ import {
   soon,
   whenOf,
 } from "../lib/schedule.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
@@ -113,7 +115,7 @@ async function start(make: () => Store | Promise<Store>) {
   const rt = await createRuntime({
     store,
     clock,
-    features: [models, chat, ...access, routines, app],
+    features: [models, chat, spaces, identity, contacts, routines, app],
   });
   await rt.idle();
   const advance = async (ms: number) => {

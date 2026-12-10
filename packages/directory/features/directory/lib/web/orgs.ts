@@ -30,7 +30,7 @@
  * ../staff.ts).
  */
 import { useSyncExternalStore } from "react";
-import { onOrgsChanged } from "pairz/features/interfaces/contract";
+import { onOrgsChanged } from "pairz/features/web-shell/contract";
 import { type Client, connect } from "pairz/web";
 import { sayOrg } from "./words.ts";
 

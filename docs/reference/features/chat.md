@@ -12,7 +12,7 @@ order: 3
 Chat: threads where people and agents talk.
 
 ```ts
-import { chat } from "pairz/features/agents";
+import { chat } from "pairz/features/chat";
 ```
 
 ## How it works

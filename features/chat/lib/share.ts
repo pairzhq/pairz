@@ -8,7 +8,7 @@
  * it going, or no; never always, since a place's people change. On a yes the
  * call runs again, its agent's work carrying that place as approved.
  */
-import type { Beyond } from "../../access/spaces/contract.ts";
+import type { Beyond } from "../../spaces/contract.ts";
 import type { Answer } from "../collections/approval.ts";
 import type { Ask } from "./asks.ts";
 import type { Origin } from "./origin.ts";

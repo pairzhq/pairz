@@ -162,8 +162,8 @@ run: async (ctx, input: Input) => {
   still check that the booking lands within the caller's reach.
 - **Both writes, one transaction** (`transaction: true`, from chapter 1): a write the rules refuse
   ends it, and nothing is kept, not even the `slot_taken`.
-- `Thread` is chat's type for its documents, from `pairz/features/agents`: a feature built on chat
-  imports its contract, never its code.
+- `Thread` is chat's type for its documents, from `pairz/features/chat/contract`: a feature built on
+  chat imports its contract, never its code.
 
 `booking.cancel` deletes the booking and frees its slot, in one transaction too. It takes the slot,
 since a slot is booked once, and someone else's booking isn't found, for the same reason.
@@ -233,7 +233,7 @@ await assert.rejects(
 - **A `guard` for what `shared` can't say, by collection.** `byCollection({ booking: … })`, never a
   guard that answers for every collection.
 - **`requires` names what the feature builds on,** and it imports only their contracts (`Thread`,
-  from `pairz/features/agents`). `tests/boundaries.test.ts` fails otherwise.
+  from `pairz/features/chat/contract`). `tests/boundaries.test.ts` fails otherwise.
 - **The tests call as each actor,** a contact included, and assert refusals with `assert.rejects`,
   not only what works.
 - **Names match the reference and the `.d.ts`, not memory:** `peopleOrContacts`, `byCollection`,

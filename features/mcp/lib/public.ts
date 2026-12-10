@@ -36,7 +36,7 @@ import {
   type Runtime,
   UNVOUCHED,
 } from "../../../runtime/mod.ts";
-import { toolsOf } from "../../agents/chat/contract.ts";
+import { toolsOf } from "../../chat/contract.ts";
 import { type PublicCalled, TOO_LONG } from "./called.ts";
 import { forThePublic, publicOf, type Server } from "./settings.ts";
 import { minuteOf } from "./limits.ts";

@@ -18,8 +18,10 @@ import {
   type Runtime,
 } from "../../../../runtime/mod.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
-import { access } from "../../../../features/access/mod.ts";
-import { api } from "../../../../features/interfaces/api/mod.ts";
+import { spaces } from "../../../../features/spaces/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
+import { contacts } from "../../../../features/contacts/mod.ts";
+import { api } from "../../../../features/api/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { listen } from "../mod.ts";
 
@@ -91,7 +93,7 @@ async function setup(
 ) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [...access, api, bookings],
+    features: [spaces, identity, contacts, api, bookings],
   });
   const server = await listen(runtime.fetch).catch(async (error) => {
     await runtime.close();

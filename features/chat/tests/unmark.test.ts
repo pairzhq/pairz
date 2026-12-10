@@ -21,11 +21,13 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat, type Message, type Thread } from "../../agents/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message, type Thread } from "../mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { storeReads, unmark, type UnmarkLog } from "../lib/unmark.ts";
-import { join } from "../../access/tests/join.ts";
+import { join } from "../../spaces/tests/join.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -68,7 +70,7 @@ const seed = defineFeature({
 /** The first runtime holds the migration back, as a release before it would have. */
 const before = defineFeature({ name: "before", schedules: { "chat.unmark": null } });
 
-const features = [models, chat, ...access, seed, app];
+const features = [models, chat, spaces, identity, contacts, seed, app];
 
 const T = Date.parse("2026-11-01T12:00:00.000Z");
 const at = (n: number) => new Date(T + n * 60_000).toISOString();

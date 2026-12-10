@@ -22,24 +22,24 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmRequest } from "../../models/mod.ts";
-import {
-  type Approval,
-  chat,
-  history,
-  memory,
-  type Message,
-  routines,
-  skills,
-  type Thread,
-  tool,
-} from "../../agents/mod.ts";
-import { access, accounts, googleSignIn } from "../../access/mod.ts";
+import { type Approval, chat, type Message, type Thread, tool } from "../../chat/mod.ts";
+import { history } from "../../history/mod.ts";
+import { memory } from "../../memory/mod.ts";
+import { routines } from "../../routines/mod.ts";
+import { skills } from "../../skills/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../mod.ts";
+import { accounts } from "../../accounts/mod.ts";
+import { googleSignIn } from "../../google-sign-in/mod.ts";
 import { contactOf } from "../mod.ts";
-import { api, terminalFeature, whatsapp } from "../../interfaces/mod.ts";
-import { computers } from "../../compute/mod.ts";
-import { usage } from "../../billing/mod.ts";
+import { api } from "../../api/mod.ts";
+import { terminal } from "../../terminal/mod.ts";
+import { whatsapp } from "../../whatsapp/mod.ts";
+import { computers } from "../../computers/mod.ts";
+import { usage } from "../../usage/mod.ts";
 import { openTo, test, TEST_ACTOR, testWho, ticketFor } from "../../../testing/mod.ts";
-import { attached } from "../../agents/tests/fixtures/files.ts";
+import { attached } from "../../chat/tests/fixtures/files.ts";
 import spacesTools from "../../spaces/resources/tools.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -209,7 +209,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   financeId = undefined;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, memory, ...access, probe, app],
+    features: [models, chat, memory, spaces, identity, contacts, probe, app],
   });
   try {
     const { space: shop } = await runtime.call<{ space: string }>("space.create", {
@@ -499,11 +499,13 @@ test("every Action, query and event stays shut to contacts, but those opened to 
     memory,
     skills,
     routines,
-    ...access,
+    spaces,
+    identity,
+    contacts,
     googleSignIn,
     accounts,
     api,
-    terminalFeature,
+    terminal,
     whatsapp,
     computers,
     usage,
@@ -718,7 +720,7 @@ test("a contact's own write, from its page or over REST, is refused as a write: 
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, notes, testWho],
+    features: [models, chat, spaces, identity, contacts, notes, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const carla: Actor = { kind: "contact", id: "c-carla-01" };

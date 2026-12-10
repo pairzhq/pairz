@@ -18,8 +18,10 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { spaces } from "../mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "./join.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -81,7 +83,10 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 const each = (name: string, fn: (runtime: Runtime) => Promise<void>) => {
   for (const [kind, make] of Object.entries(stores)) {
     test(`${kind}: ${name}`, async () => {
-      const runtime = await createRuntime({ store: await make(), features: [...access, app] });
+      const runtime = await createRuntime({
+        store: await make(),
+        features: [spaces, identity, contacts, app],
+      });
       try {
         await fn(runtime);
       } finally {

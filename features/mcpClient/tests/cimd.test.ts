@@ -9,9 +9,11 @@ import process from "node:process";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Message, type Step } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { accounts } from "../../access/accounts/mod.ts";
+import { chat, type Message, type Step } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { accounts } from "../../accounts/mod.ts";
 import { webTools } from "../../webTools/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected } from "../mod.ts";
@@ -67,7 +69,7 @@ test({
     });
     const rt = await createRuntime({
       store: memoryStore(),
-      features: [models, chat, ...access, accounts, webTools, mcpClient, app],
+      features: [models, chat, spaces, identity, contacts, accounts, webTools, mcpClient, app],
     });
     // The app's metadata route, served for the authorization server to fetch.
     const served = createServer(async (_, res) => {

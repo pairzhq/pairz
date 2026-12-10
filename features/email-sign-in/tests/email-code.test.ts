@@ -15,7 +15,9 @@ import {
   setClientAddress,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { email } from "../../email/mod.ts";
 import { emailSignIn } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
@@ -33,7 +35,9 @@ async function start(settings: Record<string, unknown> = {}, mail: Record<string
   const rt = await createRuntime({
     store: memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       email,
       emailSignIn,
       defineFeature({
@@ -231,7 +235,9 @@ test("a code that couldn't go is said, not taken for sent; the one sent before s
   const rt = await createRuntime({
     store: memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       email,
       emailSignIn,
       defineFeature({

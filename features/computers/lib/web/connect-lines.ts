@@ -15,7 +15,7 @@
  * A failure stops only its own line; Try again checks the computer again
  * and runs the line again (`retry`).
  */
-import type { Account } from "../../../access/accounts/contract.ts";
+import type { Account } from "../../../accounts/contract.ts";
 import type { Prepared } from "../engines.ts";
 import type { Way } from "./plan-states.ts";
 

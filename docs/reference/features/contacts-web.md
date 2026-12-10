@@ -13,7 +13,7 @@ Contacts on the web: their names, wherever a page shows who wrote (spaces' `name
 browser): "Ana", not "someone".
 
 ```ts
-import { contactsWeb } from "pairz/features/access/web";
+import { contactsWeb } from "pairz/features/contacts/web";
 ```
 
 ## What it keeps

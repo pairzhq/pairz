@@ -11,7 +11,7 @@ import {
   SKEW,
   tokens,
   unseal,
-} from "../../access/accounts/contract.ts";
+} from "../../accounts/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import { guarded } from "./http.ts";
 import { open, type Session, type Unauthorized } from "./rpc.ts";

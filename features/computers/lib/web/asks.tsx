@@ -14,7 +14,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { CodeBlock, Time } from "../../../../hosts/web/mod.ts";
-import type { Approval } from "../../../agents/chat/contract.ts";
+import type { Approval } from "../../../chat/contract.ts";
 import { addressOf, asked, previewOf, publishOf } from "./asked.ts";
 import STYLE from "./style.css.ts";
 

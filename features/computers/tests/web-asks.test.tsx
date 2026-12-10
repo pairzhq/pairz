@@ -9,7 +9,7 @@ import { assert, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Approval } from "../../agents/chat/contract.ts";
+import type { Approval } from "../../chat/contract.ts";
 import { computersWeb } from "../web.ts";
 import { askView } from "../lib/web/asks.tsx";
 import { test } from "../../../testing/mod.ts";

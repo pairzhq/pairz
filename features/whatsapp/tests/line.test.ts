@@ -7,7 +7,7 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { type Actor, defineAction, defineFeature } from "../../../runtime/mod.ts";
-import type { Message, Thread } from "../../agents/chat/mod.ts";
+import type { Message, Thread } from "../../chat/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { hookRoute } from "../mod.ts";
 import {

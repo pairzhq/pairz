@@ -16,7 +16,7 @@ import { agentsNamed, NO_ANSWER, now, SEND } from "./agents.ts";
 import { originOf } from "./origin.ts";
 import { chatOf, chatOfId } from "./chat-of.ts";
 import { noted, startedWith } from "./summary.ts";
-import { beyond } from "../../access/spaces/contract.ts";
+import { beyond } from "../../spaces/contract.ts";
 import { DELEGATED, settingsOf, type Step, type Told, type Turn } from "./types.ts";
 
 /** What a call that never returned says, in the step a turn keeps when it ends without it. */

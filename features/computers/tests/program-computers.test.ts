@@ -13,9 +13,11 @@ import process from "node:process";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type ToolContext } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import type { Approval } from "../../agents/chat/mod.ts";
+import { chat, type ToolContext } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import type { Approval } from "../../chat/mod.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../lib/tools.ts";
 import { startComputer } from "../lib/program/computer.ts";
@@ -70,7 +72,7 @@ async function until(check: () => Promise<boolean>, what: string) {
 test("the program connects to the feature; agents work on it once their person says yes", async () => {
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "websocket", config: { path: "/oxian" } }],
   });
   const listener = await host(rt.hypervisor);

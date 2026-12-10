@@ -4,7 +4,7 @@
  * server's, and none whose schema or `x-mcp-header` isn't usable.
  */
 import type { McpTool } from "../contract.ts";
-import { digest } from "../../access/accounts/contract.ts";
+import { digest } from "../../accounts/contract.ts";
 import { mirrored } from "./rpc.ts";
 
 const NAME = 64;

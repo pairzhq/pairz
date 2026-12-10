@@ -4,7 +4,7 @@
  * `namesIn`/`namesFor`; else an email's first part), an agent by what it's
  * shown as when that's known ("North"), else by what it's called.
  */
-import { nameOf as shownName } from "pairz/features/access/contract";
+import { nameOf as shownName } from "pairz/features/spaces/contract";
 
 export type Who = { kind: string; id: string };
 

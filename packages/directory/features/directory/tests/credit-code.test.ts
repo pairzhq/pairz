@@ -3,7 +3,7 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createRuntime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { directory } from "../mod.ts";
-import { identity } from "pairz/features/access";
+import { identity } from "pairz/features/identity";
 import { test } from "pairz/testing";
 
 async function setup(fn: (rt: Awaited<ReturnType<typeof createRuntime>>) => Promise<void>) {

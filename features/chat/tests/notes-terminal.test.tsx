@@ -17,12 +17,14 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat, notesOf, type Thread } from "../mod.ts";
 import { chatTerminal } from "../terminal.ts";
-import { terminalFeature } from "../../interfaces/terminal/mod.ts";
-import { terminalShell } from "../../interfaces/terminal/terminal.ts";
-import { plain, terminal } from "../../../hosts/terminal/mod.ts";
-import { access } from "../../access/mod.ts";
-import { accessTerminal } from "../../access/spaces/terminal.ts";
-import { join } from "../../access/tests/join.ts";
+import { terminal } from "../../terminal/mod.ts";
+import { terminalShell } from "../../terminal-shell/mod.ts";
+import { plain, terminal as terminalHost } from "../../../hosts/terminal/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { spacesTerminal } from "../../spaces/terminal.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -68,7 +70,7 @@ async function session(runtime: Runtime, me: Actor, lines: string[]) {
     }),
     { columns: 140, isTTY: false },
   );
-  await terminal({
+  await terminalHost({
     runtime,
     me: me.id,
     actor: me,
@@ -87,13 +89,15 @@ const open = () =>
     features: [
       models,
       chat,
-      ...access,
-      terminalFeature,
+      spaces,
+      identity,
+      contacts,
+      terminal,
       seed,
       app,
       terminalShell,
       chatTerminal,
-      accessTerminal,
+      spacesTerminal,
     ],
   });
 

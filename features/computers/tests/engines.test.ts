@@ -23,8 +23,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Message, tool } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message, tool } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { computers, type Desk } from "../mod.ts";
 import type { PlansConnected } from "../../models/contract.ts";
 import {
@@ -153,7 +155,7 @@ async function setup(
   const metrics = createMetrics();
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
     metrics,
   });
@@ -490,7 +492,7 @@ test({
     });
     const rt = await createRuntime({
       store: memoryStore(),
-      features: [models, chat, ...access, computers, app],
+      features: [models, chat, spaces, identity, contacts, computers, app],
       transports: [{ type: "websocket", config: { path: "/oxian" } }],
     });
     const listener = await host(rt.hypervisor);
@@ -615,7 +617,7 @@ test("a plan that lists its models runs one only when its list has it: the next 
   const metrics = createMetrics();
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
     metrics,
   });

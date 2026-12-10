@@ -333,7 +333,7 @@ async function smoke(built: Map<string, string>) {
 import * as pairz from "pairz";
 import { memoryStore } from "copilotz/stores/memory";
 import models from "copilotz/features/models";
-import { chat, type Message } from "copilotz/features/agents";
+import { chat, type Message } from "copilotz/features/chat";
 import { COPILOTZ_ABOUT } from "copilotz/web";
 import { boards } from "@copilotz/work";
 ${names.map((name, i) => `import * as e${i} from "${name}";`).join("\n")}

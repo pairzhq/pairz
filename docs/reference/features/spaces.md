@@ -12,7 +12,7 @@ order: 3
 Spaces: who reaches what, for every collection that shares its documents.
 
 ```ts
-import { spaces } from "pairz/features/access";
+import { spaces } from "pairz/features/spaces";
 ```
 
 ## How it works

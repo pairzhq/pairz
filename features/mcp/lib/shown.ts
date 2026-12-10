@@ -6,11 +6,11 @@
  * went wrong.
  */
 import type { Context } from "../../../runtime/mod.ts";
-import type { Step } from "../../agents/chat/contract.ts";
+import type { Step } from "../../chat/contract.ts";
 import type { Server } from "./settings.ts";
 
 /** Of a failure, what any model is told, the app's own too: chat's rule (see its tools.ts). */
-export { FAILED, toldOf } from "../../agents/chat/contract.ts";
+export { FAILED, toldOf } from "../../chat/contract.ts";
 /** What the model is told of a View that shows nothing. */
 export const HIDDEN = "It ran, but what it returned can't be shown.";
 

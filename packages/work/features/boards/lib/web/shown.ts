@@ -6,7 +6,7 @@
  * a board's cards by column, with moves still on their way shown where
  * they're going.
  */
-import { nameOf } from "pairz/features/access/contract";
+import { nameOf } from "pairz/features/spaces/contract";
 import type { Board, Card, Column } from "../../contract.ts";
 import { fold, stageOf } from "../columns.ts";
 import { daysUntil } from "../dates.ts";

@@ -5,7 +5,7 @@
  * org to destroy. However they left: this follows the membership.
  */
 import type { ProcessorDef } from "../../../runtime/mod.ts";
-import { ORG } from "../../access/spaces/contract.ts";
+import { ORG } from "../../spaces/contract.ts";
 import type { Desk } from "../collections/desk.ts";
 import { removeDesk } from "../lib/desks.ts";
 

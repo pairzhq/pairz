@@ -16,7 +16,7 @@ import {
   type ToolContext,
   workIn,
   type WorkVerb,
-} from "../../agents/chat/contract.ts";
+} from "../../chat/contract.ts";
 import type { Listed, Routine } from "../collections/routine.ts";
 import { chatTitle, routinePath } from "../lib/routines.ts";
 import {
@@ -27,7 +27,7 @@ import {
   type Schedule,
   scheduleSchema,
 } from "../lib/schedule.ts";
-import { nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { nameOf, namesFor } from "../../spaces/contract.ts";
 
 type Space = { _id: string; can?: string[] };
 

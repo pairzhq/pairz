@@ -12,7 +12,7 @@ order: 3
 Identity: who people are and what proves it.
 
 ```ts
-import { identity } from "pairz/features/access";
+import { identity } from "pairz/features/identity";
 ```
 
 ## How it works

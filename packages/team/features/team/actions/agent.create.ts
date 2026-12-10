@@ -9,8 +9,8 @@
  * one's model, where the app chooses).
  */
 import { defineAction, inPerson, invalid } from "pairz";
-import { agentsOf } from "pairz/features/agents/contract";
-import { ORG } from "pairz/features/access/contract";
+import { agentsOf } from "pairz/features/chat/contract";
+import { ORG } from "pairz/features/spaces/contract";
 import { joinEverywhere } from "../lib/everywhere.ts";
 import {
   type AgentFields,

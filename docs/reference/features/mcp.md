@@ -12,7 +12,7 @@ order: 3
 MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools.
 
 ```ts
-import { mcp } from "pairz/features/interfaces";
+import { mcp } from "pairz/features/mcp";
 ```
 
 ## How it works

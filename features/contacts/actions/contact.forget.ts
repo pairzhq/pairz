@@ -16,7 +16,7 @@
  * other spaces.
  */
 import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
-import { type Member, must } from "../../access/spaces/contract.ts";
+import { type Member, must } from "../../spaces/contract.ts";
 import type { Contact } from "../collections/contact.ts";
 import { CONTACT } from "../contract.ts";
 

@@ -11,7 +11,7 @@ import type { Actor, Context } from "../../../runtime/mod.ts";
 import { personOf, principalOf } from "../../../runtime/mod.ts";
 import type { Desk } from "../collections/desk.ts";
 import type { Scope } from "./workloads.ts";
-import { nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { nameOf, namesFor } from "../../spaces/contract.ts";
 
 /** Where work goes: the desk, whom it's for, its scope, and how many computers the space has. */
 export type Where = {

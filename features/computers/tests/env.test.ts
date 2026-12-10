@@ -8,9 +8,11 @@ import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Prompt, type ToolContext } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { chat, type Prompt, type ToolContext } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { type Computer, computers, type Desk, type EnvVar } from "../mod.ts";
 import { tools } from "../lib/tools.ts";
 import { ENV_NAME } from "../lib/web/environment.ts";
@@ -67,7 +69,7 @@ async function setup(
   const topic = `env-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   try {

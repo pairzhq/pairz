@@ -11,8 +11,10 @@ import { createHmac } from "node:crypto";
 import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { voice } from "../mod.ts";
 import { sign, signed } from "../lib/signature.ts";
@@ -331,7 +333,9 @@ test("a number's settings are checked at start", async () => {
       features: [
         models,
         chat,
-        ...access,
+        spaces,
+        identity,
+        contacts,
         voice,
         defineFeature({
           name: "app",

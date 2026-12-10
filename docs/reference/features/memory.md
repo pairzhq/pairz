@@ -12,7 +12,7 @@ order: 3
 Memory: what agents know across conversations.
 
 ```ts
-import { memory } from "pairz/features/agents";
+import { memory } from "pairz/features/memory";
 ```
 
 ## How it works

@@ -9,7 +9,7 @@
  */
 import { type ReactNode, useState } from "react";
 import { Button, Dialog, go } from "../../../../hosts/web/mod.ts";
-import { useStanding } from "../../../interfaces/web/contract.ts";
+import { useStanding } from "../../../web-shell/contract.ts";
 import type { WelcomeStep } from "../types.ts";
 import { say } from "./words.ts";
 

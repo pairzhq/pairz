@@ -11,7 +11,7 @@ import type { Desk } from "../collections/desk.ts";
 import { shareable } from "./engines.ts";
 import { folderFor } from "./folder.ts";
 import { wake } from "./wake.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 import { STAFF_LOOK, staffOn } from "./where.ts";
 
 /** A space's name for its folder: "personal" for someone's own, else its name. */

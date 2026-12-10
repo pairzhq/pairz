@@ -17,10 +17,12 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { type Approval, chat, type Message, type Thread } from "../mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
-import { yesToShares } from "../../agents/tests/yes.ts";
+import { yesToShares } from "./yes.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -77,7 +79,7 @@ type Setup = {
 async function setup(fn: (s: Setup) => Promise<void>) {
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, app],
+    features: [models, chat, spaces, identity, contacts, app],
   });
   try {
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {

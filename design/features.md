@@ -14,7 +14,7 @@ program, its downloads and connected accounts stay, as standard features.
 
 1. **The runtime:** `runtime/`, the stores and blobs, the exporters, `testing/`, and the web and
    terminal hosts with their shells (`webShell`, `terminalShell`): what any app runs on.
-2. **Standard features,** in the `pairz` package (`pairz/features/<theme>`): what most apps built on
+2. **Standard features,** in the `pairz` package (`pairz/features/<name>`): what most apps built on
    the promise use.
 3. **Product features,** each a package of its own (`packages/<name>`, `@pairz/<name>`): what one
    product does its own way.
@@ -54,11 +54,11 @@ public GitHub releases (`computerDownloads()` reads its own release), where comp
 installed find their updates. Cloud computers, their pools and published apps fail it (a hosting
 model, Google Cloud's, and its prices), so they're Compass's: its `features/cloud` and
 `features/apps`, with the same feature, collection, Action and route names, built on Pairz's entry
-points. What they need of computers is in computers' contract (`pairz/features/compute/contract`):
+points. What they need of computers is in computers' contract (`pairz/features/computers/contract`):
 the work a computer serves, and the program's pool mode (`POOL`, `PoolAssign`, `PoolRelease`), which
-a hosted computer's VM runs (`computer pool`). Its code is `pairz/features/compute/program`
-(`startPool`), for a local host's VMs and tests. Google's tokens (`googleToken`) stay with
-`pairz/features/compute`, which Cloud Storage's blobs use too.
+a hosted computer's VM runs (`computer pool`). Its code is `startPool`, in the same contract, for a
+local host's VMs and tests. Google's tokens (`googleToken`) are `pairz/google`, which Cloud
+Storage's blobs use too.
 
 ## The directory, decoupled
 
@@ -95,11 +95,11 @@ credits' composer note imported the directory's browser half (`useOrgs`, `asStaf
 - **Names don't change.** Collections, Actions, events, Views, routes and resources are what they
   were, so an app's data, links and webhooks stay as they are: only imports change.
 - **A package imports Pairz by its entry points** (`pairz`, `pairz/web`,
-  `pairz/features/access/contract`…) and other packages by their contracts, never a file outside
+  `pairz/features/spaces/contract`…) and other packages by their contracts, never a file outside
   itself, as a third-party feature would. So the core's contracts are entry points too:
-  `pairz/features/<theme>/contract` gathers a theme's features' `contract.ts` (shapes, and the
-  little code that goes with them), safe in the browser. The core imports no package, its tests
-  neither (`testing/boundaries.test.ts`).
+  `pairz/features/<name>/contract` is a feature's `contract.ts` (shapes, and the little code that
+  goes with them), safe in the browser. The core imports no package, its tests neither
+  (`testing/boundaries.test.ts`).
 - **Lockstep versions during the release candidates.** Every package carries Pairz's version and
   depends on Pairz at exactly it: on JSR its deno.json imports `jsr:@pairz/pairz@<version>`; on npm
   Pairz is its peer at `<version>` (one runtime per app, as React is one).
@@ -160,18 +160,18 @@ None is renamed: apps' links, webhooks and sign-in redirects point at them.
 Only imports change, and an app with many orgs adds the directory's front end to its page (Pairz's
 `pairz/plugins/*` entry points are `pairz/features/*` since 1.0.0-rc.96):
 
-| Was                                                               | Is                                                                  |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `pairz/plugins/work`: `boards`, `documents`                       | `@pairz/work`                                                       |
-| `pairz/plugins/work/web`: `boardsWeb`, `documentsWeb`             | `@pairz/work/web`                                                   |
-| `pairz/plugins/access`: `directory`, `Operations`, `OrgInfo`…     | `@pairz/directory`                                                  |
-| `pairz/plugins/access/web`: `useOrgs`, `enterOrg`, `refreshOrgs`… | `@pairz/directory/web` (or `/contract`)                             |
-| (the shell's own org switcher, org page and console)              | `directoryWeb`, from `@pairz/directory/web`, on the page            |
-| `pairz/plugins/billing`: `credits`, `stripe`, `stripeWebhook`     | `@pairz/billing` (`usage` stays in Pairz, `pairz/features/billing`) |
-| `pairz/plugins/billing/web`: `creditsWeb`                         | `@pairz/billing/web`                                                |
-| `pairz/plugins/agents`: `team`, `tiers`                           | `@pairz/team`                                                       |
-| `pairz/plugins/agents/web`: `teamWeb`, `tiersWeb`                 | `@pairz/team/web`                                                   |
-| other features' `contract.ts`, by path                            | `pairz/features/<theme>/contract`, `@pairz/<name>/contract`         |
+| Was                                                               | Is                                                                |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `pairz/plugins/work`: `boards`, `documents`                       | `@pairz/work`                                                     |
+| `pairz/plugins/work/web`: `boardsWeb`, `documentsWeb`             | `@pairz/work/web`                                                 |
+| `pairz/plugins/access`: `directory`, `Operations`, `OrgInfo`…     | `@pairz/directory`                                                |
+| `pairz/plugins/access/web`: `useOrgs`, `enterOrg`, `refreshOrgs`… | `@pairz/directory/web` (or `/contract`)                           |
+| (the shell's own org switcher, org page and console)              | `directoryWeb`, from `@pairz/directory/web`, on the page          |
+| `pairz/plugins/billing`: `credits`, `stripe`, `stripeWebhook`     | `@pairz/billing` (`usage` stays in Pairz, `pairz/features/usage`) |
+| `pairz/plugins/billing/web`: `creditsWeb`                         | `@pairz/billing/web`                                              |
+| `pairz/plugins/agents`: `team`, `tiers`                           | `@pairz/team`                                                     |
+| `pairz/plugins/agents/web`: `teamWeb`, `tiersWeb`                 | `@pairz/team/web`                                                 |
+| other features' `contract.ts`, by path                            | `pairz/features/<name>/contract`, `@pairz/<name>/contract`        |
 
 On Deno, an app names each in its import map beside Pairz, at the same version
 (`"@pairz/work": "jsr:@pairz/work@<version>"`); on npm, it installs them

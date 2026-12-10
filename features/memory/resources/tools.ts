@@ -1,7 +1,7 @@
 /** remember, recall and forget: offered to the agents with memory. */
 import type { Actor, Resources } from "../../../runtime/mod.ts";
-import { tool } from "../../agents/chat/contract.ts";
-import type { Message, Thread, ToolContext } from "../../agents/chat/contract.ts";
+import { tool } from "../../chat/contract.ts";
+import type { Message, Thread, ToolContext } from "../../chat/contract.ts";
 import type { Memory } from "../collections/memory.ts";
 import {
   aboutOf,
@@ -15,7 +15,7 @@ import {
   type Scope,
   scopeFor,
 } from "../lib/scope.ts";
-import { nameOf, namesFor, withNames } from "../../access/spaces/contract.ts";
+import { nameOf, namesFor, withNames } from "../../spaces/contract.ts";
 import { keep, search } from "../lib/search.ts";
 import { applies } from "../lib/settings.ts";
 

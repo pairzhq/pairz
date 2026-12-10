@@ -12,7 +12,7 @@ order: 3
 Computers' web front end, for the browser.
 
 ```ts
-import { computersWeb } from "pairz/features/compute/web";
+import { computersWeb } from "pairz/features/computers/web";
 ```
 
 ## How it works

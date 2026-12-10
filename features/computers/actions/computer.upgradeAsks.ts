@@ -8,7 +8,7 @@
  * line of counts each time it changes something (or, called, always).
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import { isMaintenance } from "../../interfaces/maintenance/contract.ts";
+import { isMaintenance } from "../../maintenance/contract.ts";
 import { upgradeAsks } from "../lib/upgrade.ts";
 
 export default defineAction({

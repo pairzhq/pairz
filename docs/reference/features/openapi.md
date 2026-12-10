@@ -15,7 +15,7 @@ Its Actions and tools come from your API's spec. This page describes
 `openapi({ name: "trips", spec })` for a spec with 2 operations, `listTrips` and `getTrip`.
 
 ```ts
-import { openapi } from "pairz/features/agents";
+import { openapi } from "pairz/features/openapi";
 ```
 
 ## How it works

@@ -11,7 +11,7 @@
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { personOf } from "../../../../runtime/mod.ts";
-import { agentsShown, type Thread } from "../../../agents/chat/contract.ts";
+import { agentsShown, type Thread } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import { OS_NAMES } from "../../lib/program/release.ts";
@@ -19,7 +19,7 @@ import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
 import { answererOf, staffOn, stateOf } from "../../lib/where.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
 const ASKED = { terminal: "run commands", jobs: "start jobs", writes: "write or edit files" };
 

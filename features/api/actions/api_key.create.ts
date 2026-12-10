@@ -8,7 +8,7 @@
  * it, when) nor anyone outside reads. A key can't make keys.
  */
 import { defineAction, forbidden, inPerson, invalid, type Scope } from "../../../runtime/mod.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 import type { StoredKey } from "../collections/api_key.ts";
 import { roleOf } from "../lib/actor.ts";
 import { hash, PREFIX, secret } from "../lib/secret.ts";

@@ -12,7 +12,7 @@ order: 3
 Connected accounts: a person connects an outside account once, and agents working for them use it.
 
 ```ts
-import { accounts } from "pairz/features/access";
+import { accounts } from "pairz/features/accounts";
 ```
 
 ## How it works

@@ -12,7 +12,7 @@ import type { Thread } from "../collections/thread.ts";
 import { peopleIn, SEND, type Team } from "../lib/agents.ts";
 import { ageStart } from "../lib/lineage.ts";
 import { sendTool, shownPeople } from "../lib/send.ts";
-import { namesIn } from "../../access/spaces/contract.ts";
+import { namesIn } from "../../spaces/contract.ts";
 import { toolsOf } from "../lib/tools.ts";
 import {
   type Agent,

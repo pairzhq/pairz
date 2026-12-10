@@ -5,7 +5,7 @@
  * app's key; a device its push service says is gone is forgotten.
  */
 import type { Context, Event } from "../../../runtime/mod.ts";
-import { namesFor } from "../../access/spaces/contract.ts";
+import { namesFor } from "../../spaces/contract.ts";
 import type { LookingDoc } from "../collections/pushLooking.ts";
 import type { SubscriptionDoc } from "../collections/pushSubscription.ts";
 import type { PushNotice, PushSettings } from "../contract.ts";

@@ -21,7 +21,7 @@
  * with the request the computer sends (redacted, at most 2 KB).
  */
 import { defineAction, failure, type Json, people, personOf } from "../../../runtime/mod.ts";
-import { originOf } from "../../agents/chat/contract.ts";
+import { originOf } from "../../chat/contract.ts";
 import type { Computer } from "../collections/computer.ts";
 import {
   answering,

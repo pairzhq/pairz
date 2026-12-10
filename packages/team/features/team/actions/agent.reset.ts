@@ -3,7 +3,7 @@
  * the app's, on the team, by the org's owners and admins.
  */
 import { defineAction, inPerson, invalid } from "pairz";
-import { agentsOf } from "pairz/features/agents/contract";
+import { agentsOf } from "pairz/features/chat/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 import { joinEverywhere } from "../lib/everywhere.ts";
 import { runsTeam } from "../lib/agents.ts";

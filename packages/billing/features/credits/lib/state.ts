@@ -3,7 +3,7 @@
  * waiver who runs the org sees, and the plans it can move to by itself.
  */
 import type { Context } from "pairz";
-import { runsOrg } from "pairz/features/access/contract";
+import { runsOrg } from "pairz/features/spaces/contract";
 import type { Plan } from "../collections/billingPlan.ts";
 import {
   type CreditsDefaults,

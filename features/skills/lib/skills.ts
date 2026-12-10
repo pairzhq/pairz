@@ -6,7 +6,7 @@
  * all. The app's win a name both have.
  */
 import type { Context, Resources, ViewContext } from "../../../runtime/mod.ts";
-import { agentsOf } from "../../agents/chat/contract.ts";
+import { agentsOf } from "../../chat/contract.ts";
 import type { SkillDoc } from "../collections/skill.ts";
 
 /** A `skills` resource: know-how an agent reads only when it needs it. */

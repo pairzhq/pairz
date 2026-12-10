@@ -1,6 +1,6 @@
 // In the system text: how to use memory. The same everywhere, so cached.
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Thread } from "../../../agents/chat/contract.ts";
+import type { Thread } from "../../../chat/contract.ts";
 import { GUIDE } from "../../lib/scope.ts";
 import { applies } from "../../lib/settings.ts";
 

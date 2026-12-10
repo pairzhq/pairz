@@ -16,8 +16,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat, type Message, type Thread } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message, type Thread } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { serve as listen } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
 import { sign } from "../lib/signature.ts";
@@ -371,7 +373,17 @@ export async function setup(
     createRuntime({
       store,
       fetch: graph.fetch,
-      features: [models, chat, ...access, whatsapp, reads, app, ...options.features ?? []],
+      features: [
+        models,
+        chat,
+        spaces,
+        identity,
+        contacts,
+        whatsapp,
+        reads,
+        app,
+        ...options.features ?? [],
+      ],
       ...(options.clock ? { clock: options.clock } : {}),
       ...(options.blobs ? { blobs: options.blobs } : {}),
     });

@@ -11,14 +11,14 @@
  * fails the call with its words, and a write that needs the person's yes
  * (`needs_approval`) waits for it: neither is caught here.
  */
-import { namesFor } from "pairz/features/access/contract";
+import { namesFor } from "pairz/features/spaces/contract";
 import {
   type Thread,
   type Tool,
   tool,
   type ToolContext,
   workIn,
-} from "pairz/features/agents/contract";
+} from "pairz/features/chat/contract";
 import type { Board, Card, Column } from "../contract.ts";
 import { columnOf, fold, stageOf } from "../lib/columns.ts";
 import { dueSaid, todayOf } from "../lib/dates.ts";

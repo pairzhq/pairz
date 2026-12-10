@@ -10,7 +10,7 @@
 import { assert, assertEquals } from "@std/assert";
 import { defineFeature, manualClock, type ViewContext } from "../../../runtime/mod.ts";
 import type { LlmAdapter, LlmMessage } from "../../models/mod.ts";
-import { type Addition, type Message, tool } from "../../agents/chat/mod.ts";
+import { type Addition, type Message, tool } from "../../chat/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { buttons, carousel, text, type WaPart } from "../contract.ts";
 import { ana, said, type Setup, setup, statuses, threadsOf } from "./setup.ts";

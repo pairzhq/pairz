@@ -14,9 +14,11 @@ import models, {
   type OfferedModel,
   type OfferedProvider,
 } from "../../models/mod.ts";
-import { chat, type Message } from "../../agents/chat/mod.ts";
-import { computers } from "../../compute/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message } from "../../chat/mod.ts";
+import { computers } from "../../computers/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { accounts } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -53,7 +55,9 @@ async function setup(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       accounts,
       computers,
       defineFeature({

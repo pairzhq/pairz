@@ -13,7 +13,7 @@ Memory's web front end, for the browser: what agents remember (the `memories` Vi
 terminal's `/memories` lists it: ★ for core memories, always in mind).
 
 ```ts
-import { memoryWeb } from "pairz/features/agents/web";
+import { memoryWeb } from "pairz/features/memory/web";
 ```
 
 ## How it works

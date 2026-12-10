@@ -7,7 +7,9 @@
 import { assertEquals } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, type Invitation } from "../../access/mod.ts";
+import { type Invitation, spaces } from "../mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -32,7 +34,10 @@ const app = defineFeature({
 });
 
 const start = async () => {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access, app] });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    features: [spaces, identity, contacts, app],
+  });
   await rt.call("person.set", { person: "ana", email: "ana@example.com", name: "Ana" });
   await rt.call("person.set", { person: "bob", email: "Bob@Example.com" });
   const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {

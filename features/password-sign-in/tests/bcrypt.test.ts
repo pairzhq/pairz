@@ -8,7 +8,10 @@
 import { assertEquals, assertMatch } from "@std/assert";
 import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, emailSignIn } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { emailSignIn } from "../../email-sign-in/mod.ts";
 import { email } from "../../email/mod.ts";
 import { verifyPassword } from "../mod.ts";
 import { bcrypt } from "../lib/bcrypt.ts";
@@ -77,7 +80,9 @@ test("moving in with bcrypt: it signs in, and is hashed again our way", async ()
   const rt = await createRuntime({
     store,
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       email,
       emailSignIn,
       defineFeature({

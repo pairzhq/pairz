@@ -17,7 +17,7 @@
  *   for, one request for the same thing however often it's asked.
  */
 import { type Context, principalOf } from "../../../runtime/mod.ts";
-import { nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { nameOf, namesFor } from "../../spaces/contract.ts";
 import type { Answer, Approval } from "../collections/approval.ts";
 import type { Grant } from "../collections/grant.ts";
 import { type Origin, originKey, originOf } from "./origin.ts";

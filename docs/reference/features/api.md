@@ -13,7 +13,7 @@ Developer keys: what code calls the app with, as someone, over the runtime's RES
 its socket (`/connect`): `Authorization: Bearer <key>`.
 
 ```ts
-import { api } from "pairz/features/interfaces";
+import { api } from "pairz/features/api";
 ```
 
 ## How it works

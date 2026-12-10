@@ -13,7 +13,7 @@ import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import { deskIn } from "../lib/desks.ts";
 import { shareable } from "../lib/engines.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Puts one of your computers in a space, for its members and their agents",

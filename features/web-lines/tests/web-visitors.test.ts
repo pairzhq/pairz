@@ -15,8 +15,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { webLines } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { newSecret, visitOf } from "../lib/secret.ts";
@@ -73,7 +75,7 @@ async function lineFor(store: Store, days: number) {
   });
   const runtime = await createRuntime({
     store,
-    features: [models, chat, ...access, webLines, app, kept],
+    features: [models, chat, spaces, identity, contacts, webLines, app, kept],
   });
   const arrive = (cookie?: string) =>
     runtime.fetch(setClientAddress(

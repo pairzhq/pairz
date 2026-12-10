@@ -247,7 +247,7 @@ function within(path) {
   }
 }
 
-// A push (features/interfaces/push): every one is shown, as browsers require of a visible push.
+// A push (features/push): every one is shown, as browsers require of a visible push.
 self.addEventListener("push", (event) => {
   let notice = {};
   try {

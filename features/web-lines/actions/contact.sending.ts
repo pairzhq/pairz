@@ -40,7 +40,7 @@
  * Unrecorded: what it makes is on the record as each of those Actions is.
  */
 import { defineAction, failure, type Json, scaleOf } from "../../../runtime/mod.ts";
-import { MEDIA_TYPE, MEDIA_TYPE_LENGTH } from "../../agents/chat/contract.ts";
+import { MEDIA_TYPE, MEDIA_TYPE_LENGTH } from "../../chat/contract.ts";
 import type { Rate } from "../collections/contact_rate.ts";
 import type { Visitor } from "../collections/contact_visitor.ts";
 import { type Day, hold } from "../lib/budget.ts";

@@ -18,7 +18,8 @@ sockets included, to the org's runtime, each opened when first used and closed w
 
 ```ts
 import { createRuntime, defineFeature, runtimes } from "pairz";
-import { googleSignIn, identity } from "pairz/features/access";
+import { googleSignIn } from "pairz/features/google-sign-in";
+import { identity } from "pairz/features/identity";
 import { directory, directoryMember } from "@pairz/directory";
 
 const dir = await createRuntime({
@@ -75,5 +76,4 @@ Staff's console (`/console`) calls the directory's Actions over its REST API, as
 signed in (`org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
 `code.create`, `code.revoke`); only an org's rows, as SQL, download from a route
 (`GET /console/orgs/<id>/export`). Through 1.0.0-rc.96, `/console/orgs…` and `/console/codes…` were
-routes that called those Actions as the system, and each org's runtime got
-`directory.member(dir, org)`.
+routes that called those Actions as the system.

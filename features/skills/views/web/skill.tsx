@@ -35,7 +35,7 @@ import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
 import { markdownish, skillPath, skillsTab } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Read = { skill: Shown; file: string; text?: string; missing?: true } | null;

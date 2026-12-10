@@ -166,7 +166,7 @@ only at the edges. With a key, the cheap model writes real lines in a real chann
    alias and the sizes are data, in the settings feature.
 2. **A cheap model for summaries, named by alias** (reference, "Models and providers"). A wrong one
    fails at start, as chapter 1's guarantees say.
-3. **Pairz's feature, configured.** `history` comes from `pairz/features/agents` (AGENTS.md, "Entry
+3. **Pairz's feature, configured.** `history` comes from `pairz/features/history` (AGENTS.md, "Entry
    points"), with its settings. No history code in the diff.
 4. **The test fakes only the edges** (AGENTS.md, "Test without an API key": "fakes only where it
    meets the world"). Two scripted models; the history, its outline and `zoom` are the real ones.

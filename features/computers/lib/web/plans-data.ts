@@ -10,8 +10,8 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Account, ProviderShown } from "../../../access/accounts/contract.ts";
-import type { Reached } from "../../../access/spaces/contract.ts";
+import type { Account, ProviderShown } from "../../../accounts/contract.ts";
+import type { Reached } from "../../../spaces/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { blockedBy, type Kind, kindByComputer, kindsOf, queryOf } from "./kinds.ts";

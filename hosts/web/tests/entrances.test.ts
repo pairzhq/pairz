@@ -26,9 +26,13 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../../features/models/mod.ts";
-import { chat } from "../../../features/agents/chat/mod.ts";
-import { access, devSignIn, googleSignIn } from "../../../features/access/mod.ts";
-import { webLines } from "../../../features/interfaces/web/lines.ts";
+import { chat } from "../../../features/chat/mod.ts";
+import { spaces } from "../../../features/spaces/mod.ts";
+import { identity } from "../../../features/identity/mod.ts";
+import { contacts } from "../../../features/contacts/mod.ts";
+import { devSignIn } from "../../../features/dev-sign-in/mod.ts";
+import { googleSignIn } from "../../../features/google-sign-in/mod.ts";
+import { webLines } from "../../../features/web-lines/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { webPage } from "../server.ts";
 
@@ -80,7 +84,9 @@ async function setup(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       webLines,
       devSignIn,
       who,
@@ -335,7 +341,9 @@ test("a forged cookie is no one: never the visitor it imitates; an erased visito
       features: [
         models,
         chat,
-        ...access,
+        spaces,
+        identity,
+        contacts,
         webLines,
         app({}, true, { ...LINKS, secret: "another-app-secret-for-tests-01234567" }),
       ],
@@ -521,7 +529,7 @@ test("a visitor's line removed: its visitors are no one, at once", async () => {
     });
   const first = await createRuntime({
     store,
-    features: [models, chat, ...access, webLines, lines(true)],
+    features: [models, chat, spaces, identity, contacts, webLines, lines(true)],
   });
   let cookie: string | undefined;
   let quiet: string | undefined;
@@ -537,7 +545,7 @@ test("a visitor's line removed: its visitors are no one, at once", async () => {
   }
   const then = await createRuntime({
     store,
-    features: [models, chat, ...access, webLines, lines(false)],
+    features: [models, chat, spaces, identity, contacts, webLines, lines(false)],
   });
   try {
     const serve = (r: Request) => then.fetch(r);
@@ -669,9 +677,12 @@ test("a feature's sign-in routes are there when the feature is, and ask for what
   });
   const withGoogle = await createRuntime({
     store: memoryStore(),
-    features: [...access, devSignIn, googleSignIn, google],
+    features: [spaces, identity, contacts, devSignIn, googleSignIn, google],
   });
-  const plain = await createRuntime({ store: memoryStore(), features: [...access] });
+  const plain = await createRuntime({
+    store: memoryStore(),
+    features: [spaces, identity, contacts],
+  });
   try {
     const here = (path: string, init: RequestInit = {}) =>
       setClientAddress(new Request(`${PAGE}${path}`, init), "127.0.0.1");
@@ -703,7 +714,7 @@ test("a feature's sign-in routes are there when the feature is, and ask for what
 test("without the web page, the page's paths are 404s; the routes of features still answer", async () => {
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [...access, webLines, devSignIn, who, app(), keptContacts],
+    features: [spaces, identity, contacts, webLines, devSignIn, who, app(), keptContacts],
   });
   try {
     const plain = async (method: string, path: string) => {
@@ -735,7 +746,9 @@ test("without the web page, the page's paths are 404s; the routes of features st
   const withPage = await createRuntime({
     store: memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       webPage,
       defineFeature({
         name: "settings",
@@ -781,7 +794,9 @@ test("what the app declares is checked as it starts", async () => {
       started = await createRuntime({
         store: memoryStore(),
         features: [
-          ...access,
+          spaces,
+          identity,
+          contacts,
           webLines,
           declaring({ ...declared, agents: { guide: { instructions: "", model: "x" } } }),
         ],
@@ -798,7 +813,7 @@ test("what the app declares is checked as it starts", async () => {
   const off = await createRuntime({
     store: memoryStore(),
     warn: (message) => void warned.push(message),
-    features: [...access, webLines, declaring({ web: { site: { in: "s" } } })],
+    features: [spaces, identity, contacts, webLines, declaring({ web: { site: { in: "s" } } })],
   });
   await off.close();
   assertMatch(warned.join("\n"), /web-lines: its sites are off until the links resource/);

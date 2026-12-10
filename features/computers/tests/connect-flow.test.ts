@@ -6,7 +6,7 @@
  * several plans in one pass, one at a time; and Try again, the one retry.
  */
 import { assertEquals } from "@std/assert";
-import type { Account } from "../../access/accounts/contract.ts";
+import type { Account } from "../../accounts/contract.ts";
 import type { Prepared } from "../lib/engines.ts";
 import {
   connected,

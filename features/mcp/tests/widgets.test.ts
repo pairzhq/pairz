@@ -14,7 +14,7 @@ import {
   peopleOrContacts,
   type ViewContext,
 } from "../../../runtime/mod.ts";
-import { tool } from "../../agents/chat/mod.ts";
+import { tool } from "../../chat/mod.ts";
 import { widgetsOf } from "../../../hosts/web/widgets.ts";
 import { test } from "../../../testing/mod.ts";
 import { LINE, said, setup } from "./setup.ts";

@@ -1,6 +1,6 @@
 /** What the memory contexts' Views read: what an agent was told here, and when a conversation began. */
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Message, Thread } from "../../agents/chat/contract.ts";
+import type { Message, Thread } from "../../chat/contract.ts";
 
 /**
  * The memories this agent was told here (its `recall` contexts) that it still

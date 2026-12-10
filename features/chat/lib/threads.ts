@@ -6,10 +6,11 @@
  * agents, notifications and access; only where one is made, whether it's
  * named first, and what a space opens on change. What they're called is
  * words (`chat.*`): `chatChannels` brings both, in English; with
- * `chatChannelsPtBR`, in Portuguese.
+ * `chatChannelsPtBr`, in Portuguese.
  *
  * ```ts
- * import { chatChannels, chatWeb } from "pairz/features/agents/web";
+ * import { chatChannels } from "pairz/features/chat-channels";
+ * import { chatWeb } from "pairz/features/chat/web";
  * await web({ features: [webShell, chatWeb, spacesWeb, chatChannels], root });
  * ```
  */

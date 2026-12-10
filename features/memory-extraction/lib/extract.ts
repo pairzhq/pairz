@@ -4,7 +4,7 @@
  */
 import { type Context, personOf, principalOf } from "../../../runtime/mod.ts";
 import type { Completion, ModelRef } from "../../models/contract.ts";
-import { agentsNamed, type Message } from "../../agents/chat/contract.ts";
+import { agentsNamed, type Message } from "../../chat/contract.ts";
 import {
   keepMemory as keep,
   type Memory,
@@ -12,7 +12,7 @@ import {
   memoryPeopleIn as peopleIn,
   memorySettings as settingsOf,
 } from "../../memory/contract.ts";
-import { nameOf, namesFor, withNames } from "../../access/spaces/contract.ts";
+import { nameOf, namesFor, withNames } from "../../spaces/contract.ts";
 
 const EXTRACT = `You keep the long-term memory of a team of AI agents. Read the conversation
 excerpt and write down what is worth remembering in later, unrelated conversations:

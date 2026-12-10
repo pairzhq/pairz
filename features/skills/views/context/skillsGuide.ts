@@ -1,6 +1,6 @@
 /** How to use skills, where the agent has any: Pairz's own instructions, fixed words. */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Thread } from "../../../agents/chat/contract.ts";
+import type { Thread } from "../../../chat/contract.ts";
 import { skillsShown } from "../../lib/skills.ts";
 
 const GUIDE = "You have skills: know-how you read only when a task needs it, listed below by " +

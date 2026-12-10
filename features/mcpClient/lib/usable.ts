@@ -4,7 +4,7 @@
  * and not one it's off for.
  */
 import { type Context, personOf } from "../../../runtime/mod.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 
 export async function usable(ctx: Context, doc: Connection): Promise<boolean> {

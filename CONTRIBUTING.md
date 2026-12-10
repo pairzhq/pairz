@@ -68,20 +68,16 @@ stores/         where the runtime keeps things: the Store port's implementations
                 sqlite and postgres with a shared translation, the latency wrapper) and Blobs'
                 (blobs/files, blobs/http, blobs/gcs); tests/ (conformance)
 exporters/      where measurements go: the Exporter port's implementations (OTLP, Prometheus)
-features/       the features, by theme
-  models/       one feature: llm, embeddings, transcription, image; shared/ (providers, model
-                choice, models.dev catalog)
-  agents/       chat, history, memory, team, skills, routines, tiers, openapi, webtools
-  billing/      usage (the ledger), credits, stripe
-  access/       spaces (members, reach, rules), identity, contacts, Google, email and dev sign-in,
-                connected accounts, the directory of orgs
-  compute/      computers: desks per space, agents' tools, approvals; program/, the computer
-                program; cloud, the computers the app hosts; apps, the apps agents publish
-  work/         boards (kanban) and documents (versioned Markdown), with their front ends
-  interfaces/   terminal (where each person is, the shell View), web (the web shell, site chats),
-                the developer API, WhatsApp, voice (phone calls), MCP and maintenance; each
-                feature's own front ends live with it (chat/terminal.ts, chat/web.tsx…),
-                gathered by theme
+features/       the features, one per folder (features/<name>/), each with its own front ends
+                (web.ts, terminal.ts) and tests: models; chat, history, memory,
+                memory-extraction, skills, routines, webTools, mcpClient, openapi (a function
+                that makes one per API); spaces (members, reach, rules), identity, contacts,
+                google-sign-in, email, email-sign-in, password-sign-in, dev-sign-in, accounts;
+                usage (the ledger); computers (desks per space, agents' tools, approvals;
+                lib/program/, the computer program); web-shell, web-lines, chat-channels and
+                chat-channels-pt-br, terminal, terminal-shell, the developer API (api), mcp,
+                whatsapp, voice, push and maintenance
+google/         Google's tokens and who a Compute Engine VM is, without Google's SDKs
 hosts/          the places the app is used in: terminal (the Ink host and its toolkit); web (the
                 React host in the browser: theme/, the tokens and their defaults, Pairz's look
                 and logo, and its fonts and icon, as data the server serves; toolkit/, the
@@ -112,12 +108,12 @@ examples/       terminal-agent (an app: its features and resources, run in the t
 Each layer imports only what it may. `testing/boundaries.test.ts` fails otherwise.
 
 - The runtime imports nothing outside it.
-- Stores, exporters and hosts import the runtime.
+- Stores, exporters, `google/` and hosts import the runtime.
 - A feature imports the runtime, the hosts' toolkits, its own files and other features'
   `contract.ts`. The web host's toolkit comes through `hosts/web/mod.ts` only, plus
   `hosts/web/words.ts`.
-- Tests, examples and a theme's own `mod.ts` and `terminal.ts` compose the layers, so they may
-  import anything.
+- Tests, examples and a package's own `mod.ts`, `web.tsx` and `terminal.ts` compose the layers, so
+  they may import anything.
 
 A host runs the app in a place, such as the web or the terminal, and uses the runtime's public API
 only. A shell is that place's root View (`web.shell`, `terminal.shell`), and it's a feature. A
@@ -125,22 +121,20 @@ feature's front end there is its own Views and commands.
 
 ## How a feature is laid out
 
-Inside a theme, each feature is laid out by primitive: `collections/`, `actions/`, `events/`,
-`processors/`, `views/`, `resources/`, `adapters/`, `routes/`. There's one file per declaration, and
-`shared/` holds what several use. Its `mod.ts` only assembles them.
+Each feature is a folder of its own, `features/<name>/`, laid out as an app's (see
+[the compiler](docs/guides/the-compiler.md#a-package-of-features)): one file per declaration in its
+primitive folders (`collections/`, `actions/`, `events/`, `processors/`, `views/`, `resources/`,
+`adapters/`, `routes/`), its own fields in `feature.ts` (and `feature.web.ts`,
+`feature.terminal.ts`), the rest in `lib/`, and its public API, for apps and other features alike,
+in `contract.ts` (what only the browser loads in `contract.web.ts`). Its tests are in
+`features/<name>/tests/`; a test of several features is with the one it's mostly about (the access
+rules' with `spaces`, agents' with `chat`).
 
-Its front ends are its own (`web.tsx`, `terminal.ts`), loaded only where they draw. The theme
-gathers them, as `features/agents/web.tsx` does.
-
-Tests sit next to their theme, in `features/<theme>/tests/`.
-
-Features are moving out of their themes to folders of their own, `features/<name>/`, laid out as an
-app's (see [the compiler](docs/guides/the-compiler.md#a-package-of-features)), with their tests in
-`features/<name>/tests/`. `pairz gen --package` writes their entry points (`mod.ts`, `web.ts`,
-`terminal.ts`) into each folder: after changing one, run `deno task gen:features`, and commit what
-it writes (`deno task gen:features --check` fails while it's stale). Their themes still export them,
-by the names they had. `deno run -A scripts/same-features.ts` checks that every feature is what it
-was on `origin/main`.
+`pairz gen --package` writes each feature's entry points (`mod.ts`, `web.ts`, `terminal.ts`) into
+its folder: after changing one, run `deno task gen:features`, and commit what it writes
+(`deno task gen:features --check` fails while it's stale). deno.json and package.json export them,
+the same in both: `./features/<name>`, and `/web`, `/terminal` and `/contract` where it has them.
+`deno run -A scripts/same-features.ts` checks that every feature is what it was on `origin/main`.
 
 The product packages' features (`packages/<name>/features/<feature>/`) are laid out the same way,
 and `pairz gen --package` writes their entry points into their folders: after changing one, run

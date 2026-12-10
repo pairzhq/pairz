@@ -34,7 +34,7 @@
  *   that's where it must be. On a line without handles, it's refused.
  */
 import type { Actor, Caller, Description, Runtime } from "../../../runtime/mod.ts";
-import { type Tool, toolsOf } from "../../agents/chat/contract.ts";
+import { type Tool, toolsOf } from "../../chat/contract.ts";
 import {
   addressKey,
   callIdOf,

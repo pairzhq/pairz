@@ -16,9 +16,9 @@
  * the record as that delivery's failure (`template_refused`).
  */
 import { defineAction, failure, people } from "../../../runtime/mod.ts";
-import type { Thread } from "../../agents/chat/contract.ts";
+import type { Thread } from "../../chat/contract.ts";
 import { CONTACT } from "../../contacts/contract.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
 import { connected } from "../lib/number.ts";
 import { type TemplateInput, templateOf } from "../lib/template.ts";

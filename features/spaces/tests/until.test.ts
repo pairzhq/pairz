@@ -15,8 +15,10 @@ import {
   type Runtime,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { spaces } from "../mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "./join.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -82,7 +84,7 @@ type Setup = {
 async function setup(fn: (s: Setup) => Promise<void>) {
   const clock = manualClock(Date.now());
   const store = memoryStore();
-  const rt = await createRuntime({ store, features: [...access, app], clock });
+  const rt = await createRuntime({ store, features: [spaces, identity, contacts, app], clock });
   try {
     const { space: team } = await rt.call<{ space: string }>("space.create", { name: "Team" }, {
       actor: ana,

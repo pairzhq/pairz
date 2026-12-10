@@ -7,7 +7,7 @@ order: 12
 
 # Agents: their settings, tools and prompt
 
-An agent is an entry of the `agents` resource, run by the `chat` feature (`pairz/features/agents`).
+An agent is an entry of the `agents` resource, run by the `chat` feature (`pairz/features/chat`).
 Its tools are entries of the `tools` resource, and what it reads is Views. Nothing in an agent's
 prompt is written by hand: a feature changes what a model reads the way it changes a screen, by
 adding Views.
@@ -58,7 +58,7 @@ A tool is either code, made with `tool()`, or an Action, by name.
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/features/agents";
+import { tool } from "pairz/features/chat";
 
 export const tools = {
   // An Action, as a tool: its description and input are the Action's, and calling it calls the

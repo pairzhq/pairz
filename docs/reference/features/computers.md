@@ -40,7 +40,7 @@ answers it, and `computer.asked` lists the work it was asked once it ran.
 `computer.worker.stop()`.
 
 ```ts
-import { computers } from "pairz/features/compute";
+import { computers } from "pairz/features/computers";
 ```
 
 ## How it works

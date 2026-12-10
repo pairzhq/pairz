@@ -9,9 +9,11 @@ import { type Actor, createRuntime, defineAction, defineFeature, runtimes } from
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models from "pairz/features/models";
-import { access } from "pairz/features/access";
-import { chat } from "pairz/features/agents";
-import { usage } from "pairz/features/billing";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { chat } from "pairz/features/chat";
+import { usage } from "pairz/features/usage";
 import { credits, stripe, stripeWebhook } from "../mod.ts";
 import { encode } from "../features/stripe/lib/api.ts";
 import { verified } from "../features/stripe-webhook/lib/events.ts";
@@ -89,7 +91,9 @@ async function setup(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       usage,
       credits,
       stripe,

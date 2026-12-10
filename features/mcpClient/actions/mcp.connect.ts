@@ -3,8 +3,8 @@
  * a pasted token goes through.
  */
 import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
-import { digest, seal } from "../../access/accounts/contract.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { digest, seal } from "../../accounts/contract.ts";
+import { must } from "../../spaces/contract.ts";
 import type { McpConnected } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import { guarded, reachable } from "../lib/http.ts";

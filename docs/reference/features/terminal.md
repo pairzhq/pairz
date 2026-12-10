@@ -13,7 +13,7 @@ The terminal feature: a command line's data, built from the same primitives as e
 which every process has.
 
 ```ts
-import { terminalFeature } from "pairz/features/interfaces";
+import { terminal } from "pairz/features/terminal";
 ```
 
 ## How it works

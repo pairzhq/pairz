@@ -12,8 +12,8 @@ a chat of their own, and reaches nothing else.
 
 ## A site chat
 
-Site chats are the web interface's `webLines` feature, from `pairz/features/interfaces`. Each site
-is declared as `resources.web.<name>`, beside the app's secret, `links`:
+Site chats are the web interface's `webLines` feature, from `pairz/features/web-lines`. Each site is
+declared as `resources.web.<name>`, beside the app's secret, `links`:
 
 ```ts
 resources: {

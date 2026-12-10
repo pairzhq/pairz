@@ -8,7 +8,7 @@
  * The same title and text as now saves nothing (`unchanged`).
  */
 import { defineAction, people } from "pairz";
-import { namesFor } from "pairz/features/access/contract";
+import { namesFor } from "pairz/features/spaces/contract";
 import { type DocumentVersion, versionId } from "../collections/documentVersion.ts";
 import { merge, mergeField } from "../lib/merge.ts";
 import { keyOf, UNTITLED } from "../lib/text.ts";

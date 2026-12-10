@@ -12,7 +12,7 @@ order: 3
 Routines' web front end, for the browser.
 
 ```ts
-import { routinesWeb } from "pairz/features/agents/web";
+import { routinesWeb } from "pairz/features/routines/web";
 ```
 
 ## How it works

@@ -8,7 +8,7 @@
  * feature's wins).
  */
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Message } from "../../agents/chat/contract.ts";
+import type { Message } from "../../chat/contract.ts";
 import { joined, type WaPart } from "../lib/parts.ts";
 import { split, toWhatsApp } from "../lib/text.ts";
 

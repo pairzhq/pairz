@@ -23,7 +23,7 @@ import {
   safeHref,
   Spinner,
 } from "../../../../hosts/web/mod.ts";
-import type { ShownCall } from "../../../agents/chat/contract.ts";
+import type { ShownCall } from "../../../chat/contract.ts";
 import type { Entry, Job, JobsLogs, SearchResult } from "../workloads.ts";
 import { listOf, type Outcome, outcome, terminalCall, took } from "./calls.ts";
 import { lineDiff } from "./diff.ts";

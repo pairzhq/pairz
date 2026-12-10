@@ -12,7 +12,7 @@ order: 3
 Web tools: agents that search the web and read a page, without a computer.
 
 ```ts
-import { webTools } from "pairz/features/agents";
+import { webTools } from "pairz/features/webTools";
 ```
 
 ## How it works

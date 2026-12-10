@@ -13,7 +13,7 @@ Email sign-in: people make an account, sign in and set a new password with their
 code sent to it (with identity and `email`).
 
 ```ts
-import { emailSignIn } from "pairz/features/access";
+import { emailSignIn } from "pairz/features/email-sign-in";
 ```
 
 ## How it works

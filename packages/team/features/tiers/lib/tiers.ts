@@ -28,7 +28,7 @@
  */
 import type { Resources } from "pairz";
 import type { ModelRef } from "pairz/features/models/contract";
-import { agentsOf, defaults } from "pairz/features/agents/contract";
+import { agentsOf, defaults } from "pairz/features/chat/contract";
 
 /** A tier: a model chain for each kind of work, named by what it's good for. */
 export type Tier = {

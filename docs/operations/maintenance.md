@@ -12,11 +12,11 @@ HTTP. A client's network that keeps their database user out is the usual reason.
 
 ## Turning it on
 
-The feature comes from `pairz/features/interfaces`. It answers under `/maintenance/`, with a key the
-app gives it:
+The feature comes from `pairz/features/maintenance`. It answers under `/maintenance/`, with a key
+the app gives it:
 
 ```ts
-import { maintenance } from "pairz/features/interfaces";
+import { maintenance } from "pairz/features/maintenance";
 
 const runtime = await createRuntime({
   store,

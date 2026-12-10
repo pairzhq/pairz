@@ -13,7 +13,7 @@ Voice: people call the app's phone number and talk to its agents, through Twilio
 (Twilio hears them and speaks for the agent; the app gets and sends text).
 
 ```ts
-import { voice } from "pairz/features/interfaces";
+import { voice } from "pairz/features/voice";
 ```
 
 ## How it works

@@ -76,7 +76,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
       "## Mail in tests: the capture adapter",
       "",
       'Send invoices and receipts with `ctx.call("email.send", { to, subject, text, html, attachments })`.',
-      "For tests, import `captureEmail` from `pairz/features/access/email`. Register the mailbox",
+      "For tests, import `captureEmail` from `pairz/features/email`. Register the mailbox",
       "as an adapter and select it with the email resource:",
       "",
       "```ts",
@@ -97,14 +97,12 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   spacesWeb: standard,
   contactsWeb: standard,
   spacesTerminal: standard,
-  accessTerminal: standard, // its old name, until the old entry points go
   // Ways in.
   api: standard,
   apiWeb: standard,
   webShell: standard,
   webPage: standard,
   terminal: standard,
-  terminalFeature: standard, // its old name, until the old entry points go
   terminalShell: standard,
   webLines: standard,
   mcp: standard,
@@ -124,7 +122,6 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   chatWeb: standard,
   chatChannels: standard,
   chatChannelsPtBr: standard,
-  chatChannelsPtBR: standard, // its old name, until the old entry points go
   chatTerminal: standard,
   history: standard,
   memory: standard,
@@ -154,7 +151,6 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   },
   // Usage.
   usage: standard,
-  usageFeature: standard, // its old name, until the old entry points go
   usageWeb: standard,
   usageTerminal: standard,
   // Packages of their own.

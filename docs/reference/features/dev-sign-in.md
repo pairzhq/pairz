@@ -13,7 +13,7 @@ Dev sign-in: people sign in by the name they type, from this machine only, for t
 (with the identity feature).
 
 ```ts
-import { devSignIn } from "pairz/features/access";
+import { devSignIn } from "pairz/features/dev-sign-in";
 ```
 
 ## How it works

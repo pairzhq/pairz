@@ -8,7 +8,7 @@ import {
   random,
   seal,
   tokens,
-} from "../../access/accounts/contract.ts";
+} from "../../accounts/contract.ts";
 import type { McpConnected } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Flow } from "../collections/mcpFlow.ts";

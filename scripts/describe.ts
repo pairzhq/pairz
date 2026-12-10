@@ -163,7 +163,7 @@ async function one(path: string, wanted: string | undefined, markdown: boolean) 
 
 type Found = {
   feature: Feature;
-  /** Its export: `boards`, or `directory.member` for one a function makes. */
+  /** Its export: `boards`, or `directoryMember` for one a function makes. */
   name: string;
   /** The entry point it's exported from, as imported (`pairz/features/work`). */
   module: string;
@@ -200,29 +200,13 @@ async function catalog(): Promise<{ found: Found[]; unplaced: string[] }> {
   for (const [entry, as, sub] of entries) {
     const module = await import(urlOf(entry)) as Record<string, unknown>;
     for (const [name, value] of exportsOf(module)) {
-      // Each export once, a feature or what makes one: the first entry point that has it names it
-      // (a theme's, before its features' own).
+      // Each export once, a feature or what makes one: the first entry point that has it names it.
       if (seen.has(value)) continue;
       seen.add(value);
       const placed = LAYERS[name];
-      // A function that makes a feature, and features a feature carries (`directory.member`).
-      const made = [
-        ...typeof value === "function" && placed && placed !== "skip" && placed.make
-          ? [[name, await placed.make(value)] as const]
-          : [],
-        ...isFeature(value)
-          ? Object.entries(value).flatMap(([key, inner]) => {
-            const at = LAYERS[`${name}.${key}`];
-            return typeof inner === "function" && at && at !== "skip" && at.make
-              ? [[`${name}.${key}`, inner] as const]
-              : [];
-          })
-          : [],
-      ];
-      for (const [madeName, maker] of made) {
-        const at = LAYERS[madeName] as Placed;
-        const feature = typeof maker === "function" ? await at.make!(maker) : maker;
-        found.push({ feature, name: madeName, module: as, entry, placed: at });
+      // A function that makes a feature (`openapi`, `directoryMember`).
+      if (typeof value === "function" && placed && placed !== "skip" && placed.make) {
+        found.push({ feature: await placed.make(value), name, module: as, entry, placed });
       }
       if (!isFeature(value)) continue;
       if (!placed) unplaced.push(`${name} (${as === npm ? sub : as})`);

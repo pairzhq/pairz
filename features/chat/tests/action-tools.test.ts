@@ -19,7 +19,9 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmRequest } from "../../models/mod.ts";
 import { chat, tool } from "../mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -91,7 +93,14 @@ test("a tool that is an Action: offered with its words and input, called as the 
   const store = memoryStore();
   const rt = await createRuntime({
     store,
-    features: [models, chat, ...access, notes({ add_note: { action: "note.add" } }, moves, sent)],
+    features: [
+      models,
+      chat,
+      spaces,
+      identity,
+      contacts,
+      notes({ add_note: { action: "note.add" } }, moves, sent),
+    ],
     warn: false,
   });
   try {
@@ -120,7 +129,9 @@ test("a tool's own description speaks for its Action; one that names no Action d
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       notes({ add_note: { action: "note.add", description: "Writes down what to remember" } }, [
         "ok",
       ], sent),
@@ -141,7 +152,14 @@ test("a tool's own description speaks for its Action; one that names no Action d
     () =>
       createRuntime({
         store: memoryStore(),
-        features: [models, chat, ...access, notes({ add_note: { action: "note.ad" } }, [], [])],
+        features: [
+          models,
+          chat,
+          spaces,
+          identity,
+          contacts,
+          notes({ add_note: { action: "note.ad" } }, [], []),
+        ],
         warn: false,
       }),
     Error,
@@ -164,7 +182,7 @@ test("a tool's hand-written input takes no field it doesn't name, unless it says
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, notes({ add_note }, moves, sent)],
+    features: [models, chat, spaces, identity, contacts, notes({ add_note }, moves, sent)],
     warn: false,
   });
   try {
@@ -212,7 +230,9 @@ test("a tool's failure tells the model a public failure's words, and of anything
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       notes({ add_note: { action: "note.add" }, leaky, refusing }, moves, sent),
     ],
     warn: false,
@@ -258,7 +278,9 @@ test("the runtime's refusals of a call reach the model in their words: who may c
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       notes(
         {
           add_note: { action: "note.add" },

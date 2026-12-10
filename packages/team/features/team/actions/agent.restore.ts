@@ -3,7 +3,7 @@
  * on it, as the org had it, by its owners and admins.
  */
 import { defineAction, inPerson, invalid } from "pairz";
-import { agentsOf } from "pairz/features/agents/contract";
+import { agentsOf } from "pairz/features/chat/contract";
 import { joinEverywhere } from "../lib/everywhere.ts";
 import { runsTeam } from "../lib/agents.ts";
 

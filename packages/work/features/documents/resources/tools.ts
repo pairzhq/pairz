@@ -11,14 +11,14 @@
  * that needs the person's yes (`needs_approval`) waits for it: neither is
  * caught here.
  */
-import { namesFor } from "pairz/features/access/contract";
+import { namesFor } from "pairz/features/spaces/contract";
 import {
   type Thread,
   type Tool,
   tool,
   type ToolContext,
   workIn,
-} from "pairz/features/agents/contract";
+} from "pairz/features/chat/contract";
 import type { Document } from "../collections/document.ts";
 import { type DocumentVersion, versionId } from "../collections/documentVersion.ts";
 import { excerptOf, forOf, kb, keyOf, LIMIT, TITLE } from "../lib/text.ts";

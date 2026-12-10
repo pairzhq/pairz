@@ -13,7 +13,7 @@ Push notifications' web front end, for the browser: Notifications (`/notificatio
 person's menu, where they turn them on for this device and off for any of theirs.
 
 ```ts
-import { pushWeb } from "pairz/features/interfaces/web";
+import { pushWeb } from "pairz/features/push/web";
 ```
 
 ## How it works

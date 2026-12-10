@@ -8,14 +8,16 @@ import { Writable } from "node:stream";
 import { type Actor, createRuntime, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import models, { type LlmAdapter, type LlmMessage } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { chatTerminal } from "pairz/features/agents/terminal";
+import { chat } from "pairz/features/chat";
+import { chatTerminal } from "pairz/features/chat/terminal";
 import { team } from "../mod.ts";
-import { terminalFeature } from "pairz/features/interfaces";
-import { terminalShell } from "pairz/features/interfaces/terminal";
-import { plain, terminal } from "pairz/terminal";
-import { access } from "pairz/features/access";
-import { accessTerminal } from "pairz/features/access/terminal";
+import { terminal } from "pairz/features/terminal";
+import { terminalShell } from "pairz/features/terminal-shell";
+import { plain, terminal as terminalHost } from "pairz/terminal";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { spacesTerminal } from "pairz/features/spaces/terminal";
 import { test } from "pairz/testing";
 
 /** What was said last, past what contexts add each turn. */
@@ -44,13 +46,15 @@ test("in a terminal, a manager makes an agent where they work, and has it answer
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       team,
-      terminalFeature,
+      terminal,
       app,
       terminalShell,
       chatTerminal,
-      accessTerminal,
+      spacesTerminal,
     ],
   });
   try {
@@ -91,7 +95,7 @@ async function session(runtime: Runtime, me: string, lines: string[]) {
     { columns: 120, isTTY: false },
   );
   const state = await runtime.query<{ space?: string }>("shell.mine", { person: me });
-  await terminal({
+  await terminalHost({
     runtime,
     me,
     actor,

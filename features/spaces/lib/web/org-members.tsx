@@ -27,7 +27,7 @@ import {
   Skeleton,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { ORG_ROLES, orgRoleName, runs, type Standing } from "../../../interfaces/web/contract.ts";
+import { ORG_ROLES, orgRoleName, runs, type Standing } from "../../../web-shell/contract.ts";
 import type { Member, Reached } from "../../contract.ts";
 import { nameOf } from "../names.ts";
 import { ORG } from "../reach.ts";

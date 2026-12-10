@@ -9,7 +9,7 @@ import { Avatar, Button, EmptyState, Icon, Input, Tabs } from "../../../../hosts
 import type { Memory } from "../../collections/memory.ts";
 import { MemoryCard } from "./card.tsx";
 import { say } from "./words.ts";
-import { nameOf, withNames } from "../../../access/spaces/contract.ts";
+import { nameOf, withNames } from "../../../spaces/contract.ts";
 
 type Group = { key: string; label: string; avatar: ReactNode; rank: number; items: Memory[] };
 

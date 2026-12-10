@@ -1,6 +1,6 @@
 /**
  * Billing (`@pairz/billing`): what an org has to spend, and paying for it,
- * built on Pairz's usage ledger (`usage`, in `pairz/features/billing`),
+ * built on Pairz's usage ledger (`usage`, in `pairz/features/usage`),
  * whose prices it counts.
  *
  * - `credits`: an org's plan, credits and payments, its balance and budget,
@@ -11,7 +11,7 @@
  *   app's one address: the directory's, with many orgs).
  *
  * ```ts
- * import { usage } from "pairz/features/billing";
+ * import { usage } from "pairz/features/usage";
  * import { credits, stripe, stripeWebhook } from "@pairz/billing";
  *
  * features: [models, chat, usage, credits, stripe, stripeWebhook, …]

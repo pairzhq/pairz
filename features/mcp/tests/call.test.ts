@@ -10,7 +10,7 @@
 import { assert, assertEquals, assertMatch, assertNotEquals, assertRejects } from "@std/assert";
 import { defineFeature } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
-import type { Message, Step } from "../../agents/chat/mod.ts";
+import type { Message, Step } from "../../chat/mod.ts";
 import { callIdOf, conversationOf, sameCallOf } from "../lib/keys.ts";
 import { RERUN_MS } from "../lib/called.ts";
 import {

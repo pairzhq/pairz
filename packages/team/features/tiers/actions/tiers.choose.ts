@@ -7,7 +7,7 @@
  * change applies from each conversation's next reply.
  */
 import { defineAction, failure, inPerson, invalid } from "pairz";
-import { must } from "pairz/features/access/contract";
+import { must } from "pairz/features/spaces/contract";
 import { choices, running, runsOrg, setTier } from "../lib/choices.ts";
 import { orgTiersOf } from "../lib/shown.ts";
 import { aboveCap, ORG_CHOICE, personChoice, spaceChoice, threadChoice } from "../lib/tiers.ts";

@@ -7,7 +7,7 @@
  * later reach it.
  */
 import { defineAction, inPerson, invalid } from "pairz";
-import { agentsOf } from "pairz/features/agents/contract";
+import { agentsOf } from "pairz/features/chat/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 import { toolChanges, toolsOf } from "../lib/definition.ts";
 import {

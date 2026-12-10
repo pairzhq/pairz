@@ -1,6 +1,6 @@
 /** Finding memories (by meaning and words) and keeping them (updating what they repeat). */
 import type { Context, ReadContext } from "../../../runtime/mod.ts";
-import type { ToolContext } from "../../agents/chat/contract.ts";
+import type { ToolContext } from "../../chat/contract.ts";
 import type { Memory } from "../collections/memory.ts";
 import { vectors } from "./settings.ts";
 import { now, overlap, readable, SAME, type Scope, shortId, words } from "./scope.ts";

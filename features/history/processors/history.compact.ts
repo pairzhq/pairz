@@ -14,7 +14,7 @@ import { type HistorySettings, settingsOf } from "../lib/settings.ts";
 import { clip, cut, lineOf, node, size, stepOf } from "../lib/lines.ts";
 import { hasLines } from "../lib/summarized.ts";
 import { weightOf } from "../lib/weight.ts";
-import { namesFor } from "../../access/spaces/contract.ts";
+import { namesFor } from "../../spaces/contract.ts";
 
 /** Shared messages that always stay whole, however much they weigh: the newest ones. */
 const KEPT = 4;

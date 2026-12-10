@@ -1,7 +1,7 @@
 /** Summary nodes' ids, sizes in bytes, and messages and steps as text. */
 import type { LlmMessage } from "../../models/contract.ts";
 import { heldTold, type Message, type Thread } from "../../chat/contract.ts";
-import { nameOf } from "../../access/spaces/contract.ts";
+import { nameOf } from "../../spaces/contract.ts";
 
 /** A thread whose older history is summarized says so, so others never look for an outline. */
 export type Outlined = Thread & { outlined?: boolean };

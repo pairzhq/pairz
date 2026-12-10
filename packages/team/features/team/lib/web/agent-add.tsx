@@ -10,7 +10,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Notice, Skeleton } from "pairz/web";
-import type { Agent, Team } from "pairz/features/agents/contract";
+import type { Agent, Team } from "pairz/features/chat/contract";
 import { KnownAgents } from "./agent-known.tsx";
 import { NewAgent } from "./agent-new.tsx";
 import type { Options } from "./agents.ts";

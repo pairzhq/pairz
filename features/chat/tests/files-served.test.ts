@@ -19,10 +19,12 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { fileBlobs } from "../../../stores/blobs/files/mod.ts";
 import models from "../../models/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { chat, type FileAbout, type Message } from "../mod.ts";
 import { PART } from "../lib/serve-file.ts";
-import { attached } from "../../agents/tests/fixtures/files.ts";
+import { attached } from "./fixtures/files.ts";
 import { tempDir, tempFile, test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -87,7 +89,7 @@ async function start(place: () => { store: Store | Promise<Store>; blobs?: Blobs
   const rt = await createRuntime({
     store: await store,
     ...(blobs ? { blobs } : {}),
-    features: [models, chat, ...access, testWho, app],
+    features: [models, chat, spaces, identity, contacts, testWho, app],
   });
   const as = { actor: ana };
   const { space } = await rt.call<{ space: string }>("space.personal", {}, as);

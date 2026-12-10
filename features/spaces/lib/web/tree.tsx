@@ -24,7 +24,7 @@ import {
   NavItem,
   RailItem,
 } from "../../../../hosts/web/mod.ts";
-import { useStanding } from "../../../interfaces/web/contract.ts";
+import { useStanding } from "../../../web-shell/contract.ts";
 import type { Member, Reached, SpaceSidebar } from "../../contract.ts";
 import { nameOf } from "../names.ts";
 import { ORG } from "../reach.ts";

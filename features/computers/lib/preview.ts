@@ -23,7 +23,7 @@ import { settingsOf } from "./settings.ts";
 import { jobOn } from "./jobs.ts";
 import { desksIn, named } from "./where.ts";
 import { type Job, WORK } from "./workloads.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 
 /** Previews' settings, or why there are none. */
 export function previewsOf(ctx: Context) {

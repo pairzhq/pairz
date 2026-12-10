@@ -36,8 +36,8 @@ import {
   Skeleton,
   Title,
 } from "pairz/web";
-import type { Agent, Team } from "pairz/features/agents/contract";
-import { runs, useStanding } from "pairz/features/interfaces/contract";
+import type { Agent, Team } from "pairz/features/chat/contract";
+import { runs, useStanding } from "pairz/features/web-shell/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { KindField, type KindOption } from "./agent-describe.tsx";
 import { spaceStep } from "./agent-steps.tsx";

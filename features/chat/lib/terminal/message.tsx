@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { short } from "../../../../hosts/terminal/mod.ts";
 import type { Message } from "../../collections/message.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import { heldSaid } from "../held.ts";
 
 const size = (bytes: number) =>

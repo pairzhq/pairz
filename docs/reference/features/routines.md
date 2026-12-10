@@ -13,7 +13,7 @@ Routines: a message sent to an agent on a schedule, in a space ("every weekday a
 @researcher for the news on X").
 
 ```ts
-import { routines } from "pairz/features/agents";
+import { routines } from "pairz/features/routines";
 ```
 
 ## How it works

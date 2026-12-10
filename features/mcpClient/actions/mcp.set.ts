@@ -1,6 +1,6 @@
 /** `mcp.set`: a connection off for some agents, or shared with its space. */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 import { own } from "../lib/own.ts";
 import { connections } from "../lib/session.ts";
 

@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { go, Notice, Skeleton } from "../../../../hosts/web/mod.ts";
-import type { Team } from "../../../agents/chat/contract.ts";
+import type { Team } from "../../../chat/contract.ts";
 import { localZone } from "../schedule.ts";
 import { type Pickable, RoutineForm } from "./form.tsx";
 import { type Example, picking, routinePath } from "./routines.ts";

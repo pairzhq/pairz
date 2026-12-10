@@ -852,7 +852,7 @@ export type Guard = (
   ctx: ReadContext,
 ) => Filter | true | undefined | Promise<Filter | true | undefined>;
 
-/** Features, in order; a theme's bundle is a list of its own, so lists may nest. */
+/** Features, in order; a bundle of features is a list of its own, so lists may nest. */
 export type Features = (Feature | Features)[];
 
 export const defineFeature = (feature: Feature): Feature => feature;

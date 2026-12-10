@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Icon, Spinner } from "../../../../hosts/web/mod.ts";
-import type { ShownCall, Thread } from "../../../agents/chat/contract.ts";
+import type { ShownCall, Thread } from "../../../chat/contract.ts";
 import type { Shown } from "../../lib/skills.ts";
 import { skillPath } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";

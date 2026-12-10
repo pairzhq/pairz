@@ -11,7 +11,7 @@ import { assert, assertEquals } from "@std/assert";
 import { defineFeature } from "../../../runtime/mod.ts";
 import type { Filter, FindOptions } from "../../../runtime/store.ts";
 import { matches, sortAndPage } from "../../../runtime/mongo.ts";
-import type { Message } from "../../agents/chat/mod.ts";
+import type { Message } from "../../chat/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import type { VoiceCall } from "../collections/voice_call.ts";
 import callView from "../views/voice_call.ts";

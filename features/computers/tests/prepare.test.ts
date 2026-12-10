@@ -13,8 +13,10 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Message } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { type Computer, computers } from "../mod.ts";
 import type { Prepared } from "../lib/engines.ts";
 import { UPDATE } from "../lib/program/release.ts";
@@ -154,7 +156,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, feature],
+    features: [models, chat, spaces, identity, contacts, computers, feature],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const mine = () => rt.query<Computer[]>("computer.mine", {}, { actor: ana });

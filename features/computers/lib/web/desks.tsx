@@ -32,7 +32,7 @@ import {
   openPalette,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../access/spaces/contract.ts";
+import type { Reached } from "../../../spaces/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { AddChoices, AddDialog, type AddStep } from "./add.tsx";
@@ -40,7 +40,7 @@ import type { Kind } from "./kinds.ts";
 import { ComputerMark } from "./mark.tsx";
 import { moveStep } from "./move.ts";
 import { folderPath, nameOf } from "./names.ts";
-import { nameOf as personName } from "../../../access/spaces/contract.ts";
+import { nameOf as personName } from "../../../spaces/contract.ts";
 import { SignedInNotice } from "./plan-shared.tsx";
 import { signedPlan } from "./plan-states.ts";
 import { say } from "./words.ts";

@@ -61,7 +61,7 @@ import {
   runs,
   type Standing,
   useStanding,
-} from "pairz/features/interfaces/contract";
+} from "pairz/features/web-shell/contract";
 import { standingName } from "./lists.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";

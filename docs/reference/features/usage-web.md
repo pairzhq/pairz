@@ -13,7 +13,7 @@ Usage's web front end: where the app serves many orgs, the org page's Usage sect
 `orgSettings`).
 
 ```ts
-import { usageWeb } from "pairz/features/billing/web";
+import { usageWeb } from "pairz/features/usage/web";
 ```
 
 ## How it works

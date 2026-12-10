@@ -24,9 +24,11 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type Completion } from "../../models/mod.ts";
-import { chat, type Message } from "../../agents/chat/mod.ts";
-import { usage } from "../../billing/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message } from "../../chat/mod.ts";
+import { usage } from "../../usage/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { type Account, accounts, type Connecting, type ProviderShown } from "../mod.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
@@ -109,7 +111,9 @@ async function setup(
       models,
       usage,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       accounts,
       peek,
       defineFeature({
@@ -693,7 +697,9 @@ test("a provider declared wrong stops the runtime from starting", async () => {
     createRuntime({
       store: memoryStore(),
       features: [
-        ...access,
+        spaces,
+        identity,
+        contacts,
         accounts,
         defineFeature({ name: "app", resources: { accountProviders: { mine: provider } } }),
       ],

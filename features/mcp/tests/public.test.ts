@@ -20,8 +20,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, tool } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, tool } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { mcp } from "../mod.ts";
 import { minuteOf, perMinute } from "../lib/limits.ts";
@@ -389,7 +391,9 @@ test("at start: a public server's mistakes stop the app", async () => {
       features: [
         models,
         chat,
-        ...access,
+        spaces,
+        identity,
+        contacts,
         mcp,
         app,
         defineFeature({

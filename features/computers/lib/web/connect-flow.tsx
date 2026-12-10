@@ -34,7 +34,7 @@ import {
   sayText,
   Spinner,
 } from "../../../../hosts/web/mod.ts";
-import type { Account } from "../../../access/accounts/contract.ts";
+import type { Account } from "../../../accounts/contract.ts";
 import type { Prepared } from "../engines.ts";
 import type { Computer } from "../../collections/computer.ts";
 import { INSTALL } from "../install.ts";

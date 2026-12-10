@@ -12,7 +12,7 @@ order: 3
 The web shell: the web's root View, which the web host observes for the address it's at.
 
 ```ts
-import { webShell } from "pairz/features/interfaces/web";
+import { webShell } from "pairz/features/web-shell";
 ```
 
 ## How it works

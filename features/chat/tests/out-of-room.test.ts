@@ -8,7 +8,9 @@ import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.t
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmChunk } from "../../models/mod.ts";
 import { chat, type Message, tool } from "../mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -45,7 +47,7 @@ async function talk(reply: (model: string) => LlmChunk[], text = "A hard one.", 
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, app],
+    features: [models, chat, spaces, identity, contacts, app],
   });
   try {
     const { space } = await runtime.call<{ space: string }>("space.personal", {}, { actor: ana });

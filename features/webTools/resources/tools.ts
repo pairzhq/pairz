@@ -1,6 +1,6 @@
 /** `web_search` and `read_page`, as chat's tools. */
 import { refused } from "../lib/refused.ts";
-import { tool } from "../../agents/chat/contract.ts";
+import { tool } from "../../chat/contract.ts";
 import { fetchPage } from "../lib/read.ts";
 import { search } from "../lib/search.ts";
 import { settingsOf } from "../lib/settings.ts";

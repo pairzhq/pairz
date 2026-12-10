@@ -5,8 +5,8 @@
  * puts it back).
  */
 import { defineAction, inPerson, invalid } from "pairz";
-import { agentsOf } from "pairz/features/agents/contract";
-import { ORG } from "pairz/features/access/contract";
+import { agentsOf } from "pairz/features/chat/contract";
+import { ORG } from "pairz/features/spaces/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 import { leaveEverywhere } from "../lib/everywhere.ts";
 import { forbidden, runsTeam, versionOf } from "../lib/agents.ts";

@@ -14,8 +14,8 @@ Email: the app's port for sending it.
 ## Mail in tests: the capture adapter
 
 Send invoices and receipts with `ctx.call("email.send", { to, subject, text, html, attachments })`.
-For tests, import `captureEmail` from `pairz/features/access/email`. Register the mailbox as an
-adapter and select it with the email resource:
+For tests, import `captureEmail` from `pairz/features/email`. Register the mailbox as an adapter and
+select it with the email resource:
 
 ```ts
 const inbox = captureEmail();
@@ -33,7 +33,7 @@ never sends, so an app whose `links` origin is public refuses to start with it, 
 [A complete test and .eml files on disk](../../build-compass/part-5-many-people-shipped/17-sign-in-and-people.md#the-test).
 
 ```ts
-import { email } from "pairz/features/access";
+import { email } from "pairz/features/email";
 ```
 
 ## How it works

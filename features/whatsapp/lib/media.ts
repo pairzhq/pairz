@@ -24,7 +24,7 @@ import {
   linksOf,
   signLink,
 } from "../../../runtime/mod.ts";
-import type { File } from "../../agents/chat/contract.ts";
+import type { File } from "../../chat/contract.ts";
 import { type Graph, type Sendable, uploadMedia } from "./graph.ts";
 import type { WaMedia } from "./parts.ts";
 

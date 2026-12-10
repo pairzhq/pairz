@@ -20,7 +20,7 @@ const changed = () => {
  * or change. The person sends it; nothing goes by itself.
  *
  * ```ts
- * import { handDraft } from "pairz/features/agents/contract";
+ * import { handDraft } from "pairz/features/chat/contract";
  * handDraft(ctx.hints.thread, "Your order 12 left today.");
  * ```
  */

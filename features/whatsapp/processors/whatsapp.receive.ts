@@ -56,7 +56,7 @@ import { type Connected, connected, send } from "../lib/number.ts";
 import { mediaOf, tapOf, type WaMessage, wordsOf } from "../lib/payload.ts";
 import { MAX_FILE_BYTES } from "../lib/settings.ts";
 import { AGAIN, typingTimer } from "../lib/typing.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 import { GAP, QUIET } from "../lib/times.ts";
 import { CUSTOMERS, type Lines } from "../lib/customers.ts";
 

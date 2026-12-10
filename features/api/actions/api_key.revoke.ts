@@ -5,7 +5,7 @@
  * close.
  */
 import { defineAction, forbidden, inPerson } from "../../../runtime/mod.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 import type { ApiKey } from "../collections/api_key.ts";
 import { endKey } from "../lib/end.ts";
 

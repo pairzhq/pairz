@@ -11,7 +11,7 @@ import { setWords } from "pairz/web";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import type { ViewContext } from "pairz";
 import type { OfferedModel, OfferedProvider } from "pairz/features/models/contract";
-import type { Agent } from "pairz/features/agents/contract";
+import type { Agent } from "pairz/features/chat/contract";
 import { AgentFields } from "../features/team/lib/web/agent-fields.tsx";
 import { KnownAgents } from "../features/team/lib/web/agent-known.tsx";
 import { NewAgent } from "../features/team/lib/web/agent-new.tsx";

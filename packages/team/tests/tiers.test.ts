@@ -22,13 +22,15 @@ import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models, { type LlmAdapter, type ModelUse } from "pairz/features/models";
 import type { PlansConnected } from "pairz/features/models/contract";
-import { chat, type Message } from "pairz/features/agents";
+import { chat, type Message } from "pairz/features/chat";
 import { team } from "../features/team/mod.ts";
 import { type AgentNow, type HarnessShown, type Shown, tiers } from "../features/tiers/mod.ts";
 import { plansFor } from "../features/tiers/lib/plans.ts";
-import { ORG } from "pairz/features/access/contract";
-import { access } from "pairz/features/access";
-import { usage } from "pairz/features/billing";
+import { ORG } from "pairz/features/spaces/contract";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { usage } from "pairz/features/usage";
 import { join } from "./join.ts";
 import { tempFile, test } from "pairz/testing";
 
@@ -122,7 +124,9 @@ async function start(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       team,
       tiers,
       ...(more.prices ? [usage] : []),
@@ -891,7 +895,9 @@ test("a tier with a model the app can't call stops the app starting", async () =
       features: [
         models,
         chat,
-        ...access,
+        spaces,
+        identity,
+        contacts,
         tiers,
         defineFeature({
           name: "app",
@@ -913,7 +919,9 @@ test("a tier with a model the app can't call stops the app starting", async () =
         features: [
           models,
           chat,
-          ...access,
+          spaces,
+          identity,
+          contacts,
           tiers,
           defineFeature({
             name: "app",

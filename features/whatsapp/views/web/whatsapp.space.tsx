@@ -23,8 +23,8 @@ import {
   Skeleton,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../access/spaces/contract.ts";
-import type { Team } from "../../../agents/chat/contract.ts";
+import type { Reached } from "../../../spaces/contract.ts";
+import type { Team } from "../../../chat/contract.ts";
 import type { WhatsAppCode, WhatsAppNumber, WhatsAppPhone } from "../../contract.ts";
 import {
   ConnectDialog,

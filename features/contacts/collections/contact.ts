@@ -8,7 +8,7 @@
  * chats are), and no one else's.
  */
 import { defineCollection, people } from "../../../runtime/mod.ts";
-import { namesOf } from "../../access/spaces/contract.ts";
+import { namesOf } from "../../spaces/contract.ts";
 import { CONTACT } from "../contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.

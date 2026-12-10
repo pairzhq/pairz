@@ -7,7 +7,7 @@
  */
 import type { Computer } from "../../collections/computer.ts";
 import type { Info } from "../workloads.ts";
-import { nameOf as personName } from "../../../access/spaces/contract.ts";
+import { nameOf as personName } from "../../../spaces/contract.ts";
 
 /** What the computer goes by. */
 export const nameOf = (c: Pick<Computer, "name" | "info">): string =>

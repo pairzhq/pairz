@@ -33,7 +33,9 @@
  * (all strings with `string`, all numbers with `number`, all whole numbers
  * with `integer`): what a type gives for a bare enum written by hand. Each
  * one taken as the same is counted and printed. Every entry point's exports
- * (values and types, by `deno doc`) must still be there.
+ * (values and types, by `deno doc`) must still be there: in the entry, or,
+ * for an entry removed since, where `scripts/themes-to-features.ts` moves
+ * an app's imports of it.
  *
  * Prints each difference, by feature and path, and exits 1 on any, on a
  * baseline feature or export the working tree lacks, and on a feature it
@@ -83,7 +85,7 @@ const isFeature = (value: unknown): value is Feature =>
 export type Dump = {
   /** Each feature, by name: where it's exported, its declaration and its data. */
   features: Record<string, { from: string[]; describe: unknown; data: unknown }>;
-  /** Each entry point (`pairz/features/access`), with every name it exports. */
+  /** Each entry point (`pairz/features/spaces`), with every name it exports. */
   exports: Record<string, string[]>;
   /** What couldn't be read. */
   failures: string[];
@@ -91,13 +93,16 @@ export type Dump = {
 
 const readJson = async (path: string) => JSON.parse(await Deno.readTextFile(path));
 
-/** The entry points that export features: `[name as imported, file]`. */
-async function entriesOf(root: string): Promise<[string, string][]> {
-  const entries: [string, string][] = [];
+/**
+ * The entry points, `[name as imported, file, whether its features count]`: Pairz's (those under
+ * `./features/` export features) and the packages'.
+ */
+async function entriesOf(root: string): Promise<[string, string, boolean][]> {
+  const entries: [string, string, boolean][] = [];
   const own = await readJson(join(root, "deno.json"));
   const npm = (await readJson(join(root, "package.json"))).name as string;
   for (const [key, path] of Object.entries(own.exports as Record<string, string>)) {
-    if (key.startsWith("./features/")) entries.push([npm + key.slice(1), join(root, path)]);
+    entries.push([npm + key.slice(1), join(root, path), key.startsWith("./features/")]);
   }
   const packages = join(root, "packages");
   const homes = [];
@@ -107,7 +112,7 @@ async function entriesOf(root: string): Promise<[string, string][]> {
   for (const home of homes.sort()) {
     const config = await readJson(join(home, "deno.json")).catch(() => undefined);
     for (const [key, path] of Object.entries((config?.exports ?? {}) as Record<string, string>)) {
-      entries.push([config.name + key.slice(1), join(home, path)]);
+      entries.push([config.name + key.slice(1), join(home, path), true]);
     }
   }
   return entries;
@@ -158,7 +163,7 @@ async function dump(root: string): Promise<Dump> {
   const out: Dump = { features: {}, exports: {}, failures: [] };
   const found = new Map<string, { feature: Feature; from: string[] }>();
   const entries = await entriesOf(root);
-  for (const [name, file] of entries) {
+  for (const [name, file] of entries.filter(([, , features]) => features)) {
     let module: Record<string, unknown>;
     try {
       module = await import(pathToFileURL(file).href);
@@ -316,14 +321,22 @@ function errorOf(text: string): string {
 }
 
 /**
+ * Where a name a removed entry exported went, as `[entry, name]`s (none: nowhere); undefined for
+ * an entry that wasn't moved.
+ */
+export type Moved = (entry: string, name: string) => [string, string][] | undefined;
+
+/**
  * What differs between two readings, by feature; only `names` when given. Each enum taken as the
- * same as its typed form goes into `normalized`, as `feature: part path`.
+ * same as its typed form goes into `normalized`, as `feature: part path`. A removed entry is no
+ * difference when every name it exported is where `moved` says.
  */
 export function compare(
   before: Dump,
   now: Dump,
   names: string[] = [],
   normalized: string[] = [],
+  moved: Moved = () => undefined,
 ): string[] {
   const out: string[] = [];
   const wanted = (name: string) => !names.length || names.includes(name);
@@ -358,7 +371,25 @@ export function compare(
     if (names.length && !entries.has(entry)) continue;
     const kept = now.exports[entry];
     if (!kept) {
-      out.push(`entry ${entry}: missing`);
+      const to = symbols.map((symbol) => [symbol, moved(entry, symbol)] as const);
+      if (to.some(([, where]) => !where)) {
+        out.push(`entry ${entry}: missing`);
+        continue;
+      }
+      const lost = to.filter(([, where]) =>
+        !where!.length || where!.some(([at, name]) => !now.exports[at]?.includes(name))
+      );
+      if (lost.length) {
+        out.push(
+          `entry ${entry}: removed, and these aren't where the migration moves them: ${
+            lost.map(([symbol, where]) =>
+              `${symbol} (${
+                where!.map(([at, name]) => `${name} from ${at}`).join(", ") || "nowhere"
+              })`
+            ).join(", ")
+          }`,
+        );
+      }
       continue;
     }
     const lost = symbols.filter((symbol) => !kept.includes(symbol));
@@ -457,7 +488,15 @@ if (import.meta.main) {
   const count = Object.keys(before.features).filter((n) => !names.length || names.includes(n))
     .length;
   const normalized: string[] = [];
-  const found = compare(before, now, names, normalized);
+  // A removed entry's names, where an app's imports of them go (only this tree has the script).
+  const { pairzMoves } = await import("./themes-to-features.ts");
+  const found = compare(
+    before,
+    now,
+    names,
+    normalized,
+    (entry, name) => pairzMoves(entry)?.to(name).map(({ spec, name }) => [spec, name]),
+  );
   if (normalized.length) {
     const by = Map.groupBy(normalized, (line) => line.slice(0, line.indexOf(":")));
     console.error(

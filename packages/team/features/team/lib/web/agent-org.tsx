@@ -10,7 +10,7 @@
 import { type ReactNode, useId, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, message, Skeleton } from "pairz/web";
-import type { Agent } from "pairz/features/agents/contract";
+import type { Agent } from "pairz/features/chat/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { Describe, KindField, type KindOption } from "./agent-describe.tsx";
 import { handleOf, type Options, usualTools } from "./agents.ts";

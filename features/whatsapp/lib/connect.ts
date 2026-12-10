@@ -14,7 +14,7 @@
 import { type Context, failure } from "../../../runtime/mod.ts";
 import { type Graph, numberInfo } from "./graph.ts";
 import { GRAPH } from "./settings.ts";
-import { must } from "../../access/spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 
 /** Throws unless the caller manages `space`. */
 export async function mustManage(ctx: Context, space: string, what: string) {

@@ -7,8 +7,8 @@
  */
 import { type ReactNode, useId, useState } from "react";
 import { Avatar, Button, Icon, Input, message, Select } from "pairz/web";
-import { AGENT_ROLES } from "pairz/features/access/contract";
-import type { Agent } from "pairz/features/agents/contract";
+import { AGENT_ROLES } from "pairz/features/spaces/contract";
+import type { Agent } from "pairz/features/chat/contract";
 import { found, listed, shownAs } from "./agents.ts";
 import { type Place, placeName } from "./places.ts";
 import { sayText } from "pairz/web/words";

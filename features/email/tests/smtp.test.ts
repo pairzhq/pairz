@@ -10,7 +10,9 @@
 import { assert, assertEquals, assertMatch, assertRejects } from "@std/assert";
 import { createRuntime, defineFeature, type Runtime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { email, type EmailAttachment } from "../mod.ts";
 import { quotedPrintable } from "../lib/mime.ts";
 import { stuffed } from "../lib/smtp.ts";
@@ -83,7 +85,9 @@ async function start(settings: Record<string, unknown>, fetch?: typeof globalThi
   return await createRuntime({
     store: memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       email,
       defineFeature({ name: "app", resources: { email: settings } }),
     ],
@@ -234,7 +238,9 @@ test("email.send: from what the app allows, replies where said, headers one line
   const rt: Runtime = await createRuntime({
     store: memoryStore(),
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       email,
       feature,
       defineFeature({

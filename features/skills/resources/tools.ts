@@ -3,7 +3,7 @@
  * it needs them. Offered where the agent has a skill (the app's, or one of
  * the conversation's space).
  */
-import { type Tool, tool } from "../../agents/chat/contract.ts";
+import { type Tool, tool } from "../../chat/contract.ts";
 import type { SkillFile } from "../collections/skillFile.ts";
 import { SKILL_MD } from "../lib/check.ts";
 import { appSkills, skillsFor, skillsShown } from "../lib/skills.ts";

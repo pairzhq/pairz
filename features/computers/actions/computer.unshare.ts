@@ -7,7 +7,7 @@
 import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Desk } from "../collections/desk.ts";
 import { removeDesk } from "../lib/desks.ts";
-import { mustOwnOr } from "../../access/spaces/contract.ts";
+import { mustOwnOr } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Takes a computer out of a space",

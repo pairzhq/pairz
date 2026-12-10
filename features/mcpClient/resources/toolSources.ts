@@ -5,7 +5,7 @@
  * sign-in (or more access), its person is asked to, and the call runs again.
  */
 import { personOf } from "../../../runtime/mod.ts";
-import type { Tool, ToolContext, ToolSource } from "../../agents/chat/contract.ts";
+import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
 import type { McpTool } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import { usable } from "../lib/usable.ts";

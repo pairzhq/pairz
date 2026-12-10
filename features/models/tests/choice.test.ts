@@ -9,7 +9,7 @@ import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmChunk, type LlmRequest } from "../mod.ts";
 import { chooseModels, complete } from "../lib/generate.ts";
-import { chat } from "../../agents/chat/mod.ts";
+import { chat } from "../../chat/mod.ts";
 import anthropic from "../adapters/llm/anthropic.ts";
 import gemini, { UNSIGNED } from "../adapters/llm/gemini.ts";
 import openaiCompletions from "../adapters/llm/openai-compatible.ts";

@@ -6,9 +6,11 @@ import { assertEquals } from "@std/assert";
 import { createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access } from "pairz/features/access";
-import { mcp } from "pairz/features/interfaces/mcp";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { mcp } from "pairz/features/mcp";
 import { test } from "pairz/testing";
 import { boards, documents } from "../mod.ts";
 
@@ -33,7 +35,7 @@ test("an MCP server offers boards' and documents' tools", async () => {
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, mcp, boards, documents, line],
+    features: [models, chat, spaces, identity, contacts, mcp, boards, documents, line],
   });
   try {
     // It started: without a tool's View, the MCP server refuses to (its check).

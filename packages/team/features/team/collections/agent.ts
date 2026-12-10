@@ -24,9 +24,9 @@
  *   them: as they are, changed, or taken off), then the org's own.
  */
 import { defineCollection, people } from "pairz";
-import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/features/agents/contract";
+import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/features/chat/contract";
 import { definitionOf } from "../lib/definition.ts";
-import { ORG } from "pairz/features/access/contract";
+import { ORG } from "pairz/features/spaces/contract";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface AgentFields {

@@ -16,9 +16,11 @@ import {
 import { postgresPool, postgresStore } from "pairz/stores/postgres";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models, { type LlmAdapter } from "pairz/features/models";
-import { chat, type Message } from "pairz/features/agents";
-import { access } from "pairz/features/access";
-import { usage, type UsageRecord } from "pairz/features/billing";
+import { chat, type Message } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { usage, type UsageRecord } from "pairz/features/usage";
 import { credits } from "../mod.ts";
 import { walk } from "../lib/walk.ts";
 import { env, tempFile, test } from "pairz/testing";
@@ -99,7 +101,9 @@ async function started(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       usage,
       credits,
       app(settings, more.resources),

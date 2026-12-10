@@ -16,7 +16,7 @@ Its settings are on [`memory`](memory.md)'s resource: `resources.memory.extracto
 required), `every` (8 shared messages) and `quiet` (10 minutes, in ms).
 
 ```ts
-import { memoryExtraction } from "pairz/features/agents";
+import { memoryExtraction } from "pairz/features/memory-extraction";
 ```
 
 ## What it keeps

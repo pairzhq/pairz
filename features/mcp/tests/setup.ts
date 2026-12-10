@@ -33,8 +33,10 @@ import {
 import type { Transaction } from "../../../runtime/store.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat, type Message, tool } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message, tool } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import type { Widgets } from "../../../hosts/web/server.ts";
 import { mcp } from "../mod.ts";
 import type { DeclaredServer } from "../lib/settings.ts";
@@ -494,7 +496,9 @@ export async function setup(
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       mcp,
       reads,
       hands,

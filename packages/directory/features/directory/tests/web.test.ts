@@ -6,7 +6,7 @@
  * searched and filtered, with its gift codes.
  */
 import { assert, assertEquals } from "@std/assert";
-import { orgsChanged } from "pairz/features/interfaces/contract";
+import { orgsChanged } from "pairz/features/web-shell/contract";
 import { asStaff, currentOrg, loadOrgs, orgName, type Orgs, refreshOrgs } from "../lib/web/orgs.ts";
 import { codeStatus, newCodeOf } from "../lib/web/codes.ts";
 import {

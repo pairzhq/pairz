@@ -1,5 +1,5 @@
 /**
- * The computer program's pool mode, as code (`pairz/features/compute/program`):
+ * The computer program's pool mode, as code (`startPool`, in computers' contract):
  * what each VM of an app's pool of hosted computers runs (`computer pool`, see
  * pool.ts and the pool's names in the computers contract), started in a
  * process of the app's own instead: a local host's VMs in development, and

@@ -7,12 +7,12 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { PaletteGroup } from "../../../../hosts/web/mod.ts";
-import { type Agent, agentsShown } from "../../../agents/chat/contract.ts";
+import { type Agent, agentsShown } from "../../../chat/contract.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { peopleOf } from "../../lib/scope.ts";
 import { moveStep } from "../../lib/web/move.ts";
 import { say } from "../../lib/web/words.ts";
-import { nameOf, namesIn, withNames } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn, withNames } from "../../../spaces/contract.ts";
 
 /** Whom a memory is about, as a line says it. */
 const aboutOf = (

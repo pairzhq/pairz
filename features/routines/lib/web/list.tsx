@@ -24,7 +24,7 @@ import {
   Skeleton,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type { Team } from "../../../agents/chat/contract.ts";
+import type { Team } from "../../../chat/contract.ts";
 import type { Listed } from "../../collections/routine.ts";
 import { describe, localZone, soon } from "../schedule.ts";
 import { DeleteRoutine } from "./delete.tsx";

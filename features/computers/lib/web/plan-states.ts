@@ -10,7 +10,7 @@
  * sign-in: asked again until it's done, its output and links as they're
  * safe to show.
  */
-import type { Account, ProviderShown } from "../../../access/accounts/contract.ts";
+import type { Account, ProviderShown } from "../../../accounts/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { EngineName, EngineSeen } from "../engines.ts";

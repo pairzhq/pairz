@@ -3,28 +3,27 @@
  *
  * - `runtime/`, the engine and its ports: nothing outside it.
  * - `stores/` and `exporters/`, the ports' implementations (where the runtime
- *   keeps things; where measurements go): the runtime.
- * - `features/`, the standard features: the runtime, the hosts' toolkits, their
- *   own files, and other features' `contract.ts` (shapes, no code), or a web
- *   side's own, `contract.web.ts`. One feature
- *   reaches another only through the runtime, by name: its Actions, the
- *   resource kinds it reads, its events. The web host's toolkit is
- *   `hosts/web/mod.ts`, nothing deeper (plus `hosts/web/words.ts`, the words
- *   and formats, which draws nothing, so code that isn't React can use it). A
- *   theme's `contract.ts` gathers its features' contracts (in its folder, or
- *   in one of their own, `features/<name>/`), and nothing else. A feature
- *   that moved to `features/<name>/` may leave files at its old path that
- *   only re-export the new folder's entry points, for its old entry points.
+ *   keeps things; where measurements go), and `google/` (Google's tokens,
+ *   without its SDKs): the runtime.
+ * - `features/`, the standard features, one per folder (`features/<name>/`):
+ *   the runtime, the hosts' toolkits, their own files, and other features'
+ *   `contract.ts` (shapes, no code), or a web side's own, `contract.web.ts`.
+ *   One feature reaches another only through the runtime, by name: its
+ *   Actions, the resource kinds it reads, its events. The web host's toolkit
+ *   is `hosts/web/mod.ts`, nothing deeper (plus `hosts/web/words.ts`, the
+ *   words and formats, which draws nothing, so code that isn't React can use
+ *   it).
  * - `hosts/`, the media the app is used through (a terminal): the runtime.
  * - `packages/`, the product features (see design/features.md): a package
- *   imports Pairz by its public entry points alone (`pairz`,
- *   `pairz/web`, `pairz/features/access/contract`…, as deno.json exports
- *   them) and other packages by their contracts (`@pairz/<name>/contract`),
- *   never a file outside itself; inside it, its features keep to the rule
- *   above. Nothing in the core (its tests included) imports a package.
+ *   imports Pairz by its public entry points alone (`pairz`, `pairz/web`,
+ *   `pairz/features/spaces/contract`…, as deno.json exports them) and other
+ *   packages by their contracts (`@pairz/<name>/contract`), never a file
+ *   outside itself; inside it, its features (`features/<name>/`) keep to the
+ *   rule above, and its `contract.ts` gathers theirs.
+ *   Nothing in the core (its tests included) imports a package.
  *
- * Tests, examples and a theme's own `mod.ts` and `terminal.ts` (a package's
- * too) compose the layers, so they may import anything they may reach.
+ * Tests, examples and a package's own `mod.ts`, `web.tsx` and `terminal.ts`
+ * compose the layers, so they may import anything they may reach.
  */
 import { assertEquals } from "@std/assert";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -33,7 +32,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "./mod.ts";
 
 const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
-const LAYERS = ["runtime", "stores", "exporters", "features", "hosts"];
+const LAYERS = ["runtime", "stores", "exporters", "google", "features", "hosts"];
 /** The core, tests included: none of it imports a package. */
 const CORE = [...LAYERS, "testing"];
 const PACKAGES = join(ROOT, "packages");
@@ -67,69 +66,22 @@ function imports(path: string): string[] {
     .map((spec) => relative(ROOT, normalize(join(dirname(path), spec))));
 }
 
-const PRIMITIVES = [
-  "actions",
-  "adapters",
-  "collections",
-  "events",
-  "processors",
-  "resources",
-  "routes",
-  "shared",
-  "views",
-];
-const roots = new Map<string, string | undefined>();
-
-/** Where a file's features live: `features` for the standard ones, or its package's folder. */
+/** Where a file's features live: `features` for the standard ones, or its package's folder's. */
 const homeOf = (path: string) =>
-  path.startsWith(`packages${sep}`) ? path.split(sep).slice(0, 2).join(sep) : "features";
-/** A theme's folder (features/access) or a package's: what may gather its features. */
-const gatherer = (dir: string) => dirname(dir) === "features" || dir === homeOf(dir);
+  path.startsWith(`packages${sep}`) ? join(...path.split(sep).slice(0, 2), "features") : "features";
 
-/**
- * The feature a file belongs to: the nearest folder laid out by primitive (or
- * with a contract.ts), in a theme of features/ or in a package. A theme's or a
- * package's own files (its mod.ts, web.tsx, the contract.ts gathering its
- * features') belong to none, unless the theme or package is one feature itself.
- */
+/** The feature a file belongs to, `features/<name>` (in Pairz or a package), if it's in one. */
 function featureOf(path: string): string | undefined {
   const home = homeOf(path);
   if (!path.startsWith(home + sep)) return undefined;
-  for (let dir = dirname(path); dir !== "features" && dir !== "."; dir = dirname(dir)) {
-    if (!roots.has(dir)) {
-      const names = readdirSync(join(ROOT, dir));
-      const laidOut = names.some((name) =>
-        PRIMITIVES.includes(name) && statSync(join(ROOT, dir, name)).isDirectory()
-      );
-      const own = names.includes("contract.ts") && !gatherer(dir);
-      roots.set(dir, laidOut || own ? dir : undefined);
-    }
-    if (roots.get(dir)) return dir;
-    if (dir === home) return undefined;
-  }
-  return undefined;
+  const [name, ...rest] = path.slice(home.length + 1).split(sep);
+  return rest.length ? join(home, name) : undefined;
 }
 
-/**
- * A moved feature's old path, while its old entry points stay: a file that only re-exports
- * (`export … from`) a feature folder's entry (`features/<name>/mod.ts`, `web.ts`, `terminal.ts`,
- * `contract.ts`, in Pairz or a package). It composes, as a theme's mod.ts does.
- */
-function forwarding(from: string, to: string): boolean {
-  const parts = to.split(sep);
-  const at = parts[0] === "packages" ? 2 : 0;
-  if (
-    parts.length !== at + 3 || parts[at] !== "features" ||
-    !["mod.ts", "web.ts", "terminal.ts", "contract.ts"].includes(parts[at + 2])
-  ) return false;
-  return readFileSync(join(ROOT, from), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean)
-    .every((s) => /^export\s[\s\S]*\sfrom\s+["'][^"']+["']$/.test(s));
-}
-
-/** A theme's or a package's contract.ts that gathers its features' (not a feature's own). */
+/** A package's contract.ts, which gathers its features' (not a feature's own). */
 const gathering = (path: string) =>
-  basename(path) === "contract.ts" && gatherer(dirname(path)) && !featureOf(path);
+  path.startsWith(`packages${sep}`) && path.split(sep).length === 3 &&
+  basename(path) === "contract.ts";
 
 /** What a file may not import, and why. */
 function broken(from: string, to: string): string | undefined {
@@ -138,19 +90,11 @@ function broken(from: string, to: string): string | undefined {
   if (top === "packages") return "a package: the core imports none";
   if (top === area && area !== "features") return undefined;
   if (area === "runtime") return `the runtime imports nothing outside it, not ${top}/`;
-  if (area === "stores" || area === "exporters" || area === "hosts") {
+  if (area === "stores" || area === "exporters" || area === "google" || area === "hosts") {
     return top === "runtime" ? undefined : `${area}/ imports only the runtime, not ${top}/`;
   }
-  if (gathering(from)) {
-    // Its features' contracts: in the theme's folder, or one of their own (features/<name>/).
-    const feature = dirname(dirname(to));
-    return CONTRACTS.includes(basename(to)) && (feature === dirname(from) || feature === "features")
-      ? undefined
-      : "a theme's contract.ts gathers its features' contract.ts, nothing else";
-  }
   const mine = featureOf(from);
-  if (!mine) return undefined; // A theme's mod.ts or terminal.ts: it composes its features.
-  if (forwarding(from, to)) return undefined;
+  if (!mine) return undefined;
   if (
     to.startsWith(join("hosts", "web") + sep) && to !== join("hosts", "web", "mod.ts") &&
     to !== join("hosts", "web", "words.ts")
@@ -247,7 +191,6 @@ function within(home: string, from: string, to: string): string | undefined {
   }
   const mine = featureOf(from);
   if (!mine) return undefined; // The package's mod.ts, web.tsx, terminal.ts, tests: they compose.
-  if (forwarding(from, to)) return undefined;
   const theirs = featureOf(to);
   if (theirs === mine) return undefined;
   if (!theirs) return "the package's own entry points: a feature imports its own files";

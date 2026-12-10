@@ -3,7 +3,7 @@
  * a WhatsApp conversation, then its additions.
  */
 import type { ProcessorDef } from "../../../runtime/mod.ts";
-import { isAnswer, type Message } from "../../agents/chat/contract.ts";
+import { isAnswer, type Message } from "../../chat/contract.ts";
 import type { WhatsAppPhone } from "../collections/whatsapp_phone.ts";
 import type { WhatsAppTemplated } from "../collections/whatsapp_template.ts";
 import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";

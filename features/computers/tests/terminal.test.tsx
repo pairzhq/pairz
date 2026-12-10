@@ -9,13 +9,15 @@ import { Writable } from "node:stream";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { chatTerminal } from "../../agents/chat/terminal.ts";
-import { terminalFeature } from "../../interfaces/terminal/mod.ts";
-import { terminalShell } from "../../interfaces/terminal/terminal.ts";
-import { plain, terminal } from "../../../hosts/terminal/mod.ts";
-import { access } from "../../access/mod.ts";
-import type { Approval } from "../../agents/chat/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { chatTerminal } from "../../chat/terminal.ts";
+import { terminal } from "../../terminal/mod.ts";
+import { terminalShell } from "../../terminal-shell/mod.ts";
+import { plain, terminal as terminalHost } from "../../../hosts/terminal/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import type { Approval } from "../../chat/mod.ts";
 import { type Computer, computers } from "../mod.ts";
 import { computersTerminal } from "../terminal.ts";
 import { WORK } from "../lib/workloads.ts";
@@ -61,9 +63,11 @@ test("a person connects a computer and answers their agent at the terminal", asy
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       computers,
-      terminalFeature,
+      terminal,
       app,
       terminalShell,
       chatTerminal,
@@ -93,7 +97,7 @@ test("a person connects a computer and answers their agent at the terminal", asy
       { columns: 400, isTTY: false },
     );
     const mine = () => runtime.query<Computer[]>("computer.mine", {}, { actor: ana });
-    await terminal({
+    await terminalHost({
       runtime,
       me: "ana",
       actor: ana,

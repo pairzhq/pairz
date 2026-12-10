@@ -24,11 +24,11 @@ import {
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { models } from "../../features/models/mod.ts";
 import { catalog } from "../../features/models/lib/choice.ts";
-import { chat, tool } from "../../features/agents/chat/mod.ts";
-import { spaces } from "../../features/access/spaces/mod.ts";
+import { chat, tool } from "../../features/chat/mod.ts";
+import { spaces } from "../../features/spaces/mod.ts";
 import { identity } from "../../features/identity/mod.ts";
 import { contacts } from "../../features/contacts/mod.ts";
-import { mcp } from "../../features/interfaces/mcp/mod.ts";
+import { mcp } from "../../features/mcp/mod.ts";
 
 const CALLS = Number(process.argv[2] ?? 200);
 /** Calls before the per-call growth is measured: what the first ones fill (caches, code) aside. */

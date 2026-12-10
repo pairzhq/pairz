@@ -2,7 +2,7 @@ import type { ViewContext } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { agentsShown } from "../lib/agents.ts";
-import { nameOf, namesIn } from "../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../spaces/contract.ts";
 
 /** People by name. */
 const named = (ids: string[], ctx: ViewContext) => {

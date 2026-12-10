@@ -10,11 +10,11 @@ import { Text } from "ink";
 import { createRuntime, defineFeature, type Feature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { chatTerminal } from "../../agents/chat/terminal.ts";
-import terminalFeature from "../mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { chatTerminal } from "../../chat/terminal.ts";
+import terminal from "../mod.ts";
 import { terminalShell } from "../../terminal-shell/mod.ts";
-import { command, plain, terminal } from "../../../hosts/terminal/mod.ts";
+import { command, plain, terminal as terminalHost } from "../../../hosts/terminal/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const words: LlmAdapter = {
@@ -44,7 +44,7 @@ async function run(lines: string[], more: Feature[] = []) {
   const store = memoryStore();
   const runtime = await createRuntime({
     store,
-    features: [models, chat, terminalFeature, app, terminalShell, chatTerminal, ...more],
+    features: [models, chat, terminal, app, terminalShell, chatTerminal, ...more],
   });
   let out = "";
   const stdout = Object.assign(
@@ -60,7 +60,7 @@ async function run(lines: string[], more: Feature[] = []) {
     for (const line of lines) yield line;
   }
   try {
-    await terminal({ runtime, me: "ana", banner: "my app", input: input(), stdout });
+    await terminalHost({ runtime, me: "ana", banner: "my app", input: input(), stdout });
     return { printed: plain(out), store };
   } finally {
     await runtime.close();

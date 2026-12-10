@@ -26,7 +26,7 @@ import {
   orgsChanged,
   runs,
   type Standing,
-} from "../../../interfaces/web/contract.ts";
+} from "../../../web-shell/contract.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 

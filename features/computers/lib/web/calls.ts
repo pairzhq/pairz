@@ -6,7 +6,7 @@
  * with its value. And what a `terminal` call was: a new command, a look at
  * one running, input to it, or an interrupt.
  */
-import type { ShownCall } from "../../../agents/chat/contract.ts";
+import type { ShownCall } from "../../../chat/contract.ts";
 import type { TerminalResult } from "../workloads.ts";
 
 export type Outcome =

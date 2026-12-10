@@ -60,3 +60,30 @@ test({
     }
   },
 });
+
+test({
+  name: "a removed entry is no difference when each of its names is where the migration moves it",
+  ignore: runtime !== "deno",
+  async fn() {
+    const { compare } = await import("../same-features.ts");
+    const tree = (exports: Record<string, string[]>) => ({ features: {}, exports, failures: [] });
+    const before = tree({ "pairz/features/theme": ["orders", "Order", "old"] });
+    const now = tree({ "pairz/features/orders": ["orders", "Order", "renamed"] });
+    const moved = (entry: string, name: string): [string, string][] | undefined =>
+      entry !== "pairz/features/theme"
+        ? undefined
+        : [["pairz/features/orders", name === "old" ? "renamed" : name]];
+    assert.deepEqual(compare(before, now, [], [], moved), []);
+    // Moved where the entry doesn't export it, nowhere, or an entry the migration doesn't know.
+    const lost = tree({ "pairz/features/orders": ["orders", "Order"] });
+    assert.deepEqual(compare(before, lost, [], [], moved), [
+      "entry pairz/features/theme: removed, and these aren't where the migration moves them: " +
+      "old (renamed from pairz/features/orders)",
+    ]);
+    assert.match(
+      compare(before, now, [], [], () => [])[0],
+      /orders \(nowhere\), Order \(nowhere\)/,
+    );
+    assert.deepEqual(compare(before, now), ["entry pairz/features/theme: missing"]);
+  },
+});

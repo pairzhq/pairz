@@ -12,7 +12,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { Moving, MovingPlace } from "../../collections/thread.ts";
 import { names } from "./who.ts";
 import { say } from "./words.ts";
-import { nameOf, namesIn, PERSONAL } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn, PERSONAL } from "../../../spaces/contract.ts";
 
 /**
  * What moving there means, as sentences: who'll see it (`me`, the person

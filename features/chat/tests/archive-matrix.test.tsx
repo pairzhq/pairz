@@ -17,7 +17,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { isValidElement, type ReactElement } from "react";
 import { Writable } from "node:stream";
 import { Menu, type MenuItem, type PaletteGroup } from "../../../hosts/web/mod.ts";
-import { plain, terminal } from "../../../hosts/terminal/mod.ts";
+import { plain, terminal as terminalHost } from "../../../hosts/terminal/mod.ts";
 import type { Actor, Store } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
@@ -32,9 +32,9 @@ import { Header } from "../lib/web/header.tsx";
 import { setNotesOpen } from "../lib/web/lane.ts";
 import type { Listed } from "../lib/web/listed.ts";
 import { chatPaletteView } from "../lib/web/palette.tsx";
-import { terminalFeature } from "../../interfaces/terminal/mod.ts";
-import { terminalShell } from "../../interfaces/terminal/terminal.ts";
-import { accessTerminal } from "../../access/spaces/terminal.ts";
+import { terminal } from "../../terminal/mod.ts";
+import { terminalShell } from "../../terminal-shell/mod.ts";
+import { spacesTerminal } from "../../spaces/terminal.ts";
 import { ana, archiveKit, bob, carla, type Kit } from "./archive-kit.ts";
 
 const code = (p: Promise<unknown>) =>
@@ -238,7 +238,7 @@ async function session(
     }),
     { columns: 160, isTTY: false },
   );
-  await terminal({
+  await terminalHost({
     runtime: runtime as never,
     me: bob.id,
     actor: bob,
@@ -336,7 +336,7 @@ async function matrix(k: Kit, p: Place, sources: Source[], landings: Landing[]) 
   return { got, expected };
 }
 
-const features = [terminalFeature, terminalShell, chatTerminal, accessTerminal];
+const features = [terminal, terminalShell, chatTerminal, spacesTerminal];
 
 test("a contact's chat: archived only over what the place it's archived from showed", async () => {
   await archiveKit(async (k) => {

@@ -381,12 +381,12 @@
         {
           "title": "directory",
           "slug": "reference/features/directory",
-          "description": "The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims."
+          "description": "The directory (`@pairz/directory`), for apps that serve many orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the ways to sign in, in front of every org's."
         },
         {
           "title": "directory-member",
           "slug": "reference/features/directory-member",
-          "description": "`member(dir, org)`: the feature each org's runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own features."
+          "description": "What an org's runtime is given of the directory: `dir`, the directory's runtime, and the org."
         },
         {
           "title": "directory-web",
@@ -566,7 +566,7 @@
         {
           "title": "usage",
           "slug": "reference/features/usage",
-          "description": "Usage: what was used, what it cost, and what to charge for it, as a ledger."
+          "description": "The usage ledger: records, rating, totals, rollups and re-rating."
         },
         {
           "title": "usage-terminal",

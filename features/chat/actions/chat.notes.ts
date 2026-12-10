@@ -12,7 +12,7 @@ import { defineAction, failure, people } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
 import { now } from "../lib/agents.ts";
 import { notesFor, notesOf } from "../lib/notes.ts";
-import { sharedWith } from "../../access/spaces/contract.ts";
+import { sharedWith } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "The notes beside a chat shared outside its space, made the first time",

@@ -3,7 +3,7 @@
  * owners and admins), who did it, and the org's plan.
  */
 import { type Context, forbidden, personOf } from "pairz";
-import { runsOrg } from "pairz/features/access/contract";
+import { runsOrg } from "pairz/features/spaces/contract";
 import type { Plan } from "../collections/billingPlan.ts";
 
 export const staffOnly = (ctx: Context) => {

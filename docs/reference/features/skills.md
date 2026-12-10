@@ -12,7 +12,7 @@ order: 3
 Skills: know-how an agent reads only when it needs it.
 
 ```ts
-import { skills } from "pairz/features/agents";
+import { skills } from "pairz/features/skills";
 ```
 
 ## How it works

@@ -5,7 +5,7 @@
  * feature already tells it this is a phone call.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Message, Thread } from "../../../agents/chat/contract.ts";
+import type { Message, Thread } from "../../../chat/contract.ts";
 import type { VoiceCall } from "../../collections/voice_call.ts";
 
 const contextView = (thread: Thread, ctx: ViewContext<string>) => {

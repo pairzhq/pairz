@@ -4,7 +4,7 @@
  * agent answering a call, while the call goes on (in that call's chat), and
  * to nobody anywhere else: an agent needn't list it.
  */
-import { tool } from "../../agents/chat/contract.ts";
+import { tool } from "../../chat/contract.ts";
 import type { VoiceCall } from "../collections/voice_call.ts";
 
 const endCall = tool({

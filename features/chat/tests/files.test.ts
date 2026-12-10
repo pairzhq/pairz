@@ -13,7 +13,7 @@ import { httpBlobs } from "../../../stores/blobs/http/mod.ts";
 import models, { type LlmAdapter, type Transcript } from "../../models/mod.ts";
 import { chat, type File, type FileAbout, type Message, type Prompt } from "../mod.ts";
 import { serve, tempFile, test } from "../../../testing/mod.ts";
-import { attached } from "../../agents/tests/fixtures/files.ts";
+import { attached } from "./fixtures/files.ts";
 
 const quiet: LlmAdapter = {
   async *generate() {

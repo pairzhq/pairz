@@ -72,7 +72,7 @@ import { Transcript } from "./transcript.tsx";
 import { waitingOn } from "./waiting.ts";
 import { byAgent, names } from "./who.ts";
 import { say } from "./words.ts";
-import { nameOf, namesIn, picturesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
 import { DELEGATED } from "../types.ts";
 import { channels, threadsOf } from "../threads.ts";
 import { rememberLast } from "./add.tsx";

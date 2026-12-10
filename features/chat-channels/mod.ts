@@ -21,9 +21,11 @@ import resourceWords from "./resources/words.ts";
  *
  * ```ts
  * // the page
- * import { chatChannels, chatChannelsPtBR, chatWeb } from "pairz/features/agents/web";
+ * import { chatChannels } from "pairz/features/chat-channels";
+ * import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
+ * import { chatWeb } from "pairz/features/chat/web";
  * await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
- * // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBR]
+ * // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
  * // the server, so agents keep side work in subthreads
  * chat: { channels: true }
  * ```

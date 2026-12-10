@@ -13,7 +13,7 @@ Web lines: sites the app declares (`resources.web.<name>`), where anyone with a 
 site's agent as a visitor, in a chat of their own.
 
 ```ts
-import { webLines } from "pairz/features/interfaces";
+import { webLines } from "pairz/features/web-lines";
 ```
 
 ## How it works

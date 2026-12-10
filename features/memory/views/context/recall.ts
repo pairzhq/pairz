@@ -2,7 +2,7 @@
 // what came just before it, or what the conversation is about (core ones too,
 // learned since it began), with when and where each was learned.
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Thread } from "../../../agents/chat/contract.ts";
+import type { Thread } from "../../../chat/contract.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { began, toldHere } from "../../lib/context.ts";
 import { learnedOf, scopeOf } from "../../lib/scope.ts";

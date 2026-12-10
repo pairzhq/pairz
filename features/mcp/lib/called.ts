@@ -2,7 +2,7 @@
  * What MCP's calls answer, and how long a call that changes things is
  * answered from its receipt (see collections/mcp_receipt.ts).
  */
-import type { Thread } from "../../agents/chat/contract.ts";
+import type { Thread } from "../../chat/contract.ts";
 
 /**
  * What a call answers: the text the model reads, whether it's an error, whether it ran, and

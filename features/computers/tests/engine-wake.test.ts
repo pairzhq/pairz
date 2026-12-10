@@ -10,8 +10,10 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmChunk } from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import type { EngineEvent } from "../lib/engines.ts";
 import { type PromptEvent, WORK } from "../lib/workloads.ts";
@@ -130,7 +132,7 @@ async function setup(
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   try {

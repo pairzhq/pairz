@@ -21,7 +21,7 @@ import {
   Tabs,
   Textarea,
 } from "pairz/web";
-import { nameOf } from "pairz/features/access/contract";
+import { nameOf } from "pairz/features/spaces/contract";
 import {
   amountOf,
   type BillingState,

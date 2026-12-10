@@ -17,7 +17,9 @@ import {
   type Runtime,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -29,7 +31,7 @@ const refused = (promise: Promise<unknown>) =>
   promise.then(() => "done", (error) => (error as { code?: string }).code ?? "failed");
 
 test("owners and admins reach the whole org; members, guests and agents what's theirs", async () => {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access] });
+  const rt = await createRuntime({ store: memoryStore(), features: [spaces, identity, contacts] });
   try {
     await rt.call("org.join", { person: "ana", role: "owner" });
     await rt.call("org.join", { person: "bob" });
@@ -63,7 +65,7 @@ test("owners and admins reach the whole org; members, guests and agents what's t
 });
 
 test("roles change by the org's owners and admins; only owners make owners; one stays", async () => {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access] });
+  const rt = await createRuntime({ store: memoryStore(), features: [spaces, identity, contacts] });
   try {
     await rt.call("org.join", { person: "ana", role: "owner" });
     await rt.call("org.join", { person: "bob" });
@@ -108,7 +110,7 @@ test("roles change by the org's owners and admins; only owners make owners; one 
 });
 
 test("taking someone out ends their memberships and sessions, and hands on what only they managed", async () => {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access] });
+  const rt = await createRuntime({ store: memoryStore(), features: [spaces, identity, contacts] });
   try {
     await rt.call("org.join", { person: "ana", role: "owner" });
     await rt.call("org.join", { person: "bob" });
@@ -161,10 +163,10 @@ test("an app serving one org names its people: they join as they're made or sign
   const me = async (rt: Runtime, actor: Actor) =>
     (await rt.call<{ role: string | null }>("org.me", {}, { actor })).role;
   // Dan was there before the app named him.
-  const before = await createRuntime({ store, features: [...access] });
+  const before = await createRuntime({ store, features: [spaces, identity, contacts] });
   await before.call("person.set", { person: "dan" });
   await before.close();
-  const rt = await createRuntime({ store, features: [...access, named] });
+  const rt = await createRuntime({ store, features: [spaces, identity, contacts, named] });
   try {
     // Ana by her id, once she's made; Bob by the email a sign-in proved; Cleo isn't named.
     await rt.call("person.set", { person: "ana", name: "Ana" });
@@ -193,7 +195,7 @@ test("orgPeople names org roles, in an app serving one org", async () => {
   const start = (resources: Resources) =>
     createRuntime({
       store: memoryStore(),
-      features: [...access, defineFeature({ name: "app-settings", resources })],
+      features: [spaces, identity, contacts, defineFeature({ name: "app-settings", resources })],
     });
   await assertRejects(() => start({ orgPeople: { ana: "boss" } }), Error, "owner, admin");
   await assertRejects(

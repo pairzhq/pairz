@@ -8,8 +8,10 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { createRuntime, defineFeature, type Runtime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type Thread } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Thread } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
 import { sign } from "../lib/signature.ts";
@@ -46,7 +48,7 @@ test("an app with only a declared line answers strangers, in a space of its own 
     createRuntime({
       store,
       fetch: graph.fetch,
-      features: [models, chat, ...access, whatsapp, app],
+      features: [models, chat, spaces, identity, contacts, whatsapp, app],
     });
   let runtime: Runtime = await start();
   const write = async (body: string, id: string) => {
@@ -75,14 +77,14 @@ test("an app with only a declared line answers strangers, in a space of its own 
     await runtime.idle();
     return answered.status;
   };
-  const spaces = () => store.find("space", {});
+  const spacesKept = () => store.find("space", {});
   const chats = () => store.find("thread", {}) as Promise<Thread[]>;
   try {
     assertEquals(await write("uma passagem", "wamid.1"), 200);
     assertEquals(graph.texts(CARLA), ["heard *Carla: uma passagem*"]);
     // Its space is the app's: as declared, with its agent answering there.
     assertEquals(
-      (await spaces()).map((s) => [s._id, s.name, s.declared, s.agent]),
+      (await spacesKept()).map((s) => [s._id, s.name, s.declared, s.agent]),
       [["line", "Viação Azul", true, "booking"]],
     );
     assertEquals((await chats()).map((t) => [t.in, t.agents]), [["line", ["booking"]]]);
@@ -91,7 +93,7 @@ test("an app with only a declared line answers strangers, in a space of its own 
     runtime = await start();
     await write("para amanhã", "wamid.2");
     assertEquals(graph.texts(CARLA).at(-1), "heard *Carla: para amanhã*");
-    assertEquals((await spaces()).length, 1);
+    assertEquals((await spacesKept()).length, 1);
     assertEquals((await chats()).length, 1);
     // Nobody takes its agent out, nor renames it: not even staff, who manage everything.
     const staff = { kind: "person", id: "ops", staff: true };
@@ -123,18 +125,21 @@ test("an app with only a declared line answers strangers, in a space of its own 
 test("a declared space is the app's: nobody makes it first, and one a person made isn't adopted", async () => {
   const graph = await fakeGraph();
   const store = memoryStore();
-  const feature = (spaces: Record<string, unknown>) =>
+  const feature = (declared: Record<string, unknown>) =>
     defineFeature({
       name: "line-app",
       resources: {
         provider: { e: { adapter: "e" } },
         agents: { booking: { instructions: "Sell tickets.", model: "e/booking" } },
-        spaces,
+        spaces: declared,
       },
       adapters: { llm: { e: echo } },
     });
-  const start = (spaces: Record<string, unknown>) =>
-    createRuntime({ store, features: [models, chat, ...access, whatsapp, feature(spaces)] });
+  const start = (declared: Record<string, unknown>) =>
+    createRuntime({
+      store,
+      features: [models, chat, spaces, identity, contacts, whatsapp, feature(declared)],
+    });
   const ops = { kind: "person", id: "ops", staff: true };
   let runtime = await start({ line: { name: "Viação Azul", agents: ["booking"] } });
   try {

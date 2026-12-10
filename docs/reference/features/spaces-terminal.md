@@ -12,7 +12,7 @@ order: 3
 Spaces' terminal front end.
 
 ```ts
-import { accessTerminal } from "pairz/features/access/terminal";
+import { spacesTerminal } from "pairz/features/spaces/terminal";
 ```
 
 ## How it works

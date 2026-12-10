@@ -12,7 +12,9 @@ import { join } from "node:path";
 import process from "node:process";
 import { createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { email, mime } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -21,7 +23,13 @@ const windows = process.platform === "win32";
 async function start(settings: Record<string, unknown>, fetch?: typeof globalThis.fetch) {
   return await createRuntime({
     store: memoryStore(),
-    features: [...access, email, defineFeature({ name: "app", resources: { email: settings } })],
+    features: [
+      spaces,
+      identity,
+      contacts,
+      email,
+      defineFeature({ name: "app", resources: { email: settings } }),
+    ],
     ...(fetch ? { fetch } : {}),
   });
 }

@@ -198,11 +198,12 @@ Read [A business app's screens](docs/guides/a-business-apps-screens.md) and
 
 ## Entry points
 
-The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`): `pairz`, the stores, each theme's
-features (`pairz/features/agents`) or one alone (`pairz/features/agents/chat`), their front ends
-(`pairz/features/agents/web`), `pairz/web`, `pairz/web/server`, `pairz/web/node`, `pairz/terminal`,
-`pairz/testing`. Product packages ship at the same version: `@pairz/work`, `@pairz/team`,
-`@pairz/directory` and `@pairz/billing`. [Every entry point](docs/reference.md#entry-points).
+The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`): `pairz`, the stores, each feature by
+its name (`pairz/features/chat`, `pairz/features/dev-sign-in`), its front ends
+(`pairz/features/chat/web`, `/terminal`) and its contract (`pairz/features/chat/contract`),
+`pairz/web`, `pairz/web/server`, `pairz/web/node`, `pairz/terminal`, `pairz/testing`. Product
+packages ship at the same version: `@pairz/work`, `@pairz/team`, `@pairz/directory` and
+`@pairz/billing`. [Every entry point](docs/reference.md#entry-points).
 
 ## Working on Pairz itself
 

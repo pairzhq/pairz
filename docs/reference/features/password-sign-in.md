@@ -13,7 +13,7 @@ Password sign-in: people sign in by an identifier (a username, a badge number, a
 password, with the identity feature.
 
 ```ts
-import { passwordSignIn } from "pairz/features/access";
+import { passwordSignIn } from "pairz/features/password-sign-in";
 ```
 
 ## How it works

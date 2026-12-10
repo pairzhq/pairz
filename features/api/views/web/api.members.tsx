@@ -9,7 +9,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Badge, Button, Card, Icon, IconButton, Time } from "../../../../hosts/web/mod.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import type { ApiKey } from "../../contract.ts";
 import { presetsOf, Revoke, roleSaid } from "../../lib/web/keys.tsx";
 import { summary } from "../../lib/web/snippet.ts";

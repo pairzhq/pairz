@@ -39,12 +39,7 @@
  * file has what they share.
  */
 import type { Actor, Context, Viewer } from "../../../runtime/mod.ts";
-import type {
-  Addition,
-  AdditionEntry,
-  AdditionShown,
-  Message,
-} from "../../agents/chat/contract.ts";
+import type { Addition, AdditionEntry, AdditionShown, Message } from "../../chat/contract.ts";
 import { CONTACT } from "../../contacts/contract.ts";
 import type { WhatsAppPhone } from "../collections/whatsapp_phone.ts";
 import { WINDOW } from "./times.ts";

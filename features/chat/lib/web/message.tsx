@@ -47,7 +47,7 @@ import { toolView } from "./tool-view.ts";
 import { byAgent } from "./who.ts";
 import { say } from "./words.ts";
 import { openReplies, type Replies, RepliesButton, rootOf } from "./replies.tsx";
-import { nameOf, namesIn, picturesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
 
 /**
  * Whether a failed message says the agent itself failed ("Maya failed: …"), or

@@ -11,7 +11,7 @@ import { command, type Commands, dim, type Terminal } from "../../../../hosts/te
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { installCommand } from "../../lib/program/release.ts";
-import { nameOf } from "../../../access/spaces/contract.ts";
+import { nameOf } from "../../../spaces/contract.ts";
 
 /** One line of `/computers`: a computer in this space (a desk), or one of yours that isn't. */
 type Listed = {

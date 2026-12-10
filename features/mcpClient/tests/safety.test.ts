@@ -7,9 +7,11 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { accounts } from "../../access/accounts/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { accounts } from "../../accounts/mod.ts";
 import { webTools } from "../../webTools/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 import { said, setup } from "../../mcp/tests/setup.ts";
@@ -28,7 +30,9 @@ test("private and plain-http addresses are never fetched; the app's OAuth routes
     features: [
       models,
       chat,
-      ...access,
+      spaces,
+      identity,
+      contacts,
       accounts,
       webTools,
       mcpClient,

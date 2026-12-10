@@ -2,7 +2,7 @@
 import { Text } from "ink";
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
 export const authorView = (
   m: { from: string; to: string[]; thread: string },

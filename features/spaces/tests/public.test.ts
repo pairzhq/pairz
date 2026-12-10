@@ -18,7 +18,9 @@ import {
   type Runtime,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -64,7 +66,10 @@ const app = defineFeature({
 async function setup(
   fn: (s: { rt: Runtime; docs: string; inner: string; team: string }) => Promise<void>,
 ) {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access, app] });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    features: [spaces, identity, contacts, app],
+  });
   try {
     const made = async (name: string) =>
       (await rt.call<{ space: string }>("space.create", { name }, { actor: ana })).space;

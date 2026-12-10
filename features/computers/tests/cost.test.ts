@@ -16,9 +16,11 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import usage from "../../billing/usage/mod.ts";
-import { chat } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import usage from "../../usage/mod.ts";
+import { chat } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { type ComputerCost, type ComputerPrices, computers } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -60,7 +62,7 @@ async function setup(
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, usage, chat, ...access, computers, app],
+    features: [models, usage, chat, spaces, identity, contacts, computers, app],
   });
   const cost = (computer?: string) =>
     rt.query<ComputerCost | null>("computer.cost", computer ? { computer } : {}, { actor: ana });

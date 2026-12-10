@@ -7,7 +7,10 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { type Actor, createRuntime, defineFeature, type Runtime } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access, googleSignIn, type Jwk } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { googleSignIn, type Jwk } from "../../google-sign-in/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -56,7 +59,9 @@ async function start(store = memoryStore()): Promise<Runtime> {
   return await createRuntime({
     store,
     features: [
-      ...access,
+      spaces,
+      identity,
+      contacts,
       googleSignIn,
       defineFeature({ name: "app", resources: { google: { clientId: "my-app" } } }),
       // Google's keys, here: no network.
@@ -131,7 +136,7 @@ test("Google sign-in refuses tokens for another app, expired, unverified, forged
 
 test("a session's secret never lands in the log", async () => {
   const store = memoryStore();
-  const rt = await createRuntime({ store, features: [...access] });
+  const rt = await createRuntime({ store, features: [spaces, identity, contacts] });
   try {
     const { session } = await rt.call<{ session: string }>("session.start", { person: "ana" });
     const ana = (await rt.query("credential.actor", { secret: session })) as Actor;

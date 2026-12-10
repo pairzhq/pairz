@@ -25,9 +25,12 @@ import {
   probe,
   underName,
 } from "../describe.ts";
-import { chat } from "../../features/agents/mod.ts";
-import { googleSignIn, identity } from "../../features/access/mod.ts";
-import { api, maintenance, mcp } from "../../features/interfaces/mod.ts";
+import { chat } from "../../features/chat/mod.ts";
+import { googleSignIn } from "../../features/google-sign-in/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { api } from "../../features/api/mod.ts";
+import { maintenance } from "../../features/maintenance/mod.ts";
+import { mcp } from "../../features/mcp/mod.ts";
 import { test } from "../../testing/mod.ts";
 
 let ran = 0;

@@ -43,7 +43,7 @@ import {
   Tabs,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { seesOrgUsage, type Standing } from "../../../interfaces/web/contract.ts";
+import { seesOrgUsage, type Standing } from "../../../web-shell/contract.ts";
 import type { ActivityCall, ActivityItem } from "../activity.ts";
 import { type Series, StackedChart } from "./chart.tsx";
 import {
@@ -81,7 +81,7 @@ import {
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 import { formatDate, formatNumber, formatTime } from "../../../../hosts/web/mod.ts";
-import { nameOf as personName } from "../../../access/spaces/contract.ts";
+import { nameOf as personName } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Org = { id: string; name: string; kind: string };

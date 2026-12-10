@@ -11,15 +11,11 @@ import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import {
-  type Approval,
-  chat,
-  type Message,
-  type Prompt,
-  type Step,
-} from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { type Approval, chat, type Message, type Prompt, type Step } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { WORK } from "../lib/workloads.ts";
 import { fakeComputer, test } from "../../../testing/mod.ts";
@@ -80,7 +76,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   const topic = `staff-asks.${crypto.randomUUID()}`;
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app],
+    features: [models, chat, spaces, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const until = async (check: () => Promise<boolean>, what: string) => {

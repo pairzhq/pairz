@@ -224,7 +224,7 @@ a View, mock `Date` alone.
    "short and true"; the same holds for what an agent is told. No tool is named that the agents
    don't have.
 5. **Names match the reference and the `.d.ts`, not memory:** `ContextEntry`'s
-   `{ place, agents?, instructions? }` in `pairz/features/agents`, and `context:<name>`.
+   `{ place, agents?, instructions? }` in `pairz/features/chat`, and `context:<name>`.
 
 ## Check it works
 

@@ -12,7 +12,7 @@ It goes with Pairz at the same version (they're released together): `@pairz/bill
 `pairz@x.y.z`.
 
 ```ts
-import { usage } from "pairz/features/billing";
+import { usage } from "pairz/features/usage";
 import { credits, stripe, stripeWebhook } from "@pairz/billing";
 
 const runtime = await createRuntime({
@@ -37,7 +37,7 @@ import { creditsWeb } from "@pairz/billing/web";
   credits less what the ledger charged since its plan began, and the check (`billing.check`, named
   by the `spending` resource that whatever spends reads) stops it at its limit. Staff change plans,
   give credits, waive and record payments by hand; a provider's webhook calls `billing.apply`. The
-  ledger itself, `usage`, stays Pairz's (`pairz/features/billing`): metering every use is.
+  ledger itself, `usage`, stays Pairz's (`pairz/features/usage`): metering every use is.
 - **`stripe`**: Checkout and the customer portal are Stripe's pages, so no card reaches the app;
   what was paid lands by a signed webhook (`stripeWebhook`, `POST /__stripe/<seller>`, in the
   runtime of the app's one address: the directory's, with many orgs).

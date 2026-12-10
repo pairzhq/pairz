@@ -13,7 +13,7 @@ Maintenance: HTTP endpoints for an app's operators, for when they can't reach it
 themselves (a client's network that keeps their database user out).
 
 ```ts
-import { maintenance } from "pairz/features/interfaces";
+import { maintenance } from "pairz/features/maintenance";
 ```
 
 ## How it works

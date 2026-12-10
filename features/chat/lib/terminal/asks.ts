@@ -7,7 +7,7 @@
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { accent, bold, dim } from "../../../../hosts/terminal/mod.ts";
-import { namesIn } from "../../../access/spaces/contract.ts";
+import { namesIn } from "../../../spaces/contract.ts";
 import type { Approval } from "../../collections/approval.ts";
 import { asker, asking, seenOf, TYPED } from "../asked.ts";
 import { say } from "../web/words.ts";

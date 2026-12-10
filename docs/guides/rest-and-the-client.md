@@ -167,8 +167,8 @@ The client (`connect(url, { over: "http" })`) throws the same: an error with the
 
 ## Keys
 
-The `api` feature (from `pairz/features/interfaces`, beside `spaces`) gives people developer keys,
-and `apiWeb` is where they make them on the web. A person makes a key in a space, for the Actions,
+The `api` feature (from `pairz/features/api`, beside `spaces`) gives people developer keys, and
+`apiWeb` is where they make them on the web. A person makes a key in a space, for the Actions,
 queries, Views and collections it may use there. That's its scope, and every key has one:
 
 ```ts

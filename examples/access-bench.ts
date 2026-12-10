@@ -36,7 +36,9 @@ import {
 } from "../runtime/mod.ts";
 import { sqliteStore } from "../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../stores/sql/postgres/mod.ts";
-import { access } from "../features/access/mod.ts";
+import { spaces } from "../features/spaces/mod.ts";
+import { identity } from "../features/identity/mod.ts";
+import { contacts } from "../features/contacts/mod.ts";
 
 const args = parseArgs(Deno.args, { string: ["postgres"], boolean: ["uncached"] });
 const N = 100_000, SPACES = 1_000;
@@ -145,7 +147,7 @@ const app = defineFeature({
 // --uncached: every read goes to the store, as the first read of anything does.
 const runtime = await createRuntime({
   store,
-  features: [...access, app],
+  features: [spaces, identity, contacts, app],
   ...(args.uncached ? { cache: false as const } : {}),
 });
 try {

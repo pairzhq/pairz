@@ -619,7 +619,7 @@ person it works for, under the rules):
 
 ```ts
 import { failure } from "pairz";
-import { tool } from "pairz/features/agents";
+import { tool } from "pairz/features/chat";
 
 export default {
   // A plain save: the tool writes the collection, under the rules, as its agent's person.
@@ -727,8 +727,11 @@ when the message names it ("add task" for `add_task`).
 ```ts
 import { defineFeature, type Feature } from "pairz";
 import { models } from "pairz/features/models";
-import { chat } from "pairz/features/agents";
-import { access, devSignIn } from "pairz/features/access";
+import { chat } from "pairz/features/chat";
+import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+import { devSignIn } from "pairz/features/dev-sign-in";
 import orders from "#pairz/features/orders/mod.ts";
 import tasks from "#pairz/features/tasks/mod.ts";
 
@@ -737,7 +740,7 @@ export function features(settings: { openai?: string } = {}): Feature[] {
   const model = { helper: settings.openai ? "openai/gpt-5.4-mini" : "fake/echo" };
   const app = defineFeature({ name: "app-settings", resources: { provider, model } });
   // Settings change resources, never the list: `pairz gen` reads it with none.
-  return [models, chat, ...access, devSignIn, orders, tasks, app];
+  return [models, chat, spaces, identity, contacts, devSignIn, orders, tasks, app];
 }
 ```
 

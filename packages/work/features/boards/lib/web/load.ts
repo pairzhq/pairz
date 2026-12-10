@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { namesIn } from "pairz/features/access/contract";
+import { namesIn } from "pairz/features/spaces/contract";
 import type { Board, Card } from "../../contract.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
 

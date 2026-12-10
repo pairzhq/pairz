@@ -13,8 +13,8 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Notice, Skeleton } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../access/spaces/contract.ts";
-import type { Team } from "../../../agents/chat/contract.ts";
+import type { Reached } from "../../../spaces/contract.ts";
+import type { Team } from "../../../chat/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
@@ -31,8 +31,8 @@ import {
 import { type Named, namedOf } from "./names.ts";
 import STYLE from "./style.css.ts";
 import { Workspace } from "./workspace.tsx";
-import { nameOf as personName, namesIn } from "../../../access/spaces/contract.ts";
-import type { Grant } from "../../../agents/chat/contract.ts";
+import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
+import type { Grant } from "../../../chat/contract.ts";
 import { Allowed } from "./allowed.tsx";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

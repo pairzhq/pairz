@@ -7,7 +7,7 @@
  */
 import { assert, assertEquals } from "@std/assert";
 import { defineAction, defineFeature, verifyLink } from "../../../runtime/mod.ts";
-import type { Message } from "../../agents/chat/mod.ts";
+import type { Message } from "../../chat/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { carousel, image, text } from "../contract.ts";
 import { ana, type Setup, setup, threadsOf } from "./setup.ts";

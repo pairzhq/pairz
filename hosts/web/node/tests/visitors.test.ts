@@ -24,11 +24,13 @@ import { type Client, connect } from "../../../../runtime/client.ts";
 import { memoryStore } from "../../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../../../features/models/mod.ts";
 import type { Transcript } from "../../../../features/models/contract.ts";
-import { chat, tool } from "../../../../features/agents/chat/mod.ts";
-import { access } from "../../../../features/access/mod.ts";
-import { webLines } from "../../../../features/interfaces/web/lines.ts";
+import { chat, tool } from "../../../../features/chat/mod.ts";
+import { spaces } from "../../../../features/spaces/mod.ts";
+import { identity } from "../../../../features/identity/mod.ts";
+import { contacts } from "../../../../features/contacts/mod.ts";
+import { webLines } from "../../../../features/web-lines/mod.ts";
 import { test } from "../../../../testing/mod.ts";
-import { attached } from "../../../../features/agents/tests/fixtures/files.ts";
+import { attached } from "../../../../features/chat/tests/fixtures/files.ts";
 import { listen, type Listener } from "../serve.ts";
 
 /** What a tool call holds while it runs: released by the test, once it's looked. */
@@ -191,7 +193,7 @@ async function setup(fn: (server: Listener, runtime: Runtime) => Promise<void>) 
   heard = 0;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, webLines, app, kept],
+    features: [models, chat, spaces, identity, contacts, webLines, app, kept],
   });
   let server: Listener | undefined;
   try {

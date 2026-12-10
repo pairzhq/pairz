@@ -10,7 +10,7 @@
  * feature: `webPage`), for the runtime that serves it.
  */
 export { go, signOut, web, type WebOptions, type Where, type Who } from "./host.tsx";
-// Push notifications for this browser (features/interfaces/push's front end turns them on).
+// Push notifications for this browser (features/push's front end turns them on).
 export {
   deviceName,
   type PushState,

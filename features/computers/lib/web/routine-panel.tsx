@@ -11,10 +11,10 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Button, Card, Checkbox, Icon, message, Notice } from "../../../../hosts/web/mod.ts";
-import { agentsShown, originKey } from "../../../agents/chat/contract.ts";
-import type { Routine } from "../../../agents/routines/contract.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
-import type { Approval, Grant } from "../../../agents/chat/contract.ts";
+import { agentsShown, originKey } from "../../../chat/contract.ts";
+import type { Routine } from "../../../routines/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
+import type { Approval, Grant } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { answererOf } from "../where.ts";
 import { asked } from "./asked.ts";

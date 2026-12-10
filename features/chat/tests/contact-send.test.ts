@@ -18,10 +18,12 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat } from "../mod.ts";
-import { access } from "../../access/mod.ts";
-import { webLines } from "../../interfaces/web/lines.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { webLines } from "../../web-lines/mod.ts";
 import { test } from "../../../testing/mod.ts";
-import { attached } from "../../agents/tests/fixtures/files.ts";
+import { attached } from "./fixtures/files.ts";
 
 /** What the agent was told, each user message. */
 const told: string[] = [];
@@ -70,7 +72,7 @@ async function setup(fn: (runtime: Runtime, visitor: () => Promise<Actor>) => Pr
   told.length = 0;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, webLines, app, kept],
+    features: [models, chat, spaces, identity, contacts, webLines, app, kept],
   });
   try {
     const serve = (request: Request) => runtime.fetch(request);

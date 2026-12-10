@@ -3,7 +3,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { accent, dim } from "../../../../hosts/terminal/mod.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { peopleOf, subject } from "../../lib/scope.ts";
-import { nameOf, namesIn, withNames } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn, withNames } from "../../../spaces/contract.ts";
 
 /** People by name: whom it's about, who wrote it, and ids its text says (notes from before). */
 const memoryLine = (m: Memory, ctx?: ViewContext): string => {

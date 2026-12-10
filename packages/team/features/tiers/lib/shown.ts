@@ -22,7 +22,7 @@
  */
 import type { ReadContext } from "pairz";
 import type { ModelRef, OfferedModel, Provider } from "pairz/features/models/contract";
-import { agentsOf } from "pairz/features/agents/contract";
+import { agentsOf } from "pairz/features/chat/contract";
 import { personOf } from "pairz";
 import { harnessesOf, type Plans, plansFor } from "./plans.ts";
 import {

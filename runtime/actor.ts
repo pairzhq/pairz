@@ -34,7 +34,7 @@
  * it; contexts say it (`ctx.in`). Each way in says it (a page's space, a
  * line's), and work done nowhere in particular (the system's, an app without
  * spaces) has none. What a place means (who's in it, what it draws on) is the
- * access feature's (`features/access/spaces`): there, an agent's work reaches
+ * spaces feature's (`features/spaces`): there, an agent's work reaches
  * only where it is (design/work.md).
  *
  * Everyone who needs the person behind an actor asks here.

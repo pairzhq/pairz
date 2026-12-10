@@ -7,7 +7,9 @@
 import { assertEquals } from "@std/assert";
 import { createRuntime, type Runtime, setClientAddress } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { access } from "../../access/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { devSignIn } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -26,7 +28,10 @@ async function signIn(rt: Runtime, name: string) {
 }
 
 test("dev sign-in reaches someone already there by their email or id, as they are", async () => {
-  const rt = await createRuntime({ store: memoryStore(), features: [...access, devSignIn] });
+  const rt = await createRuntime({
+    store: memoryStore(),
+    features: [spaces, identity, contacts, devSignIn],
+  });
   try {
     // Someone who moved in from another app, under the id it gave them.
     await rt.call("person.set", { person: "01HEXAMPLE", email: "ana@example.com", name: "Ana" });

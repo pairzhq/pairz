@@ -17,7 +17,7 @@
  * reads what both may): an answer drawing on what they can't see isn't.
  */
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Live, Message } from "../../agents/chat/contract.ts";
+import type { Live, Message } from "../../chat/contract.ts";
 import type { VoiceCall } from "../collections/voice_call.ts";
 import type { Saying } from "../lib/saying.ts";
 

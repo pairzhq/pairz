@@ -93,8 +93,8 @@
 - [credits](docs/reference/features/credits.md): Credits: what an org has to spend, and the check that stops it at its limit.
 - [credits-web](docs/reference/features/credits-web.md): Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).
 - [dev-sign-in](docs/reference/features/dev-sign-in.md): Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity feature).
-- [directory](docs/reference/features/directory.md): The directory, for apps that serve many orgs behind one address: who signs in, the orgs each belongs to, invitations, where each org lives and the hosts it claims.
-- [directory-member](docs/reference/features/directory-member.md): `member(dir, org)`: the feature each org's runtime gets from the directory (`dir`, its runtime) that serves it, beside the app's own features.
+- [directory](docs/reference/features/directory.md): The directory (`@pairz/directory`), for apps that serve many orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the ways to sign in, in front of every org's.
+- [directory-member](docs/reference/features/directory-member.md): What an org's runtime is given of the directory: `dir`, the directory's runtime, and the org.
 - [directory-web](docs/reference/features/directory-web.md): The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages.
 - [documents](docs/reference/features/documents.md): Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory.
 - [documents-web](docs/reference/features/documents-web.md): Documents' web front end, for the browser.
@@ -130,7 +130,7 @@
 - [terminal-shell](docs/reference/features/terminal-shell.md): The terminal's front end, for the process that draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt, and the View any kind without its own falls back to.
 - [tiers](docs/reference/features/tiers.md): Tiers: how hard an app's agents think, chosen by budget rather than model by model.
 - [tiers-web](docs/reference/features/tiers-web.md): Tiers' web front end, for the browser.
-- [usage](docs/reference/features/usage.md): Usage: what was used, what it cost, and what to charge for it, as a ledger.
+- [usage](docs/reference/features/usage.md): The usage ledger: records, rating, totals, rollups and re-rating.
 - [usage-terminal](docs/reference/features/usage-terminal.md): Usage's terminal front end: how totals look there, and `/usage`.
 - [usage-web](docs/reference/features/usage-web.md): Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).
 - [voice](docs/reference/features/voice.md): Voice: people call the app's phone number and talk to its agents, through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and sends text).

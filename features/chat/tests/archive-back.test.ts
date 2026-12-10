@@ -13,7 +13,7 @@ import type { Actor } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import type { Approval, Message } from "../mod.ts";
 import { ana, archiveKit, bob, carla, gate, type Kit, until } from "./archive-kit.ts";
-import { yesToShares } from "../../agents/tests/yes.ts";
+import { yesToShares } from "./yes.ts";
 
 const archive = (k: Kit, thread: string, actor: Actor = ana) =>
   k.runtime.call("chat.archive", { thread, archived: true }, { actor });

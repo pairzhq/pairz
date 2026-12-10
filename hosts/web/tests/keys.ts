@@ -3,11 +3,21 @@
  * writes `hosts/web/WORDS.md`; the words test fails when the file is out of date.
  */
 import { writeFileSync } from "node:fs";
-import "../../../features/agents/web.tsx";
-import "../../../features/access/web.tsx";
-import "../../../features/billing/web.tsx";
-import "../../../features/compute/web.tsx";
-import "../../../features/interfaces/web.tsx";
+import "../../../features/chat/web.ts";
+import "../../../features/chat-channels/mod.ts";
+import "../../../features/chat-channels-pt-br/mod.ts";
+import "../../../features/memory/web.ts";
+import "../../../features/skills/web.ts";
+import "../../../features/routines/web.ts";
+import "../../../features/spaces/web.ts";
+import "../../../features/accounts/web.ts";
+import "../../../features/contacts/web.ts";
+import "../../../features/usage/web.ts";
+import "../../../features/computers/web.ts";
+import "../../../features/web-shell/mod.ts";
+import "../../../features/api/web.ts";
+import "../../../features/push/web.ts";
+import "../../../features/whatsapp/web.ts";
 import "../mod.ts";
 import { knownWords, type Phrase } from "../words.ts";
 import { wordsList } from "../../../testing/words.ts";

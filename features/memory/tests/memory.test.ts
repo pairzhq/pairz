@@ -20,7 +20,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Message, type Prompt } from "../../agents/chat/mod.ts";
+import { chat, type Message, type Prompt } from "../../chat/mod.ts";
 import { type Memory, memory } from "../mod.ts";
 import { memoryExtraction } from "../../memory-extraction/mod.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";

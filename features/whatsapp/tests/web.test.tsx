@@ -7,7 +7,7 @@ import { assert, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
-import type { Reached } from "../../access/spaces/contract.ts";
+import type { Reached } from "../../spaces/contract.ts";
 import type { WhatsAppNumber } from "../contract.ts";
 import whatsappView from "../views/web/whatsapp.space.tsx";
 import { test } from "../../../testing/mod.ts";

@@ -3,7 +3,7 @@
  * may write in); a new conversation starts there with the next one.
  */
 import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Where your messages from WhatsApp go: a space you may write in",

@@ -13,7 +13,7 @@ Push notifications (Web Push): the app reaches a person on their devices when so
 them, the app closed or out of sight.
 
 ```ts
-import { push } from "pairz/features/interfaces";
+import { push } from "pairz/features/push";
 ```
 
 ## How it works

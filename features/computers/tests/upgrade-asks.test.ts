@@ -17,8 +17,10 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models from "../../models/mod.ts";
-import { type Approval, ask, chat, type Grant } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { type Approval, ask, chat, type Grant } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { computers } from "../mod.ts";
 import { answersFor } from "../lib/ask.ts";
 import type { UpgradeLog } from "../lib/upgrade.ts";
@@ -159,7 +161,7 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 };
 
 const maintainer: Actor = { kind: "maintenance", id: "maintenance" };
-const features = [models, chat, ...access, computers, probe];
+const features = [models, chat, spaces, identity, contacts, computers, probe];
 /** A release before this one: it doesn't run by itself. */
 const before = defineFeature({ name: "before", schedules: { "computer.upgradeAsks": null } });
 

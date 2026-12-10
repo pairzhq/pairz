@@ -1,7 +1,7 @@
 /**
  * A terminal over the runtime: chat with the agents and inspect what the
  * runtime did. The screen is the features' terminal Views, drawn with Ink
- * (see features/interfaces/terminal), and their commands; this file only wires
+ * (see features/terminal and features/terminal-shell), and their commands; this file only wires
  * the runtime and adds debugging commands. Every message prints its timing,
  * database round trips, jobs sent to executors and calls they made back to
  * the owner.
@@ -33,12 +33,13 @@ import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { withLatency } from "../../stores/latency/mod.ts";
-import type { Agent } from "../../features/agents/chat/mod.ts";
-import { terminalShell } from "../../features/interfaces/terminal/terminal.ts";
+import type { Agent } from "../../features/chat/mod.ts";
+import { terminalShell } from "../../features/terminal-shell/mod.ts";
 import { accent as cyan, type Commands, dim, red, terminal } from "../../hosts/terminal/mod.ts";
-import { chatTerminal, memoryTerminal } from "../../features/agents/terminal.ts";
-import { usageTerminal } from "../../features/billing/terminal.ts";
-import { accessTerminal } from "../../features/access/spaces/terminal.ts";
+import { chatTerminal } from "../../features/chat/terminal.ts";
+import { memoryTerminal } from "../../features/memory/terminal.ts";
+import { usageTerminal } from "../../features/usage/terminal.ts";
+import { spacesTerminal } from "../../features/spaces/terminal.ts";
 import { computersTerminal } from "../../features/computers/terminal.ts";
 import app, { EXECUTORS, features, KEY_FILE } from "./app.ts";
 
@@ -80,7 +81,7 @@ const runtime = await createRuntime({
     chatTerminal,
     memoryTerminal,
     usageTerminal,
-    accessTerminal,
+    spacesTerminal,
     computersTerminal,
     // Computers connect where executors do.
     ...(listen

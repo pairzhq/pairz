@@ -20,7 +20,7 @@ import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
 import type { WhatsAppNumber } from "../collections/whatsapp_number.ts";
 import { GAP } from "../lib/times.ts";
 import { mustManage } from "../lib/connect.ts";
-import { PERSONAL } from "../../access/spaces/contract.ts";
+import { PERSONAL } from "../../spaces/contract.ts";
 import type { TemplateSend } from "../lib/settings.ts";
 import { fallbackOf, type TemplateInput } from "../lib/template.ts";
 

@@ -9,7 +9,7 @@ import type { Context, Infer } from "../../../runtime/mod.ts";
 import { failure, personOf } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
 import { localOf, nextRuns, type Schedule, type scheduleSchema, whenOf } from "./schedule.ts";
-import { may, nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { may, nameOf, namesFor } from "../../spaces/contract.ts";
 
 /** Routines' refusals, in words for whoever asked, a model included (public failures). */
 export const invalid = (message: string) => failure("invalid", message, { public: true });

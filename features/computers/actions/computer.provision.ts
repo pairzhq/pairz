@@ -12,7 +12,7 @@ import { type Actor, defineAction } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import { deskIn } from "../lib/desks.ts";
 import { hash, secret } from "../lib/secret.ts";
-import { may, nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { may, nameOf, namesFor } from "../../spaces/contract.ts";
 
 export default defineAction({
   // No `allow`: only the system (another feature's Action) makes computers this way.

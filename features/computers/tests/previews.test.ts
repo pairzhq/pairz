@@ -24,9 +24,11 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type ToolContext } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { chat, type ToolContext } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../lib/tools.ts";
 import { type HttpRequestHead, type Job, WORK } from "../lib/workloads.ts";
@@ -206,7 +208,7 @@ async function setup(fn: (world: World) => Promise<void>, more: Feature[] = []) 
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, computers, app, ...more],
+    features: [models, chat, spaces, identity, contacts, computers, app, ...more],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const { workloads, heads, open } = serving();

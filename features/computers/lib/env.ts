@@ -4,7 +4,7 @@
  * those `computers` says; an app gets all of them, its own over the space's.
  */
 import type { Context } from "../../../runtime/mod.ts";
-import { may } from "../../access/spaces/contract.ts";
+import { may } from "../../spaces/contract.ts";
 import type { EnvVar } from "../collections/envVar.ts";
 import { fail } from "./claims.ts";
 import { unseal } from "./seal.ts";

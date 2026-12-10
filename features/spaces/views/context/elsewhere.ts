@@ -11,7 +11,7 @@
  * anywhere never costs a conversation its prompt cache.
  */
 import type { Actor, ViewContext } from "../../../../runtime/mod.ts";
-import { agentsShown, SEND } from "../../../agents/chat/contract.ts";
+import { agentsShown, SEND } from "../../../chat/contract.ts";
 import type { Member } from "../../collections/member.ts";
 import { nameOf, namesIn } from "../../lib/names.ts";
 

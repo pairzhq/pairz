@@ -17,10 +17,12 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmRequest } from "../../models/mod.ts";
-import { chat, type Message, type Moving, notesOf, type Thread } from "../../agents/mod.ts";
-import { access } from "../../access/mod.ts";
+import { chat, type Message, type Moving, notesOf, type Thread } from "../mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
-import { join } from "../../access/tests/join.ts";
+import { join } from "../../spaces/tests/join.ts";
 import { movingWords } from "../lib/terminal/moving.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -94,7 +96,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   sent.length = 0;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, seed, app],
+    features: [models, chat, spaces, identity, contacts, seed, app],
   });
   try {
     const made = async (name: string, people: Actor[]) => {
@@ -151,7 +153,7 @@ test("a contact's chat keeps its notes apart: one, made on first use, never the 
   sent.length = 0;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, ...access, seed, app, probe],
+    features: [models, chat, spaces, identity, contacts, seed, app, probe],
   });
   try {
     const { space: shop } = await runtime.call<{ space: string }>("space.create", {

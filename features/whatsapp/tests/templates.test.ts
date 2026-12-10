@@ -18,8 +18,10 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
-import { type Approval, chat, type Message, tool } from "../../agents/chat/mod.ts";
-import { access } from "../../access/mod.ts";
+import { type Approval, chat, type Message, tool } from "../../chat/mod.ts";
+import { spaces } from "../../spaces/mod.ts";
+import { identity } from "../../identity/mod.ts";
+import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
 import { split, toWhatsApp } from "../lib/text.ts";
@@ -535,7 +537,15 @@ test("templates and a declared number's fallback are checked as the app starts",
       store: memoryStore(),
       // It calls nothing outside as it starts.
       fetch: (() => Promise.reject(new Error("no calls out"))) as typeof fetch,
-      features: [models, chat, ...access, whatsapp, defineFeature({ name: "app", resources })],
+      features: [
+        models,
+        chat,
+        spaces,
+        identity,
+        contacts,
+        whatsapp,
+        defineFeature({ name: "app", resources }),
+      ],
     });
   const number = {
     in: "line",
@@ -600,7 +610,7 @@ test("a declared number's fallback goes as its settings say, kept on its number"
   const runtime = await createRuntime({
     store,
     fetch: graph.fetch,
-    features: [models, chat, ...access, whatsapp, reads, app],
+    features: [models, chat, spaces, identity, contacts, whatsapp, reads, app],
   });
   try {
     const payload = JSON.stringify({

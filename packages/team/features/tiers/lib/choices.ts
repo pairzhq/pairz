@@ -3,7 +3,7 @@
  * kept, the org's templates, a fallback a plan runs, a new name from a title.
  */
 import { type Context, invalid, type Resources } from "pairz";
-import { must, ORG } from "pairz/features/access/contract";
+import { must, ORG } from "pairz/features/spaces/contract";
 import { type ModelRef, plansInOrder } from "pairz/features/models/contract";
 import type { ModelChoice } from "../collections/modelChoice.ts";
 import { harnessesOf } from "./plans.ts";

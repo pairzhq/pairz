@@ -13,8 +13,8 @@
  * no, whatever the desk asks and whatever they let before.
  */
 import type { Context } from "../../../runtime/mod.ts";
-import { type Answer, ask, originOf, type ToolContext } from "../../agents/chat/contract.ts";
-import { nameOf, namesFor } from "../../access/spaces/contract.ts";
+import { type Answer, ask, originOf, type ToolContext } from "../../chat/contract.ts";
+import { nameOf, namesFor } from "../../spaces/contract.ts";
 import type { Desk } from "../collections/desk.ts";
 import { type Asked, onlyOnce, settingsOf } from "./settings.ts";
 import { answererOf, staffOn } from "./where.ts";

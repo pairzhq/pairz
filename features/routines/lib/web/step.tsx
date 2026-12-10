@@ -9,12 +9,12 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Badge, Button, Icon, Spinner } from "../../../../hosts/web/mod.ts";
-import type { ShownCall } from "../../../agents/chat/contract.ts";
+import type { ShownCall } from "../../../chat/contract.ts";
 import type { Routine } from "../../collections/routine.ts";
 import { describe, localZone } from "../schedule.ts";
 import { routinePath } from "./routines.ts";
 import STYLE from "./style.css.ts";
-import { nameOf, namesIn } from "../../../access/spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
 export const routineStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): ReactNode => {
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;

@@ -12,7 +12,7 @@ order: 3
 Memory's terminal front end: how a memory looks there, and `/memories`.
 
 ```ts
-import { memoryTerminal } from "pairz/features/agents/terminal";
+import { memoryTerminal } from "pairz/features/memory/terminal";
 ```
 
 ## How it works

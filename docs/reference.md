@@ -42,65 +42,66 @@ Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.
 
 The same names on npm (`pairz/…`) and JSR (`@pairz/pairz/…`).
 
-| Import                               | What it has                                                                                                                                                 |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pairz`                              | the runtime: `createRuntime`, `defineFeature`, `defineAction`, the access helpers (`people`, `inPerson`, `grant`…), `connect` (the client)…                 |
-| `pairz/stores/memory`                | `memoryStore()`: in memory, the reference every store is held to                                                                                            |
-| `pairz/stores/sqlite`                | `sqliteStore({ path })`: one file, on `node:sqlite` or `bun:sqlite`                                                                                         |
-| `pairz/stores/durable`               | `durableStore(ctx.storage)`: a Durable Object's own SQLite, a unit's store on Cloudflare Workers                                                            |
-| `pairz/stores/postgres`              | `postgresStore({ url, schema, tenant })` (a server, or PGlite in the process), `postgresPool`, `copyTenant`, `exportTenant`, `dropTenant`                   |
-| `pairz/stores/latency`               | `withLatency(store, ms)`: a store with round trips, to measure                                                                                              |
-| `pairz/blobs/files`                  | `fileBlobs({ dir })`: large values as files                                                                                                                 |
-| `pairz/blobs/http`                   | `httpBlobs({ url, headers })`: large values in a bucket (S3, GCS, R2…)                                                                                      |
-| `pairz/blobs/gcs`                    | `gcsBlobs({ bucket, prefix })`: large values in Google Cloud Storage, as the instance's service account                                                     |
-| `pairz/blobs/r2`                     | `r2Blobs(env.BUCKET)`: large values in an R2 bucket, through a Worker's binding                                                                             |
-| `pairz/features/models`              | `models`: language models, embeddings, transcription and images, with the models.dev catalog                                                                |
-| `pairz/features/agents`              | `chat` and its `tool`, `history`, `memory`, `memoryExtraction`, `skills`, `routines`, `openapi`, `webTools`, `mcpClient` (outside MCP servers' tools)       |
-| `pairz/features/agents/web`          | their web front ends: `chatWeb`, `memoryWeb`, `skillsWeb`, `routinesWeb`; `chatChannels` (a space's chats as channels) and `chatChannelsPtBR`               |
-| `pairz/features/agents/terminal`     | their terminal front ends: `chatTerminal`, `memoryTerminal`                                                                                                 |
-| `pairz/features/agents/<name>`       | one of them alone, `<name>` being `chat`, `history`, `memory`, `skills`, `routines`, `openapi`, `webtools`                                                  |
-| `pairz/features/access`              | `access` (`spaces`, `identity`, `contacts`), `googleSignIn`, `emailSignIn`, `passwordSignIn`, `email`, `devSignIn`, `accounts`                              |
-| `pairz/features/access/web`          | `spacesWeb`, `contactsWeb`, `accountsWeb`                                                                                                                   |
-| `pairz/features/access/terminal`     | `accessTerminal`                                                                                                                                            |
-| `pairz/features/access/<name>`       | one of them alone, `<name>` being `spaces`, `identity`, `contacts`, `google`, `email` (with `passwordSignIn`), `dev`, `accounts`                            |
-| `pairz/features/billing`             | `usage`: the ledger, and the port an app's pricing plugs into (`spending`)                                                                                  |
-| `pairz/features/billing/web`         | `usageWeb`                                                                                                                                                  |
-| `pairz/features/billing/terminal`    | `usageTerminal`                                                                                                                                             |
-| `pairz/features/compute`             | `computers` (people's machines, where agents work), and `googleToken` (Google's tokens, for Cloud Storage's blobs)                                          |
-| `pairz/features/compute/web`         | `computersWeb`                                                                                                                                              |
-| `pairz/features/compute/terminal`    | `computersTerminal`                                                                                                                                         |
-| `pairz/features/compute/downloads`   | `computerDownloads`: the computer program's release, served by the app (Node)                                                                               |
-| `pairz/features/compute/program`     | `startPool`: the computer program's pool mode, in a process of the app's own (for an app that hosts computers)                                              |
-| `pairz/features/interfaces`          | `terminalFeature` (the terminal's data), `api`, `whatsapp`, `voice`, `mcp`, `webLines` (site chats), `push` (Web Push), `maintenance`                       |
-| `pairz/features/interfaces/web`      | `webShell` (the web's root View), `apiWeb`, `whatsappWeb`, `pushWeb`                                                                                        |
-| `pairz/features/interfaces/terminal` | `terminalShell`: the terminal's root View                                                                                                                   |
-| `pairz/features/interfaces/<name>`   | one of them alone, `<name>` being `mcp`, `api`, `whatsapp`, `voice`                                                                                         |
-| `pairz/features/<theme>/contract`    | each theme's features' contracts (`access`, `agents`, `models`, `interfaces`, `compute`): shapes, and the little code with them, for features built on them |
-| `pairz/web`                          | the web host in the browser (`web`), its toolkit (`Button`, `Markdown`…), what a widget asks (`display`, `surface`, `remind`)                               |
-| `pairz/web/words`                    | the words alone, without the toolkit: `defineWords`, `wordsOf`, `formatDate`…                                                                               |
-| `pairz/web/pt-br`                    | `ptBR`: every word of the web front ends and the sign-in page in Brazilian Portuguese, as a feature of the page's                                           |
-| `pairz/web/server`                   | the page's server half: `webPage` (the page, as a feature), `widgetsOf`, `routePage` (a route's own page in the app's look)                                 |
-| `pairz/web/widget`                   | the widget host: an app's web Views inside an outside assistant (MCP Apps, ChatGPT)                                                                         |
-| `pairz/web/theme`                    | `themeOf(features)`: the app's theme, for the page's first paint                                                                                            |
-| `pairz/web/export`                   | table and document files on a server or in a browser: `exportFile`, `tablePdf`, `documentPdf`, `pdfImage`, `bars`, `barcodePng`                             |
-| `pairz/web/node`                     | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `toNode`/`toBun` (Pairz in the app's own server), `bundle`                             |
-| `pairz/workers`                      | `unitObject` (a unit's owner as a Durable Object), `unitWorker` (the Worker that sends it requests), `alarmClock`                                           |
-| `pairz/terminal`                     | the terminal host, `terminal({ runtime, me })`, and its toolkit                                                                                             |
-| `pairz/exporters`                    | `otlp`, `exposition`: metrics out, the OpenTelemetry way                                                                                                    |
-| `pairz/testing`                      | one test API for Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`, `testWho`, `ticketFor`, `openTo`, `boundaries`, `fakeComputer`, `createWorker`…   |
-| `pairz/testing/words`                | testing a front end's words (`pseudoWords`, `englishLeft`), and listing them (`wordsList`)                                                                  |
-| `pairz/describe`                     | `describe(feature)`: what a feature declares, as JSON                                                                                                       |
+| Import                           | What it has                                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pairz`                          | the runtime: `createRuntime`, `defineFeature`, `defineAction`, the access helpers (`people`, `inPerson`, `grant`…), `connect` (the client)…               |
+| `pairz/stores/memory`            | `memoryStore()`: in memory, the reference every store is held to                                                                                          |
+| `pairz/stores/sqlite`            | `sqliteStore({ path })`: one file, on `node:sqlite` or `bun:sqlite`                                                                                       |
+| `pairz/stores/durable`           | `durableStore(ctx.storage)`: a Durable Object's own SQLite, a unit's store on Cloudflare Workers                                                          |
+| `pairz/stores/postgres`          | `postgresStore({ url, schema, tenant })` (a server, or PGlite in the process), `postgresPool`, `copyTenant`, `exportTenant`, `dropTenant`                 |
+| `pairz/stores/latency`           | `withLatency(store, ms)`: a store with round trips, to measure                                                                                            |
+| `pairz/blobs/files`              | `fileBlobs({ dir })`: large values as files                                                                                                               |
+| `pairz/blobs/http`               | `httpBlobs({ url, headers })`: large values in a bucket (S3, GCS, R2…)                                                                                    |
+| `pairz/blobs/gcs`                | `gcsBlobs({ bucket, prefix })`: large values in Google Cloud Storage, as the instance's service account                                                   |
+| `pairz/blobs/r2`                 | `r2Blobs(env.BUCKET)`: large values in an R2 bucket, through a Worker's binding                                                                           |
+| `pairz/features/<name>`          | one feature, by its name ([which](#each-feature-from-its-own-entry-point)): `chat` from `pairz/features/chat`, `devSignIn` from `/dev-sign-in`            |
+| `pairz/features/<name>/web`      | its web front end, where it has one: `chatWeb` from `pairz/features/chat/web`, `spacesWeb`, `computersWeb`…                                               |
+| `pairz/features/<name>/terminal` | its terminal front end, where it has one: `chatTerminal`, `spacesTerminal`, `memoryTerminal`, `usageTerminal`, `computersTerminal`                        |
+| `pairz/features/<name>/contract` | its contract alone: its documents' and resource kinds' shapes, and the code with them, for features built on it                                           |
+| `pairz/features/openapi`         | `openapi({ name, spec })`: an HTTP API's operations as a feature of Actions and tools                                                                     |
+| `pairz/google`                   | `googleToken` (Google's tokens, for Cloud Storage's blobs), `verifyIdentityToken` (who a Compute Engine VM is)                                            |
+| `pairz/web`                      | the web host in the browser (`web`), its toolkit (`Button`, `Markdown`…), what a widget asks (`display`, `surface`, `remind`)                             |
+| `pairz/web/words`                | the words alone, without the toolkit: `defineWords`, `wordsOf`, `formatDate`…                                                                             |
+| `pairz/web/pt-br`                | `ptBR`: every word of the web front ends and the sign-in page in Brazilian Portuguese, as a feature of the page's                                         |
+| `pairz/web/server`               | the page's server half: `webPage` (the page, as a feature), `widgetsOf`, `routePage` (a route's own page in the app's look)                               |
+| `pairz/web/widget`               | the widget host: an app's web Views inside an outside assistant (MCP Apps, ChatGPT)                                                                       |
+| `pairz/web/theme`                | `themeOf(features)`: the app's theme, for the page's first paint                                                                                          |
+| `pairz/web/export`               | table and document files on a server or in a browser: `exportFile`, `tablePdf`, `documentPdf`, `pdfImage`, `bars`, `barcodePng`                           |
+| `pairz/web/node`                 | `listen` (serves `runtime.fetch` on Node and Bun, sockets included), `toNode`/`toBun` (Pairz in the app's own server), `bundle`                           |
+| `pairz/workers`                  | `unitObject` (a unit's owner as a Durable Object), `unitWorker` (the Worker that sends it requests), `alarmClock`                                         |
+| `pairz/terminal`                 | the terminal host, `terminal({ runtime, me })`, and its toolkit                                                                                           |
+| `pairz/exporters`                | `otlp`, `exposition`: metrics out, the OpenTelemetry way                                                                                                  |
+| `pairz/testing`                  | one test API for Deno, Node and Bun: `test`, `tempDir`, `serve`, `spawn`, `testWho`, `ticketFor`, `openTo`, `boundaries`, `fakeComputer`, `createWorker`… |
+| `pairz/testing/words`            | testing a front end's words (`pseudoWords`, `englishLeft`), and listing them (`wordsList`)                                                                |
+| `pairz/describe`                 | `describe(feature)`: what a feature declares, as JSON                                                                                                     |
 
-The browser loads only `pairz/web`, the front ends under `…/web`, and what they import. Every other
-entry point is for the process that runs the runtime, or the terminal.
-
-A theme's entry point (`pairz/features/interfaces`) loads every feature in it. A feature's own
-(`pairz/features/interfaces/mcp`) loads that feature and what it imports, and nothing else: the same
-feature, with less code in the server's memory.
+The browser loads only `pairz/web`, the front ends under `…/web`, contracts, and what they import.
+Every other entry point is for the process that runs the runtime, or the terminal.
 
 The table names what most apps use. Every export, the contracts' helpers and shapes included, has
 its doc comment in the package's types (`node_modules/pairz/**/*.d.ts`), and JSR shows them by entry
 point ([`@pairz/pairz`'s docs](https://jsr.io/@pairz/pairz/doc)).
+
+### Each feature from its own entry point
+
+Each of Pairz's features is imported from its own entry point, `pairz/features/<name>`, which loads
+that feature and what it imports, and nothing else. By what they're for:
+
+- **Models:** `models` (language models, embeddings, transcription and images, with the models.dev
+  catalog).
+- **Agents:** `chat` (conversations, and the agents in them, with `tool`), `history`, `memory`,
+  `memory-extraction`, `skills`, `routines`, `webTools`, `mcpClient` (outside MCP servers' tools),
+  and `openapi`, a function that makes one per API.
+- **Who people are, and where:** `spaces`, `identity` and `contacts`, which every app with people
+  lists (`features: [spaces, identity, contacts, …]`); `google-sign-in`, `email`, `email-sign-in`,
+  `password-sign-in`, `dev-sign-in`; `accounts` (outside accounts people connect).
+- **Ways in:** `web-shell` (the web's root View), `chat-channels` and `chat-channels-pt-br` (a
+  space's chats as channels), `terminal` (the terminal's data) and `terminal-shell` (its root View),
+  `api`, `mcp`, `whatsapp`, `voice`, `web-lines` (site chats), `push` (Web Push) and `maintenance`.
+- **Usage:** `usage` (the ledger, and the port an app's pricing plugs into, `spending`).
+- **Computers:** `computers` (people's machines, where agents work), with `computerDownloads` (the
+  computer program's release, served by the app) and `startPool` (its pool mode, in a process of the
+  app's own) in its contract.
 
 ## Product packages
 
@@ -237,8 +238,8 @@ The helpers say what they mean for an agent:
 Say `inPerson` for what only the person decides: consent, keys, who's in a space, money, publishing.
 Say `people` for the rest.
 
-Inside an Action, the access feature's contract (`pairz/features/access/contract`) says what the
-caller may do in a space, by verb (`read`, `write`, `manage`: a viewer's, an editor's, a manager's):
+Inside an Action, spaces' contract (`pairz/features/spaces/contract`) says what the caller may do in
+a space, by verb (`read`, `write`, `manage`: a viewer's, an editor's, a manager's):
 `may(ctx, verb, space)` answers, and `must(ctx, verb, space, message?)` throws `forbidden` unless.
 `mustOwnOr(ctx, owner, verb, space, message)` lets the document's own person through first, and
 `present(ctx, space)` says whether they're in it at all. The org itself is the space `ORG` (`"*"`),
@@ -840,14 +841,14 @@ views: { "context:today": () => `Today is ${new Date().toISOString().slice(0, 10
 
 Agents act through the `tools` resource, which chat reads: each entry a tool, by name.
 `tool({ description, input?, run, offer?, title?, annotations?, aside? })`, from
-`pairz/features/agents`, types one from its JSON Schema. Its `run` is `(input, ctx)`, the other way
+`pairz/features/chat`, types one from its JSON Schema. Its `run` is `(input, ctx)`, the other way
 round from an Action's. `ctx` is a `ToolContext`: it runs as the agent, for whom it works, where its
 chat is. An entry `{ action: "task.complete" }` is an Action as a tool: its description and input
 are the Action's, and calling it calls the Action.
 
 ```ts
-import { tool } from "pairz/features/agents";
-import type { Step } from "pairz/features/agents/contract";
+import { tool } from "pairz/features/chat";
+import type { Step } from "pairz/features/chat/contract";
 
 const tasks = defineFeature({
   name: "tasks",
@@ -1026,7 +1027,7 @@ The others are narrower:
   `kept`, and `call` for unrecorded Actions.
 - **`ViewContext`:** reads that answer at once, `show`, and from handlers `call` and `emit`, with
   `actor`, `in`, `viewer` and `hints`.
-- **`ToolContext`** (chat's, in `pairz/features/agents`): a `Context`, so its `in` is where its chat
+- **`ToolContext`** (chat's, in `pairz/features/chat`): a `Context`, so its `in` is where its chat
   is, plus `agent`, `thread`, `trigger`, `callId` (the idempotency key for what it does outside),
   and `ask` and `answer` to wait for a person's reply.
 
@@ -1307,8 +1308,8 @@ Every edge of an app is a port a test replaces, and the app under test is the on
 - **Outside services:** `createRuntime({ fetch })` is what `ctx.fetch` calls (web tools, email,
   payments). The models feature calls its provider with the platform's own `fetch`, so a fake
   provider is a local server (`serve`) at the provider's `baseURL`.
-- **Mail:** `captureEmail()`, from `pairz/features/access/email`, as the `email` adapter: its
-  `messages` are what was sent ([the capture adapter](reference/features/email.md)). In development,
+- **Mail:** `captureEmail()`, from `pairz/features/email`, as the `email` adapter: its `messages`
+  are what was sent ([the capture adapter](reference/features/email.md)). In development,
   `resources.email.capture.directory` keeps each message as an `.eml` file.
 - **HTTP:** `runtime.fetch(new Request("http://localhost/…"))` answers routes, the REST API and MCP
   with no port.
@@ -1446,7 +1447,7 @@ and `reference/features.json` has the same as data.
   [terminal](reference/features/usage-terminal.md)).
 - **The doors:** [`webPage`](reference/features/web-page.md),
   [`webShell`](reference/features/web-shell.md), [`webLines`](reference/features/web-lines.md),
-  [`terminalFeature`](reference/features/terminal.md),
+  [`terminal`](reference/features/terminal.md),
   [`terminalShell`](reference/features/terminal-shell.md), [`api`](reference/features/api.md)
   ([web](reference/features/api-web.md)), [`mcp`](reference/features/mcp.md),
   [`whatsapp`](reference/features/whatsapp.md) ([web](reference/features/whatsapp-web.md)),

@@ -3,7 +3,7 @@
  * see lib/reply.ts).
  */
 import type { ProcessorDef } from "../../../runtime/mod.ts";
-import type { Message } from "../../agents/chat/contract.ts";
+import type { Message } from "../../chat/contract.ts";
 import type { WhatsAppSent } from "../collections/whatsapp_sent.ts";
 import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
 import { connected } from "../lib/number.ts";
