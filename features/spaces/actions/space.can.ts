@@ -6,23 +6,14 @@
  */
 import { defineAction, people } from "../../../runtime/mod.ts";
 import { may } from "../lib/can.ts";
+import type { Verb } from "../lib/reach.ts";
 
 export default defineAction({
   description: "Whether you may read, write in or manage a space",
-  // Written by hand: `verb` is an enum with no `type`, which a type can't say.
-  input: {
-    type: "object",
-    properties: {
-      space: { type: "string" },
-      verb: { enum: ["read", "write", "manage"] },
-    },
-    required: ["space", "verb"],
-    additionalProperties: false,
-  },
   // A question, asked on every preview request: it records nothing.
   record: false,
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: { space: string; verb: Verb }) => {
     return { can: await may(ctx, input.verb, input.space) };
   },
 });

@@ -517,7 +517,30 @@ export const spaces: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "space.can": actionSpaceCan,
+    "space.can": {
+      ...actionSpaceCan,
+      input: {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string"
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "manage",
+              "read",
+              "write"
+            ]
+          }
+        },
+        "required": [
+          "space",
+          "verb"
+        ],
+        "additionalProperties": false
+      },
+    },
     "space.create": {
       ...actionSpaceCreate,
       input: {
