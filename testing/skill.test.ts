@@ -136,8 +136,11 @@ test("the pairz skill names no version, and gives the commands it sets up", () =
     ...[...all.matchAll(/npm test\b/g)].filter(() => !scripts.test),
   ].map(([match]) => match);
   assertEquals(wrong, []);
-  // It sends agents to the guide in the package: the npm build copies it there.
+  // It sends agents to the guide in the package: the npm build copies it there. Then, as the guide
+  // does, to the digest and to `pairz docs`, to look up the rest.
   assertNotEquals(all.indexOf("node_modules/pairz/AGENTS.md"), -1);
+  assertNotEquals(all.indexOf("node_modules/pairz/docs/digest.md"), -1);
+  assertNotEquals(all.indexOf("npx pairz docs <topic or name>"), -1);
   assertNotEquals(read("scripts/npm/build.ts").indexOf(`"AGENTS.md"`), -1);
 });
 

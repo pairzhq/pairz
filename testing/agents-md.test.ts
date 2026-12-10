@@ -7,7 +7,9 @@
  * docs/manifest.json (the site answers any other path with its home page, so
  * a wrong slug wouldn't 404), with the heading it names; each file it links
  * is in the repository; it installs this version; and the checks its last
- * section gives are the repository's.
+ * section gives are the repository's. It sends agents to the digest and
+ * `pairz docs` first, and each lookup it shows answers; the digest lists
+ * every entry point, within its budget.
  */
 import { assertEquals, assertNotEquals } from "@std/assert";
 import { existsSync, readFileSync } from "node:fs";
@@ -16,6 +18,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "./mod.ts";
 import { llmsTxt } from "../scripts/llms.ts";
 import { checkDocLinks } from "../scripts/npm/docs.ts";
+import { BUDGET } from "../scripts/digest.ts";
+import { docs } from "../cli/docs.ts";
 
 const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -99,4 +103,34 @@ test("AGENTS.md's checks for Pairz itself are the repository's", () => {
       .filter(([, path]) => !existsSync(join(ROOT, path))),
   ].map(([match]) => match);
   assertEquals(wrong, []);
+});
+
+test("AGENTS.md sends agents to the digest and `pairz docs` first, and its lookups answer", async () => {
+  const start = guide.slice(0, guide.indexOf("\n## "));
+  assertNotEquals(start.indexOf("](docs/digest.md)"), -1, "the digest, before the first section");
+  assertNotEquals(start.indexOf("npx pairz docs"), -1, "`pairz docs`, before the first section");
+  const queries = [...guide.matchAll(/npx pairz docs([^#`\n]*)/g)].map(([, query]) => query.trim())
+    .filter((query) => !query.startsWith("<"));
+  assertNotEquals(queries.filter(Boolean).length, 0);
+  const root = new URL("../docs/", import.meta.url);
+  for (const query of queries) {
+    await docs(query ? query.split(" ") : [], { root, write: () => {} });
+  }
+});
+
+test("the digest lists every entry point, within its budget", () => {
+  const digest = read("docs/digest.md").replaceAll("\r\n", "\n");
+  assertEquals(new TextEncoder().encode(digest).length <= BUDGET, true, `over ${BUDGET} bytes`);
+  const headings = [...digest.matchAll(/^#{2,3} (.+)$/gm)].map(([, heading]) => heading);
+  const missing = Object.keys(deno.exports).map((path) => `pairz${path.slice(1)}`).filter(
+    (spec) => {
+      const feature = /^(pairz\/features\/[^/]+)(\/\w+)?$/.exec(spec);
+      return feature
+        ? !headings.some((h) =>
+          h.startsWith(`\`${feature[1]}\``) && h.includes(`\`${feature[2] ?? ""}`)
+        )
+        : !headings.includes(`\`${spec}\``);
+    },
+  );
+  assertEquals(missing, []);
 });

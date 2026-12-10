@@ -18,8 +18,11 @@ record of who did what, for whom.
 The guide that ships with the installed version is the source of truth:
 `node_modules/pairz/AGENTS.md` ([on GitHub](https://github.com/pairzhq/pairz/blob/main/AGENTS.md)),
 a short map, and the docs pages it links (`node_modules/pairz/docs/`). Where they and this skill
-differ, they win. When you're unsure of a name, read the package's types
-(`node_modules/pairz/**/*.d.ts`) or its docs page. Don't guess.
+differ, they win. Read AGENTS.md, then `node_modules/pairz/docs/digest.md`
+([the API in brief](https://pairz.ai/docs/digest.md): every export, a line each), and look up the
+rest when you need it instead of reading every guide: `npx pairz docs <topic or name>` prints one
+section of the installed docs, or one export's import, whole signature and doc (`npx pairz docs`
+lists the topics, with sizes). When you're unsure of a name or an option, look it up. Don't guess.
 
 ## When to use this skill
 
@@ -62,9 +65,9 @@ npm run dev
 
 Give each declaration a file with a default export. Type the Action's input on `run` and the
 document on `defineCollection<T>`. `pairz gen` writes the schemas, assembles each host's features
-and records the app's names. Keep React components in `lib/web/`. Use the “Find it” index in
-`node_modules/pairz/AGENTS.md` for the API and `node_modules/pairz/llms.txt` for all installed
-guides. [The compiler](https://pairz.ai/docs/guides/the-compiler.md).
+and records the app's names. Keep React components in `lib/web/`. Use the digest and
+`npx pairz docs` for the API, and `node_modules/pairz/llms.txt` for all installed guides, with their
+sizes. [The compiler](https://pairz.ai/docs/guides/the-compiler.md).
 
 ## The loop: test offline, with a scripted model
 
@@ -132,12 +135,15 @@ Each one, with why and code: [rules](references/rules.md).
 - [references/rules.md](references/rules.md): the rules above, each with its reason and code.
 - [references/testing.md](references/testing.md): the test kit, and testing refusals, time, outside
   calls and HTTP.
+- **The installed docs, a piece at a time:** `npx pairz docs <topic or name>`, from
+  `node_modules/pairz/docs/`.
 - **The docs, as Markdown:** every page is at `https://pairz.ai/docs/<slug>.md`, and
-  https://pairz.ai/llms.txt lists them all. Start with the
-  [reference](https://pairz.ai/docs/reference.md) (every entry point, option, event and context
-  field), [the features](https://pairz.ai/docs/reference/features.md) (`chat`, `spaces`, `mcp`…, a
-  page each) and [Getting Started](https://pairz.ai/docs/getting-started.md) (a booking app in 10
-  chapters).
+  https://pairz.ai/llms.txt lists them all, with their sizes. Start with
+  [the API in brief](https://pairz.ai/docs/digest.md) (every export, a line each), then look up what
+  you need in the [reference](https://pairz.ai/docs/reference.md) (every entry point, option, event
+  and context field), [the features](https://pairz.ai/docs/reference/features.md) (`chat`, `spaces`,
+  `mcp`…, a page each) and [Getting Started](https://pairz.ai/docs/getting-started.md) (a booking
+  app in 10 chapters).
 - **The docs over MCP (coming, not live yet):** they'll offer `search_docs`, `read_doc` and
   `agents_guide`, and the Pairz plugin will register them once they're live. Until then, fetch the
   `.md` pages.

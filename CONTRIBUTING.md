@@ -292,8 +292,14 @@ commit is tagged (the tag moved, while no registry has the version yet).
 ## The docs
 
 After changing docs, run `python3 scripts/docs-index.py && deno fmt docs`: it remakes
-`docs/manifest.json`, which the website and `llms.txt` read, and the tracks' chapter lists.
-`node scripts/llms.ts` remakes `llms.txt`.
+`docs/manifest.json`, which the website, `llms.txt` and `pairz docs` read, and the tracks' chapter
+lists. `node scripts/llms.ts` remakes `llms.txt`, each page with its size.
+
+Every export is in 2 pages made from the code, which nobody edits by hand: `docs/digest.md`, the API
+in brief (every export of every entry point, a line each, within 32 kB), and
+`docs/reference/exports.md`, each export whole, which `pairz docs <name>` prints one at a time.
+After changing an export, run `deno run -A scripts/digest.ts` and commit what it writes (CI runs it
+with `--check`, which fails while they're stale). `deno fmt` leaves them as they're written.
 
 [AGENTS.md](AGENTS.md) is a short map for coding agents: how Pairz works, the loop, the rules in a
 line each, and where each is documented. A rule's detail, a recipe or an example goes in the docs

@@ -1,3 +1,26 @@
+## Unreleased
+
+### Added
+
+- **The API in brief, and `pairz docs`: a coding agent looks things up instead of reading every
+  guide.** [`docs/digest.md`](docs/digest.md) lists every export of every entry point, a line each,
+  within 32 kB: a function's parameters, with an object parameter's keys (a component's props), a
+  constant's type, the icons' names, and the types by name. `npx pairz docs <name>` prints one
+  export whole: its import, its signature with each option's doc, its doc, and the sections that
+  explain it. `npx pairz docs <words>` prints the section whose heading says them, and
+  `npx pairz docs <page>#<heading>` one section as the docs link it; a long page prints its outline,
+  and `npx pairz docs` lists every page and its sections, with their sizes. It reads the installed
+  package's docs. `llms.txt` gives each page's size, and AGENTS.md and the Agent Skill send agents
+  to the digest and `pairz docs` first. Both pages are made from the code
+  (`deno run -A scripts/digest.ts`, `--check` in CI).
+
+### Changed
+
+- **Each web topic has one home in the docs.** The reference's table exports, PDFs, barcodes and
+  theme point to [the web toolkit](docs/guides/the-web-toolkit.md), which now holds every option,
+  limit and example they had, and [a business app's screens](docs/guides/a-business-apps-screens.md)
+  keeps its recipes and links to the toolkit for each piece's details.
+
 ## 1.0.0-rc.98 — 2026-12-10
 
 ### Changed
