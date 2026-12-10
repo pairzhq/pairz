@@ -6,18 +6,12 @@ import { embed as embedText } from "../lib/embed.ts";
 export default defineAction({
   description: "Vectors for texts",
   record: false,
-  // Hand-written: a model is a string or an object, a type union without null.
-  input: {
-    type: "object",
-    properties: {
-      model: { type: ["string", "object"] },
-      input: { type: "array", items: { type: "string" }, minItems: 1 },
-      tags: { type: "object", additionalProperties: { type: "string" } },
-    },
-    required: ["model", "input"],
-    additionalProperties: false,
-  },
-  run: (ctx, input) =>
+  run: (ctx, input: {
+    model: string | Record<string, unknown>;
+    /** @minItems 1 */
+    input: string[];
+    tags?: Record<string, string>;
+  }) =>
     embedText(ctx, {
       model: input.model as ModelRef,
       input: input.input,

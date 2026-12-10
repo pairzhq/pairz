@@ -95,10 +95,204 @@ export const models: Feature = defineFeature({
   name: "models",
   ...feature,
   actions: {
-    "embeddings.embed": actionEmbeddingsEmbed,
-    "image.generate": actionImageGenerate,
-    "llm.generate": actionLlmGenerate,
-    "llm.stream": actionLlmStream,
+    "embeddings.embed": {
+      ...actionEmbeddingsEmbed,
+      input: {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "input",
+          "model"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "image.generate": {
+      ...actionImageGenerate,
+      input: {
+        "type": "object",
+        "properties": {
+          "aspectRatio": {
+            "type": "string",
+            "pattern": "^[0-9]+:[0-9]+$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "model": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "collection": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "data": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "maxItems": 14
+          },
+          "size": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "llm.generate": {
+      ...actionLlmGenerate,
+      input: {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "assistant",
+                    "tool",
+                    "user"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "toolCallId": {
+                  "type": "string"
+                },
+                "toolCalls": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "role"
+              ]
+            }
+          },
+          "model": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          },
+          "stream": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tools": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages",
+          "model"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "llm.stream": {
+      ...actionLlmStream,
+      input: {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array"
+          },
+          "model": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tools": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages",
+          "model"
+        ],
+        "additionalProperties": false
+      },
+    },
     "llm.test": {
       ...actionLlmTest,
       input: {
@@ -115,8 +309,54 @@ export const models: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "models.check": actionModelsCheck,
-    "models.efforts": actionModelsEfforts,
+    "models.check": {
+      ...actionModelsCheck,
+      input: {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          },
+          "port": {
+            "type": "string",
+            "enum": [
+              "embeddings",
+              "image",
+              "llm",
+              "transcription"
+            ]
+          }
+        },
+        "required": [
+          "model",
+          "port"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "models.efforts": {
+      ...actionModelsEfforts,
+      input: {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "additionalProperties": false
+      },
+    },
     "models.keyable": {
       ...actionModelsKeyable,
       input: {
@@ -170,7 +410,49 @@ export const models: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "transcription.transcribe": actionTranscriptionTranscribe,
+    "transcription.transcribe": {
+      ...actionTranscriptionTranscribe,
+      input: {
+        "type": "object",
+        "properties": {
+          "audio": {
+            "type": "string",
+            "description": "The audio, base64-encoded."
+          },
+          "filename": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "string",
+              "object",
+              "array"
+            ]
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio",
+          "model",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "image": {

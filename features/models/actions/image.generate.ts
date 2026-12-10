@@ -7,40 +7,39 @@
 import { defineAction } from "../../../runtime/mod.ts";
 import type { ModelRef } from "../lib/choice.ts";
 import { generateImages, type ImageReference } from "../lib/image.ts";
+import type { ModelInput } from "../lib/request.ts";
 
 export default defineAction({
   description: "Images from a prompt and images to work from, kept and named by id",
-  // Hand-written: a model is a string, an object or a list, a type union without null.
-  input: {
-    type: "object",
-    properties: {
-      model: { type: ["string", "object", "array"] },
-      prompt: { type: "string", minLength: 1 },
-      /** An image made here (`id`), a document the caller may read (`id`, `collection`), or inline (`data`). */
-      references: {
-        type: "array",
-        maxItems: 14,
-        items: {
-          type: "object",
-          properties: {
-            id: { type: "string", minLength: 1 },
-            collection: { type: "string", minLength: 1 },
-            data: { type: "string", minLength: 1 },
-            type: { type: "string" },
-          },
-          additionalProperties: false,
-        },
-      },
-      count: { type: "integer", minimum: 1, maximum: 4 },
-      aspectRatio: { type: "string", pattern: "^[0-9]+:[0-9]+$" },
-      size: { type: "string", minLength: 1 },
-      /** What it's for (thread, space, purpose…): its usage record's tags, and its images'. */
-      tags: { type: "object", additionalProperties: { type: "string" } },
-    },
-    required: ["model", "prompt"],
-    additionalProperties: false,
-  },
-  run: (ctx, { model, references, tags, ...rest }) =>
+  run: (ctx, { model, references, tags, ...rest }: {
+    model: ModelInput;
+    /** @minLength 1 */
+    prompt: string;
+    // An image made here (`id`), a document the caller may read (`id`, `collection`), or inline
+    // (`data`).
+    /** @maxItems 14 */
+    references?: {
+      /** @minLength 1 */
+      id?: string;
+      /** @minLength 1 */
+      collection?: string;
+      /** @minLength 1 */
+      data?: string;
+      type?: string;
+    }[];
+    /**
+     * @integer
+     * @minimum 1
+     * @maximum 4
+     */
+    count?: number;
+    /** @pattern ^[0-9]+:[0-9]+$ */
+    aspectRatio?: string;
+    /** @minLength 1 */
+    size?: string;
+    // What it's for (thread, space, purpose…): its usage record's tags, and its images'.
+    tags?: Record<string, string>;
+  }) =>
     generateImages(ctx, {
       ...rest,
       model: model as ModelRef,

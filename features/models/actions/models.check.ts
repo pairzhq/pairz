@@ -12,22 +12,16 @@ import { loadCatalog, type ModelRef } from "../lib/choice.ts";
 import { embedder } from "../lib/embed.ts";
 import { chooseModels } from "../lib/generate.ts";
 import { imagers } from "../lib/image.ts";
+import type { ModelInput } from "../lib/request.ts";
 import { transcribers } from "../lib/transcribe.ts";
 
 export default defineAction({
   description: "Throws what's wrong with a model for a port; for llm, the models it would try",
   record: false,
-  // Hand-written: a model is a string, an object or a list, a type union without null.
-  input: {
-    type: "object",
-    properties: {
-      model: { type: ["string", "object", "array"] },
-      port: { enum: ["llm", "embeddings", "transcription", "image"] },
-    },
-    required: ["model", "port"],
-    additionalProperties: false,
-  },
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    model: ModelInput;
+    port: "llm" | "embeddings" | "transcription" | "image";
+  }) => {
     await loadCatalog();
     const model = input.model as ModelRef;
     if (input.port === "llm") return chooseModels(ctx, model).map((m) => m.id);

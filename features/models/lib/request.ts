@@ -1,20 +1,26 @@
-/** A model request, as the llm Actions take it. */
-export const message = {
-  type: "object",
-  properties: {
-    role: { enum: ["user", "assistant", "tool"] },
-    text: { type: "string" },
-    toolCalls: { type: "array" },
-    toolCallId: { type: "string" },
-  },
-  required: ["role"],
-} as const;
+/**
+ * A model request's parts, as the models Actions take them. Their comments are `//`: a doc comment
+ * on a type a field names would be a description its schema never had.
+ */
+import type { Json } from "../../../runtime/mod.ts";
 
-/** `model`, `instructions`, the conversation and the tools offered, and the tags its use carries. */
-export const request = {
-  model: { type: ["string", "object", "array"] },
-  instructions: { type: "string" },
-  messages: { type: "array", items: message },
-  tools: { type: "array" },
-  tags: { type: "object", additionalProperties: { type: "string" } },
-} as const;
+// A model: its name, its settings, or a list of them to try in order (a `ModelRef`).
+export type ModelInput = string | Record<string, unknown> | Json[];
+
+// A message of the conversation, as `llm.generate` checks it.
+export type RequestMessage = {
+  role: "user" | "assistant" | "tool";
+  text?: string;
+  toolCalls?: Json[];
+  toolCallId?: string;
+  [field: string]: unknown;
+};
+
+// `model`, `instructions`, the tools offered, and the tags its use carries: the llm Actions'
+// inputs but their conversation (`messages`), which each checks its own way.
+export type Request = {
+  model: ModelInput;
+  instructions?: string;
+  tools?: Json[];
+  tags?: Record<string, string>;
+};
