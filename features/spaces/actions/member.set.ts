@@ -8,7 +8,7 @@
  * People join a space by accepting an invitation (`invitation.send`) or a
  * request they made: here, a person who's in already only changes role. The
  * app's own trusted code (the system: provisioning, an import) seats people
- * directly.
+ * directly, in its transaction too (atomic).
  * An agent joins at once, as a viewer or an editor, if the manager adding
  * it has met it (see lib/agents.ts); taken out, it no longer answers there. A
  * key (`{ kind: "key", id }`) is seated by the feature that made it, with
@@ -29,6 +29,7 @@ import { appsOwn, endAt, endOf, manages, membershipOf, type Who } from "../lib/m
 export default defineAction({
   description: "Makes someone a member of a space, with a role, until a time if said",
   allow: inPerson,
+  atomic: true,
   run: async (ctx, input: {
     space: string;
     member: Who;

@@ -486,9 +486,11 @@ hand-written `input` always wins. With a hand-written `mod.ts`, supply `input` y
 | `transaction` | `true` runs the whole Action in one transaction and allows `tx.call` to join it                                        |
 
 Every recorded call is on the record (`action.started`, then `action.completed` or `action.failed`),
-retryable by id, and everything it causes is its caller's, where its caller is. Queries, Views and
-startup checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`)
-reads as them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
+retryable by id, and everything it causes is its caller's, where its caller is. An app's own Action
+that writes with `record: false` says why in a comment above it, or `pairz gen --check` fails
+([writes off the record](guides/the-compiler.md#writes-off-the-record)). Queries, Views and startup
+checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`) reads as
+them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
 
 #### Plain saves and Actions
 
@@ -694,8 +696,9 @@ rolls them back. If every inventory Action shares the check, move it to `default
 `tx.call`. A throw rolls back the writes. A recorded failure still has its own failure record.
 Nested `ctx.transaction` joins it. Inside it, `ctx.call` can call Actions declaring either
 `transaction: true` or `atomic: true`. Streams, fetches and worker calls are refused there: keep
-slow work out of it. Use `atomic: true` alone to let an Action join a caller's transaction while
-keeping ordinary calls as they were. A read-only query or View can't start a transactional Action.
+slow work out of it. `ctx.disconnect` there ends the browsers once it commits, and none if it rolls
+back. Use `atomic: true` alone to let an Action join a caller's transaction while keeping ordinary
+calls as they were. A read-only query or View can't start a transactional Action.
 
 A transaction also holds writes to collections declared `durable: false`: its reads see them, and
 they take effect only when the durable commit does, so a failed write rolls back both kinds (with
@@ -1498,6 +1501,8 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Watch and check](guides/the-compiler.md#watch-and-check).
 - Review what a change did to who may do what → `SURFACE.md`'s diff →
   [Reviewing a change: the surface first](guides/the-compiler.md#reviewing-a-change-the-surface-first).
+- Keep business writes on the record → `pairz gen --check`, a reason by `record: false` →
+  [Writes off the record](guides/the-compiler.md#writes-off-the-record).
 - Take over a feature's assembly → `pairz gen --eject [feature]` →
   [Mix generated and hand-written features](guides/the-compiler.md#mix-generated-and-hand-written-features).
 - Validate an Action's annotated input → `defineAction({ run })`, `pairz gen` →
@@ -1525,6 +1530,9 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [A grant and a transaction for the whole Action](#a-grant-and-a-transaction-for-the-whole-action).
 - Make the people who run a single-org app its owners → the `orgPeople` resource →
   [The org's people](#the-orgs-people).
+- Import existing users, their roles and password hashes, all or nothing → `transaction: true`,
+  `person.set`, `password.import`, `org.join` →
+  [Importing existing users](guides/serving-on-the-web.md#importing-existing-users).
 - Act on events on the app's own authority, for nobody → a Processor's `as: "order-review"` →
   [Processors](#processors).
 - Add a Processor that ignores the events already logged → its `start: "now"` →

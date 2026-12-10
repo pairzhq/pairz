@@ -157,6 +157,9 @@ export type Context = {
    * an erasure the rules allowed). It reaches only this runtime's browsers:
    * with many orgs behind a directory, each org's runtime has its own owner, so one org's
    * code never ends another org's browsers.
+   *
+   * In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the
+   * transaction commits, and none if it rolls back: it answers 0 at once.
    */
   disconnect(actor: Actor): Promise<number>;
   /** Renders `item` through the View registered under a name (see Views). */
@@ -511,9 +514,9 @@ export type ActionDef = {
    * (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`,
    * and calls of other atomic Actions), so a transaction's `tx.call` runs it
    * there (see `TransactionScope.call`). Called so, its `ctx.transaction`
-   * joins the one it's in, and `ctx.stream`, `ctx.fetch`, `ctx.workers`,
-   * `ctx.cancel` and `ctx.disconnect` throw. Called any other way, it runs as
-   * any Action does.
+   * joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers` and
+   * `ctx.cancel` throw, and `ctx.disconnect` waits for the commit. Called any
+   * other way, it runs as any Action does.
    */
   atomic?: boolean;
   /** Run as this named system grant after checking the caller. Writes record the grant via the caller. */

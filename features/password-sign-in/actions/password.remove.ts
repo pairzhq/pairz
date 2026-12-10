@@ -1,12 +1,14 @@
 /**
  * `password.remove` `{ person }`: their account goes, and every session.
- * The system's alone (no `allow`), and unrecorded.
+ * The system's alone (no `allow`), and unrecorded. Atomic: it joins its
+ * caller's transaction.
  */
 import { defineAction } from "../../../runtime/mod.ts";
 
 export default defineAction({
   description: "Removes someone's account by identifier: they sign in that way no more",
   record: false,
+  atomic: true,
   run: async (ctx, input: {
     /**
      * @minLength 1

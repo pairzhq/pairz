@@ -13091,6 +13091,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -14203,6 +14204,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -14279,6 +14281,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -17728,6 +17731,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -17760,6 +17764,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -17795,6 +17800,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -20441,6 +20447,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -20537,6 +20544,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {

@@ -10,7 +10,8 @@
  *
  * Besides the declaration, a scan of each feature's own files (its folder, tests left out) finds
  * what its code does past the caller (`.as(…)`, `grant(…)`) and the resource kinds and keys it
- * reads (`resources.<kind>.<key>`). The scan reads text, not types: what it can't see is in the
+ * reads (`resources.<kind>.<key>`), and which of its unrecorded Actions write, with the reason
+ * each file gives (`offTheRecord`). The scan reads text, not types: what it can't see is in the
  * compiler guide's "Reviewing a change: the surface first".
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -97,6 +98,59 @@ export function actsIn(source: string): string[] {
   return [...new Set(found)].sort();
 }
 
+/** A collection's write methods, as code calls them, or a transaction opened. */
+const WRITES =
+  /\.\s*(?:insertOne|insertMany|updateOne|updateMany|replaceOne|deleteOne|deleteMany|findOneAndUpdate|findOneAndReplace|findOneAndDelete|bulkWrite|transaction)\s*\(/;
+
+/** Whether code writes collections: it calls their write methods, or opens a transaction. */
+export const writesIn = (source: string): boolean => WRITES.test(uncommented(source));
+
+/**
+ * Why an Action is off the record, as its file says: the comment just above its `record: false`
+ * (`//` lines, or a block), or after it on its line, as one line. Undefined when it says none.
+ */
+export function reasonIn(source: string): string | undefined {
+  const lines = source.split(/\r?\n/);
+  const at = lines.findIndex((line) => /^\s*record\s*:\s*false\b/.test(line));
+  if (at < 0) return undefined;
+  const after = /\/\/(.*)$/.exec(lines[at])?.[1];
+  const said: string[] = after ? [after] : [];
+  if (!after && lines[at - 1]?.trim().endsWith("*/")) {
+    let i = at - 1;
+    while (i > 0 && !lines[i].includes("/*")) i--;
+    said.push(
+      ...lines.slice(i, at).map((line) =>
+        line.replace(/\*+\//, "").replace(/\/\*+/, "").replace(/^\s*\*+/, "")
+      ),
+    );
+  } else if (!after) {
+    for (let i = at - 1; i >= 0 && /^\s*\/\//.test(lines[i]); i--) {
+      said.unshift(lines[i].replace(/^\s*\/\/+/, ""));
+    }
+  }
+  const reason = said.join(" ").replace(/\s+/g, " ").trim();
+  return reason || undefined;
+}
+
+/** An Action that writes off the record: its file in the feature's folder, and why, if it says. */
+export type OffRecord = { action: string; file: string; reason?: string };
+
+/**
+ * Which of a feature's unrecorded Actions write, by what their own files call
+ * (`actions/<name>.ts`), each with the reason its file gives (`reasonIn`). A write in a helper it
+ * imports isn't seen, nor an Action with no such file (a feature written by hand).
+ */
+export function offTheRecord(dir: string, unrecorded: string[]): OffRecord[] {
+  return unrecorded.flatMap((action) => {
+    const file = `actions/${action}.ts`;
+    const path = join(dir, file);
+    const source = existsSync(path) ? readFileSync(path, "utf8") : "";
+    if (!writesIn(source)) return [];
+    const reason = reasonIn(source);
+    return [{ action, file, ...(reason ? { reason } : {}) }];
+  });
+}
+
 /** A feature folder's own code files, by their path in it (posix), tests left out. */
 function codeFiles(dir: string, at = ""): string[] {
   if (!existsSync(dir)) return [];
@@ -173,13 +227,23 @@ const offered = (offer: Declaration["tools"][number]["offer"]) =>
     ? "offered where its `offer` decides"
     : "only for agents that list it";
 
+/** What an Action that writes off the record says why, on its line. */
+const unrecorded = (off?: OffRecord) =>
+  !off
+    ? ""
+    : off.reason
+    ? ` · writes off the record: ${off.reason.replaceAll("`", "'")}`
+    : " · writes off the record, saying no reason";
+
 /** The sections, riskiest first, each a fact a line. */
-function sections(d: Declaration, found: Scan): [string, string[]][] {
+function sections(d: Declaration, found: Scan, off: OffRecord[]): [string, string[]][] {
   const queries = d.keeps
     .flatMap((c) => c.queries.map((q) => ({ ...q, name: `${c.name}.${q.name}` }))).sort(byName);
   const may = [
     ...d.actions.map((a) =>
-      `Action ${code(a.name)}: ${who(a.callers)}${a.tool ? ` · tool ${code(a.tool)}` : ""}`
+      `Action ${code(a.name)}: ${who(a.callers)}${a.tool ? ` · tool ${code(a.tool)}` : ""}${
+        unrecorded(off.find((o) => o.action === a.name))
+      }`
     ),
     ...queries.map((q) => `query ${code(q.name)}: ${who(q.callers)}`),
     ...d.emits.filter((e) => e.callers).map((e) =>
@@ -282,19 +346,45 @@ lines. Callers: person · agent · contact · public · key, each ✓ (let in), 
 "${DEPENDS}". Pairz's features and installed packages' aren't here.
 `;
 
-/** The app's `SURFACE.md`: its own features, by name, each section in order of risk. */
-export async function surface(root: string, features: Feature[]): Promise<string> {
+/**
+ * The app's `SURFACE.md`: its own features, by name, each section in order of risk. And its
+ * Actions that write off the record without saying why (`features/<name>/actions/<action>.ts`),
+ * which `pairz gen` warns of and `pairz gen --check` fails on.
+ */
+export async function surface(
+  root: string,
+  features: Feature[],
+): Promise<{ text: string; unsaid: string[] }> {
   const parts = [HEADER];
+  const unsaid: string[] = [];
   for (const feature of ownFeatures(root, features)) {
-    const found = scan(join(root, "features", feature.name));
+    const dir = join(root, "features", feature.name);
+    const found = scan(dir);
     const declaration = await describe(feature, { reads: found.reads });
+    const off = offTheRecord(
+      dir,
+      declaration.actions.filter((a) => !a.recorded).map((a) => a.name),
+    );
+    for (const { file, reason } of off) {
+      if (!reason) unsaid.push(`features/${feature.name}/${file}`);
+    }
     parts.push(`## ${code(feature.name)}\n`);
-    for (const [title, lines] of sections(declaration, found)) {
+    for (const [title, lines] of sections(declaration, found, off)) {
       parts.push(
         `### ${title}\n`,
         (lines.length ? lines : ["none"]).map((l) => `- ${l}`).join("\n") + "\n",
       );
     }
   }
-  return parts.join("\n");
+  return { text: parts.join("\n"), unsaid };
 }
+
+/** What `pairz gen` says of the Actions, by file, that write off the record and say no reason. */
+export const unsaidIn = (files: string[]): string =>
+  [
+    "These Actions write with `record: false`, and say no reason:",
+    ...files.map((file) => `- ${file}`),
+    "Every business write is on the record. Drop `record: false` (to keep a password or a large " +
+    "field out of the log, name it in `private`), or say why it's off in a comment just above " +
+    "it: working state, or a secret in its input or answer.",
+  ].join("\n");
