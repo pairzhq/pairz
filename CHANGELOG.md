@@ -42,6 +42,9 @@
   `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an
   org's SQL download stays, at `/console/orgs/:org/export`. The directory's browser half is its
   `contract.web.ts`, so `@pairz/directory` loads none of it on the server.
+- **Pairz's tools' inputs now say they're closed, as chat always enforced** (chat closes every
+  tool's input it offers and checks): each is written from its `run`'s type, in a file of its own
+  (`resources/tools/<name>.ts`), with `additionalProperties: false`. What each takes is the same.
 - **`pairz gen` fails on `Infer<typeof X>` of a schema that isn't `as const`,** naming it: it wrote
   the widened TypeScript type instead, without the schema's whole numbers, bounds or formats.
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints

@@ -370,7 +370,7 @@ function Edit({ call, done }: { call: ShownCall; done: Outcome }): ReactNode {
   );
 }
 
-/** What its person is asked before a save: "…: save data.zip as work/data.zip" (tools.ts). */
+/** What its person is asked before a save: "…: save data.zip as work/data.zip" (save_file). */
 const SAVE_ASKED = /: save (.+) as (.+)$/m;
 
 /** A file sent in the chat, saved to the folder: which, where, and its size there. */
