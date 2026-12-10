@@ -175,12 +175,16 @@ Tags on a field apply to the whole field. To constrain one member of a union, ta
 it: with `/** @maxItems 100 */ type InOrder = string[]`, `params?: InOrder | Record<string, string>`
 gives `anyOf` with `maxItems` in the array's branch only.
 
+A `/** */` comment is a description, on a field or on a type alias a field uses: write notes that
+aren't for callers as `//` comments, and tags alone in their own `/** */`. An enum kept in a
+constant is its type, `(typeof KINDS)[number]` or `keyof typeof PANELS`, when the constant is
+`as const`.
+
 If a collection already exports `type Product = Infer<typeof schema>`, use `Product` or, for
 example, `Pick<Product, "code">`. For a literal schema the generator can read the original
 constraints, such as the code's pattern. `Pick`, `Omit` and `Partial` on a simple closed object keep
-its selected fields' constraints. When a schema's value or projection can't be read that way, the
-generator derives the shape from TypeScript. To share every constraint exactly, use the schema
-itself as `input`.
+its selected fields' constraints. When a projection can't be read that way, the generator derives
+the shape from TypeScript. To share every constraint exactly, use the schema itself as `input`.
 
 A function, symbol, bigint, class instance, `any`, `unknown`, or a generic whose parameters are
 still open gives a generation error. Recursive types and tuples with a rest before a fixed suffix
@@ -238,7 +242,9 @@ rules, comments and tags as an Action input. Every insert, replace and update us
 collection checks. Setting `quantity` to zero with `$set` fails with `detail.field` equal to
 `quantity`. In a query or on `ctx.db.collection("order")`, a read returns an `Order` with a string
 `_id`. Leave the top-level `_id` out of the document type. The runtime assigns it on insert and
-checks the remaining fields against the schema.
+checks the remaining fields against the schema. Where code needs a document without its `_id`,
+export its fields' type (`OrderFields`, and `type Order = OrderFields & { _id: string }`) and use
+it: `Omit<Order, "_id">` of an open type keeps only its index signature.
 
 An explicit `schema` takes precedence. Use `defineCollection({ schema })` and `Infer<typeof schema>`
 to share an existing schema, or to write a feature by hand. Starting a type-only collection without
@@ -570,6 +576,40 @@ To take over the orders feature, run `npx pairz gen --eject orders`. It writes t
 points in `features/orders/` with local imports and gives that feature a specific mapping in
 `package.json`. Existing `#pairz` imports keep working. Commit these files and the regenerated
 names. `--eject` with no feature takes over all generated features.
+
+### Move a hand-written feature into folders
+
+The other way round, a feature written as one `defineFeature({ … })` moves into `features/<name>/` a
+declaration at a time, and declares the same (its name is its folder's). Keep its
+`describe(feature)` from before, as JSON, to compare with the generated one's after:
+
+| In `defineFeature({ … })`                                  | In `features/<name>/`                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| `requires`, `guard`, `who`, `check`, `labels`, `defaults`… | `feature.ts`: `export default { … } satisfies Partial<Feature>`   |
+| The Action `"order.ship": { … }`                           | `actions/order.ship.ts`: `export default defineAction({ … })`     |
+| The collection `order`, with its queries                   | `collections/order.ts`: `export default defineCollection<T>({…})` |
+| An event, Processor or schedule `x`                        | `events/x.ts`, `processors/x.ts`, `schedules/x.ts`                |
+| `resources.names` (its object of entries)                  | `resources/names.ts`                                              |
+| `adapters.mail.local`                                      | `adapters/mail/local.ts`                                          |
+| The Route `/hooks/voice/:name/over`                        | `routes/hooks/voice/[name]/over.ts`                               |
+| The View `context:notes`                                   | `views/context/notes.ts`                                          |
+| Its web side's own fields, Views and resources (`x-web`)   | `feature.web.ts`, `views/web/…`, `resources/web/…`                |
+| Code that isn't a declaration (helpers, types, components) | `lib/`                                                            |
+| What other features use of it                              | `contract.ts`, and `contract.web.ts` for the browser's            |
+
+1. `git mv` the file to `feature.ts`, so its history follows, then move each declaration out to its
+   own file, with a default export.
+2. Give Action inputs and documents types where the type says what the schema did, by the rules
+   above. Keep a schema by hand where it can't (`input`, `schema`): an event's `schema` and a tool's
+   `input` are always written by hand, since the compiler reads neither from a type.
+3. Run `pairz gen`, import the feature from `#pairz/features/<name>/mod.ts`, and compare its
+   `describe()`: a difference is a change to what it declares.
+
+A kind lives in folders or in `feature.ts`, never both: a feature with a Route no file name can say
+(a bare `*`, a host) keeps all its Routes in `feature.ts`. A View outside a host's folder is a `.ts`
+file: for a component, re-export it from `lib/`
+(`export { shellView as default } from "../lib/shell.tsx";`). A function that makes a feature stays
+one, in `lib/`, exported from `contract.ts`.
 
 ## A package of features
 

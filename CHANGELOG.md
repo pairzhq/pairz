@@ -1,32 +1,71 @@
 ## Unreleased
 
-### Added
+### Changed
 
-- **`pairz gen --package`: a package of features, rather than an app.** Each feature's entry points
-  go into its own folder, to commit with it (`features/<name>/mod.ts`, and `web.ts` or `terminal.ts`
-  when it has something there), exporting the feature by name (`ordersWeb`) and by default, and
-  re-exporting its `contract.ts`. `--runtime <path>` imports the runtime by path (Pairz itself),
-  `--check` fails while an entry is stale.
-  [A package of features](docs/guides/the-compiler.md#a-package-of-features).
-- **A folder under `routes/` is a segment of the path:** `routes/orders/open.ts` is `/orders/open`.
-  A file or folder named `[name]` is a parameter, `[...name]` the rest of the path:
-  `routes/hooks/[line].ts` is `/hooks/:line`, `routes/files/[...path].ts` is `/files/:path*`.
-- **Open objects from types:** an `unknown` index signature (`[field: string]: unknown`, or
-  `& Record<string, unknown>`) gives an object schema without `additionalProperties`, its named
-  fields checked and any other taken, for a collection's documents and an Action's input alike.
-- **`Json`, Pairz's type for any JSON value:** a field typed `Json` takes any value (`{}` in its
-  generated schema), `Json[]` any array (`type: "array"`). `unknown` stays an error, so that a field
-  that takes anything is one someone meant.
-- **`Record<string, never>` is an Action input with no field:**
-  `{ type: "object", additionalProperties: false }`. **`NoFields`**, from `pairz`, gives the same
-  with `properties: {}`, the schema an Action without an input parameter gets.
-- **Unions from types:** kinds alone are one type list, null last
-  (`string | Record<string, unknown> | Json[]` is `type: ["string", "object", "array"]`), and any
-  other union is an `anyOf`, in the order written.
-- **Pairz's own features move to folders of their own,** built by the compiler: `identity`,
-  `contacts` and `dev-sign-in` first, at `pairz/features/identity`, `pairz/features/contacts` (and
-  `/web`) and `pairz/features/dev-sign-in`. `pairz/features/access` and its entries export them as
-  before. `hash` is in identity's contract now. Nothing they declare changes.
+- **Each of Pairz's features has its own entry point, and the themes' are gone. This breaks every
+  app.** `pairz/features/agents`, `access`, `interfaces`, `compute` and `billing`, and every entry
+  under them, are gone, with no aliases. A feature is `pairz/features/<name>`, with `/web`,
+  `/terminal` and `/contract` where it has them (`pairz/features/chat`,
+  `pairz/features/dev-sign-in`, `pairz/features/spaces/web`, `pairz/features/chat/contract`), so an
+  app loads only the features it imports. Google's tokens are `pairz/google`, and `openapi` is
+  `pairz/features/openapi`. **Renamed:** `usageFeature` is `usage`, `terminalFeature` `terminal`,
+  `accessTerminal` `spacesTerminal`, `chatChannelsPtBR` `chatChannelsPtBr`, and the contracts'
+  `AccountProfile` and `WhatsAppSection` are accounts' and WhatsApp's `Profile` and `Section`.
+  `access` is gone: list `spaces, identity, contacts`. `AGENT_ROLES` is in
+  `pairz/features/spaces/web`, so no server loads React through spaces' contract.
+  [Entry points](docs/reference.md#entry-points).
+
+  **Moving an app:** take
+  [`scripts/themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.97/scripts/themes-to-features.ts)
+  (Node 24, no dependencies) and, in the app's folder, after updating Pairz:
+
+  ```sh
+  node themes-to-features.ts . --dry-run   # what it would change, writing nothing
+  node themes-to-features.ts .             # rewrites the imports
+  ```
+
+  An import from an old entry becomes one per feature its names went to
+  (`import { spaces, devSignIn } from "pairz/features/access"` is two), the renamed names are
+  renamed (a name the file has already keeps the old one as its alias), `...access` is its three
+  features, and `directory.member` is `directoryMember`; `jsr:` and `npm:` specifiers keep their
+  version. It lists what's for a person: a namespace import or an `import()` of a theme, a name the
+  file declares itself, and old entries left in prose. An app on 1.0.0-rc.95 or older runs rc.96's
+  `plugins-to-features.ts` first. Test: `scripts/tests/themes-to-features.test.ts`.
+- **Pairz's features, and the packages', are folders built by the compiler,** as an app's are
+  (`features/<name>/`, `packages/<pkg>/features/<name>/`), their schemas from types. A feature's
+  `contract.web.ts` is what only the browser loads, re-exported by its `web.ts` alone. Nothing they
+  declare changes but `@pairz/directory`'s, **which breaks**: `directory.member` is
+  `directoryMember(dir, org)`, and staff's console calls `org.list`, `org.suspend`, `org.rename`,
+  `org.place`, `org.delete`, `code.list`, `code.create` and `code.revoke` over the REST API as the
+  staff member, so the record names who it was (`org.delete` takes the org's name as they typed it,
+  `confirm`). The routes that called them as the system are gone (`/console/orgs`,
+  `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an
+  org's SQL download stays, at `/console/orgs/:org/export`. The directory's browser half is its
+  `contract.web.ts`, so `@pairz/directory` loads none of it on the server.
+- **`pairz gen` fails on `Infer<typeof X>` of a schema that isn't `as const`,** naming it: it wrote
+  the widened TypeScript type instead, without the schema's whole numbers, bounds or formats.
+- **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
+  beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
+  `type: ["integer", "null"]`. An object or an embedded schema or null (`Open | null`,
+  `Infer<typeof schema> | null`) is `anyOf: [T, { type: "null" }]`, and a union's `anyOf` keeps the
+  order written (it was sorted). What it accepts is the same; run `pairz gen` to update the build.
+- **A string literal, or a union of them, is `{ type: "string", enum: [...] }`** in a generated
+  schema, one literal an enum of one (it was `const`). Model providers' tool schemas want the type.
+- **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
+- **`connect(url, { over: "http" })` reads and watches with `QUERY`.** Its `find`, `findOne`,
+  `countDocuments`, named queries and watches send their JSON as a `QUERY`'s body, not in the
+  address. Where the platform's `fetch` can't send a `QUERY`, and once a server answers one with 405
+  or 501 (a Pairz from before it, or a proxy that drops it), it asks as before: a collection's
+  `GET`, a query's `POST`, a `GET` to watch
+  ([The client](docs/guides/rest-and-the-client.md#the-client)). Test:
+  `hosts/web/node/tests/client-api.test.ts`.
+- **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose
+  `allow` admits the caller, asked as `describe` asks it (or may, depending on the input), and for a
+  key, those its scope names too. A collection whose rule plainly lets nothing through (a field
+  `$in: []`) isn't listed, nor is a View nothing registered. A new `emits` lists the events the
+  caller may emit.
+
+### Added
 
 - **`QUERY` on the REST API: a read with a body.** HTTP's safe method with a body
   ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008)) reads as `GET` does, with its JSON in the
@@ -49,49 +88,27 @@
   `jsonSchemaDialect` says. OpenAPI 3.1 has no `QUERY` field, so each read says it in its
   description ([the OpenAPI document](docs/guides/rest-and-the-client.md#the-openapi-document)).
   Test: `runtime/tests/openapi.test.ts`.
-
-### Changed
-
-- **The rest of Pairz's features, and the packages', move to folders of their own too,** built by
-  the compiler, at new entry points: `pairz/features/<name>` for `spaces`, `accounts`,
-  `google-sign-in`, `email`, `password-sign-in`, `email-sign-in`, `usage`, `history`, `chat`,
-  `chat-channels`, `chat-channels-pt-br`, `memory`, `memory-extraction`, `skills`, `routines`,
-  `webTools`, `mcpClient`, `computers`, `maintenance`, `api`, `push`, `terminal`, `terminal-shell`,
-  `web-shell`, `web-lines`, `mcp`, `voice` and `whatsapp`, with `/web` and `/terminal` where they
-  have them (`models` is built where it was). Each exports its feature by the camelCase of its name
-  (`usage`, `terminal`, `spacesTerminal`, `chatChannelsPtBr`), and its contract what the old entry
-  exported beside it (`computerDownloads`, `startPool`, `hookRoute`…). The old entry points export
-  everything as before, by the names they had. Nothing they declare changes but
-  `@pairz/directory`'s, **which breaks**: `directory.member` is `directoryMember(dir, org)`, and
-  staff's console calls `org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`,
-  `code.list`, `code.create` and `code.revoke` over the REST API as the staff member, so the record
-  names who it was (`org.delete` takes the org's name as they typed it, `confirm`). The routes that
-  called them as the system are gone (`/console/orgs`, `/console/orgs/:org`,
-  `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an org's SQL download
-  stays, at `/console/orgs/:org/export`. A feature's `contract.web.ts` is what only the browser
-  loads, re-exported by its `web.ts` alone: directory's browser half is there, so `@pairz/directory`
-  loads none of it on the server.
-- **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
-  beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
-  `type: ["integer", "null"]`. An object or an embedded schema or null (`Open | null`,
-  `Infer<typeof schema> | null`) is `anyOf: [T, { type: "null" }]`, and a union's `anyOf` keeps the
-  order written (it was sorted). What it accepts is the same; run `pairz gen` to update the build.
-- **A string literal, or a union of them, is `{ type: "string", enum: [...] }`** in a generated
-  schema, one literal an enum of one (it was `const`). Model providers' tool schemas want the type.
-- **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
-
-- **`connect(url, { over: "http" })` reads and watches with `QUERY`.** Its `find`, `findOne`,
-  `countDocuments`, named queries and watches send their JSON as a `QUERY`'s body, not in the
-  address. Where the platform's `fetch` can't send a `QUERY`, and once a server answers one with 405
-  or 501 (a Pairz from before it, or a proxy that drops it), it asks as before: a collection's
-  `GET`, a query's `POST`, a `GET` to watch
-  ([The client](docs/guides/rest-and-the-client.md#the-client)). Test:
-  `hosts/web/node/tests/client-api.test.ts`.
-- **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose
-  `allow` admits the caller, asked as `describe` asks it (or may, depending on the input), and for a
-  key, those its scope names too. A collection whose rule plainly lets nothing through (a field
-  `$in: []`) isn't listed, nor is a View nothing registered. A new `emits` lists the events the
-  caller may emit.
+- **`pairz gen --package`: a package of features, rather than an app.** Each feature's entry points
+  go into its own folder, to commit with it (`features/<name>/mod.ts`, and `web.ts` or `terminal.ts`
+  when it has something there), exporting the feature by name (`ordersWeb`) and by default, and
+  re-exporting its `contract.ts`. `--runtime <path>` imports the runtime by path (Pairz itself),
+  `--check` fails while an entry is stale.
+  [A package of features](docs/guides/the-compiler.md#a-package-of-features).
+- **A folder under `routes/` is a segment of the path:** `routes/orders/open.ts` is `/orders/open`.
+  A file or folder named `[name]` is a parameter, `[...name]` the rest of the path:
+  `routes/hooks/[line].ts` is `/hooks/:line`, `routes/files/[...path].ts` is `/files/:path*`.
+- **Open objects from types:** an `unknown` index signature (`[field: string]: unknown`, or
+  `& Record<string, unknown>`) gives an object schema without `additionalProperties`, its named
+  fields checked and any other taken, for a collection's documents and an Action's input alike.
+- **`Json`, Pairz's type for any JSON value:** a field typed `Json` takes any value (`{}` in its
+  generated schema), `Json[]` any array (`type: "array"`). `unknown` stays an error, so that a field
+  that takes anything is one someone meant.
+- **`Record<string, never>` is an Action input with no field:**
+  `{ type: "object", additionalProperties: false }`. **`NoFields`**, from `pairz`, gives the same
+  with `properties: {}`, the schema an Action without an input parameter gets.
+- **Unions from types:** kinds alone are one type list, null last
+  (`string | Record<string, unknown> | Json[]` is `type: ["string", "object", "array"]`), and any
+  other union is an `anyOf`, in the order written.
 
 ### Fixed
 
