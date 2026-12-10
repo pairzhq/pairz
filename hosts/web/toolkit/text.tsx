@@ -99,11 +99,13 @@ export function Text(
 }
 
 export function Heading(
-  { level = 2, size, className, children, ...rest }:
+  { level = 2, size, align, className, children, ...rest }:
     & {
       level?: 1 | 2 | 3 | 4;
       /** Sized as another level's (an `h2` that looks like an `h3`). */
       size?: 1 | 2 | 3 | 4;
+      /** Where its words sit, as `Text`'s do: a centred title over a centred subtitle. */
+      align?: "start" | "center" | "end";
       className?: string;
       children?: ReactNode;
     }
@@ -111,7 +113,15 @@ export function Heading(
 ): ReactNode {
   return createElement(
     `h${level}`,
-    { ...rest, className: cx("pairz-heading", `pairz-heading-${size ?? level}`, className) },
+    {
+      ...rest,
+      className: cx(
+        "pairz-heading",
+        `pairz-heading-${size ?? level}`,
+        align && `pairz-text-${align}`,
+        className,
+      ),
+    },
     SHEET,
     children,
   );

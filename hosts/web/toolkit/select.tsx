@@ -8,6 +8,8 @@
  * `addon` before it and `addonEnd` after it are joined to it as the Input's
  * are (same classes and `input-addon-*` tokens); `className` is then the
  * group's. In a table cell it fills the cell and has no minimum width.
+ * `placeholder` is a first option of no value (`""`), shown muted while
+ * it's the choice; it can be chosen again to clear an optional one.
  *
  * ```tsx
  * <Select value={role} onChange={…}><option value="viewer">Viewer</option>…</Select>
@@ -38,6 +40,8 @@ const SHEET = sheet(
   background: var(--select-disabled-background,
     var(--input-disabled-background, var(--select-background, var(--input-background, var(--card)))));
   cursor: default; }
+.pairz-select > select:has(> option.pairz-select-placeholder:checked) {
+  color: var(--input-placeholder, var(--muted-foreground)); }
 .pairz-select > .pairz-icon { position: absolute; right: 11px; color: var(--muted-foreground); pointer-events: none; }
 .pairz-select-sm > select { height: var(--select-height-sm, var(--input-height-sm, 36px));
   border-radius: var(--select-radius-sm, var(--input-radius-sm, var(--radius-md)));
@@ -48,13 +52,15 @@ const SHEET = sheet(
 );
 
 export function Select(
-  { size = "md", addon, addonEnd, className, children, ...rest }:
+  { size = "md", addon, addonEnd, placeholder, className, children, ...rest }:
     & {
       size?: "sm" | "md" | "lg";
       /** Before the box, joined to it: words, a glyph or a control. */
       addon?: ReactNode;
       /** After the box, joined to it. */
       addonEnd?: ReactNode;
+      /** A first option of no value (`""`): what the box says while nothing is chosen. */
+      placeholder?: string;
       className?: string;
     }
     & Omit<ComponentProps<"select">, "size">,
@@ -68,7 +74,12 @@ export function Select(
         !grouped && className,
       )}
     >
-      <select {...rest}>{children}</select>
+      <select {...rest}>
+        {placeholder !== undefined
+          ? <option value="" className="pairz-select-placeholder">{placeholder}</option>
+          : null}
+        {children}
+      </select>
       <Icon name="chevron-down" size={16} />
     </span>
   );

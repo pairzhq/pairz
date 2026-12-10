@@ -1614,12 +1614,15 @@ Compose the toolkit's pieces first: `Grid` and `Stack` place anything, `Card` an
 panels and lists, `RowsEditor` edits repeating rows, `Picker search` is a choice from a long list,
 `Split` sets a main column beside a summary, `Tabs` and `Menu` the rest. What several screens share
 is a component of the app's own in `lib/`, made of those pieces
-([shared UI](#shared-ui-an-apps-own-components)). If a screen still needs what no piece or token
-does, it's a gap: say what's missing in the smallest example, and keep the screen to the toolkit
-until it's there. Don't restyle the toolkit (a stylesheet of the app's own, overrides of `.pairz-*`
-classes), or copy a workaround written for an older release without checking this one: since rc.54
-the toolkit has `Screen`, typed range ends, seconds in day-times, `hidden` on layout pieces, fields
-that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own words and previews.
+([shared UI](#shared-ui-an-apps-own-components)). Rebuilding a screen people already know, its
+alignment, its toolbar's order, its fields' prefixes and placeholders, and its empty lists' words
+are props ([matching an existing screen](the-web-toolkit.md#matching-an-existing-screen)). If a
+screen still needs what no piece or token does, it's a gap: say what's missing in the smallest
+example, and keep the screen to the toolkit until it's there. Don't restyle the toolkit (a
+stylesheet of the app's own, overrides of `.pairz-*` classes), or copy a workaround written for an
+older release without checking this one: since rc.54 the toolkit has `Screen`, typed range ends,
+seconds in day-times, `hidden` on layout pieces, fields that fit table cells, `detailOpen`,
+`Toolbar grow`, a file field's own words and previews.
 
 ## Common mistakes
 
@@ -1637,7 +1640,7 @@ that fit table cells, `detailOpen`, `Toolbar grow`, a file field's own words and
   answers 200 and a script believes it worked. A second Action, or a second input shape, for
   scripts.
 - A table's page, sort and filters kept in component state: Back and a closed dialog lose them. Keep
-  them in the address.
+  them in the address. A table without its own `empty` words, so every list says "Nothing to show".
 - Forms as pages, a capability reachable only by an Action no screen calls, a disabled placeholder
   for a field that should work. Open every screen in a browser and use it, not only its tests.
 - A save per field on blur, racing the next one: keep a record's edits together and send them once

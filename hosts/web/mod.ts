@@ -153,6 +153,8 @@ export {
   type DataTableProps,
   type ExportChoice,
   TableExportFormats,
+  type TableToolbarLayout,
+  type TableToolbarPart,
 } from "./toolkit/data-table.tsx";
 export { Pagination } from "./toolkit/pagination.tsx";
 export {

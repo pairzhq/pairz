@@ -267,3 +267,58 @@ test("selects and pickers take addons as an Input does; a field's controlWidth i
   assertStringIncludes(css, "minmax(0, var(--field-row-control-width, 1fr))");
   assert(!css.includes("max-width: var(--field-row-control-width"));
 });
+
+test("a field's hint sits at the control's start, or where hintAlign says, its error too", () => {
+  const hint = (node: ReactNode) => /<p id="[^"]+" class="([^"]+)">/.exec(html(node))?.[1];
+  assertEquals(
+    hint(<Field label="Price" hint="Before tax">{(c) => <Input {...c} />}</Field>),
+    "pairz-field-note",
+  );
+  assertEquals(
+    hint(
+      <Field label="Price" hint="Before tax" hintAlign="center">{(c) => <Input {...c} />}</Field>,
+    ),
+    "pairz-field-note pairz-field-note-center",
+  );
+  assertEquals(
+    hint(
+      <Field label="Price" error="Give a price." hintAlign="end" layout="row">
+        {(c) => <Input {...c} />}
+      </Field>,
+    ),
+    "pairz-field-note pairz-field-error pairz-field-note-end",
+  );
+});
+
+test("inputs say a prefix and a suffix inside the box or joined outside it", () => {
+  // Inside the box: `icon` takes words as an element; `end` takes anything.
+  const inside = html(<Input icon={<span>R$</span>} end="kg" placeholder="0,00" />);
+  assertMatch(inside, /^<span class="pairz-input"><span>R\$<\/span><input placeholder="0,00"\/>/);
+  assertStringIncludes(inside, '<span class="pairz-input-end">kg</span>');
+  // Outside, joined: `addon` and `addonEnd`.
+  const outside = html(<Input addon="$" addonEnd=".00" />);
+  assertStringIncludes(outside, '<span class="pairz-input-addon">$</span>');
+  assertStringIncludes(outside, '<span class="pairz-input-addon">.00</span>');
+});
+
+test("a select's placeholder is a first option of no value, shown muted while chosen", () => {
+  const sel = html(
+    <Select placeholder="Choose a supplier" defaultValue="">
+      <option value="acme">Acme</option>
+    </Select>,
+  );
+  assertStringIncludes(
+    sel,
+    '<select><option value="" class="pairz-select-placeholder" selected="">Choose a supplier</option>' +
+      '<option value="acme">Acme</option></select>',
+  );
+  assert(
+    !html(
+      <Select>
+        <option>a</option>
+      </Select>,
+    ).includes("pairz-select-placeholder"),
+  );
+  const css = renderToStaticMarkup(<Select placeholder="x" />);
+  assertStringIncludes(css, "select:has(> option.pairz-select-placeholder:checked)");
+});

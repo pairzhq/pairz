@@ -97,7 +97,7 @@ Gaps are steps of one spacing scale, `xs` (4px), `sm` (8px), `md` (12px), `lg` (
 | `Card`              | A surface; with `title` (and `icon`, `action`), a heading over its body.                                                                                                                               |
 | `ListGroup`         | Rows one under another: links, actions, or text, with a description, an icon and an `end`; the `active` one marked. `flush` inside a card.                                                             |
 | `Screen`            | A frame that fills the window: what it holds centred in the window's height at `screen-width`, and a `footer` kept at the window's foot. For a sign-in or a route's own page.                          |
-| `Text`, `Heading`   | Words in the theme's type: `Text` with a `size`, `tone`, `weight`, `align`, `mono`, `truncate`; `Heading` `h1` to `h4`.                                                                                |
+| `Text`, `Heading`   | Words in the theme's type: `Text` with a `size`, `tone`, `weight`, `align`, `mono`, `truncate`; `Heading` `h1` to `h4`, with an `align` too.                                                           |
 
 A list screen:
 
@@ -165,22 +165,65 @@ its `footer` at the window's foot. Taller than the window, it grows, and the foo
 </Screen>;
 ```
 
+## Matching an existing screen
+
+Rebuilding a screen people already use, match where its words sit, the order of its controls, its
+fields' prefixes and placeholders, and what an empty list says, with these props, not CSS:
+
+| To match                                    | Use                                                                                                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A centred title and subtitle                | `Page align="center"` (its `title` and `description`); `Heading align` and `Text align` (`start`, `center`, `end`) elsewhere                                                                                |
+| A field's hint, or its error, under it      | `Field hintAlign` (`start`, `center`, `end`)                                                                                                                                                                |
+| Labels beside their fields, set to the end  | `Field layout="row"`, and the theme token `field-row-label-align: end`                                                                                                                                      |
+| A table's cells, and its headers            | a column's `align` (`left`, `right`, `center`: cells and header), and `headerAlign` for a header that sits elsewhere than its cells                                                                         |
+| Things in a row, spaced or centred          | `Stack direction="row"` with `align` and `justify`; `Toolbar` with `start`, `grow` and `end`                                                                                                                |
+| A table toolbar's order and sides           | `DataTable toolbarLayout={{ start: […], end: […] }}`, of `content` (`toolbarContent`), `actions`, `search`, `columns` and `export`; `searchPlaceholder` for the search box's words                          |
+| A currency sign or a unit at a field's side | `Input addon` and `addonEnd` (joined outside the box, `Select` and the pickers too); `Input icon` (words as an element, `icon={<span>R$</span>}`) and `end` inside it                                       |
+| A placeholder                               | `placeholder` on `Input`, `Textarea`, `Select` (a first option of no value), `Picker`, `TagsInput`, `DatePicker`, `DateRangePicker` and `DateTimePicker`; `MultiPicker none`; `DataTable searchPlaceholder` |
+| What an empty list says                     | **`DataTable empty`**, on every table: "No customers yet", not the default "Nothing to show"; an `EmptyState` for a screen with nothing at all                                                              |
+
+```tsx
+<Page title="Sales" description="This month, by register" align="center">
+  <DataTable
+    columns={[
+      { key: "register", title: "Register", headerAlign: "center" },
+      { key: "total", title: "Total", align: "right", text: (s) => money(s.total) },
+    ]}
+    rows={sales}
+    rowKey={(s) => s.id}
+    empty="No sales this month."
+    searchPlaceholder="Find a register"
+    toolbarContent={<Button icon="plus" href="/sales/new">New sale</Button>}
+    toolbarLayout={{ start: ["search"], end: ["content", "export"] }}
+  />
+</Page>;
+<Field label="Price" hint="Before tax" hintAlign="end">
+  {(control) => <Input {...control} addon="$" inputMode="decimal" placeholder="0.00" />}
+</Field>;
+```
+
+What none of these reaches is a gap to report
+([when the toolkit lacks something](a-business-apps-screens.md#when-the-toolkit-lacks-something)),
+not CSS of the screen's own.
+
 ## Forms
 
-- **`Field`** labels a control: a `hint` under it, or the `error` in its place. `required` adds a
-  mark that screen readers say as "required". Its children are a function of the control's props, or
-  the control itself with `htmlFor`. `layout="row"` puts the label in a column beside the control,
-  and it stacks again under 560px. `labelWidth` (30% by default) and `controlWidth` (the rest by
-  default) are each a share of the whole row, as a grid's columns are: `"33.33%"` and `"66.67%"`
-  fill the row, `"25%"` and `"50%"` leave its last quarter empty, and a length (`"320px"`) is the
-  most the control takes. The tokens `field-row-label-width` and `field-row-control-width` set them
-  for every field. Before rc.54, `controlWidth` was a share of the control's own column: an older
-  `"50%"` beside a 30% label is now about `"35%"`.
+- **`Field`** labels a control: a `hint` under it, or the `error` in its place, at its start or
+  where `hintAlign` says (`center`, `end`). `required` adds a mark that screen readers say as
+  "required". Its children are a function of the control's props, or the control itself with
+  `htmlFor`. `layout="row"` puts the label in a column beside the control, and it stacks again under
+  560px. `labelWidth` (30% by default) and `controlWidth` (the rest by default) are each a share of
+  the whole row, as a grid's columns are: `"33.33%"` and `"66.67%"` fill the row, `"25%"` and
+  `"50%"` leave its last quarter empty, and a length (`"320px"`) is the most the control takes. The
+  tokens `field-row-label-width` and `field-row-control-width` set them for every field. Before
+  rc.54, `controlWidth` was a share of the control's own column: an older `"50%"` beside a 30% label
+  is now about `"35%"`.
 - **`Input`**: `sm`, `md`, `lg`; an `icon` inside the box; `end` for buttons that act on it;
   **`addon`** and **`addonEnd`**, segments outside the box and joined to it: words or an icon get a
   tinted face, and a button or a `Switch` there is the segment itself.
-- **`Select`** (with `addon` and `addonEnd`, as `Input`'s), **`Textarea`**, **`Checkbox`**, and
-  **`Radio`** (radios sharing a `name` are one choice).
+- **`Select`** (with `addon` and `addonEnd`, as `Input`'s, and a `placeholder`: a first option of no
+  value, muted while chosen), **`Textarea`**, **`Checkbox`**, and **`Radio`** (radios sharing a
+  `name` are one choice).
 - **`Switch`**: a setting that takes effect as it's flipped (`role="switch"`), with words `on` and
   `off` if wanted; `joined="end"` in an `addonEnd`.
 - **`TagsInput`**: values as tags. Enter or a comma adds what's typed, a paste of "a, b, c" adds
@@ -538,12 +581,18 @@ const columns: Column<Item>[] = [
   { key: "edit", title: "", label: "Edit", render: (i) => <Button size="xs" href={`/items/${i.id}`}>Edit</Button> },
 ];
 <DataTable columns={columns} rows={items} rowKey={(i) => i.id} exportName="items"
+  empty="No items yet. Add the first with New item."
   actions={(ticked, clear) => <Button size="sm" icon="trash" disabled={!ticked.length} onClick={…}>Delete</Button>} />
 ```
 
+- **Say what an empty table means: `empty`.** Every table says what having no rows means where it is
+  ("No customers yet", "No sales on these days"). Without it, every list says the same "Nothing to
+  show" (`toolkit.noRows`).
+
 - A column titled `""` holds links or buttons: it isn't sorted, searched, chosen or exported; its
   `label` names it for screen readers. `text` is what search, sorting and the files use; `numeric`
-  sorts by number; `hidden` starts it hidden in the chooser.
+  sorts by number; `hidden` starts it hidden in the chooser. `align` (`left`, `right`, `center`)
+  places its cells and its header; `headerAlign` places the header alone.
 - **Search** finds every word typed in any titled column, whatever its case and accents ("zoe
   muller" finds "Zoë Müller"), 500 ms after the last key.
 - A click on a row ticks it (not on a link, button or field in it); the header's box ticks the page.
@@ -556,7 +605,7 @@ const columns: Column<Item>[] = [
   `pageSize` is the rows to a page at first (25), and `pageSizes` the sizes to choose from (10, 25,
   50, 100 by default).
 - `label` says what the table is to screen readers ("Items"), and `empty` what it says when no row
-  shows ("Nothing to show" by default).
+  shows ("Nothing to show" by default: give each table its own).
 
 **Two modes.** By default the table has every row, and searches, sorts and pages them itself. With a
 `total`, it shows the page it's given, and its `state` (`{ search, sort, order, offset, limit }`) is
@@ -734,12 +783,22 @@ Give `toolbarContent` a button or filter to put it beside the built-in controls.
 buttons that take selected rows. `showSinglePageSize` keeps the page-size menu visible when one size
 fits.
 
+`toolbarLayout` says where each part goes, and in what order: `start` from the toolbar's start,
+`end` pushed to its end, each a list of `content` (`toolbarContent`), `actions`, `search`, `columns`
+(the chooser) and `export`. By default it's
+`{ start: ["content", "actions"], end: ["search", "columns", "export"] }`. A side not given keeps
+its default parts, less those the other side took, so `{ start: ["search"] }` puts the search first
+and leaves the chooser and the export at the end. A part neither side lists isn't shown.
+`searchPlaceholder` is the search box's words ("Search" by default).
+
 ```tsx
 <DataTable
   rows={products}
   columns={columns}
   rowKey={(p) => p.name}
   toolbarContent={<Button href="/products/new">New product</Button>}
+  toolbarLayout={{ start: ["search"], end: ["export", "content"] }}
+  searchPlaceholder="Find a product"
   pageSize={25}
   pageSizes={[25]}
   showSinglePageSize

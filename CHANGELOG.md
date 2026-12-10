@@ -24,6 +24,17 @@
 
 ### Added
 
+- **Matching an existing screen, with props:** `Field hintAlign` (`start`, `center`, `end`) places a
+  field's hint or error; `Heading align`, as `Text`'s; a table column's `headerAlign` places its
+  header apart from its cells, and a sorting header now lines its title up as its column's `align`
+  says (it stayed at the start); `DataTable toolbarLayout` orders the toolbar's parts and puts each
+  at its start or end (`{ start: ["search"], end: ["content", "export"] }`), and `searchPlaceholder`
+  says its search box's words; `Select placeholder` is a first option of no value, muted while
+  chosen. The guide's
+  [matching an existing screen](docs/guides/the-web-toolkit.md#matching-an-existing-screen) lists
+  them with the props already there (an `Input`'s `addon`, `addonEnd`, `icon` and `end` for a
+  currency sign or a unit, each picker's placeholder), and puts a table's own `empty` words first.
+  Tests: `hosts/web/tests/data-table.test.tsx`, `toolkit-forms.test.tsx`, `layout.test.tsx`.
 - **Each toolkit piece's props are a type of its name, from `pairz/web`:** `InputProps`,
   `FieldProps`, `ToolbarProps`, `TextProps`, `DataTableProps<Row>`, `TabsProps<Value>`,
   `PickerProps<Value>`, `RowsEditorProps<Row>` and the rest, beside the option types already there
