@@ -63,7 +63,21 @@ import resourceContext from "./resources/context.ts";
 import resourceCost from "./resources/cost.ts";
 import resourceProvider from "./resources/provider.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsBrowser from "./resources/tools/browser.ts";
+import resourceToolsEditFile from "./resources/tools/edit_file.ts";
+import resourceToolsJobLogs from "./resources/tools/job_logs.ts";
+import resourceToolsListFiles from "./resources/tools/list_files.ts";
+import resourceToolsListJobs from "./resources/tools/list_jobs.ts";
+import resourceToolsPreview from "./resources/tools/preview.ts";
+import resourceToolsPublish from "./resources/tools/publish.ts";
+import resourceToolsReadFile from "./resources/tools/read_file.ts";
+import resourceToolsSaveFile from "./resources/tools/save_file.ts";
+import resourceToolsSendFile from "./resources/tools/send_file.ts";
+import resourceToolsStartJob from "./resources/tools/start_job.ts";
+import resourceToolsStopJob from "./resources/tools/stop_job.ts";
+import resourceToolsTerminal from "./resources/tools/terminal.ts";
+import resourceToolsWebSearch from "./resources/tools/web_search.ts";
+import resourceToolsWriteFile from "./resources/tools/write_file.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import scheduleComputerClaimNames from "./schedules/computer.claimNames.ts";
 import scheduleComputerUpgradeAsks from "./schedules/computer.upgradeAsks.ts";
@@ -1450,7 +1464,541 @@ export const computers: Feature = defineFeature({
     "cost": resourceCost,
     "provider": resourceProvider,
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "browser": {
+        ...resourceToolsBrowser,
+        input: {
+          "type": "object",
+          "properties": {
+            "actions": {
+              "type": "array",
+              "items": {
+                "properties": {
+                  "accept": {
+                    "description": "dialog: accept (or dismiss) the open dialog.",
+                    "type": "boolean"
+                  },
+                  "action": {
+                    "enum": [
+                      "navigate",
+                      "snapshot",
+                      "read",
+                      "click",
+                      "type",
+                      "fill",
+                      "keyPress",
+                      "scroll",
+                      "wait",
+                      "screenshot",
+                      "back",
+                      "forward",
+                      "reload",
+                      "tabs",
+                      "dialog",
+                      "download",
+                      "upload",
+                      "evaluate",
+                      "mouseMove",
+                      "mouseClick",
+                      "web_search",
+                      "close"
+                    ],
+                    "type": "string"
+                  },
+                  "button": {
+                    "description": "mouseClick.",
+                    "enum": [
+                      "left",
+                      "right",
+                      "middle"
+                    ]
+                  },
+                  "clear": {
+                    "description": "type: clear the field first.",
+                    "type": "boolean"
+                  },
+                  "deltaX": {
+                    "description": "scroll: pixels right.",
+                    "type": "number"
+                  },
+                  "deltaY": {
+                    "description": "scroll: pixels down (negative: up).",
+                    "type": "number"
+                  },
+                  "expression": {
+                    "description": "evaluate: JavaScript run in the page.",
+                    "type": "string"
+                  },
+                  "fullPage": {
+                    "description": "screenshot: the whole page (default), or the view.",
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "description": "keyPress: a key, like \"Enter\", \"Tab\", \"Escape\".",
+                    "type": "string"
+                  },
+                  "maxChars": {
+                    "description": "read: the most text to return.",
+                    "type": "integer"
+                  },
+                  "operation": {
+                    "description": "tabs: what to do.",
+                    "enum": [
+                      "list",
+                      "new",
+                      "select",
+                      "close"
+                    ]
+                  },
+                  "path": {
+                    "description": "download: where to save it; upload: the file; in the space's folder.",
+                    "type": "string"
+                  },
+                  "query": {
+                    "description": "web_search: what to search for.",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "description": "click, type, fill, read, screenshot, download, upload: the element: a ref from snapshot (preferred), or a CSS selector.",
+                    "type": "string"
+                  },
+                  "selector": {
+                    "description": "Instead of ref: a CSS selector; wait: what to wait for.",
+                    "type": "string"
+                  },
+                  "tabId": {
+                    "description": "tabs select, close: which tab.",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "type, fill: what to enter; dialog: a prompt's answer.",
+                    "type": "string"
+                  },
+                  "timeoutMs": {
+                    "description": "This action's time limit.",
+                    "type": "integer"
+                  },
+                  "until": {
+                    "description": "wait: what to wait for (selector: until it's there).",
+                    "enum": [
+                      "load",
+                      "domcontentloaded",
+                      "networkidle",
+                      "selector"
+                    ]
+                  },
+                  "url": {
+                    "description": "navigate, tabs new: where to go.",
+                    "type": "string"
+                  },
+                  "waitUntil": {
+                    "description": "navigate: when it's done (default load).",
+                    "enum": [
+                      "load",
+                      "domcontentloaded",
+                      "networkidle",
+                      "commit"
+                    ]
+                  },
+                  "x": {
+                    "description": "mouseMove, mouseClick: from the page's left.",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "mouseMove, mouseClick: from the page's top.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "maxItems": 10
+            },
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "window": {
+              "type": "string",
+              "enum": [
+                "hidden",
+                "shown"
+              ],
+              "description": "Shown: on your person's screen, for them to watch or use. Default: as it was."
+            }
+          },
+          "required": [
+            "actions"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "edit_file": {
+        ...resourceToolsEditFile,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "new": {
+              "type": "string"
+            },
+            "old": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "new",
+            "old",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "job_logs": {
+        ...resourceToolsJobLogs,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "id": {
+              "type": "string"
+            },
+            "tail": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "list_files": {
+        ...resourceToolsListFiles,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "list_jobs": {
+        ...resourceToolsListJobs,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "preview": {
+        ...resourceToolsPreview,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "job": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "link",
+                "members"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "publish": {
+        ...resourceToolsPublish,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "job": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "preview": {
+              "type": "string",
+              "description": "A preview of this space: its address or label."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "read_file": {
+        ...resourceToolsReadFile,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "save_file": {
+        ...resourceToolsSaveFile,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "file": {
+              "type": "string",
+              "description": "The file's id, from its message.",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "send_file": {
+        ...resourceToolsSendFile,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "start_job": {
+        ...resourceToolsStartJob,
+        input: {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "minLength": 1
+            },
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Environment variables for this job, over the space's (names to values)."
+            },
+            "keep": {
+              "type": "boolean",
+              "description": "True: kept running, started again when it ends and when the computer starts."
+            },
+            "name": {
+              "type": "string"
+            },
+            "notify": {
+              "type": "boolean",
+              "description": "False: you aren't told in this chat when it ends."
+            }
+          },
+          "required": [
+            "command"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "stop_job": {
+        ...resourceToolsStopJob,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "terminal": {
+        ...resourceToolsTerminal,
+        input: {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "The command to run."
+            },
+            "commandId": {
+              "type": "string",
+              "description": "A running command's, to see more of it, answer it or stop it."
+            },
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "interrupt"
+              ]
+            },
+            "stdin": {
+              "type": "string",
+              "description": "Input for the running command (with its commandId)."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "web_search": {
+        ...resourceToolsWebSearch,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "write_file": {
+        ...resourceToolsWriteFile,
+        input: {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+            },
+            "content": {
+              "type": "string"
+            },
+            "encoding": {
+              "type": "string",
+              "enum": [
+                "base64",
+                "utf8"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "content",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
     "usageNames": resourceUsageNames,
   },
   schedules: {

@@ -7501,16 +7501,13 @@
             "properties": {
               "actions": {
                 "type": "array",
-                "minItems": 1,
-                "maxItems": 10,
                 "items": {
-                  "type": "object",
-                  "required": [
-                    "action"
-                  ],
                   "properties": {
+                    "accept": {
+                      "description": "dialog: accept (or dismiss) the open dialog.",
+                      "type": "boolean"
+                    },
                     "action": {
-                      "type": "string",
                       "enum": [
                         "navigate",
                         "snapshot",
@@ -7534,133 +7531,138 @@
                         "mouseClick",
                         "web_search",
                         "close"
+                      ],
+                      "type": "string"
+                    },
+                    "button": {
+                      "description": "mouseClick.",
+                      "enum": [
+                        "left",
+                        "right",
+                        "middle"
                       ]
                     },
-                    "url": {
-                      "type": "string",
-                      "description": "navigate, tabs new: where to go."
-                    },
-                    "ref": {
-                      "type": "string",
-                      "description": "click, type, fill, read, screenshot, download, upload: the element: a ref from snapshot (preferred), or a CSS selector."
-                    },
-                    "selector": {
-                      "type": "string",
-                      "description": "Instead of ref: a CSS selector; wait: what to wait for."
-                    },
-                    "text": {
-                      "type": "string",
-                      "description": "type, fill: what to enter; dialog: a prompt's answer."
-                    },
                     "clear": {
-                      "type": "boolean",
-                      "description": "type: clear the field first."
-                    },
-                    "key": {
-                      "type": "string",
-                      "description": "keyPress: a key, like \"Enter\", \"Tab\", \"Escape\"."
-                    },
-                    "deltaY": {
-                      "type": "number",
-                      "description": "scroll: pixels down (negative: up)."
+                      "description": "type: clear the field first.",
+                      "type": "boolean"
                     },
                     "deltaX": {
-                      "type": "number",
-                      "description": "scroll: pixels right."
+                      "description": "scroll: pixels right.",
+                      "type": "number"
                     },
-                    "until": {
-                      "enum": [
-                        "load",
-                        "domcontentloaded",
-                        "networkidle",
-                        "selector"
-                      ],
-                      "description": "wait: what to wait for (selector: until it's there)."
+                    "deltaY": {
+                      "description": "scroll: pixels down (negative: up).",
+                      "type": "number"
                     },
-                    "waitUntil": {
-                      "enum": [
-                        "load",
-                        "domcontentloaded",
-                        "networkidle",
-                        "commit"
-                      ],
-                      "description": "navigate: when it's done (default load)."
-                    },
-                    "maxChars": {
-                      "type": "integer",
-                      "description": "read: the most text to return."
+                    "expression": {
+                      "description": "evaluate: JavaScript run in the page.",
+                      "type": "string"
                     },
                     "fullPage": {
-                      "type": "boolean",
-                      "description": "screenshot: the whole page (default), or the view."
+                      "description": "screenshot: the whole page (default), or the view.",
+                      "type": "boolean"
+                    },
+                    "key": {
+                      "description": "keyPress: a key, like \"Enter\", \"Tab\", \"Escape\".",
+                      "type": "string"
+                    },
+                    "maxChars": {
+                      "description": "read: the most text to return.",
+                      "type": "integer"
                     },
                     "operation": {
+                      "description": "tabs: what to do.",
                       "enum": [
                         "list",
                         "new",
                         "select",
                         "close"
-                      ],
-                      "description": "tabs: what to do."
-                    },
-                    "tabId": {
-                      "type": "string",
-                      "description": "tabs select, close: which tab."
-                    },
-                    "accept": {
-                      "type": "boolean",
-                      "description": "dialog: accept (or dismiss) the open dialog."
+                      ]
                     },
                     "path": {
-                      "type": "string",
-                      "description": "download: where to save it; upload: the file; in the space's folder."
-                    },
-                    "expression": {
-                      "type": "string",
-                      "description": "evaluate: JavaScript run in the page."
-                    },
-                    "x": {
-                      "type": "number",
-                      "description": "mouseMove, mouseClick: from the page's left."
-                    },
-                    "y": {
-                      "type": "number",
-                      "description": "mouseMove, mouseClick: from the page's top."
-                    },
-                    "button": {
-                      "enum": [
-                        "left",
-                        "right",
-                        "middle"
-                      ],
-                      "description": "mouseClick."
+                      "description": "download: where to save it; upload: the file; in the space's folder.",
+                      "type": "string"
                     },
                     "query": {
-                      "type": "string",
-                      "description": "web_search: what to search for."
+                      "description": "web_search: what to search for.",
+                      "type": "string"
+                    },
+                    "ref": {
+                      "description": "click, type, fill, read, screenshot, download, upload: the element: a ref from snapshot (preferred), or a CSS selector.",
+                      "type": "string"
+                    },
+                    "selector": {
+                      "description": "Instead of ref: a CSS selector; wait: what to wait for.",
+                      "type": "string"
+                    },
+                    "tabId": {
+                      "description": "tabs select, close: which tab.",
+                      "type": "string"
+                    },
+                    "text": {
+                      "description": "type, fill: what to enter; dialog: a prompt's answer.",
+                      "type": "string"
                     },
                     "timeoutMs": {
-                      "type": "integer",
-                      "description": "This action's time limit."
+                      "description": "This action's time limit.",
+                      "type": "integer"
+                    },
+                    "until": {
+                      "description": "wait: what to wait for (selector: until it's there).",
+                      "enum": [
+                        "load",
+                        "domcontentloaded",
+                        "networkidle",
+                        "selector"
+                      ]
+                    },
+                    "url": {
+                      "description": "navigate, tabs new: where to go.",
+                      "type": "string"
+                    },
+                    "waitUntil": {
+                      "description": "navigate: when it's done (default load).",
+                      "enum": [
+                        "load",
+                        "domcontentloaded",
+                        "networkidle",
+                        "commit"
+                      ]
+                    },
+                    "x": {
+                      "description": "mouseMove, mouseClick: from the page's left.",
+                      "type": "number"
+                    },
+                    "y": {
+                      "description": "mouseMove, mouseClick: from the page's top.",
+                      "type": "number"
                     }
-                  }
-                }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "type": "object"
+                },
+                "minItems": 1,
+                "maxItems": 10
+              },
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               },
               "window": {
+                "type": "string",
                 "enum": [
                   "hidden",
                   "shown"
                 ],
                 "description": "Shown: on your person's screen, for them to watch or use. Default: as it was."
-              },
-              "computer": {
-                "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               }
             },
             "required": [
               "actions"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7669,27 +7671,28 @@
           "input": {
             "type": "object",
             "properties": {
-              "path": {
+              "computer": {
                 "type": "string",
-                "minLength": 1
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
+              "new": {
+                "type": "string"
               },
               "old": {
                 "type": "string",
                 "minLength": 1
               },
-              "new": {
-                "type": "string"
-              },
-              "computer": {
+              "path": {
                 "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+                "minLength": 1
               }
             },
             "required": [
-              "path",
+              "new",
               "old",
-              "new"
-            ]
+              "path"
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7698,21 +7701,22 @@
           "input": {
             "type": "object",
             "properties": {
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
               "id": {
                 "type": "string"
               },
               "tail": {
                 "type": "integer",
                 "minimum": 1
-              },
-              "computer": {
-                "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               }
             },
             "required": [
               "id"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7721,14 +7725,15 @@
           "input": {
             "type": "object",
             "properties": {
-              "path": {
-                "type": "string"
-              },
               "computer": {
                 "type": "string",
                 "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
+              "path": {
+                "type": "string"
               }
-            }
+            },
+            "additionalProperties": false
           }
         },
         {
@@ -7741,7 +7746,8 @@
                 "type": "string",
                 "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               }
-            }
+            },
+            "additionalProperties": false
           }
         },
         {
@@ -7750,6 +7756,10 @@
           "input": {
             "type": "object",
             "properties": {
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
               "job": {
                 "type": "string"
               },
@@ -7759,16 +7769,14 @@
                 "maximum": 65535
               },
               "visibility": {
-                "enum": [
-                  "members",
-                  "link"
-                ]
-              },
-              "computer": {
                 "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+                "enum": [
+                  "link",
+                  "members"
+                ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         },
         {
@@ -7777,13 +7785,17 @@
           "input": {
             "type": "object",
             "properties": {
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
+              "job": {
+                "type": "string"
+              },
               "name": {
                 "type": "string",
                 "minLength": 3,
                 "maxLength": 40
-              },
-              "job": {
-                "type": "string"
               },
               "port": {
                 "type": "integer",
@@ -7793,15 +7805,12 @@
               "preview": {
                 "type": "string",
                 "description": "A preview of this space: its address or label."
-              },
-              "computer": {
-                "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               }
             },
             "required": [
               "name"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7810,26 +7819,27 @@
           "input": {
             "type": "object",
             "properties": {
-              "path": {
+              "computer": {
                 "type": "string",
-                "minLength": 1
-              },
-              "offset": {
-                "type": "integer",
-                "minimum": 0
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               },
               "length": {
                 "type": "integer",
                 "minimum": 1
               },
-              "computer": {
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "path": {
                 "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+                "minLength": 1
               }
             },
             "required": [
               "path"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7838,18 +7848,18 @@
           "input": {
             "type": "object",
             "properties": {
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
               "file": {
                 "type": "string",
-                "minLength": 1,
-                "description": "The file's id, from its message."
+                "description": "The file's id, from its message.",
+                "minLength": 1
               },
               "path": {
                 "type": "string",
                 "minLength": 1
-              },
-              "computer": {
-                "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               }
             },
             "required": [
@@ -7864,16 +7874,16 @@
           "input": {
             "type": "object",
             "properties": {
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
               "path": {
                 "type": "string",
                 "minLength": 1
               },
               "text": {
                 "type": "string"
-              },
-              "computer": {
-                "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               }
             },
             "required": [
@@ -7892,8 +7902,9 @@
                 "type": "string",
                 "minLength": 1
               },
-              "name": {
-                "type": "string"
+              "computer": {
+                "type": "string",
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               },
               "env": {
                 "type": "object",
@@ -7902,22 +7913,22 @@
                 },
                 "description": "Environment variables for this job, over the space's (names to values)."
               },
-              "notify": {
-                "type": "boolean",
-                "description": "False: you aren't told in this chat when it ends."
-              },
               "keep": {
                 "type": "boolean",
                 "description": "True: kept running, started again when it ends and when the computer starts."
               },
-              "computer": {
-                "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              "name": {
+                "type": "string"
+              },
+              "notify": {
+                "type": "boolean",
+                "description": "False: you aren't told in this chat when it ends."
               }
             },
             "required": [
               "command"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7926,17 +7937,18 @@
           "input": {
             "type": "object",
             "properties": {
-              "id": {
-                "type": "string"
-              },
               "computer": {
                 "type": "string",
                 "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+              },
+              "id": {
+                "type": "string"
               }
             },
             "required": [
               "id"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -7953,18 +7965,19 @@
                 "type": "string",
                 "description": "A running command's, to see more of it, answer it or stop it."
               },
-              "stdin": {
+              "computer": {
                 "type": "string",
-                "description": "Input for the running command (with its commandId)."
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               },
               "operation": {
+                "type": "string",
                 "enum": [
                   "interrupt"
                 ]
               },
-              "computer": {
+              "stdin": {
                 "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+                "description": "Input for the running command (with its commandId)."
               }
             },
             "additionalProperties": false
@@ -7976,23 +7989,24 @@
           "input": {
             "type": "object",
             "properties": {
-              "query": {
+              "computer": {
                 "type": "string",
-                "minLength": 1
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               },
               "limit": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 20
               },
-              "computer": {
+              "query": {
                 "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+                "minLength": 1
               }
             },
             "required": [
               "query"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -8001,28 +8015,30 @@
           "input": {
             "type": "object",
             "properties": {
-              "path": {
+              "computer": {
                 "type": "string",
-                "minLength": 1
+                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
               },
               "content": {
                 "type": "string"
               },
               "encoding": {
+                "type": "string",
                 "enum": [
-                  "utf8",
-                  "base64"
+                  "base64",
+                  "utf8"
                 ]
               },
-              "computer": {
+              "path": {
                 "type": "string",
-                "description": "Which of this space's computers to use (its name): the space's default unless you say. Your context lists them."
+                "minLength": 1
               }
             },
             "required": [
-              "path",
-              "content"
-            ]
+              "content",
+              "path"
+            ],
+            "additionalProperties": false
           }
         }
       ],

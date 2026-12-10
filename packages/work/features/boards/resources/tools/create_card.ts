@@ -1,4 +1,7 @@
-/** `create_card`, for agents: a card on a board in this space, by the board's and column's names. */
+/**
+ * `create_card`, for agents: a card on a board in this space, by the board's
+ * and column's names.
+ */
 import { tool, workIn } from "pairz/features/chat/contract";
 import { peopleIn, shown, type Someone } from "../../lib/people.ts";
 import { cardNamed, onBoard } from "../../lib/said.ts";

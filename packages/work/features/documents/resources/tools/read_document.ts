@@ -1,4 +1,7 @@
-/** `read_document`, for agents: a document of this space, by its title or id; an old version too. */
+/**
+ * `read_document`, for agents: a document of this space, by its title or id;
+ * an old version too.
+ */
 import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import { type DocumentVersion, versionId } from "../../collections/documentVersion.ts";
