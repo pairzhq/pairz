@@ -1,66 +1,24 @@
-/** remember, recall and forget: offered to the agents with memory. */
-import type { Actor, Resources } from "../../../runtime/mod.ts";
-import { tool } from "../../chat/contract.ts";
-import type { Message, Thread, ToolContext } from "../../chat/contract.ts";
-import type { Memory } from "../collections/memory.ts";
+/** `recall`: offered to the agents with memory, where they have it. */
+import { tool } from "../../../chat/contract.ts";
+import type { Message, Thread, ToolContext } from "../../../chat/contract.ts";
+import type { Memory } from "../../collections/memory.ts";
 import {
-  aboutOf,
   AROUND,
   learnedOf,
   LIMIT,
   line,
-  now,
   peopleOf,
   readable,
   type Scope,
   scopeFor,
-} from "../lib/scope.ts";
-import { nameOf, namesFor, withNames } from "../../spaces/contract.ts";
-import { keep, search } from "../lib/search.ts";
-import { applies } from "../lib/settings.ts";
+} from "../../lib/scope.ts";
+import { nameOf, namesFor, withNames } from "../../../spaces/contract.ts";
+import { search } from "../../lib/search.ts";
+import { applies } from "../../lib/settings.ts";
 
-/** Offered to the agents with memory, where they have it. */
-const offer = (agent: string, _thread: unknown, ctx: { resources: Resources; actor?: Actor }) =>
-  applies(ctx, agent);
-
-const remember = tool({
-  offer,
-  description:
-    "Remember something worth knowing in later conversations: one self-contained statement " +
-    "naming who it is about, and why it matters if that isn't obvious. about: the person it " +
-    'concerns, by name (by default, the person you\'re talking with), "me" for a note to ' +
-    'yourself, "thread" for this conversation only, or "everyone". core: true for what you ' +
-    "should always have in mind about them (who they are, strong preferences). Remembering " +
-    "something you already know updates it; give the id to correct a specific memory.",
-  input: {
-    type: "object",
-    properties: {
-      text: { type: "string", minLength: 1 },
-      about: { type: "string" },
-      core: { type: "boolean" },
-      id: { type: "string", description: "A memory to update, as [id]." },
-    },
-    required: ["text"],
-  },
-  run: async (input, ctx) => {
-    const [scope, trigger] = await Promise.all([
-      scopeFor(ctx),
-      ctx.db.collection<Message>("message").findOne({ _id: ctx.trigger }),
-    ]);
-    return await keep(ctx, {
-      ...(scope.in ? { in: scope.in } : {}),
-      text: input.text,
-      about: aboutOf(input.about, scope, ctx, trigger),
-      ...(input.core !== undefined ? { core: input.core } : {}),
-      by: ctx.agent,
-      source: { thread: ctx.thread, message: ctx.trigger },
-    }, input.id);
-  },
-});
-
-const recall = tool({
+export default tool({
   annotations: { readOnly: true },
-  offer,
+  offer: (agent, _thread, ctx) => applies(ctx, agent),
   description:
     "Search what you remember, by meaning and by words: about the people here, yourself, " +
     "this conversation and everyone. Recall before you answer about anything from before, and " +
@@ -71,19 +29,16 @@ const recall = tool({
     "your answer, so look only when you need to. Each memory says when and where it was " +
     "learned: when you need more than it says, give `source`, its [id], to read what was said " +
     "there.",
-  input: {
-    type: "object",
-    properties: {
-      query: { type: "string", minLength: 1 },
-      in: { type: "string", description: "Another space to search, by its id." },
-      limit: { type: "integer" },
-      source: {
-        type: "string",
-        description: "A memory's [id]: what was said where it was learned, instead of a search.",
-      },
-    },
-  },
-  run: async (input, ctx) => {
+  run: async (input: {
+    /** @minLength 1 */
+    query?: string;
+    /** Another space to search, by its id. */
+    in?: string;
+    /** @integer */
+    limit?: number;
+    /** A memory's [id]: what was said where it was learned, instead of a search. */
+    source?: string;
+  }, ctx) => {
     const here = await scopeFor(ctx);
     const scope = input.in ? { ...here, in: input.in, everywhere: false } : here;
     if (input.source) return await sourceOf(ctx, scope, String(input.source));
@@ -148,30 +103,3 @@ async function sourceOf(ctx: ToolContext, scope: Scope, id: string): Promise<str
       }`
     ).join("\n");
 }
-
-const forget = tool({
-  offer,
-  description: "Forget a memory that is wrong or no longer wanted, by its [id].",
-  input: {
-    type: "object",
-    properties: { id: { type: "string" }, why: { type: "string" } },
-    required: ["id"],
-  },
-  run: async (input, ctx) => {
-    const memories = ctx.db.collection<Memory>("memory");
-    // Any memory it found, wherever: by its id.
-    const { in: _, ...scope } = await scopeFor(ctx);
-    const found = await memories.findOne({ _id: input.id, ...readable(scope) });
-    if (!found) return `Nothing to forget: no memory ${input.id} here.`;
-    await memories.updateOne({ _id: input.id }, {
-      $set: {
-        forgotten: now(),
-        ...(input.why ? { was: `${found.text} (forgotten: ${input.why})` } : {}),
-      },
-      $unset: { embedding: 1 },
-    });
-    return `Forgotten [${input.id}].`;
-  },
-});
-
-export default { remember, recall, forget };

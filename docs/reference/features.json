@@ -16234,7 +16234,8 @@
             },
             "required": [
               "id"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -16244,10 +16245,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "query": {
-                "type": "string",
-                "minLength": 1
-              },
               "in": {
                 "type": "string",
                 "description": "Another space to search, by its id."
@@ -16255,11 +16252,16 @@
               "limit": {
                 "type": "integer"
               },
+              "query": {
+                "type": "string",
+                "minLength": 1
+              },
               "source": {
                 "type": "string",
                 "description": "A memory's [id]: what was said where it was learned, instead of a search."
               }
-            }
+            },
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -16269,10 +16271,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1
-              },
               "about": {
                 "type": "string"
               },
@@ -16282,11 +16280,16 @@
               "id": {
                 "type": "string",
                 "description": "A memory to update, as [id]."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
               "text"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }

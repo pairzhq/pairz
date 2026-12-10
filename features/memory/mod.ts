@@ -10,7 +10,9 @@ import collectionMemoryProgress from "./collections/memoryProgress.ts";
 import resourceContext from "./resources/context.ts";
 import resourceMemory from "./resources/memory.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsForget from "./resources/tools/forget.ts";
+import resourceToolsRecall from "./resources/tools/recall.ts";
+import resourceToolsRemember from "./resources/tools/remember.ts";
 import viewContextMemory from "./views/context/memory.ts";
 import viewContextRecall from "./views/context/recall.ts";
 import viewContextRemembered from "./views/context/remembered.ts";
@@ -216,7 +218,76 @@ export const memory: Feature = defineFeature({
     "context": resourceContext,
     "memory": resourceMemory,
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "forget": {
+        ...resourceToolsForget,
+        input: {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "recall": {
+        ...resourceToolsRecall,
+        input: {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string",
+              "description": "Another space to search, by its id."
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "description": "A memory's [id]: what was said where it was learned, instead of a search."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "remember": {
+        ...resourceToolsRemember,
+        input: {
+          "type": "object",
+          "properties": {
+            "about": {
+              "type": "string"
+            },
+            "core": {
+              "type": "boolean"
+            },
+            "id": {
+              "type": "string",
+              "description": "A memory to update, as [id]."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
   views: {
     "context:memory": viewContextMemory,
