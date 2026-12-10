@@ -10,26 +10,20 @@ import { defineAction, type Doc, type Filter } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../contract.ts";
 import { needs, own, WRITES } from "../lib/ops.ts";
 
-const object = { type: "object" } as const;
-
 export default defineAction({
   description: "One collection operation (insertOne…deleteMany), for the app's operators.",
-  input: {
-    type: "object",
-    properties: {
-      collection: { type: "string", minLength: 1 },
-      op: { enum: WRITES },
-      doc: object,
-      docs: { type: "array", items: object, minItems: 1 },
-      filter: object,
-      update: object,
-      upsert: { type: "boolean" },
-    },
-    required: ["collection", "op"],
-    additionalProperties: false,
-  },
   allow: isMaintenance,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    collection: string;
+    op: typeof WRITES[number];
+    doc?: Record<string, unknown>;
+    /** @minItems 1 */
+    docs?: Record<string, unknown>[];
+    filter?: Record<string, unknown>;
+    update?: Record<string, unknown>;
+    upsert?: boolean;
+  }) => {
     const docs = ctx.as().db.collection<Doc>(own(input.collection));
     const { op } = input;
     const filter = () => needs(input.filter, op, "filter") as Filter;

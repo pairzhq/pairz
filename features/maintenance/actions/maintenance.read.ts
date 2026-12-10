@@ -8,34 +8,42 @@
  * (as `runtime.query` does with no actor), so its `allow` isn't asked; it
  * checks its params itself, as it does for any caller.
  */
-import { defineAction, type Doc, type Filter, type Pipeline } from "../../../runtime/mod.ts";
+import {
+  defineAction,
+  type Doc,
+  type Filter,
+  type Json,
+  type Pipeline,
+} from "../../../runtime/mod.ts";
 import { isMaintenance } from "../contract.ts";
 import { needs, own, READS } from "../lib/ops.ts";
 
-const object = { type: "object" } as const;
-
 export default defineAction({
   description: "One collection read (find…aggregate) or named query, for the app's operators.",
-  input: {
-    type: "object",
-    properties: {
-      collection: { type: "string", minLength: 1 },
-      op: { enum: [...READS, "query"] },
-      filter: object,
-      sort: { type: "object", additionalProperties: { enum: [1, -1] } },
-      limit: { type: "integer", minimum: 0 },
-      skip: { type: "integer", minimum: 0 },
-      pipeline: { type: "array", items: object },
-      /** A named query's name, and the params it takes. */
-      name: { type: "string", minLength: 1 },
-      params: {},
-    },
-    required: ["collection", "op"],
-    additionalProperties: false,
-  },
   record: false,
   allow: isMaintenance,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    collection: string;
+    op: typeof READS[number] | "query";
+    filter?: Record<string, unknown>;
+    sort?: Record<string, 1 | -1>;
+    /**
+     * @integer
+     * @minimum 0
+     */
+    limit?: number;
+    /**
+     * @integer
+     * @minimum 0
+     */
+    skip?: number;
+    pipeline?: Record<string, unknown>[];
+    // A named query's name, and the params it takes.
+    /** @minLength 1 */
+    name?: string;
+    params?: Json;
+  }) => {
     const docs = ctx.as().db.collection<Doc>(own(input.collection));
     const filter = (input.filter ?? {}) as Filter;
     // One more than asked says whether there were more.

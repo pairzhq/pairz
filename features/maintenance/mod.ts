@@ -64,8 +64,112 @@ export const maintenance: Feature = defineFeature({
   name: "maintenance",
   ...feature,
   actions: {
-    "maintenance.read": actionMaintenanceRead,
-    "maintenance.write": actionMaintenanceWrite,
+    "maintenance.read": {
+      ...actionMaintenanceRead,
+      input: {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string",
+            "minLength": 1
+          },
+          "filter": {
+            "type": "object"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "aggregate",
+              "countDocuments",
+              "find",
+              "findOne",
+              "query"
+            ]
+          },
+          "params": {},
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sort": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                -1,
+                1
+              ]
+            }
+          }
+        },
+        "required": [
+          "collection",
+          "op"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "maintenance.write": {
+      ...actionMaintenanceWrite,
+      input: {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string",
+            "minLength": 1
+          },
+          "doc": {
+            "type": "object"
+          },
+          "docs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "minItems": 1
+          },
+          "filter": {
+            "type": "object"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "deleteMany",
+              "deleteOne",
+              "insertMany",
+              "insertOne",
+              "replaceOne",
+              "updateMany",
+              "updateOne"
+            ]
+          },
+          "update": {
+            "type": "object"
+          },
+          "upsert": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "collection",
+          "op"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
 });
 
