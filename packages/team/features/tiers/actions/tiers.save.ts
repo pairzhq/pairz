@@ -8,35 +8,36 @@
  * where it takes it. `fallbacks`: the models tried on members' plans after
  * any chain (null: back to the app's), each one a plan of the app's runs;
  * one it had keeps its settings.
- *
- * Its input is written by hand: each kind's chain has at most 8 models
- * (`maxItems` on a `Record`'s values), which a type can't say.
  */
-import { defineAction, inPerson, invalid } from "pairz";
+import { defineAction, inPerson, invalid, type Json } from "pairz";
 import type { ModelRef } from "pairz/features/models/contract";
 import { checkFallback, nameFor, runsOrg, templates } from "../lib/choices.ts";
 import { orgTiersOf } from "../lib/shown.ts";
 import { appTiersOf, entryOf, primaryOf, settled } from "../lib/tiers.ts";
 
+// A chain of models, tried in order: at most 8.
+/** @maxItems 8 */
+type Chain = Json[];
+
 export default defineAction({
   description: "Saves one of the org's tiers: its version of the app's, or a new one",
-  input: {
-    type: "object",
-    properties: {
-      tier: { type: "string" },
-      title: { type: "string", minLength: 1, maxLength: 40 },
-      description: { type: "string", maxLength: 200 },
-      /** Chains by kind of work: models in order; null, back to the app's. */
-      kinds: { type: "object", additionalProperties: { type: ["array", "null"], maxItems: 8 } },
-      /** Models tried on members' plans after any chain, in order; null, back to the app's. */
-      fallbacks: { type: ["array", "null"], maxItems: 8 },
-      /** A new tier's chains, copied from this one. */
-      from: { type: "string" },
-    },
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    tier?: string;
+    /**
+     * @minLength 1
+     * @maxLength 40
+     */
+    title?: string;
+    /** @maxLength 200 */
+    description?: string;
+    // Chains by kind of work: models in order; null, back to the app's.
+    kinds?: Record<string, Chain | null>;
+    // Models tried on members' plans after any chain, in order; null, back to the app's.
+    fallbacks?: Chain | null;
+    // A new tier's chains, copied from this one.
+    from?: string;
+  }) => {
     await runsOrg(ctx, "change its tiers");
     const { tiers, kinds, templates: kept } = await orgTiersOf(ctx.as());
     const app = appTiersOf(ctx);

@@ -257,7 +257,47 @@ export const tiers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "tiers.save": actionTiersSave,
+    "tiers.save": {
+      ...actionTiersSave,
+      input: {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "fallbacks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 8
+          },
+          "from": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "maxItems": 8
+            }
+          },
+          "tier": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "modelChoice": {
