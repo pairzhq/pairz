@@ -1024,3 +1024,26 @@ test("a resource entry's input comes from its run's typed first parameter, whate
     assert.ok(message.includes(part), message);
   }
 });
+
+test("a resource entry that default-exports a function or a class, a web component, is left alone", async () => {
+  const dir = tempDir();
+  const write = (name: string, source: string) => {
+    const path = join(dir, name);
+    writeFileSync(path, source);
+    return path;
+  };
+  const entries = [
+    write(
+      "Panel.tsx",
+      "export default function Panel(props: { name: string }) { return <div>{props.name}</div>; }",
+    ),
+    write("greet.ts", "export default function greet(input: { name: string }) { return input; }"),
+    write("Thing.ts", "export default class Thing { run(input: { name: string }) {} }"),
+    write("named.ts", "function named(input: { name: string }) {}\nexport default named;"),
+  ];
+  const results = await schemasFromTypes(
+    entries.map((file) => ({ file, kind: "resources" as const })),
+    { ts },
+  );
+  for (const file of entries) assert.equal(results.get(file), undefined, file);
+});

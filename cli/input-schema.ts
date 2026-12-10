@@ -743,6 +743,8 @@ function declarationSchema(
       : api.isVariableDeclaration(exported)
       ? exported.initializer
       : undefined);
+  // A resource entry may be a function or a class (a web component): no object, no input.
+  if (!initial && kind === "resources") return;
   if (!initial) throw new Error(`${key}: expected a default export`);
   let expr = initial;
   const seen = new Set<ts.Expression>();
