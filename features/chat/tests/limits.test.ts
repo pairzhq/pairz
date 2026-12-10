@@ -1,7 +1,8 @@
 /**
  * Chat's limits, as its inputs' types say them: a schema made from a type can't name a constant,
  * so each type writes its value out. These keep the two alike: a media type, a file's content, a
- * title, how many files a message sends, and the fields every ask has.
+ * title, how many files a message sends, the fields every ask has, and how much of a cut tool
+ * result one read gives.
  */
 import { assertEquals } from "@std/assert";
 import { test } from "../../../testing/mod.ts";
@@ -9,6 +10,7 @@ import { chat } from "../mod.ts";
 import { BASE64, FILE_DATA, MEDIA_TYPE, MEDIA_TYPE_LENGTH, MOST_FILES } from "../lib/file.ts";
 import { LONGEST_TITLE } from "../lib/types.ts";
 import { ASKED } from "../collections/approval.ts";
+import { READ } from "../lib/kept.ts";
 
 type Schema = {
   properties?: Record<string, Schema>;
@@ -60,4 +62,13 @@ test("chat: the fields every ask has are the approval collection's", () => {
     [...ASKED].sort(),
     ["_id", ...Object.keys(schema?.properties ?? {})].sort(),
   );
+});
+
+test("chat: read_tool_result reads at most what its constant says", () => {
+  const tools = chat.resources?.tools as Record<string, { input?: Schema }>;
+  const limit = tools.read_tool_result.input?.properties?.limit;
+  assertEquals([limit?.maximum, limit?.description], [
+    READ.most,
+    `How much (characters; ${READ.most} at most).`,
+  ]);
 });

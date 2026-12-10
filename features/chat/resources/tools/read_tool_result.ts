@@ -4,16 +4,13 @@
  * or from where a word is found. It reads the whole of it from the file it was
  * kept in, so its offsets are the cut's.
  */
-import type { File } from "../collections/file.ts";
-import { text as textOf } from "./file.ts";
-import type { Message } from "../collections/message.ts";
-import { cutFile, RESULTS } from "./kept.ts";
-import { type Step, tool } from "./types.ts";
+import type { File } from "../../collections/file.ts";
+import { text as textOf } from "../../lib/file.ts";
+import type { Message } from "../../collections/message.ts";
+import { cutFile, READ } from "../../lib/kept.ts";
+import { type Step, tool } from "../../lib/types.ts";
 
-/** The most one read returns (characters: under the cut, with its first line), and the steps it looks back through. */
-const READ = { most: RESULTS.chars - 200, steps: 400 };
-
-export const readToolResult = tool({
+export default tool({
   title: "Read a tool result",
   annotations: { readOnly: true },
   // Offered once one of the agent's results here was cut, and only then: an agent with no tools
@@ -30,27 +27,33 @@ export const readToolResult = tool({
   description: "Read more of one of your tool results in this conversation that was cut " +
     '(it ends with "[Cut: …]"): from offset, or from where search is found. Give call as ' +
     "the cut says.",
-  input: {
-    type: "object",
-    properties: {
-      call: { type: "string", minLength: 1, description: "The call's id, as the cut says." },
-      offset: { type: "integer", minimum: 0, description: "Where to start (characters)." },
-      limit: {
-        type: "integer",
-        minimum: 1,
-        maximum: READ.most,
-        description: `How much (characters; ${READ.most} at most).`,
-      },
-      search: {
-        type: "string",
-        minLength: 1,
-        maxLength: 512,
-        description: "Start where this is next found, at offset or after.",
-      },
-    },
-    required: ["call"],
-  },
-  run: async ({ call, offset, limit, search }, ctx) => {
+  // `limit`'s most is READ.most, written out (tests/limits.test.ts keeps them alike).
+  run: async ({ call, offset, limit, search }: {
+    /**
+     * The call's id, as the cut says.
+     * @minLength 1
+     */
+    call: string;
+    /**
+     * Where to start (characters).
+     * @integer
+     * @minimum 0
+     */
+    offset?: number;
+    /**
+     * How much (characters; 31800 at most).
+     * @integer
+     * @minimum 1
+     * @maximum 31800
+     */
+    limit?: number;
+    /**
+     * Start where this is next found, at offset or after.
+     * @minLength 1
+     * @maxLength 512
+     */
+    search?: string;
+  }, ctx) => {
     const id = String(call);
     const steps = await ctx.db.collection<Message>("message").find(
       { thread: ctx.thread, from: ctx.agent, toolCalls: { $exists: true } },

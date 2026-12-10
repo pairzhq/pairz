@@ -4490,17 +4490,18 @@
           "input": {
             "type": "object",
             "properties": {
-              "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "How many (default 20)."
-              },
               "in": {
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
+              },
+              "limit": {
+                "type": "integer",
+                "description": "How many (default 20).",
+                "minimum": 1,
+                "maximum": 50
               }
-            }
+            },
+            "additionalProperties": false
           }
         },
         {
@@ -4510,24 +4511,25 @@
           "input": {
             "type": "object",
             "properties": {
+              "before": {
+                "type": "string",
+                "description": "Only messages before this time (ISO)."
+              },
               "conversation": {
                 "type": "string",
                 "description": "Its id."
               },
               "limit": {
                 "type": "integer",
+                "description": "How many (default 30).",
                 "minimum": 1,
-                "maximum": 100,
-                "description": "How many (default 30)."
-              },
-              "before": {
-                "type": "string",
-                "description": "Only messages before this time (ISO)."
+                "maximum": 100
               }
             },
             "required": [
               "conversation"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -4539,30 +4541,31 @@
             "properties": {
               "call": {
                 "type": "string",
-                "minLength": 1,
-                "description": "The call's id, as the cut says."
-              },
-              "offset": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Where to start (characters)."
+                "description": "The call's id, as the cut says.",
+                "minLength": 1
               },
               "limit": {
                 "type": "integer",
+                "description": "How much (characters; 31800 at most).",
                 "minimum": 1,
-                "maximum": 31800,
-                "description": "How much (characters; 31800 at most)."
+                "maximum": 31800
+              },
+              "offset": {
+                "type": "integer",
+                "description": "Where to start (characters).",
+                "minimum": 0
               },
               "search": {
                 "type": "string",
+                "description": "Start where this is next found, at offset or after.",
                 "minLength": 1,
-                "maxLength": 512,
-                "description": "Start where this is next found, at offset or after."
+                "maxLength": 512
               }
             },
             "required": [
               "call"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }

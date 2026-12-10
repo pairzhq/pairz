@@ -5,7 +5,7 @@
  */
 import { assertEquals } from "@std/assert";
 import { test } from "../../../testing/mod.ts";
-import { readToolResult } from "../lib/results.ts";
+import readToolResult from "../resources/tools/read_tool_result.ts";
 import type { Thread } from "../collections/thread.ts";
 
 type Offer = (agent: string, thread: Thread, ctx: unknown) => boolean;

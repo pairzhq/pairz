@@ -38,7 +38,9 @@ import eventTurnRequested from "./events/turn.requested.ts";
 import processorChatFailed from "./processors/chat.failed.ts";
 import processorChatTurn from "./processors/chat.turn.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsListConversations from "./resources/tools/list_conversations.ts";
+import resourceToolsReadConversation from "./resources/tools/read_conversation.ts";
+import resourceToolsReadToolResult from "./resources/tools/read_tool_result.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import scheduleChatKeep from "./schedules/chat.keep.ts";
 import scheduleChatPrune from "./schedules/chat.prune.ts";
@@ -1791,7 +1793,87 @@ export const chat: Feature = defineFeature({
   },
   resources: {
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "list_conversations": {
+        ...resourceToolsListConversations,
+        input: {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "How many (default 20).",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "read_conversation": {
+        ...resourceToolsReadConversation,
+        input: {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "string",
+              "description": "Only messages before this time (ISO)."
+            },
+            "conversation": {
+              "type": "string",
+              "description": "Its id."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "How many (default 30).",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "conversation"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "read_tool_result": {
+        ...resourceToolsReadToolResult,
+        input: {
+          "type": "object",
+          "properties": {
+            "call": {
+              "type": "string",
+              "description": "The call's id, as the cut says.",
+              "minLength": 1
+            },
+            "limit": {
+              "type": "integer",
+              "description": "How much (characters; 31800 at most).",
+              "minimum": 1,
+              "maximum": 31800
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Where to start (characters).",
+              "minimum": 0
+            },
+            "search": {
+              "type": "string",
+              "description": "Start where this is next found, at offset or after.",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "call"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
     "usageNames": resourceUsageNames,
   },
   schedules: {

@@ -23,6 +23,12 @@ import type { Context } from "../../../runtime/mod.ts";
  */
 export const RESULTS = { chars: 32_000, file: 5_000_000 };
 
+/**
+ * What `read_tool_result` reads: the most at once (characters: under the
+ * cut, with its first line), and the steps it looks back through.
+ */
+export const READ = { most: RESULTS.chars - 200, steps: 400 };
+
 const DATA_URL = /data:([\w.+-]+\/[\w.+-]+);base64,([A-Za-z0-9+/]+={0,2})/g;
 
 /** A file's place in a result: `[file shot-1.png: image/png, 1.7 MB, id <id>]`. */
