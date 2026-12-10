@@ -296,8 +296,8 @@ After changing docs, run `python3 scripts/docs-index.py && deno fmt docs`: it re
 lists. `node scripts/llms.ts` remakes `llms.txt`, each page with its size.
 
 Every export is in 2 pages made from the code, which nobody edits by hand: `docs/digest.md`, the API
-in brief (every export of every entry point, a line each, within 32 kB), and
-`docs/reference/exports.md`, each export whole, which `pairz docs <name>` prints one at a time.
+in brief (every export of every entry point, a line each with its doc's first words, within 48 kB),
+and `docs/reference/exports.md`, each export whole, which `pairz docs <name>` prints one at a time.
 After changing an export, run `deno run -A scripts/digest.ts` and commit what it writes (CI runs it
 with `--check`, which fails while they're stale). `deno fmt` leaves them as they're written.
 

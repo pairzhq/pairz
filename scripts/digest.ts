@@ -2,11 +2,12 @@
  * Pairz's API, read from the code: every export of every entry point
  * (`deno.json`'s `exports`), as `deno doc` sees it, written twice.
  *
- * - `docs/digest.md`, the API in brief, within `BUDGET` (about 30 kB): each
- *   entry point's exports, with a short signature (a function's parameters,
- *   an object parameter's keys) and the types by name, then each doc's first
- *   sentence cut to what room is left: none, at today's 1,100-odd exports. An
- *   export that more entry points export is listed once, where it's from.
+ * - `docs/digest.md`, the API in brief, within `BUDGET` (48 kB): each entry
+ *   point's exports, with a short signature (a function's parameters, an
+ *   object parameter's keys) and the types by name, then each doc's first
+ *   sentence cut to what room is left: its first words, at today's 1,100-odd
+ *   exports. An export that more entry points export is listed once, where
+ *   it's from.
  * - `docs/reference/exports.md`, the whole of it: each export's import, its
  *   full signature with its members' docs, and its doc, under a heading of
  *   its own, for `pairz docs <name>` to print one at a time. Nobody reads it
@@ -25,8 +26,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const DIGEST = "docs/digest.md";
 export const EXPORTS = "docs/reference/exports.md";
-/** The digest's size it should stay under, in bytes: about what a model reads in one go. */
-export const BUDGET = 32_000;
+/**
+ * The digest's size it should stay under, in bytes: about what a model reads in one go, and room
+ * for each export's line to keep the first words of its doc.
+ */
+export const BUDGET = 48_000;
 
 // ---------------------------------------------------------------------------
 // What `deno doc --json` says (its format 2), as far as this reads it

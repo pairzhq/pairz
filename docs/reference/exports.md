@@ -26,7 +26,7 @@ type ActionDef = {
   record?: boolean;
   /** Fields its calls are recorded without, as dot paths (as a collection's `private`), in its input and its result alike: personal data (`["buyer", "passengers"]`) stays out of the log. A call's id still hashes the whole input, so a retry with the same input finds the call, and a changed one is a new call. A result that had any is kept whole apart (`sys.results`, no events), so a retry answers with all of it. */
   private?: string[];
-  /** Safe inside another's transaction: it does only what commits with it (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`, and calls of other atomic Actions), so a transaction's `tx.call` runs it there (see `TransactionScope.call`). Called so, its `ctx.transaction` joins the one it's in, and `ctx.stream`, `ctx.fetch`, `ctx.workers`, `ctx.cancel` and `ctx.disconnect` throw. Called any other way, it runs as any Action does. */
+  /** Safe inside another's transaction: it does only what commits with it (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`, and calls of other atomic Actions), so a transaction's `tx.call` runs it there (see `TransactionScope.call`). Called so, its `ctx.transaction` joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers` and `ctx.cancel` throw, and `ctx.disconnect` waits for the commit. Called any other way, it runs as any Action does. */
   atomic?: boolean;
   /** Run as this named system grant after checking the caller. Writes record the grant via the caller. */
   as?: string;
@@ -457,6 +457,8 @@ type Context = {
   metrics: Metrics;
   /** Calls to outside services (Meta, Stripe, Google…): the platform's `fetch` unless `createRuntime({ fetch })` replaced it, as tests do with a fake. */
   fetch: typeof fetch;
+  /** True when the runtime runs in test mode (`createRuntime({ testMode: true })`): a server for an app's end-to-end tests, answering this machine alone. A feature lifts what keeps one caller from asking too much (sign-in's tries). */
+  testMode?: boolean;
   resources: Resources;
   adapters: Adapters;
   /** Workers of the kinds features declare (a computer…), sent jobs by kind and id. */
@@ -487,7 +489,7 @@ type Context = {
   unschedule(id: string): Promise<boolean>;
   /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. False when nothing was running. */
   cancel(target: { call: string } | { processor: string; key: string }): Promise<boolean>;
-  /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. */
+  /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the transaction commits, and none if it rolls back: it answers 0 at once. */
   disconnect(actor: Actor): Promise<number>;
   /** Appends a document to a records collection, and returns its `_id`. It goes with this job's next write, or when the job ends (even failing), so it costs no round trip of its own and is kept whatever the job does next. */
   record(collection: string, doc: Record<string, unknown>): string;
@@ -1416,6 +1418,20 @@ type Row = Record<string, unknown>
 
 A row a SQL statement returned, as the database driver gives it.
 
+### RunPairzGenIfNew
+
+```ts
+import type { RunPairzGenIfNew } from "pairz";
+type RunPairzGenIfNew = string & {
+  readonly [notGenerated]: never;
+}
+```
+
+A member of each list of names `pairz gen` writes (`pairz-env.d.ts`) that no string is: it
+stands for the names gen hasn't seen yet, so the type error on a name added since says what to
+do. `Argument of type '"item"' is not assignable to parameter of type 'RunPairzGenIfNew |
+"order"'`: when `item` is new, run `pairz gen`; when it isn't, it's not one of the app's names.
+
 ### Runtime
 
 ```ts
@@ -2186,6 +2202,8 @@ function createExecutor(options: {
   metrics?: Metrics;
   /** What feature code (`ctx.fetch`) calls outside services with (default: the platform's). */
   fetch?: typeof fetch;
+  /** Its runtime runs in test mode: feature code sees `ctx.testMode`. */
+  testMode?: boolean;
 }): Executor
 ```
 
@@ -2230,6 +2248,8 @@ function createOwner(options: {
   warn?: ((message: string) => void) | false;
   /** How often an owner that hasn't committed since makes sure it still holds its store, in ms (5 000 by default): an empty fenced transaction, which another owner's `open` makes fail, so an idle owner finds out it was taken over (`lost`) without waiting for its next write. On the `clock`. `false` never checks: a store no other process can open. */
   fenceCheck?: number | false;
+  /** Test mode, for a server an app's end-to-end tests drive on this machine (see fetch.ts): it answers this machine's requests alone, and lifts what keeps one person from asking too much: tickets a minute, browsers at once, and what features count (`ctx.testMode`: sign-in's tries). It doesn't start where the app's `links` origin is public. */
+  testMode?: boolean;
 }): Promise<Owner>
 ```
 
@@ -2264,6 +2284,8 @@ function createRuntime(options: {
   warn?: ((message: string) => void) | false;
   /** How often, in ms, an owner that hasn't committed lately makes sure it still holds its store (5 000 by default), so an idle one finds out another took it over (`runtime.lost`); `false` never checks, for a store no other process can open. */
   fenceCheck?: number | false;
+  /** Test mode, for a server an app's end-to-end tests drive on this machine: it answers this machine's requests alone (anything else is refused, 403), and lifts what keeps one person from asking too much: tickets a minute (`browsers.tickets`), browsers at once (`browsers.sockets`), and what features count (`ctx.testMode`: sign-in's tries). It doesn't start where the app's `links` origin is public, and `listen` serves it on a loopback address only. */
+  testMode?: boolean;
 }): Promise<Runtime>
 ```
 
@@ -2376,6 +2398,35 @@ or a name it doesn't know (`invalid`), something that isn't there (`notFound`). 
 caller's own request and nothing past it, so it's public: a model told one can say it to its
 person, or mend its call. Where the words would carry what the caller may not see, a site makes
 a plain `failure` instead.
+
+### forwarded
+
+```ts
+import { forwarded } from "pairz";
+function forwarded(request: Request): boolean
+```
+
+Whether a request says a proxy forwarded it (see `PROXIED`), or came through a front.
+
+### fromHere
+
+```ts
+import { fromHere } from "pairz";
+function fromHere(request: Request): boolean
+```
+
+Whether a request is this machine's, to this machine: what dev sign-in
+answers, and all a runtime in test mode answers. The socket it came on is
+loopback (its client address, as the listener saw it), and so is the host
+it's for (the site the browser asked for), and nothing says a proxy
+forwarded it (`forwarded`): one on this machine reaches the app over
+loopback, and may rewrite `Host` to the app's own. No header makes it so
+(`Host: localhost` from elsewhere isn't), nor does a page another site
+served whose name now points here; a request whose address nobody set is
+from nowhere known, never here. A proxy that says nothing of whom it
+forwards for (nginx's `proxy_pass` as it comes) can't be told from this
+machine: what goes by this refuses to start where the app's `links`
+origin is public.
 
 ### grant
 
@@ -8452,7 +8503,9 @@ nobody signs up, and there's no email to reset by.
   through an Action of the app's that says who may), `password.import`
   brings one with the hash another app kept (bcrypt's `$2a$`, `$2b$`,
   `$2y$`; hashed again our way at the first sign-in), and
-  `password.remove` takes one away, with every session.
+  `password.remove` takes one away, with every session. Each is atomic:
+  an import calls them in its transaction, with identity's `person.set`
+  and the app's own records, all or nothing.
 - **Signing in:** `password.sign-in` `{ identifier, password }`, one
   refusal for anything wrong (`unauthorized`), as slow for an identifier
   nobody has. An identifier is read without spaces and case, and without
@@ -11666,6 +11719,13 @@ type AppBarItem = {
 
 One of the app's places: where it goes, what it's called, maybe an icon.
 
+### AppBarProps
+
+```ts
+import type { AppBarProps } from "pairz/web";
+type AppBarProps = ComponentProps<typeof AppBar>
+```
+
 ### AudioPlayer
 
 ```ts
@@ -11729,6 +11789,13 @@ type AutocompleteOption = {
 
 One choice: a `key` the field uses, what it shows, and maybe an avatar before it.
 
+### AutocompleteProps
+
+```ts
+import type { AutocompleteProps } from "pairz/web";
+type AutocompleteProps = ComponentProps<typeof Autocomplete>
+```
+
 ### Avatar
 
 ```ts
@@ -11750,6 +11817,13 @@ function Avatar({ name, kind, size, icon, picture, initial, tint, title, classNa
 }): ReactNode
 ```
 
+### AvatarProps
+
+```ts
+import type { AvatarProps } from "pairz/web";
+type AvatarProps = ComponentProps<typeof Avatar>
+```
+
 ### Badge
 
 ```ts
@@ -11758,6 +11832,13 @@ function Badge({ tone, variant, className, children, ...rest }: {
   tone?: Tone;
   variant?: "soft" | "outline" | "solid";
 } & ComponentProps<"span">): ReactNode
+```
+
+### BadgeProps
+
+```ts
+import type { BadgeProps } from "pairz/web";
+type BadgeProps = ComponentProps<typeof Badge>
 ```
 
 ### Barcode
@@ -11872,6 +11953,13 @@ function Card({ as, padding, interactive, title, icon, action, level, className,
 } & Omit<ComponentProps<"div"> & ComponentProps<"button"> & ComponentProps<"a">, "ref" | "title">): ReactNode
 ```
 
+### CardProps
+
+```ts
+import type { CardProps } from "pairz/web";
+type CardProps = ComponentProps<typeof Card>
+```
+
 ### Checkbox
 
 ```ts
@@ -11880,6 +11968,13 @@ function Checkbox({ label, className, ...rest }: {
   label?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<"input">, "type">): ReactNode
+```
+
+### CheckboxProps
+
+```ts
+import type { CheckboxProps } from "pairz/web";
+type CheckboxProps = ComponentProps<typeof Checkbox>
 ```
 
 ### Chip
@@ -11897,6 +11992,13 @@ function Chip({ variant, size, icon, as, href, onClick, className, title, childr
   title?: string;
   children: ReactNode;
 }): ReactNode
+```
+
+### ChipProps
+
+```ts
+import type { ChipProps } from "pairz/web";
+type ChipProps = ComponentProps<typeof Chip>
 ```
 
 ### Clock
@@ -11976,7 +12078,10 @@ type Column<R> = {
   sortable?: boolean;
   /** Sorted by value: `row[key]` when it's a number, else the number in its text. */
   numeric?: boolean;
+  /** Where its cells' contents sit, and its header's unless `headerAlign` says: `left` by default. */
   align?: "left" | "right" | "center";
+  /** Where its header's title sits, when not where its cells' do (`align`). */
+  headerAlign?: "left" | "right" | "center";
   /** Its width: pixels, or any CSS length (`"30%"`). Without it, the table shares the width out. */
   width?: number | string;
   /** Its cells kept on one line (a date, an amount). */
@@ -12092,6 +12197,77 @@ function DataTable<R>(props: DataTableProps<R>): ReactNode
 
 Lists, searches and exports the visible columns of a page or a client-side list.
 
+### DataTableProps
+
+```ts
+import type { DataTableProps } from "pairz/web";
+type DataTableProps<R> = {
+  columns: Column<R>[];
+  rows: R[];
+  /** What the table is, said to screen readers ("Items"). */
+  label?: string;
+  /** On the server: every matching row's count; `rows` is then the page. */
+  total?: number;
+  /** What it shows (search, sort, page), when the screen keeps it; with `onState`. */
+  state?: TableState;
+  /** Rows to a page at first (25). */
+  pageSize?: number;
+  /** The page sizes to choose from (10, 25, 50, 100; `false`: no choosing). */
+  pageSizes?: number[] | false;
+  /** Keep the page-size menu when only one size is offered. */
+  showSinglePageSize?: boolean;
+  /** A box to tick per row: yes when there are `actions`. */
+  selectable?: boolean;
+  /** The search box (yes). */
+  search?: boolean;
+  /** The search box's placeholder ("Search", the `toolkit.search` words). */
+  searchPlaceholder?: string;
+  /** The column chooser (yes). */
+  chooseColumns?: boolean;
+  /** The export menu's formats (CSV, Excel, PDF); `false`: none. */
+  exports?: ExportChoice[] | false;
+  /** Ordered menu choices including custom format names. */
+  exportChoices?: FormatChoice<string>[];
+  /** An export's file name, without its extension ("export"). */
+  exportName?: string;
+  /** Export every row that matches (searched and sorted), not only the page shown. */
+  exportAll?: boolean;
+  /** How the files are made (see `export.ts`). */
+  exportOptions?: ExportOptions;
+  /** Settings for table files. When given, these take the place of exportOptions. */
+  tableExportOptions?: TableExportOptions;
+  /** Additional or replacement formats for this table, keyed by name. */
+  formats?: Record<string, TableExportFormat>;
+  /** Totals by column key, shown below the body and included in each file. */
+  footerRows?: Record<string, ExportCell>[];
+  /** What it says when no row shows ("Nothing to show"). */
+  empty?: ReactNode;
+  loading?: boolean;
+  /** Rows under the others (`<tr>`s of totals). */
+  footer?: ReactNode;
+  /** Whether the `detail` rows are open at first: `true` shows them always (no button), or a function says per row (the button still closes and opens it). */
+  detailOpen?: boolean | ((row: R) => boolean);
+  /** The table's layout: `"auto"` (the browser shares the width out by content) or `"fixed"` (by the columns' `width`s, the rest shared evenly; cells never widen their column). */
+  layout?: "auto" | "fixed";
+  /** A button or filter beside the built-in tools. */
+  toolbarContent?: ReactNode;
+  /** The toolbar's parts in order, at its start and its end: `{ start: ["content", "actions"], end: ["search", "columns", "export"] }` by default. `content` is `toolbarContent`, `actions` the ticked rows' buttons. A part neither side lists isn't shown. */
+  toolbarLayout?: TableToolbarLayout;
+  /** Show the toolbar (the default). */
+  toolbar?: boolean;
+  pagination?: boolean;
+  /** The table element's id. */
+  id?: string;
+  className?: string;
+  rowKey(row: R): Key;
+  onState?(state: TableState): void;
+  /** The toolbar's start: the page's actions, given the ticked rows' keys (Delete, Email…). */
+  actions?(selected: Key[], clear: () => void): ReactNode;
+  /** A row under each one, shown by a button at its start. */
+  detail?(row: R): ReactNode;
+}
+```
+
 ### DatePicker
 
 ```ts
@@ -12100,6 +12276,13 @@ function DatePicker({ value, onChange, today, format, min, max, weekStart, month
   value?: string;
   onChange(day: string): void;
 }): ReactNode
+```
+
+### DatePickerProps
+
+```ts
+import type { DatePickerProps } from "pairz/web";
+type DatePickerProps = ComponentProps<typeof DatePicker>
 ```
 
 ### DateRange
@@ -12130,6 +12313,13 @@ function DateRangePicker({ value, onChange, today, format, min, max, presets, se
   seconds?: boolean;
   onChange(range: DateRange): void;
 }): ReactNode
+```
+
+### DateRangePickerProps
+
+```ts
+import type { DateRangePickerProps } from "pairz/web";
+type DateRangePickerProps = ComponentProps<typeof DateRangePicker>
 ```
 
 ### DateTimePicker
@@ -12170,6 +12360,13 @@ function DateTimePicker({ value, onChange, today, timeZone, format, min, max, mi
   disabled?: boolean;
   onChange(value: DayTime): void;
 }): ReactNode
+```
+
+### DateTimePickerProps
+
+```ts
+import type { DateTimePickerProps } from "pairz/web";
+type DateTimePickerProps = ComponentProps<typeof DateTimePicker>
 ```
 
 ### DayFormat
@@ -12236,6 +12433,13 @@ function DetailList({ item, fields, layout, bare, depth, className }: {
 }): ReactNode
 ```
 
+### DetailListProps
+
+```ts
+import type { DetailListProps } from "pairz/web";
+type DetailListProps = ComponentProps<typeof DetailList>
+```
+
 ### DetailValue
 
 ```ts
@@ -12283,6 +12487,13 @@ function Dialog({ open, onClose, title, description, label, size, placement, foc
 }): ReactNode
 ```
 
+### DialogProps
+
+```ts
+import type { DialogProps } from "pairz/web";
+type DialogProps = ComponentProps<typeof Dialog>
+```
+
 ### DisplayMode
 
 ```ts
@@ -12312,6 +12523,13 @@ function Drawer({ open, onClose, side, title, label, className, children }: {
   children?: ReactNode;
   onClose(): void;
 }): ReactNode
+```
+
+### DrawerProps
+
+```ts
+import type { DrawerProps } from "pairz/web";
+type DrawerProps = ComponentProps<typeof Drawer>
 ```
 
 ### Drawing
@@ -12362,6 +12580,13 @@ function EmptyState({ icon, tone, title, heading, id, action, className, childre
 }): ReactNode
 ```
 
+### EmptyStateProps
+
+```ts
+import type { EmptyStateProps } from "pairz/web";
+type EmptyStateProps = ComponentProps<typeof EmptyState>
+```
+
 ### ExportCell
 
 ```ts
@@ -12409,9 +12634,11 @@ How the files are made.
 
 ```ts
 import { Field } from "pairz/web";
-function Field({ label, hint, error, required, htmlFor, layout, labelWidth, controlWidth, className, children }: {
+function Field({ label, hint, hintAlign, error, required, htmlFor, layout, labelWidth, controlWidth, className, children }: {
   label: ReactNode;
   hint?: ReactNode;
+  /** Where the hint (or the error in its place) sits under the control: its start by default. */
+  hintAlign?: "start" | "center" | "end";
   error?: ReactNode;
   /** Marks the label: a value is needed. */
   required?: boolean;
@@ -12426,6 +12653,13 @@ function Field({ label, hint, error, required, htmlFor, layout, labelWidth, cont
   className?: string;
   children: ReactNode | ((control: Control) => ReactNode);
 }): ReactNode
+```
+
+### FieldProps
+
+```ts
+import type { FieldProps } from "pairz/web";
+type FieldProps = ComponentProps<typeof Field>
 ```
 
 ### FileInput
@@ -12463,6 +12697,13 @@ function FileInput({ id, name, accept, multiple, required, disabled, placeholder
 }): ReactNode
 ```
 
+### FileInputProps
+
+```ts
+import type { FileInputProps } from "pairz/web";
+type FileInputProps = ComponentProps<typeof FileInput>
+```
+
 ### Form
 
 ```ts
@@ -12477,6 +12718,13 @@ function Form({ onSubmit, gap, className, children, ...rest }: {
   /** The form's own save, after its parts': given the values they handed up. */
   onSubmit?(values: Record<string, unknown>, form: HTMLFormElement): unknown;
 } & FormAttributes): ReactNode
+```
+
+### FormProps
+
+```ts
+import type { FormProps } from "pairz/web";
+type FormProps = ComponentProps<typeof Form>
 ```
 
 ### Grid
@@ -12512,17 +12760,40 @@ function GridItem({ span, as, className, style, children, ...rest }: {
 
 A grid's child that spans more than one column (`span`).
 
+### GridItemProps
+
+```ts
+import type { GridItemProps } from "pairz/web";
+type GridItemProps = ComponentProps<typeof GridItem>
+```
+
+### GridProps
+
+```ts
+import type { GridProps } from "pairz/web";
+type GridProps = ComponentProps<typeof Grid>
+```
+
 ### Heading
 
 ```ts
 import { Heading } from "pairz/web";
-function Heading({ level, size, className, children, ...rest }: {
+function Heading({ level, size, align, className, children, ...rest }: {
   level?: 1 | 2 | 3 | 4;
   /** Sized as another level's (an `h2` that looks like an `h3`). */
   size?: 1 | 2 | 3 | 4;
+  /** Where its words sit, as `Text`'s do: a centred title over a centred subtitle. */
+  align?: "start" | "center" | "end";
   className?: string;
   children?: ReactNode;
 } & Omit<ComponentProps<"h2">, "className" | "children">): ReactNode
+```
+
+### HeadingProps
+
+```ts
+import type { HeadingProps } from "pairz/web";
+type HeadingProps = ComponentProps<typeof Heading>
 ```
 
 ### ICONS
@@ -12532,7 +12803,7 @@ import { ICONS } from "pairz/web";
 const ICONS: IconName[]
 ```
 
-Every icon's name.
+Every icon's name, in order: what `IconName` takes.
 
 Values: `activity`, `alert`, `archive`, `attach`, `ban`, `bell`, `bot`, `branch`, `building`, `chart`, `cart`, `chat`, `chat-round`, `check`, `check-circle`, `chevron`, `chevron-down`, `chevron-left`, `close`, `compose`, `computer`, `credit-card`, `copy`, `down`, `download`, `enter`, `external`, `eye`, `eye-off`, `file`, `folder`, `gift`, `globe`, `hash`, `home`, `image`, `info`, `invite`, `lock`, `mail`, `menu`, `mic`, `mic-off`, `more`, `move`, `note`, `panel`, `pause`, `pencil`, `person`, `play`, `piggy-bank`, `plus`, `refresh`, `restore`, `retry`, `search`, `selector`, `send`, `server`, `settings`, `share`, `shield`, `sidebar`, `signout`, `sparkles`, `stop`, `star`, `trash`, `tags`, `terminal`, `tool`, `users`, `waveform`.
 
@@ -12579,7 +12850,15 @@ import type { IconName } from "pairz/web";
 type IconName = keyof typeof PATHS
 ```
 
-An icon of the toolkit's, by name: one of `ICONS`.
+A toolkit icon's name: one of `ICONS`. A name that isn't one (from data, or a guess) draws
+`UNKNOWN_ICON`, a plain ring, and the console says so once per name.
+
+### IconProps
+
+```ts
+import type { IconProps } from "pairz/web";
+type IconProps = ComponentProps<typeof Icon>
+```
 
 ### InlineEdit
 
@@ -12612,6 +12891,13 @@ function Input({ icon, end, addon, addonEnd, size, invalid, className, ...rest }
   invalid?: boolean;
   className?: string;
 } & Omit<ComponentProps<"input">, "size">): ReactNode
+```
+
+### InputProps
+
+```ts
+import type { InputProps } from "pairz/web";
+type InputProps = ComponentProps<typeof Input>
 ```
 
 ### Justify
@@ -12682,6 +12968,13 @@ type ListGroupItem = {
 
 A row: where it goes or what it does, and what it says.
 
+### ListGroupProps
+
+```ts
+import type { ListGroupProps } from "pairz/web";
+type ListGroupProps = ComponentProps<typeof ListGroup>
+```
+
 ### LiveClock
 
 ```ts
@@ -12695,6 +12988,13 @@ function LiveClock({ format, timeZone, label, className }: {
   label?: string;
   className?: string;
 }): ReactNode
+```
+
+### LiveClockProps
+
+```ts
+import type { LiveClockProps } from "pairz/web";
+type LiveClockProps = ComponentProps<typeof LiveClock>
 ```
 
 ### Logo
@@ -12721,6 +13021,13 @@ function LongText({ text, lines, className }: {
   lines?: number;
   className?: string;
 }): ReactNode
+```
+
+### LongTextProps
+
+```ts
+import type { LongTextProps } from "pairz/web";
+type LongTextProps = ComponentProps<typeof LongText>
 ```
 
 ### Markdown
@@ -12772,6 +13079,13 @@ type MenuItem = {
 }
 ```
 
+### MenuProps
+
+```ts
+import type { MenuProps } from "pairz/web";
+type MenuProps = ComponentProps<typeof Menu>
+```
+
 ### MenuTrigger
 
 ```ts
@@ -12801,6 +13115,13 @@ function MultiPicker<T extends string>({ label, values, options, onChange, none,
 ```
 
 Several choices of a list, ticked.
+
+### MultiPickerProps
+
+```ts
+import type { MultiPickerProps } from "pairz/web";
+type MultiPickerProps<T extends string = string> = Parameters<typeof MultiPicker>[0]
+```
 
 ### NavItem
 
@@ -12849,6 +13170,13 @@ function Notice({ tone, title, icon, action, role, className, children }: {
   className?: string;
   children?: ReactNode;
 }): ReactNode
+```
+
+### NoticeProps
+
+```ts
+import type { NoticeProps } from "pairz/web";
+type NoticeProps = ComponentProps<typeof Notice>
 ```
 
 ### PAGE_SIZES
@@ -12905,6 +13233,13 @@ function Page({ title, heading, id, description, icon, leading, back, badges, ac
 }): ReactNode
 ```
 
+### PageProps
+
+```ts
+import type { PageProps } from "pairz/web";
+type PageProps = ComponentProps<typeof Page>
+```
+
 ### PageSize
 
 ```ts
@@ -12930,6 +13265,13 @@ function Pagination({ total, state, onState, sizes, showSinglePageSize, classNam
   className?: string;
   onState(state: TableState): void;
 }): ReactNode
+```
+
+### PaginationProps
+
+```ts
+import type { PaginationProps } from "pairz/web";
+type PaginationProps = ComponentProps<typeof Pagination>
 ```
 
 ### Palette
@@ -13172,6 +13514,13 @@ type PickerOption<T extends string = string> = {
 
 One option: its value, and what it says.
 
+### PickerProps
+
+```ts
+import type { PickerProps } from "pairz/web";
+type PickerProps<T extends string = string> = Parameters<typeof Picker>[0]
+```
+
 ### Picture
 
 ```ts
@@ -13196,6 +13545,13 @@ function Popover({ label, trigger, side, align, width, className, children }: {
   children: ReactNode | ((close: () => void) => ReactNode);
   trigger(props: PopoverTrigger): ReactNode;
 }): ReactNode
+```
+
+### PopoverProps
+
+```ts
+import type { PopoverProps } from "pairz/web";
+type PopoverProps = ComponentProps<typeof Popover>
 ```
 
 ### PopoverTrigger
@@ -13260,6 +13616,13 @@ function Radio({ label, className, ...rest }: {
   label?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<"input">, "type">): ReactNode
+```
+
+### RadioProps
+
+```ts
+import type { RadioProps } from "pairz/web";
+type RadioProps = ComponentProps<typeof Radio>
 ```
 
 ### RailItem
@@ -13452,6 +13815,13 @@ function RowsEditor<R>({ rows, onChange, make, render, rowKey, rowLabel, error, 
 }): ReactNode
 ```
 
+### RowsEditorProps
+
+```ts
+import type { RowsEditorProps } from "pairz/web";
+type RowsEditorProps<R> = Parameters<typeof RowsEditor>[0]
+```
+
 ### SIGN_IN_WORDS
 
 ```ts
@@ -13594,18 +13964,34 @@ function Screen({ footer, className, children, ...rest }: {
 } & Omit<ComponentProps<"div">, "className" | "children">): ReactNode
 ```
 
+### ScreenProps
+
+```ts
+import type { ScreenProps } from "pairz/web";
+type ScreenProps = ComponentProps<typeof Screen>
+```
+
 ### Select
 
 ```ts
 import { Select } from "pairz/web";
-function Select({ size, addon, addonEnd, className, children, ...rest }: {
+function Select({ size, addon, addonEnd, placeholder, className, children, ...rest }: {
   size?: "sm" | "md" | "lg";
   /** Before the box, joined to it: words, a glyph or a control. */
   addon?: ReactNode;
   /** After the box, joined to it. */
   addonEnd?: ReactNode;
+  /** A first option of no value (`""`): what the box says while nothing is chosen. */
+  placeholder?: string;
   className?: string;
 } & Omit<ComponentProps<"select">, "size">): ReactNode
+```
+
+### SelectProps
+
+```ts
+import type { SelectProps } from "pairz/web";
+type SelectProps = ComponentProps<typeof Select>
 ```
 
 ### Sheet
@@ -13682,6 +14068,13 @@ function Skeleton({ as, height, width, radius, className }: {
 }): ReactNode
 ```
 
+### SkeletonProps
+
+```ts
+import type { SkeletonProps } from "pairz/web";
+type SkeletonProps = ComponentProps<typeof Skeleton>
+```
+
 ### Space
 
 ```ts
@@ -13713,6 +14106,13 @@ function Spinner({ variant, size, label, className }: {
 }): ReactNode
 ```
 
+### SpinnerProps
+
+```ts
+import type { SpinnerProps } from "pairz/web";
+type SpinnerProps = ComponentProps<typeof Spinner>
+```
+
 ### Split
 
 ```ts
@@ -13734,6 +14134,13 @@ function Split({ aside, side, width, sticky, stacked, label, className, hidden, 
 } & Omit<ComponentProps<"div">, "className" | "children">): ReactNode
 ```
 
+### SplitProps
+
+```ts
+import type { SplitProps } from "pairz/web";
+type SplitProps = ComponentProps<typeof Split>
+```
+
 ### Stack
 
 ```ts
@@ -13748,6 +14155,13 @@ function Stack({ as, direction, gap, align, justify, wrap, className, children, 
   className?: string;
   children?: ReactNode;
 } & Omit<ComponentProps<"div">, "className" | "children" | "autoComplete"> & FormAttributes): ReactNode
+```
+
+### StackProps
+
+```ts
+import type { StackProps } from "pairz/web";
+type StackProps = ComponentProps<typeof Stack>
 ```
 
 ### Switch
@@ -13768,6 +14182,13 @@ function Switch({ checked, onChange, on, off, label, size, joined, className, ..
   className?: string;
   onChange(checked: boolean): void;
 } & Omit<ComponentProps<"button">, "onChange" | "role" | "aria-checked" | "type" | "children">): ReactNode
+```
+
+### SwitchProps
+
+```ts
+import type { SwitchProps } from "pairz/web";
+type SwitchProps = ComponentProps<typeof Switch>
 ```
 
 ### Tab
@@ -13824,8 +14245,8 @@ type TableExportOptions = ExportOptions & {
   };
   /** The SQL INSERT target, the file's base name by default. */
   tableName?: string;
-  /** A table uses its column text by default. Raw uses the field at each column key. */
-  values?: "display" | "raw";
+  /** What a table's cells are in its files. `display`: each column's text, what the screen shows (every format's default but JSON's). `typed`: the field at the column's key when it's a number or a boolean, else the column's text (JSON's default from a table, so `12.5` stays a number where the screen shows `$12.50`). `raw`: the field at the column's key, whatever it is. */
+  values?: "display" | "typed" | "raw";
   /** Add or replace named formats for this export. */
   formats?: Record<string, TableExportFormat>;
   /** The PDF's page layout, title, logo and colours. */
@@ -13890,6 +14311,28 @@ What a table shows: the search, the column it's sorted by and which way,
 and the page (`offset` rows on, `limit` of them). A server-paged table's
 query reads it.
 
+### TableToolbarLayout
+
+```ts
+import type { TableToolbarLayout } from "pairz/web";
+type TableToolbarLayout = {
+  start?: TableToolbarPart[];
+  end?: TableToolbarPart[];
+}
+```
+
+Where the toolbar's parts sit, and in what order: `start` from the toolbar's start, `end`
+pushed to its end. A part neither lists isn't shown.
+
+### TableToolbarPart
+
+```ts
+import type { TableToolbarPart } from "pairz/web";
+type TableToolbarPart = "content" | "actions" | "search" | "columns" | "export"
+```
+
+The toolbar's parts, each once, in the order its side lists them.
+
 ### Tabs
 
 ```ts
@@ -13905,6 +14348,13 @@ function Tabs<T extends string>({ label, value, onChange, tabs, variant, justifi
   className?: string;
   onChange(value: NoInfer<T>): void;
 }): ReactNode
+```
+
+### TabsProps
+
+```ts
+import type { TabsProps } from "pairz/web";
+type TabsProps<T extends string = string> = Parameters<typeof Tabs>[0]
 ```
 
 ### TagsInput
@@ -13924,6 +14374,13 @@ function TagsInput({ values, onChange, label, id, name, placeholder, disabled, c
   className?: string;
   onChange(values: string[]): void;
 }): ReactNode
+```
+
+### TagsInputProps
+
+```ts
+import type { TagsInputProps } from "pairz/web";
+type TagsInputProps = ComponentProps<typeof TagsInput>
 ```
 
 ### Terminal
@@ -13996,6 +14453,13 @@ function Text({ as, size, tone, weight, align, mono, truncate, className, childr
 } & Omit<ComponentProps<"span">, "className" | "children">): ReactNode
 ```
 
+### TextProps
+
+```ts
+import type { TextProps } from "pairz/web";
+type TextProps = ComponentProps<typeof Text>
+```
+
 ### TextTone
 
 ```ts
@@ -14016,6 +14480,13 @@ function Textarea({ autoGrow, maxHeight, bare, invalid, className, ref, ...rest 
   invalid?: boolean;
   className?: string;
 } & ComponentProps<"textarea">): ReactNode
+```
+
+### TextareaProps
+
+```ts
+import type { TextareaProps } from "pairz/web";
+type TextareaProps = ComponentProps<typeof Textarea>
 ```
 
 ### Theme
@@ -14079,6 +14550,13 @@ function TileGrid({ tiles, label, className }: {
 }): ReactNode
 ```
 
+### TileGridProps
+
+```ts
+import type { TileGridProps } from "pairz/web";
+type TileGridProps = ComponentProps<typeof TileGrid>
+```
+
 ### Time
 
 ```ts
@@ -14109,6 +14587,20 @@ function TimeFields({ value, onChange, step, seconds, label, onEnter }: {
 
 A time of day's fields, hours and minutes (and seconds, with `seconds`), each typed or
 stepped. The date-time picker's, and the range picker's when it takes times.
+
+### TimeFieldsProps
+
+```ts
+import type { TimeFieldsProps } from "pairz/web";
+type TimeFieldsProps = ComponentProps<typeof TimeFields>
+```
+
+### TimeProps
+
+```ts
+import type { TimeProps } from "pairz/web";
+type TimeProps = ComponentProps<typeof Time>
+```
 
 ### Title
 
@@ -14161,6 +14653,13 @@ function Toasts({ placement }: {
 
 Where toasts show, once per page.
 
+### ToastsProps
+
+```ts
+import type { ToastsProps } from "pairz/web";
+type ToastsProps = ComponentProps<typeof Toasts>
+```
+
 ### Tone
 
 ```ts
@@ -14185,6 +14684,13 @@ function Toolbar({ start, grow, end, label, gap, className, children, ...rest }:
 } & Omit<ComponentProps<"div">, "className" | "children">): ReactNode
 ```
 
+### ToolbarProps
+
+```ts
+import type { ToolbarProps } from "pairz/web";
+type ToolbarProps = ComponentProps<typeof Toolbar>
+```
+
 ### Tooltip
 
 ```ts
@@ -14198,6 +14704,13 @@ function Tooltip({ text, side, describe, disabled, children }: {
 }): ReactNode
 ```
 
+### TooltipProps
+
+```ts
+import type { TooltipProps } from "pairz/web";
+type TooltipProps = ComponentProps<typeof Tooltip>
+```
+
 ### TopBar
 
 ```ts
@@ -14208,6 +14721,13 @@ function TopBar({ start, center, end, className }: {
   end?: ReactNode;
   className?: string;
 }): ReactNode
+```
+
+### TopBarProps
+
+```ts
+import type { TopBarProps } from "pairz/web";
+type TopBarProps = ComponentProps<typeof TopBar>
 ```
 
 ### Waveform
@@ -15109,7 +15629,9 @@ function tableSheet<R, C extends AppColumn<R> = AppColumn<R>>(columns: C[], rows
 function tableSheet<R, C extends AppColumn<R> = AppColumn<R>>(columns: C[], rows: R[], footerRows?: Record<string, ExportCell>[], values?: TableExportOptions["values"]): TableExportSheet
 ```
 
-Projects the chosen columns, displayed or raw, into a file. Untitled action columns stay on screen.
+Projects the chosen columns into a file, each cell as `values` says: `display`, the column's text
+(the default); `typed`, the field at the column's key when it's a number or a boolean, else the
+column's text; `raw`, the field at the column's key. Untitled action columns stay on screen.
 
 ### tableState
 
@@ -16687,6 +17209,18 @@ type Options = {
 }
 ```
 
+### SignInWith
+
+```ts
+import type { SignInWith } from "pairz/testing";
+type SignInWith = { identifier: string; password: string } | { email: string; password: string } | { name: string }
+```
+
+How it signs in, as the sign-in page's forms do: with an identifier and a
+password (password sign-in's, `POST /signin/password`), an email and a
+password (email sign-in's, `/signin/email`), or a name, on this machine
+(dev sign-in's, `/signin/dev`).
+
 ### TEST_ACTOR
 
 ```ts
@@ -16695,6 +17229,70 @@ const TEST_ACTOR: "x-test-actor"
 ```
 
 The header `testWho` believes: who a test's request is, as JSON (`{ kind, id }`).
+
+### TestActor
+
+```ts
+import type { TestActor } from "pairz/testing";
+type TestActor = {
+  kind: string;
+  id: string;
+}
+```
+
+Who a test client is signed in as: a person by their id.
+
+### TestClient
+
+```ts
+import type { TestClient } from "pairz/testing";
+type TestClient = {
+  /** Who it's signed in as; undefined before signing in and after signing out. */
+  readonly actor: TestActor | undefined;
+  /** Collections as the person reads and writes them from the page (a plain save, a watch). */
+  db: Client["db"];
+  /** Signs in as the sign-in page does, keeps the session's cookie, and connects as that person, as the page does once signed in. Signed in as someone already, it leaves that connection first. Who it is now. A refusal throws with the route's words and its code (`unauthorized`, `too_many`…). */
+  signIn(how: SignInWith): Promise<TestActor>;
+  /** Calls an Action as the person, as the page's handlers do. With `id` (theirs alone), sent again it answers what the first did. With `in`, where the page that calls is (a space). */
+  call<R = unknown>(action: AppName<"actions">, input?: unknown, options?: { id?: string; in?: string }): Promise<R>;
+  /** Runs a named query as the person (`"order.mine"`: the collection's, then the query's name). */
+  query<R = unknown>(name: AppName<"queries">, params?: unknown): Promise<R>;
+  /** Observes a View here, as the page does (its front end, from `features`): its reads come from the app, and it runs again as they change. With `in`, from a space's page. Close it when done; `close()` closes all. */
+  observe<R = unknown>(view: ViewName, item?: unknown, options?: { in?: string }): TestView<R>;
+  /** A request to the app with the client's cookies, as the page's own `fetch` sends it: a path is the app's (`/me`), a URL anyone's. */
+  fetch(path: string, init?: RequestInit): Promise<Response>;
+  /** Signs out as the page does (`POST /signout`): the session ends, and its cookie goes. */
+  signOut(): Promise<void>;
+  /** Leaves the app: its connection closes, and the Views it observes with it. */
+  close(): Promise<void>;
+}
+```
+
+### TestClientOptions
+
+```ts
+import type { TestClientOptions } from "pairz/testing";
+type TestClientOptions = {
+  /** The app's web front ends, as its page's code lists them (each feature's `web.ts`): the Views `observe` runs here. None: it observes no Views. */
+  features?: Features;
+  /** What it calls the app with: the platform's `fetch` unless said. */
+  fetch?: typeof fetch;
+}
+```
+
+How a test client connects to its app.
+
+### TestView
+
+```ts
+import type { TestView } from "pairz/testing";
+type TestView<R = unknown> = Observation<R> & {
+  /** Resolves with what the View shows once `test` passes on it, now or after a change; rejects after `ms` (5 000) with what it showed last. */
+  until(test: (value: R) => boolean, ms?: number): Promise<R>;
+}
+```
+
+A View observed by a test client, and a way to wait for what it shows.
 
 ### WorkerWorkHandler
 
@@ -16853,6 +17451,17 @@ function test(name: string | Options, fn?: Fn): void
 
 A test: `test(name, fn)` or `test({ name, fn, ignore })`. What it made in
 temporary directories goes when it ends (tests in a file run one by one).
+
+### testClient
+
+```ts
+import { testClient } from "pairz/testing";
+function testClient(url: string, options?: TestClientOptions): TestClient
+```
+
+A client of the app at `url` (`http://127.0.0.1:8080`, or an org's
+`…/o/acme`), as its web page is: see the module's header. It connects
+once it signs in.
 
 ### testWho
 

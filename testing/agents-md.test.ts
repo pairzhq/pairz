@@ -9,7 +9,7 @@
  * is in the repository; it installs this version; and the checks its last
  * section gives are the repository's. It sends agents to the digest and
  * `pairz docs` first, and each lookup it shows answers; the digest lists
- * every entry point, within its budget.
+ * every entry point, within its budget, with its docs' first words.
  */
 import { assertEquals, assertNotEquals } from "@std/assert";
 import { existsSync, readFileSync } from "node:fs";
@@ -118,9 +118,17 @@ test("AGENTS.md sends agents to the digest and `pairz docs` first, and its looku
   }
 });
 
-test("the digest lists every entry point, within its budget", () => {
+test("the digest lists every entry point, within its budget, its docs' first words kept", () => {
   const digest = read("docs/digest.md").replaceAll("\r\n", "\n");
   assertEquals(new TextEncoder().encode(digest).length <= BUDGET, true, `over ${BUDGET} bytes`);
+  // A line each export, most with the first words of its doc: the budget leaves room for them.
+  const lines = digest.split("\n").filter((line) => line.startsWith("- `"));
+  const described = lines.filter((line) => /^- `[^`]*`(?: \([^)]*\))?: (?!Values:)/.test(line));
+  assertEquals(
+    described.length * 2 > lines.length,
+    true,
+    `${described.length} of ${lines.length} exports' lines say what they are: the digest cut its docs to fit ${BUDGET} bytes`,
+  );
   const headings = [...digest.matchAll(/^#{2,3} (.+)$/gm)].map(([, heading]) => heading);
   const missing = Object.keys(deno.exports).map((path) => `pairz${path.slice(1)}`).filter(
     (spec) => {

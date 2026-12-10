@@ -7,7 +7,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 ## Start here
 
 - [AGENTS.md](AGENTS.md) (16 kB): The map for coding agents: how Pairz works, the loop, the rules, and where each is documented.
-- [The API in brief](docs/digest.md) (31 kB): Every export of every entry point, a line each.
+- [The API in brief](docs/digest.md) (47 kB): Every export of every entry point, a line each.
 - [A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end): Write a feature, from its data to its tests.
 - [Find it, by job](docs/reference.md#find-it-by-job): Find an API by the job it does.
 
@@ -75,7 +75,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 
 ## Reference
 
-- [The API in brief](docs/digest.md) (31 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
+- [The API in brief](docs/digest.md) (47 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
 - [Reference](docs/reference.md) (128 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
 - [Features](docs/reference/features.md) (10 kB): Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/features/accounts.md) (10 kB): Connected accounts: a person connects an outside account once, and agents working for them use it.
