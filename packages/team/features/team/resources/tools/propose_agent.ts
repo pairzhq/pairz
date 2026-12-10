@@ -12,7 +12,7 @@
 import { type Context, personOf } from "pairz";
 import { ask, tool, type ToolContext } from "pairz/features/chat/contract";
 import { ORG } from "pairz/features/spaces/contract";
-import { instructionsLimitOf } from "../lib/limits.ts";
+import { instructionsLimitOf } from "../../lib/limits.ts";
 
 /** Whether the person runs the org, or manages the space: what they could do themselves. */
 async function mayMake(ctx: Context, person: string, where: string): Promise<boolean> {
@@ -27,7 +27,8 @@ async function mayMake(ctx: Context, person: string, where: string): Promise<boo
   return seat?.role === "manager";
 }
 
-const proposeAgent = tool({
+// Agents propose agents, for their person to approve (an app gives it to those it lets).
+export default tool({
   title: "Propose an agent",
   description: "Propose a new agent for a job that keeps coming back, for the person you work " +
     "for to approve (they see it and answer Allow or No; the turn waits). Give it a short name, " +
@@ -35,20 +36,25 @@ const proposeAgent = tool({
     'are…"), the kind of work it does (one your context lists), and where it works: this ' +
     "space, or the whole org's team. Use it when the person asks for one, or when a specialist " +
     "would clearly do a recurring job better; never for a one-off.",
-  input: {
-    type: "object",
-    properties: {
-      name: { type: "string", minLength: 1, maxLength: 60 },
-      icon: { type: "string", maxLength: 16 },
-      description: { type: "string", minLength: 1, maxLength: 500 },
-      instructions: { type: "string", minLength: 1 },
-      kind: { type: "string", maxLength: 40 },
-      where: { type: "string", enum: ["space", "org"] },
-    },
-    required: ["name", "description", "instructions"],
-    additionalProperties: false,
-  },
-  run: async (input, ctx: ToolContext) => {
+  run: async (input: {
+    /**
+     * @minLength 1
+     * @maxLength 60
+     */
+    name: string;
+    /** @maxLength 16 */
+    icon?: string;
+    /**
+     * @minLength 1
+     * @maxLength 500
+     */
+    description: string;
+    /** @minLength 1 */
+    instructions: string;
+    /** @maxLength 40 */
+    kind?: string;
+    where?: "space" | "org";
+  }, ctx: ToolContext) => {
     const person = personOf(ctx.actor);
     if (!person) return "Only a person can approve a new agent: there's no one to ask here.";
     const where = input.where === "org" ? ORG : ctx.in;
@@ -99,6 +105,3 @@ const proposeAgent = tool({
     return `Made @${agent}: it works in ${place} now. Hand it the work with send_message.`;
   },
 });
-
-// Agents propose agents, for their person to approve (an app gives it to those it lets).
-export default { propose_agent: proposeAgent };

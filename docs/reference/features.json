@@ -22271,19 +22271,14 @@
           "input": {
             "type": "object",
             "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "icon": {
-                "type": "string",
-                "maxLength": 16
-              },
               "description": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 500
+              },
+              "icon": {
+                "type": "string",
+                "maxLength": 16
               },
               "instructions": {
                 "type": "string",
@@ -22293,18 +22288,23 @@
                 "type": "string",
                 "maxLength": 40
               },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
               "where": {
                 "type": "string",
                 "enum": [
-                  "space",
-                  "org"
+                  "org",
+                  "space"
                 ]
               }
             },
             "required": [
-              "name",
               "description",
-              "instructions"
+              "instructions",
+              "name"
             ],
             "additionalProperties": false
           }

@@ -15,7 +15,7 @@ import collectionAgent from "./collections/agent.ts";
 import resourceAgentSources from "./resources/agentSources.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceTeam from "./resources/team.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsProposeAgent from "./resources/tools/propose_agent.ts";
 
 export * from "./contract.ts";
 
@@ -359,7 +359,51 @@ export const team: Feature = defineFeature({
     "agentSources": resourceAgentSources,
     "shared": resourceShared,
     "team": resourceTeam,
-    "tools": resourceTools,
+    "tools": {
+      "propose_agent": {
+        ...resourceToolsProposeAgent,
+        input: {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "icon": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "instructions": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "where": {
+              "type": "string",
+              "enum": [
+                "org",
+                "space"
+              ]
+            }
+          },
+          "required": [
+            "description",
+            "instructions",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
 });
 
