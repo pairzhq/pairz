@@ -17,7 +17,7 @@ import { touch } from "../lib/wake.ts";
 import { WORK } from "../lib/workloads.ts";
 
 /** What a person may do on their computer from its panel. */
-const PANEL: Record<string, string> = {
+const PANEL = {
   terminal: WORK.terminal,
   "jobs.start": WORK.jobsStart,
   "jobs.list": WORK.jobsList,
@@ -28,7 +28,7 @@ const PANEL: Record<string, string> = {
   "files.write": WORK.filesWrite,
   "files.edit": WORK.filesEdit,
   search: WORK.search,
-};
+} as const;
 
 /** What only reads: it doesn't say the computer was used. */
 const READS = new Set(["jobs.list", "jobs.logs", "files.list", "files.read", "search"]);
@@ -38,21 +38,15 @@ export default defineAction({
   // Unrecorded: what's typed and shown in a shell, files' contents and env values
   // given over the space's pass through; they often hold secrets.
   record: false,
-  // Written by hand: `work` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      desk: { type: "string" },
-      work: { enum: [...Object.keys(PANEL), "wake"] },
-      input: { type: "object" },
-      /** Whose jobs: `agent:<name>` (default: yours). */
-      as: { type: "string", pattern: "^agent:[\\w.-]+$" },
-    },
-    required: ["desk", "work"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    desk: string;
+    work: keyof typeof PANEL | "wake";
+    input?: Record<string, unknown>;
+    // Whose jobs: `agent:<name>` (default: yours).
+    /** @pattern ^agent:[\w.-]+$ */
+    as?: string;
+  }) => {
     // A computer that sleeps (a cloud computer) is woken first; used, it stays awake a while.
     const { desk, woke } = await personalDesk(ctx, input.desk, !READS.has(input.work));
     const who = input.as && input.work.startsWith("jobs.") ? input.as : `person:${ctx.actor!.id}`;

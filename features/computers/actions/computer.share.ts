@@ -17,19 +17,8 @@ import { must } from "../../access/spaces/contract.ts";
 
 export default defineAction({
   description: "Puts one of your computers in a space, for its members and their agents",
-  // Written by hand: `answers` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      computer: { type: "string" },
-      in: { type: "string" },
-      answers: { enum: ["asker", "owner"] },
-    },
-    required: ["computer", "in"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: { computer: string; in: string; answers?: "asker" | "owner" }) => {
     // The rules reach only the person's own computers.
     const computer = await ctx.db.collection<Computer>("computer").findOne({ _id: input.computer });
     if (!computer) throw Object.assign(new Error("No such computer of yours"), { code: "invalid" });

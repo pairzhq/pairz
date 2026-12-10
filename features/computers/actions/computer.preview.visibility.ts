@@ -9,15 +9,8 @@ import { notAnAgent, notStaffOn, previewToChange, setVisibility } from "../lib/p
 
 export default defineAction({
   description: "Changes who may open a preview, in place: its address stays",
-  // Written by hand: `visibility` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: { label: { type: "string" }, visibility: { enum: ["members", "link"] } },
-    required: ["label", "visibility"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: { label: string; visibility: "members" | "link" }) => {
     if (input.visibility === "link") notAnAgent(ctx);
     const found = await previewToChange(ctx, input.label);
     await notStaffOn(ctx, found.computer);

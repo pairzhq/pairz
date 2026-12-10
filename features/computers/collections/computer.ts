@@ -4,54 +4,41 @@
  * computer has it. Where it works, and for whom, are its desks: one per
  * space, with a folder of its own there (see desk.ts).
  */
-import { defineCollection, type Infer, people } from "../../../runtime/mod.ts";
+import { defineCollection, people } from "../../../runtime/mod.ts";
 import { costOf } from "../lib/cost.ts";
 
-const computerSchema = {
-  type: "object",
-  properties: {
-    /** The person whose machine it is. */
-    owner: { type: "string" },
-    name: { type: "string" },
-    /** Its secret's SHA-256. */
-    secret: { type: "string" },
-    /** Its secret, until it's been told it. */
-    pending: { type: "string" },
-    online: { type: "boolean" },
-    /** When it last came or went. */
-    seen: { type: "string" },
-    /** What the machine is, as it said when it came (see Info). */
-    info: { type: "object" },
-    /**
-     * What an agent asks its person before doing here, in place of the
-     * settings' `approve`: a computer of its own the app hosts (a cloud
-     * computer, isolated) asks nothing. Publishing is always asked.
-     */
-    approve: { type: "array", items: { enum: ["terminal", "jobs", "writes"] } },
-    /**
-     * What the app says of a computer it keeps (a cloud computer, set with
-     * `computer.mark`): its kind, how it is (`state`: asleep, awake…) and
-     * its size; every desk of it shows the same, so a space's members see it.
-     */
-    status: {
-      type: "object",
-      properties: { kind: { type: "string" }, state: { type: "string" }, size: { type: "string" } },
-      required: ["kind"],
-    },
-    /**
-     * The plans' CLIs it runs agents' model calls on, by engine (`claude`,
-     * `codex`, `antigravity`, `grok`, `cursor`), as it last said (see lib/engines.ts):
-     * installed, signed in, as whom, the models its plan runs (where it lists them), and when.
-     */
-    engines: { type: "object" },
-    at: { type: "string" },
-  },
-  required: ["owner", "secret", "online", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface ComputerFields {
+  // The person whose machine it is.
+  owner: string;
+  name?: string;
+  // Its secret's SHA-256.
+  secret: string;
+  // Its secret, until it's been told it.
+  pending?: string;
+  online: boolean;
+  // When it last came or went.
+  seen?: string;
+  // What the machine is, as it said when it came (see Info).
+  info?: Record<string, unknown>;
+  // What an agent asks its person before doing here, in place of the settings' `approve`: a
+  // computer of its own the app hosts (a cloud computer, isolated) asks nothing. Publishing is
+  // always asked.
+  approve?: ("terminal" | "jobs" | "writes")[];
+  // What the app says of a computer it keeps (a cloud computer, set with `computer.mark`): its
+  // kind, how it is (`state`: asleep, awake…) and its size; every desk of it shows the same, so a
+  // space's members see it.
+  status?: { kind: string; state?: string; size?: string; [field: string]: unknown };
+  // The plans' CLIs it runs agents' model calls on, by engine (`claude`, `codex`, `antigravity`,
+  // `grok`, `cursor`), as it last said (see lib/engines.ts): installed, signed in, as whom, the
+  // models its plan runs (where it lists them), and when.
+  engines?: Record<string, unknown>;
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-// Written by hand: `approve`'s items are an enum without a `type`, which a type would add.
-export default defineCollection({
-  schema: computerSchema,
+export default defineCollection<ComputerFields>({
   private: ["secret", "pending"],
   queries: {
     /** The asker's computers, the most recently seen first. */
@@ -79,4 +66,4 @@ export default defineCollection({
   },
 });
 
-export type Computer = Infer<typeof computerSchema> & { _id: string };
+export type Computer = ComputerFields & { _id: string };

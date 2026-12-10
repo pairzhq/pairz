@@ -15,7 +15,7 @@
  */
 import { defineAction, forbidden, inPerson } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
-import { type EngineName, ENGINES, engineStatus, sharedWithOthers } from "../lib/engines.ts";
+import { type EngineName, engineStatus, sharedWithOthers } from "../lib/engines.ts";
 import { failed } from "../lib/failed.ts";
 import { INSTALL } from "../lib/install.ts";
 import { awake } from "../lib/wake.ts";
@@ -25,24 +25,18 @@ export default defineAction({
   description: "Signs a plan's CLI in on one of your computers, step by step",
   // What's typed is a sign-in code: never recorded.
   record: false,
-  // Written by hand: `engine` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      computer: { type: "string" },
-      engine: { enum: [...ENGINES] },
-      /** What the CLI asks for (the code the sign-in page shows). */
-      input: { type: "string", maxLength: 4096 },
-      /** Stops a sign-in under way. */
-      stop: { type: "boolean" },
-      /** Installs the CLI first, with its official installer, when it's missing there (not on Windows). */
-      install: { type: "boolean" },
-    },
-    required: ["computer", "engine"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input): Promise<LoginState> => {
+  run: async (ctx, input: {
+    computer: string;
+    engine: EngineName;
+    // What the CLI asks for (the code the sign-in page shows).
+    /** @maxLength 4096 */
+    input?: string;
+    // Stops a sign-in under way.
+    stop?: boolean;
+    // Installs the CLI first, with its official installer, when it's missing there (not on Windows).
+    install?: boolean;
+  }): Promise<LoginState> => {
     const computer = await ctx.as().db.collection<Computer>("computer")
       .findOne({ _id: input.computer, owner: ctx.actor!.id });
     if (!computer) throw forbidden("That isn't one of your computers.");
@@ -56,14 +50,14 @@ export default defineAction({
       engine: input.engine,
       ...(input.input !== undefined ? { input: input.input } : {}),
       ...(input.stop ? { stop: true } : {}),
-      ...(input.install ? { install: INSTALL[input.engine as EngineName] } : {}),
+      ...(input.install ? { install: INSTALL[input.engine] } : {}),
     });
     const error = failed(answer);
     if (error) throw error;
     if (answer.state !== "done") return answer;
     // Done: what's true there now, kept, and whether its CLI is there (an installer may have failed).
-    const said = (await engineStatus(ctx, computer._id, [input.engine as EngineName]))
-      ?.[input.engine as EngineName];
+    const said = (await engineStatus(ctx, computer._id, [input.engine]))
+      ?.[input.engine];
     return said ? { ...answer, installed: said.installed } : answer;
   },
 });

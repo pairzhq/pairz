@@ -15,20 +15,14 @@ import { hash, secret } from "../lib/secret.ts";
 import { may, nameOf, namesFor } from "../../access/spaces/contract.ts";
 
 export default defineAction({
-  // Written by hand: `approve`'s items are an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      owner: { type: "string" },
-      name: { type: "string", minLength: 1 },
-      in: { type: "string" },
-      approve: { type: "array", items: { enum: ["terminal", "jobs", "writes"] } },
-    },
-    required: ["owner", "name"],
-    additionalProperties: false,
-  },
   // No `allow`: only the system (another feature's Action) makes computers this way.
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    owner: string;
+    /** @minLength 1 */
+    name: string;
+    in?: string;
+    approve?: ("terminal" | "jobs" | "writes")[];
+  }) => {
     const owner: Actor = { kind: "person", id: input.owner };
     const space = input.in ??
       (await ctx.as(owner).call<{ space: string }>("space.personal", {})).space;

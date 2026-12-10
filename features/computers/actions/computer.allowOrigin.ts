@@ -15,22 +15,19 @@ type Found = { origin: Origin; by: string; in: string };
 
 export default defineAction({
   description: "Lets an agent do a kind of work at a desk when a routine runs, or stops letting it",
-  // Written by hand: `work` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      kind: { type: "string", minLength: 1 },
-      id: { type: "string", minLength: 1 },
-      desk: { type: "string", minLength: 1 },
-      agent: { type: "string", minLength: 1 },
-      work: { enum: ["terminal", "jobs", "writes"] },
-      allow: { type: "boolean" },
-    },
-    required: ["kind", "id", "desk", "agent", "work", "allow"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    kind: string;
+    /** @minLength 1 */
+    id: string;
+    /** @minLength 1 */
+    desk: string;
+    /** @minLength 1 */
+    agent: string;
+    work: "terminal" | "jobs" | "writes";
+    allow: boolean;
+  }) => {
     const me = ctx.actor!.id;
     const scope = { owner: me, on: input.desk, agent: input.agent, work: input.work };
     if (!input.allow) {

@@ -5,7 +5,7 @@
  * shows what it last said. Only the person themselves, on their own
  * computers.
  */
-import { defineAction, inPerson } from "../../../runtime/mod.ts";
+import { defineAction, inPerson, type NoFields } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import {
   type ComputerEngines,
@@ -18,9 +18,7 @@ import {
 export default defineAction({
   description: "Your computers, and which plans' CLIs each runs, signed in or not",
   allow: inPerson,
-  // `{}`, not `Record<string, never>`: its schema has always said `properties: {}`.
-  // deno-lint-ignore ban-types
-  run: async (ctx, _input: {}): Promise<ComputerEngines[]> => {
+  run: async (ctx, _input: NoFields): Promise<ComputerEngines[]> => {
     const computers = await ctx.as().db.collection<Computer>("computer")
       .find({ owner: ctx.actor!.id }, { sort: { seen: -1 } });
     return await Promise.all(computers.map(async (computer) => {

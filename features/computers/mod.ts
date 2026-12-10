@@ -145,8 +145,90 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "computer.allowOrigin": actionComputerAllowOrigin,
-    "computer.allowed": actionComputerAllowed,
+    "computer.allowOrigin": {
+      ...actionComputerAllowOrigin,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "allow": {
+            "type": "boolean"
+          },
+          "desk": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "work": {
+            "type": "string",
+            "enum": [
+              "jobs",
+              "terminal",
+              "writes"
+            ]
+          }
+        },
+        "required": [
+          "agent",
+          "allow",
+          "desk",
+          "id",
+          "kind",
+          "work"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "computer.allowed": {
+      ...actionComputerAllowed,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "computer": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "jobs",
+              "publish",
+              "terminal",
+              "writes"
+            ]
+          },
+          "preview": {
+            "type": "string"
+          },
+          "thread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "detail",
+          "kind",
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "computer.claimNames": {
       ...actionComputerClaimNames,
       input: {
@@ -202,9 +284,123 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "computer.engine.login": actionComputerEngineLogin,
-    "computer.engine.logout": actionComputerEngineLogout,
-    "computer.engine": actionComputerEngine,
+    "computer.engine.login": {
+      ...actionComputerEngineLogin,
+      input: {
+        "type": "object",
+        "properties": {
+          "computer": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "antigravity",
+              "claude",
+              "codex",
+              "cursor",
+              "grok"
+            ]
+          },
+          "input": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "install": {
+            "type": "boolean"
+          },
+          "stop": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "computer",
+          "engine"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "computer.engine.logout": {
+      ...actionComputerEngineLogout,
+      input: {
+        "type": "object",
+        "properties": {
+          "computer": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "antigravity",
+              "claude",
+              "codex",
+              "cursor",
+              "grok"
+            ]
+          }
+        },
+        "required": [
+          "computer",
+          "engine"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "computer.engine": {
+      ...actionComputerEngine,
+      input: {
+        "type": "object",
+        "properties": {
+          "computer": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "antigravity",
+              "claude",
+              "codex",
+              "cursor",
+              "grok"
+            ]
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "array"
+          },
+          "results": {
+            "type": "array"
+          },
+          "session": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine",
+          "id",
+          "instructions",
+          "model",
+          "prompt",
+          "tools"
+        ],
+        "additionalProperties": false
+      },
+    },
     "computer.engines": {
       ...actionComputerEngines,
       input: {
@@ -325,8 +521,62 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "computer.preview": actionComputerPreview,
-    "computer.preview.visibility": actionComputerPreviewVisibility,
+    "computer.preview": {
+      ...actionComputerPreview,
+      input: {
+        "type": "object",
+        "properties": {
+          "computer": {
+            "type": "string"
+          },
+          "desk": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "job": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "link",
+              "members"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "computer.preview.visibility": {
+      ...actionComputerPreviewVisibility,
+      input: {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "link",
+              "members"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "visibility"
+        ],
+        "additionalProperties": false
+      },
+    },
     "computer.previews": {
       ...actionComputerPreviews,
       input: {
@@ -339,7 +589,40 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "computer.provision": actionComputerProvision,
+    "computer.provision": {
+      ...actionComputerProvision,
+      input: {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "jobs",
+                "terminal",
+                "writes"
+              ]
+            }
+          },
+          "in": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "owner"
+        ],
+        "additionalProperties": false
+      },
+    },
     "computer.publish.check": {
       ...actionComputerPublishCheck,
       input: {
@@ -458,7 +741,32 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "computer.share": actionComputerShare,
+    "computer.share": {
+      ...actionComputerShare,
+      input: {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "string",
+            "enum": [
+              "asker",
+              "owner"
+            ]
+          },
+          "computer": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "computer",
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
     "computer.unpreview": {
       ...actionComputerUnpreview,
       input: {
@@ -567,7 +875,45 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "computer.work": actionComputerWork,
+    "computer.work": {
+      ...actionComputerWork,
+      input: {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "pattern": "^agent:[\\w.-]+$"
+          },
+          "desk": {
+            "type": "string"
+          },
+          "input": {
+            "type": "object"
+          },
+          "work": {
+            "type": "string",
+            "enum": [
+              "files.edit",
+              "files.list",
+              "files.read",
+              "files.write",
+              "jobs.list",
+              "jobs.logs",
+              "jobs.start",
+              "jobs.stop",
+              "search",
+              "terminal",
+              "wake"
+            ]
+          }
+        },
+        "required": [
+          "desk",
+          "work"
+        ],
+        "additionalProperties": false
+      },
+    },
     "domain.claim": {
       ...actionDomainClaim,
       input: {
@@ -715,8 +1061,157 @@ export const computers: Feature = defineFeature({
     },
   },
   collections: {
-    "computer": collectionComputer,
-    "desk": collectionDesk,
+    "computer": {
+      ...collectionComputer,
+      schema: {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "jobs",
+                "terminal",
+                "writes"
+              ]
+            }
+          },
+          "at": {
+            "type": "string"
+          },
+          "engines": {
+            "type": "object"
+          },
+          "info": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "seen": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "online",
+          "owner",
+          "secret"
+        ]
+      },
+    },
+    "desk": {
+      ...collectionDesk,
+      schema: {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "string",
+            "enum": [
+              "asker",
+              "owner"
+            ]
+          },
+          "approve": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "jobs",
+                "terminal",
+                "writes"
+              ]
+            }
+          },
+          "at": {
+            "type": "string"
+          },
+          "computer": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "info": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "seen": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "answers",
+          "at",
+          "computer",
+          "folder",
+          "in",
+          "online",
+          "owner"
+        ]
+      },
+    },
     "domain": {
       ...collectionDomain,
       schema: {

@@ -20,7 +20,7 @@
  * (`refused`), is counted (`pairz.engine.refused`, by engine) and logged,
  * with the request the computer sends (redacted, at most 2 KB).
  */
-import { defineAction, failure, people, personOf } from "../../../runtime/mod.ts";
+import { defineAction, failure, type Json, people, personOf } from "../../../runtime/mod.ts";
 import { originOf } from "../../agents/chat/contract.ts";
 import type { Computer } from "../collections/computer.ts";
 import {
@@ -29,7 +29,6 @@ import {
   type EngineEvent,
   engineFailure,
   type EngineName,
-  ENGINES,
   type EngineSeen,
   engineStatus,
   limitOf,
@@ -63,27 +62,24 @@ export default defineAction({
   description: "Runs one step of an agent's model call on its person's plan, on their computer",
   // What goes through is the conversation and the agent's instructions: never recorded.
   record: false,
-  // Written by hand: `engine` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      engine: { enum: [...ENGINES] },
-      model: { type: "string" },
-      /** The computer an earlier step ran on, to come back to (its session lives there). */
-      computer: { type: "string" },
-      session: { type: "string" },
-      instructions: { type: "string" },
-      tools: { type: "array" },
-      prompt: { type: "array" },
-      id: { type: "string" },
-      from: { type: "integer", minimum: 0 },
-      results: { type: "array" },
-    },
-    required: ["engine", "model", "instructions", "tools", "prompt", "id"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async function* (ctx, input): AsyncGenerator<EngineEvent> {
+  run: async function* (ctx, input: {
+    engine: EngineName;
+    model: string;
+    // The computer an earlier step ran on, to come back to (its session lives there).
+    computer?: string;
+    session?: string;
+    instructions: string;
+    tools: Json[];
+    prompt: Json[];
+    id: string;
+    /**
+     * @integer
+     * @minimum 0
+     */
+    from?: number;
+    results?: Json[];
+  }): AsyncGenerator<EngineEvent> {
     const person = personOf(ctx.actor);
     if (!person) throw failure("forbidden", "A plan runs only for a person.", { public: true });
     if (originOf(ctx.actor)) {
@@ -92,7 +88,7 @@ export default defineAction({
         "A plan's CLI runs only while its person is there: this runs on its own.",
       );
     }
-    const engine = input.engine as EngineName;
+    const engine = input.engine;
     let computer: Computer;
     for (;;) {
       computer = await engineComputer(ctx, person, engine, input.computer, input.model);

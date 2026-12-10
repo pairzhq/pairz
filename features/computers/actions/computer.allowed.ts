@@ -12,23 +12,16 @@ import { whereFor } from "../lib/where.ts";
 
 export default defineAction({
   description: "Whether an agent may do something with its conversation's computer",
-  // Written by hand: `kind` is an enum without a `type`, which a type would add.
-  input: {
-    type: "object",
-    properties: {
-      thread: { type: "string" },
-      agent: { type: "string" },
-      kind: { enum: ["terminal", "jobs", "writes", "publish", "destroy"] },
-      /** The computer it's for (its name), when not the space's default. */
-      computer: { type: "string" },
-      /** What exactly, as its person reads it (and a yes this once covers). */
-      detail: { type: "string" },
-      preview: { type: "string" },
-    },
-    required: ["thread", "agent", "kind", "detail"],
-    additionalProperties: false,
-  },
-  run: async (ctx, input): Promise<true | string> => {
+  run: async (ctx, input: {
+    thread: string;
+    agent: string;
+    kind: "terminal" | "jobs" | "writes" | "publish" | "destroy";
+    // The computer it's for (its name), when not the space's default.
+    computer?: string;
+    // What exactly, as its person reads it (and a yes this once covers).
+    detail: string;
+    preview?: string;
+  }): Promise<true | string> => {
     const where = await whereFor(ctx, `agent:${input.agent}`, input.computer, {
       asleep: input.kind === "destroy",
     });
