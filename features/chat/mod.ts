@@ -185,8 +185,65 @@ export const chat: Feature = defineFeature({
   name: "chat",
   ...feature,
   actions: {
-    "chat.approve": actionChatApprove,
-    "chat.archive": actionChatArchive,
+    "chat.approve": {
+      ...actionChatApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "always",
+              "deny",
+              "here",
+              "me",
+              "once",
+              "origin",
+              "thread"
+            ]
+          },
+          "approval": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "approval"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "chat.archive": {
+      ...actionChatArchive,
+      input: {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thread": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "archived",
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.attach": {
       ...actionChatAttach,
       input: {
@@ -866,7 +923,144 @@ export const chat: Feature = defineFeature({
     },
   },
   collections: {
-    "approval": collectionApproval,
+    "approval": {
+      ...collectionApproval,
+      schema: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "always",
+                "deny",
+                "here",
+                "me",
+                "once",
+                "origin",
+                "thread"
+              ]
+            }
+          },
+          "at": {
+            "type": "string"
+          },
+          "call": {
+            "type": "string"
+          },
+          "covers": {
+            "type": "string"
+          },
+          "decided": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "grant": {
+            "type": "string",
+            "enum": [
+              "always",
+              "deny",
+              "here",
+              "me",
+              "once",
+              "origin",
+              "thread"
+            ]
+          },
+          "in": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "rev": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "rev"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "people": {
+            "type": "integer"
+          },
+          "preview": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "denied",
+              "pending"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "thread": {
+            "type": "string"
+          },
+          "work": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "answers",
+          "at",
+          "detail",
+          "for",
+          "on",
+          "owner",
+          "status",
+          "thread",
+          "work"
+        ]
+      },
+    },
     "file": {
       ...collectionFile,
       schema: {

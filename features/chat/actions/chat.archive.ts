@@ -18,34 +18,29 @@
  * its notes, its subthreads at every level, but what they said themselves.
  * Nothing new is put away unseen.
  */
-import { defineAction, failure, inPerson, personOf } from "../../../runtime/mod.ts";
+import { defineAction, failure, type Infer, inPerson, personOf } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { now } from "../lib/agents.ts";
 import { chatOf } from "../lib/chat-of.ts";
 import { conversationOf } from "../lib/notes.ts";
 
+// A message's id, as its own branch beside `null` (`anyOf`), as its schema has always said it.
+const LATEST = { type: "string", minLength: 1 } as const;
+
 export default defineAction({
   description: "Archives a conversation, or brings it back",
-  input: {
-    type: "object",
-    properties: {
-      /** The chat, its staff notes or one of its subthreads. */
-      thread: { type: "string", minLength: 1 },
-      /** True puts it away, false brings it back. */
-      archived: { type: "boolean" },
-      /**
-       * The newest message the person was shown of the conversation, by id;
-       * `null` when they were shown none. Only archiving checks it; omitted,
-       * nothing is checked.
-       */
-      latest: { anyOf: [{ type: "string", minLength: 1 }, { type: "null" }] },
-    },
-    required: ["thread", "archived"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    // The chat, its staff notes or one of its subthreads.
+    /** @minLength 1 */
+    thread: string;
+    // True puts it away, false brings it back.
+    archived: boolean;
+    // The newest message the person was shown of the conversation, by id; `null` when they were
+    // shown none. Only archiving checks it; omitted, nothing is checked.
+    latest?: Infer<typeof LATEST> | null;
+  }) => {
     const missing = () =>
       failure("not_found", `No conversation "${input.thread}".`, { public: true });
     const asked = await ctx.db.collection<Thread>("thread").findOne({ _id: input.thread });

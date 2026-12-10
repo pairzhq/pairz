@@ -1,13 +1,14 @@
 /**
  * Chat's limits, as its inputs' types say them: a schema made from a type can't name a constant,
  * so each type writes its value out. These keep the two alike: a media type, a file's content, a
- * title, and how many files a message sends.
+ * title, how many files a message sends, and the fields every ask has.
  */
 import { assertEquals } from "@std/assert";
 import { test } from "../../../testing/mod.ts";
 import { chat } from "../mod.ts";
 import { BASE64, FILE_DATA, MEDIA_TYPE, MEDIA_TYPE_LENGTH, MOST_FILES } from "../lib/file.ts";
 import { LONGEST_TITLE } from "../lib/types.ts";
+import { ASKED } from "../collections/approval.ts";
 
 type Schema = {
   properties?: Record<string, Schema>;
@@ -51,4 +52,12 @@ test("chat: a file's content, a title and a message's files are as long as their
   );
   assertEquals(input("chat.rename").properties?.title.maxLength, LONGEST_TITLE);
   assertEquals(input("chat.send").properties?.files.maxItems, MOST_FILES);
+});
+
+test("chat: the fields every ask has are the approval collection's", () => {
+  const schema = (chat.collections?.approval as { schema?: Schema }).schema;
+  assertEquals(
+    [...ASKED].sort(),
+    ["_id", ...Object.keys(schema?.properties ?? {})].sort(),
+  );
 });

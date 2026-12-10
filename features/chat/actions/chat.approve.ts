@@ -13,7 +13,7 @@
  * written (the card shows then): a moment before, it's refused (`busy`).
  */
 import { defineAction, failure, inPerson, invalid } from "../../../runtime/mod.ts";
-import { type Answer, ANSWERS, type Approval, ASKED } from "../collections/approval.ts";
+import { type Answer, type Approval, ASKED } from "../collections/approval.ts";
 import { asking, letOrigin, said, told } from "../lib/asks.ts";
 import { BACK, handBack } from "../lib/delivery.ts";
 
@@ -23,18 +23,9 @@ const alsoOf = (asked: Approval): Record<string, unknown> =>
 
 export default defineAction({
   description: "Answers what an agent waits on you for",
-  input: {
-    type: "object",
-    properties: {
-      approval: { type: "string" },
-      answer: { enum: [...ANSWERS] },
-    },
-    required: ["approval", "answer"],
-    additionalProperties: false,
-  },
   allow: inPerson,
-  run: async (ctx, input) => {
-    const answer = input.answer as Answer;
+  run: async (ctx, input: { approval: string; answer: Answer }) => {
+    const answer = input.answer;
     // Only theirs to answer: the rules reach only their own.
     const approvals = ctx.db.collection<Approval>("approval");
     const asked = await approvals.findOne({ _id: input.approval });

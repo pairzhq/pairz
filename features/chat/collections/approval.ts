@@ -11,7 +11,7 @@
  * place a share goes. The feature that asks adds what it needs of its own
  * (computers: `computer`).
  */
-import { defineCollection, type Infer, people } from "../../../runtime/mod.ts";
+import { defineCollection, people } from "../../../runtime/mod.ts";
 
 /**
  * Every answer there is: yes this once, in this conversation, whenever what
@@ -21,89 +21,67 @@ import { defineCollection, type Infer, people } from "../../../runtime/mod.ts";
 export const ANSWERS = ["once", "thread", "origin", "always", "deny", "here", "me"] as const;
 export type Answer = typeof ANSWERS[number];
 
-const approvalSchema = {
-  type: "object",
-  properties: {
-    /** Who answers. */
-    owner: { type: "string" },
-    /** Whom the agent works for. */
-    for: { type: "string" },
-    /**
-     * Whom it works for is in the org as platform staff (their actor is marked `staff`): an
-     * answer someone else gives goes on as theirs, as staff.
-     */
-    staff: { type: "boolean" },
-    agent: { type: "string" },
-    /** The conversation it's asked in, where it shows. */
-    thread: { type: "string" },
-    /** The thread's space, so it shows where the conversation does. */
-    in: { type: "string" },
-    /** What kind: a computer's `terminal`, `jobs`, `writes`, `publish`, `destroy`; a `share`; `back`. */
-    work: { type: "string" },
-    /** What a yes is for: a desk; a place (a space, a conversation: `thread:<id>`). */
-    on: { type: "string" },
-    /** What exactly: the command, the file; where it'd go. A yes once is for this. */
-    detail: { type: "string" },
-    /**
-     * What it would do, as its person reads it, in the asking feature's words
-     * ("run df -h on laptop"). Chat's own kinds (a share, an answer handed
-     * back) keep none: views say them from where (`on`, `name`) in the
-     * reader's words.
-     */
-    text: { type: "string" },
-    /** What a yes beyond this once lets, likewise: "run commands on laptop". */
-    covers: { type: "string" },
-    /** Where, as it's shown: the computer's name; the place a share goes. */
-    name: { type: "string" },
-    /** How many people would see it (a share). */
-    people: { type: "integer" },
-    /** What it would write or say, shortly (a file's first lines, a change, a post). */
-    preview: { type: "string" },
-    /** The answers it takes, in the order they're offered. */
-    answers: { type: "array", items: { enum: [...ANSWERS] } },
-    /** What set the agent going, when it wasn't a person there (chat's `Origin`). */
-    origin: {
-      type: "object",
-      properties: {
-        kind: { type: "string" },
-        id: { type: "string" },
-        name: { type: "string" },
-        rev: { type: "integer" },
-        path: { type: "string" },
-      },
-      required: ["kind", "id", "name", "rev"],
-    },
-    /**
-     * Asked in an agent's turn: the call that asked (its `callId`: it runs again as itself once
-     * answered), and its question, the agent's message the answer replies to.
-     */
-    call: { type: "string" },
-    question: { type: "string" },
-    /** An answer handed back (`back`): the answer, where it was written, waiting to go. */
-    reply: { type: "string" },
-    status: { type: "string", enum: ["pending", "allowed", "denied"] },
-    /** How it was answered. */
-    grant: { enum: [...ANSWERS] },
-    at: { type: "string" },
-    decided: { type: "string" },
-  },
-  required: [
-    "owner",
-    "for",
-    "thread",
-    "agent",
-    "work",
-    "on",
-    "detail",
-    "answers",
-    "status",
-    "at",
-  ],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface ApprovalFields {
+  // Who answers.
+  owner: string;
+  // Whom the agent works for.
+  for: string;
+  // Whom it works for is in the org as platform staff (their actor is marked `staff`): an answer
+  // someone else gives goes on as theirs, as staff.
+  staff?: boolean;
+  agent: string;
+  // The conversation it's asked in, where it shows.
+  thread: string;
+  // The thread's space, so it shows where the conversation does.
+  in?: string;
+  // What kind: a computer's `terminal`, `jobs`, `writes`, `publish`, `destroy`; a `share`; `back`.
+  work: string;
+  // What a yes is for: a desk; a place (a space, a conversation: `thread:<id>`).
+  on: string;
+  // What exactly: the command, the file; where it'd go. A yes once is for this.
+  detail: string;
+  // What it would do, as its person reads it, in the asking feature's words ("run df -h on
+  // laptop"). Chat's own kinds (a share, an answer handed back) keep none: views say them from
+  // where (`on`, `name`) in the reader's words.
+  text?: string;
+  // What a yes beyond this once lets, likewise: "run commands on laptop".
+  covers?: string;
+  // Where, as it's shown: the computer's name; the place a share goes.
+  name?: string;
+  // How many people would see it (a share).
+  /** @integer */
+  people?: number;
+  // What it would write or say, shortly (a file's first lines, a change, a post).
+  preview?: string;
+  // The answers it takes, in the order they're offered.
+  answers: Answer[];
+  // What set the agent going, when it wasn't a person there (chat's `Origin`).
+  origin?: {
+    kind: string;
+    id: string;
+    name: string;
+    /** @integer */
+    rev: number;
+    path?: string;
+    [field: string]: unknown;
+  };
+  // Asked in an agent's turn: the call that asked (its `callId`: it runs again as itself once
+  // answered), and its question, the agent's message the answer replies to.
+  call?: string;
+  question?: string;
+  // An answer handed back (`back`): the answer, where it was written, waiting to go.
+  reply?: string;
+  status: "pending" | "allowed" | "denied";
+  // How it was answered.
+  grant?: Answer;
+  at: string;
+  decided?: string;
+  // Open: the asking feature adds what it needs of its own (computers: `computer`).
+  [field: string]: unknown;
+}
 
-// Hand-written: its answers are enums without a `type`, which a type would add (`type: "string"`).
-export default defineCollection({
-  schema: approvalSchema,
+export default defineCollection<ApprovalFields>({
   indexes: [["owner", "status"], ["thread", "at"], ["call"], ["on"]],
   queries: {
     /** What agents wait on the asker for, oldest first. */
@@ -115,7 +93,35 @@ export default defineCollection({
   },
 });
 
-export type Approval = Infer<typeof approvalSchema> & { _id: string };
+export type Approval = ApprovalFields & { _id: string };
 
-/** The fields every ask has; anything else on one is its asking feature's own. */
-export const ASKED = new Set(["_id", ...Object.keys(approvalSchema.properties)]);
+/**
+ * The fields every ask has; anything else on one is its asking feature's own. ApprovalFields'
+ * named fields, spelled out (tests/limits.test.ts keeps them alike).
+ */
+export const ASKED = new Set([
+  "_id",
+  "owner",
+  "for",
+  "staff",
+  "agent",
+  "thread",
+  "in",
+  "work",
+  "on",
+  "detail",
+  "text",
+  "covers",
+  "name",
+  "people",
+  "preview",
+  "answers",
+  "origin",
+  "call",
+  "question",
+  "reply",
+  "status",
+  "grant",
+  "at",
+  "decided",
+]);
