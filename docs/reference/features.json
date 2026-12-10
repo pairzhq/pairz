@@ -27529,23 +27529,23 @@
           "schema": {
             "type": "object",
             "properties": {
-              "number": {
-                "type": "string"
-              },
               "from": {
-                "type": "string"
-              },
-              "name": {
                 "type": "string"
               },
               "message": {
                 "type": "object"
+              },
+              "name": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string"
               }
             },
             "required": [
-              "number",
               "from",
-              "message"
+              "message",
+              "number"
             ]
           },
           "internal": true
@@ -27556,23 +27556,23 @@
           "schema": {
             "type": "object",
             "properties": {
-              "number": {
-                "type": "string"
+              "errors": {
+                "type": "array"
               },
-              "wamid": {
+              "number": {
                 "type": "string"
               },
               "to": {
                 "type": "string"
               },
-              "errors": {
-                "type": "array"
+              "wamid": {
+                "type": "string"
               }
             },
             "required": [
               "number",
-              "wamid",
-              "to"
+              "to",
+              "wamid"
             ]
           },
           "internal": true

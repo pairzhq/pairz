@@ -832,8 +832,56 @@ export const whatsapp: Feature = defineFeature({
     },
   },
   events: {
-    "whatsapp.received": eventWhatsappReceived,
-    "whatsapp.undelivered": eventWhatsappUndelivered,
+    "whatsapp.received": {
+      ...eventWhatsappReceived,
+      schema: {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "message": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "message",
+          "number"
+        ]
+      },
+    },
+    "whatsapp.undelivered": {
+      ...eventWhatsappUndelivered,
+      schema: {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array"
+          },
+          "number": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "wamid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "to",
+          "wamid"
+        ]
+      },
+    },
   },
   processors: {
     "whatsapp.forget": processorWhatsappForget,
