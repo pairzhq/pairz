@@ -846,6 +846,33 @@ test("NoFields is an input with no field, as an Action without an input paramete
   assert.throws(() => check({ any: 1 }), { code: "invalid" });
 });
 
+test("a doc comment on the line of the token before its field is the field's: tags and words", async () => {
+  const dir = tempDir();
+  const action = join(dir, "order.split.ts");
+  writeFileSync(
+    action,
+    `export default {
+      run(_ctx: unknown, input: {
+        lines: { sku: string; /** @minimum 1 */ quantity?: number };
+        note: { /** What's said. @maxLength 3 */ text: string };
+        size: string; /** The size's own, after it: not the next field's. */
+        weight: number;
+      }) {},
+    };`,
+  );
+  const results = await inputSchemas([action], { ts });
+  const fields = generated(results, action).properties as Record<string, Record<string, unknown>>;
+  assert.deepEqual(
+    (fields.lines.properties as Record<string, unknown>).quantity,
+    { type: "number", minimum: 1 },
+  );
+  assert.deepEqual(
+    (fields.note.properties as Record<string, unknown>).text,
+    { type: "string", description: "What's said.", maxLength: 3 },
+  );
+  assert.deepEqual(fields.weight, { type: "number" });
+});
+
 test("an event's data type gives its schema, closed unless an index signature opens it", async () => {
   const dir = tempDir();
   const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(

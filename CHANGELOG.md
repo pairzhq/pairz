@@ -130,6 +130,9 @@
 ### Fixed
 
 - **An optional `boolean` is a boolean in a generated schema,** not `enum: [false, true]`.
+- **A doc comment on its field's line counts,** after the token before it, as in
+  `{ sku: string; /** @minimum 1 */ quantity?: number }`, for an Action's input, a collection's or
+  an event's: `pairz gen` dropped its tags and words. Test: `testing/input-schema.test.ts`.
 - **`pairz gen` finds a Deno app's TypeScript without `node_modules` when another npm package, such
   as React, comes first in the app's module graph.**
 - **`pairz gen` reads `Infer<typeof schema>` on Deno, optional fields included,** where it read

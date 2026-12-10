@@ -217,6 +217,42 @@ const pairz = (symbol: ts.Symbol, name: string) =>
     /[/\\]runtime[/\\]define(?:\.d)?\.ts$/.test(d.getSourceFile().fileName)
   );
 
+/**
+ * A `/** … *\/` comment on the same line as the token before a declaration, right before it
+ * (`{ a: string; /** @minimum 1 *\/ b?: number }`), as a description and tags: TypeScript reads
+ * a comment after a token on its line as that token's, so the declaration has no JSDoc of its own.
+ */
+function sameLineDoc(
+  symbol: ts.Symbol,
+  { api }: Reader,
+): { description: string; tags: { name: string; value: string }[] } | undefined {
+  for (const declaration of symbol.declarations ?? []) {
+    const text = declaration.getSourceFile().text;
+    const start = declaration.getStart();
+    const comment = (api.getTrailingCommentRanges(text, declaration.pos) ?? []).findLast((c) =>
+      c.kind === api.SyntaxKind.MultiLineCommentTrivia && text.startsWith("/**", c.pos) &&
+      !text.startsWith("/**/", c.pos) && !/\n/.test(text.slice(c.end, start))
+    );
+    if (!comment) continue;
+    // Read as TypeScript reads a JSDoc: on a declaration of its own.
+    const file = api.createSourceFile(
+      "doc.ts",
+      `${text.slice(comment.pos, comment.end)}\ntype _ = 0;`,
+      api.ScriptTarget.Latest,
+      true,
+    );
+    const [doc] = api.getJSDocCommentsAndTags(file.statements[0]).filter(api.isJSDoc);
+    if (!doc) continue;
+    return {
+      description: api.getTextOfJSDocComment(doc.comment) ?? "",
+      tags: (doc.tags ?? []).map((tag) => ({
+        name: tag.tagName.text,
+        value: (api.getTextOfJSDocComment(tag.comment) ?? "").trim(),
+      })),
+    };
+  }
+}
+
 function documented(
   schema: Schema,
   symbol: ts.Symbol | undefined,
@@ -224,10 +260,17 @@ function documented(
   path: string,
 ): Schema {
   if (!symbol || r.standard(symbol)) return schema;
-  const description = r.api.displayPartsToString(symbol.getDocumentationComment(r.checker));
+  let description = r.api.displayPartsToString(symbol.getDocumentationComment(r.checker));
+  let found = symbol.getJsDocTags(r.checker).map(({ name, text }) => ({
+    name,
+    value: r.api.displayPartsToString(text).trim(),
+  }));
+  if (!description && !found.length) {
+    const same = sameLineDoc(symbol, r);
+    if (same) [description, found] = [same.description, same.tags];
+  }
   const tags: Record<string, unknown> = description ? { description } : {};
-  for (const { name, text } of symbol.getJsDocTags(r.checker)) {
-    const value = r.api.displayPartsToString(text).trim();
+  for (const { name, value } of found) {
     const invalid = () => {
       throw new Error(`${path}: invalid @${name} ${value}`);
     };

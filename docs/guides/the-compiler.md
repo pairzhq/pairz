@@ -172,9 +172,11 @@ tags in that JSDoc comment, one per line:
   values such as `@default 1` or `@default false`. `@examples ["AB", "CD"]` gives a JSON array of
   examples.
 
-Tags on a field apply to the whole field. To constrain one member of a union, tag a named type for
-it: with `/** @maxItems 100 */ type InOrder = string[]`, `params?: InOrder | Record<string, string>`
-gives `anyOf` with `maxItems` in the array's branch only.
+A comment counts on its field's line too, after the token before it
+(`{ sku: string; /** @minimum 1 */ quantity?: number }`). Tags on a field apply to the whole field.
+To constrain one member of a union, tag a named type for it: with
+`/** @maxItems 100 */ type InOrder = string[]`, `params?: InOrder | Record<string, string>` gives
+`anyOf` with `maxItems` in the array's branch only.
 
 A `/** */` comment is a description, on a field or on a type alias a field uses: write notes that
 aren't for callers as `//` comments, and tags alone in their own `/** */`. An enum kept in a
