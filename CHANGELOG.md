@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.98 — 2026-12-10
 
 ### Changed
 
@@ -36,8 +36,10 @@
   `scripts/tests/themes-to-features.test.ts`.
 - **Pairz's features, and the packages', are folders built by the compiler,** as an app's are
   (`features/<name>/`, `packages/<pkg>/features/<name>/`), their schemas from types. A feature's
-  `contract.web.ts` is what only the browser loads, re-exported by its `web.ts` alone. Nothing they
-  declare changes but `@pairz/directory`'s, **which breaks**: `directory.member` is
+  `contract.web.ts` is what only the browser loads, re-exported by its `web.ts` alone, and its
+  `contract.server.ts` what only the server loads, by its `mod.ts` alone (computers'
+  `computerDownloads` and `startPool`, from `pairz/features/computers`). Nothing they declare
+  changes but `@pairz/directory`'s, **which breaks**: `directory.member` is
   `directoryMember(dir, org)`, and staff's console calls `org.list`, `org.suspend`, `org.rename`,
   `org.place`, `org.delete`, `code.list`, `code.create` and `code.revoke` over the REST API as the
   staff member, so the record names who it was (`org.delete` takes the org's name as they typed it,

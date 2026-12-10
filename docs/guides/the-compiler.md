@@ -16,14 +16,14 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.97 init orders
+npx pairz@1.0.0-rc.98 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.97"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.98"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
@@ -414,7 +414,7 @@ resources. The compiler itself loads the declaration modules and calls `features
 handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.97/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.98/gen`. Pass `--check`, `--watch`, `--eject` or `init [dir]`
 after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses the same
 `package.json` imports for generated modules.
 
@@ -684,7 +684,7 @@ declaration at a time, and declares the same (its name is its folder's). Keep it
 | The View `context:notes`                                   | `views/context/notes.ts`                                          |
 | Its web side's own fields, Views and resources (`x-web`)   | `feature.web.ts`, `views/web/…`, `resources/web/…`                |
 | Code that isn't a declaration (helpers, types, components) | `lib/`                                                            |
-| What other features use of it                              | `contract.ts`, and `contract.web.ts` for the browser's            |
+| What other features use of it                              | `contract.ts`, `contract.web.ts`, `contract.server.ts`            |
 
 1. `git mv` the file to `feature.ts`, so its history follows, then move each declaration out to its
    own file, with a default export.
@@ -711,9 +711,11 @@ when the feature has Views, resources or fields for that host. Each exports the 
 name in camel case (`orders-web` is `ordersWeb`), and by default; each re-exports the feature's
 `contract.ts`, and the doc comment `feature.ts` opens with goes above the export. What only the
 browser loads (hooks, calls to the server) goes in `contract.web.ts`, which only `web.ts`
-re-exports, so the server's entry loads none of it. A package exports these files
-(`"./orders": "./features/orders/mod.ts"`), and needs no `app.ts`, names file or `SURFACE.md`. The
-files import `pairz` by name, or by a path when the package is Pairz itself
+re-exports, so the server's entry loads none of it. What only the server loads (Node's built-ins, a
+program) goes in `contract.server.ts`, which only `mod.ts` re-exports: a bundler follows even a lazy
+`import()`, so it can't stay in `contract.ts` when the feature has a web side. A package exports
+these files (`"./orders": "./features/orders/mod.ts"`), and needs no `app.ts`, names file or
+`SURFACE.md`. The files import `pairz` by name, or by a path when the package is Pairz itself
 (`--runtime runtime/mod.ts`). `pairz gen --package --check` writes nothing and fails while an entry
 is stale, missing or left behind. A feature folder with a `mod.ts` the compiler didn't write is
 assembled by hand and left alone; a feature's `tests/` folder is its tests, not declarations.
