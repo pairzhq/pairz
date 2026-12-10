@@ -158,6 +158,8 @@ export function createExecutor(
     metrics?: Metrics;
     /** What feature code (`ctx.fetch`) calls outside services with (default: the platform's). */
     fetch?: typeof fetch;
+    /** Its runtime runs in test mode: feature code sees `ctx.testMode`. */
+    testMode?: boolean;
   },
 ): Executor {
   const registry = merge(options.features);
@@ -617,6 +619,7 @@ export function createExecutor(
       record: (name, doc) => job.record(name, doc),
       metrics,
       fetch: refused("ctx.fetch"),
+      ...(options.testMode ? { testMode: true } : {}),
       resources: registry.resources,
       adapters: registry.adapters,
       describe: () => described(registry),
@@ -708,6 +711,7 @@ export function createExecutor(
       record: (name, doc) => record(name, doc),
       metrics,
       fetch: outside,
+      ...(options.testMode ? { testMode: true } : {}),
       resources: registry.resources,
       adapters: registry.adapters,
       describe: () => described(registry),

@@ -32,7 +32,7 @@
  *   someone it chose, or act with their cookies. Webhooks (Meta, Twilio,
  *   Stripe) send no `Origin`, and pass.
  */
-import { carry, loopbackAddress } from "./address.ts";
+import { carry, clientAddress, loopbackAddress } from "./address.ts";
 import { UNIT_ID } from "./units.ts";
 
 /** The header the app's front carries its secret in. */
@@ -175,6 +175,41 @@ export const frontOf = (request: Request): string | null =>
  * routes see it as this, never as the header (dev sign-in refuses such).
  */
 export const hasFront = (request: Request): boolean => frontOf(request) !== null;
+
+/**
+ * Headers a proxy adds to say whom it forwards for, or that it did:
+ * `forwarded`, `via`, any `x-forwarded-*`, the client-address headers
+ * fronts set (`x-real-ip`, `x-client-ip`, `x-cluster-client-ip`,
+ * `cf-connecting-ip`, `true-client-ip`, `fastly-client-ip`), Cloudflare's
+ * `cf-ray`, and the app's own front's (`x-pairz-front`).
+ */
+const PROXIED =
+  /^(?:forwarded|via|x-forwarded-.+|x-real-ip|x-client-ip|x-cluster-client-ip|cf-connecting-ip|cf-ray|true-client-ip|fastly-client-ip|x-pairz-front)$/;
+
+/** Whether a request says a proxy forwarded it (see `PROXIED`), or came through a front. */
+export const forwarded = (request: Request): boolean =>
+  hasFront(request) ||
+  [...request.headers.keys()].some((name) => PROXIED.test(name.toLowerCase()));
+
+/**
+ * Whether a request is this machine's, to this machine: what dev sign-in
+ * answers, and all a runtime in test mode answers. The socket it came on is
+ * loopback (its client address, as the listener saw it), and so is the host
+ * it's for (the site the browser asked for), and nothing says a proxy
+ * forwarded it (`forwarded`): one on this machine reaches the app over
+ * loopback, and may rewrite `Host` to the app's own. No header makes it so
+ * (`Host: localhost` from elsewhere isn't), nor does a page another site
+ * served whose name now points here; a request whose address nobody set is
+ * from nowhere known, never here. A proxy that says nothing of whom it
+ * forwards for (nginx's `proxy_pass` as it comes) can't be told from this
+ * machine: what goes by this refuses to start where the app's `links`
+ * origin is public.
+ */
+export function fromHere(request: Request): boolean {
+  if (!loopbackAddress(clientAddress(request))) return false;
+  if (forwarded(request)) return false;
+  return loopback(new URL(request.url).hostname);
+}
 
 /** Whether a request carries a front's header, for the runtime to take off. */
 export const carriesFront = (request: Request): boolean =>

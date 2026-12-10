@@ -57,6 +57,16 @@ export async function createRuntime(
      * store no other process can open.
      */
     fenceCheck?: number | false;
+    /**
+     * Test mode, for a server an app's end-to-end tests drive on this
+     * machine: it answers this machine's requests alone (anything else is
+     * refused, 403), and lifts what keeps one person from asking too much:
+     * tickets a minute (`browsers.tickets`), browsers at once
+     * (`browsers.sockets`), and what features count (`ctx.testMode`: sign-in's
+     * tries). It doesn't start where the app's `links` origin is public, and
+     * `listen` serves it on a loopback address only.
+     */
+    testMode?: boolean;
   },
 ): Promise<Runtime> {
   const transport = {
@@ -80,6 +90,7 @@ export async function createRuntime(
     fetch: options.fetch,
     ...(options.warn !== undefined ? { warn: options.warn } : {}),
     ...(options.fenceCheck !== undefined ? { fenceCheck: options.fenceCheck } : {}),
+    ...(options.testMode ? { testMode: true } : {}),
   });
   const executors = Array.from(
     { length: options.executors ?? 1 },
@@ -91,6 +102,7 @@ export async function createRuntime(
         metrics: options.metrics,
         fetch: options.fetch,
         key,
+        ...(options.testMode ? { testMode: true } : {}),
       }),
   );
   await Promise.all(executors.map((executor) => executor.ready));

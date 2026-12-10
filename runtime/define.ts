@@ -176,6 +176,12 @@ export type Context = {
    * unless `createRuntime({ fetch })` replaced it, as tests do with a fake.
    */
   fetch: typeof fetch;
+  /**
+   * True when the runtime runs in test mode (`createRuntime({ testMode: true })`):
+   * a server for an app's end-to-end tests, answering this machine alone. A
+   * feature lifts what keeps one caller from asking too much (sign-in's tries).
+   */
+  testMode?: boolean;
   resources: Resources;
   adapters: Adapters;
   /**

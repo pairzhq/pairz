@@ -80,6 +80,8 @@ export { bodyOf, jsonOf } from "./body.ts";
 export { cookieSafe, type CookieSettings } from "./cookies.ts";
 export {
   carryFrom,
+  forwarded,
+  fromHere,
   FRONT_PERSON,
   FRONTS,
   hasFront,
