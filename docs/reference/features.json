@@ -19032,18 +19032,19 @@
           "input": {
             "type": "object",
             "properties": {
-              "routine": {
-                "type": "string",
-                "minLength": 1
-              },
               "in": {
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
+              },
+              "routine": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
               "routine"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -19057,7 +19058,8 @@
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
               }
-            }
+            },
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -19075,7 +19077,8 @@
             },
             "required": [
               "name"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -19085,21 +19088,55 @@
           "input": {
             "type": "object",
             "properties": {
-              "name": {
-                "type": "string",
-                "description": "A short name: 'Monday report reminder'."
-              },
-              "text": {
-                "type": "string",
-                "minLength": 1
-              },
               "agent": {
                 "type": "string",
                 "description": "Who it asks; you, by default."
               },
+              "chat_name": {
+                "type": "string",
+                "description": "With post new, what each chat is called: \"Pricing response · {date}\". {date}, {time} (its timezone), {run} and {name} are filled in each run.",
+                "maxLength": 120
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
+              },
+              "name": {
+                "type": "string",
+                "description": "A short name: 'Monday report reminder'."
+              },
+              "post": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "same"
+                ],
+                "description": "same (default): always this chat; new: a new chat each run."
+              },
               "schedule": {
-                "type": "object",
+                "additionalProperties": false,
                 "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "cron": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "days": {
+                    "items": {
+                      "maximum": 6,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "maxItems": 7,
+                    "type": "array"
+                  },
+                  "every": {
+                    "maximum": 168,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
                   "kind": {
                     "enum": [
                       "daily",
@@ -19113,27 +19150,6 @@
                   "time": {
                     "type": "string"
                   },
-                  "days": {
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 6
-                    },
-                    "maxItems": 7
-                  },
-                  "every": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 168
-                  },
-                  "at": {
-                    "type": "string"
-                  },
-                  "cron": {
-                    "type": "string",
-                    "maxLength": 120
-                  },
                   "timezone": {
                     "type": "string"
                   }
@@ -19141,30 +19157,19 @@
                 "required": [
                   "kind"
                 ],
-                "additionalProperties": false,
+                "type": "object",
                 "description": "kind daily, weekdays or weekly (days, 0 = Sunday) take time (24h, \"09:00\"); hours takes every (how many); once takes at (\"2026-11-03T09:00\", in timezone); cron takes cron (five fields). All but hours take timezone (IANA)."
               },
-              "post": {
-                "enum": [
-                  "new",
-                  "same"
-                ],
-                "description": "same (default): always this chat; new: a new chat each run."
-              },
-              "in": {
+              "text": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
-              },
-              "chat_name": {
-                "type": "string",
-                "maxLength": 120,
-                "description": "With post new, what each chat is called: \"Pricing response · {date}\". {date}, {time} (its timezone), {run} and {name} are filled in each run."
+                "minLength": 1
               }
             },
             "required": [
-              "text",
-              "schedule"
-            ]
+              "schedule",
+              "text"
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }

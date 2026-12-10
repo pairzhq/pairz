@@ -15,7 +15,10 @@ import collectionRoutine from "./collections/routine.ts";
 import collectionRoutineRun from "./collections/routineRun.ts";
 import resourceOrigins from "./resources/origins.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsCancelRoutine from "./resources/tools/cancel_routine.ts";
+import resourceToolsListRoutines from "./resources/tools/list_routines.ts";
+import resourceToolsNameChat from "./resources/tools/name_chat.ts";
+import resourceToolsScheduleRoutine from "./resources/tools/schedule_routine.ts";
 
 export * from "./contract.ts";
 
@@ -486,7 +489,147 @@ export const routines: Feature = defineFeature({
   resources: {
     "origins": resourceOrigins,
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "cancel_routine": {
+        ...resourceToolsCancelRoutine,
+        input: {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "routine": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "routine"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "list_routines": {
+        ...resourceToolsListRoutines,
+        input: {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "name_chat": {
+        ...resourceToolsNameChat,
+        input: {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "schedule_routine": {
+        ...resourceToolsScheduleRoutine,
+        input: {
+          "type": "object",
+          "properties": {
+            "agent": {
+              "type": "string",
+              "description": "Who it asks; you, by default."
+            },
+            "chat_name": {
+              "type": "string",
+              "description": "With post new, what each chat is called: \"Pricing response · {date}\". {date}, {time} (its timezone), {run} and {name} are filled in each run.",
+              "maxLength": 120
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "name": {
+              "type": "string",
+              "description": "A short name: 'Monday report reminder'."
+            },
+            "post": {
+              "type": "string",
+              "enum": [
+                "new",
+                "same"
+              ],
+              "description": "same (default): always this chat; new: a new chat each run."
+            },
+            "schedule": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "cron": {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                "days": {
+                  "items": {
+                    "maximum": 6,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "maxItems": 7,
+                  "type": "array"
+                },
+                "every": {
+                  "maximum": 168,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "kind": {
+                  "enum": [
+                    "daily",
+                    "weekdays",
+                    "weekly",
+                    "hours",
+                    "once",
+                    "cron"
+                  ]
+                },
+                "time": {
+                  "type": "string"
+                },
+                "timezone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object",
+              "description": "kind daily, weekdays or weekly (days, 0 = Sunday) take time (24h, \"09:00\"); hours takes every (how many); once takes at (\"2026-11-03T09:00\", in timezone); cron takes cron (five fields). All but hours take timezone (IANA)."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "schedule",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
 });
 
