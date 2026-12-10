@@ -10,7 +10,7 @@ import collectionSkill from "./collections/skill.ts";
 import collectionSkillFile from "./collections/skillFile.ts";
 import resourceContext from "./resources/context.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsReadSkill from "./resources/tools/read_skill.ts";
 import viewContextSkills from "./views/context/skills.ts";
 import viewContextSkillsGuide from "./views/context/skillsGuide.ts";
 
@@ -258,7 +258,29 @@ export const skills: Feature = defineFeature({
   resources: {
     "context": resourceContext,
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "read_skill": {
+        ...resourceToolsReadSkill,
+        input: {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "One of its files, by the path it lists."
+            },
+            "name": {
+              "type": "string",
+              "description": "The skill's name, as listed.",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
   views: {
     "context:skills": viewContextSkills,

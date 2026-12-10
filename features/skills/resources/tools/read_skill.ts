@@ -3,30 +3,30 @@
  * it needs them. Offered where the agent has a skill (the app's, or one of
  * the conversation's space).
  */
-import { type Tool, tool } from "../../chat/contract.ts";
-import type { SkillFile } from "../collections/skillFile.ts";
-import { SKILL_MD } from "../lib/check.ts";
-import { appSkills, skillsFor, skillsShown } from "../lib/skills.ts";
+import { tool } from "../../../chat/contract.ts";
+import type { SkillFile } from "../../collections/skillFile.ts";
+import { SKILL_MD } from "../../lib/check.ts";
+import { appSkills, skillsFor, skillsShown } from "../../lib/skills.ts";
 
 /** "2.1 KB", for a file's length. */
 const size = (chars: number) =>
   chars < 1000 ? `${chars} characters` : `${(chars / 1000).toFixed(1)} KB`;
 
-const readSkill = tool({
+export default tool({
   annotations: { readOnly: true },
   offer: (agent, thread, ctx) => !!skillsShown(ctx, agent, thread)?.length,
   description: "Read one of your skills (listed under Skills in your instructions): what to do, " +
     "step by step, for the kind of task it's for. Read it before such a task, then follow it. " +
     "With file, read one of the files it lists (a template, a reference).",
-  input: {
-    type: "object",
-    properties: {
-      name: { type: "string", minLength: 1, description: "The skill's name, as listed." },
-      file: { type: "string", description: "One of its files, by the path it lists." },
-    },
-    required: ["name"],
-  },
-  run: async ({ name, file }, ctx) => {
+  run: async ({ name, file }: {
+    /**
+     * The skill's name, as listed.
+     * @minLength 1
+     */
+    name: string;
+    /** One of its files, by the path it lists. */
+    file?: string;
+  }, ctx) => {
     const listed = await skillsFor(ctx, ctx.agent);
     const found = listed.find((s) => s.name === name.trim());
     if (!found) {
@@ -60,5 +60,3 @@ const readSkill = tool({
     ].join("\n\n");
   },
 });
-
-export default { read_skill: readSkill } satisfies Record<string, Tool>;

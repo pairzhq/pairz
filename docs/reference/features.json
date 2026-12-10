@@ -19669,19 +19669,20 @@
           "input": {
             "type": "object",
             "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "description": "The skill's name, as listed."
-              },
               "file": {
                 "type": "string",
                 "description": "One of its files, by the path it lists."
+              },
+              "name": {
+                "type": "string",
+                "description": "The skill's name, as listed.",
+                "minLength": 1
               }
             },
             "required": [
               "name"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }
