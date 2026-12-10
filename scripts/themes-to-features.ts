@@ -25,12 +25,15 @@
  *   `accessTerminal` `spacesTerminal`, `chatChannelsPtBR` `chatChannelsPtBr`,
  *   and the theme contracts' `AccountProfile` and `WhatsAppSection` are
  *   accounts' and WhatsApp's `Profile` and `Section`. The code says the new
- *   name, unless the file uses it already (`terminal`, the terminal host's):
- *   then the import keeps the old one, `terminal as terminalFeature`.
- * - **`access`** was `[spaces, identity, contacts]`: `...access` is
- *   `spaces, identity, contacts`, each imported from its own entry point (and
- *   any other use of `access` gets that array, declared after the imports).
- *   One the file declares itself (a local `spaces`) comes as `spacesFeature`.
+ *   name, unless the file uses it already (`terminal`, the terminal host's),
+ *   or has the old one where a rename could change what it means (a key,
+ *   `export { usageFeature }`, a parameter of its own): then the import keeps
+ *   the old one, `terminal as terminalFeature`, and only the import changes.
+ * - **`access`** was `[spaces, identity, contacts]`, each imported from its
+ *   own entry point now: `...access` in an array is `spaces, identity,
+ *   contacts` when every use of `access` is one; else `access` is that array,
+ *   declared after its import, and its uses are left for a person. One the
+ *   file declares itself (a local `spaces`) comes as `spacesFeature`.
  * - **`directory.member(dir, org)`** is `directoryMember(dir, org)`, imported
  *   from `@pairz/directory`.
  * - **`@pairz/directory/contract`** is the directory's contract for the
@@ -588,9 +591,49 @@ function renamed(text: string, from: RegExp, to: string): string {
     .join("");
 }
 
-/** A word as a pattern: not after a `.`, not part of another. */
-const word = (name: string) =>
-  new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}(?![\\w$])`, "g");
+/** A name as a pattern for its uses: not after a `.` but a spread's `...`, not part of another. */
+const use = (name: string) =>
+  new RegExp(
+    `(?<![\\w$])(?:(?<=\\.\\.\\.\\s*)|(?<!\\.))${name.replace(/\$/g, "\\$")}(?![\\w$])`,
+    "g",
+  );
+
+/** The bracket around `at` in blanked code (`(`, `[` or `{`), and where it closes. */
+function around(code: string, at: number): { open: string; close: number } | undefined {
+  let depth = 0;
+  for (let i = at - 1; i >= 0; i--) {
+    if (")]}".includes(code[i])) depth++;
+    else if ("([{".includes(code[i]) && depth-- === 0) {
+      for (let j = at, inner = 0; j < code.length; j++) {
+        if ("([{".includes(code[j])) inner++;
+        else if (")]}".includes(code[j]) && inner-- === 0) return { open: code[i], close: j };
+      }
+      return { open: code[i], close: code.length };
+    }
+  }
+}
+
+/**
+ * Whether `name` at `at` in blanked code may be something besides a use of what's imported, where
+ * renaming it could change what the file means: a declaration or a parameter of its own (another
+ * scope's), a key or a shorthand property, an `export { … }`'s name.
+ */
+function mayBeOwn(code: string, at: number, name: string): boolean {
+  const before = code.slice(0, at), after = code.slice(at + name.length);
+  const bracket = around(code, at);
+  const closed = bracket ? code.slice(bracket.close + 1) : "";
+  return /\b(?:const|let|var|function|class|interface|type|enum)\s+$/.test(before) ||
+    /^\s*\??\s*:(?!:)/.test(after) || /^\s*=(?!=)/.test(after) ||
+    (bracket?.open === "{" && /[{,]\s*$/.test(before) && /^\s*[},(]/.test(after)) ||
+    (bracket?.open === "(" && /[(,]\s*(?:\.\.\.\s*)?$/.test(before) &&
+      /^\s*(?::[^;{}]*)?(?:=>|\{)/.test(closed)) ||
+    (bracket?.open === "[" && /^\s*=(?!=)/.test(closed));
+}
+
+/** Whether `name` at `at` in blanked code is spread into an array: `[...access]`, `[a, ...access]`. */
+const spreadInArray = (code: string, at: number, name: string) =>
+  /\.\.\.\s*$/.test(code.slice(0, at)) && /^\s*[,\]]/.test(code.slice(at + name.length)) &&
+  around(code, at)?.open === "[";
 
 export type Said = { line: number; text: string };
 
@@ -625,10 +668,10 @@ export function rewrite(
     ]),
   );
   const taken = (name: string) => used.has(name) || imported.has(name);
+  /** Where the code uses `local`, outside import and export statements: spread too. */
+  const usesOf = (local: string) => [...rest.matchAll(use(local))].map((m) => m.index!);
 
   const edits: { start: number; end: number; text: string }[] = [];
-  const renames = new Map<string, string>();
-  const expanded = new Map<string, string[]>();
   /** What the rewritten imports bring in: a local name, from where. */
   const brought = new Map<string, string>();
   for (const s of statements) {
@@ -661,6 +704,8 @@ export function rewrite(
       else group.names.push(type + (name === local ? name : `${name} as ${local}`));
     };
     const left: Item[] = [];
+    /** What the file had from it that's declared after it now: `const access = [...]`. */
+    const declared: string[] = [];
     const items = [...s.def ? [{ type: "", name: "default", local: s.def }] : [], ...s.items];
     // Every name where it was (the directory's contract's own): left as written.
     const stays = (name: string) =>
@@ -689,14 +734,40 @@ export function rewrite(
           add(t.spec, t.name, local, item.type);
           return local;
         });
-        expanded.set(item.local, locals);
+        // `...access` in an array is its features, when every use is one; else it's the array.
+        const uses = usesOf(item.local);
+        if (uses.every((at) => spreadInArray(rest, at, item.local))) {
+          for (const at of uses) {
+            const start = at - /\.\.\.\s*$/.exec(rest.slice(0, at))![0].length;
+            edits.push({ start, end: at + item.local.length, text: locals.join(", ") });
+          }
+        } else {
+          declared.push(`const ${item.local} = [${locals.join(", ")}];`);
+          say(
+            s.start,
+            `\`${item.local}\` is \`[${locals.join(", ")}]\`, declared after the import: ` +
+              `its uses are as written, to check`,
+          );
+        }
       } else {
         const [t] = to;
+        const uses = usesOf(item.local);
         if (t.name === item.name) add(t.spec, t.name, item.local, item.type);
         else if (s.kind === "export" || item.local !== item.name || taken(t.name)) {
           add(t.spec, t.name, item.local, item.type);
+        } else if (uses.some((at) => mayBeOwn(rest, at, item.local))) {
+          // Where a rename could change what the file means, the import keeps the old name.
+          say(
+            s.start,
+            `\`${item.name}\` is \`${t.name}\` now: imported as \`${t.name} as ${item.name}\`, ` +
+              `as the file has it where a rename could change what it means (a key, an export's ` +
+              `name, a declaration of its own)`,
+          );
+          add(t.spec, t.name, item.local, item.type);
         } else {
-          renames.set(item.name, t.name);
+          for (const at of uses) {
+            edits.push({ start: at, end: at + item.name.length, text: t.name });
+          }
           add(t.spec, t.name, t.name, item.type);
         }
       }
@@ -709,6 +780,7 @@ export function rewrite(
       const names = left.filter((i) => i.local !== def).map(nameOf);
       lines.push(written({ ...s, def, names, spec: s.spec }));
     }
+    if (declared.length) lines.push("", ...declared);
     edits.push({ ...s, text: lines.join(`\n${indent}`) });
   }
 
@@ -730,26 +802,6 @@ export function rewrite(
   let text = source;
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
-  }
-  for (const [from, to] of renames) text = renamed(text, word(from), to);
-
-  // `...access` is its features; any other use of it, the array they were.
-  for (const [local, names] of expanded) {
-    text = renamed(text, new RegExp(`\\.\\.\\.\\s*${local}(?![\\w$])`, "g"), names.join(", "));
-    const after = blank(lex(text));
-    const imports = statementsOf(text, after).filter((s) => s.kind === "import");
-    let stripped = after;
-    for (const s of imports) {
-      stripped = stripped.slice(0, s.start) + " ".repeat(s.end - s.start) + stripped.slice(s.end);
-    }
-    const still = [...stripped.matchAll(word(local))].some((m) =>
-      !(/^\s*:(?!:)/.test(stripped.slice(m.index! + local.length)) &&
-        /[{,]\s*$/.test(stripped.slice(0, m.index!)))
-    );
-    if (still) {
-      const at = imports.at(-1)?.end ?? 0;
-      text = `${text.slice(0, at)}\n\nconst ${local} = [${names.join(", ")}];${text.slice(at)}`;
-    }
   }
 
   // `directory.member(dir, org)` is `directoryMember(dir, org)`, imported beside `directory`.

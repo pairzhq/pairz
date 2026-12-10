@@ -50,6 +50,29 @@ import { contacts } from "pairz/features/contacts";
 
 const access = [spaces, identity, contacts];
 console.log(access.length);`,
+    [
+      "1: `access` is `[spaces, identity, contacts]`, declared after the import: its uses are as " +
+      "written, to check",
+    ],
+  ],
+  [
+    "`access` in another scope, a call on it or an object: the array, every use as written",
+    `import { access } from "pairz/features/access";
+export const features = [...access.filter((f) => f)];
+export function check(access: string[]) { return [...access]; }
+export const copy = { ...access };`,
+    `import { spaces } from "pairz/features/spaces";
+import { identity } from "pairz/features/identity";
+import { contacts } from "pairz/features/contacts";
+
+const access = [spaces, identity, contacts];
+export const features = [...access.filter((f) => f)];
+export function check(access: string[]) { return [...access]; }
+export const copy = { ...access };`,
+    [
+      "1: `access` is `[spaces, identity, contacts]`, declared after the import: its uses are as " +
+      "written, to check",
+    ],
   ],
   [
     "one of `access`'s the file declares itself comes under another name",
@@ -83,6 +106,28 @@ const features = [usageFeature, chatChannelsPtBR, accessTerminal];`,
 import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
 import { spacesTerminal } from "pairz/features/spaces/terminal";
 const features = [usage, chatChannelsPtBr, spacesTerminal];`,
+  ],
+  [
+    "a rename that could change what the file means (an export's name) keeps the old one",
+    `import { usageFeature } from "pairz/features/billing";
+export { usageFeature };
+export const all = [usageFeature];`,
+    `import { usage as usageFeature } from "pairz/features/usage";
+export { usageFeature };
+export const all = [usageFeature];`,
+    [
+      "1: `usageFeature` is `usage` now: imported as `usage as usageFeature`, as the file has it " +
+      "where a rename could change what it means (a key, an export's name, a declaration of its own)",
+    ],
+  ],
+  [
+    "a rename is the import's, not another module's name",
+    `import { WhatsAppSection } from "pairz/features/interfaces/contract";
+import { WhatsAppSection as WS } from "./ui.tsx";
+type Both = [WhatsAppSection, WS];`,
+    `import { Section } from "pairz/features/whatsapp/contract";
+import { WhatsAppSection as WS } from "./ui.tsx";
+type Both = [Section, WS];`,
   ],
   [
     "a new name the file has already keeps the old one",
