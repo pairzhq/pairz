@@ -19,7 +19,7 @@ import processorVoiceErased from "./processors/voice.erased.ts";
 import processorVoiceForget from "./processors/voice.forget.ts";
 import resourceContext from "./resources/context.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsEndCall from "./resources/tools/end_call.ts";
 import resourceVoice from "./resources/voice.ts";
 import routeHooksVoiceNameOver from "./routes/hooks/voice/[name]/over.ts";
 import routeHooksVoiceNameRelay from "./routes/hooks/voice/[name]/relay.ts";
@@ -446,7 +446,16 @@ export const voice: Feature = defineFeature({
   resources: {
     "context": resourceContext,
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "end_call": {
+        ...resourceToolsEndCall,
+        input: {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+      },
+    },
     "voice": resourceVoice,
   },
   routes: {

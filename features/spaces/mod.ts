@@ -42,7 +42,7 @@ import processorSpacesProfile from "./processors/spaces.profile.ts";
 import resourceContext from "./resources/context.ts";
 import resourceNames from "./resources/names.ts";
 import resourceRoster from "./resources/roster.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsRequestAccess from "./resources/tools/request_access.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import viewContextElsewhere from "./views/context/elsewhere.ts";
 import viewContextWhere from "./views/context/where.ts";
@@ -794,7 +794,26 @@ export const spaces: Feature = defineFeature({
     "context": resourceContext,
     "names": resourceNames,
     "roster": resourceRoster,
-    "tools": resourceTools,
+    "tools": {
+      "request_access": {
+        ...resourceToolsRequestAccess,
+        input: {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "space": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reason",
+            "space"
+          ]
+        },
+      },
+    },
     "usageNames": resourceUsageNames,
   },
   views: {

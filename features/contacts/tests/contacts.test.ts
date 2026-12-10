@@ -40,7 +40,7 @@ import { computers } from "../../compute/mod.ts";
 import { usage } from "../../billing/mod.ts";
 import { openTo, test, TEST_ACTOR, testWho, ticketFor } from "../../../testing/mod.ts";
 import { attached } from "../../agents/tests/fixtures/files.ts";
-import spacesTools from "../../spaces/resources/tools.ts";
+import requestAccess from "../../spaces/resources/tools/request_access.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -655,7 +655,7 @@ test("a document shared on its own is never a space; memories and people stay ou
     assertEquals(await read("person", dani), []);
     assertEquals(await read("credential", dani), []);
     // Asking for access, for a contact, asks for nothing.
-    const asked = await (spacesTools.request_access.run as (i: unknown, c: unknown) => unknown)(
+    const asked = await (requestAccess.run as (i: unknown, c: unknown) => unknown)(
       { space: "Shop", reason: "let me in" },
       { actor: { kind: "agent", id: "lead", for: carla } },
     );

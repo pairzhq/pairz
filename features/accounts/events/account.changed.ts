@@ -4,20 +4,9 @@
  * accounts, by whoever did it, with nothing secret in it: the `account`
  * collection itself records no events, since they'd copy its tokens.
  */
-import type { EventDef } from "../../../runtime/mod.ts";
+import { defineEvent } from "../../../runtime/mod.ts";
+import type { Changed } from "../contract.ts";
 
-// Its schema by hand: the compiler makes Action inputs and collections' schemas, not events'.
-export default {
+export default defineEvent<Changed>({
   description: "An account was connected, lost or disconnected",
-  schema: {
-    type: "object",
-    properties: {
-      _id: { type: "string" },
-      person: { type: "string" },
-      provider: { type: "string" },
-      status: { enum: ["connected", "needs_reconnect", "revoked", "disconnected"] },
-    },
-    required: ["_id", "person", "provider", "status"],
-    additionalProperties: false,
-  },
-} satisfies EventDef;
+});
