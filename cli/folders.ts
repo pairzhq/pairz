@@ -17,10 +17,18 @@ const primitives = [
 ] as const;
 type Primitive = typeof primitives[number];
 /**
- * A feature's public API, which the compiler skips: `contract.ts`, every side's, and
- * `contract.web.ts`, what only its web side exports (what loads only in the browser).
+ * A feature's public API, which the compiler skips: `contract.ts`, every side's;
+ * `contract.web.ts`, what only its web side exports (what loads only in the browser); and
+ * `contract.server.ts`, what only its server side exports (what a browser can't load, such as
+ * Node's built-ins, even lazily: a bundler follows an `import()`).
  */
-const CONTRACTS = ["contract.ts", "contract.web.ts"];
+const CONTRACTS = ["contract.ts", "contract.web.ts", "contract.server.ts"];
+/** Each host's contracts: every side's, then its own. */
+const HOST_CONTRACTS: Record<Host, string[]> = {
+  mod: ["contract.ts", "contract.server.ts"],
+  web: ["contract.ts", "contract.web.ts"],
+  terminal: ["contract.ts"],
+};
 /**
  * A declaration's file: its kind, its name, and the folder that groups it where a kind has one: an
  * adapter's port (`adapters/<port>/<name>.ts`), a resource's kind (`resources/<kind>/<name>.ts`).
@@ -188,7 +196,8 @@ const docOf = (file?: string) =>
  *
  * In a package (`pkg`), they're entry points a package exports, written into the feature's folder:
  * each starts with `GENERATED` and how to `regenerate` them, re-exports the feature's
- * `contract.ts` (and `web.ts` its `contract.web.ts`), and exports the feature by name
+ * `contract.ts` (and `web.ts` its `contract.web.ts`, `mod.ts` its `contract.server.ts`), and
+ * exports the feature by name
  * (`identifierOf`, with its fields file's doc) as well as by default. A host with nothing of its
  * own gets none, and no document types augment the app's.
  */
@@ -322,8 +331,9 @@ export function modules(
       );
     }
     const doc = pkg && docOf(folder.fields[host]);
-    // Every side's contract, and the web side's own: what only the browser loads stays out of mod.ts.
-    const contracts = (host === "web" ? CONTRACTS : CONTRACTS.slice(0, 1))
+    // Every side's contract, and the host's own: what only the browser loads stays out of mod.ts,
+    // and what only the server loads out of web.ts.
+    const contracts = HOST_CONTRACTS[host]
       .map((name) => join(folder.source, name)).filter((file) => existsSync(file));
     const contracted = pkg && contracts.length
       ? [

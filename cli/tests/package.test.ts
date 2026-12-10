@@ -28,6 +28,7 @@ const FILES = {
     '/** Sign-in: people say who they are. */\nexport default { requires: ["identity"] };\n',
   "features/sign-in/contract.ts": 'export const COOKIE = "session";\n',
   "features/sign-in/contract.web.ts": "export const signedIn = () => true;\n",
+  "features/sign-in/contract.server.ts": 'export const secret = () => "s";\n',
   "features/sign-in/routes/signin/dev.ts": "export default () => new Response();\n",
   "features/sign-in/routes/me.ts": "export default () => new Response();\n",
   "features/sign-in/routes/hooks/[name].ts": "export default () => new Response();\n",
@@ -54,7 +55,10 @@ test("a package's feature gets its entries in its folder: by name, with its cont
     mod,
     /^import \{ defineFeature, type Feature \} from "\.\.\/\.\.\/runtime\/mod.ts";$/m,
   );
-  assert.match(mod, /^export \* from "\.\/contract.ts";$/m);
+  assert.match(
+    mod,
+    /^export \* from "\.\/contract.ts";\nexport \* from "\.\/contract.server.ts";$/m,
+  );
   // What only the browser loads stays out of the server's entry.
   assert.doesNotMatch(mod, /contract\.web\.ts/);
   assert.match(
@@ -71,6 +75,8 @@ test("a package's feature gets its entries in its folder: by name, with its cont
   assert.doesNotMatch(mod, /AppDocuments|tests\//);
   const web = read(root, "features/sign-in/web.ts");
   assert.match(web, /^export \* from "\.\/contract.ts";\nexport \* from "\.\/contract.web.ts";$/m);
+  // …and what only the server loads, out of the browser's.
+  assert.doesNotMatch(web, /contract\.server\.ts/);
   assert.match(
     web,
     /export const signInWeb: Feature = defineFeature\(\{\n {2}name: "sign-in-web",/,

@@ -56,9 +56,9 @@ model, Google Cloud's, and its prices), so they're Compass's: its `features/clou
 `features/apps`, with the same feature, collection, Action and route names, built on Pairz's entry
 points. What they need of computers is in computers' contract (`pairz/features/computers/contract`):
 the work a computer serves, and the program's pool mode (`POOL`, `PoolAssign`, `PoolRelease`), which
-a hosted computer's VM runs (`computer pool`). Its code is `startPool`, in the same contract, for a
-local host's VMs and tests. Google's tokens (`googleToken`) are `pairz/google`, which Cloud
-Storage's blobs use too.
+a hosted computer's VM runs (`computer pool`). Its code is `startPool`, in computers' server entry
+(`pairz/features/computers`), for a local host's VMs and tests. Google's tokens (`googleToken`) are
+`pairz/google`, which Cloud Storage's blobs use too.
 
 ## The directory, decoupled
 

@@ -84,6 +84,7 @@ import scheduleComputerUpgradeAsks from "./schedules/computer.upgradeAsks.ts";
 import viewContextComputer from "./views/context/computer.ts";
 
 export * from "./contract.ts";
+export * from "./contract.server.ts";
 
 /**
  * Computers: people connect a machine (the computer program, run once, with
