@@ -7,9 +7,12 @@
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+// What the screen shows: a kind and its item (`shell.set` takes it too). Its comments are `//`: a
+// doc comment would be a description its schema never had.
+export type Open = { kind: string; item: Record<string, unknown>; [field: string]: unknown };
+
 interface ShellFields {
-  open?: { kind: string; item: Record<string, unknown>; [field: string]: unknown };
+  open?: Open;
   listed?: string[];
   // The space you work in: new conversations go there (see the access feature).
   space?: string;

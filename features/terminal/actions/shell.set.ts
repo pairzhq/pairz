@@ -1,35 +1,18 @@
 /**
- * `shell.set`: changes where a person is; `null` removes a field. Its input
- * stays written by hand: what's open, or `null`, is an `anyOf` a type can't say.
+ * `shell.set`: changes where a person is; `null` removes a field.
  */
 import { defineAction } from "../../../runtime/mod.ts";
+import type { Open } from "../collections/shell.ts";
 
 export default defineAction({
   description: "Changes a person's shell state: what's open, what was listed",
-  input: {
-    type: "object",
-    properties: {
-      person: { type: "string" },
-      open: {
-        anyOf: [
-          {
-            type: "object",
-            properties: { kind: { type: "string" }, item: { type: "object" } },
-            required: ["kind", "item"],
-          },
-          { type: "null" },
-        ],
-      },
-      listed: { type: ["array", "null"], items: { type: "string" } },
-      space: { type: ["string", "null"] },
-    },
-    required: ["person"],
-    additionalProperties: false,
-  },
   record: false,
-  // Your own shell, and nobody else's.
-  allow: (actor, input) => actor.kind === "person" && actor.id === input.person,
-  run: async (ctx, { person, ...fields }) => {
+  run: async (ctx, { person, ...fields }: {
+    person: string;
+    open?: Open | null;
+    listed?: string[] | null;
+    space?: string | null;
+  }) => {
     const set = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null));
     const unset = Object.fromEntries(
       Object.entries(fields).filter(([, v]) => v === null).map(([k]) => [k, true]),
@@ -44,4 +27,6 @@ export default defineAction({
       { upsert: true },
     );
   },
+  // After `run`, which types the input it reads. Your own shell, and nobody else's.
+  allow: (actor, input) => actor.kind === "person" && actor.id === input.person,
 });

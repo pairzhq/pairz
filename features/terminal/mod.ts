@@ -48,7 +48,58 @@ export const terminal: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "shell.set": actionShellSet,
+    "shell.set": {
+      ...actionShellSet,
+      input: {
+        "type": "object",
+        "properties": {
+          "listed": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "type": "object"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "item",
+                  "kind"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "person": {
+            "type": "string"
+          },
+          "space": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "output": {
