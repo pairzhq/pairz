@@ -128,6 +128,7 @@ const PATHS = {
   waveform: "M2 10v4M6 6v12M10 3v18M14 8v8M18 5v14M22 10v4",
 } as const;
 
+/** An icon of the toolkit's, by name: one of `ICONS`. */
 export type IconName = keyof typeof PATHS;
 
 /** Every icon's name. */

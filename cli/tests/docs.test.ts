@@ -44,9 +44,12 @@ test("pairz docs prints an export whole, and where the docs explain it", async (
 });
 
 test("pairz docs lists the sections a query matches, and says when none do", async () => {
+  // The sections called that first, then those whose heading says it among other words.
   const out = await said("dates");
-  assert.match(out, /^2 sections match "dates"/);
-  assert.match(out, /\n {2}pairz docs guides\/the-web-toolkit#dates {2}Dates/);
+  assert.match(out, /^\d+ sections match "dates"/);
+  assert.match(out, /:\n {2}pairz docs guides\/the-web-toolkit#dates {2}Dates {2}\(/);
+  assert.match(out, /\n {2}pairz docs guides\/the-web-toolkit#reading-typed-dates-and-times /);
+  assert.doesNotMatch(out, /#updates/);
   await assert.rejects(said("no such thing anywhere"), /Nothing in the docs is called/);
   await assert.rejects(said("reference#no-such-heading"), /has no heading #no-such-heading/);
 });

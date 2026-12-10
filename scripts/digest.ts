@@ -38,7 +38,6 @@ type Ts = {
   // keyValue and assign, in object patterns
   key?: string;
   left?: Param;
-  right?: string;
   arg?: Param;
   props?: Param[];
   elements?: (Param | null)[];
@@ -74,7 +73,6 @@ type Declaration = {
     params?: Param[];
     returnType?: Ts;
     typeParams?: TypeParam[];
-    isAsync?: boolean;
     tsType?: Ts;
     kind?: string;
     target?: { filename: string; line: number };

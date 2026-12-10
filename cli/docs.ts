@@ -203,13 +203,22 @@ function explained(name: string, pages: Page[]): string[] {
   );
 }
 
+/**
+ * The sections whose heading says the query: one whose heading is it alone, or else every one
+ * that says it, those whose heading is it first and the tracks' chapters last.
+ */
 function matches(query: string, pages: Page[]): Section[] {
   const q = query.toLowerCase();
   const id = slugOf(query);
   const all = pages.flatMap(sectionsOf).filter((s) => s.level > 1);
-  const exact = all.filter((s) => s.id === id || s.title.toLowerCase() === q);
-  if (exact.length) return exact;
-  return all.filter((s) => s.title.toLowerCase().includes(q) || s.id.includes(id));
+  const exact = (s: Section) => s.id === id || s.title.toLowerCase() === q;
+  const exactly = all.filter(exact);
+  if (exactly.length === 1) return exactly;
+  const chapter = (s: Section) => /^(getting-started|build-compass)\//.test(s.slug);
+  // Whole words: "dates" is in "Reading typed dates", not in "Updates".
+  const words = new RegExp(`(^|-)${id.replace(/[^\p{L}\p{N}_-]/gu, "")}(-|$)`, "u");
+  return all.filter((s) => exact(s) || words.test(s.id))
+    .sort((a, b) => Number(chapter(a)) - Number(chapter(b)) || Number(exact(b)) - Number(exact(a)));
 }
 
 export async function docs(args: string[], options: DocsOptions = {}): Promise<void> {

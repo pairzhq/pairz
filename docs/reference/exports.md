@@ -12579,6 +12579,8 @@ import type { IconName } from "pairz/web";
 type IconName = keyof typeof PATHS
 ```
 
+An icon of the toolkit's, by name: one of `ICONS`.
+
 ### InlineEdit
 
 ```ts
