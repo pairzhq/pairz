@@ -2,16 +2,33 @@
  * `zoom`: opens a summary line into the two it was made from, down to the
  * message whole; a line of the agent's own steps (`s…`), down to the step.
  */
-import type { Context } from "../../../runtime/mod.ts";
-import type { LlmMessage } from "../../models/contract.ts";
-import { type Message, tool } from "../../chat/contract.ts";
-import type { Summary } from "../collections/summary.ts";
-import { lineOf, node, type Outlined, stepOf } from "../lib/lines.ts";
-import { namesFor } from "../../spaces/contract.ts";
-import { summarized } from "../lib/summarized.ts";
-import summaryView from "../views/summary.ts";
+import type { Context } from "../../../../runtime/mod.ts";
+import type { LlmMessage } from "../../../models/contract.ts";
+import { type Message, tool } from "../../../chat/contract.ts";
+import type { Summary } from "../../collections/summary.ts";
+import { lineOf, node, type Outlined, stepOf } from "../../lib/lines.ts";
+import { namesFor } from "../../../spaces/contract.ts";
+import { summarized } from "../../lib/summarized.ts";
+import summaryView from "../../views/summary.ts";
 
-const zoom = tool({
+/** @integer */
+type LineId = number;
+/** @pattern ^s?\d+$ */
+type StepsId = string;
+
+// What `zoom` is given: a line, as id+n.
+type Line = {
+  /** The line's first message, as in id+n: 12, or s12 for your own steps. */
+  id: LineId | StepsId;
+  /**
+   * How many messages the line covers, as in id+n.
+   * @integer
+   */
+  n: number;
+};
+
+// Agents' own: opening a summary line.
+export default tool({
   annotations: { readOnly: true },
   // Only where there is a summary to open.
   offer: (_agent, thread, ctx) =>
@@ -22,28 +39,14 @@ const zoom = tool({
     "your own steps open the same way, their id as written (s12). Whenever you need something " +
     "from earlier, find its latest mention in the summary and zoom until you have it whole, " +
     "before you act, guess or ask.",
-  input: {
-    type: "object",
-    properties: {
-      id: {
-        anyOf: [{ type: "integer" }, { type: "string", pattern: "^s?\\d+$" }],
-        description: "The line's first message, as in id+n: 12, or s12 for your own steps.",
-      },
-      n: { type: "integer", description: "How many messages the line covers, as in id+n." },
-    },
-    required: ["id", "n"],
-  },
-  run: (input, ctx) => open(ctx, ctx.thread, input, ctx.agent),
+  run: (input: Line, ctx) => open(ctx, ctx.thread, input, ctx.agent),
 });
-
-// Agents' own: opening a summary line.
-export default { zoom };
 
 /** Runs `zoom` for a thread: in its tree, or (`s…`) in the calling agent's tree of its steps. */
 async function open(
   ctx: Context,
   thread: string,
-  input: Record<string, unknown>,
+  input: Line,
   agent?: string,
 ): Promise<string> {
   const written = String(input.id);

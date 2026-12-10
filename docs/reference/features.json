@@ -13850,7 +13850,8 @@
             "required": [
               "id",
               "n"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }

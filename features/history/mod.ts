@@ -7,7 +7,7 @@ import collectionOutline from "./collections/outline.ts";
 import collectionSummary from "./collections/summary.ts";
 import processorHistoryCompact from "./processors/history.compact.ts";
 import processorHistoryErase from "./processors/history.erase.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsZoom from "./resources/tools/zoom.ts";
 import viewHistorySince from "./views/history.since.ts";
 import viewHistory from "./views/history.ts";
 import viewSummary from "./views/summary.ts";
@@ -136,7 +136,37 @@ export const history: Feature = defineFeature({
     "history.erase": processorHistoryErase,
   },
   resources: {
-    "tools": resourceTools,
+    "tools": {
+      "zoom": {
+        ...resourceToolsZoom,
+        input: {
+          "type": "object",
+          "properties": {
+            "id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^s?\\d+$"
+                }
+              ],
+              "description": "The line's first message, as in id+n: 12, or s12 for your own steps."
+            },
+            "n": {
+              "type": "integer",
+              "description": "How many messages the line covers, as in id+n."
+            }
+          },
+          "required": [
+            "id",
+            "n"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
   views: {
     "history.since": viewHistorySince,
