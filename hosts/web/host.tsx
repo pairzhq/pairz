@@ -36,7 +36,7 @@ import { registerWorker } from "./install.ts";
 import { moveKept } from "./toolkit/kept.ts";
 import { Going, Part } from "./part.tsx";
 import { screens } from "./screens.ts";
-import { followViewer, session, type Shown, viewerOf } from "./session.ts";
+import { followViewer, session, shownOf, viewerOf } from "./session.ts";
 import { SignIn, type Ways } from "./signin.tsx";
 import { answered, ticketFrom } from "./ticket.ts";
 import { inviteOf } from "./signin-email.tsx";
@@ -135,13 +135,6 @@ async function arriving(arrive: { name: string; challenge?: string }): Promise<v
  */
 const ticket = () => ticketFrom(config().base ?? "");
 
-/** What identity's `/me` says the person signed in is shown as; nothing, for anyone else. */
-async function shownOf(): Promise<Shown> {
-  const response = await fetch(`${config().base ?? ""}/me`).catch(() => undefined);
-  if (!response?.ok) return {};
-  return await response.json().catch(() => null) as Shown | null ?? {};
-}
-
 /**
  * The ways to sign in the app has, by what its routes answer: Google's, with
  * its client id (`GET /google`), email's, with whether people make accounts
@@ -221,7 +214,7 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   }
   if (options.arrive) await arriving(options.arrive);
   // Their name and email, asked while the ticket is: a person's, as they signed in.
-  const named = options.arrive ? Promise.resolve({}) : shownOf();
+  const named = options.arrive ? Promise.resolve({}) : shownOf(config().base ?? "");
   const first = await ticket();
   if (!first) {
     draw(<SignIn signIn={await waysToSignIn()} page={signInPageOf(options.features)} />);
