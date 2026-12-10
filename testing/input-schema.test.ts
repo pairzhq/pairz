@@ -609,7 +609,7 @@ test("an optional field typed Infer<typeof schema> gets that schema, as a requir
   }
 });
 
-test("Infer<typeof schema> of a schema that isn't `as const` fails, naming it, rather than losing its constraints", async () => {
+test("Infer<typeof schema> of a schema it can't read as literals fails, naming the value, rather than losing its constraints", async () => {
   const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
     "\\",
     "/",
@@ -617,6 +617,7 @@ test("Infer<typeof schema> of a schema that isn't `as const` fails, naming it, r
   const dir = tempDir();
   const action = join(dir, "seats.book.ts");
   const collection = join(dir, "seat.ts");
+  const computed = join(dir, "seats.hold.ts");
   const head = `import type { Infer } from ${JSON.stringify(define)};
     const SEATS = { type: "integer", minimum: 1, maximum: 9 };
     type Seats = Infer<typeof SEATS>;`;
@@ -629,16 +630,44 @@ test("Infer<typeof schema> of a schema that isn't `as const` fails, naming it, r
     `${head}\n    interface Seat { _id: string; seats: Infer<typeof SEATS> }
     export default defineCollection<Seat>({});`,
   );
+  // `as const`, but a value TypeScript doesn't read as a literal: a product, a variable.
+  writeFileSync(
+    computed,
+    `import type { Infer } from ${JSON.stringify(define)};
+    const HOLD = { type: "integer", maximum: 60 * 60 } as const;
+    export default { run(_: unknown, input: { hold: Infer<typeof HOLD> }) {} }`,
+  );
+  const described = join(dir, "seats.note.ts");
+  writeFileSync(
+    described,
+    `import type { Infer } from ${JSON.stringify(define)};
+    const words = ["Up", "to", "an", "hour"].join(" ");
+    const NOTE = { type: "string", description: words } as const;
+    export default { run(_: unknown, input: { note: Infer<typeof NOTE> }) {} }`,
+  );
   const results = await schemasFromTypes([
     { file: action, kind: "actions" },
     { file: collection, kind: "collections" },
+    { file: computed, kind: "actions" },
+    { file: described, kind: "actions" },
   ], { ts });
   for (const [file, at] of [[action, "input.seats"], [collection, "schema.seats"]]) {
     assert.match(
       results.get(file)?.error ?? "",
-      new RegExp(`${at}: Infer<typeof SEATS>: \`SEATS\` isn't a literal schema.*\`as const\``),
+      new RegExp(
+        `${at}: Infer<typeof SEATS>: \`SEATS.maximum\` isn't a literal \\(TypeScript reads it as ` +
+          `\`number\`\\).*\`as const\``,
+      ),
     );
   }
+  assert.match(
+    results.get(computed)?.error ?? "",
+    /input\.hold: Infer<typeof HOLD>: `HOLD\.maximum` isn't a literal \(TypeScript reads it as `number`\)/,
+  );
+  assert.match(
+    results.get(described)?.error ?? "",
+    /input\.note: Infer<typeof NOTE>: `NOTE\.description` isn't a literal \(TypeScript reads it as `string`\)/,
+  );
 });
 
 test("unions: kinds are one type list; an object or embedded schema with null, an anyOf; in the order written", async () => {
@@ -886,7 +915,10 @@ test("an alias, generic or of a union, keeps what its arguments' schemas and tag
   });
   // Never a wider schema: one that isn't `as const` says so; one gen reads TypeScript's type
   // around (a generic interface, an intersection) names the field.
-  assert.match(results.get(wide)?.error ?? "", /input\.a: Infer<typeof WIDE>: `WIDE` isn't/);
+  assert.match(
+    results.get(wide)?.error ?? "",
+    /input\.a: Infer<typeof WIDE>: `WIDE\.minimum` isn't/,
+  );
   for (const [file, name] of [[held, "TXT"], [joined, "OBJ"]]) {
     assert.match(
       results.get(file)?.error ?? "",

@@ -114,41 +114,59 @@ function reader(api: TS, program: ts.Program) {
   return { api, checker, standard, symbolAt };
 }
 
-/** Read a singleton type (the value of an `as const` schema) without evaluating any initializer. */
-function constValue(type: ts.Type, at: ts.Node, r: Reader): unknown {
+/** Where `constValue` found a value that isn't a literal: its keys, and its type. */
+type Miss = { path: string[]; type?: ts.Type };
+
+/**
+ * Read a singleton type (the value of an `as const` schema) without evaluating any initializer.
+ * A value that isn't a literal gives `undefined`, and `miss` says which one.
+ */
+function constValue(type: ts.Type, at: ts.Node, r: Reader, miss: Miss = { path: [] }): unknown {
   const value = literal(type, r);
   if (value !== undefined) return value;
   if (r.checker.isTupleType(type)) {
-    const items = r.checker.getTypeArguments(type as ts.TypeReference).map((t) =>
-      constValue(t, at, r)
-    );
-    if (!items.includes(undefined)) return items;
-  } else if (type.isClassOrInterface() || !(type.flags & r.api.TypeFlags.Object)) {
-    return undefined;
-  } else if (type.getCallSignatures().length === 0 && !r.checker.getIndexInfosOfType(type).length) {
+    const items = [];
+    for (const [i, item] of r.checker.getTypeArguments(type as ts.TypeReference).entries()) {
+      miss.path.push(String(i));
+      const v = constValue(item, at, r, miss);
+      if (v === undefined) return undefined;
+      miss.path.pop();
+      items.push(v);
+    }
+    return items;
+  } else if (
+    !type.isClassOrInterface() && type.flags & r.api.TypeFlags.Object &&
+    type.getCallSignatures().length === 0 && !r.checker.getIndexInfosOfType(type).length
+  ) {
     const entries = [];
     for (const field of [...type.getProperties()].sort((a, b) => compare(a.name, b.name))) {
       const child = r.checker.getTypeOfSymbolAtLocation(field, at);
+      miss.path.push(field.name);
       // A widened or computed value can still be used through its inferred TypeScript shape.
       if (
         !field.declarations?.some((d) =>
           r.api.isPropertyAssignment(d) ||
           r.api.isShorthandPropertyAssignment(d) || r.api.isPropertySignature(d)
         )
-      ) return undefined;
-      const v = constValue(child, at, r);
+      ) {
+        miss.type = child;
+        return undefined;
+      }
+      const v = constValue(child, at, r, miss);
       if (v === undefined) return undefined;
+      miss.path.pop();
       entries.push([field.name, v]);
     }
     return Object.fromEntries(entries);
   }
+  miss.type = type;
   return undefined;
 }
 
 /**
  * Follow aliases to the collection's literal schema. Project simple closed objects field by field.
- * `Infer<typeof X>` of an `X` that isn't a literal (`as const`) is an error: its TypeScript type
- * would lose what the schema says (whole numbers, bounds, formats).
+ * `Infer<typeof X>` of an `X` that isn't a literal (`as const`, every value literal) is an error:
+ * its TypeScript type would lose what the schema says (whole numbers, bounds, formats).
  */
 function collectionSchema(
   node: ts.TypeNode,
@@ -166,14 +184,17 @@ function collectionSchema(
     pairz(symbol, "Infer") && args[0] && api.isTypeQueryNode(args[0])
   ) {
     const value = checker.getTypeFromTypeNode(args[0]);
-    const schema = constValue(value, args[0], r);
+    const miss: Miss = { path: [] };
+    const schema = constValue(value, args[0], r, miss);
     if (schema && typeof schema === "object" && !Array.isArray(schema)) return schema as Schema;
     if (schema === undefined && !(value.flags & api.TypeFlags.Any)) {
       const name = args[0].exprName.getText();
+      const where = [name, ...miss.path].join(".");
+      const read = miss.type ? checker.typeToString(miss.type) : "?";
       throw new Error(
-        `${path}: Infer<typeof ${name}>: \`${name}\` isn't a literal schema, so its types and ` +
-          `constraints would be lost: declare it \`as const\` (\`const ${name} = { … } as const\`), ` +
-          `with literal values only`,
+        `${path}: Infer<typeof ${name}>: \`${where}\` isn't a literal (TypeScript reads it as ` +
+          `\`${read}\`), so the schema's types and constraints would be lost: write it with ` +
+          `literal values only, \`as const\` (\`const ${name} = { … } as const\`)`,
       );
     }
     return;

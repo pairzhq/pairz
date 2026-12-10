@@ -51,12 +51,13 @@
 - **Pairz's tools' inputs now say they're closed, as chat always enforced** (chat closes every
   tool's input it offers and checks): each is written from its `run`'s type, in a file of its own
   (`resources/tools/<name>.ts`), with `additionalProperties: false`. What each takes is the same.
-- **`pairz gen` fails on `Infer<typeof X>` of a schema that isn't `as const`,** naming it: it wrote
-  the widened TypeScript type instead, without the schema's whole numbers, bounds or formats. It
-  fails too, naming the field, on one inside a type it reads from TypeScript (an intersection,
-  `Readonly<…>`, a generic interface), and reads one through an alias, generic or not
-  (`Nullable<Infer<typeof X>>`, `type Either = Infer<typeof X> | Code`), as it reads a tagged
-  alias's constraints there (`Nullable<Code>`).
+- **`pairz gen` fails on `Infer<typeof X>` of a schema it can't read as literals,** one that isn't
+  `as const` or holds a value TypeScript doesn't read as one (`description: words`,
+  `maximum: 60 * 60`), naming that value: it wrote the widened TypeScript type instead, without the
+  schema's whole numbers, bounds or formats. It fails too, naming the field, on one inside a type it
+  reads from TypeScript (an intersection, `Readonly<…>`, a generic interface), and reads one through
+  an alias, generic or not (`Nullable<Infer<typeof X>>`, `type Either = Infer<typeof X> | Code`), as
+  it reads a tagged alias's constraints there (`Nullable<Code>`).
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
   beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
   `type: ["integer", "null"]`. An object or an embedded schema or null (`Open | null`,
