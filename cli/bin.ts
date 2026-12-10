@@ -7,14 +7,16 @@ import process from "node:process";
 import { init } from "./init.ts";
 import { eject, generate, generatePackage } from "./generate.ts";
 import { bundleTo } from "./bundle.ts";
+import { docs } from "./docs.ts";
 
 const USAGE = "Usage: pairz gen [--check | --watch | --eject [feature]] | " +
   "pairz gen --package [--runtime <path>] [--check] | pairz init [dir] | " +
-  "pairz bundle <entry> --out <file.json> [--single]";
+  "pairz bundle <entry> --out <file.json> [--single] | pairz docs [topic or name]";
 
 async function main(args: string[]) {
   if (args[0] === "--help" || args[0] === "-h") return console.log(USAGE);
   const root = process.cwd();
+  if (args[0] === "docs") return await docs(args.slice(1));
   if (args[0] === "bundle") {
     const [, entry, ...flags] = args;
     const out = flags[flags.indexOf("--out") + 1];
