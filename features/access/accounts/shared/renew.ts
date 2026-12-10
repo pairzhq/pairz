@@ -91,7 +91,8 @@ async function once(ctx: Context, account: AccountDoc, provider: AccountProvider
     );
   }
   const at = Date.now();
-  const expires = expiresOf(answer, at);
+  // It holds a refresh token (the old one, if the answer brings no new one).
+  const expires = expiresOf(answer, at, true);
   // A provider that doesn't rotate refresh tokens keeps the one it has.
   const next: Tokens = {
     access: answer.access_token,
@@ -110,7 +111,7 @@ async function once(ctx: Context, account: AccountDoc, provider: AccountProvider
           status: "connected",
           tokens: await seal(key, account._id, next),
           refreshed: iso(at),
-          expires: iso(expires),
+          expires: iso(expires!),
           ...(profile?.label ? { label: profile.label } : {}),
           ...(profile?.plan ? { plan: profile.plan } : {}),
         },
@@ -119,7 +120,7 @@ async function once(ctx: Context, account: AccountDoc, provider: AccountProvider
     );
     if (updated.matchedCount) {
       tx.schedule("account.refresh", { account: account._id }, {
-        at: iso(renewAt(at, expires)),
+        at: iso(renewAt(at, expires!)),
         id: timerOf(account._id),
       });
     }
