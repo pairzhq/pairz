@@ -268,7 +268,10 @@ function sameLineDoc(
       description: api.getTextOfJSDocComment(doc.comment) ?? "",
       tags: (doc.tags ?? []).map((tag) => ({
         name: tag.tagName.text,
-        value: (api.getTextOfJSDocComment(tag.comment) ?? "").trim(),
+        // `@type {integer}` holds its value as a type expression, not a comment.
+        value: api.isJSDocTypeTag(tag)
+          ? tag.typeExpression.getText(file)
+          : (api.getTextOfJSDocComment(tag.comment) ?? "").trim(),
       })),
     };
   }

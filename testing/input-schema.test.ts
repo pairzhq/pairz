@@ -961,6 +961,7 @@ test("a doc comment on the line of the token before its field is the field's: ta
         note: { /** What's said. @maxLength 3 */ text: string };
         size: string; /** The size's own, after it: not the next field's. */
         weight: number;
+        boxes: number; /** @type {integer} */ crates: number;
       }) {},
     };`,
   );
@@ -975,6 +976,7 @@ test("a doc comment on the line of the token before its field is the field's: ta
     { type: "string", description: "What's said.", maxLength: 3 },
   );
   assert.deepEqual(fields.weight, { type: "number" });
+  assert.deepEqual(fields.crates, { type: "integer" });
 });
 
 test("an event's data type gives its schema, closed unless an index signature opens it", async () => {
