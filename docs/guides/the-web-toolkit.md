@@ -750,12 +750,12 @@ const formats = {
   `header: false` to start with the first data row. Set `bom: false` on `tableExportOptions` for a
   file without the byte-order mark.
 - **JSON and SQL.** `json: "records"` gives objects by header. `json: "table"` gives
-  `{ header, data }` with cells keyed by position, the shape older table plugins write. A table's
+  `{ header, data }` with cells keyed by position, the shape older table libraries write. A table's
   JSON keeps numbers and booleans typed in both; `values: "display"` writes every cell as the
-  screen's words, as those plugins do. A sheet given to `exportFile` or `exportTableFile` is written
-  as its cells are, but `json: "table"` writes them as text unless `values` is `typed` or `raw`.
-  `tableName` sets the SQL table independently of the file name. SQL quotes null and booleans by
-  default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
+  screen's words, as those libraries do. A sheet given to `exportFile` or `exportTableFile` is
+  written as its cells are, but `json: "table"` writes them as text unless `values` is `typed` or
+  `raw`. `tableName` sets the SQL table independently of the file name. SQL quotes null and booleans
+  by default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
 - **In an Action.** Use `exportFile` for a built-in format with string and number cells. For custom
   format names or raw cells use `exportTableFile` from `pairz/web/export`. Give it a sheet with
   `{ headers, rows, footerRows }`, in column order, or use
