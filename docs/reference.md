@@ -1333,9 +1333,10 @@ Every edge of an app is a port a test replaces, and the app under test is the on
   the page's own code and no browser: `signIn({ identifier, password })` (or `{ email, password }`,
   or `{ name }` for dev sign-in), `call`, `query`, `observe(view)` with `until(test)`, `db`,
   `fetch`, `signOut` and `close`. Serve the app with `createRuntime({ testMode: true })`: it answers
-  this machine alone (403 otherwise; `listen` refuses any address but loopback; it doesn't start
-  with a public `links` origin), and lifts sign-in's tries, tickets a minute and browsers at once,
-  so a suite signs in as often as it runs
+  this machine alone (403 otherwise; `listen` and `serve` refuse any address but loopback; it
+  doesn't start with a public `links` origin), and lifts sign-in's tries, tickets a minute and
+  browsers at once, so a suite signs in as often as it runs. It trusts loopback: never turn it on
+  where a proxy or a forwarder on the machine passes outside traffic to the app
   ([end to end](guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it)).
 - **Who calls:** `testWho` believes the `x-test-actor` header, `ticketFor(runtime, actor)` gives an
   in-process client its ticket, and `openTo(actor, features)` lists what a kind of caller is let

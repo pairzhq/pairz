@@ -1105,10 +1105,16 @@ sign-in tries (10 an account and 30 a caller in 15 minutes), tickets (30 a perso
 browsers (16 a person at once). `createRuntime({ testMode: true })` lifts all of them, for a test
 server alone: it answers only this machine's requests (a loopback socket, to a loopback host, with
 nothing saying a proxy forwarded it), and refuses anything else with a 403, sockets included;
-`listen` refuses to serve it on an address other than loopback (`0.0.0.0`); and it doesn't start
-where the app's `links` origin is public. Features see it as `ctx.testMode`, to lift limits of their
-own. Leave it off where the app serves anyone: there it doesn't start, or answers this machine
-alone.
+`listen` and `serve` (`pairz/web/node`) refuse to serve it on an address other than loopback
+(`0.0.0.0`); and it doesn't start where the app's `links` origin is public. Features see it as
+`ctx.testMode`, to lift limits of their own.
+
+**A limit, as dev sign-in's:** test mode trusts loopback, so whatever a proxy or a forwarder on the
+same machine passes to the app is this machine's to it. nginx's default
+`proxy_pass http://127.0.0.1:…` sets `Host: 127.0.0.1` and adds no header saying it forwarded, and a
+raw TCP forwarder (`socat`, an SSH tunnel) adds nothing at all: through either, anyone is "here",
+with the limits lifted. So turn it on only for a test server, never on a machine where a proxy or a
+forwarder passes outside traffic to the app.
 
 Start the server once per file and give each test its own client, for speed; a test of what someone
 else sees opens a client for them too. What the client doesn't do: a sign-in that leaves the page

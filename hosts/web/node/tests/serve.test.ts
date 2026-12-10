@@ -8,6 +8,8 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createServer } from "node:net";
+import { createRuntime } from "../../../../runtime/mod.ts";
+import { memoryStore } from "../../../../stores/memory/mod.ts";
 import { lease, type PostgresPool, postgresPool } from "../../../../stores/sql/postgres/mod.ts";
 import { test } from "../../../../testing/mod.ts";
 import { type App, serve } from "../mod.ts";
@@ -190,4 +192,31 @@ test("serve: without a lease, it listens and opens; an app that fails to open st
   assertEquals(got.text, "app");
   await served.stop();
   await assertRejects(() => serve(() => Promise.reject(new Error("no store"))), Error, "no store");
+});
+
+test("serve: a runtime in test mode is served on loopback alone; elsewhere it's closed, refused", async () => {
+  const closed: string[] = [];
+  /** A runtime in test mode, as an app that says when it's closed. */
+  const testing = (name: string) => async (): Promise<App> => {
+    const runtime = await createRuntime({ store: memoryStore(), features: [], testMode: true });
+    return {
+      fetch: runtime.fetch,
+      close: async (options) => (await runtime.close(options), void closed.push(name)),
+    };
+  };
+  const served = await serve(testing("here"));
+  try {
+    const got = await ask(new URL("/health", served.server.url));
+    assert(got !== "closed");
+    assertEquals([got.status, got.text], [200, "ok"]);
+  } finally {
+    await served.stop();
+  }
+  // Every address of the machine: the app it opened is in test mode, so it's refused, and closed.
+  await assertRejects(
+    () => serve(testing("everywhere"), { hostname: "0.0.0.0" }),
+    Error,
+    "test mode answers this machine only",
+  );
+  assertEquals(closed, ["here", "everywhere"]);
 });

@@ -12,7 +12,10 @@
  *
  * A runtime in test mode (`createRuntime({ testMode: true })`) answers this
  * machine alone: it's served on a loopback address only, and listening
- * elsewhere (`0.0.0.0`) is refused.
+ * elsewhere (`0.0.0.0`) is refused, by `listen` before it listens and by
+ * `serve` once the app it opens turns out to be one. That keeps the outside
+ * from reaching it directly, not through a proxy or a forwarder on this
+ * machine: never run one in test mode where those pass others' traffic to it.
  *
  * Serving a runtime's own handler (`runtime.fetch`), it also stops when that
  * runtime loses its store to another owner (`runtime.lost`): it stops
@@ -42,6 +45,14 @@ export type ListenOptions = {
   stopped?: (code: number) => void;
 };
 
+/** Why a runtime in test mode isn't served on `hostname`: it isn't this machine's alone. */
+function awayFromHere(fetch: unknown, hostname: string): Error | undefined {
+  if (!testModeOf(fetch) || loopback(hostname)) return undefined;
+  return new Error(
+    `A runtime in test mode answers this machine only: listen on 127.0.0.1, not ${hostname}`,
+  );
+}
+
 /** What a process does once its server stopped by itself, unless the app says: it exits. */
 const exit = (code: number) => process.exit(code);
 
@@ -64,11 +75,8 @@ export async function listen(
   options: ListenOptions = {},
 ): Promise<Listener> {
   const { hostname = "127.0.0.1", port = 0, signal, stopped = exit } = options;
-  if (testModeOf(fetch) && !loopback(hostname)) {
-    throw new Error(
-      `A runtime in test mode answers this machine only: listen on 127.0.0.1, not ${hostname}`,
-    );
-  }
+  const away = awayFromHere(fetch, hostname);
+  if (away) throw away;
   // Oxian's adapter asks what it serves only to prepare requests, after asking once if it's open.
   // A runtime's own socket goes to its Hypervisor's decision directly (`upgradeOf`); any other
   // answer, a route's socket included, as it is.
@@ -209,7 +217,11 @@ export async function serve<A extends App>(
       waiting.signal.throwIfAborted();
     }
     opening = open();
-    app = await opening;
+    const opened = await opening;
+    // It listens with a handler of its own, so only the app it opened says it's in test mode.
+    const away = awayFromHere(opened.fetch, where.hostname ?? "127.0.0.1");
+    if (away) throw away;
+    app = opened;
     // It lost its store: it logged so, and answers 503 meanwhile.
     void app.lost?.then(() => stopBy(1));
   } catch (error) {

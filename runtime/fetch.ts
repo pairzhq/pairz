@@ -37,8 +37,12 @@
  *   lifts (tickets a minute, browsers at once, sign-in's tries) is lifted
  *   for nobody else. It doesn't start where the app's `links` origin is
  *   public (`testModeProblem`), where a proxy on this machine could make
- *   anyone this machine, and `listen` (`pairz/web/node`) serves it on a
- *   loopback address alone (`testModeOf`).
+ *   anyone this machine, and `listen` and `serve` (`pairz/web/node`) serve
+ *   it on a loopback address alone (`testModeOf`). A limit: a proxy or a
+ *   forwarder on this machine that says nothing of whom it forwards for
+ *   (nginx's `proxy_pass` to 127.0.0.1 as it comes, a raw TCP forwarder)
+ *   can't be told from this machine, so test mode is never for a machine
+ *   with one passing outside traffic to the app.
  * - **Once its store is lost** (another owner took it, see `Owner.lost`):
  *   503 to every request, sockets, webhooks and `/health` included, with
  *   `retry-after` (5 s) and `{ error }`; and to the request that found it

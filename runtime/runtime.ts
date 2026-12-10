@@ -64,7 +64,10 @@ export async function createRuntime(
      * tickets a minute (`browsers.tickets`), browsers at once
      * (`browsers.sockets`), and what features count (`ctx.testMode`: sign-in's
      * tries). It doesn't start where the app's `links` origin is public, and
-     * `listen` serves it on a loopback address only.
+     * `listen` and `serve` serve it on a loopback address only. It trusts
+     * loopback: a proxy or a forwarder on this machine makes whoever it
+     * passes on this machine's, so it's never for a machine that has one
+     * passing outside traffic to the app.
      */
     testMode?: boolean;
   },

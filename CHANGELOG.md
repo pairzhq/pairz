@@ -28,12 +28,16 @@
 - **Test mode: `createRuntime({ testMode: true })`, for a test server on this machine.** A suite
   signs in far more often than a person, and each app relaxed the limits with code of its own. Test
   mode lifts them all: sign-in's tries (password and email sign-in), each person's tickets a minute
-  and browsers at once. It's safe by construction: the runtime answers only this machine's requests
-  (a loopback socket, to a loopback host, nothing forwarded) and refuses anything else with a 403,
-  sockets included; `listen` refuses to serve it on any address but loopback; and it doesn't start
-  where the app's `links` origin is public. Features see it as `ctx.testMode`. `fromHere(request)`,
-  dev sign-in's test of a request from this machine, moved into the runtime (`pairz`), with
-  `forwarded`.
+  and browsers at once. The runtime answers only this machine's requests (a loopback socket, to a
+  loopback host, nothing saying it was forwarded) and refuses anything else with a 403, sockets
+  included; `listen` and `serve` refuse to serve it on any address but loopback; and it doesn't
+  start where the app's `links` origin is public. **A limit:** it trusts loopback, so a proxy or a
+  forwarder on the same machine (nginx's default `proxy_pass http://127.0.0.1:…`, a raw TCP
+  forwarder) makes whoever it passes on "this machine": never turn it on where one passes outside
+  traffic to the app
+  ([end to end](docs/guides/the-compiler.md#end-to-end-the-app-as-its-page-drives-it)). Features see
+  it as `ctx.testMode`. `fromHere(request)`, dev sign-in's test of a request from this machine,
+  moved into the runtime (`pairz`), with `forwarded`.
 - **Matching an existing screen, with props:** `Field hintAlign` (`start`, `center`, `end`) places a
   field's hint or error; `Heading align`, as `Text`'s; a table column's `headerAlign` places its
   header apart from its cells, and a sorting header now lines its title up as its column's `align`
