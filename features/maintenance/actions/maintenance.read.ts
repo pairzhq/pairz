@@ -16,7 +16,7 @@ import {
   type Pipeline,
 } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../contract.ts";
-import { needs, own, READS } from "../lib/ops.ts";
+import { needs, own, type READS } from "../lib/ops.ts";
 
 export default defineAction({
   description: "One collection read (find…aggregate) or named query, for the app's operators.",

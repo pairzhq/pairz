@@ -8,7 +8,7 @@
  */
 import { defineAction, type Doc, type Filter } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../contract.ts";
-import { needs, own, WRITES } from "../lib/ops.ts";
+import { needs, own, type WRITES } from "../lib/ops.ts";
 
 export default defineAction({
   description: "One collection operation (insertOne…deleteMany), for the app's operators.",
