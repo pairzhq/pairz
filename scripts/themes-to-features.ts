@@ -47,6 +47,9 @@
  * old entry point or name left in prose (comments, Markdown, an import map).
  * Then run `pairz gen` and `npm run check`.
  *
+ * A limit: its tokenizer may misread a regex literal with a backtick in it, or
+ * a backtick in JSX text, as a template; the type check catches what it misses.
+ *
  * An app on 1.0.0-rc.95 or older runs `plugins-to-features.ts` (rc.96's)
  * first. The lexer is that script's: each is a file of its own, to download.
  */

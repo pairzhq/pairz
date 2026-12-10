@@ -83,3 +83,7 @@ signed in (`org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`, `
 `code.create`, `code.revoke`); only an org's rows, as SQL, download from a route
 (`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…` and `/console/codes…` were
 routes that called those Actions as the system.
+
+A limit: `org.place` and `org.delete` close the org's runtime, and forget what's cached of it, in
+the process that runs them, so run the directory's executors in-process (not remote executors) when
+staff move or delete orgs.

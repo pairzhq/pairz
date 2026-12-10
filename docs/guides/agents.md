@@ -97,7 +97,9 @@ export default tool({
 
 The generated feature gives it
 `input: { type: "object", properties: { slot: { type: "string" } }, required: ["slot"], additionalProperties: false }`.
-A `run` whose input has no type, and no `input`, takes any object.
+A `run` whose input has no type, and no `input`, takes any object. So does a typed `run` outside a
+file of its own (inline in a feature's `tools`), and `tool<T>()` with no `input` and `run`'s input
+not annotated, even in one: `pairz gen` reads only the annotation, in a file of its own.
 
 A tool's `run` gets the input and a context: the feature code's `Context`
 ([Contexts](../reference.md#contexts)) as the agent working for its person, where the chat is
