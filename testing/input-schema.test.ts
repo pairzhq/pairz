@@ -823,6 +823,78 @@ test("unions: kinds are one type list; an object or embedded schema with null, a
   });
 });
 
+test("an alias, generic or of a union, keeps what its arguments' schemas and tags say; one gen can't read fails", async () => {
+  const dir = tempDir();
+  writeFileSync(
+    join(dir, "deno.json"),
+    JSON.stringify({
+      imports: { "json-schema-to-ts": "npm:json-schema-to-ts@3.1.1" },
+      lock: false,
+    }),
+  );
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const write = (name: string, source: string) => {
+    const path = join(dir, `${name}.ts`);
+    writeFileSync(
+      path,
+      `import type { Infer } from ${JSON.stringify(define)};
+      const INT = { type: "integer", minimum: 1 } as const;
+      const TXT = { type: "string", minLength: 3 } as const;
+      const WIDE = { type: "integer", minimum: 1 };
+      const OBJ = {
+        type: "object",
+        properties: { b: { type: "string", maxLength: 2 } },
+        additionalProperties: false,
+      } as const;
+      /** @maxLength 4 */
+      type Code = string;
+      type Nullable<T> = T | null;
+      type Box<T> = { value: T; maybe: Nullable<T> };
+      type Either = Infer<typeof INT> | Code;
+      interface Held<T> { value: T }
+      export default { run(_: unknown, input: ${source}) {} };`,
+    );
+    return path;
+  };
+  const kept = write(
+    "kept",
+    "{ e: Either | null; f: Nullable<Code>; g: Nullable<Infer<typeof TXT>>; h: Box<Infer<typeof TXT>> }",
+  );
+  const wide = write("wide", "{ a: Nullable<Infer<typeof WIDE>> }");
+  const held = write("held", "{ a: Held<Infer<typeof TXT>> }");
+  const joined = write("joined", "{ a: Infer<typeof OBJ> & { c: string } }");
+  const results = await schemasFromTypes(
+    [kept, wide, held, joined].map((file) => ({ file, kind: "actions" as const })),
+    { ts },
+  );
+  const txt = { type: "string", minLength: 3 };
+  assert.deepEqual(generated(results, kept).properties, {
+    e: {
+      anyOf: [{ type: "integer", minimum: 1 }, { type: "string", maxLength: 4 }, { type: "null" }],
+    },
+    f: { type: ["string", "null"], maxLength: 4 },
+    g: { anyOf: [txt, { type: "null" }] },
+    h: {
+      type: "object",
+      properties: { maybe: { anyOf: [txt, { type: "null" }] }, value: txt },
+      required: ["maybe", "value"],
+      additionalProperties: false,
+    },
+  });
+  // Never a wider schema: one that isn't `as const` says so; one gen reads TypeScript's type
+  // around (a generic interface, an intersection) names the field.
+  assert.match(results.get(wide)?.error ?? "", /input\.a: Infer<typeof WIDE>: `WIDE` isn't/);
+  for (const [file, name] of [[held, "TXT"], [joined, "OBJ"]]) {
+    assert.match(
+      results.get(file)?.error ?? "",
+      new RegExp(`input\\.a: Infer<typeof ${name}> is in a type gen reads from TypeScript`),
+    );
+  }
+});
+
 test("NoFields is an input with no field, as an Action without an input parameter gets", async () => {
   const dir = tempDir();
   const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(

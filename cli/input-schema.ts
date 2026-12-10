@@ -211,7 +211,7 @@ function collectionSchema(
 }
 
 /** Pairz's own declaration of `name` (Infer, Json, NoFields): in its runtime's define module. */
-const pairz = (symbol: ts.Symbol, name: string) =>
+const pairz = (symbol: ts.Symbol, name = symbol.name) =>
   symbol.name === name &&
   !!symbol.declarations?.some((d) =>
     /[/\\]runtime[/\\]define(?:\.d)?\.ts$/.test(d.getSourceFile().fileName)
@@ -342,6 +342,13 @@ function hasLocalRef(value: unknown): boolean {
   );
 }
 
+/**
+ * The parameters of the generic aliases a node is inside, each bound to the node written for it
+ * where the alias is used, with that node's own scope.
+ */
+type Scope = ReadonlyMap<ts.Symbol, readonly [ts.TypeNode, Scope]>;
+const NONE: Scope = new Map();
+
 function converter(r: Reader, input: ts.TypeNode, document: boolean) {
   const { api, checker } = r;
   const F = api.TypeFlags;
@@ -349,23 +356,84 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
   // Schemas embedded as written (`Infer<typeof schema>`): a union never merges one into a type list.
   const asWritten = new WeakSet<Schema>();
   let embedded = 0;
+  // When each `Infer<typeof …>` was last read, by the count of conversions started.
+  const reached = new Map<ts.Node, number>();
+  let started = 0;
 
-  function convert(type: ts.Type, path: string, node?: ts.TypeNode): Schema {
+  /** What's written for the generic alias's parameter a node names, if it names one. */
+  const argument = (node: ts.Node, scope: Scope) => {
+    const symbol = api.isTypeReferenceNode(node) && checker.getSymbolAtLocation(node.typeName);
+    return symbol ? scope.get(symbol) : undefined;
+  };
+  /** A node, through the parameters it names, as written for them. */
+  function bound(node: ts.TypeNode, scope: Scope): [ts.TypeNode, Scope] {
+    for (let at = argument(node, scope); at; at = argument(node, scope)) [node, scope] = at;
+    return [node, scope];
+  }
+  /** Whether a node names a parameter the scope binds: its type is then the generic one. */
+  const binds = (node: ts.Node, scope: Scope): boolean =>
+    !!argument(node, scope) ||
+    !!api.forEachChild(node, (child) => binds(child, scope) || undefined);
+
+  /**
+   * An alias as its body, but Pairz's own (Infer, Json, NoFields). A generic one's parameters are
+   * bound to the arguments written, unless it's in a declaration file (the standard library's
+   * `Partial`, `Readonly`…) or a mapped type: TypeScript reads those.
+   */
+  function expand(node: ts.TypeReferenceNode, scope: Scope): [ts.TypeNode, Scope] | undefined {
+    const symbol = r.symbolAt(node.typeName);
+    const alias = symbol?.declarations?.find(api.isTypeAliasDeclaration);
+    if (!symbol || !alias || pairz(symbol)) return;
+    const params = alias.typeParameters;
+    if (!params) return [alias.type, NONE];
+    const args = node.typeArguments;
+    if (
+      alias.getSourceFile().isDeclarationFile || api.isMappedTypeNode(alias.type) ||
+      args?.length !== params.length
+    ) return;
+    return [
+      alias.type,
+      new Map(params.map((p, i) => [checker.getSymbolAtLocation(p.name)!, [args[i], scope]])),
+    ];
+  }
+
+  /** The `Infer<typeof …>` a node writes, through the parameters it names. */
+  function infers(node: ts.Node, scope: Scope, found: ts.TypeReferenceNode[] = []) {
+    const at = argument(node, scope);
+    if (at) return infers(...at, found);
+    if (api.isTypeReferenceNode(node)) {
+      const symbol = r.symbolAt(node.typeName);
+      if (
+        symbol && pairz(symbol, "Infer") &&
+        node.typeArguments?.[0]?.kind === api.SyntaxKind.TypeQuery
+      ) {
+        found.push(node);
+      }
+    }
+    api.forEachChild(node, (child) => void infers(child, scope, found));
+    return found;
+  }
+
+  function convert(type: ts.Type, path: string, at?: ts.TypeNode, outer = NONE): Schema {
     if (type.aliasSymbol && pairz(type.aliasSymbol, "Json")) return {};
     if (active.has(type)) throw new Error(`${path}: recursive type ${checker.typeToString(type)}`);
     active.add(type);
+    const start = ++started;
     try {
+      const [node, inner] = at ? bound(at, outer) : [undefined, outer];
       // A mapped or intersected property can have a different type than its declaration.
       // Only reuse that declaration's schema when it still describes this value. An optional one
       // adds `undefined`; to a type TypeScript can't read (an `Infer` without its types), `any`.
+      // In a generic alias, a node naming its parameters has the generic type: it's as written.
       const declared = node && checker.getTypeFromTypeNode(node);
       const matches = declared === type || (declared && type.isUnion() &&
         checker.getNullableType(declared, F.Undefined) === type) ||
-        (declared && declared.flags & F.Any && type.flags & F.Any);
-      let written = matches ? node : undefined;
+        (declared && declared.flags & F.Any && type.flags & F.Any) || (node && binds(node, inner));
+      let [written, scope] = [matches ? node : undefined, inner];
       const names = new Set<ts.Symbol>();
       // Primitive aliases disappear from the checked type. Read their docs from the annotation.
       while (written) {
+        [written, scope] = bound(written, scope);
         if (
           api.isParenthesizedTypeNode(written) ||
           (api.isTypeOperatorNode(written) && written.operator === api.SyntaxKind.ReadonlyKeyword)
@@ -390,17 +458,19 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         }
         if (!name || names.has(name)) break;
         names.add(name);
-        const alias = name.declarations?.find(api.isTypeAliasDeclaration);
-        if (!alias || alias.typeParameters) break;
-        written = alias.type;
+        const body = expand(written, scope);
+        if (!body) break;
+        [written, scope] = body;
       }
-      const kept = written && collectionSchema(written, r, path);
+      const read = new Set<ts.Node>();
+      const kept = written && collectionSchema(written, r, path, read);
+      for (const infer of read) reached.set(infer, started);
       // The description of Infer itself describes the helper, not the input.
       if (kept && written && api.isTypeReferenceNode(written)) {
         const helper = r.symbolAt(written.typeName);
         if (helper) names.delete(helper);
       }
-      let schema = kept ?? shape(type, path, written);
+      let schema = kept ?? shape(type, path, written, scope);
       // A literal with fragment references is a schema resource of its own. A relative id
       // preserves its base directory and keeps two embedded copies independently addressable.
       if (kept && node !== input && !kept.$id && hasLocalRef(kept)) {
@@ -432,6 +502,17 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
       if (!kept && resolved) names.add(resolved);
       for (const name of [...names].reverse()) schema = documented(schema, name, r, path);
       if (kept) asWritten.add(schema);
+      // An embedded schema written here that this conversion didn't read would leave what it
+      // says out: an error, never a wider schema.
+      for (const lost of written ? infers(written, scope) : []) {
+        if ((reached.get(lost) ?? 0) >= start) continue;
+        collectionSchema(lost, r, path); // One that isn't `as const` says so.
+        throw new Error(
+          `${path}: ${lost.getText()} is in a type gen reads from TypeScript (an intersection, a ` +
+            `mapped type, a generic interface, a union another member covers), which would lose ` +
+            `what its schema says`,
+        );
+      }
       return schema;
     } finally {
       active.delete(type);
@@ -445,18 +526,24 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
    * constraints beside it, unless T is an object or an embedded schema; anything else is an
    * `anyOf`.
    */
-  function union(members: (ts.Type | "boolean")[], path: string, node?: ts.TypeNode): Schema {
-    const leaves = (n?: ts.TypeNode): ts.TypeNode[] =>
-      !n
-        ? []
-        : api.isParenthesizedTypeNode(n)
-        ? leaves(n.type)
-        : api.isUnionTypeNode(n)
-        ? n.types.flatMap(leaves)
-        : [n];
-    const nodes = leaves(node);
+  function union(
+    members: (ts.Type | "boolean")[],
+    path: string,
+    node: ts.TypeNode | undefined,
+    scope: Scope,
+  ): Schema {
+    // An alias of a union, generic or not, is its members.
+    const leaves = (n: ts.TypeNode, scope: Scope): [ts.TypeNode, Scope][] => {
+      [n, scope] = bound(n, scope);
+      if (api.isParenthesizedTypeNode(n)) return leaves(n.type, scope);
+      if (api.isUnionTypeNode(n)) return n.types.flatMap((t) => leaves(t, scope));
+      const body = api.isTypeReferenceNode(n) && expand(n, scope);
+      const inner = body ? leaves(...body) : [];
+      return inner.length > 1 ? inner : [[n, scope]];
+    };
+    const nodes = node ? leaves(node, scope) : [];
     const places = members.map((m) =>
-      nodes.findIndex((n) =>
+      nodes.findIndex(([n]) =>
         m === "boolean"
           ? n.kind === api.SyntaxKind.BooleanKeyword
           : checker.getTypeFromTypeNode(n) === m
@@ -467,7 +554,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
       at: places[i],
       schema: m === "boolean"
         ? { type: "boolean" as const }
-        : convert(m, path, places[i] >= 0 ? nodes[places[i]] : undefined),
+        : convert(m, path, ...nodes[places[i]] ?? [undefined, scope]),
     }));
     const schemas = written
       ? parts.sort((a, b) => a.at - b.at).map((p) => p.schema)
@@ -491,7 +578,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     return { anyOf: schemas };
   }
 
-  function shape(type: ts.Type, path: string, node?: ts.TypeNode): Schema {
+  function shape(type: ts.Type, path: string, node: ts.TypeNode | undefined, scope: Scope): Schema {
     const fail = (reason: string): never => {
       throw new Error(`${path}: ${reason}`);
     };
@@ -505,7 +592,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
     if (type.flags & F.Number) return { type: "number" };
     if (type.isUnion()) {
       const variants = type.types.filter((t) => !(t.flags & F.Undefined));
-      if (variants.length === 1) return convert(variants[0], path, node);
+      if (variants.length === 1) return convert(variants[0], path, node, scope);
       // The checker spells `boolean` as `false | true`: an optional or nullable one is a boolean.
       const boolean = variants.filter((t) => t.flags & F.BooleanLiteral).length === 2;
       const others = boolean ? variants.filter((t) => !(t.flags & F.BooleanLiteral)) : variants;
@@ -515,7 +602,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         const strings = values.every((v) => typeof v === "string");
         return { ...(strings ? { type: "string" as const } : {}), enum: values.sort(order) };
       }
-      return union([...boolean ? ["boolean" as const] : [], ...others], path, node);
+      return union([...boolean ? ["boolean" as const] : [], ...others], path, node, scope);
     }
     if (type.getCallSignatures().length || type.getConstructSignatures().length) {
       return fail("functions cannot be sent as JSON");
@@ -551,7 +638,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
           element && (api.isNamedTupleMember(element) || api.isOptionalTypeNode(element))
             ? element.type
             : element;
-        return convert(t, `${path}[${i}]`, annotation);
+        return convert(t, `${path}[${i}]`, annotation, scope);
       });
       return {
         type: "array",
@@ -573,6 +660,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         checker.getTypeArguments(type as ts.TypeReference)[0],
         `${path}[]`,
         itemNode,
+        scope,
       );
       // An array of any JSON value (`Json[]`) is just an array.
       return { type: "array", ...(Object.keys(items).length ? { items } : {}) };
@@ -601,7 +689,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
         : undefined;
       entries.push([
         field.name,
-        documented(convert(child, fieldPath, annotation), field, r, fieldPath),
+        documented(convert(child, fieldPath, annotation, scope), field, r, fieldPath),
       ]);
       if (
         !(field.flags & api.SymbolFlags.Optional) &&
@@ -641,6 +729,7 @@ function converter(r: Reader, input: ts.TypeNode, document: boolean) {
             (node && api.isTypeReferenceNode(node) && r.symbolAt(node.typeName)?.name === "Record"
               ? node.typeArguments?.[1]
               : undefined),
+          scope,
         )
         : false,
     };
