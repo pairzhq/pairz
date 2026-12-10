@@ -72,6 +72,7 @@
 
 ## Reference
 
+- [The API in brief](docs/digest.md): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
 - [Reference](docs/reference.md): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
 - [Features](docs/reference/features.md): Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/features/accounts.md): Connected accounts: a person connects an outside account once, and agents working for them use it.

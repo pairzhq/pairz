@@ -190,6 +190,8 @@
       "hosts/web/WORDS.md",
       "packages/*/WORDS.md",
       "**/SURFACE.md",
+      "docs/digest.md",
+      "docs/reference/exports.md",
       "package-lock.json",
       "**/*.css"
     ]
