@@ -325,7 +325,7 @@ test("toolbar buttons keep selection off, a single page size can show, and visib
   assertStringIncludes(slotOnly, ">New order<");
 });
 
-test("a header sits where its cells do, or where headerAlign says; a sorted one too", () => {
+test("a header sits where its cells do, or where headerAlign says", () => {
   const page = html(
     <DataTable
       rows={rows.slice(0, 1)}
@@ -347,7 +347,7 @@ test("a header sits where its cells do, or where headerAlign says; a sorted one 
   assertStringIncludes(body, '<td class="pairz-table-center">1</td>');
   // headerAlign moves the header alone.
   assertStringIncludes(body, '<td class="">Customer 1</td>');
-  // A sorting header's button lines its title up as the column says (`justify-content`).
+  // A sorting header's button lines its title up as its header's class says, as in rc.98.
   const css = renderToStaticMarkup(<DataTable rows={[]} rowKey={() => 1} columns={[]} />);
   assertStringIncludes(
     css,

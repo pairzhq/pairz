@@ -40,9 +40,8 @@
   moved into the runtime (`pairz`), with `forwarded`.
 - **Matching an existing screen, with props:** `Field hintAlign` (`start`, `center`, `end`) places a
   field's hint or error; `Heading align`, as `Text`'s; a table column's `headerAlign` places its
-  header apart from its cells, and a sorting header now lines its title up as its column's `align`
-  says (it stayed at the start); `DataTable toolbarLayout` orders the toolbar's parts and puts each
-  at its start or end (`{ start: ["search"], end: ["content", "export"] }`), and `searchPlaceholder`
+  header apart from its cells; `DataTable toolbarLayout` orders the toolbar's parts and puts each at
+  its start or end (`{ start: ["search"], end: ["content", "export"] }`), and `searchPlaceholder`
   says its search box's words; `Select placeholder` is a first option of no value, muted while
   chosen. The guide's
   [matching an existing screen](docs/guides/the-web-toolkit.md#matching-an-existing-screen) lists

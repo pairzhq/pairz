@@ -157,8 +157,6 @@ th[aria-sort=ascending] > .pairz-table-sort > .pairz-icon { transform: rotate(18
 .pairz-table-grid .pairz-table-center { text-align: center; }
 .pairz-table-right > .pairz-table-sort { justify-content: flex-end; }
 .pairz-table-center > .pairz-table-sort { justify-content: center; }
-.pairz-table-right > .pairz-table-sort { justify-content: flex-end; }
-.pairz-table-center > .pairz-table-sort { justify-content: center; }
 .pairz-table-number { font-variant-numeric: tabular-nums; }
 .pairz-table-grid .pairz-table-nowrap { white-space: nowrap; }
 .pairz-table-grid td a:not([class]) { color: var(--primary-text); text-underline-offset: 2px; }
