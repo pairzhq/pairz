@@ -274,6 +274,11 @@
       "title": "Reference",
       "items": [
         {
+          "title": "The API in brief",
+          "slug": "digest",
+          "description": "Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole."
+        },
+        {
           "title": "Reference",
           "slug": "reference",
           "description": "What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature."

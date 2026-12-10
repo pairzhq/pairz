@@ -1,10 +1,18 @@
 # AGENTS.md
 
-A map for coding agents (Claude Code, Codex, Cursor, Gemini) building an app with Pairz: read it
-whole, then the page it links for the job at hand, before you write code. It goes with
-`pairz@1.0.0-rc.98` and ships in the package (`node_modules/pairz/AGENTS.md`) with every page it
-links (`node_modules/pairz/docs/`, listed in [llms.txt](llms.txt)). Unsure of a name? Read its page
-or the package's types (`node_modules/pairz/**/*.d.ts`). Don't guess. As an Agent Skill:
+A map for coding agents (Claude Code, Codex, Cursor, Gemini) building an app with Pairz. Read it
+whole, then [the API in brief](docs/digest.md): every export of every entry point, a line each. Then
+look things up when you need them, rather than reading every guide:
+
+```sh
+npx pairz docs                        # the topics: each page and section, with sizes
+npx pairz docs RecordDialog           # an export: its import, signature, doc, where it's explained
+npx pairz docs a record in a dialog   # a section, by its heading (or <page>#<heading>, as linked)
+```
+
+It goes with `pairz@1.0.0-rc.98` and ships in the package (`node_modules/pairz/AGENTS.md`) with
+every page it links (`node_modules/pairz/docs/`, listed with their sizes in [llms.txt](llms.txt)).
+Unsure of a name or an option? `npx pairz docs <name>`. Don't guess. As an Agent Skill:
 `npx skills add pairzhq/pairz`.
 
 ## What Pairz is
@@ -64,8 +72,8 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.98). Read node_modules/pairz/AGENTS.md first;
-node_modules/pairz/llms.txt lists the installed guides.
+This app runs on Pairz (pairz@1.0.0-rc.98). Read node_modules/pairz/AGENTS.md first, then
+node_modules/pairz/docs/digest.md; `npx pairz docs <topic or name>` looks up the rest.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
   generated files, types, unused code, lint, formatting and the feature's declaration.
@@ -165,8 +173,11 @@ A line each. Each name links the detail and the code.
 
 ## A business app's web front end
 
-Read [A business app's screens](docs/guides/a-business-apps-screens.md) and
-[the web toolkit](docs/guides/the-web-toolkit.md) before the first screen.
+Before the first screen, read
+[the rules every screen keeps](docs/guides/a-business-apps-screens.md#the-rules-every-screen-keeps)
+and the [`pairz/web` line of the digest](docs/digest.md#pairzweb). Look each piece up as you use it
+(`npx pairz docs DataTable`); [the screens guide](docs/guides/a-business-apps-screens.md) has the
+recipes, and [the web toolkit](docs/guides/the-web-toolkit.md) every piece's options.
 
 - **[Files and names](docs/guides/a-business-apps-screens.md#files-and-names):** one View per file
   in `views/web/`, never one big `web.tsx`; components in `lib/web/`.
@@ -188,10 +199,12 @@ Read [A business app's screens](docs/guides/a-business-apps-screens.md) and
 
 ## Find it: what an app needs, and where it's documented
 
-- **A job, and the API that does it:** [find it, by job](docs/reference.md#find-it-by-job).
-- **Every import, declaration and option:** [the reference](docs/reference.md). Each of Pairz's
-  features: [features](docs/reference/features.md). Every page, with what it's for:
-  [llms.txt](llms.txt).
+- **Every export, a line each:** [the API in brief](docs/digest.md); one whole:
+  `npx pairz docs <name>`. **A job, and the API that does it:**
+  [find it, by job](docs/reference.md#find-it-by-job).
+- **Every declaration and option, and how they fit:** [the reference](docs/reference.md). Each of
+  Pairz's features: [features](docs/reference/features.md). Every page, with what it's for and its
+  size: [llms.txt](llms.txt).
 - **Features from folders:** [the compiler](docs/guides/the-compiler.md). **Agents:**
   [agents](docs/guides/agents.md), [chats](docs/guides/chats.md),
   [people's own plans](docs/guides/agents-on-peoples-plans.md).
@@ -223,7 +236,8 @@ npm run build && node scripts/npm/smoke.ts && deno publish --dry-run    # the pa
 node scripts/npm/shims.ts --smoke     # the packages under their old names, in an app made before
 ```
 
-- After changing a feature, `deno run -A scripts/describe.ts --docs`; after changing docs,
+- After changing a feature, `deno run -A scripts/describe.ts --docs`; after changing an export,
+  `deno run -A scripts/digest.ts`; after changing docs,
   `python3 scripts/docs-index.py && deno fmt docs`.
 - This file is a map: a rule's detail goes in the page its line links. `testing/agents-md.test.ts`
   checks its imports, links and version. Releases are tags the maintainers push: don't tag or
