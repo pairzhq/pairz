@@ -104,11 +104,11 @@ test("the package check fails on an entry that's stale, missing or left behind, 
   await generatePackage(root, { check: true });
   // A declaration more: its entry is stale until it's written again.
   writeFileSync(join(root, "features/sign-in/resources/shared.ts"), "export default {};\n");
-  await assert.rejects(generatePackage(root, { check: true }), /Stale.*sign-in\/mod.ts/);
+  await assert.rejects(generatePackage(root, { check: true }), /Stale.*sign-in[\\/]mod.ts/);
   await generatePackage(root);
   // Its web declarations gone, its web entry is left behind: the check says so, gen removes it.
   rmSync(join(root, "features/sign-in/resources/web"), { recursive: true });
-  await assert.rejects(generatePackage(root, { check: true }), /sign-in\/web.ts/);
+  await assert.rejects(generatePackage(root, { check: true }), /sign-in[\\/]web.ts/);
   assert.ok(existsSync(join(root, "features/sign-in/web.ts")));
   await generatePackage(root);
   assert.ok(!existsSync(join(root, "features/sign-in/web.ts")));
