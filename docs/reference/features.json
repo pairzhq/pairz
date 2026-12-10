@@ -1773,19 +1773,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "in": {
-                "type": "string",
-                "description": "Another space, by its id (your context lists them)."
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 80
-              },
-              "description": {
-                "type": "string",
-                "description": "What it's for, in a line or two."
-              },
               "columns": {
                 "type": "array",
                 "items": {
@@ -1794,11 +1781,25 @@
                   "maxLength": 40
                 },
                 "description": "Its columns' names, left to right (only if the usual ones don't fit)."
+              },
+              "description": {
+                "type": "string",
+                "description": "What it's for, in a line or two."
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
               }
             },
             "required": [
               "name"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -1808,14 +1809,17 @@
           "input": {
             "type": "object",
             "properties": {
-              "in": {
+              "assignee": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Who owns it: me (you), an agent's name, or a person's name or email."
               },
-              "title": {
+              "at": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 300
+                "enum": [
+                  "bottom",
+                  "top"
+                ],
+                "description": "Where in the column (the bottom by default)."
               },
               "board": {
                 "type": "string",
@@ -1829,9 +1833,13 @@
                 "type": "string",
                 "description": "Markdown: the outcome, how we'll know it's done, any blocker."
               },
-              "assignee": {
+              "due": {
                 "type": "string",
-                "description": "Who owns it: me (you), an agent's name, or a person's name or email."
+                "description": "YYYY-MM-DD"
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
               },
               "labels": {
                 "type": "array",
@@ -1841,22 +1849,16 @@
                   "maxLength": 32
                 }
               },
-              "due": {
+              "title": {
                 "type": "string",
-                "description": "YYYY-MM-DD"
-              },
-              "at": {
-                "type": "string",
-                "enum": [
-                  "top",
-                  "bottom"
-                ],
-                "description": "Where in the column (the bottom by default)."
+                "minLength": 1,
+                "maxLength": 300
               }
             },
             "required": [
               "title"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -1870,7 +1872,8 @@
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
               }
-            }
+            },
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -1880,9 +1883,16 @@
           "input": {
             "type": "object",
             "properties": {
-              "in": {
+              "at": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "enum": [
+                  "bottom",
+                  "top"
+                ]
+              },
+              "board": {
+                "type": "string",
+                "description": "The board's name or id, if the title is on several."
               },
               "card": {
                 "type": "string",
@@ -1892,22 +1902,16 @@
                 "type": "string",
                 "description": "The column's name or id."
               },
-              "board": {
+              "in": {
                 "type": "string",
-                "description": "The board's name or id, if the title is on several."
-              },
-              "at": {
-                "type": "string",
-                "enum": [
-                  "top",
-                  "bottom"
-                ]
+                "description": "Another space, by its id (your context lists them)."
               }
             },
             "required": [
               "card",
               "column"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -1917,15 +1921,16 @@
           "input": {
             "type": "object",
             "properties": {
-              "in": {
-                "type": "string",
-                "description": "Another space, by its id (your context lists them)."
-              },
               "board": {
                 "type": "string",
                 "description": "Its name or id."
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
               }
-            }
+            },
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -1935,22 +1940,20 @@
           "input": {
             "type": "object",
             "properties": {
-              "in": {
-                "type": "string",
-                "description": "Another space, by its id (your context lists them)."
-              },
-              "card": {
-                "type": "string",
-                "description": "Its id, or its title."
+              "assignee": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "me, an agent's name, a person's name or email; empty to unassign."
               },
               "board": {
                 "type": "string",
                 "description": "The board's name or id, if the title is on several."
               },
-              "title": {
+              "card": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 300
+                "description": "Its id, or its title."
               },
               "description": {
                 "type": [
@@ -1959,12 +1962,16 @@
                 ],
                 "description": "Markdown; replaces what it says."
               },
-              "assignee": {
+              "due": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "me, an agent's name, a person's name or email; empty to unassign."
+                "description": "YYYY-MM-DD; empty to clear."
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
               },
               "labels": {
                 "type": [
@@ -1976,17 +1983,16 @@
                   "maxLength": 32
                 }
               },
-              "due": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "YYYY-MM-DD; empty to clear."
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
               }
             },
             "required": [
               "card"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }

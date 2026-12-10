@@ -13,7 +13,12 @@ import actionCardUpdate from "./actions/card.update.ts";
 import collectionBoard from "./collections/board.ts";
 import collectionCard from "./collections/card.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsCreateBoard from "./resources/tools/create_board.ts";
+import resourceToolsCreateCard from "./resources/tools/create_card.ts";
+import resourceToolsListBoards from "./resources/tools/list_boards.ts";
+import resourceToolsMoveCard from "./resources/tools/move_card.ts";
+import resourceToolsReadBoard from "./resources/tools/read_board.ts";
+import resourceToolsUpdateCard from "./resources/tools/update_card.ts";
 import viewToolCreateBoard from "./views/tool/create_board.ts";
 import viewToolCreateCard from "./views/tool/create_card.ts";
 import viewToolListBoards from "./views/tool/list_boards.ts";
@@ -459,7 +464,225 @@ export const boards: Feature = defineFeature({
   },
   resources: {
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "create_board": {
+        ...resourceToolsCreateBoard,
+        input: {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "description": "Its columns' names, left to right (only if the usual ones don't fit)."
+            },
+            "description": {
+              "type": "string",
+              "description": "What it's for, in a line or two."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "create_card": {
+        ...resourceToolsCreateCard,
+        input: {
+          "type": "object",
+          "properties": {
+            "assignee": {
+              "type": "string",
+              "description": "Who owns it: me (you), an agent's name, or a person's name or email."
+            },
+            "at": {
+              "type": "string",
+              "enum": [
+                "bottom",
+                "top"
+              ],
+              "description": "Where in the column (the bottom by default)."
+            },
+            "board": {
+              "type": "string",
+              "description": "The board's name or id."
+            },
+            "column": {
+              "type": "string",
+              "description": "The column's name or id."
+            },
+            "description": {
+              "type": "string",
+              "description": "Markdown: the outcome, how we'll know it's done, any blocker."
+            },
+            "due": {
+              "type": "string",
+              "description": "YYYY-MM-DD"
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              }
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "list_boards": {
+        ...resourceToolsListBoards,
+        input: {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "move_card": {
+        ...resourceToolsMoveCard,
+        input: {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "enum": [
+                "bottom",
+                "top"
+              ]
+            },
+            "board": {
+              "type": "string",
+              "description": "The board's name or id, if the title is on several."
+            },
+            "card": {
+              "type": "string",
+              "description": "Its id, or its title."
+            },
+            "column": {
+              "type": "string",
+              "description": "The column's name or id."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            }
+          },
+          "required": [
+            "card",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "read_board": {
+        ...resourceToolsReadBoard,
+        input: {
+          "type": "object",
+          "properties": {
+            "board": {
+              "type": "string",
+              "description": "Its name or id."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "update_card": {
+        ...resourceToolsUpdateCard,
+        input: {
+          "type": "object",
+          "properties": {
+            "assignee": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "me, an agent's name, a person's name or email; empty to unassign."
+            },
+            "board": {
+              "type": "string",
+              "description": "The board's name or id, if the title is on several."
+            },
+            "card": {
+              "type": "string",
+              "description": "Its id, or its title."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Markdown; replaces what it says."
+            },
+            "due": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "YYYY-MM-DD; empty to clear."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "labels": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "card"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
   views: {
     "tool:create_board": viewToolCreateBoard,
