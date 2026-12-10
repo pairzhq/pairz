@@ -165,7 +165,7 @@ Only imports change, and an app with many orgs adds the directory's front end to
 | `pairz/plugins/work`: `boards`, `documents`                       | `@pairz/work`                                                     |
 | `pairz/plugins/work/web`: `boardsWeb`, `documentsWeb`             | `@pairz/work/web`                                                 |
 | `pairz/plugins/access`: `directory`, `Operations`, `OrgInfo`…     | `@pairz/directory`                                                |
-| `pairz/plugins/access/web`: `useOrgs`, `enterOrg`, `refreshOrgs`… | `@pairz/directory/web` (or `/contract`)                           |
+| `pairz/plugins/access/web`: `useOrgs`, `enterOrg`, `refreshOrgs`… | `@pairz/directory/web`                                            |
 | (the shell's own org switcher, org page and console)              | `directoryWeb`, from `@pairz/directory/web`, on the page          |
 | `pairz/plugins/billing`: `credits`, `stripe`, `stripeWebhook`     | `@pairz/billing` (`usage` stays in Pairz, `pairz/features/usage`) |
 | `pairz/plugins/billing/web`: `creditsWeb`                         | `@pairz/billing/web`                                              |

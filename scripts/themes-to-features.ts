@@ -32,6 +32,9 @@
  *   One the file declares itself (a local `spaces`) comes as `spacesFeature`.
  * - **`directory.member(dir, org)`** is `directoryMember(dir, org)`, imported
  *   from `@pairz/directory`.
+ * - **`@pairz/directory/contract`** is the directory's contract for the
+ *   server too: the browser half it was (`useOrgs`, `enterOrg`, `type Orgs`…)
+ *   is imported from `@pairz/directory/web`.
  *
  * It skips `node_modules`, `.pairz`, `.git`, `dist` and `coverage`, never
  * touches a CHANGELOG, and reads no `.env`. Last, it lists what's for a
@@ -428,6 +431,14 @@ const PAIRZ =
   /^((?:jsr:\/?|npm:)?(?:@pairz\/pairz|@copilotz\/copilotz|pairz|copilotz)(?:@[^/]+)?\/)(.+)$/;
 /** `@pairz/directory`, as an app names it. */
 const DIRECTORY = /^(?:jsr:\/?|npm:)?@(?:pairz|copilotz)\/directory(?:@[^/]+)?$/;
+/** `@pairz/directory/contract`, as an app names it: the package, then the entry. */
+const DIRECTORY_CONTRACT =
+  /^((?:jsr:\/?|npm:)?@(?:pairz|copilotz)\/directory(?:@[^/]+)?\/)contract$/;
+/** What `@pairz/directory/contract` was through 1.0.0-rc.97, the browser half: `/web`'s now. */
+const DIRECTORY_WEB = new Set(
+  "answerOrgInvite arrived asStaff ConsoleOrg consoleOrgs createGiftCode createOrg currentOrg deleteOrg enterOrg exportOrgUrl GiftCode giftCodes loadOrgs moveOrg Org OrgInvite orgName Orgs OrgsState reenter refreshOrgs revokeGiftCode Switching updateOrg useOrgs useSwitching"
+    .split(" "),
+);
 /** What's left to say, in prose: an old entry point, or an old name. */
 const LEFT =
   /\b(?:pairz|copilotz)\/features\/(?:agents|access|interfaces|compute|billing)\b|\b(?:usageFeature|terminalFeature|accessTerminal|chatChannelsPtBR|AccountProfile|WhatsAppSection)\b|\bdirectory\.member\b/;
@@ -445,6 +456,13 @@ export type Moves = { to: (name: string) => Target[]; whole?: string };
 
 /** Where an old entry point's names went, given its specifier as the app writes it. */
 export function pairzMoves(spec: string): Moves | undefined {
+  // The directory's browser half, from its contract to its web entry; the contract's own stay.
+  const contract = DIRECTORY_CONTRACT.exec(spec);
+  if (contract) {
+    return {
+      to: (name) => [{ spec: DIRECTORY_WEB.has(name) ? `${contract[1]}web` : spec, name }],
+    };
+  }
   const m = PAIRZ.exec(spec);
   const moved = m ? MOVED[m[2]] : undefined;
   if (!m || !moved) return undefined;
@@ -643,6 +661,10 @@ export function rewrite(
     };
     const left: Item[] = [];
     const items = [...s.def ? [{ type: "", name: "default", local: s.def }] : [], ...s.items];
+    // Every name where it was (the directory's contract's own): left as written.
+    const stays = (name: string) =>
+      moved.to(name).every((t) => t.spec === s.spec && t.name === name);
+    if (items.every((item) => stays(item.name))) continue;
     for (const item of items) {
       const to = moved.to(item.name);
       if (!to.length) {

@@ -53,11 +53,17 @@ import { directoryWeb } from "@pairz/directory/web";
 await web({ features: [webShell, chatWeb, spacesWeb, directoryWeb], root });
 ```
 
-| Import                      | What it has                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `@pairz/directory`          | `directory`, and `directoryMember(dir, org)`, what each org's runtime gets of it                            |
-| `@pairz/directory/web`      | `directoryWeb`, and the browser half: `useOrgs`, `enterOrg`, `createOrg`, `refreshOrgs`, `consoleOrgs`…     |
-| `@pairz/directory/contract` | the browser half, for other features' front ends: `useOrgs`, `orgName`, `asStaff`, `type Orgs`, `GiftCode`… |
+| Import                      | What it has                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/directory`          | `directory`, and `directoryMember(dir, org)`, what each org's runtime gets of it                                                  |
+| `@pairz/directory/web`      | `directoryWeb`, and the browser half: `useOrgs`, `enterOrg`, `createOrg`, `refreshOrgs`, `consoleOrgs`…                           |
+| `@pairz/directory/contract` | what other features use of it, with no React and nothing of the web: `directoryMember`, `DirectorySettings`, `OrgInfo`, `OrgDoc`… |
+
+Another feature's front end takes the browser half from `@pairz/directory/web`, and its server code
+the rest from `@pairz/directory/contract`, which loads none of the browser's. Through 1.0.0-rc.97,
+`@pairz/directory/contract` was the browser half;
+[`themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.98/scripts/themes-to-features.ts)
+moves an app's imports of it.
 
 Its collections are `org`, `membership`, `invite`, `staff`, `orgHost` and `creditCode`; its cookies,
 `dir` (`__Host-dir`), `org` and `s_<org>`. The roles in an org (owner, admin, member, guest) are the

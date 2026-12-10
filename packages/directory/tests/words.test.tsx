@@ -12,7 +12,7 @@ import { test } from "pairz/testing";
 import type { ViewContext } from "pairz";
 import { setWords } from "pairz/web/words";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
-import type { ConsoleOrg, GiftCode, Orgs } from "../contract.ts";
+import type { ConsoleOrg, GiftCode, Orgs } from "../web.tsx";
 import {
   codeStatus,
   dayOf,

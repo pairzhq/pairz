@@ -1,34 +1,11 @@
 /**
  * The directory's contract (`@pairz/directory/contract`): what other
- * features' front ends use of it in the browser. See
- * features/directory/contract.web.ts.
+ * features use of it, on the server as in the browser. `directoryMember(dir,
+ * org)`, what each org's runtime gets of it, and the shapes of its settings
+ * and records (`DirectorySettings`, `Operations`, `OrgInfo`, `OrgDoc`,
+ * `Membership`, `Invite`, `OrgHost`, `CreditCode`). It loads no React and
+ * nothing of the web: the browser half (`useOrgs`, `enterOrg`,
+ * `refreshOrgs`…) is `@pairz/directory/web`'s. See
+ * features/directory/contract.ts.
  */
-export {
-  answerOrgInvite,
-  arrived,
-  asStaff,
-  type ConsoleOrg,
-  consoleOrgs,
-  createGiftCode,
-  createOrg,
-  currentOrg,
-  deleteOrg,
-  enterOrg,
-  exportOrgUrl,
-  type GiftCode,
-  giftCodes,
-  loadOrgs,
-  moveOrg,
-  type Org,
-  type OrgInvite,
-  orgName,
-  type Orgs,
-  type OrgsState,
-  reenter,
-  refreshOrgs,
-  revokeGiftCode,
-  type Switching,
-  updateOrg,
-  useOrgs,
-  useSwitching,
-} from "./features/directory/contract.web.ts";
+export * from "./features/directory/contract.ts";

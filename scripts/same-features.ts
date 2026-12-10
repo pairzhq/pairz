@@ -33,9 +33,9 @@
  * (all strings with `string`, all numbers with `number`, all whole numbers
  * with `integer`): what a type gives for a bare enum written by hand. Each
  * one taken as the same is counted and printed. Every entry point's exports
- * (values and types, by `deno doc`) must still be there: in the entry, or,
- * for an entry removed since, where `scripts/themes-to-features.ts` moves
- * an app's imports of it.
+ * (values and types, by `deno doc`) must still be there: in the entry, or
+ * where `scripts/themes-to-features.ts` moves an app's imports of it (an
+ * entry removed since, or a name that left one).
  *
  * Prints each difference, by feature and path, and exits 1 on any, on a
  * baseline feature or export the working tree lacks, and on a feature it
@@ -321,15 +321,15 @@ function errorOf(text: string): string {
 }
 
 /**
- * Where a name a removed entry exported went, as `[entry, name]`s (none: nowhere); undefined for
- * an entry that wasn't moved.
+ * Where a name an entry exported went (it, or the entry, removed since), as `[entry, name]`s
+ * (none: nowhere); undefined for an entry that wasn't moved.
  */
 export type Moved = (entry: string, name: string) => [string, string][] | undefined;
 
 /**
  * What differs between two readings, by feature; only `names` when given. Each enum taken as the
- * same as its typed form goes into `normalized`, as `feature: part path`. A removed entry is no
- * difference when every name it exported is where `moved` says.
+ * same as its typed form goes into `normalized`, as `feature: part path`. A removed entry, or a
+ * name an entry no longer exports, is no difference when every name is where `moved` says.
  */
 export function compare(
   before: Dump,
@@ -392,7 +392,12 @@ export function compare(
       }
       continue;
     }
-    const lost = symbols.filter((symbol) => !kept.includes(symbol));
+    // A name the entry no longer has is none, where the migration moves an app's imports of it.
+    const there = (symbol: string) => {
+      const where = moved(entry, symbol);
+      return !!where?.length && where.every(([at, name]) => now.exports[at]?.includes(name));
+    };
+    const lost = symbols.filter((symbol) => !kept.includes(symbol) && !there(symbol));
     if (lost.length) out.push(`entry ${entry}: no longer exports ${lost.join(", ")}`);
   }
   return out;

@@ -159,6 +159,14 @@ const member = directory.member(dir, org);`,
 const member = directoryMember(dir, org);`,
   ],
   [
+    "the directory's browser half is its web entry's; its contract keeps its own",
+    `import { directoryMember, useOrgs, type Orgs } from "@pairz/directory/contract";
+import type { DirectorySettings } from "jsr:@pairz/directory@1.0.0-rc.97/contract";`,
+    `import { directoryMember } from "@pairz/directory/contract";
+import { useOrgs, type Orgs } from "@pairz/directory/web";
+import type { DirectorySettings } from "jsr:@pairz/directory@1.0.0-rc.97/contract";`,
+  ],
+  [
     "new entries, comments and strings are left as they are",
     `import { chat } from "pairz/features/chat";
 // was pairz/features/agents

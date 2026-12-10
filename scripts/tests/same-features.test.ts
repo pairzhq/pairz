@@ -87,3 +87,25 @@ test({
     assert.deepEqual(compare(before, now), ["entry pairz/features/theme: missing"]);
   },
 });
+
+test({
+  name: "a name an entry no longer exports is no difference where the migration moves it",
+  ignore: runtime !== "deno",
+  async fn() {
+    const { compare } = await import("../same-features.ts");
+    const tree = (exports: Record<string, string[]>) => ({ features: {}, exports, failures: [] });
+    const before = tree({ "@pairz/x/contract": ["useX", "X"], "@pairz/x/web": ["xWeb"] });
+    const now = tree({ "@pairz/x/contract": ["X"], "@pairz/x/web": ["xWeb", "useX"] });
+    const moved = (entry: string, name: string): [string, string][] | undefined =>
+      entry === "@pairz/x/contract"
+        ? [[name === "useX" ? "@pairz/x/web" : entry, name]]
+        : undefined;
+    assert.deepEqual(compare(before, now, [], [], moved), []);
+    // Not where it moves, or an entry the migration doesn't know: still a difference.
+    const gone = tree({ "@pairz/x/contract": ["X"], "@pairz/x/web": ["xWeb"] });
+    assert.deepEqual(compare(before, gone, [], [], moved), [
+      "entry @pairz/x/contract: no longer exports useX",
+    ]);
+    assert.deepEqual(compare(before, now), ["entry @pairz/x/contract: no longer exports useX"]);
+  },
+});

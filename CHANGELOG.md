@@ -27,9 +27,10 @@
   An import from an old entry becomes one per feature its names went to
   (`import { spaces, devSignIn } from "pairz/features/access"` is two), the renamed names are
   renamed (a name the file has already keeps the old one as its alias), `...access` is its three
-  features, and `directory.member` is `directoryMember`; `jsr:` and `npm:` specifiers keep their
-  version. It lists what's for a person: a namespace import or an `import()` of a theme, a name the
-  file declares itself, and old entries left in prose. An app on 1.0.0-rc.95 or older runs rc.96's
+  features, `directory.member` is `directoryMember`, and `@pairz/directory/contract`'s browser half
+  comes from `@pairz/directory/web`; `jsr:` and `npm:` specifiers keep their version. It lists
+  what's for a person: a namespace import or an `import()` of a theme, a name the file declares
+  itself, and old entries left in prose. An app on 1.0.0-rc.95 or older runs rc.96's
   `plugins-to-features.ts` first. Test: `scripts/tests/themes-to-features.test.ts`.
 - **Pairz's features, and the packages', are folders built by the compiler,** as an app's are
   (`features/<name>/`, `packages/<pkg>/features/<name>/`), their schemas from types. A feature's
@@ -42,6 +43,11 @@
   `/console/orgs/:org`, `/console/orgs/:org/:what`, `/console/codes`, `/console/codes/revoke`); an
   org's SQL download stays, at `/console/orgs/:org/export`. The directory's browser half is its
   `contract.web.ts`, so `@pairz/directory` loads none of it on the server.
+- **`@pairz/directory/contract` is the directory's contract on the server too, and no longer its
+  browser half. This breaks the front ends that import it.** It has `directoryMember` and the types
+  of the directory's settings and records (`DirectorySettings`, `OrgInfo`, `OrgDoc`…), and loads no
+  React; `useOrgs`, `enterOrg`, `refreshOrgs`, `type Orgs` and the rest of the browser half are
+  `@pairz/directory/web`'s, where `themes-to-features.ts` moves an app's imports of them.
 - **Pairz's tools' inputs now say they're closed, as chat always enforced** (chat closes every
   tool's input it offers and checks): each is written from its `run`'s type, in a file of its own
   (`resources/tools/<name>.ts`), with `additionalProperties: false`. What each takes is the same.
