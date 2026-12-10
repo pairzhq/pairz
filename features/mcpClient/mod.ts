@@ -201,7 +201,108 @@ export const mcpClient: Feature = defineFeature({
     },
   },
   collections: {
-    "mcpConnection": collectionMcpConnection,
+    "mcpConnection": {
+      ...collectionMcpConnection,
+      schema: {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "era": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "modern"
+            ]
+          },
+          "expires": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "off": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "person": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "refreshed": {
+            "type": "string"
+          },
+          "registration": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shared": {
+            "type": "boolean"
+          },
+          "staleAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "needs_reconnect",
+              "signing_in"
+            ]
+          },
+          "tokenEndpoint": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "wanted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "in",
+          "name",
+          "person",
+          "status",
+          "url"
+        ]
+      },
+    },
     "mcpFlow": {
       ...collectionMcpFlow,
       schema: {
