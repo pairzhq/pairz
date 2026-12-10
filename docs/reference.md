@@ -486,9 +486,11 @@ hand-written `input` always wins. With a hand-written `mod.ts`, supply `input` y
 | `transaction` | `true` runs the whole Action in one transaction and allows `tx.call` to join it                                        |
 
 Every recorded call is on the record (`action.started`, then `action.completed` or `action.failed`),
-retryable by id, and everything it causes is its caller's, where its caller is. Queries, Views and
-startup checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`)
-reads as them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
+retryable by id, and everything it causes is its caller's, where its caller is. An app's own Action
+that writes with `record: false` says why in a comment above it, or `pairz gen --check` fails
+([writes off the record](guides/the-compiler.md#writes-off-the-record)). Queries, Views and startup
+checks may call unrecorded Actions, read-only. One that acts as someone else (`ctx.as`) reads as
+them there too, as when an Action calls it; a startup check, which reads nothing, refuses.
 
 #### Plain saves and Actions
 
@@ -1499,6 +1501,8 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Watch and check](guides/the-compiler.md#watch-and-check).
 - Review what a change did to who may do what → `SURFACE.md`'s diff →
   [Reviewing a change: the surface first](guides/the-compiler.md#reviewing-a-change-the-surface-first).
+- Keep business writes on the record → `pairz gen --check`, a reason by `record: false` →
+  [Writes off the record](guides/the-compiler.md#writes-off-the-record).
 - Take over a feature's assembly → `pairz gen --eject [feature]` →
   [Mix generated and hand-written features](guides/the-compiler.md#mix-generated-and-hand-written-features).
 - Validate an Action's annotated input → `defineAction({ run })`, `pairz gen` →

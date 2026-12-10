@@ -503,8 +503,10 @@ project settings. The starter's `npm run dev` runs it beside the server with Nod
 `pairz gen --check` writes the build directory, which you don't commit, so a fresh clone or another
 checkout needs no `pairz gen` first. It fails when the committed `pairz-env.d.ts`, `SURFACE.md`
 ([the surface first](#reviewing-a-change-the-surface-first)) or a `.css` file's module is stale or
-missing, and leaves them as it found them. It also fails when a declaration can't be generated. In
-CI, install dependencies, then run `npm run check`.
+missing, and leaves them as it found them. It also fails when a declaration can't be generated, and
+when an Action writes off the record without saying why
+([writes off the record](#writes-off-the-record)). In CI, install dependencies, then run
+`npm run check`.
 
 In `pairz-env.d.ts`, the check compares the app's own names: those of its features in `features/`,
 each named as its folder (generated or written by hand), and their Views. An installed package's
@@ -527,7 +529,8 @@ who may do what, in a few lines. Then open only the code behind its risky lines.
 For each of the app's features, by name, its sections come riskiest first:
 
 1. **Who may do what:** each Action and named query, with whom its `allow` lets in (person · agent ·
-   contact · public · key: ✓, ✗ or "depends on input"), and the tool that gives it to agents. An
+   contact · public · key: ✓, ✗ or "depends on input"), and the tool that gives it to agents; an
+   Action that writes off the record, with why ([writes off the record](#writes-off-the-record)). An
    event outsiders may emit is there too.
 2. **Goes past the caller:** the Actions and Processors that run as a named grant (`as`), and the
    `.as(…)` and `grant(…)` calls in the feature's own files. `.as()` is the system, which no rule
@@ -635,6 +638,35 @@ Read it as a reviewer: an agent may move a card for its person, through `move_ca
 approve that? The Processor runs as a grant, past the mover's reach, on every card change: open
 `processors/notify.ts` and check that what it tells stays within what each reader may see. The rest
 of the change is code the surface says nothing new about.
+
+### Writes off the record
+
+Every business write is on the record: `record: false` is for reads and working state (a cart's
+edits, suggestions as someone types), never for the business event itself, like a sale. To keep a
+password or a large field out of the log, name it in `private` and keep the Action recorded.
+
+So an Action of the app's own that says `record: false` and writes (its file calls a collection's
+`insertOne`, `updateOne`, `replaceOne`, `deleteOne`, their `Many` forms, `findOneAnd…`, `bulkWrite`,
+or opens a `transaction`) says why, in a comment just above `record: false`, or after it on its
+line:
+
+```ts
+export default defineAction({
+  description: "Keeps a cart's lines as they're edited",
+  // Working state: the sale that ends it is on the record.
+  record: false,
+  run: (ctx, input: { cart: string; lines: Line[] }) =>
+    ctx.db.collection("cart").updateOne({ _id: input.cart }, { $set: { lines: input.lines } }),
+});
+```
+
+`SURFACE.md` shows it on the Action's line,
+`· writes off the record: Working state: the sale that ends it is on the record.`, for the reviewer
+to ask whether it is. With no reason, `pairz gen` lists the files and says what to do, and
+`pairz gen --check` fails. A reason doesn't make it right: it makes it said, where review sees it.
+
+The scan reads the Action's own file, as text: a write inside a helper it imports isn't seen, and an
+Action that only reads needs no reason.
 
 ### What it doesn't show
 

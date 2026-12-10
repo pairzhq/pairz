@@ -124,7 +124,9 @@ A line each. Each name links the detail and the code.
   identity's Actions join it (`person.set`, `password.import`, `org.join`), legacy hashes included.
 - **[Every business write is on the record.](docs/reference.md#actions)** `record: false` is for
   reads and working state (suggestions, a cart's edits); never for the event itself, like a sale. To
-  keep a password or a large field off the record, name it in `private`.
+  keep a password or a large field off the record, name it in `private`. An Action that writes with
+  `record: false` says why in a comment above it, or
+  [`pairz gen --check` fails](docs/guides/the-compiler.md#writes-off-the-record).
 - **[A Processor, for what follows a commit](docs/reference.md#processors):** a count, a message, a
   call outside.
 - **[Errors for callers are `failure(code, message, { public: true })`](docs/guides/rest-and-the-client.md#errors),**

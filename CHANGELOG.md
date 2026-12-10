@@ -15,6 +15,17 @@
 
 ### Changed
 
+- **An app's Action that writes with `record: false` says why, or `pairz gen --check` fails.** Every
+  business write is on the record; `record: false` is for reads and working state. So an Action of
+  the app's own features whose file writes (a collection's `insertOne`, `updateOne`, `replaceOne`,
+  `deleteOne`, their `Many` forms, `findOneAnd…`, `bulkWrite`, or a `transaction`) and says
+  `record: false` gives its reason in a comment just above it, or after it on its line. `SURFACE.md`
+  shows it on the Action's line (`· writes off the record: <reason>`), for review. Without one,
+  `pairz gen` lists the files and says what to do, and `pairz gen --check` fails: **an app with such
+  an Action fails its check** until it drops `record: false` (naming a secret field in `private`
+  instead) or says why. The scan reads the Action's own file, as text: a write in a helper it
+  imports isn't seen ([Writes off the record](docs/guides/the-compiler.md#writes-off-the-record)).
+  Tests: `cli/tests/surface.test.ts`, `testing/compiler.test.ts`.
 - **`ctx.disconnect` in a transaction ends the browsers once it commits, and none if it rolls
   back.** It threw in an atomic Action called into one, and in a `transaction: true` Action. There
   it now answers 0 at once, and ends them after the commit. So a password an admin replaces in a
