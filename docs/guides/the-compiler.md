@@ -147,14 +147,17 @@ import-map aliases it cannot resolve on its own.
 | `1 \| 2`, `true`                                                  | An enum, or a constant                                                                         |
 | `field?: T`, `field: T \| undefined`                              | The field may be omitted                                                                       |
 | `T \| null`                                                       | `type: [T, "null"]`, with `T`'s constraints: a `T` or an explicit `null`                       |
+| `{ … } \| null`, `Infer<typeof schema> \| null`                   | An object or `null`: `anyOf: [T, { type: "null" }]`, in the order written                      |
+| `string \| Record<string, unknown> \| Json[]`                     | One of those kinds: `type: ["string", "object", "array"]`, in the order written, `null` last   |
 | `T[]`, `readonly T[]`, `[string, number?]`                        | Array items, or the length and each position of a tuple. A trailing rest has its own item type |
 | `Date`                                                            | Generation fails. Use `string` with `/** @format date-time */` for a JSON timestamp            |
 | Objects, intersections of object types, `Pick`, `Omit`, `Partial` | Named fields and which ones are required. Extra fields are refused                             |
 | `Record<string, T>`                                               | Any string key, with its value checked against `T` (no `properties`)                           |
 | `Record<string, never>`                                           | No field at all: the input of an Action that takes nothing                                     |
+| `NoFields` (from `pairz`)                                         | No field at all, with `properties: {}`: what an Action without an input parameter gets         |
 | `[key: string]: unknown`, `& Record<string, unknown>`             | An open object: its named fields checked, any other field taken (no `additionalProperties`)    |
 | `Json`, `Json[]` (from `pairz`)                                   | Any JSON value (`{}`), or an array of them (`type: "array"`)                                   |
-| A union of objects                                                | The input must fit at least one complete variant (`anyOf`)                                     |
+| A union of objects, any other union                               | The input must fit at least one complete variant (`anyOf`), in the order written               |
 
 The description comes from the field or its type. A comment on the field takes precedence. Write
 tags in that JSDoc comment, one per line:
@@ -167,6 +170,10 @@ tags in that JSDoc comment, one per line:
 - `@default` describes a default value. The runtime still passes the input as supplied. Use JSON for
   values such as `@default 1` or `@default false`. `@examples ["AB", "CD"]` gives a JSON array of
   examples.
+
+Tags on a field apply to the whole field. To constrain one member of a union, tag a named type for
+it: with `/** @maxItems 100 */ type InOrder = string[]`, `params?: InOrder | Record<string, string>`
+gives `anyOf` with `maxItems` in the array's branch only.
 
 If a collection already exports `type Product = Infer<typeof schema>`, use `Product` or, for
 example, `Pick<Product, "code">`. For a literal schema the generator can read the original
@@ -190,9 +197,13 @@ An open object is how a document with fields of its own making is written: give 
 `unknown` index signature (`interface Contact { in: string; [field: string]: unknown }`). Its named
 fields are checked as usual, and other fields are kept as they come.
 
-A field or a list can embed a collection's type (`Infer<typeof schema>`); its `$defs` and `$ref`s
-carry over. On Deno, `gen` resolves type imports through the app's module graph, its import map
-included; an import it can't resolve is reported at the import.
+A field or a list can embed a collection's type (`Infer<typeof schema>`), optional or not; the
+schema is written as it is, and its `$defs` and `$ref`s carry over. In a union it stays a branch of
+its own: `Infer<typeof schema> | null` is `anyOf: [schema, { type: "null" }]`. On Deno, `gen`
+resolves type imports through the app's module graph, its import map included; an import it can't
+resolve is reported at the import. A bare name the map sends to a `.ts` file (a workspace package's
+`pairz`) needs no `allowImportingTsExtensions`, and an npm package's own dependencies come from
+Deno's cache, so `Infer` reads its schema's type without `node_modules`.
 
 ## A collection from its type
 

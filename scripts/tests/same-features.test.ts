@@ -1,0 +1,62 @@
+/**
+ * `scripts/same-features.ts` compares two readings of Pairz's features. An
+ * enum without a `type` and the same enum with one are the same when that
+ * type takes every member (what a type gives for a bare enum written by
+ * hand), and each one taken as the same is counted; anything else differs.
+ */
+import assert from "node:assert/strict";
+import { runtime, test } from "../../testing/mod.ts";
+
+/** A reading of one feature whose Action `act` takes `input`. */
+const reading = (input: unknown) => ({
+  features: {
+    orders: {
+      from: ["pairz/features/orders#orders"],
+      describe: { actions: [{ name: "act", input }] },
+      data: {},
+    },
+  },
+  exports: {},
+  failures: [],
+});
+
+const object = (field: unknown) => ({
+  type: "object",
+  properties: { field },
+  additionalProperties: false,
+});
+
+test({
+  name: "a typed enum is the same as a bare one when its type takes every member, and is counted",
+  ignore: runtime !== "deno",
+  async fn() {
+    // Deno-only: the script reads trees with Deno's APIs and its own imports.
+    const { compare } = await import("../same-features.ts");
+    const same = [
+      [{ enum: ["b", "a"] }, { type: "string", enum: ["a", "b"] }],
+      [{ enum: [1, 2.5] }, { type: "number", enum: [1, 2.5] }],
+      [{ enum: [1, 2] }, { type: "integer", enum: [2, 1] }],
+      // Either way round, and beside the rest of the schema.
+      [{ type: "string", enum: ["a"], description: "x" }, { enum: ["a"], description: "x" }],
+    ];
+    for (const [before, now] of same) {
+      const normalized: string[] = [];
+      assert.deepEqual(compare(reading(object(before)), reading(object(now)), [], normalized), []);
+      assert.deepEqual(normalized, ["orders: describe actions[act].input.properties.field"]);
+    }
+    const different = [
+      // A type that refuses a member: the bare enum took it.
+      [{ enum: ["a", 1] }, { type: "string", enum: ["a", 1] }],
+      [{ enum: [1, 2.5] }, { type: "integer", enum: [1, 2.5] }],
+      [{ enum: ["a", null] }, { type: ["string", "null"], enum: ["a", null] }],
+      // Other members, or another difference beside the type.
+      [{ enum: ["a", "b"] }, { type: "string", enum: ["a", "c"] }],
+      [{ enum: ["a"] }, { type: "string", enum: ["a"], description: "x" }],
+    ];
+    for (const [before, now] of different) {
+      const normalized: string[] = [];
+      const found = compare(reading(object(before)), reading(object(now)), [], normalized);
+      assert.ok(found.length, JSON.stringify([before, now]));
+    }
+  },
+});

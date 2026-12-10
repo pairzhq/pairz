@@ -125,20 +125,34 @@ does this:
 - **Basic types:**
   - `string`, `number`, `boolean` and arrays map directly.
   - A string literal or a union of them gives `{ type: "string", enum: [...] }`; a single literal
-    gives an enum of one.
+    gives an enum of one. Where the old schema has a bare enum (`{ enum: ["a", "b"] }`, no `type`),
+    type it as the union anyway: `same-features` takes the two as the same when the type takes every
+    member (all strings with `string`, numbers with `number`, whole numbers with `integer`), and
+    prints how many it took that way (`--verbose` lists them).
   - `T | null` gives `type: [T, "null"]`, with T's constraints alongside. `@integer` on
-    `number | null` gives `type: ["integer", "null"]`.
+    `number | null` gives `type: ["integer", "null"]`. An object or null (`Open | null`) gives
+    `anyOf: [T, { type: "null" }]`, in the order written: `null | Template` puts null first.
+  - Kinds alone are one `type` list, in the order written, null last:
+    `string | Record<string, unknown> | Json[]` gives `{ type: ["string", "object", "array"] }`.
+  - Any other union is an `anyOf`, in the order written. To constrain one member, tag a named type
+    for it (`/** @maxItems 100 */ type InOrder = Param[]`): tags on the field apply to the field.
   - `Json` (from the runtime) gives `{}`, any JSON value, and `Json[]` gives `{ type: "array" }`.
     `unknown` is an error on purpose, so use `Json` where the old schema says `{}`.
 - **Closed objects:** an object with no index signature is closed (`additionalProperties: false`).
   Its properties and `required` are sorted, and `?` makes a property optional. An Action that takes
   nothing (`{ type: "object", additionalProperties: false }`) types its input
-  `Record<string, never>`; `{}` gives the same with `properties: {}`, as 6 old schemas have it.
+  `Record<string, never>`. For the same with `properties: {}`, as 6 old schemas have it, type it
+  `NoFields` (from the runtime). Don't write `{}`, which `deno lint` refuses (`ban-types`). Leaving
+  `run`'s input parameter out gives the same schema too, but then a call may omit the input as well.
 - **`Record<string, T>`** gives `{ type: "object", additionalProperties: T }`, with no `properties`.
 - **Open objects:** an `unknown` index signature makes an object open (no `additionalProperties`),
   as every Pairz collection is. Write `[field: string]: unknown` in the type, or
   `& Record<string, unknown>`. `Record<string, unknown>` alone gives `{ type: "object" }`. For
   examples, see `features/identity/collections/` and `features/contacts/collections/contact.ts`.
+- **A schema constant, embedded:** `field: Infer<typeof CONST>` or `field?: Infer<typeof CONST>`
+  gives `CONST` exactly as it is written, a bare `{ enum: [...] }` included. In a union it stays a
+  branch of its own: `Infer<typeof LATEST> | null` gives `anyOf: [LATEST, { type: "null" }]`, as
+  `chat.archive`'s `latest` and boards' `orNull(…)` say it.
 - **Comments:** a `/** doc */` comment on a property becomes its `description`. The old schemas have
   almost none, so put prose in `//` comments, and put tags alone in their own `/** */`. For example,
   see `features/contacts/actions/contact.start.ts`. The same holds for a type alias a collection's
@@ -154,14 +168,14 @@ does this:
 A named query keeps its params untyped and casts them inside (`params as { secret: string }`). Typed
 params would give the query an `input` it never had.
 
-**Coverage:** of the 292 Action inputs and 91 collection schemas across the features and packages,
-279 and 89 can be written as types that give the same schema.
+**Coverage:** each of the 292 Action inputs and 91 collection schemas across the features and
+packages can be written as a type that gives the same schema, or one `same-features` takes as the
+same (a bare enum, as a union of literals).
 
 **Always hand-written**, each for that one declaration (counts are over all features and packages):
 
-- `anyOf`: 8 (`chat.archive`, `shell.set`, `whatsapp.set`, `whatsapp.template`, `whatsapp_number`,
-  team's `agent`), which is 6 inputs and 2 collections;
-- type unions without `null` (`type: ["string", "object", "array"]`): 7, in `models`;
+- an event's `schema` (`events/x.ts`) and a tool's `input` (`tool()` in a resource): the compiler
+  reads neither from a type;
 - bare-`*` and host Routes: 9, in `chat`, `maintenance`, `mcp`, `whatsapp`, `computers` and
   `directory`, which keep all their Routes in `feature.ts`;
 - `workers`, `labels`, `check`, `who`, `guard`, `defaults`, `requires`: always in `feature.ts`;
@@ -231,6 +245,9 @@ mkdir -p node_modules && ln -s ~/Library/Caches/deno/npm/registry.npmjs.org/type
 deno run -A ../../cli/mod.ts gen --package        # then --check
 rm -rf node_modules
 ```
+
+A package needs no `tsconfig.json` for this: the compiler reads its bare `pairz`, which the
+workspace sends to `runtime/mod.ts`, without `allowImportingTsExtensions`.
 
 `packages/work` uses app mode (`pairz gen`, `.pairz/build/`, `app.ts`, `SURFACE.md`). Moving it to
 package mode is part of the packages group: its generated features come out the same.

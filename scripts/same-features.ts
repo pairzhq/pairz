@@ -5,7 +5,7 @@
  *
  *   deno run -A scripts/same-features.ts                  # every feature, against origin/main
  *   deno run -A scripts/same-features.ts contacts identity  # only these, by feature name
- *   deno run -A scripts/same-features.ts --base v1.0.0-rc.96 [--tmp <dir>]
+ *   deno run -A scripts/same-features.ts --base v1.0.0-rc.96 [--tmp <dir>] [--verbose]
  *
  * Each tree is read in a Deno process of its own, as that tree resolves its
  * imports: the baseline is extracted with `git archive` into a temporary
@@ -27,8 +27,13 @@
  *
  * JSON Schema doesn't order a schema's `required` and `enum`, nor its
  * `anyOf` and `oneOf`, and the compiler sorts them, so they're compared as
- * sets; so is a collection's `fields` (its properties' names). Every entry
- * point's exports (values and types, by `deno doc`) must still be there.
+ * sets; so is a collection's `fields` (its properties' names). An enum
+ * without a `type` is the same as one with it when that type takes every
+ * member, `{ enum: ["a", "b"] }` and `{ type: "string", enum: ["a", "b"] }`
+ * (all strings with `string`, all numbers with `number`, all whole numbers
+ * with `integer`): what a type gives for a bare enum written by hand. Each
+ * one taken as the same is counted and printed. Every entry point's exports
+ * (values and types, by `deno doc`) must still be there.
  *
  * Prints each difference, by feature and path, and exits 1 on any, on a
  * baseline feature or export the working tree lacks, and on a feature it
@@ -248,8 +253,28 @@ function keyOf(a: unknown[], b: unknown[]): string | undefined {
   );
 }
 
-/** Every difference between `a` (before) and `b` (now), as `path: before → now`. */
-export function differences(a: unknown, b: unknown, path = ""): string[] {
+/** Whether `typed` is `bare` with a `type` that takes each of its enum's members. */
+function typedEnum(typed: Record<string, unknown>, bare: Record<string, unknown>): boolean {
+  if (!("type" in typed) || "type" in bare || !Array.isArray(typed.enum)) return false;
+  if (JSON.stringify(typed.enum) !== JSON.stringify(bare.enum)) return false;
+  const takes = {
+    string: (v: unknown) => typeof v === "string",
+    number: (v: unknown) => typeof v === "number",
+    integer: (v: unknown) => Number.isInteger(v),
+  }[String(typed.type)];
+  return !!takes && typed.enum.every(takes);
+}
+
+/**
+ * Every difference between `a` (before) and `b` (now), as `path: before → now`. An enum with a
+ * `type` that takes all its members is the same as without it: its path goes into `normalized`.
+ */
+export function differences(
+  a: unknown,
+  b: unknown,
+  path = "",
+  normalized: string[] = [],
+): string[] {
   if (JSON.stringify(a) === JSON.stringify(b)) return [];
   const out: string[] = [];
   const object = (v: unknown): v is Record<string, unknown> =>
@@ -260,17 +285,22 @@ export function differences(a: unknown, b: unknown, path = ""): string[] {
       const before = new Map(a.map((x) => [(x as Record<string, string>)[key], x]));
       const now = new Map(b.map((x) => [(x as Record<string, string>)[key], x]));
       for (const name of [...new Set([...before.keys(), ...now.keys()])].sort()) {
-        out.push(...differences(before.get(name), now.get(name), `${path}[${name}]`));
+        out.push(...differences(before.get(name), now.get(name), `${path}[${name}]`, normalized));
       }
       return out;
     }
     if (a.length === b.length) {
-      a.forEach((x, i) => out.push(...differences(x, b[i], `${path}[${i}]`)));
+      a.forEach((x, i) => out.push(...differences(x, b[i], `${path}[${i}]`, normalized)));
       return out;
     }
   } else if (object(a) && object(b)) {
+    if (typedEnum(a, b) || typedEnum(b, a)) {
+      normalized.push(path || "(whole)");
+      const { type: _, ...untyped } = "type" in a ? a : b;
+      return differences("type" in a ? untyped : a, "type" in b ? untyped : b, path, normalized);
+    }
     for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
-      out.push(...differences(a[key], b[key], path ? `${path}.${key}` : key));
+      out.push(...differences(a[key], b[key], path ? `${path}.${key}` : key, normalized));
     }
     return out;
   }
@@ -285,8 +315,16 @@ function errorOf(text: string): string {
   return at < 0 ? plain : plain.slice(at);
 }
 
-/** What differs between two readings, by feature; only `names` when given. */
-export function compare(before: Dump, now: Dump, names: string[] = []): string[] {
+/**
+ * What differs between two readings, by feature; only `names` when given. Each enum taken as the
+ * same as its typed form goes into `normalized`, as `feature: part path`.
+ */
+export function compare(
+  before: Dump,
+  now: Dump,
+  names: string[] = [],
+  normalized: string[] = [],
+): string[] {
   const out: string[] = [];
   const wanted = (name: string) => !names.length || names.includes(name);
   const all = new Set([...Object.keys(before.features), ...Object.keys(now.features)]);
@@ -301,9 +339,11 @@ export function compare(before: Dump, now: Dump, names: string[] = []): string[]
       continue;
     }
     for (const part of ["describe", "data"] as const) {
-      for (const line of differences(normal(was[part]), normal(is[part]))) {
+      const same: string[] = [];
+      for (const line of differences(normal(was[part]), normal(is[part]), "", same)) {
         out.push(`${name}: ${part} ${line}`);
       }
+      normalized.push(...same.map((path) => `${name}: ${part} ${path}`));
     }
   }
   if (names.some((name) => !all.has(name))) {
@@ -384,11 +424,13 @@ async function extract(ref: string, tmp?: string): Promise<{ dir: string; commit
 if (import.meta.main) {
   const args = parseArgs(Deno.args, {
     string: ["base", "tmp", "dump"],
-    boolean: ["help"],
+    boolean: ["help", "verbose"],
     default: { base: "origin/main" },
   });
   if (args.help) {
-    console.log("deno run -A scripts/same-features.ts [--base <ref>] [--tmp <dir>] [feature…]");
+    console.log(
+      "deno run -A scripts/same-features.ts [--base <ref>] [--tmp <dir>] [--verbose] [feature…]",
+    );
     Deno.exit(0);
   }
   if (args.dump) {
@@ -414,7 +456,17 @@ if (import.meta.main) {
   }
   const count = Object.keys(before.features).filter((n) => !names.length || names.includes(n))
     .length;
-  const found = compare(before, now, names);
+  const normalized: string[] = [];
+  const found = compare(before, now, names, normalized);
+  if (normalized.length) {
+    const by = Map.groupBy(normalized, (line) => line.slice(0, line.indexOf(":")));
+    console.error(
+      `${normalized.length} enum${normalized.length === 1 ? "" : "s"} with a \`type\` taken as ` +
+        `the same as without it (that type takes every member): ${
+          [...by].map(([feature, lines]) => `${feature} ${lines.length}`).join(", ")
+        }.${args.verbose ? "\n" + normalized.join("\n") : " --verbose lists them."}`,
+    );
+  }
   if (found.length) {
     console.log(found.join("\n"));
     console.error(`\n${found.length} difference${found.length === 1 ? "" : "s"} from ${base}.`);
