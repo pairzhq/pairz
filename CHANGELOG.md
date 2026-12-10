@@ -28,10 +28,11 @@
   (`import { spaces, devSignIn } from "pairz/features/access"` is two), the renamed names are
   renamed (a name the file has already keeps the old one as its alias), `...access` is its three
   features, `directory.member` is `directoryMember`, and `@pairz/directory/contract`'s browser half
-  comes from `@pairz/directory/web`; `jsr:` and `npm:` specifiers keep their version. It lists
-  what's for a person: a namespace import or an `import()` of a theme, a name the file declares
-  itself, and old entries left in prose. An app on 1.0.0-rc.95 or older runs rc.96's
-  `plugins-to-features.ts` first. Test: `scripts/tests/themes-to-features.test.ts`.
+  comes from `@pairz/directory/web`; `jsr:` and `npm:` specifiers keep their version (a pinned one
+  needs 1.0.0-rc.98). It lists what's for a person: a namespace import or an `import()` of a theme,
+  a name the file declares itself, and old entries left in prose or an import map (with a version
+  too). An app on 1.0.0-rc.95 or older runs rc.96's `plugins-to-features.ts` first. Test:
+  `scripts/tests/themes-to-features.test.ts`.
 - **Pairz's features, and the packages', are folders built by the compiler,** as an app's are
   (`features/<name>/`, `packages/<pkg>/features/<name>/`), their schemas from types. A feature's
   `contract.web.ts` is what only the browser loads, re-exported by its `web.ts` alone. Nothing they

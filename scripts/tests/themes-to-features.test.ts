@@ -230,6 +230,28 @@ test("a dry run says what would change, and writes nothing", () => {
   assert.match(report(result, true), /Would change 2 files\. Nothing written/);
 });
 
+test("an old entry with a version, in an import map, a URL or a require, is listed", () => {
+  const root = tempDir();
+  const files: Record<string, string> = {
+    "deno.json": JSON.stringify({
+      imports: { access: "jsr:@pairz/pairz@^1.0.0-rc.97/features/access" },
+    }),
+    "cdn.tsx": `import { chatWeb } from "https://esm.sh/pairz@1.0.0-rc.97/features/agents/web";\n`,
+    "old.cjs": `const { chat } = require("npm:pairz@1.0.0-rc.97/features/agents");\n`,
+    "page.svelte":
+      `<script>import { chatWeb } from "jsr:@pairz/pairz@1.0.0-rc.97/features/agents/web";</script>\n`,
+  };
+  for (const [path, text] of Object.entries(files)) writeFileSync(join(root, path), text);
+  const result = migrate(root);
+  assert.deepEqual(result.remaining.map((r) => r.split(":")[0]), [
+    "cdn.tsx",
+    "deno.json",
+    "old.cjs",
+    "page.svelte",
+  ]);
+  assert.match(report(result, true), /pins Pairz's version .* needs 1\.0\.0-rc\.98 or later/);
+});
+
 test("a run rewrites the app's imports, and a second finds nothing to do", () => {
   const root = app();
   migrate(root, { write: true });

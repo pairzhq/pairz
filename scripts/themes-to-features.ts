@@ -15,8 +15,9 @@
  * (`.ts`, `.tsx`, `.js`, `.jsx` and their `m`/`c` kinds):
  *
  * - **Imports and re-exports** of an old entry point (`pairz/…`, `copilotz/…`,
- *   `@pairz/pairz/…`, `jsr:` and `npm:` ones, a version kept as written)
- *   become one per new entry point its names went to:
+ *   `@pairz/pairz/…`, `jsr:` and `npm:` ones, a version kept as written: a
+ *   pinned one needs 1.0.0-rc.98) become one per new entry point its names
+ *   went to:
  *   `import { spaces, devSignIn } from "pairz/features/access"` is
  *   `import { spaces } from "pairz/features/spaces"` and
  *   `import { devSignIn } from "pairz/features/dev-sign-in"`.
@@ -439,9 +440,9 @@ const DIRECTORY_WEB = new Set(
   "answerOrgInvite arrived asStaff ConsoleOrg consoleOrgs createGiftCode createOrg currentOrg deleteOrg enterOrg exportOrgUrl GiftCode giftCodes loadOrgs moveOrg Org OrgInvite orgName Orgs OrgsState reenter refreshOrgs revokeGiftCode Switching updateOrg useOrgs useSwitching"
     .split(" "),
 );
-/** What's left to say, in prose: an old entry point, or an old name. */
+/** What's left to say, in prose: an old entry point (a version between, too), or an old name. */
 const LEFT =
-  /\b(?:pairz|copilotz)\/features\/(?:agents|access|interfaces|compute|billing)\b|\b(?:usageFeature|terminalFeature|accessTerminal|chatChannelsPtBR|AccountProfile|WhatsAppSection)\b|\bdirectory\.member\b/;
+  /\b(?:pairz|copilotz)(?:@[^/\s"'`]+)?\/features\/(?:agents|access|interfaces|compute|billing)\b|\b(?:usageFeature|terminalFeature|accessTerminal|chatChannelsPtBR|AccountProfile|WhatsAppSection)\b|\bdirectory\.member\b/;
 
 /** `access`: the features it was, in order. */
 const ACCESS = ["spaces", "identity", "contacts"];
@@ -842,6 +843,8 @@ export function report(result: Result, dry: boolean): string {
     `Still says an old entry point or name (${result.remaining.length}), for a person to fix:`,
     ...result.remaining.map((r) => `  ${r}`),
     "",
+    "An import that pins Pairz's version (`jsr:@pairz/pairz@1.0.0-rc.97/…`, an import map's) " +
+      "needs 1.0.0-rc.98 or later: the new entry points aren't in older versions.",
     `${dry ? "Would change" : "Changed"} ${result.rewritten.length} files.` +
       (dry ? " Nothing written: run it without --dry-run." : " Now run `pairz gen`."),
   );
