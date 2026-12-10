@@ -1,3 +1,13 @@
+## Unreleased
+
+### Fixed
+
+- **`pairz gen` finds a Deno app's TypeScript when its config lists type files.** With
+  `compilerOptions.types` in `deno.json` (`pairz-env.d.ts`, so the app's names are typed), gen took
+  the first module of Deno's answer for the compiler, which is then the app's own type file, and
+  stopped with "Add typescript as a devDependency of the app". It now takes the `typescript` package
+  wherever it is in that answer.
+
 ## 1.0.0-rc.97 — 2026-12-10
 
 ### Fixed

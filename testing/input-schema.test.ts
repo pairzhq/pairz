@@ -386,6 +386,32 @@ test({
   },
 });
 
+test({
+  name: "Deno finds the app's compiler when its config lists type files of its own",
+  ignore: runtime !== "deno",
+  async fn() {
+    const dir = tempDir();
+    // `pairz-env.d.ts` in `compilerOptions.types`, as a Deno app keeps its typed names.
+    writeFileSync(join(dir, "env.d.ts"), "declare const names: string[];\n");
+    writeFileSync(
+      join(dir, "deno.json"),
+      JSON.stringify({
+        imports: { typescript: `npm:typescript@${ts.version}` },
+        compilerOptions: { types: ["./env.d.ts"] },
+        lock: false,
+      }),
+    );
+    const file = join(dir, "order.ts");
+    writeFileSync(file, "export default {run(_ctx: unknown, input: {count: number}) {}}");
+    assert.deepEqual(generated(await inputSchemas([file]), file), {
+      type: "object",
+      properties: { count: { type: "number" } },
+      required: ["count"],
+      additionalProperties: false,
+    });
+  },
+});
+
 test("an embedded Infer keeps local references rooted at its own schema", async () => {
   const file = join(tempDir(), "mail.ts");
   const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(

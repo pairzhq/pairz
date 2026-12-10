@@ -40,8 +40,12 @@ async function appCompiler(file: string): Promise<TS> {
           stdio: ["ignore", "pipe", "pipe"],
         }),
       );
-      const pkg = graph.npmPackages?.[graph.modules?.[0]?.npmPackage];
-      if (pkg?.name !== "typescript") throw new Error("No app TypeScript installation");
+      // Its compiler, wherever it is in the graph: the config's own `compilerOptions.types`
+      // come first.
+      const pkg = (graph.modules ?? [])
+        .map((module: { npmPackage?: string }) => graph.npmPackages?.[module.npmPackage ?? ""])
+        .find((found: { name?: string } | undefined) => found?.name === "typescript");
+      if (!pkg) throw new Error("No app TypeScript installation");
       return (await import(`npm:typescript@${pkg.version}`)).default;
     }
     const entry = fromApp.resolve("typescript");
