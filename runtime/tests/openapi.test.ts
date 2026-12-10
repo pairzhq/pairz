@@ -340,6 +340,68 @@ test("openapi: a well-formed OpenAPI 3.1 document of what a person may use", asy
   });
 });
 
+test("openapi: a private field is gone wherever the schema says it: a branch, a $ref, a record's values", async () => {
+  const pin = { type: "string" } as const;
+  const vault = defineFeature({
+    name: "vault",
+    collections: {
+      card: defineCollection({
+        schema: {
+          type: "object",
+          properties: {
+            holder: {
+              anyOf: [
+                { type: "object", properties: { name: { type: "string" }, pin } },
+                { type: "null" },
+              ],
+            },
+            kind: {
+              oneOf: [
+                { type: "object", properties: { pin } },
+                { allOf: [{ type: "object", properties: { pin, note: { type: "string" } } }] },
+              ],
+            },
+            linked: { $ref: "#/$defs/Linked" },
+            tags: {
+              type: "object",
+              additionalProperties: {
+                type: "object",
+                properties: { pin, label: { type: "string" } },
+              },
+            },
+          },
+          $defs: { Linked: { type: "object", properties: { id: { type: "string" }, pin } } },
+        },
+        private: ["holder.pin", "kind.pin", "linked.pin", "tags.home.pin"],
+      }),
+    },
+    guard: () => ({}),
+  });
+  await setup(async ({ get }) => {
+    const schemas = ((await get(ana)).components as Doc).schemas as Doc;
+    assertEquals(schemas.card, {
+      type: "object",
+      properties: {
+        holder: {
+          anyOf: [{ type: "object", properties: { name: { type: "string" } } }, { type: "null" }],
+        },
+        kind: {
+          oneOf: [
+            { type: "object", properties: {} },
+            { allOf: [{ type: "object", properties: { note: { type: "string" } } }] },
+          ],
+        },
+        linked: { $ref: "#/$defs/Linked" },
+        tags: {
+          type: "object",
+          additionalProperties: { type: "object", properties: { label: { type: "string" } } },
+        },
+      },
+      $defs: { Linked: { type: "object", properties: { id: { type: "string" } } } },
+    });
+  }, [vault]);
+});
+
 test("openapi: someone anonymous sees only what's open to them; a key, only its scope", async () => {
   await setup(async ({ get, rt }) => {
     const nobody = await get(null);

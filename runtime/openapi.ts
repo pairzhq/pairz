@@ -141,23 +141,53 @@ const UPSERT = {
   schema: { type: "boolean" },
 };
 
-/** A schema without the fields at these dot paths, where its `properties` (or `items`) name them. */
+/**
+ * A schema without the fields at these dot paths, wherever a subschema names one at its depth:
+ * the schema's own `properties`, its array's `items`, each of its `anyOf`, `oneOf` and `allOf`,
+ * what a local `$ref` points at (`$defs`); and down through `additionalProperties`, for a key no
+ * `properties` names.
+ */
 function without(schema: unknown, paths: string[]): unknown {
   if (!paths.length || !plain(schema)) return schema;
   const copy = structuredClone(schema);
+  /** What says what a value at one depth is: a schema, with the resource its `$ref`s are in. */
+  const alike = (node: unknown, root: Doc, found: [Doc, Doc][] = [], seen = new Set()) => {
+    if (!plain(node) || seen.has(node)) return found;
+    seen.add(node);
+    if (typeof node.$id === "string") root = node;
+    found.push([node, root]);
+    for (const key of ["anyOf", "oneOf", "allOf"]) {
+      for (const branch of Array.isArray(node[key]) ? node[key] : []) {
+        alike(branch, root, found, seen);
+      }
+    }
+    if (plain(node.items)) alike(node.items, root, found, seen);
+    if (typeof node.$ref === "string" && node.$ref.startsWith("#")) {
+      const target = node.$ref.slice(2).split("/").filter(Boolean).reduce<unknown>(
+        (at, part) =>
+          plain(at) ? at[decodeURIComponent(part).replace(/~1/g, "/").replace(/~0/g, "~")] : at,
+        root,
+      );
+      alike(target, root, found, seen);
+    }
+    return found;
+  };
   for (const path of paths) {
     const parts = path.split(".");
-    let node: unknown = copy;
-    for (const [i, part] of parts.entries()) {
-      if (plain(node) && !plain(node.properties) && plain(node.items)) node = node.items;
-      if (!plain(node) || !plain(node.properties) || !(part in node.properties)) break;
-      if (i < parts.length - 1) {
-        node = node.properties[part];
-        continue;
-      }
-      delete node.properties[part];
+    let level = alike(copy, copy);
+    for (const part of parts.slice(0, -1)) {
+      level = level.flatMap(([node, root]) =>
+        plain(node.properties) && Object.hasOwn(node.properties, part)
+          ? alike(node.properties[part], root)
+          : alike(node.additionalProperties, root)
+      );
+    }
+    const last = parts.at(-1)!;
+    for (const [node] of level) {
+      if (!plain(node.properties) || !Object.hasOwn(node.properties, last)) continue;
+      delete node.properties[last];
       if (Array.isArray(node.required)) {
-        node.required = node.required.filter((name) => name !== part);
+        node.required = node.required.filter((name) => name !== last);
       }
     }
   }
