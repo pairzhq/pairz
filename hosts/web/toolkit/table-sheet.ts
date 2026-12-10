@@ -29,7 +29,11 @@ export function textOf<R, C extends AppColumn<R> = AppColumn<R>>(
   return value === undefined || value === null ? "" : String(value);
 }
 
-/** Projects the chosen columns, displayed or raw, into a file. Untitled action columns stay on screen. */
+/**
+ * Projects the chosen columns into a file, each cell as `values` says: `display`, the column's text
+ * (the default); `typed`, the field at the column's key when it's a number or a boolean, else the
+ * column's text; `raw`, the field at the column's key. Untitled action columns stay on screen.
+ */
 export function tableSheet<R, C extends AppColumn<R> = AppColumn<R>>(
   columns: C[],
   rows: R[],
@@ -51,8 +55,12 @@ export function tableSheet<R, C extends AppColumn<R> = AppColumn<R>>(
   const fields = columns.filter((column) => column.title !== "");
   const keys = fields.map((column) => column.key);
   const cell = (column: SheetColumn<R>, row: R): ExportCell => {
-    if (values !== "raw") return textOf(column, row);
+    if (values !== "raw" && values !== "typed") return textOf(column, row);
     const raw = (row as Record<string, unknown>)?.[column.key];
+    if (values === "typed") {
+      const typed = typeof raw === "boolean" || typeof raw === "number" && Number.isFinite(raw);
+      return typed ? raw : textOf(column, row);
+    }
     if (raw === null || typeof raw === "boolean" || typeof raw === "number") return raw;
     return String(raw ?? "");
   };

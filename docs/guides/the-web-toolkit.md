@@ -682,7 +682,7 @@ as `<exportName>.<ext>`; `exports` picks the formats (`["csv", "xlsx", "pdf"]` b
 | `csv`               | every cell quoted, with a BOM so Excel reads accents (`bom: false` leaves it out)                                                                                          |
 | `xlsx`              | a real workbook: numbers stay numbers, `007` stays text, never a formula                                                                                                   |
 | `pdf`               | Helvetica, A4 landscape, the header on every page; `title`, `orientation`, `headerColor`, `headerText`, `stripeColor`, `fontSize`; text outside Windows-1252 prints as "?" |
-| `json`              | records by header (`json: "table"`: `{ header, data }`)                                                                                                                    |
+| `json`              | records by header (`json: "table"`: `{ header, data }`), numbers and booleans typed                                                                                        |
 | `xml`, `txt`, `sql` | `<tabledata>`; CSV again; one `INSERT` per row                                                                                                                             |
 | `excel`             | an HTML table as `.xls` (Excel warns as it opens it)                                                                                                                       |
 
@@ -733,9 +733,14 @@ const formats = {
 />;
 ```
 
-- **Values.** Files use each column's `text(row)` by default. Give a rendered cell a `text` function
-  for its words. `values: "raw"` reads the fields by column key and preserves scalar values for
-  typed formats. Untitled button columns stay on screen.
+- **Values.** `values` says what a file's cells are. `display` is each column's `text(row)`, the
+  words the screen shows: every format's default but JSON's. Give a rendered cell a `text` function
+  for its words. `typed` is the field at the column's key when it's a number or a boolean, and the
+  column's words otherwise: **a table's JSON is `typed` unless it says otherwise**, so `12.5` stays
+  a number where the screen shows `$12.50`, and `true` stays `true` where it shows "Yes". `raw` is
+  the field at each column's key, whatever it is (a column whose key holds an object, or none, is
+  then `"[object Object]"` or `""`: give it `display` or `typed`). Untitled button columns stay on
+  screen.
 - **Totals.** Give `footerRows` as records keyed by column. The same totals appear under the table
   and in every built-in file, even when someone hides a column. The app supplies totals for the
   desired range. The older `footer` slot draws any extra markup on screen.
@@ -745,14 +750,18 @@ const formats = {
   `header: false` to start with the first data row. Set `bom: false` on `tableExportOptions` for a
   file without the byte-order mark.
 - **JSON and SQL.** `json: "records"` gives objects by header. `json: "table"` gives
-  `{ header, data }` with cells keyed by position. Its default is text and `values: "raw"` preserves
-  their scalar types. `tableName` sets the SQL table independently of the file name. SQL quotes null
-  and booleans by default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
+  `{ header, data }` with cells keyed by position, the shape older table plugins write. A table's
+  JSON keeps numbers and booleans typed in both; `values: "display"` writes every cell as the
+  screen's words, as those plugins do. A sheet given to `exportFile` or `exportTableFile` is written
+  as its cells are, but `json: "table"` writes them as text unless `values` is `typed` or `raw`.
+  `tableName` sets the SQL table independently of the file name. SQL quotes null and booleans by
+  default. Use `values: "raw"` for `NULL`, `TRUE` and `FALSE`.
 - **In an Action.** Use `exportFile` for a built-in format with string and number cells. For custom
   format names or raw cells use `exportTableFile` from `pairz/web/export`. Give it a sheet with
   `{ headers, rows, footerRows }`, in column order, or use
-  `tableSheet(chosenColumns, rows, totalsByKey, "raw")` to make one. A server-paged table can export
-  the rows it has. For the whole list, the Action reads the matching rows as its caller.
+  `tableSheet(chosenColumns, rows, totalsByKey, "typed")` (or `"raw"`, or `"display"`) to make one.
+  A server-paged table can export the rows it has. For the whole list, the Action reads the matching
+  rows as its caller.
 
 Use `tableExportOptions` for the full set of file settings. When supplied, this prop takes the place
 of `exportOptions`. With `values: "raw"`, XLSX stores strings as text cells and finite numbers as

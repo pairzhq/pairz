@@ -16,7 +16,9 @@
  *   `"007"` stays text. With raw values every string stays text.
  * - **JSON** is the rows as objects by header (`[{ "Name": "Ann" }]`), or
  *   the table export's shape that tools such as bootstrap-table's write
- *   (`{ json: "table" }`: `{ header: [{ "0": … }], data: [{ "0": … }] }`).
+ *   (`{ json: "table" }`: `{ header: [{ "0": … }], data: [{ "0": … }] }`),
+ *   its cells text unless `values` is `typed` or `raw`. A `DataTable`'s JSON
+ *   is `typed` unless it says otherwise: numbers and booleans as they are.
  * - **PDF** is Helvetica, A4 landscape (see `pdf.ts`).
  *
  * ```ts
@@ -79,8 +81,13 @@ export type TableExportOptions = ExportOptions & {
   };
   /** The SQL INSERT target, the file's base name by default. */
   tableName?: string;
-  /** A table uses its column text by default. Raw uses the field at each column key. */
-  values?: "display" | "raw";
+  /**
+   * What a table's cells are in its files. `display`: each column's text, what the screen shows
+   * (every format's default but JSON's). `typed`: the field at the column's key when it's a number
+   * or a boolean, else the column's text (JSON's default from a table, so `12.5` stays a number
+   * where the screen shows `$12.50`). `raw`: the field at the column's key, whatever it is.
+   */
+  values?: "display" | "typed" | "raw";
   /** Add or replace named formats for this export. */
   formats?: Record<string, TableExportFormat>;
   /** The PDF's page layout, title, logo and colours. */
@@ -154,7 +161,7 @@ function serializeJson(
   const rows = dataRows(sheet);
   if (json === "table") {
     const byIndex = (cells: ExportCell[]) =>
-      values === "raw"
+      values === "raw" || values === "typed"
         ? Object.fromEntries(
           Array.from(cells, (cell, i) => [String(i), cell === undefined ? "" : cell]),
         )

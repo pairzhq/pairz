@@ -19,6 +19,14 @@
   `…not assignable to parameter of type 'RunPairzGenIfNew | "order"'`. A names file written before
   has none, and `pairz gen --check` still passes it; `pairz gen` adds it.
   [Typed names](docs/guides/the-compiler.md#typed-names). Test: `testing/compiler.test.ts`.
+- **A table's JSON keeps numbers and booleans typed.** A `DataTable`'s JSON export, in both of its
+  shapes, wrote every cell as the screen's words (`"$12.50"`, `"Yes"`). It now writes
+  `values:
+  "typed"`, new: the field at the column's key when it's a number or a boolean, else the
+  column's words. `tableExportOptions={{ values: "display" }}` writes the words, as before. Other
+  formats, and sheets given to `exportFile` and `exportTableFile`, are as they were.
+  [Exporting a table](docs/guides/the-web-toolkit.md#exporting-a-table). Test:
+  `hosts/web/tests/json-export.test.ts`.
 - **An icon name the toolkit doesn't have draws a plain ring** instead of nothing, and the console
   says which name, once. Test: `hosts/web/tests/layout.test.tsx`.
 
