@@ -34,6 +34,23 @@
   where the app's `links` origin is public. Features see it as `ctx.testMode`. `fromHere(request)`,
   dev sign-in's test of a request from this machine, moved into the runtime (`pairz`), with
   `forwarded`.
+- **Matching an existing screen, with props:** `Field hintAlign` (`start`, `center`, `end`) places a
+  field's hint or error; `Heading align`, as `Text`'s; a table column's `headerAlign` places its
+  header apart from its cells, and a sorting header now lines its title up as its column's `align`
+  says (it stayed at the start); `DataTable toolbarLayout` orders the toolbar's parts and puts each
+  at its start or end (`{ start: ["search"], end: ["content", "export"] }`), and `searchPlaceholder`
+  says its search box's words; `Select placeholder` is a first option of no value, muted while
+  chosen. The guide's
+  [matching an existing screen](docs/guides/the-web-toolkit.md#matching-an-existing-screen) lists
+  them with the props already there (an `Input`'s `addon`, `addonEnd`, `icon` and `end` for a
+  currency sign or a unit, each picker's placeholder), and puts a table's own `empty` words first.
+  Tests: `hosts/web/tests/data-table.test.tsx`, `toolkit-forms.test.tsx`, `layout.test.tsx`.
+- **Each toolkit piece's props are a type of its name, from `pairz/web`:** `InputProps`,
+  `FieldProps`, `ToolbarProps`, `TextProps`, `DataTableProps<Row>`, `TabsProps<Value>`,
+  `PickerProps<Value>`, `RowsEditorProps<Row>` and the rest, beside the option types already there
+  (`Tab`, `ConfirmOptions`, `MenuItem`, `Column`…), and `ICONS`, `IconName` and `IconLike`. The
+  guide lists the option types and every icon name.
+  [The web toolkit](docs/guides/the-web-toolkit.md). Test: `hosts/web/tests/option-types.test.ts`.
 
 ### Changed
 
@@ -52,12 +69,48 @@
   back.** It threw in an atomic Action called into one, and in a `transaction: true` Action. There
   it now answers 0 at once, and ends them after the commit. So a password an admin replaces in a
   transaction ends the person's sessions only if it commits.
+- **A field a closed schema refuses is named, with the fields it takes.** A document or an input
+  with a field its object doesn't have (`additionalProperties: false`, as the compiler makes them)
+  said `input: not allowed (#/zip)`; it now says
+  `input: field "zip" is not allowed; the allowed fields are name, city (#/zip)`, and inside an
+  object `…the allowed fields of "address" are city (#/address/zip)`, through local `$ref`s. An
+  update's `$set` of such a field says the same. `detail.field` is as before. Test:
+  `runtime/tests/updates.test.ts`.
+- **An index on a field the schema lacks names the field and the schema's fields:**
+  `Collection "expense" indexes "supplierId", a field its schema doesn't have: its fields are amount, supplier. Add "supplierId" to the schema, or index one of its fields`.
+  A field it has but doesn't type as a scalar is said as before. Test:
+  `runtime/tests/warnings.test.ts`.
+- **A type error on a name `pairz gen` hasn't seen says to run it.** Each list of names in
+  `pairz-env.d.ts` ends with `RunPairzGenIfNew` (from `pairz`), a type no string is, so
+  `ctx.db.collection("item")` before gen fails with
+  `…not assignable to parameter of type 'RunPairzGenIfNew | "order"'`. A names file written before
+  has none, and `pairz gen --check` still passes it; `pairz gen` adds it.
+  [Typed names](docs/guides/the-compiler.md#typed-names). Test: `testing/compiler.test.ts`.
+- **A table's JSON keeps numbers and booleans typed.** A `DataTable`'s JSON export, in both of its
+  shapes, wrote every cell as the screen's words (`"$12.50"`, `"Yes"`). It now writes
+  `values:
+  "typed"`, new: the field at the column's key when it's a number or a boolean, else the
+  column's words. `tableExportOptions={{ values: "display" }}` writes the words, as before. Other
+  formats, and sheets given to `exportFile` and `exportTableFile`, are as they were.
+  [Exporting a table](docs/guides/the-web-toolkit.md#exporting-a-table). Test:
+  `hosts/web/tests/json-export.test.ts`.
+- **A date-time with no zone shows as written in `DetailList`.** `2026-11-16 14:30:05` (a day-time,
+  as `DateTimePicker` and `nowIn` write it) was read as an instant in the browser's zone and said in
+  words; it's now its date and time as written, whatever the page's or the app's zone. One with a
+  zone (`…Z`, `-03:00`) is an instant, as before. The guide's
+  [time zones: instants and day-times](docs/guides/the-web-toolkit.md#time-zones-instants-and-day-times)
+  says which a field keeps (a record's own time is a day-time, so a changed zone setting never moves
+  it), and how to convert between them (`nowIn`, `dateOfDayTime`). Test:
+  `hosts/web/tests/time-zones.test.tsx`.
+- **An icon name the toolkit doesn't have draws a plain ring** instead of nothing, and the console
+  says which name, once. Test: `hosts/web/tests/layout.test.tsx`.
 
 ### Fixed
 
 - **`person.set` keeps the person it names, whoever's code calls it.** Called from an Action acting
   for a person (an admin's), it wrote that person's own record instead, since their reach is only
   themselves. It writes as the system now, as password sign-in's Actions do.
+
 
 ## 1.0.0-rc.98 — 2026-12-10
 

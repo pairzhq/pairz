@@ -80,7 +80,8 @@ test("gen assembles each host and gets the names of the composed app, including 
     join(dir, "typo.ts"),
     'import type { Runtime } from "pairz";\ndeclare const r: Runtime;\nr.call("oder.ship");\n',
   );
-  assert.match(tsc(dir, true), /oder.ship/);
+  // The error lists the names, and says what to do when the name is new: run gen.
+  assert.match(tsc(dir, true), /"oder.ship"' is not assignable[^\n]*RunPairzGenIfNew/);
 });
 
 test("check writes the ignored build, fails on stale or missing names without writing them, and reports invalid input files", () => {
@@ -135,6 +136,14 @@ test("check compares the app's own names, and not a name a newer Pairz adds", ()
   // So does one missing (the hand-written feature's View), and gen writes them all.
   writeFileSync(join(dir, "pairz-env.d.ts"), older.replace('"order.history" | ', ""));
   assert.match(gen(dir, ["--check"], true), /pairz-env.d.ts is stale/);
+  gen(dir);
+  assert.equal(read(dir, "pairz-env.d.ts"), names);
+  // Made before the lists ended with RunPairzGenIfNew: still current, and gen adds it.
+  const unhinted = names.replaceAll(' | import("pairz").RunPairzGenIfNew', "");
+  assert.notEqual(unhinted, names);
+  writeFileSync(join(dir, "pairz-env.d.ts"), unhinted);
+  gen(dir, ["--check"]);
+  assert.equal(read(dir, "pairz-env.d.ts"), unhinted);
   gen(dir);
   assert.equal(read(dir, "pairz-env.d.ts"), names);
 });

@@ -12,7 +12,12 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
 import { tableQuery, tableState } from "../table-address.ts";
-import { type Column, DataTable, TableExportFormats } from "../toolkit/data-table.tsx";
+import {
+  type Column,
+  DataTable,
+  TableExportFormats,
+  toolbarLayoutOf,
+} from "../toolkit/data-table.tsx";
 import { ProductBarcode } from "../toolkit/barcode.tsx";
 import { Pagination } from "../toolkit/pagination.tsx";
 
@@ -318,6 +323,75 @@ test("toolbar buttons keep selection off, a single page size can show, and visib
     />,
   );
   assertStringIncludes(slotOnly, ">New order<");
+});
+
+test("a header sits where its cells do, or where headerAlign says; a sorted one too", () => {
+  const page = html(
+    <DataTable
+      rows={rows.slice(0, 1)}
+      rowKey={(r) => r.id}
+      toolbar={false}
+      columns={[
+        { key: "name", title: "Name", headerAlign: "center" },
+        { key: "total", title: "Total", align: "right" },
+        { key: "id", title: "Id", align: "center", headerAlign: "left", sortable: false },
+      ]}
+    />,
+  );
+  const heads = page.slice(page.indexOf("<thead"), page.indexOf("</thead>"));
+  assertStringIncludes(heads, 'data-field="name" class="pairz-table-sortable pairz-table-center"');
+  assertStringIncludes(heads, 'data-field="total" class="pairz-table-sortable pairz-table-right"');
+  assertStringIncludes(heads, '<th scope="col" data-field="id" class="">Id</th>');
+  const body = page.slice(page.indexOf("<tbody"));
+  assertStringIncludes(body, '<td class="pairz-table-right">0</td>');
+  assertStringIncludes(body, '<td class="pairz-table-center">1</td>');
+  // headerAlign moves the header alone.
+  assertStringIncludes(body, '<td class="">Customer 1</td>');
+  // A sorting header's button lines its title up as the column says (`justify-content`).
+  const css = renderToStaticMarkup(<DataTable rows={[]} rowKey={() => 1} columns={[]} />);
+  assertStringIncludes(
+    css,
+    ".pairz-table-right > .pairz-table-sort { justify-content: flex-end; }",
+  );
+  assertStringIncludes(css, ".pairz-table-center > .pairz-table-sort { justify-content: center; }");
+});
+
+test("the toolbar's parts go where its layout says, in its order; the search says its placeholder", () => {
+  assertEquals(toolbarLayoutOf(), {
+    start: ["content", "actions"],
+    end: ["search", "columns", "export"],
+  });
+  // One side given: the other keeps its default parts, less those taken.
+  assertEquals(toolbarLayoutOf({ start: ["search", "content"] }), {
+    start: ["search", "content"],
+    end: ["columns", "export"],
+  });
+  assertEquals(toolbarLayoutOf({ end: ["export", "content", "search"] }), {
+    start: ["actions"],
+    end: ["export", "content", "search"],
+  });
+  // Both given: exactly those, each once; a part neither lists isn't shown.
+  assertEquals(toolbarLayoutOf({ start: ["actions", "search"], end: ["search", "export"] }), {
+    start: ["actions", "search"],
+    end: ["export"],
+  });
+  const page = html(
+    <DataTable
+      rows={rows}
+      rowKey={(r) => r.id}
+      columns={columns}
+      exportName="c"
+      searchPlaceholder="Filter customers"
+      toolbarContent={<button type="button">New customer</button>}
+      toolbarLayout={{ start: ["search", "content"], end: ["export"] }}
+    />,
+  );
+  const start = page.slice(page.indexOf("pairz-table-actions"), page.indexOf("pairz-table-tools"));
+  const end = page.slice(page.indexOf("pairz-table-tools"), page.indexOf("pairz-table-box"));
+  assert(start.indexOf('placeholder="Filter customers"') < start.indexOf("New customer"));
+  assert(start.includes("New customer"));
+  assertStringIncludes(end, "Export");
+  assert(!page.includes(">Columns<"), "the chooser isn't listed, so it isn't shown");
 });
 
 test("a product SVG shows its complete EAN under the bars", () => {

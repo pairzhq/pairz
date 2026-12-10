@@ -354,6 +354,39 @@ test("a schema failure names its field; a missing required one, that field", () 
   assertEquals(check({ name: "x", price: 1, meta: { a: 1 } }), "meta.a");
 });
 
+test("a field a closed object refuses is named, with the fields it takes, through $refs", () => {
+  const order = {
+    type: "object",
+    properties: { total: { type: "number" }, ship: { $ref: "#/$defs/address" } },
+    additionalProperties: false,
+    $defs: {
+      address: {
+        type: "object",
+        properties: { city: { type: "string" }, street: { type: "string" } },
+        additionalProperties: false,
+      },
+      empty: { type: "object", additionalProperties: false },
+    },
+  };
+  const said = (schema: unknown, doc: unknown) =>
+    assertThrows(() => compile(schema, "input")(doc), Error).message;
+  assertEquals(
+    said(order, { total: 1, zip: "x" }),
+    'input: field "zip" is not allowed; the allowed fields are total, ship (#/zip)',
+  );
+  assertEquals(
+    said(order, { ship: { city: "x", zip: "y" } }),
+    'input: field "ship.zip" is not allowed; the allowed fields of "ship" are city, street (#/ship/zip)',
+  );
+  assertEquals(
+    said({ $ref: "#/$defs/empty", $defs: order.$defs }, { a: 1 }),
+    'input: field "a" is not allowed; no fields are allowed here (#/a)',
+  );
+  // `false` that isn't a closed object's (an item past `prefixItems`): as before.
+  const pair = { type: "array", prefixItems: [{ type: "string" }], items: false };
+  assertEquals(said(pair, ["a", "b"]), "input: not allowed (#/1)");
+});
+
 test("a schema failure says the rule its field broke, in a closed object too", async () => {
   // Closed (`additionalProperties: false`), as the compiler makes them: the validator also tries a
   // field that failed its own rule on `false`, which says nothing ("False boolean schema.").
@@ -402,8 +435,17 @@ test("a schema failure says the rule its field broke, in a closed object too", a
         'Instance type "number" is invalid. Expected "string". (#/meta/a)',
         "meta.a",
       ],
-      // A field the schema doesn't have: `false` is its rule, said in words.
-      [{ title: "x", due: 1 }, "not allowed (#/due)", "due"],
+      // A field the schema doesn't have: named, with the fields it does take.
+      [
+        { title: "x", due: 1 },
+        'field "due" is not allowed; the allowed fields are title, assignee, meta (#/due)',
+        "due",
+      ],
+      [
+        { title: "x", meta: { a: "y", b: 1 } },
+        'field "meta.b" is not allowed; the allowed fields of "meta" are a (#/meta/b)',
+        "meta.b",
+      ],
     ];
     const ways = { [`collection "card"`]: write, [`action "card.add" input`]: call };
     for (const [label, said] of Object.entries(ways)) {
@@ -418,6 +460,14 @@ test("a schema failure says the rule its field broke, in a closed object too", a
     assertEquals(
       set({ meta: { a: 1 } }),
       `collection "card": Instance type "number" is invalid. Expected "string". (#/meta)`,
+    );
+    assertEquals(
+      set({ due: 1 }),
+      `collection "card": field "due" is not allowed; the allowed fields are title, assignee, meta (#/due)`,
+    );
+    assertEquals(
+      set({ "meta.b": 1 }),
+      `collection "card": field "meta.b" is not allowed; the allowed fields of "meta" are a (#/meta/b)`,
     );
   } finally {
     await rt.close();

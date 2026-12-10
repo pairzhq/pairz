@@ -333,6 +333,19 @@ function Gallery(): ReactNode {
               </Select>
             )}
           </Field>
+          <Field label="Price" hint="Before tax, at the field's end." hintAlign="end">
+            {(control) => (
+              <Input {...control} addon="$" addonEnd=".00" inputMode="numeric" placeholder="0" />
+            )}
+          </Field>
+          <Field label="Supplier" hint="A placeholder until one is chosen.">
+            {(control) => (
+              <Select {...control} placeholder="Choose a supplier" defaultValue="">
+                <option value="acme">Acme</option>
+                <option value="globex">Globex</option>
+              </Select>
+            )}
+          </Field>
           <Field label="Instructions" hint="Grows as you write.">
             {(control) => (
               <Textarea

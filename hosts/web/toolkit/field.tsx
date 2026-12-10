@@ -1,7 +1,8 @@
 /**
  * A labelled control: its `label`, the control (given its `id`, what
  * describes it, and whether it's invalid), and a `hint` under it, or the
- * `error` in its place. `required` marks the label (said to screen readers
+ * `error` in its place, at the control's start unless `hintAlign` says
+ * `center` or `end`. `required` marks the label (said to screen readers
  * too). The control is a function of what the field gives it, or the
  * control itself, named by `htmlFor` (the field then marks it invalid by
  * its look).
@@ -39,6 +40,8 @@ const SHEET = sheet(
 .pairz-field-note { margin: 0; font-size: var(--field-note-font-size, 12.5px); line-height: 1.45;
   color: var(--muted-foreground); }
 .pairz-field-error { color: var(--destructive-text); }
+.pairz-field-note-center { text-align: center; }
+.pairz-field-note-end { text-align: end; }
 .pairz-field[data-invalid] :is(.pairz-input, .pairz-select > select, .pairz-textarea) {
   border-color: var(--destructive); }
 .pairz-field-control { display: grid; align-content: start; gap: var(--field-gap, 7px); min-width: 0; }
@@ -57,6 +60,7 @@ export function Field(
   {
     label,
     hint,
+    hintAlign = "start",
     error,
     required,
     htmlFor,
@@ -68,6 +72,8 @@ export function Field(
   }: {
     label: ReactNode;
     hint?: ReactNode;
+    /** Where the hint (or the error in its place) sits under the control: its start by default. */
+    hintAlign?: "start" | "center" | "end";
     error?: ReactNode;
     /** Marks the label: a value is needed. */
     required?: boolean;
@@ -99,7 +105,14 @@ export function Field(
     : children;
   const said = note
     ? (
-      <p id={noteId} className={cx("pairz-field-note", !!error && "pairz-field-error")}>
+      <p
+        id={noteId}
+        className={cx(
+          "pairz-field-note",
+          !!error && "pairz-field-error",
+          hintAlign !== "start" && `pairz-field-note-${hintAlign}`,
+        )}
+      >
         {note}
       </p>
     )

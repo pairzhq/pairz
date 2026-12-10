@@ -157,6 +157,8 @@ th[aria-sort=ascending] > .pairz-table-sort > .pairz-icon { transform: rotate(18
 .pairz-table-grid .pairz-table-center { text-align: center; }
 .pairz-table-right > .pairz-table-sort { justify-content: flex-end; }
 .pairz-table-center > .pairz-table-sort { justify-content: center; }
+.pairz-table-right > .pairz-table-sort { justify-content: flex-end; }
+.pairz-table-center > .pairz-table-sort { justify-content: center; }
 .pairz-table-number { font-variant-numeric: tabular-nums; }
 .pairz-table-grid .pairz-table-nowrap { white-space: nowrap; }
 .pairz-table-grid td a:not([class]) { color: var(--primary-text); text-underline-offset: 2px; }
@@ -200,7 +202,33 @@ const ownClick = (event: MouseEvent) => !!(event.target as Element).closest?.(OW
 
 const ALIGN = { left: undefined, right: "pairz-table-right", center: "pairz-table-center" };
 
-type DataTableProps<R> = {
+/** The toolbar's parts, each once, in the order its side lists them. */
+export type TableToolbarPart = "content" | "actions" | "search" | "columns" | "export";
+
+/**
+ * Where the toolbar's parts sit, and in what order: `start` from the toolbar's start, `end`
+ * pushed to its end. A part neither lists isn't shown.
+ */
+export type TableToolbarLayout = { start?: TableToolbarPart[]; end?: TableToolbarPart[] };
+
+const TOOLBAR: Required<TableToolbarLayout> = {
+  start: ["content", "actions"],
+  end: ["search", "columns", "export"],
+};
+
+/**
+ * A toolbar's layout: a side given is as given, a side not given is its default without the parts
+ * the other side took (`{ start: ["search"] }` keeps the columns and export at the end). Each part
+ * shows once, where it's first listed.
+ */
+export function toolbarLayoutOf(given: TableToolbarLayout = {}): Required<TableToolbarLayout> {
+  const start = given.start ?? TOOLBAR.start.filter((p) => !given.end?.includes(p));
+  const end = (given.end ?? TOOLBAR.end.filter((p) => !given.start?.includes(p)))
+    .filter((p) => !start.includes(p));
+  return { start: [...new Set(start)], end: [...new Set(end)] };
+}
+
+export type DataTableProps<R> = {
   columns: Column<R>[];
   rows: R[];
   rowKey(row: R): Key;
@@ -223,6 +251,8 @@ type DataTableProps<R> = {
   actions?(selected: Key[], clear: () => void): ReactNode;
   /** The search box (yes). */
   search?: boolean;
+  /** The search box's placeholder ("Search", the `toolkit.search` words). */
+  searchPlaceholder?: string;
   /** The column chooser (yes). */
   chooseColumns?: boolean;
   /** The export menu's formats (CSV, Excel, PDF); `false`: none. */
@@ -260,6 +290,12 @@ type DataTableProps<R> = {
   layout?: "auto" | "fixed";
   /** A button or filter beside the built-in tools. */
   toolbarContent?: ReactNode;
+  /**
+   * The toolbar's parts in order, at its start and its end: `{ start: ["content", "actions"],
+   * end: ["search", "columns", "export"] }` by default. `content` is `toolbarContent`, `actions`
+   * the ticked rows' buttons. A part neither side lists isn't shown.
+   */
+  toolbarLayout?: TableToolbarLayout;
   /** Show the toolbar (the default). */
   toolbar?: boolean;
   pagination?: boolean;
@@ -383,11 +419,13 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
     for (const format of unknown) warned.current.add(format);
   }
   const save = (format: string) => {
+    // JSON keeps numbers and booleans typed unless the table says otherwise (see `values`).
+    const values = options.values ?? (format === "json" ? "typed" : undefined);
     const sheet = tableSheet(
       visibleTitled,
       props.exportAll ? matching : page,
       footerRows,
-      options.values,
+      values,
     );
     const pdf = options.pdf;
     const columns = visibleTitled.map((column, i) => ({
@@ -396,6 +434,7 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
     }));
     downloadTableFile(format, sheet, props.exportName ?? "export", {
       ...options,
+      values,
       formats: definitions,
       pdf: usesTableLayout(pdf, footerRows) ? { ...pdf, columns } : pdf,
     });
@@ -403,9 +442,9 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
   const always = props.detailOpen === true;
   const toggles = !!props.detail && !always;
   const span = visible.length + (selectable ? 1 : 0) + (toggles ? 1 : 0);
-  const cellClass = (column: Column<R>) =>
+  const cellClass = (column: Column<R>, align = column.align) =>
     cx(
-      ALIGN[column.align ?? "left"],
+      ALIGN[align ?? "left"],
       column.numeric && "pairz-table-number",
       column.nowrap && "pairz-table-nowrap",
       column.className,
@@ -418,79 +457,86 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
     (props.toolbarContent != null || actions !== undefined || search ||
       (chooseColumns && titled.length > 1) || formats.length > 0);
 
+  const layout = toolbarLayoutOf(props.toolbarLayout);
+  /** A part of the toolbar, where its layout puts it. */
+  const part = (name: TableToolbarPart): ReactNode => (
+    <Fragment key={name}>
+      {name === "content"
+        ? props.toolbarContent
+        : name === "actions"
+        ? actions?.(selected, clear)
+        : name === "search"
+        ? (search
+          ? (
+            <Input
+              size="sm"
+              icon="search"
+              type="search"
+              className="pairz-table-search"
+              placeholder={props.searchPlaceholder ?? say("search")}
+              aria-label={say("search")}
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          )
+          : null)
+        : name === "columns"
+        ? (chooseColumns && titled.length > 1
+          ? (
+            <Popover
+              label={say("columns")}
+              align="end"
+              width={240}
+              trigger={(open) => <Button {...open} size="sm" icon="eye">{say("columns")}</Button>}
+            >
+              <div className="pairz-table-columns">
+                {titled.map((column) => {
+                  const on = shown[column.key] ?? !column.hidden;
+                  return (
+                    <Checkbox
+                      key={column.key}
+                      data-popover-item
+                      label={column.title}
+                      checked={on}
+                      // The last column shown stays.
+                      disabled={on && visibleTitled.length === 1}
+                      onChange={(event) =>
+                        setShown({ ...shown, [column.key]: event.target.checked })}
+                    />
+                  );
+                })}
+              </div>
+            </Popover>
+          )
+          : null)
+        : (formats.length
+          ? (
+            <Menu
+              label={say("export")}
+              align="end"
+              trigger={(open) => (
+                <Button {...open} size="sm" icon="download" iconEnd="chevron-down">
+                  {say("export")}
+                </Button>
+              )}
+              items={formats.map(({ format, label }) => ({
+                label,
+                onSelect: () => save(format),
+              }))}
+            />
+          )
+          : null)}
+    </Fragment>
+  );
+
   return (
     <div className={cx("pairz-table", props.className)}>
       {SHEET}
       {showsToolbar
         ? (
           <div className="pairz-table-toolbar">
-            <div className="pairz-table-actions">
-              {props.toolbarContent}
-              {actions?.(selected, clear)}
-            </div>
-            <div className="pairz-table-tools">
-              {search
-                ? (
-                  <Input
-                    size="sm"
-                    icon="search"
-                    type="search"
-                    className="pairz-table-search"
-                    placeholder={say("search")}
-                    aria-label={say("search")}
-                    value={typed}
-                    onChange={(event) => setTyped(event.target.value)}
-                  />
-                )
-                : null}
-              {chooseColumns && titled.length > 1
-                ? (
-                  <Popover
-                    label={say("columns")}
-                    align="end"
-                    width={240}
-                    trigger={(open) => (
-                      <Button {...open} size="sm" icon="eye">{say("columns")}</Button>
-                    )}
-                  >
-                    <div className="pairz-table-columns">
-                      {titled.map((column) => {
-                        const on = shown[column.key] ?? !column.hidden;
-                        return (
-                          <Checkbox
-                            key={column.key}
-                            data-popover-item
-                            label={column.title}
-                            checked={on}
-                            // The last column shown stays.
-                            disabled={on && visibleTitled.length === 1}
-                            onChange={(event) =>
-                              setShown({ ...shown, [column.key]: event.target.checked })}
-                          />
-                        );
-                      })}
-                    </div>
-                  </Popover>
-                )
-                : null}
-              {formats.length
-                ? (
-                  <Menu
-                    label={say("export")}
-                    align="end"
-                    trigger={(open) => (
-                      <Button {...open} size="sm" icon="download" iconEnd="chevron-down">
-                        {say("export")}
-                      </Button>
-                    )}
-                    items={formats.map(({ format, label }) => ({
-                      label,
-                      onSelect: () => save(format),
-                    }))}
-                  />
-                )
-                : null}
-            </div>
+            <div className="pairz-table-actions">{layout.start.map(part)}</div>
+            <div className="pairz-table-tools">{layout.end.map(part)}</div>
           </div>
         )
         : null}
@@ -539,7 +585,10 @@ export function DataTable<R>(props: DataTableProps<R>): ReactNode {
                     scope="col"
                     data-field={column.key}
                     style={width(column)}
-                    className={cx(sortable && "pairz-table-sortable", cellClass(column))}
+                    className={cx(
+                      sortable && "pairz-table-sortable",
+                      cellClass(column, column.headerAlign ?? column.align),
+                    )}
                     aria-sort={sorted && sortable
                       ? state.order === "asc" ? "ascending" : "descending"
                       : undefined}

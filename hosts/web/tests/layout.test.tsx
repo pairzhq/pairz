@@ -129,6 +129,21 @@ test("text and headings: tones, sizes, weights, and the heading's level and size
   );
 });
 
+test("a heading sits where align says, as Text does: a centred title over its subtitle", () => {
+  assertEquals(
+    html(<Heading level={2} align="center">Sales</Heading>),
+    '<h2 class="pairz-heading pairz-heading-2 pairz-text-center">Sales</h2>',
+  );
+  assertEquals(
+    html(<Text as="p" tone="muted" align="center">This month</Text>),
+    '<p class="pairz-text pairz-text-muted pairz-text-center">This month</p>',
+  );
+  assertEquals(
+    html(<Heading>Sales</Heading>),
+    '<h2 class="pairz-heading pairz-heading-2">Sales</h2>',
+  );
+});
+
 test("new line icons: cart, gift, credit card, piggy bank, tags", async () => {
   const { ICONS } = await import("../toolkit/icon.tsx");
   for (const name of ["cart", "gift", "credit-card", "piggy-bank", "tags"] as const) {
@@ -136,6 +151,28 @@ test("new line icons: cart, gift, credit card, piggy bank, tags", async () => {
     const svg = html(<Icon name={name} />);
     assertStringIncludes(svg, 'viewBox="0 0 24 24"');
     assertStringIncludes(svg, 'stroke-width="1.8"');
+  }
+});
+
+test("an icon name the toolkit lacks draws a ring, and the console says so once", async () => {
+  const { ICONS } = await import("../toolkit/icon.tsx");
+  const warn = console.warn;
+  const said: string[] = [];
+  console.warn = (message: string) => said.push(message);
+  try {
+    // A name from data, or a guess (`IconLike` refuses it where the type is known).
+    const guessed = "receipt-long" as unknown as (typeof ICONS)[number];
+    assert(!ICONS.includes(guessed));
+    const svg = html(<Icon name={guessed} />);
+    assertStringIncludes(svg, 'd="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z"');
+    html(<Icon name={guessed} />);
+    assertEquals(said.length, 1);
+    assertStringIncludes(said[0], "\"receipt-long\" isn't one of the toolkit's icons");
+    // A known name draws its own path, and says nothing.
+    assert(!html(<Icon name="trash" />).includes("M12 18a6 6"));
+    assertEquals(said.length, 1);
+  } finally {
+    console.warn = warn;
   }
 });
 

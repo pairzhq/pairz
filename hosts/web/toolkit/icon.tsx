@@ -128,10 +128,32 @@ const PATHS = {
   waveform: "M2 10v4M6 6v12M10 3v18M14 8v8M18 5v14M22 10v4",
 } as const;
 
+/**
+ * A toolkit icon's name: one of `ICONS`. A name that isn't one (from data, or a guess) draws
+ * `UNKNOWN_ICON`, a plain ring, and the console says so once per name.
+ */
 export type IconName = keyof typeof PATHS;
 
-/** Every icon's name. */
+/** Every icon's name, in order: what `IconName` takes. */
 export const ICONS = Object.keys(PATHS) as IconName[];
+
+/** What a name that isn't one of `ICONS` draws: a plain ring, so the layout holds. */
+const UNKNOWN_ICON = "M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z";
+
+const unknownNames = new Set<string>();
+
+/** A name's path, or the ring for a name the toolkit doesn't have, said once on the console. */
+function pathOf(name: string): string {
+  if (Object.hasOwn(PATHS, name)) return PATHS[name as IconName];
+  if (!unknownNames.has(name)) {
+    unknownNames.add(name);
+    console.warn(
+      `Icon: "${name}" isn't one of the toolkit's icons; drawing a ring instead. Its names are ` +
+        `ICONS (pairz/web); an app's own glyph is <Icon drawing={…} /> or <Icon src="…" />.`,
+    );
+  }
+  return UNKNOWN_ICON;
+}
 
 /** An icon a piece takes: one of the toolkit's by name, or an element (an app's own). */
 export type IconLike = IconName | ReactElement;
@@ -208,7 +230,7 @@ export function Icon(
         strokeLinejoin="round"
         {...a11y}
       >
-        <path d={PATHS[name]} />
+        <path d={pathOf(name)} />
       </svg>
     </>
   );

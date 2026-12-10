@@ -2,7 +2,8 @@
  * rc.64's form and dialog pieces, pinned before rc.65 builds on them: `Form`, `Field`,
  * `PartSubmit`, `useFormSubmit`, `Dialog` and `useModal` say and do what they did. `Form` and
  * `Field` stay byte-identical; `Dialog` and `useModal` may only gain options, and with them
- * unset they draw the same markup and call back the same way.
+ * unset they draw the same markup and call back the same way. `Field` gained one option since,
+ * `hintAlign` (rc.99), and draws the same markup without it.
  */
 import assert from "node:assert/strict";
 import { act, type ComponentProps, type ReactNode, useState } from "react";
@@ -78,6 +79,7 @@ export type Contracts = [
       keyof ComponentProps<typeof Field>,
       | "label"
       | "hint"
+      | "hintAlign"
       | "error"
       | "required"
       | "htmlFor"
