@@ -150,6 +150,19 @@ test("orgs: sign in, make and enter orgs, invite, staff, remove, suspend", async
     assertEquals((await sam.send("POST", "/api/actions/org.suspend", nope)).status, 404);
     const unnamed = { org: "nope", name: "Nope" };
     assertEquals((await sam.send("POST", "/api/actions/org.rename", unnamed)).status, 404);
+    // A name is trimmed; a blank one, refused.
+    const renamed = await sam.send("POST", "/api/actions/org.rename", {
+      org: acme.id,
+      name: "  Acme Inc ",
+    });
+    assertEquals(await renamed.json(), { name: "Acme Inc" });
+    const blank = await sam.send("POST", "/api/actions/org.rename", { org: acme.id, name: "   " });
+    assertEquals([blank.status, (await blank.json()).error.code], [400, "invalid"]);
+    assert(
+      (await (await ana.send("GET", "/orgs")).json()).orgs.some((o: { name: string }) =>
+        o.name === "Acme Inc"
+      ),
+    );
     // Suspended, Acme lets nobody in, by its address either.
     await sam.send("POST", "/api/actions/org.suspend", { org: acme.id, suspended: true });
     assertEquals((await ana.send("POST", "/orgs/enter", { org: acme.id })).status, 403);
