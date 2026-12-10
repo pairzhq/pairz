@@ -2006,7 +2006,7 @@ export async function createOwner(
     write: writeOutside,
     askable,
     ruled,
-    rule: (actor, collection) => rule(actor, "read", collection),
+    rule: (actor, collection, access = "read") => rule(actor, access, collection),
     watch: (remote, actor) => observers.observe(READ_VIEW, remote, { actor }),
   });
   // The runtime as a fetch handler: its socket, `/connect`, `/api/`, and features' routes.

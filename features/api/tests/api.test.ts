@@ -456,7 +456,7 @@ test("the reference: what the key's scope lets it use, each Action's input as de
       scope: {
         call: ["note.write", "nope"],
         query: ["note.list", "thread.recent"],
-        view: ["thread"],
+        view: ["note.count", "nope"],
         read: ["note", "thread"],
         write: ["note"],
       },
@@ -471,7 +471,10 @@ test("the reference: what the key's scope lets it use, each Action's input as de
       reference.queries.map((q: { path: string }) => q.path),
       ["/api/queries/note.list", "/api/queries/thread.recent"],
     );
-    assertEquals(reference.views, [{ name: "thread", method: "GET", path: "/api/views/thread" }]);
+    // What it lists that the app has: an Action, a View, by a name nothing has, isn't there.
+    assertEquals(reference.views, [
+      { name: "note.count", method: "GET", path: "/api/views/note.count" },
+    ]);
     assertEquals(reference.collections, [
       { name: "note", read: true, write: true, path: "/api/collections/note" },
       { name: "thread", read: true, write: false, path: "/api/collections/thread" },

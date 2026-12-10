@@ -557,14 +557,14 @@ export function createFetch(deps: {
   };
 
   /** `/api/`: the REST API, as whoever the request is (asked again, anew, as a stream goes on). */
-  const rest = async (request: Request, site: URL): Promise<Response> => {
+  const rest = async (request: Request, site: URL, base?: string): Promise<Response> => {
     let actor: Actor;
     try {
       actor = await whoOf(request, site);
     } catch (error) {
       return refused(error, "Couldn't tell who you are");
     }
-    return await deps.api.answer(request, actor, () => whoOf(request, site, true));
+    return await deps.api.answer(request, actor, () => whoOf(request, site, true), base);
   };
 
   /** The socket: the Hypervisor admits it (a ticket, the key, a worker's secret), then it's accepted. */
@@ -640,7 +640,7 @@ export function createFetch(deps: {
     if (path === API || path.startsWith(`${API}/`)) {
       return otherSite
         ? json({ error: "Not from this app's page" }, { status: 403 })
-        : await rest(inner, site);
+        : await rest(inner, site, base);
     }
     const found = matchRoute(table, at, { hosts: false });
     if (found) {

@@ -25,17 +25,19 @@ scope, and the rules.
 
 ```
 GET    /api/collections/<name>?filter=<json>&sort=<json>&limit=&skip=   find (&count=true: how many)
+QUERY  /api/collections/<name>         the same, { filter, sort, limit, skip, count } as the body
 GET    /api/collections/<name>/<id>                                      findOne
 POST   /api/collections/<name>                                           insert
 PATCH  /api/collections/<name>/<id>    an update document, or the fields to set ($set)
 PUT    /api/collections/<name>/<id>    replace           DELETE /api/collections/<name>/<id>
 POST   /api/actions/<name>             call (Idempotency-Key: the call's id, the caller's own)
-GET    /api/queries/<c>.<q>?params=<json>, or POST with the params as the body
-GET    /api/views/<name>?item=<json>   a View, rendered by the runtime
+GET    /api/queries/<c>.<q>?params=<json>, or QUERY or POST with the params as the body
+GET    /api/views/<name>?item=<json>, or QUERY with the item as the body: a View, rendered
 POST   /api/events/<type>              emit (a scoped caller emits nothing)
 GET    /api/events                     what happens, of what the caller reaches
 GET    /api/                           the reference: what this caller may use
-any GET with Accept: text/event-stream: the result, then each new result after a commit
+GET    /api/openapi.json               the same, as an OpenAPI 3.1 document
+any GET or QUERY with Accept: text/event-stream: the result, then each new result after a commit
 ```
 
 `PATCH`, `PUT` and `DELETE` also work on the collection itself, with `?filter=<json>` in place of an
@@ -52,6 +54,78 @@ did, without doing it twice.
 A watch is server-sent events: `data:` with each result as JSON, `event: failed` with a failure, and
 `event: revoked` when the key is revoked or the session ends. Watches and `GET /api/events` are for
 someone: an anonymous caller gets a 401.
+
+`GET /api/` lists the Actions and queries whose `allow` lets this caller in (or may, depending on
+the input), the Views and collections they reach, and the events they may emit. A key's lists only
+what its scope names too.
+
+## QUERY: a read with a body
+
+`QUERY` is HTTP's safe method with a body ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008)). It
+reads as `GET` does, but its JSON goes in the body instead of the address. So a long filter fits,
+and it stays out of logs that keep addresses.
+
+```sh
+curl -X QUERY https://app.example.com/api/collections/booking \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{ "filter": { "status": "open" }, "sort": { "_id": 1 }, "limit": 20 }'
+```
+
+It answers what the `GET` answers, under the same rules, scope and errors, and with
+`Accept: text/event-stream` it's a watch. A collection's body takes `filter`, `sort`, `limit`,
+`skip` and `count`, and refuses any other field. A query's body is its params, and a View's its
+item. A document by id (`…/<id>`) has no `QUERY`: `GET` it.
+
+Nothing takes a `QUERY` for a write. It never calls an Action and has no `Idempotency-Key`. Any site
+may send one, as with `GET`: a browser sends it to another site only after a preflight, and never
+with the page's cookies.
+
+Where `QUERY` works:
+
+| Where                                               | `QUERY` with a body                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Node 24's `node:http` (`listen`, `toNode`), `fetch` | yes (llhttp 9.2, and Node 22.2's `req.method`)                                            |
+| `Deno.serve`, Deno's `fetch`                        | yes                                                                                       |
+| Bun: `Bun.serve`, its `node:http`, its `fetch`      | yes                                                                                       |
+| Cloudflare Workers: `new Request`, `fetch`          | from workerd v1.20250624.0; whether Cloudflare's edge passes one to a Worker is unchecked |
+| Browsers' `fetch`                                   | yes; to another origin after a preflight, which the API answers                           |
+
+Write it `QUERY`: `fetch` uppercases only the six common methods, and a server takes `query` for
+another method.
+
+## The OpenAPI document
+
+`GET /api/openapi.json` is the reference as an OpenAPI 3.1 document, for tools that read one: a
+client made from it, a model's tools, an API explorer. It's made for its caller, as `GET /api/` is:
+someone signed out sees only what's open to them, a person what lets them in, a key only its scope.
+Unlike `GET /api/`, it answers someone signed out.
+
+- Each Action is a `POST`, its input the body, with the `Idempotency-Key` header.
+- Each collection has the operations the caller's rules let them make. Its documents' schema comes
+  without private fields.
+- Each named query is a `GET` with `params`, and a `POST` with them as the body. Each View is a
+  `GET` with `item`. OpenAPI 3.1 has no field for `QUERY` (3.2 adds one), so each read says it in
+  its description.
+- Following events, for someone signed in, and each event the caller may emit.
+- Errors are `{ error: { code, message, detail? } }`, as `4XX` and `5XX`.
+- Who calls: `key`, a developer key as `Authorization: Bearer`, and `session`, the session's cookie
+  from the app's own page.
+
+Its schemas are the app's own, as the runtime checks them: JSON Schema 2020-12, which OpenAPI 3.1
+takes as it is (`jsonSchemaDialect` says so). Its `info.version` changes when what the caller may
+use does.
+
+Its limits:
+
+- A private field is taken out where the schema's `properties` name it, through an array's `items`.
+- A schema's own `$ref` (`#/$defs/…`) is kept as written. It resolves only in a tool that takes each
+  schema as a resource of its own.
+- The session's cookie is named as Pairz's sign-in names it: `session`, or the app's rename.
+- A collection is listed where a rule speaks for the caller, unless it plainly lets nothing through
+  (a field `$in: []`). A rule that names someone nobody is, such as a stranger's own key, still
+  lists it, with nothing to find.
+- A View has no `allow`: every caller may render one, as themselves. So every View is listed, but to
+  a key, which sees only those its scope names.
 
 ## What an outsider may touch
 
@@ -179,6 +253,11 @@ const stop = app.db.collection("booking").watch({ status: "open" }, (rows) => sh
 Over the socket, it asks `/connect` for a ticket, with the key as its `Authorization`. Each line is
 then a frame, and watches are pushed. Over HTTP, each line is a request, and a watch is a
 server-sent stream.
+
+Over HTTP, its reads and watches are `QUERY`s, their JSON in the body. Where the platform's `fetch`
+can't send one, and once a server answered one with 405 or 501 (a Pairz from before `QUERY`, or a
+proxy that drops it), it asks as before: a collection's `GET`, a query's `POST`, and a `GET` to
+watch.
 
 Its collections have `find` (then `.toArray()`), `findOne`, `countDocuments`, `insertOne`,
 `updateOne`, `replaceOne`, `deleteOne`, a named `query`, and `watch(filter, options?, onChange)`.

@@ -42,6 +42,13 @@ const bookings = defineFeature({
         },
         required: ["in", "status"],
       },
+      queries: {
+        open: {
+          allow: (actor) => actor.kind === "person",
+          input: { type: "object", properties: { seat: { type: "number" } } },
+          run: (bookings) => bookings.find({ status: "open" }, { sort: { _id: 1 } }),
+        },
+      },
     }),
   },
   actions: {
@@ -98,7 +105,12 @@ async function setup(
     const { key } = await runtime.call<{ key: string }>("api_key.create", {
       in: space,
       name: "Script",
-      scope: { read: ["booking"], write: ["booking"], call: ["booking.cancel"] },
+      scope: {
+        read: ["booking"],
+        write: ["booking"],
+        call: ["booking.cancel"],
+        query: ["booking.open"],
+      },
     }, { actor: ana });
     // Three bookings where the key works, one elsewhere.
     await runtime.call("booking.seed", {
@@ -183,5 +195,59 @@ test("a script with a key that proves nobody isn't let in, over either transport
     );
     assertEquals(refused?.code, "unauthorized");
     await http.close();
+  });
+});
+
+test("over HTTP, reads go as QUERY; a server that doesn't take it is asked as before", async () => {
+  await setup(async ({ base, key }) => {
+    const asked: string[] = [];
+    /** The platform's fetch, noting each request; `refuse`: QUERY answered as a server without it. */
+    const noting = (refuse = false): typeof fetch => async (input, init) => {
+      const method = init?.method ?? "GET";
+      const path = new URL(String(input)).pathname;
+      asked.push(`${method} ${path}`);
+      if (refuse && method === "QUERY") {
+        return Response.json({ error: { code: "method", message: "No QUERY" } }, {
+          status: 405,
+          headers: { allow: "GET, POST" },
+        });
+      }
+      return await fetch(input, init);
+    };
+    for (const refuse of [false, true]) {
+      asked.length = 0;
+      const app = await connect(base, { key, over: "http", fetch: noting(refuse) });
+      try {
+        const bookings = app.db.collection<Booking>("booking");
+        // A watch first: refused as a QUERY, it opens again at once, as a GET.
+        const seen: string[][] = [];
+        const stop = bookings.watch({ status: "open" }, { sort: { _id: 1 } }, (rows) => {
+          seen.push(rows.map((b) => b._id));
+        });
+        await until(() => seen.length >= 1, "the rows now");
+        stop();
+        assertEquals(seen[0], ["41", "42"]);
+        const open = await bookings.find({ status: "open" }, { sort: { _id: 1 }, limit: 5 })
+          .toArray();
+        assertEquals(open.map((b) => b._id), ["41", "42"]);
+        assertEquals(await bookings.countDocuments({ status: "open" }), 2);
+        assertEquals((await bookings.findOne({ _id: "43" }))?.status, "cancelled");
+        const queried = await bookings.query<Booking[]>("open", {});
+        assertEquals(queried.map((b) => (b as Booking & { _id: string })._id), ["41", "42"]);
+      } finally {
+        await app.close();
+      }
+      const reads = asked.filter((line) => !line.startsWith("POST /api/actions"));
+      if (!refuse) {
+        // Each read a QUERY, its JSON in the body; the watch too.
+        assert(reads.length >= 5, reads.join("\n"));
+        assert(reads.every((line) => line.startsWith("QUERY ")), reads.join("\n"));
+      } else {
+        // Refused once, then as before: a GET to watch, a collection's GET, a query's POST.
+        assertEquals(reads[0], "QUERY /api/collections/booking");
+        assert(reads.slice(1).every((line) => !line.startsWith("QUERY ")), reads.join("\n"));
+        assert(reads.includes("POST /api/queries/booking.open"), reads.join("\n"));
+      }
+    }
   });
 });

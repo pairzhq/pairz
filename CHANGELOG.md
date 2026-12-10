@@ -28,6 +28,28 @@
   `/web`) and `pairz/features/dev-sign-in`. `pairz/features/access` and its entries export them as
   before. `hash` is in identity's contract now. Nothing they declare changes.
 
+- **`QUERY` on the REST API: a read with a body.** HTTP's safe method with a body
+  ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008)) reads as `GET` does, with its JSON in the
+  body instead of the address: `QUERY /api/collections/<name>` with
+  `{ filter, sort, limit, skip, count }`, `QUERY /api/queries/<c>.<q>` with the params, and
+  `QUERY /api/views/<name>` with the item. It answers what the `GET` answers, under the same rules,
+  scope and errors, and with `Accept: text/event-stream` it's a watch. A collection's body refuses
+  any other field. It's never a write: it calls no Action, the cross-site rule lets any site send
+  one, as a `GET`, and the API's CORS lists it. Node 24, Deno, Bun, workerd (from v1.20250624.0) and
+  browsers send and take it
+  ([QUERY: a read with a body](docs/guides/rest-and-the-client.md#query-a-read-with-a-body)). Test:
+  `runtime/tests/api.test.ts`.
+- **`GET /api/openapi.json`: the REST API as an OpenAPI 3.1 document, made for its caller.** It
+  comes from the same view of what the caller may use as `GET /api/`: someone signed out sees what's
+  open to them (and gets the document, where `GET /api/` answers 401), a person what lets them in, a
+  key only its scope. Each Action is a `POST` with its input as the body and the `Idempotency-Key`
+  header; each collection has the operations its rules allow, its schema without private fields;
+  named queries, Views and events follow. Errors are `{ error: { code, message, detail? } }`, and it
+  names the developer key (Bearer) and the session's cookie. Schemas are JSON Schema 2020-12, as
+  `jsonSchemaDialect` says. OpenAPI 3.1 has no `QUERY` field, so each read says it in its
+  description ([the OpenAPI document](docs/guides/rest-and-the-client.md#the-openapi-document)).
+  Test: `runtime/tests/openapi.test.ts`.
+
 ### Changed
 
 - **The rest of Pairz's features, and the packages', move to folders of their own too,** built by
@@ -57,6 +79,19 @@
 - **A string literal, or a union of them, is `{ type: "string", enum: [...] }`** in a generated
   schema, one literal an enum of one (it was `const`). Model providers' tool schemas want the type.
 - **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
+
+- **`connect(url, { over: "http" })` reads and watches with `QUERY`.** Its `find`, `findOne`,
+  `countDocuments`, named queries and watches send their JSON as a `QUERY`'s body, not in the
+  address. Where the platform's `fetch` can't send a `QUERY`, and once a server answers one with 405
+  or 501 (a Pairz from before it, or a proxy that drops it), it asks as before: a collection's
+  `GET`, a query's `POST`, a `GET` to watch
+  ([The client](docs/guides/rest-and-the-client.md#the-client)). Test:
+  `hosts/web/node/tests/client-api.test.ts`.
+- **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose
+  `allow` admits the caller, asked as `describe` asks it (or may, depending on the input), and for a
+  key, those its scope names too. A collection whose rule plainly lets nothing through (a field
+  `$in: []`) isn't listed, nor is a View nothing registered. A new `emits` lists the events the
+  caller may emit.
 
 ### Fixed
 
