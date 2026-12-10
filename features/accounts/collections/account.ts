@@ -9,31 +9,30 @@
  *
  * Queries, for people: `account.providers`, what can be connected and how.
  */
-import { defineCollection, type Infer, people, type ReadContext } from "../../../runtime/mod.ts";
+import { defineCollection, people, type ReadContext } from "../../../runtime/mod.ts";
 import type { ProviderShown } from "../contract.ts";
 import { providersOf } from "../lib/settings.ts";
 
-// Written by hand: `status` is an enum with no `type`, which a type can't say.
-const accountSchema = {
-  type: "object",
-  properties: {
-    person: { type: "string" },
-    provider: { type: "string" },
-    status: { enum: ["connected", "needs_reconnect", "revoked"] },
-    label: { type: "string" },
-    plan: { type: "string" },
-    problem: { type: "string" },
-    connected: { type: "string" },
-    refreshed: { type: "string" },
-    expires: { type: "string" },
-    /** How many times its tokens were written: a renewal writes only over what it read. */
-    rev: { type: "integer" },
-  },
-  required: ["person", "provider", "status", "label", "connected"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface AccountFields {
+  person: string;
+  provider: string;
+  // Status, spelled out: its doc comment would be a description the schema never had.
+  status: "connected" | "needs_reconnect" | "revoked";
+  label: string;
+  plan?: string;
+  problem?: string;
+  connected: string;
+  refreshed?: string;
+  expires?: string;
+  // How many times its tokens were written: a renewal writes only over what it read.
+  /** @integer */
+  rev?: number;
+  // Open: its tokens are a private field beside these.
+  [field: string]: unknown;
+}
 
-export default defineCollection({
-  schema: accountSchema,
+export default defineCollection<AccountFields>({
   events: false,
   private: ["tokens"],
   indexes: [["person"]],
@@ -56,7 +55,7 @@ export default defineCollection({
   },
 });
 
-export type AccountDoc = Infer<typeof accountSchema> & {
+export type AccountDoc = AccountFields & {
   _id: string;
   tokens?: unknown;
 };

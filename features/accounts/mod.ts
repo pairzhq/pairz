@@ -281,7 +281,56 @@ export const accounts: Feature = defineFeature({
     },
   },
   collections: {
-    "account": collectionAccount,
+    "account": {
+      ...collectionAccount,
+      schema: {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "refreshed": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "needs_reconnect",
+              "revoked"
+            ]
+          }
+        },
+        "required": [
+          "connected",
+          "label",
+          "person",
+          "provider",
+          "status"
+        ]
+      },
+    },
     "accountFlow": {
       ...collectionAccountFlow,
       schema: {
