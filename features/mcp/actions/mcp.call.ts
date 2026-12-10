@@ -117,40 +117,29 @@ type Counter = { _id: string; until: number; most: number; say: string };
 
 export default defineAction({
   description: "One call to one of the app's tools, from a model outside (MCP)",
-  input: {
-    type: "object",
-    properties: {
-      line: { type: "string" },
-      tool: { type: "string" },
-      input: { type: "object" },
-      /** The call's id (`mcp:<thread>:<request>:<what>`), as the route made it. */
-      call: { type: "string", maxLength: 120 },
-      /**
-       * Its chat, as the route found it: the contact's under one of the app's
-       * secrets (else the one under its own).
-       */
-      thread: { type: "string", maxLength: 60 },
-      /** What named its conversation: a session, a handle the app gave, or a handle just made. */
-      by: { enum: ["session", "handle", "new"] },
-      /** Who started it, when the client says (an HMAC of `openai/subject`): for their limit. */
-      user: { type: "string", maxLength: 40 },
-      /** Where it comes from, when the app's front says (an HMAC of the address): for its limits. */
-      address: { type: "string", maxLength: 40 },
-      /** A widget's own call (its grant checked by the route): admitted here, made there. */
-      app: { type: "boolean" },
-    },
-    required: ["line", "tool", "input", "call", "by"],
-    additionalProperties: false,
-  },
   record: false,
-  // Only a contact the MCP route made for this line: no other actor names a conversation here.
-  // Who the user is and where they call from are in the input, never on the actor: an unrecorded
-  // Action's input is in no event, and the actor is in every one its work causes.
-  // A contact with no line (a web visitor) is never one, even naming none.
-  allow: (actor, input) =>
-    actor.kind === "contact" && typeof actor.mcp === "string" &&
-    actor.mcp === (input as { line?: unknown })?.line,
-  run: async (ctx, input): Promise<Called> => {
+  run: async (ctx, input: {
+    line: string;
+    tool: string;
+    input: Record<string, unknown>;
+    // The call's id (`mcp:<thread>:<request>:<what>`), as the route made it.
+    /** @maxLength 120 */
+    call: string;
+    // Its chat, as the route found it: the contact's under one of the app's secrets (else the one
+    // under its own).
+    /** @maxLength 60 */
+    thread?: string;
+    // What named its conversation: a session, a handle the app gave, or a handle just made.
+    by: "session" | "handle" | "new";
+    // Who started it, when the client says (an HMAC of `openai/subject`): for their limit.
+    /** @maxLength 40 */
+    user?: string;
+    // Where it comes from, when the app's front says (an HMAC of the address): for its limits.
+    /** @maxLength 40 */
+    address?: string;
+    // A widget's own call (its grant checked by the route): admitted here, made there.
+    app?: boolean;
+  }): Promise<Called> => {
     if (input.app) return await admitted(ctx, input);
     const line = serverOf(ctx, input.line);
     const links = linksOf(ctx.resources);
@@ -295,6 +284,14 @@ export default defineAction({
       ...(widget ? { output: ran.output.slice(0, OUTPUT) } : {}),
     };
   },
+  // After `run`, which types the input it reads.
+  // Only a contact the MCP route made for this line: no other actor names a conversation here.
+  // Who the user is and where they call from are in the input, never on the actor: an unrecorded
+  // Action's input is in no event, and the actor is in every one its work causes.
+  // A contact with no line (a web visitor) is never one, even naming none.
+  allow: (actor, input) =>
+    actor.kind === "contact" && typeof actor.mcp === "string" &&
+    actor.mcp === (input as { line?: unknown })?.line,
 });
 
 /**

@@ -168,7 +168,58 @@ export const mcp: Feature = defineFeature({
   name: "mcp",
   ...feature,
   actions: {
-    "mcp.call": actionMcpCall,
+    "mcp.call": {
+      ...actionMcpCall,
+      input: {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "app": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "handle",
+              "new",
+              "session"
+            ]
+          },
+          "call": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "input": {
+            "type": "object"
+          },
+          "line": {
+            "type": "string"
+          },
+          "thread": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "tool": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "by",
+          "call",
+          "input",
+          "line",
+          "tool"
+        ],
+        "additionalProperties": false
+      },
+    },
     "mcp.conversation": {
       ...actionMcpConversation,
       input: {
