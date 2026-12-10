@@ -6,29 +6,24 @@
  * orders; when there's no room left between them, the column is numbered
  * again. The board and the column are read in the same commit as the move.
  */
-import { defineAction, people } from "pairz";
+import { defineAction, type Infer, people } from "pairz";
 import type { Board, Card, Place } from "../contract.ts";
 import { invalid, notFound, readOnly, said } from "../lib/errors.ts";
-import { keyOf, POSITION } from "../lib/fields.ts";
+import { keyOf, type POSITION } from "../lib/fields.ts";
 import { byOrder, indexOf, orderAt } from "../lib/order.ts";
 
 export default defineAction({
   description: "Moves a card: to a column, before or after another card, or to its top or bottom",
-  input: {
-    type: "object",
-    properties: {
-      card: { type: "string", minLength: 1 },
-      /** The column's id: the card's own, unless given (or another card's, with before or after). */
-      column: { type: "string" },
-      before: { type: "string" },
-      after: { type: "string" },
-      at: POSITION,
-    },
-    required: ["card"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    card: string;
+    // The column's id: the card's own, unless given (or another card's, with before or after).
+    column?: string;
+    before?: string;
+    after?: string;
+    at?: Infer<typeof POSITION>;
+  }) => {
     const places = [input.before, input.after, input.at].filter((p) => p !== undefined);
     if (places.length > 1) {
       throw invalid("Say one place: before a card, after one, or top or bottom.");

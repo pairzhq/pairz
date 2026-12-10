@@ -6,42 +6,32 @@
  * when it's empty; one with cards only when `into` says which kept column
  * they go to (at its bottom, in their order). All in one commit.
  */
-import { defineAction, people } from "pairz";
+import { defineAction, type Infer, people } from "pairz";
 import type { Card } from "../contract.ts";
-import { changeColumns, MOST_COLUMNS } from "../lib/columns.ts";
+import { changeColumns } from "../lib/columns.ts";
 import { invalid, readOnly, said } from "../lib/errors.ts";
-import { COLUMN_NAME, DESCRIPTION, keyOf, NAME } from "../lib/fields.ts";
+import { type COLUMN_NAME, type DESCRIPTION, keyOf, type NAME } from "../lib/fields.ts";
 import { boardOf } from "../lib/load.ts";
 import { byOrder, STEP } from "../lib/order.ts";
 
 export default defineAction({
   description: "Changes a board: its name, description, columns, or whether it's archived",
-  input: {
-    type: "object",
-    properties: {
-      board: { type: "string", minLength: 1 },
-      name: NAME,
-      description: { anyOf: [DESCRIPTION, { type: "null" }] },
-      archived: { type: "boolean" },
-      columns: {
-        type: "array",
-        minItems: 1,
-        maxItems: MOST_COLUMNS,
-        items: {
-          type: "object",
-          properties: { id: { type: "string" }, name: COLUMN_NAME },
-          required: ["name"],
-          additionalProperties: false,
-        },
-      },
-      /** Where a removed column's cards go: a column the board keeps. */
-      into: { type: "string" },
-    },
-    required: ["board"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    board: string;
+    name?: Infer<typeof NAME>;
+    description?: Infer<typeof DESCRIPTION> | null;
+    archived?: boolean;
+    // At most MOST_COLUMNS (tests/boards/limits.test.ts).
+    /**
+     * @minItems 1
+     * @maxItems 20
+     */
+    columns?: { id?: string; name: Infer<typeof COLUMN_NAME> }[];
+    // Where a removed column's cards go: a column the board keeps.
+    into?: string;
+  }) => {
     const found = await boardOf(ctx, input.board);
     const name = input.name?.trim();
     if (input.name !== undefined && !name) throw invalid("A board needs a name.");

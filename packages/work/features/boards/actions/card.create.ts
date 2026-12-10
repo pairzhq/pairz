@@ -5,20 +5,20 @@
  * the space), labels and due date. The board is read in the same commit, so
  * the card never lands in a column that was just removed.
  */
-import { defineAction, people } from "pairz";
+import { defineAction, type Infer, people } from "pairz";
 import type { Board, Card } from "../contract.ts";
 import { invalid, notFound, said } from "../lib/errors.ts";
 import {
-  ASSIGNEE,
-  DESCRIPTION,
-  DUE,
+  type ASSIGNEE,
+  type DESCRIPTION,
+  type DUE,
   dueOf,
   keyOf,
-  LABELS,
+  type LABELS,
   labelsOf,
   newId,
-  POSITION,
-  TITLE,
+  type POSITION,
+  type TITLE,
 } from "../lib/fields.ts";
 import { boardOf, inSpace } from "../lib/load.ts";
 import { STEP } from "../lib/order.ts";
@@ -26,24 +26,19 @@ import { STEP } from "../lib/order.ts";
 export default defineAction({
   description: "Adds a card to a board: a title, and maybe its column, description, assignee, " +
     "labels and due date",
-  input: {
-    type: "object",
-    properties: {
-      board: { type: "string", minLength: 1 },
-      title: TITLE,
-      /** Its column's id: the board's first column, unless given. */
-      column: { type: "string" },
-      at: POSITION,
-      description: DESCRIPTION,
-      assignee: ASSIGNEE,
-      labels: LABELS,
-      due: DUE,
-    },
-    required: ["board", "title"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    board: string;
+    title: Infer<typeof TITLE>;
+    // Its column's id: the board's first column, unless given.
+    column?: string;
+    at?: Infer<typeof POSITION>;
+    description?: Infer<typeof DESCRIPTION>;
+    assignee?: Infer<typeof ASSIGNEE>;
+    labels?: Infer<typeof LABELS>;
+    due?: Infer<typeof DUE>;
+  }) => {
     const title = input.title.trim();
     if (!title) throw invalid("A card needs a title.");
     const known = await boardOf(ctx, input.board);

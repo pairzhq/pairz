@@ -57,17 +57,405 @@ export const boards: Feature = defineFeature({
   name: "boards",
   ...feature,
   actions: {
-    "board.create": actionBoardCreate,
-    "board.delete": actionBoardDelete,
-    "board.update": actionBoardUpdate,
-    "card.create": actionCardCreate,
-    "card.delete": actionCardDelete,
-    "card.move": actionCardMove,
-    "card.update": actionCardUpdate,
+    "board.create": {
+      ...actionBoardCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "description": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "in": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "in",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "board.delete": {
+      ...actionBoardDelete,
+      input: {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "board"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "board.update": {
+      ...actionBoardUpdate,
+      input: {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "board": {
+            "type": "string",
+            "minLength": 1
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "into": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "board"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.create": {
+      ...actionCardCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "maxLength": 200,
+            "pattern": "^(person|agent):.+$",
+            "type": "string"
+          },
+          "at": {
+            "enum": [
+              "top",
+              "bottom"
+            ]
+          },
+          "board": {
+            "type": "string",
+            "minLength": 1
+          },
+          "column": {
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "due": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "board",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.delete": {
+      ...actionCardDelete,
+      input: {
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "card"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.move": {
+      ...actionCardMove,
+      input: {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "at": {
+            "enum": [
+              "top",
+              "bottom"
+            ]
+          },
+          "before": {
+            "type": "string"
+          },
+          "card": {
+            "type": "string",
+            "minLength": 1
+          },
+          "column": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "card"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.update": {
+      ...actionCardUpdate,
+      input: {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "pattern": "^(person|agent):.+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "card": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "card"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
-    "board": collectionBoard,
-    "card": collectionCard,
+    "board": {
+      ...collectionBoard,
+      schema: {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          },
+          "description": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "columns",
+          "in",
+          "name"
+        ]
+      },
+    },
+    "card": {
+      ...collectionCard,
+      schema: {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "board": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "order": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "board",
+          "column",
+          "in",
+          "order",
+          "title"
+        ]
+      },
+    },
   },
   resources: {
     "shared": resourceShared,

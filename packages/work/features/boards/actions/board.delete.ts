@@ -9,14 +9,11 @@ import { boardOf } from "../lib/load.ts";
 
 export default defineAction({
   description: "Deletes a board, with its cards",
-  input: {
-    type: "object",
-    properties: { board: { type: "string", minLength: 1 } },
-    required: ["board"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    board: string;
+  }) => {
     const found = await boardOf(ctx, input.board);
     await ctx.transaction(async (tx) => {
       await tx.db.collection("card").deleteMany({ in: found.in, board: found._id }, {

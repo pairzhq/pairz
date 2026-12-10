@@ -8,14 +8,11 @@ import { cardOf } from "../lib/load.ts";
 
 export default defineAction({
   description: "Deletes a card",
-  input: {
-    type: "object",
-    properties: { card: { type: "string", minLength: 1 } },
-    required: ["card"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    card: string;
+  }) => {
     const found = await cardOf(ctx, input.card);
     const gone = await ctx.db.collection("card").deleteOne({ _id: found._id }).catch(said());
     if (!gone.deletedCount) throw readOnly();

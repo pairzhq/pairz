@@ -6,25 +6,26 @@
  */
 import { defineCollection } from "pairz";
 
-export default defineCollection({
-  schema: {
-    type: "object",
-    properties: {
-      in: { type: "string" },
-      board: { type: "string" },
-      column: { type: "string" },
-      order: { type: "number" },
-      title: { type: "string" },
-      description: { type: "string" },
-      assignee: { type: "string" },
-      labels: { type: "array", items: { type: "string" } },
-      due: { type: "string" },
-      by: { type: "string" },
-      at: { type: "string" },
-      updatedBy: { type: "string" },
-      updated: { type: "string" },
-    },
-    required: ["in", "board", "column", "order", "title", "at"],
-  },
+// Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
+// reads a card as the contract's `Card`.
+interface CardFields {
+  in: string;
+  board: string;
+  column: string;
+  order: number;
+  title: string;
+  description?: string;
+  assignee?: string;
+  labels?: string[];
+  due?: string;
+  by?: string;
+  at: string;
+  updatedBy?: string;
+  updated?: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
+
+export default defineCollection<CardFields>({
   indexes: [["board", "column"], ["in"]],
 });
