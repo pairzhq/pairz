@@ -62,7 +62,7 @@ features fill.
 The runtime doesn't start without [`accounts`](accounts.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.96`.
+It ships with `pairz@1.0.0-rc.97`.
 
 ## Listing
 

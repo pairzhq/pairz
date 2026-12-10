@@ -48,7 +48,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`spaces`](spaces.md) and [`terminal-shell`](terminal-shell.md):
 add them too.
 
-It ships with `pairz@1.0.0-rc.96`.
+It ships with `pairz@1.0.0-rc.97`.
 
 ## Listing
 
