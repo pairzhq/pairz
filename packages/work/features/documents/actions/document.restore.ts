@@ -9,17 +9,16 @@ import { commit, fail, load, plainly } from "../lib/write.ts";
 
 export default defineAction({
   description: "Brings back an old version of a document, as its next version",
-  input: {
-    type: "object",
-    properties: {
-      document: { type: "string", minLength: 1 },
-      version: { type: "integer", minimum: 1 },
-    },
-    required: ["document", "version"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    document: string;
+    /**
+     * @integer
+     * @minimum 1
+     */
+    version: number;
+  }) => {
     return await ctx.transaction(async (tx) => {
       const doc = await load(tx.db, input.document);
       const old = await tx.db.collection<DocumentVersion>("documentVersion").findOne({

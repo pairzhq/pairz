@@ -65,16 +65,199 @@ export const documents: Feature = defineFeature({
   name: "documents",
   ...feature,
   actions: {
-    "document.create": actionDocumentCreate,
-    "document.delete": actionDocumentDelete,
-    "document.presence": actionDocumentPresence,
-    "document.rename": actionDocumentRename,
-    "document.restore": actionDocumentRestore,
-    "document.save": actionDocumentSave,
+    "document.create": {
+      ...actionDocumentCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 409600
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "document.delete": {
+      ...actionDocumentDelete,
+      input: {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "document.presence": {
+      ...actionDocumentPresence,
+      input: {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "editing",
+              "gone",
+              "open"
+            ]
+          }
+        },
+        "required": [
+          "document",
+          "page",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "document.rename": {
+      ...actionDocumentRename,
+      input: {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "document",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "document.restore": {
+      ...actionDocumentRestore,
+      input: {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "document",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "document.save": {
+      ...actionDocumentSave,
+      input: {
+        "type": "object",
+        "properties": {
+          "base": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 409600
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "base",
+          "document",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "document": {
       ...collectionDocument,
+      schema: {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string"
+          },
+          "savedBy": {
+            "type": "string"
+          },
+          "savedFor": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "createdAt",
+          "createdBy",
+          "in",
+          "savedAt",
+          "savedBy",
+          "size",
+          "text",
+          "title",
+          "version"
+        ]
+      },
       queries: {
         ...collectionDocument.queries,
         "list": withInput(collectionDocument.queries?.["list"], {
@@ -100,9 +283,114 @@ export const documents: Feature = defineFeature({
         }),
       },
     },
-    "documentPresence": collectionDocumentPresence,
+    "documentPresence": {
+      ...collectionDocumentPresence,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "editing",
+              "open"
+            ]
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "document",
+          "in",
+          "state",
+          "who"
+        ]
+      },
+    },
     "documentVersion": {
       ...collectionDocumentVersion,
+      schema: {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string"
+          },
+          "base": {
+            "type": "integer"
+          },
+          "by": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string"
+          },
+          "from": {
+            "type": "integer"
+          },
+          "in": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "append",
+              "create",
+              "edit",
+              "rename",
+              "restore",
+              "save",
+              "write"
+            ]
+          },
+          "merged": {
+            "type": "boolean"
+          },
+          "removed": {
+            "type": "integer"
+          },
+          "renamed": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "added",
+          "at",
+          "by",
+          "document",
+          "in",
+          "kind",
+          "removed",
+          "text",
+          "title",
+          "version"
+        ]
+      },
       queries: {
         ...collectionDocumentVersion.queries,
         "history": withInput(collectionDocumentVersion.queries?.["history"], {

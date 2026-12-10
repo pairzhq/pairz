@@ -6,25 +6,24 @@
  * open page says it's still there every little while (`at`); one that
  * stops saying so is gone a minute later, even if it never said goodbye.
  */
-import { defineCollection, type Infer } from "pairz";
+import { defineCollection } from "pairz";
 
 export { BEAT_MS, presenceId, STALE_MS } from "../lib/presence.ts";
 
-const presenceSchema = {
-  type: "object",
-  properties: {
-    document: { type: "string" },
-    in: { type: "string" },
-    /** Who: `person:ana`. */
-    who: { type: "string" },
-    /** `open`: reading it, or with nothing unsaved; `editing`: with changes not yet saved. */
-    state: { enum: ["open", "editing"] },
-    /** When the page last said so. */
-    at: { type: "string" },
-  },
-  required: ["document", "in", "who", "state", "at"],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface PresenceFields {
+  document: string;
+  in: string;
+  // Who: `person:ana`.
+  who: string;
+  // `open`: reading it, or with nothing unsaved; `editing`: with changes not yet saved.
+  state: "open" | "editing";
+  // When the page last said so.
+  at: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export type Presence = Infer<typeof presenceSchema> & { _id: string };
+export type Presence = PresenceFields & { _id: string };
 
-export default defineCollection({ durable: false, schema: presenceSchema });
+export default defineCollection<PresenceFields>({ durable: false });

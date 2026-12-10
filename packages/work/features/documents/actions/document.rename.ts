@@ -3,22 +3,19 @@
  * as it is), by someone who may change it (the rules say).
  */
 import { defineAction, people } from "pairz";
-import { keyOf, TITLE } from "../lib/text.ts";
+import { keyOf } from "../lib/text.ts";
 import { commit, fail, load, plainly } from "../lib/write.ts";
 
 export default defineAction({
   description: "Renames a document",
-  input: {
-    type: "object",
-    properties: {
-      document: { type: "string", minLength: 1 },
-      title: { type: "string", maxLength: TITLE },
-    },
-    required: ["document", "title"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (ctx, input: {
+    /** @minLength 1 */
+    document: string;
+    // At most TITLE characters (tests/documents/limits.test.ts).
+    /** @maxLength 200 */
+    title: string;
+  }) => {
     const title = input.title.trim();
     if (!title) throw fail("A document needs a title.", "invalid");
     return await ctx.transaction(async (tx) => {

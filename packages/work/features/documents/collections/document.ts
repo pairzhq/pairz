@@ -9,43 +9,37 @@
  * - `recent`: the latest saved anywhere the asker reaches (`{ limit }`),
  *   said the same way: what the command palette goes to.
  */
-import { defineCollection, type Infer, people } from "pairz";
+import { defineCollection, people } from "pairz";
 import { excerptOf, type Without } from "../lib/text.ts";
 
-const documentSchema = {
-  type: "object",
-  properties: {
-    /** The space it's in. */
-    in: { type: "string" },
-    title: { type: "string" },
-    /** Markdown. */
-    text: { type: "string" },
-    /** Which version it's at: 1 when made, one more with each save. */
-    version: { type: "integer", minimum: 1 },
-    /** Its text's size, in bytes. */
-    size: { type: "integer" },
-    /** Who made it (`person:ana`, `agent:north`), and when. */
-    createdBy: { type: "string" },
-    createdAt: { type: "string" },
-    /** Who saved it last, and when; for an agent, the person it worked for (`savedFor`). */
-    savedBy: { type: "string" },
-    savedAt: { type: "string" },
-    savedFor: { type: "string" },
-  },
-  required: [
-    "in",
-    "title",
-    "text",
-    "version",
-    "size",
-    "createdBy",
-    "createdAt",
-    "savedBy",
-    "savedAt",
-  ],
-} as const;
+// Its fields' comments are `//`: a doc comment would be a description its schema never had.
+interface DocumentFields {
+  // The space it's in.
+  in: string;
+  title: string;
+  // Markdown.
+  text: string;
+  // Which version it's at: 1 when made, one more with each save.
+  /**
+   * @integer
+   * @minimum 1
+   */
+  version: number;
+  // Its text's size, in bytes.
+  /** @integer */
+  size: number;
+  // Who made it (`person:ana`, `agent:north`), and when.
+  createdBy: string;
+  createdAt: string;
+  // Who saved it last, and when; for an agent, the person it worked for (`savedFor`).
+  savedBy: string;
+  savedAt: string;
+  savedFor?: string;
+  // Open: a document may hold other fields.
+  [field: string]: unknown;
+}
 
-export type Document = Infer<typeof documentSchema> & { _id: string };
+export type Document = DocumentFields & { _id: string };
 
 /** A document as a list shows it: everything but its text, and how it opens. */
 export type Listed = Without<Document, "text"> & { excerpt: string };
@@ -55,8 +49,7 @@ export const listed = ({ text, ...doc }: Document): Listed => ({
   excerpt: excerptOf(text, doc.title),
 });
 
-export default defineCollection({
-  schema: documentSchema,
+export default defineCollection<DocumentFields>({
   indexes: [["in"], ["in", "savedAt"], ["savedAt"]],
   queries: {
     list: {
