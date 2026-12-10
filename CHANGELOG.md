@@ -16,7 +16,7 @@
   [Entry points](docs/reference.md#entry-points).
 
   **Moving an app:** take
-  [`scripts/themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.97/scripts/themes-to-features.ts)
+  [`scripts/themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.98/scripts/themes-to-features.ts)
   (Node 24, no dependencies) and, in the app's folder, after updating Pairz:
 
   ```sh

@@ -62,7 +62,7 @@ higher on Node 24. [Stores](stores.md) has the rest about SQLite.
 
 ## Each feature from its own entry point
 
-Each feature's entry point loads that feature alone. Up to 1.0.0-rc.96, a theme's entry point
+Each feature's entry point loads that feature alone. Up to 1.0.0-rc.97, a theme's entry point
 (`pairz/features/interfaces`) loaded every feature in it. The docs app's features, imported one by
 one:
 

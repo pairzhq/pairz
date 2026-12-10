@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Moves an app made on 1.0.0-rc.96 to each feature's own entry point, once.
+ * Moves an app made on 1.0.0-rc.96 or rc.97 to each feature's own entry point, once.
  * Pairz's themes are gone: `pairz/features/agents`, `access`, `interfaces`,
  * `compute` and `billing`, and every entry point under them. Each feature is
  * imported from its own, `pairz/features/<name>`, with `/web`, `/terminal`

@@ -5,7 +5,7 @@
  *
  *   deno run -A scripts/same-features.ts                  # every feature, against origin/main
  *   deno run -A scripts/same-features.ts contacts identity  # only these, by feature name
- *   deno run -A scripts/same-features.ts --base v1.0.0-rc.96 [--tmp <dir>] [--verbose]
+ *   deno run -A scripts/same-features.ts --base v1.0.0-rc.97 [--tmp <dir>] [--verbose]
  *
  * Each tree is read in a Deno process of its own, as that tree resolves its
  * imports: the baseline is extracted with `git archive` into a temporary

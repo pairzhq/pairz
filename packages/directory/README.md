@@ -75,5 +75,5 @@ imports change, and the page adds `directoryWeb`. See
 Staff's console (`/console`) calls the directory's Actions over its REST API, as the staff member
 signed in (`org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
 `code.create`, `code.revoke`); only an org's rows, as SQL, download from a route
-(`GET /console/orgs/<id>/export`). Through 1.0.0-rc.96, `/console/orgs…` and `/console/codes…` were
+(`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…` and `/console/codes…` were
 routes that called those Actions as the system.
