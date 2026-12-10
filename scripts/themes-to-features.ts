@@ -29,6 +29,7 @@
  * - **`access`** was `[spaces, identity, contacts]`: `...access` is
  *   `spaces, identity, contacts`, each imported from its own entry point (and
  *   any other use of `access` gets that array, declared after the imports).
+ *   One the file declares itself (a local `spaces`) comes as `spacesFeature`.
  * - **`directory.member(dir, org)`** is `directoryMember(dir, org)`, imported
  *   from `@pairz/directory`.
  *
@@ -652,13 +653,16 @@ export function rewrite(
           left.push(item);
           continue;
         }
-        for (const t of to) {
-          if (used.has(t.name) && !imported.has(t.name)) {
-            say(s.start, `\`${t.name}\` is a name the file uses already: check it`);
+        // A name the file declares itself is imported as `<name>Feature`.
+        const locals = to.map((t) => {
+          const local = used.has(t.name) && !imported.has(t.name) ? `${t.name}Feature` : t.name;
+          if (local !== t.name) {
+            say(s.start, `\`${t.name}\` is a name the file uses already: imported as \`${local}\``);
           }
-          add(t.spec, t.name, t.name, item.type);
-        }
-        expanded.set(item.local, to.map((t) => t.name));
+          add(t.spec, t.name, local, item.type);
+          return local;
+        });
+        expanded.set(item.local, locals);
       } else {
         const [t] = to;
         if (t.name === item.name) add(t.spec, t.name, item.local, item.type);
