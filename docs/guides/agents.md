@@ -76,6 +76,29 @@ export const tools = {
 };
 ```
 
+Or give `run`'s input a type and leave `input` out: in a file of its own,
+`features/<feature>/resources/tools/<name>.ts`, `pairz gen` writes its `input` from that type, with
+the rules, comments and tags of an Action's
+([a resource's entries](the-compiler.md#a-resources-entries-a-file-each)).
+`features/bookings/resources/tools/book.ts`:
+
+```ts
+import { failure } from "pairz";
+import { tool } from "pairz/features/agents";
+
+export default tool({
+  description: "Books a slot, like 'Wed 15:00'.",
+  run: async ({ slot }: { slot: string }, ctx) => {
+    if (!ctx.in) throw failure("invalid", "Book in a space.", { public: true });
+    return await ctx.call("booking.make", { slot, in: ctx.in, thread: ctx.thread });
+  },
+});
+```
+
+The generated feature gives it
+`input: { type: "object", properties: { slot: { type: "string" } }, required: ["slot"], additionalProperties: false }`.
+A `run` whose input has no type, and no `input`, takes any object.
+
 A tool's `run` gets the input and a context: the feature code's `Context`
 ([Contexts](../reference.md#contexts)) as the agent working for its person, where the chat is
 (`ctx.in`), and:

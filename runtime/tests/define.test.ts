@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createRuntime, defineAction, defineCollection } from "../mod.ts";
+import { createRuntime, defineAction, defineCollection, defineEvent } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
 
@@ -42,4 +42,31 @@ test("a type-first collection in a hand-written feature names the missing schema
     createRuntime({ store: memoryStore(), features: [{ name: "orders", collections: { order } }] }),
     /Collection "order" has no schema: run `pairz gen` or write `schema`/,
   );
+});
+
+test("a type-first event in a hand-written feature names the missing schema at startup", async () => {
+  const shipped = defineEvent<{ order: string }>({ description: "An order shipped" });
+  await assert.rejects(
+    createRuntime({
+      store: memoryStore(),
+      features: [{ name: "orders", events: { "order.shipped": shipped } }],
+    }),
+    /Event "order.shipped" has no schema: run `pairz gen` or write `schema`/,
+  );
+  // With its schema, written or generated, it's an event like any other.
+  const schema = {
+    type: "object",
+    properties: { order: { type: "string" } },
+    required: ["order"],
+  } as const;
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [{ name: "orders", events: { "order.shipped": defineEvent({ schema }) } }],
+  });
+  try {
+    await runtime.emit("order.shipped", { order: "o-1" });
+    await assert.rejects(runtime.emit("order.shipped", { order: 1 }), { code: "invalid" });
+  } finally {
+    await runtime.close();
+  }
 });
