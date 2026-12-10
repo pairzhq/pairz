@@ -12147,23 +12147,24 @@
             "properties": {
               "document": {
                 "type": "string",
-                "minLength": 1,
-                "description": "Its title or id."
+                "description": "Its title or id.",
+                "minLength": 1
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
               },
               "text": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 409600
-              },
-              "in": {
-                "type": "string",
-                "description": "Another space, by its id (your context lists them)."
               }
             },
             "required": [
               "document",
               "text"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -12175,28 +12176,29 @@
             "properties": {
               "document": {
                 "type": "string",
-                "minLength": 1,
-                "description": "Its title or id."
+                "description": "Its title or id.",
+                "minLength": 1
               },
-              "old": {
+              "in": {
                 "type": "string",
-                "minLength": 1,
-                "description": "The text to replace, exactly."
+                "description": "Another space, by its id (your context lists them)."
               },
               "new": {
                 "type": "string",
                 "description": "What goes in its place."
               },
-              "in": {
+              "old": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "The text to replace, exactly.",
+                "minLength": 1
               }
             },
             "required": [
               "document",
-              "old",
-              "new"
-            ]
+              "new",
+              "old"
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -12210,7 +12212,8 @@
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
               }
-            }
+            },
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -12222,22 +12225,23 @@
             "properties": {
               "document": {
                 "type": "string",
-                "minLength": 1,
-                "description": "Its title or id."
-              },
-              "version": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "An older version (default: now)."
+                "description": "Its title or id.",
+                "minLength": 1
               },
               "in": {
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
+              },
+              "version": {
+                "type": "integer",
+                "description": "An older version (default: now).",
+                "minimum": 1
               }
             },
             "required": [
               "document"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         },
@@ -12247,28 +12251,29 @@
           "input": {
             "type": "object",
             "properties": {
+              "document": {
+                "type": "string",
+                "description": "An existing document to replace (its title or id). Leave out to make one."
+              },
               "in": {
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
               },
-              "title": {
-                "type": "string",
-                "maxLength": 200,
-                "description": "Its title."
-              },
               "text": {
                 "type": "string",
-                "maxLength": 409600,
-                "description": "Its whole text, in Markdown."
+                "description": "Its whole text, in Markdown.",
+                "maxLength": 409600
               },
-              "document": {
+              "title": {
                 "type": "string",
-                "description": "An existing document to replace (its title or id). Leave out to make one."
+                "description": "Its title.",
+                "maxLength": 200
               }
             },
             "required": [
               "text"
-            ]
+            ],
+            "additionalProperties": false
           },
           "offer": "decides"
         }

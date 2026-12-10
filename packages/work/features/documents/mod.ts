@@ -13,7 +13,11 @@ import collectionDocument from "./collections/document.ts";
 import collectionDocumentPresence from "./collections/documentPresence.ts";
 import collectionDocumentVersion from "./collections/documentVersion.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsAppendDocument from "./resources/tools/append_document.ts";
+import resourceToolsEditDocument from "./resources/tools/edit_document.ts";
+import resourceToolsListDocuments from "./resources/tools/list_documents.ts";
+import resourceToolsReadDocument from "./resources/tools/read_document.ts";
+import resourceToolsWriteDocument from "./resources/tools/write_document.ts";
 import viewToolAppendDocument from "./views/tool/append_document.ts";
 import viewToolEditDocument from "./views/tool/edit_document.ts";
 import viewToolListDocuments from "./views/tool/list_documents.ts";
@@ -413,7 +417,136 @@ export const documents: Feature = defineFeature({
   },
   resources: {
     "shared": resourceShared,
-    "tools": resourceTools,
+    "tools": {
+      "append_document": {
+        ...resourceToolsAppendDocument,
+        input: {
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": "string",
+              "description": "Its title or id.",
+              "minLength": 1
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 409600
+            }
+          },
+          "required": [
+            "document",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "edit_document": {
+        ...resourceToolsEditDocument,
+        input: {
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": "string",
+              "description": "Its title or id.",
+              "minLength": 1
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "new": {
+              "type": "string",
+              "description": "What goes in its place."
+            },
+            "old": {
+              "type": "string",
+              "description": "The text to replace, exactly.",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "document",
+            "new",
+            "old"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "list_documents": {
+        ...resourceToolsListDocuments,
+        input: {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            }
+          },
+          "additionalProperties": false
+        },
+      },
+      "read_document": {
+        ...resourceToolsReadDocument,
+        input: {
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": "string",
+              "description": "Its title or id.",
+              "minLength": 1
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "version": {
+              "type": "integer",
+              "description": "An older version (default: now).",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "document"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "write_document": {
+        ...resourceToolsWriteDocument,
+        input: {
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": "string",
+              "description": "An existing document to replace (its title or id). Leave out to make one."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "text": {
+              "type": "string",
+              "description": "Its whole text, in Markdown.",
+              "maxLength": 409600
+            },
+            "title": {
+              "type": "string",
+              "description": "Its title.",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
   views: {
     "tool:append_document": viewToolAppendDocument,
