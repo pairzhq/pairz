@@ -70,9 +70,10 @@
 - **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
 - **`connect(url, { over: "http" })` reads and watches with `QUERY`.** Its `find`, `findOne`,
   `countDocuments`, named queries and watches send their JSON as a `QUERY`'s body, not in the
-  address. Where the platform's `fetch` can't send a `QUERY`, and once a server answers one with 405
-  or 501 (a Pairz from before it, or a proxy that drops it), it asks as before: a collection's
-  `GET`, a query's `POST`, a `GET` to watch
+  address. Where the platform's `fetch` can't send a `QUERY`, and once one is refused other than by
+  the API itself (a proxy or a CDN that drops it, with any status but a gateway's 502, 503 or 504)
+  or by a Pairz from before it (405), it asks as before: a collection's `GET`, a query's `POST`, a
+  `GET` to watch. The API's own refusal (a View `unavailable`) is its answer
   ([The client](docs/guides/rest-and-the-client.md#the-client)). Test:
   `hosts/web/node/tests/client-api.test.ts`.
 - **`GET /api/` lists only what lets the caller in.** Its Actions and queries are those whose

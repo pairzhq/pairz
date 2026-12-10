@@ -200,23 +200,35 @@ test("a script with a key that proves nobody isn't let in, over either transport
   });
 });
 
-test("over HTTP, reads go as QUERY; a server that doesn't take it is asked as before", async () => {
+test("over HTTP, reads go as QUERY; where it doesn't reach the API as one, as before", async () => {
   await setup(async ({ base, key }) => {
     const asked: string[] = [];
-    /** The platform's fetch, noting each request; `refuse`: QUERY answered as a server without it. */
-    const noting = (refuse = false): typeof fetch => async (input, init) => {
+    /**
+     * The platform's fetch, noting each request; `refuse`: QUERY answered as a Pairz from before
+     * it (405, `method`), or a proxy or a CDN in front of the API that doesn't pass it on (its own
+     * 404 page, its own JSON).
+     */
+    const noting = (refuse?: "old" | "proxy" | "cdn"): typeof fetch => async (input, init) => {
       const method = init?.method ?? "GET";
       const path = new URL(String(input)).pathname;
       asked.push(`${method} ${path}`);
-      if (refuse && method === "QUERY") {
+      if (refuse === "old" && method === "QUERY") {
         return Response.json({ error: { code: "method", message: "No QUERY" } }, {
           status: 405,
           headers: { allow: "GET, POST" },
         });
       }
+      if (refuse === "proxy" && method === "QUERY") {
+        return new Response("<h1>Not Found</h1>", { status: 404 });
+      }
+      if (refuse === "cdn" && method === "QUERY") {
+        return Response.json({ error: { code: "MethodNotAllowed", message: "No" } }, {
+          status: 403,
+        });
+      }
       return await fetch(input, init);
     };
-    for (const refuse of [false, true]) {
+    for (const refuse of [undefined, "old", "proxy", "cdn"] as const) {
       asked.length = 0;
       const app = await connect(base, { key, over: "http", fetch: noting(refuse) });
       try {
@@ -251,5 +263,33 @@ test("over HTTP, reads go as QUERY; a server that doesn't take it is asked as be
         assert(reads.includes("POST /api/queries/booking.open"), reads.join("\n"));
       }
     }
+  });
+});
+
+test("over HTTP, the API's own refusal of a QUERY is its answer: no other form, still QUERY", async () => {
+  await setup(async ({ base, key }) => {
+    const asked: string[] = [];
+    // A named query the API refuses, as a View it can't render now (501, `unavailable`).
+    const refusing: typeof fetch = async (input, init) => {
+      const method = init?.method ?? "GET";
+      const path = new URL(String(input)).pathname;
+      asked.push(`${method} ${path}`);
+      if (path === "/api/queries/booking.open") {
+        return Response.json({ error: { code: "unavailable", message: "Not now" } }, {
+          status: 501,
+        });
+      }
+      return await fetch(input, init);
+    };
+    const app = await connect(base, { key, over: "http", fetch: refusing });
+    try {
+      const bookings = app.db.collection<Booking>("booking");
+      const refused = await bookings.query("open", {}).then(() => undefined, (e) => e);
+      assertEquals(refused?.code, "unavailable");
+      assertEquals(await bookings.countDocuments({ status: "open" }), 2);
+    } finally {
+      await app.close();
+    }
+    assertEquals(asked, ["QUERY /api/queries/booking.open", "QUERY /api/collections/booking"]);
   });
 });

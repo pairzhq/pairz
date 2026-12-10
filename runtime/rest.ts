@@ -8,10 +8,9 @@
  * - **Reads:** `find`, `findOne` and `count` on a collection, and named
  *   queries, as `QUERY` with their JSON as the body
  *   (`QUERY /api/collections/<name>`, `QUERY /api/queries/<name>`). Where
- *   the platform's `fetch` can't send a `QUERY` with a body, and once a
- *   server answered one with 405 or 501 (a Pairz from before QUERY, a proxy
- *   that doesn't pass it on), as before: a collection's `GET` with its JSON
- *   in the address, a query's `POST`.
+ *   the platform's `fetch` can't send a `QUERY` with a body, and once one
+ *   didn't reach the API as one (see `notPassed`), as before: a collection's
+ *   `GET` with its JSON in the address, a query's `POST`.
  * - **Writes:** one document at a time, by filter (`POST`, `PATCH`, `PUT`
  *   and `DELETE` on `/api/collections/<name>`), answered as MongoDB does.
  * - **Calls** carry an `Idempotency-Key` (the caller's own id, else a new
@@ -48,15 +47,23 @@ function sendsQuery(): boolean {
   }
 }
 
-/** A server, or one between, that doesn't take `QUERY`: it answers 405 or 501. */
-const noQuery = (status: number | undefined) => status === 405 || status === 501;
+/**
+ * Whether a refused `QUERY` didn't reach Pairz's API as one: refused in another shape than the
+ * API's (`{ error: { code, message } }`, its code lowercase words), by a proxy or a CDN in front of
+ * it that doesn't pass it on, or by a Pairz from before `QUERY` (its `method`, 405). Any other of
+ * the API's refusals is its answer (a View `unavailable`, 501); a gateway's 502, 503 or 504 says
+ * nothing of the method.
+ */
+const notPassed = ({ code, status }: { code?: unknown; status?: number }) =>
+  status !== undefined && (code === "method" ||
+    (!/^[a-z][a-z0-9_.-]*$/.test(String(code ?? "")) && ![502, 503, 504].includes(status)));
 
 /** A network failure (nothing answered), not a refusal: worth sending again. */
 const unanswered = (error: unknown) =>
   error instanceof TypeError || (error as { name?: string })?.name === "TypeError";
 
 /** What an answer that isn't ok says went wrong. */
-async function refusal(response: Response): Promise<Error> {
+async function refusal(response: Response): Promise<Error & { code?: string; status?: number }> {
   const said = await response.json().catch(() => undefined) as
     | { error?: { code?: string; message?: string } | string }
     | undefined;
@@ -114,7 +121,7 @@ export function restLink(
 ): Required<Pick<ClientLink, "read" | "call" | "emit" | "write" | "watch">> {
   const root = base.replace(/\/+$/, "");
   const send = options.fetch ?? globalThis.fetch.bind(globalThis);
-  /** Whether reads go as `QUERY`: until a server answers one with 405 or 501. */
+  /** Whether reads go as `QUERY`: until one didn't reach the API as one (see `notPassed`). */
   let query = sendsQuery();
   const headers = (more: Record<string, string> = {}): Record<string, string> => ({
     accept: "application/json",
@@ -198,7 +205,7 @@ export function restLink(
     try {
       found = await ask(method, path, body);
     } catch (error) {
-      if (method !== "QUERY" || !noQuery((error as { status?: number }).status)) throw error;
+      if (method !== "QUERY" || !notPassed(error as { status?: number })) throw error;
       query = false;
       return await value(read);
     }
@@ -294,8 +301,8 @@ export function restLink(
           });
           if (!response.ok) {
             const error = await refusal(response);
-            // A server that doesn't take QUERY: asked again at once, as before it.
-            if (given.method === "QUERY" && noQuery(response.status)) {
+            // A QUERY that didn't reach the API as one: asked again at once, as before it.
+            if (given.method === "QUERY" && notPassed(error)) {
               query = false;
               again = false;
               void follow(tries);
