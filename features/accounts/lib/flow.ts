@@ -127,7 +127,7 @@ export async function finish(ctx: Context, name: string, returned: Returned): Pr
     ...(profile.plan ? { plan: profile.plan } : {}),
     connected: iso(at),
     refreshed: iso(at),
-    expires: iso(expires),
+    ...(expires === undefined ? {} : { expires: iso(expires) }),
     rev: (before?.rev ?? 0) + 1,
     tokens: await seal(settingsOf(ctx).key, _id, {
       access: answer.access_token,
@@ -137,8 +137,9 @@ export async function finish(ctx: Context, name: string, returned: Returned): Pr
   };
   await ctx.transaction(async (tx) => {
     await tx.db.collection("account").replaceOne({ _id }, doc, { upsert: true });
-    // Renewed before it runs out; one without a refresh token is good until then.
-    if (answer.refresh_token) {
+    // Renewed before it runs out; one without a refresh token is good until then
+    // (or, with no end stated, until the provider refuses it).
+    if (answer.refresh_token && expires !== undefined) {
       tx.schedule("account.refresh", { account: _id }, {
         at: iso(renewAt(at, expires)),
         id: timerOf(_id),

@@ -119,6 +119,19 @@
   `any` (an npm package's own dependencies come from Deno's cache), and a workspace package's bare
   `pairz` no longer fails with "Debug Failure" without a `tsconfig.json`.
 
+## 1.0.0-rc.97 — 2026-12-10
+
+### Fixed
+
+- **A connected account whose token never ends is kept.** A provider may answer the sign-in code
+  with an access token that has no `expires_in`, isn't a JWT with an `exp`, and comes with no
+  refresh token. Accounts took it for an hour's token: it showed an `expires`, and an hour later
+  `account.token` tried to renew it, found nothing to renew with and ended the account as
+  `needs_reconnect`. Now an answer that states no end, says none of itself and brings no refresh
+  token doesn't run out: the account stays `connected` with no `expires` and no renewal schedule,
+  and `account.token` serves the token until the provider refuses it. An answer with a refresh token
+  or a stated end behaves as before.
+
 ## 1.0.0-rc.96 — 2026-12-09
 
 ### Changed

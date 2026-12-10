@@ -39,7 +39,8 @@ export default defineAction({
         `Your ${provider.title} account needs signing in again: reconnect it in Your AI`,
       );
     }
-    const due = !account.expires || Date.parse(account.expires) - SKEW <= Date.now();
+    // No `expires`: a token with no end, used until the provider refuses it.
+    const due = !!account.expires && Date.parse(account.expires) - SKEW <= Date.now();
     const held = due
       ? await renew(system, account, provider)
       : await unseal(settingsOf(ctx).key, _id, account.tokens);

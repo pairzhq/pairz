@@ -45,18 +45,22 @@ export async function fakeOpenAI() {
     /** ChatGPT backend calls: whose token, the account header, the body. */
     calls: [] as { who: string; account: string | null; body: Record<string, unknown> }[],
   };
-  const settings = { expiresIn: 3600, busy: false, rotate: true };
+  const settings = { expiresIn: 3600, busy: false, rotate: true, lasting: false };
 
   const issue = (who: string) => {
     const at = unique(`at_${who}`);
     const rt = unique(`rt_${who}`);
     secrets.push(at, rt);
-    access.set(at, { who, expires: Date.now() + settings.expiresIn * 1000 });
-    refresh.set(rt, { who });
+    // A lasting token: no end, no refresh token, nothing but the token itself.
+    access.set(at, {
+      who,
+      expires: settings.lasting ? Infinity : Date.now() + settings.expiresIn * 1000,
+    });
+    if (!settings.lasting) refresh.set(rt, { who });
     const person = PEOPLE[who];
     return json({
       access_token: at,
-      refresh_token: rt,
+      ...(settings.lasting ? {} : { refresh_token: rt }),
       id_token: jwt({
         email: person.email,
         "https://api.openai.com/auth": {
@@ -64,7 +68,7 @@ export async function fakeOpenAI() {
           chatgpt_plan_type: person.plan,
         },
       }),
-      expires_in: settings.expiresIn,
+      ...(settings.lasting ? {} : { expires_in: settings.expiresIn }),
       token_type: "Bearer",
     });
   };
