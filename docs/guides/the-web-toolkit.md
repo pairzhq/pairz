@@ -236,8 +236,8 @@ not CSS of the screen's own.
   **`addon`** and **`addonEnd`**, segments outside the box and joined to it: words or an icon get a
   tinted face, and a button or a `Switch` there is the segment itself.
 - **`Select`** (with `addon` and `addonEnd`, as `Input`'s, and a `placeholder`: a first option of no
-  value, muted while chosen), **`Textarea`**, **`Checkbox`**, and **`Radio`** (radios sharing a
-  `name` are one choice).
+  value, muted while chosen, so the children don't add an empty one of their own), **`Textarea`**,
+  **`Checkbox`**, and **`Radio`** (radios sharing a `name` are one choice).
 - **`Switch`**: a setting that takes effect as it's flipped (`role="switch"`), with words `on` and
   `off` if wanted; `joined="end"` in an `addonEnd`.
 - **`TagsInput`**: values as tags. Enter or a comma adds what's typed, a paste of "a, b, c" adds
