@@ -32,6 +32,7 @@ import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import { CLIENT, type FakeOpenAI, fakeOpenAI } from "./openai-fake.ts";
 import type { AccountDoc } from "../accounts/collections/account.ts";
+import { expiresOf } from "../accounts/shared/oauth.ts";
 import { renew } from "../accounts/shared/renew.ts";
 import { providersOf } from "../accounts/shared/settings.ts";
 
@@ -452,6 +453,49 @@ test("tokens are renewed before they run out: on their timer, and as they're use
     assertEquals(t.openai.seen.grants, ["authorization_code", "refresh_token"]);
   } finally {
     await t.close();
+  }
+});
+
+test("a token that never ends is kept: no renewal, no end shown, used until the provider refuses it", async () => {
+  const s = await setup();
+  try {
+    s.openai.settings.lasting = true;
+    const connected = await connect(s, ana);
+    assertEquals(connected.status, "connected");
+    assertEquals(connected.expires, undefined);
+    assertEquals((await docs<Account>(s, "account"))[0].expires, undefined);
+    const first = (await s.rt.call<{ token: string }>("peek.token", { actor: lead(ana) })).token;
+    assert(s.openai.secrets.includes(first));
+    // Days later: no renewal was asked for, and it's the same token, served as it is.
+    s.clock.advance(3 * 24 * 60 * 60_000);
+    await s.rt.idle();
+    assertEquals((await s.rt.call<{ token: string }>("peek.token", { actor: ana })).token, first);
+    assertEquals(s.openai.seen.grants, ["authorization_code"]);
+    assertEquals((await docs<Account>(s, "account"))[0].status, "connected");
+    assertEquals(
+      await s.rt.call<Completion>("peek.ask", { actor: lead(ana) }).then((c) => c.text),
+      "On ana's plan.",
+    );
+  } finally {
+    await s.close();
+  }
+});
+
+test("an answer with a refresh token and no stated end is still renewed, in an hour", async () => {
+  const s = await setup();
+  try {
+    const answered = { access_token: "opaque", refresh_token: "r" };
+    assertEquals(expiresOf(answered, 0), 3_600_000);
+    assertEquals(expiresOf({ access_token: "opaque" }, 0), undefined);
+    // A renewal that brings no new refresh token still holds one.
+    assertEquals(expiresOf({ access_token: "opaque" }, 0, true), 3_600_000);
+    assertEquals(expiresOf({ access_token: "opaque", expires_in: 60 }, 0), 60_000);
+    // Through the feature: it has an end, and its timer.
+    const connected = await connect(s, ana);
+    assert(connected.expires);
+    await s.rt.call("peek.token", { actor: ana });
+  } finally {
+    await s.close();
   }
 });
 

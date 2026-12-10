@@ -97,7 +97,7 @@ async function once(ctx: Context, id: string): Promise<string> {
     $set: {
       tokens: next,
       status: "connected",
-      expires: new Date(expiresOf(answer, at)).toISOString(),
+      expires: new Date(expiresOf(answer, at, true)!).toISOString(),
       refreshed: new Date(at).toISOString(),
     },
     $inc: { rev: 1 },

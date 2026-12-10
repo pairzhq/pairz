@@ -200,6 +200,7 @@ export async function finish(ctx: Context, returned: Returned): Promise<McpConne
   );
   const at = Date.now();
   const scope = (answer as { scope?: unknown }).scope;
+  const expires = expiresOf(answer, at);
   await connections(ctx).updateOne({ _id: doc._id }, {
     $set: {
       status: "connected",
@@ -210,7 +211,7 @@ export async function finish(ctx: Context, returned: Returned): Promise<McpConne
       registration: flow.registration,
       scopes: typeof scope === "string" ? scope.split(/\s+/).filter(Boolean) : flow.scopes ?? [],
       wanted: [],
-      expires: new Date(expiresOf(answer, at)).toISOString(),
+      ...(expires === undefined ? {} : { expires: new Date(expires).toISOString() }),
       tokens: await seal(settings.key, doc._id, {
         access: answer.access_token,
         ...(answer.refresh_token ? { refresh: answer.refresh_token } : {}),
@@ -218,7 +219,11 @@ export async function finish(ctx: Context, returned: Returned): Promise<McpConne
       }),
       ...(flow.secret ? { secret: flow.secret } : {}),
     },
-    $unset: { problem: "", ...(flow.secret ? {} : { secret: "" }) },
+    $unset: {
+      problem: "",
+      ...(expires === undefined ? { expires: "" } : {}),
+      ...(flow.secret ? {} : { secret: "" }),
+    },
     $inc: { rev: 1 },
   });
   return await check(ctx, doc._id);

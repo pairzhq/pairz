@@ -166,14 +166,22 @@ export const SKEW: number = MINUTE;
 
 /**
  * When an answer's access token runs out: as it says (`expires_in`), else as
- * the token says of itself (a JWT's `exp`), else in an hour.
+ * the token says of itself (a JWT's `exp`), else, when it can be renewed
+ * (the answer brings a refresh token, or `renewable` says one is held), in an
+ * hour. A token that says nothing of its end and can't be renewed doesn't
+ * run out: `undefined`, kept and used until the provider refuses it.
  */
-export function expiresOf(answer: TokenAnswer, now: number): number {
+export function expiresOf(
+  answer: TokenAnswer,
+  now: number,
+  renewable: boolean = typeof answer.refresh_token === "string" && !!answer.refresh_token,
+): number | undefined {
   if (typeof answer.expires_in === "number" && answer.expires_in > 0) {
     return now + answer.expires_in * 1000;
   }
   const exp = claimsOf(answer.access_token)?.exp;
-  return typeof exp === "number" && exp * 1000 > now ? exp * 1000 : now + HOUR;
+  if (typeof exp === "number" && exp * 1000 > now) return exp * 1000;
+  return renewable ? now + HOUR : undefined;
 }
 
 /**

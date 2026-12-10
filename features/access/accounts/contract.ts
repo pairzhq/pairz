@@ -54,7 +54,7 @@ export type Account = {
   /** When it was signed in, and its tokens last renewed. */
   connected: string;
   refreshed?: string;
-  /** When its access token runs out (it's renewed before). */
+  /** When its access token runs out (it's renewed before). Not there: it never does. */
   expires?: string;
 };
 
