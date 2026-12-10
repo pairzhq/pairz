@@ -7,7 +7,7 @@
  */
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { Avatar, Button, Field, Icon, message, Select } from "pairz/web";
-import { AGENT_ROLES } from "pairz/features/spaces/contract";
+import { AGENT_ROLES } from "pairz/features/spaces/web";
 import type { Agent } from "pairz/features/chat/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { Describe, KindField, type KindOption } from "./agent-describe.tsx";

@@ -28,6 +28,7 @@ import viewSpacesRail from "./views/web/spaces.rail.ts";
 import viewWebSpaces from "./views/web/web.spaces.ts";
 
 export * from "./contract.ts";
+export * from "./contract.web.ts";
 
 /**
  * Spaces' web front end. In the sidebar, the spaces you reach as a tree:

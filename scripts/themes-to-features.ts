@@ -125,13 +125,13 @@ const NAMES: Record<string, string> = {
   "features/skills/contract": "SkillDoc SkillFile ShownSkill Skill planning",
   "features/skills/web": "skillsWeb default SkillDoc SkillFile ShownSkill Skill planning",
   "features/spaces":
-    "spaces default Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL AGENT_ROLES SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
+    "spaces default Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
   "features/spaces/contract":
-    "Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL AGENT_ROLES SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
+    "Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
   "features/spaces/terminal":
-    "default Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL AGENT_ROLES SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
+    "default Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
   "features/spaces/web":
-    "spacesWeb default Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL AGENT_ROLES SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite",
+    "spacesWeb default Reached Space Member Invitation Request Verb DeclaredSpace Profile idsIn nameOf namesFor namesIn namesOf NamesResource NamesSource picturesIn PROFILE withNames audience beyond may must mustOwnOr present sharedWith Beyond memberKey ORG ORG_ROLES OrgRole orgRoleOf PUBLIC Reach reachOf ROLES runsOrg seesOrgUsage Shared DirectoryPort PERSONAL SpaceTab SpaceSidebar SpaceAgents SpaceMembers SpaceInvite AGENT_ROLES",
   "features/terminal":
     "terminal default ShellState Printed Terminal Command Commands Notices command dim accent bold red short plain",
   "features/terminal-shell": "terminalShell default",
@@ -237,7 +237,11 @@ const MOVED: Record<string, { to: string[]; exact?: Record<string, [string, stri
       "features/contacts/contract",
       "features/password-sign-in/contract",
     ],
-    exact: { AccountProfile: ["features/accounts/contract", "Profile"] },
+    exact: {
+      AccountProfile: ["features/accounts/contract", "Profile"],
+      // Words for the browser: spaces' web side's contract.
+      AGENT_ROLES: ["features/spaces/web", "AGENT_ROLES"],
+    },
   },
   "features/access/web": {
     to: ["features/accounts/web", "features/contacts/web", "features/spaces/web"],

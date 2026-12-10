@@ -1,0 +1,7 @@
+/**
+ * Spaces' web side's contract: what other features' front ends use of it in
+ * the browser, beside contract.ts. Only the web entry exports it
+ * (`pairz/features/spaces/web`), so a server loads none of it: its labels
+ * are the app's words, which only the web host has.
+ */
+export { AGENT_ROLES } from "./lib/web/who.ts";

@@ -40,7 +40,7 @@
  *   surface (`space.invite`) beside People: a View with item `{ _id }` and
  *   hints `{ in }`, for those who manage the space; `personal: true` when
  *   it joins a Personal space too (agents do; people don't). The words for
- *   the roles agents work in are `AGENT_ROLES`.
+ *   the roles agents work in are `AGENT_ROLES`, in contract.web.ts.
  * - `spaceAgents`: what a front end adds to a space's agents (its Members
  *   tab): a View above them (`view`: item `{ _id }`, the space), and one on
  *   each agent's row (`row`: item `{ _id }`, the agent), both with hints
@@ -102,7 +102,6 @@ export {
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL } from "./lib/personal.ts";
-export { AGENT_ROLES } from "./lib/web/who.ts";
 
 /**
  * A `spaceTabs` resource: a tab on a space's page and in its side panel, or,
