@@ -156,7 +156,7 @@ Nothing to set. It reads `agentSources`, `model`, `planCredits`, `planTier`, `pr
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.98`, for `pairz` `1.0.0-rc.98`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.99`, for `pairz` `1.0.0-rc.99`: install it
 beside `pairz`.
 
 ## Listing

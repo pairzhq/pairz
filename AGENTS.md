@@ -10,7 +10,7 @@ npx pairz docs RecordDialog           # an export: its import, signature, doc, w
 npx pairz docs a record in a dialog   # a section, by its heading (or <page>#<heading>, as linked)
 ```
 
-It goes with `pairz@1.0.0-rc.98` and ships in the package (`node_modules/pairz/AGENTS.md`) with
+It goes with `pairz@1.0.0-rc.99` and ships in the package (`node_modules/pairz/AGENTS.md`) with
 every page it links (`node_modules/pairz/docs/`, listed with their sizes in [llms.txt](llms.txt)).
 Unsure of a name or an option? `npx pairz docs <name>`. Don't guess. As an Agent Skill:
 `npx skills add pairzhq/pairz`.
@@ -56,7 +56,7 @@ it keeps one contract for every caller:
 ## Start a project
 
 ```sh
-npx pairz@1.0.0-rc.98 init orders && cd orders     # Node 24 or newer
+npx pairz@1.0.0-rc.99 init orders && cd orders     # Node 24 or newer
 npm run check && npm run dev
 ```
 
@@ -72,7 +72,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.98). Read node_modules/pairz/AGENTS.md first, then
+This app runs on Pairz (pairz@1.0.0-rc.99). Read node_modules/pairz/AGENTS.md first, then
 node_modules/pairz/docs/digest.md; `npx pairz docs <topic or name>` looks up the rest.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
