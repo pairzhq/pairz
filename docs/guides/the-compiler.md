@@ -670,8 +670,9 @@ Action that only reads needs no reason.
 
 ### What it doesn't show
 
-- **What happens inside.** It shows declarations, not what `run` reads, writes or sends. Edge cases
-  stay the reviewer's job: the surface says where to look, not that the code is right.
+- **What happens inside.** It shows declarations, not what `run` reads, writes or sends (beyond
+  whether an unrecorded Action's own file writes). Edge cases stay the reviewer's job: the surface
+  says where to look, not that the code is right.
 - **`allow` beyond the made-up callers.** Each `allow` is asked about a person, an agent, a contact,
   someone signed out and a key, each with a minimal input. "Depends on input" means it reads the
   input to decide: read that `allow`. A routine and the maintenance key are on the feature's

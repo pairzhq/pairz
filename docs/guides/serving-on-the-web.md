@@ -439,10 +439,10 @@ export default defineAction({
 });
 ```
 
-An admin's screen calls it (through `POST /api/actions/people.import`, as them), or a script, as the
-system (`runtime.call("people.import", { people })`). Anything that fails midway, a hash it can't
-read, an identifier that's someone else's or a write of the app's, rolls it all back: no person, no
-account, no role, no record of the app's. Fix the input and run it again.
+An admin's screen calls it, as them, or a script, as the system
+(`runtime.call("people.import", { people })`). Anything that fails midway, a hash it can't read, an
+identifier that's someone else's or a write of the app's, rolls it all back: no person, no account,
+no role, no record of the app's. Fix the input and run it again.
 
 **The hashes it reads.** `password.import` and `email.import` keep a hash as it is, and make it
 again Pairz's way the first time its person signs in:
