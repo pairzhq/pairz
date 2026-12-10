@@ -98,7 +98,7 @@ test("a product package's entries import pairz by name", async () => {
 
 test("the package check fails on an entry that's stale, missing or left behind, and writes nothing", async () => {
   const root = pkg(FILES);
-  await assert.rejects(generatePackage(root, { check: true }), /features\/sign-in\/mod.ts/);
+  await assert.rejects(generatePackage(root, { check: true }), /features[\\/]sign-in[\\/]mod.ts/);
   assert.ok(!existsSync(join(root, "features/sign-in/mod.ts")));
   await generatePackage(root);
   await generatePackage(root, { check: true });
@@ -162,7 +162,7 @@ test("a resource kind's folder gathers its entries, a file each, and an entry's 
   // A folder in a kind's folder is no declaration.
   rmSync(join(root, "features/trips/resources/commands.ts"));
   mkdirSync(join(root, "features/trips/resources/commands/more"));
-  assert.throws(() => folders(root, true), /Unexpected declaration .*commands\/more/);
+  assert.throws(() => folders(root, true), /Unexpected declaration .*commands[\\/]more/);
 });
 
 test("a feature's name is the identifier a package exports it by", () => {
