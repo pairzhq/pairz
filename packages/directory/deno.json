@@ -11,6 +11,6 @@
     "pairz": "jsr:@pairz/pairz@1.0.0-rc.96"
   },
   "publish": {
-    "exclude": ["**/tests/", "**/*.test.ts", "**/*.test.tsx", "package.json", "tsconfig.json"]
+    "exclude": ["**/tests/", "**/*.test.ts", "**/*.test.tsx", "package.json"]
   }
 }

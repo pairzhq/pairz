@@ -18,7 +18,11 @@
   generated schema), `Json[]` any array (`type: "array"`). `unknown` stays an error, so that a field
   that takes anything is one someone meant.
 - **`Record<string, never>` is an Action input with no field:**
-  `{ type: "object", additionalProperties: false }`.
+  `{ type: "object", additionalProperties: false }`. **`NoFields`**, from `pairz`, gives the same
+  with `properties: {}`, the schema an Action without an input parameter gets.
+- **Unions from types:** kinds alone are one type list, null last
+  (`string | Record<string, unknown> | Json[]` is `type: ["string", "object", "array"]`), and any
+  other union is an `anyOf`, in the order written.
 - **Pairz's own features move to folders of their own,** built by the compiler: `identity`,
   `contacts` and `dev-sign-in` first, at `pairz/features/identity`, `pairz/features/contacts` (and
   `/web`) and `pairz/features/dev-sign-in`. `pairz/features/access` and its entries export them as
@@ -47,7 +51,9 @@
   loads none of it on the server.
 - **`T | null` in a type is `type: [T, "null"]` in its generated schema**, with `T`'s constraints
   beside it, as a hand-written schema says it, not `anyOf`. `@integer` on `number | null` gives
-  `type: ["integer", "null"]`. What it accepts is the same; run `pairz gen` to update the build.
+  `type: ["integer", "null"]`. An object or an embedded schema or null (`Open | null`,
+  `Infer<typeof schema> | null`) is `anyOf: [T, { type: "null" }]`, and a union's `anyOf` keeps the
+  order written (it was sorted). What it accepts is the same; run `pairz gen` to update the build.
 - **A string literal, or a union of them, is `{ type: "string", enum: [...] }`** in a generated
   schema, one literal an enum of one (it was `const`). Model providers' tool schemas want the type.
 - **`Record<string, T>` has no `properties: {}`** in its generated schema; `{}` keeps them.
@@ -57,6 +63,9 @@
 - **An optional `boolean` is a boolean in a generated schema,** not `enum: [false, true]`.
 - **`pairz gen` finds a Deno app's TypeScript without `node_modules` when another npm package, such
   as React, comes first in the app's module graph.**
+- **`pairz gen` reads `Infer<typeof schema>` on Deno, optional fields included,** where it read
+  `any` (an npm package's own dependencies come from Deno's cache), and a workspace package's bare
+  `pairz` no longer fails with "Debug Failure" without a `tsconfig.json`.
 
 ## 1.0.0-rc.96 — 2026-12-09
 
