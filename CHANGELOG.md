@@ -109,6 +109,14 @@
 - **Unions from types:** kinds alone are one type list, null last
   (`string | Record<string, unknown> | Json[]` is `type: ["string", "object", "array"]`), and any
   other union is an `anyOf`, in the order written.
+- **An event's schema from its type:** `defineEvent<T>({ description, allow? })` in
+  `events/<name>.ts`, and `pairz gen` writes its `schema` from `T`, by an Action input's rules
+  ([An event from its type](docs/guides/the-compiler.md#an-event-from-its-type)).
+- **A resource kind can be a folder, an entry a file:** `resources/<kind>/<name>.ts` is the entry
+  `<name>` of `resources.<kind>`, and an entry with a typed `run(input: I, …)` and no `input` gets
+  its `input` from `I`
+  ([A resource's entries](docs/guides/the-compiler.md#a-resources-entries-a-file-each)). Chat's
+  `tool()` takes no `input` then: `tool({ description, run: (input: I, ctx) => … })`.
 
 ### Fixed
 

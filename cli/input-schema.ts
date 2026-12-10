@@ -1,6 +1,6 @@
 /**
- * Build-time schemas for Actions, collections and their named queries. The app's modules are
- * type-checked, never loaded.
+ * Build-time schemas for Actions, collections and their named queries, events, and the entries of a
+ * resource kind's folder. The app's modules are type-checked, never loaded.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -14,10 +14,13 @@ import type { JSONSchema } from "../runtime/define.ts";
 
 type TS = typeof ts;
 type Schema = Exclude<JSONSchema, boolean> & { prefixItems?: Schema[] };
-/** An Action's `input` or a collection's `schema`, and each named query's `input`, by name. */
+/**
+ * An Action's or a resource entry's `input`, a collection's or an event's `schema`, and each named
+ * query's `input`, by name.
+ */
 export type Generated = { schema?: JSONSchema; queries?: Record<string, JSONSchema> };
 type Result = Generated & { error?: never } | { error: string; schema?: never; queries?: never };
-type Source = { file: string; kind: "actions" | "collections" };
+type Source = { file: string; kind: "actions" | "collections" | "events" | "resources" };
 type Options = { tsconfig?: string; ts?: TS };
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const order = (a: unknown, b: unknown) => compare(JSON.stringify(a), JSON.stringify(b));
@@ -631,11 +634,17 @@ function querySchemas(object: ts.Type, at: ts.Node, r: Reader) {
   return Object.keys(schemas).length ? schemas : undefined;
 }
 
-/** A collection's schema from defineCollection's document type. */
-function documentSchema(call: ts.CallExpression, r: Reader) {
+/**
+ * A collection's schema from defineCollection's document type, or an event's from defineEvent's
+ * data type: an object either way. An event's `_id`, if it has one, is a field like any other.
+ */
+function documentSchema(call: ts.CallExpression, r: Reader, kind: "collections" | "events") {
   const { api, checker } = r;
   const type = call.typeArguments?.[0];
-  if (!type) throw new Error("schema: give defineCollection a document type or a schema");
+  const [factory, what] = kind === "collections"
+    ? ["defineCollection", "a document"]
+    : ["defineEvent", "an event's data"];
+  if (!type) throw new Error(`schema: give ${factory} the type of ${what} or a schema`);
   const doc = checker.getTypeFromTypeNode(type);
   const members = doc.isUnion() ? doc.types : [doc];
   if (
@@ -644,9 +653,32 @@ function documentSchema(call: ts.CallExpression, r: Reader) {
       checker.isArrayType(t) || checker.isTupleType(t)
     )
   ) {
-    throw new Error("schema: a document must be an object");
+    throw new Error(`schema: ${what} must be an object`);
   }
-  return converter(r, type, true)(doc, "schema", type);
+  return converter(r, type, kind === "collections")(doc, "schema", type);
+}
+
+/**
+ * A resource entry's `input` (`resources/<kind>/<name>.ts`), whatever the kind: the type of its
+ * `run`'s first parameter, when it gives one and no `input`. The entry is the object as written, or
+ * the one a call wraps (`helper({ … })`).
+ */
+function entryInput(definition: ts.Expression, r: Reader): Generated | undefined {
+  const { checker } = r;
+  const object = checker.getTypeAtLocation(definition);
+  const run = object.getProperty("run");
+  if (!run || object.getProperty("input")) return;
+  const signatures = checker.getTypeOfSymbolAtLocation(run, definition).getCallSignatures();
+  const decl = signatures.length === 1 ? signatures[0].getDeclaration() : undefined;
+  const input = decl?.parameters.filter((p) => p.name.getText() !== "this")[0];
+  if (!input?.type) return;
+  return {
+    schema: converter(r, input.type, false)(
+      checker.getTypeFromTypeNode(input.type),
+      "input",
+      input.type,
+    ),
+  };
 }
 
 function declarationSchema(
@@ -661,7 +693,7 @@ function declarationSchema(
     (symbol.flags & api.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
       .valueDeclaration;
   const collection = kind === "collections";
-  const key = collection ? "schema" : "input";
+  const key = collection || kind === "events" ? "schema" : "input";
   const initial = exported &&
     (api.isExportAssignment(exported)
       ? exported.expression
@@ -684,8 +716,13 @@ function declarationSchema(
     } else break;
   }
   const call = api.isCallExpression(expr) ? expr : undefined;
-  const factory = collection ? "defineCollection" : "defineAction";
   const definition = call?.arguments[0] ?? expr;
+  if (kind === "resources") return entryInput(definition, r);
+  const factory = collection
+    ? "defineCollection"
+    : kind === "events"
+    ? "defineEvent"
+    : "defineAction";
   const object = checker.getTypeAtLocation(definition);
   const explicit = !!object.getProperty(key);
   if (
@@ -695,9 +732,13 @@ function declarationSchema(
     if (explicit || checker.getTypeAtLocation(call).getProperty(key)) return;
     throw new Error(`${key}: expected ${factory}({...}) or a declaration object`);
   }
+  // An event written as an object ({ schema } satisfies EventDef) has its schema.
+  if (kind === "events") {
+    return explicit || !call ? undefined : { schema: documentSchema(call, r, kind) };
+  }
   if (collection) {
     // A plain { indexes } extends an earlier collection.
-    const schema = explicit || !call ? undefined : documentSchema(call, r);
+    const schema = explicit || !call ? undefined : documentSchema(call, r, kind);
     const queries = querySchemas(object, definition, r);
     return schema || queries
       ? { ...(schema && { schema }), ...(queries && { queries }) }
@@ -720,9 +761,9 @@ function declarationSchema(
   };
 }
 
-/** Read Action input annotations, collection type arguments and query params with one app
- * TypeScript program. Results use the supplied file paths. Explicit schemas and declarations
- * needing none are skipped.
+/** Read Action input annotations, collection and event type arguments, query params and the
+ * first parameter of a resource entry's run with one app TypeScript program. Results use the
+ * supplied file paths. Explicit schemas and declarations needing none are skipped.
  */
 export async function schemasFromTypes(
   sources: readonly Source[],
@@ -761,7 +802,7 @@ export async function schemasFromTypes(
   );
   const r = reader(api, program);
   for (const { file, kind } of sources) {
-    const key = kind === "actions" ? "input" : "schema";
+    const key = kind === "actions" || kind === "resources" ? "input" : "schema";
     try {
       const source = program.getSourceFile(resolve(file));
       if (!source) throw new Error(`${key}: cannot read the file`);
@@ -774,6 +815,10 @@ export async function schemasFromTypes(
       const message = error instanceof Error ? error.message : String(error);
       const hint = kind === "actions"
         ? "write `input` by hand for this Action"
+        : kind === "resources"
+        ? "write `input` by hand for this entry"
+        : kind === "events"
+        ? "write `schema` by hand for this event"
         : message.startsWith("queries.")
         ? "write `input` by hand for this query"
         : "write `schema` by hand for this collection";

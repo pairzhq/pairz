@@ -769,11 +769,13 @@ export default {
 
 ### Events a feature declares
 
-`events: { "booking.confirmed": { schema, description?, allow? } }`. Code emits one with
-`ctx.emit(type, data)`, in the job's commit. Emitting a type nobody declared fails, so every event
-is in some feature's contract. `allow` says who may emit it from outside (`runtime.emit`, a View's
-handler). The runtime's own events (`<collection>.created`, `action.…`, `processor.…`) can't be
-declared.
+`events: { "booking.confirmed": { schema, description?, allow? } }`, or a file each in `events/`:
+`defineEvent<T>({ description?, allow? })` declares one by its data's type, and `pairz gen` writes
+its `schema` ([an event from its type](guides/the-compiler.md#an-event-from-its-type)). Code emits
+one with `ctx.emit(type, data)`, in the job's commit, checked against its schema. Emitting a type
+nobody declared fails, so every event is in some feature's contract. `allow` says who may emit it
+from outside (`runtime.emit`, a View's handler). The runtime's own events (`<collection>.created`,
+`action.…`, `processor.…`) can't be declared.
 
 ### Views
 
@@ -842,9 +844,12 @@ views: { "context:today": () => `Today is ${new Date().toISOString().slice(0, 10
 Agents act through the `tools` resource, which chat reads: each entry a tool, by name.
 `tool({ description, input?, run, offer?, title?, annotations?, aside? })`, from
 `pairz/features/chat`, types one from its JSON Schema. Its `run` is `(input, ctx)`, the other way
-round from an Action's. `ctx` is a `ToolContext`: it runs as the agent, for whom it works, where its
-chat is. An entry `{ action: "task.complete" }` is an Action as a tool: its description and input
-are the Action's, and calling it calls the Action.
+round from an Action's. Without `input`, the type of `run`'s first parameter is its input: in a file
+of its own, `resources/tools/<name>.ts`, `pairz gen` writes `input` from it
+([a resource's entries](guides/the-compiler.md#a-resources-entries-a-file-each)). `ctx` is a
+`ToolContext`: it runs as the agent, for whom it works, where its chat is. An entry
+`{ action: "task.complete" }` is an Action as a tool: its description and input are the Action's,
+and calling it calls the Action.
 
 ```ts
 import { tool } from "pairz/features/chat";

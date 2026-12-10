@@ -146,7 +146,9 @@ export type AccountSection = { view: string; order?: number; plans?: boolean };
 /** What `account.connect` answers: where to sign in, and (to paste back) where the person lands. */
 export type Connecting = { url: string; paste?: string };
 
-/** `account.changed`: an account connected, lost (needs reconnecting, revoked) or disconnected. */
+// `account.changed`'s data: an account connected, lost (needs reconnecting, revoked) or
+// disconnected. Its schema is this type's (events/account.changed.ts), so a `//` comment: a doc
+// comment would be a description the schema never had.
 export type Changed = {
   _id: string;
   person: string;

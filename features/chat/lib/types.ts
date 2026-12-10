@@ -161,18 +161,19 @@ export type ToolSource = {
   ): Promise<Record<string, Tool>>;
 };
 
+type ToolOptions<I> = Omit<Tool, "input" | "run"> & { run(input: I, ctx: ToolContext): unknown };
+
 /** A tool whose `run` input type comes from its JSON Schema. */
-export const tool = <const S extends JSONSchema>(
-  def: {
-    description: string;
-    input?: S;
-    run(input: Infer<S>, ctx: ToolContext): unknown;
-    offer?: Offer;
-    title?: string;
-    annotations?: ToolAnnotations;
-    aside?: boolean;
-  },
-): Tool => def as Tool;
+export function tool<const S extends JSONSchema>(def: ToolOptions<Infer<S>> & { input: S }): Tool;
+/**
+ * A tool whose input is its `run`'s first parameter's type (`run(input: Booking, ctx)`): in its own
+ * file, `resources/tools/<name>.ts`, `pairz gen` writes its `input` from that type. Without a type
+ * there, it has none, and takes any object.
+ */
+export function tool<I = unknown>(def: ToolOptions<I> & { input?: never }): Tool;
+export function tool(def: ToolOptions<never> & { input?: JSONSchema }): Tool {
+  return def as Tool;
+}
 
 /** Chat's settings: the `chat` resource, which an app patches (`resources: { chat: { maxHops: 3 } }`). */
 export type ChatSettings = {

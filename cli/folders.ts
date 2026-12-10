@@ -21,7 +21,11 @@ type Primitive = typeof primitives[number];
  * `contract.web.ts`, what only its web side exports (what loads only in the browser).
  */
 const CONTRACTS = ["contract.ts", "contract.web.ts"];
-type Entry = { file: string; kind: Primitive; key: string; port?: string };
+/**
+ * A declaration's file: its kind, its name, and the folder that groups it where a kind has one: an
+ * adapter's port (`adapters/<port>/<name>.ts`), a resource's kind (`resources/<kind>/<name>.ts`).
+ */
+type Entry = { file: string; kind: Primitive; key: string; port?: string; group?: string };
 type Host = "mod" | "web" | "terminal";
 type Folder = {
   name: string;
@@ -57,8 +61,11 @@ function scan(folder: Folder, kind: Primitive, parts: string[] = []) {
   const dir = join(folder.source, kind, ...parts);
   for (const item of entries(dir)) {
     const file = join(dir, item.name);
+    // A port's folder holds its adapters; a resource kind's folder, at the top or in a host's,
+    // holds its entries, a file each.
     const nested = kind === "views" || kind === "routes" ||
-      !parts.length && (kind === "adapters" || hostOf(kind, item.name));
+      !parts.length && (kind === "adapters" || hostOf(kind, item.name)) ||
+      kind === "resources" && parts.length === (hostOf(kind, parts[0]) ? 1 : 0);
     if (item.isDirectory() && nested) {
       scan(folder, kind, [...parts, item.name]);
       continue;
@@ -80,15 +87,27 @@ function scan(folder: Folder, kind: Primitive, parts: string[] = []) {
       kind,
       key,
       port: kind === "adapters" ? parts[0] : undefined,
+      group: kind === "resources" ? prefix[0] : undefined,
     };
+    const own = folder.entries[host];
     if (
-      folder.entries[host].some((e) =>
-        e.kind === kind && e.port === entry.port && e.key === entry.key
+      own.some((e) =>
+        e.kind === kind && e.port === entry.port && e.group === entry.group && e.key === entry.key
       )
     ) {
       throw new Error(`${file}: duplicate ${kind} name "${entry.key}".`);
     }
-    folder.entries[host].push(entry);
+    // A resource kind is a file of its entries or a folder of them, never both.
+    const kindOf = (e: Entry) => e.kind === "resources" ? e.group ?? e.key : undefined;
+    if (
+      kind === "resources" &&
+      own.some((e) => kindOf(e) === kindOf(entry) && !e.group !== !entry.group)
+    ) {
+      throw new Error(
+        `${file}: resources "${kindOf(entry)}" is both a file and a folder; keep one.`,
+      );
+    }
+    own.push(entry);
   }
 }
 
@@ -194,27 +213,44 @@ export function modules(
       add("feature", folder.fields[host]);
       props.push("  ...feature,");
     }
-    const groups = new Map<string, string[]>();
+    // A kind's lines; a resource kind's folder is an object of its own among them.
+    type Folded = { group: string; lines: string[] };
+    const groups = new Map<string, (string | Folded)[]>();
     const ports = new Map<string, string[]>();
     const documents: string[] = [];
     let queried = false;
     const bindings = new Set<string>(pkg ? [identifier] : []);
     for (const entry of folder.entries[host]) {
-      const words = [entry.port, entry.key].filter(Boolean).join(" ").match(/[a-zA-Z0-9]+/g) ?? [];
+      const words = [entry.port ?? entry.group, entry.key].filter(Boolean).join(" ")
+        .match(/[a-zA-Z0-9]+/g) ?? [];
       const base = entry.kind.slice(0, -1) +
         words.map((word) => word[0].toUpperCase() + word.slice(1)).join("");
       let id = base;
       for (let suffix = 2; bindings.has(id); suffix++) id = base + suffix;
       bindings.add(id);
       add(id, entry.file);
-      const group = entry.port ? ports : groups;
-      const key = entry.port ?? entry.kind;
-      const lines = group.get(key) ?? [];
+      let lines: string[];
+      if (entry.port) {
+        lines = ports.get(entry.port) ?? [];
+        ports.set(entry.port, lines);
+      } else {
+        const items = groups.get(entry.kind) ?? [];
+        groups.set(entry.kind, items);
+        let sub: Folded | undefined;
+        if (entry.group) {
+          sub = items.find((item): item is Folded =>
+            typeof item !== "string" && item.group === entry.group
+          );
+          if (!sub) items.push(sub = { group: entry.group, lines: [] });
+        }
+        lines = sub?.lines ?? items as string[];
+      }
       const { schema, queries } = schemas.get(entry.file) ?? {};
       const name = JSON.stringify(entry.key);
       if (schema === undefined && !queries) lines.push(`${name}: ${id},`);
       else {
-        const key = entry.kind === "actions" ? "input" : "schema";
+        // An Action's input; a resource's, from its run's (`resources/<kind>/<name>.ts`).
+        const key = entry.kind === "actions" || entry.kind === "resources" ? "input" : "schema";
         lines.push(`${name}: {`, `  ...${id},`);
         if (schema !== undefined) lines.push(...indent(`${key}: ${literal(schema)},`, "  "));
         if (queries) {
@@ -237,7 +273,6 @@ export function modules(
           documents.push(`      ${name}: DocumentOf<typeof ${id}>;`);
         }
       }
-      group.set(key, lines);
     }
     if (ports.size) {
       groups.set(
@@ -252,7 +287,11 @@ export function modules(
     for (const [kind, lines] of groups) {
       props.push(
         `  ${kind}: {`,
-        ...lines.map((line) => "    " + line),
+        ...lines.flatMap((line) =>
+          typeof line === "string"
+            ? [line]
+            : [`${JSON.stringify(line.group)}: {`, ...line.lines.map((l) => "  " + l), "},"]
+        ).map((line) => "    " + line),
         "  },",
       );
     }

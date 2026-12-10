@@ -570,11 +570,12 @@
                 "type": "string"
               },
               "status": {
+                "type": "string",
                 "enum": [
                   "connected",
+                  "disconnected",
                   "needs_reconnect",
-                  "revoked",
-                  "disconnected"
+                  "revoked"
                 ]
               }
             },
@@ -4637,24 +4638,24 @@
           "schema": {
             "type": "object",
             "properties": {
-              "thread": {
-                "type": "string"
-              },
               "agent": {
-                "type": "string"
-              },
-              "trigger": {
                 "type": "string"
               },
               "hops": {
                 "type": "integer"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string"
               }
             },
             "required": [
-              "thread",
               "agent",
-              "trigger",
-              "hops"
+              "hops",
+              "thread",
+              "trigger"
             ]
           },
           "internal": true
@@ -21011,16 +21012,16 @@
           "input": {
             "type": "object",
             "properties": {
-              "space": {
+              "reason": {
                 "type": "string"
               },
-              "reason": {
+              "space": {
                 "type": "string"
               }
             },
             "required": [
-              "space",
-              "reason"
+              "reason",
+              "space"
             ]
           },
           "offer": "decides"

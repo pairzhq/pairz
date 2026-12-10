@@ -5,7 +5,7 @@
 import type { AppDocument, AppName, LocalQuery, ViewName } from "./names.ts";
 import type { FromSchema, JSONSchema } from "json-schema-to-ts";
 import { emptyInput } from "./action-input.ts";
-import { missingCollectionSchema } from "./collection.ts";
+import { missingSchema } from "./collection.ts";
 import type { Pipeline } from "./aggregate.ts";
 import type { Metrics } from "./metrics.ts";
 import type { Scheduled, ScheduleDef, ScheduleOptions, SchedulePatch } from "./schedules.ts";
@@ -552,7 +552,8 @@ export type ProcessorDef = {
  * an Action's lifecycle): what its data holds. Emitting a type nobody
  * declared fails, so every event is in some feature's contract. Every event
  * is durable: written in the emitting job's commit, then handled by
- * Processors in jobs of their own.
+ * Processors in jobs of their own. `defineEvent<T>` declares one by its
+ * data's type, for `pairz gen` to write its schema from.
  */
 export type EventDef = {
   description?: string;
@@ -894,7 +895,19 @@ export function defineCollection<T extends object>(
   def: CollectionOptions<T> & { schema?: JSONSchema },
 ): CollectionOptions<T> & { schema: JSONSchema };
 export function defineCollection(def: Omit<CollectionDef, "schema"> & { schema?: JSONSchema }) {
-  return def.schema === undefined ? { ...def, schema: missingCollectionSchema } : def;
+  return def.schema === undefined ? { ...def, schema: missingSchema } : def;
+}
+
+type EventOptions = Omit<EventDef, "schema">;
+
+/** An event whose data is what its JSON Schema says. */
+export function defineEvent<const S extends JSONSchema>(
+  def: EventOptions & { schema: S },
+): EventOptions & { schema: S };
+/** Declare the type of an event's data for pairz gen to turn into the event's schema. */
+export function defineEvent<T extends object>(def: EventOptions & { schema?: never }): EventDef;
+export function defineEvent(def: EventOptions & { schema?: JSONSchema }): EventDef {
+  return def.schema === undefined ? { ...def, schema: missingSchema } : def as EventDef;
 }
 
 type ActionOptions<I, R> = Omit<ActionDef, "input" | "run" | "allow"> & {

@@ -231,7 +231,7 @@
         {
           "title": "The compiler: features from folders",
           "slug": "guides/the-compiler",
-          "description": "Start an app with pairz init. Generate feature entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
+          "description": "Start an app with pairz init. Generate feature entry points, Action inputs, collection and event schemas, and resource entries' inputs from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
         },
         {
           "title": "Chats: their lists, archive and files",

@@ -390,7 +390,39 @@ export const accounts: Feature = defineFeature({
     },
   },
   events: {
-    "account.changed": eventAccountChanged,
+    "account.changed": {
+      ...eventAccountChanged,
+      schema: {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "needs_reconnect",
+              "revoked"
+            ]
+          }
+        },
+        "required": [
+          "_id",
+          "person",
+          "provider",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   resources: {
     "accountProviders": resourceAccountProviders,

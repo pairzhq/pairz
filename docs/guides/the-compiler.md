@@ -1,6 +1,6 @@
 ---
 title: "The compiler: features from folders"
-description: "Start an app with pairz init. Generate feature entry points, Action inputs and collection schemas from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
+description: "Start an app with pairz init. Generate feature entry points, Action inputs, collection and event schemas, and resource entries' inputs from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key."
 section: Guides
 order: 10
 ---
@@ -45,10 +45,11 @@ Keep named queries with the collection they read.
 | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `collections/order.ts`           | Collection `order`, including its schema, indexes and queries                        |
 | `actions/order.ship.ts`          | Action `order.ship` (keep the dots in its filename)                                  |
-| `events/order.shipped.ts`        | Event `order.shipped`                                                                |
+| `events/order.shipped.ts`        | Event `order.shipped`, including its data's schema                                   |
 | `processors/receipt.ts`          | Processor `receipt`                                                                  |
 | `schedules/dispatch.ts`          | Schedule `dispatch`                                                                  |
 | `resources/tools.ts`             | The object of entries under `resources.tools`                                        |
+| `resources/steps/ship.ts`        | The entry `ship` of `resources.steps`: a kind's folder holds an entry a file         |
 | `adapters/mail/local.ts`         | `adapters.mail.local`                                                                |
 | `routes/orders.ts`               | The Route at `/orders`                                                               |
 | `views/orders.ts`                | Text View `orders`                                                                   |
@@ -272,6 +273,87 @@ export default defineCollection({ schema });
 `pairz gen` and `pairz gen --check` stop on a conversion failure. It names the source file and field
 and leaves the build alone. Ejecting writes the current schemas into the feature's own `mod.ts`.
 After ejection, maintain those schemas there.
+
+## An event from its type
+
+A feature declares each event it emits, beyond its collections' changes and its Actions' lifecycle,
+in a file of `events/` named as the event. Give `defineEvent` the type of its data. In
+`features/orders/events/order.shipped.ts`:
+
+```ts
+import { defineEvent } from "pairz";
+
+export interface Shipped {
+  order: string;
+  /** @integer @minimum 1 */
+  boxes: number;
+  carrier?: "post" | "courier";
+}
+
+export default defineEvent<Shipped>({ description: "An order left the warehouse" });
+```
+
+The compiler writes the event's `schema` into the generated feature, with the same type rules,
+comments and tags as an Action's input: a closed object, unless an index signature opens it
+(`[field: string]: unknown`). An `_id` is a field like any other. Here:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "boxes": { "type": "integer", "minimum": 1 },
+    "carrier": { "type": "string", "enum": ["courier", "post"] },
+    "order": { "type": "string" }
+  },
+  "required": ["boxes", "order"],
+  "additionalProperties": false
+}
+```
+
+`ctx.emit("order.shipped", data)` is checked against it. The type doesn't type `emit` or a
+Processor's `event.data`: export it, as here, and import it where you emit or hear the event. The
+interface's own doc comment would be the schema's `description`, so comment it with `//`. An
+explicit `schema` wins (`defineEvent({ schema })`). Starting a type-only event without its generated
+schema reports the event's name and how to fix it.
+
+## A resource's entries, a file each
+
+A resource kind can be a folder: `resources/<kind>/<name>.ts` is the entry `<name>` of
+`resources.<kind>`, and the compiler gathers the folder's files into that kind's object. A kind is a
+file of entries or a folder of them, never both; a host's are in its folder
+(`resources/web/<kind>/<name>.ts`).
+
+**An entry's `input` from its `run`.** An entry whose default export has a `run` with a typed first
+parameter, `run(input: I, …)`, and no `input` gets `input` written from `I`, with the same type
+rules, comments and tags as an Action's input. The entry is the object as written, or the one a call
+wraps (`helper({ … })`, the call's first argument). An entry with an `input` of its own, or whose
+`run` leaves its first parameter untyped, is left as it is. The runtime gives resources no meaning:
+the feature that reads a kind says what its entries' `run` and `input` are for. In
+`features/orders/resources/steps/ship.ts`, for a `steps` kind another feature runs:
+
+```ts
+import type { Context } from "pairz";
+
+export default {
+  description: "Ships an order",
+  run: async (input: {
+    order: string;
+    /** @minimum 1 */
+    boxes?: number;
+  }, ctx: Context) => await ctx.call("order.ship", input),
+};
+```
+
+The generated feature has `resources.steps.ship` with `input`:
+
+```json
+{
+  "type": "object",
+  "properties": { "boxes": { "type": "number", "minimum": 1 }, "order": { "type": "string" } },
+  "required": ["order"],
+  "additionalProperties": false
+}
+```
 
 ## A named query's input from its type
 
@@ -589,7 +671,7 @@ declaration at a time, and declares the same (its name is its folder's). Keep it
 | The Action `"order.ship": { … }`                           | `actions/order.ship.ts`: `export default defineAction({ … })`     |
 | The collection `order`, with its queries                   | `collections/order.ts`: `export default defineCollection<T>({…})` |
 | An event, Processor or schedule `x`                        | `events/x.ts`, `processors/x.ts`, `schedules/x.ts`                |
-| `resources.names` (its object of entries)                  | `resources/names.ts`                                              |
+| `resources.names` (its object of entries)                  | `resources/names.ts`, or an entry a file: `resources/names/x.ts`  |
 | `adapters.mail.local`                                      | `adapters/mail/local.ts`                                          |
 | The Route `/hooks/voice/:name/over`                        | `routes/hooks/voice/[name]/over.ts`                               |
 | The View `context:notes`                                   | `views/context/notes.ts`                                          |
@@ -599,9 +681,11 @@ declaration at a time, and declares the same (its name is its folder's). Keep it
 
 1. `git mv` the file to `feature.ts`, so its history follows, then move each declaration out to its
    own file, with a default export.
-2. Give Action inputs and documents types where the type says what the schema did, by the rules
-   above. Keep a schema by hand where it can't (`input`, `schema`): an event's `schema` and a tool's
-   `input` are always written by hand, since the compiler reads neither from a type.
+2. Give Action inputs, documents and events' data types where the type says what the schema did, by
+   the rules above. A resource entry with a `run` and an `input` moves to a file of its own
+   (`resources/<kind>/<name>.ts`), its `run` typed and its `input` gone
+   ([a resource's entries](#a-resources-entries-a-file-each)). Keep a schema by hand where the type
+   can't say it (`input`, `schema`).
 3. Run `pairz gen`, import the feature from `#pairz/features/<name>/mod.ts`, and compare its
    `describe()`: a difference is a change to what it declares.
 

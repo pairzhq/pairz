@@ -105,9 +105,13 @@ async function names(root: string, features: Feature[], front: string[], committ
 }
 
 async function schemasFor(root: string, selected: ReturnType<typeof folders>) {
+  // Actions, collections and events; and each entry of a resource kind's folder, any host's.
   const files = selected.flatMap((folder) =>
-    folder.entries.mod.flatMap(({ file, kind }) =>
-      kind === "actions" || kind === "collections" ? [{ file, kind }] : []
+    Object.values(folder.entries).flat().flatMap(({ file, kind, group }) =>
+      kind === "actions" || kind === "collections" || kind === "events" ||
+        kind === "resources" && group
+        ? [{ file, kind }]
+        : []
     )
   );
   const config = join(root, "tsconfig.json");

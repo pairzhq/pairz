@@ -845,3 +845,155 @@ test("NoFields is an input with no field, as an Action without an input paramete
   check({});
   assert.throws(() => check({ any: 1 }), { code: "invalid" });
 });
+
+test("an event's data type gives its schema, closed unless an index signature opens it", async () => {
+  const dir = tempDir();
+  const define = fileURLToPath(new URL("../runtime/define.ts", import.meta.url)).replaceAll(
+    "\\",
+    "/",
+  );
+  const head = `import { defineEvent, type EventDef } from ${JSON.stringify(define)};\n`;
+  const write = (name: string, source: string) => {
+    const path = join(dir, `${name}.ts`);
+    writeFileSync(path, head + source);
+    return path;
+  };
+  const closed = write(
+    "order.shipped",
+    `// Not a description: a line comment.
+    type Shipped = {
+      // Its own id is a field like any other.
+      _id: string;
+      /** Who shipped it. */
+      by: string;
+      /** @integer @minimum 1 */
+      boxes: number;
+      carrier: "post" | "courier";
+      note?: string;
+    };
+    export default defineEvent<Shipped>({ description: "An order shipped" });`,
+  );
+  const open = write(
+    "turn.requested",
+    `export default defineEvent<{
+      thread: string;
+      /** @integer */
+      hops: number;
+      [field: string]: unknown;
+    }>({ description: "A turn is to be taken" });`,
+  );
+  const explicit = write(
+    "order.paid",
+    "export default defineEvent({ schema: { type: 'object' } });",
+  );
+  const written = write(
+    "order.lost",
+    "const lost: EventDef = { schema: { type: 'object' } };\nexport default lost;",
+  );
+  const untyped = write("order.found", "export default defineEvent({ description: 'Found' });");
+  const scalar = write("order.count", "export default defineEvent<string>({});");
+  const results = await schemasFromTypes(
+    [closed, open, explicit, written, untyped, scalar].map((file) => ({ file, kind: "events" })),
+    { ts },
+  );
+  assert.deepEqual(generated(results, closed), {
+    type: "object",
+    properties: {
+      _id: { type: "string" },
+      boxes: { type: "integer", minimum: 1 },
+      by: { type: "string", description: "Who shipped it." },
+      carrier: { type: "string", enum: ["courier", "post"] },
+      note: { type: "string" },
+    },
+    required: ["_id", "boxes", "by", "carrier"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(generated(results, open), {
+    type: "object",
+    properties: { hops: { type: "integer" }, thread: { type: "string" } },
+    required: ["hops", "thread"],
+  });
+  // Written by hand, with defineEvent or as an object: left as it is.
+  assert.equal(results.get(explicit), undefined);
+  assert.equal(results.get(written), undefined);
+  const hint = "write `schema` by hand for this event";
+  assert.match(
+    results.get(untyped)?.error ?? "",
+    /schema: give defineEvent the type of an event's data or a schema/,
+  );
+  assert.match(results.get(scalar)?.error ?? "", /schema: an event's data must be an object/);
+  for (const file of [untyped, scalar]) assert.ok(results.get(file)?.error?.endsWith(hint));
+});
+
+test("a resource entry's input comes from its run's typed first parameter, whatever its kind", async () => {
+  const dir = tempDir();
+  const write = (name: string, source: string) => {
+    const path = join(dir, `${name}.ts`);
+    writeFileSync(path, source);
+    return path;
+  };
+  // A helper that passes its entry through, as chat's tool() does.
+  const helper = "const entry = <I>(def: { description: string; run(input: I, ctx: unknown): " +
+    "unknown }) => def;\n";
+  const wrapped = write(
+    "book",
+    `${helper}type Booking = {
+      // The trip's code.
+      trip: string;
+      /** @minimum 1 */
+      seats: number;
+      note?: string;
+    };
+    export default entry({ description: "Books seats", run: (input: Booking, _ctx) => input.seats });`,
+  );
+  const plain = write(
+    "greet",
+    `export default {
+      description: "Greets someone",
+      run(input: { name: string; [field: string]: unknown }, _ctx: unknown) { return input.name; },
+    };`,
+  );
+  const empty = write(
+    "hang_up",
+    `${helper}export default entry({ description: "Hangs up", run(_: Record<string, never>) {} });`,
+  );
+  const explicit = write(
+    "search",
+    `export default { input: { type: "object" }, run(input: { q: string }) { return input.q; } };`,
+  );
+  const untyped = write(
+    "ping",
+    `${helper}export default entry({ description: "Pings", run: (_input, _ctx) => "pong" });`,
+  );
+  const settings = write("helper", `export default { model: "fake/echo" };`);
+  const dated = write("later", "export default { run(input: { at: Date }) {} };");
+  const results = await schemasFromTypes(
+    [wrapped, plain, empty, explicit, untyped, settings, dated].map((file) => ({
+      file,
+      kind: "resources" as const,
+    })),
+    { ts },
+  );
+  assert.deepEqual(generated(results, wrapped), {
+    type: "object",
+    properties: {
+      note: { type: "string" },
+      seats: { type: "number", minimum: 1 },
+      trip: { type: "string" },
+    },
+    required: ["seats", "trip"],
+    additionalProperties: false,
+  });
+  assert.deepEqual(generated(results, plain), {
+    type: "object",
+    properties: { name: { type: "string" } },
+    required: ["name"],
+  });
+  assert.deepEqual(generated(results, empty), { type: "object", additionalProperties: false });
+  // An input written by hand, a run without a type, no run at all: nothing to write.
+  for (const file of [explicit, untyped, settings]) assert.equal(results.get(file), undefined);
+  const message = results.get(dated)?.error ?? "";
+  for (const part of [dated, "input.at", "Date", "write `input` by hand for this entry"]) {
+    assert.ok(message.includes(part), message);
+  }
+});

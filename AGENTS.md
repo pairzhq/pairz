@@ -109,7 +109,7 @@ A line each. Each name links the detail and the code.
   `direct` writes to it, not every write: an Action still writes as its caller, under the rules.
 - **[A schema says what a document is, and every write keeps to it.](docs/reference.md#collections)**
 - **[A collection's schema from its type](docs/guides/the-compiler.md#a-collection-from-its-type),**
-  and an Action's input from `run`'s.
+  an event's too (`defineEvent<T>`), and an Action's or a tool's input from `run`'s.
 - **[Rules at the data, `shared` first](docs/reference.md#rules-guard-and-labels),** then a `guard`
   (`byCollection`; larger rules in `lib/guards/<collection>.ts`). Don't filter by who's asking
   inside an Action.

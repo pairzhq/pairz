@@ -1758,7 +1758,32 @@ export const chat: Feature = defineFeature({
     },
   },
   events: {
-    "turn.requested": eventTurnRequested,
+    "turn.requested": {
+      ...eventTurnRequested,
+      schema: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "hops": {
+            "type": "integer"
+          },
+          "thread": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "hops",
+          "thread",
+          "trigger"
+        ]
+      },
+    },
   },
   processors: {
     "chat.failed": processorChatFailed,

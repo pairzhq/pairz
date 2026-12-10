@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { folders, GENERATED, identifierOf } from "../folders.ts";
+import { folders, GENERATED, identifierOf, modules } from "../folders.ts";
 import { generatePackage } from "../generate.ts";
 import { tempDir, test } from "../../testing/mod.ts";
 
@@ -109,6 +109,54 @@ test("the package check fails on an entry that's stale, missing or left behind, 
   // A hand-written entry beside generated ones is a misplaced file, as in an app.
   writeFileSync(join(root, "features/sign-in/terminal.ts"), "export default {};\n");
   await assert.rejects(generatePackage(root), /Unexpected declaration .*terminal.ts/);
+});
+
+test("a resource kind's folder gathers its entries, a file each, and an entry's input goes on it", () => {
+  const root = pkg({
+    "features/trips/resources/names.ts": "export default { trip: {} };\n",
+    "features/trips/resources/commands/book.ts": "export default { run() {} };\n",
+    "features/trips/resources/commands/cancel.ts": "export default { run() {} };\n",
+    "features/trips/resources/web/palette/trips.ts": "export default { view: 'trips' };\n",
+  });
+  const [folder] = folders(root, true);
+  const book = join(folder.source, "resources/commands/book.ts");
+  const input = { type: "object", properties: {}, additionalProperties: false } as const;
+  const files = modules(folder, folder.source, new Map([[book, { schema: input }]]), "pairz");
+  const mod = files.get(join(folder.source, "mod.ts"))!;
+  assert.match(mod, /^import resourceCommandsBook from "\.\/resources\/commands\/book.ts";$/m);
+  assert.ok(
+    mod.includes(
+      [
+        "  resources: {",
+        '    "commands": {',
+        '      "book": {',
+        "        ...resourceCommandsBook,",
+        "        input: {",
+        '          "type": "object",',
+        '          "properties": {},',
+        '          "additionalProperties": false',
+        "        },",
+        "      },",
+        '      "cancel": resourceCommandsCancel,',
+        "    },",
+        '    "names": resourceNames,',
+        "  },",
+      ].join("\n"),
+    ),
+    mod,
+  );
+  // In a host's folder too: that host's.
+  assert.match(
+    files.get(join(folder.source, "web.ts"))!,
+    /resources: \{\n {4}"palette": \{\n {6}"trips": resourcePaletteTrips,\n {4}\},/,
+  );
+  // A kind is a file of entries or a folder of them: not both.
+  writeFileSync(join(root, "features/trips/resources/commands.ts"), "export default {};\n");
+  assert.throws(() => folders(root, true), /resources "commands" is both a file and a folder/);
+  // A folder in a kind's folder is no declaration.
+  rmSync(join(root, "features/trips/resources/commands.ts"));
+  mkdirSync(join(root, "features/trips/resources/commands/more"));
+  assert.throws(() => folders(root, true), /Unexpected declaration .*commands\/more/);
 });
 
 test("a feature's name is the identifier a package exports it by", () => {
