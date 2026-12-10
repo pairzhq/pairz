@@ -98,12 +98,6 @@
   `Collection "expense" indexes "supplierId", a field its schema doesn't have: its fields are amount, supplier. Add "supplierId" to the schema, or index one of its fields`.
   A field it has but doesn't type as a scalar is said as before. Test:
   `runtime/tests/warnings.test.ts`.
-- **A type error on a name `pairz gen` hasn't seen says to run it.** Each list of names in
-  `pairz-env.d.ts` ends with `RunPairzGenIfNew` (from `pairz`), a type no string is, so
-  `ctx.db.collection("item")` before gen fails with
-  `…not assignable to parameter of type 'RunPairzGenIfNew | "order"'`. A names file written before
-  has none, and `pairz gen --check` still passes it; `pairz gen` adds it.
-  [Typed names](docs/guides/the-compiler.md#typed-names). Test: `testing/compiler.test.ts`.
 - **A date-time with no zone shows as written in `DetailList`.** `2026-11-16 14:30:05` (a day-time,
   as `DateTimePicker` and `nowIn` write it) was read as an instant in the browser's zone and said in
   words; it's now its date and time as written, whatever the page's or the app's zone. One with a

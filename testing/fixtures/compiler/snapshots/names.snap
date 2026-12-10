@@ -4,15 +4,15 @@ import type {} from "./app.ts";
 
 declare module "pairz" {
   interface AppNames {
-    actions: "credential.revoke" | "invoice.issue" | "order.ship" | "person.email" | "person.rename" | "person.set" | "session.end" | "session.start" | import("pairz").RunPairzGenIfNew;
-    queries: "credential.actor" | "invoice.billed" | "invoice.customers" | "order.counted" | "order.latest" | "order.pending" | "person.profile" | import("pairz").RunPairzGenIfNew;
-    collections: "credential" | "invoice" | "order" | "person" | import("pairz").RunPairzGenIfNew;
+    actions: "credential.revoke" | "invoice.issue" | "order.ship" | "person.email" | "person.rename" | "person.set" | "session.end" | "session.start";
+    queries: "credential.actor" | "invoice.billed" | "invoice.customers" | "order.counted" | "order.latest" | "order.pending" | "person.profile";
+    collections: "credential" | "invoice" | "order" | "person";
     collectionOwners: {
       "credential": "identity";
       "invoice": "orders";
       "order": "orders";
       "person": "identity";
     };
-    views: "order.history" | "orders" | "screen:orders" | "tool:ship_order" | import("pairz").RunPairzGenIfNew;
+    views: "order.history" | "orders" | "screen:orders" | "tool:ship_order";
   }
 }

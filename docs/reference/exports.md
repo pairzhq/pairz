@@ -1418,20 +1418,6 @@ type Row = Record<string, unknown>
 
 A row a SQL statement returned, as the database driver gives it.
 
-### RunPairzGenIfNew
-
-```ts
-import type { RunPairzGenIfNew } from "pairz";
-type RunPairzGenIfNew = string & {
-  readonly [notGenerated]: never;
-}
-```
-
-A member of each list of names `pairz gen` writes (`pairz-env.d.ts`) that no string is: it
-stands for the names gen hasn't seen yet, so the type error on a name added since says what to
-do. `Argument of type '"item"' is not assignable to parameter of type 'RunPairzGenIfNew |
-"order"'`: when `item` is new, run `pairz gen`; when it isn't, it's not one of the app's names.
-
 ### Runtime
 
 ```ts

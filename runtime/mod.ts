@@ -2,7 +2,7 @@
 export interface AppNames {}
 /** Document types by feature and collection, contributed by generated assemblies. */
 export interface AppDocuments {}
-export type { AppName, LocalQuery, RunPairzGenIfNew, ViewName } from "./names.ts";
+export type { AppName, LocalQuery, ViewName } from "./names.ts";
 export * from "./define.ts";
 export { createRuntime, type Runtime } from "./runtime.ts";
 export { type Runtimes, runtimes, toUnit } from "./runtimes.ts";
