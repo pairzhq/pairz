@@ -412,7 +412,11 @@ test("who gets in: members, or anyone with a link one; and only to paths on the 
     const landing = (grant: string, to: string, at = host) =>
       `https://${at}/__pairz/grant?g=${encodeURIComponent(grant)}&to=${encodeURIComponent(to)}`;
     assertEquals((await b.send(landing(g, "//evil.test/"))).status, 400);
-    assertEquals((await b.send(landing(g.slice(0, -2) + "xx", "/"))).status, 403);
+    // A signature changed where every character counts: its last one carries 2 bits no decoder
+    // reads, so changing the end alone can leave the same bytes (and a good grant).
+    const [body, mac] = g.split(".");
+    const forged = `${body}.${mac[0] === "A" ? "B" : "A"}${mac.slice(1)}`;
+    assertEquals((await b.send(landing(forged, "/"))).status, 403);
 
     // A grant, or a cookie, for one preview opens no other.
     const other = urlIn(await tool({ port: 3000 }));
