@@ -26009,13 +26009,13 @@
           "input": {
             "type": "object",
             "properties": {
-              "url": {
-                "type": "string",
-                "description": "The page's address."
-              },
               "start": {
                 "type": "integer",
                 "description": "Where in the page's text to start (default 0)."
+              },
+              "url": {
+                "type": "string",
+                "description": "The page's address."
               }
             },
             "required": [
@@ -26031,21 +26031,21 @@
           "input": {
             "type": "object",
             "properties": {
-              "query": {
-                "type": "string",
-                "description": "What to search for."
-              },
               "count": {
                 "type": "integer",
                 "description": "How many results (default 5)."
+              },
+              "country": {
+                "type": "string",
+                "description": "Results' country, such as `us` or `br`."
               },
               "language": {
                 "type": "string",
                 "description": "Results' language, such as `en` or `pt`."
               },
-              "country": {
+              "query": {
                 "type": "string",
-                "description": "Results' country, such as `us` or `br`."
+                "description": "What to search for."
               }
             },
             "required": [

@@ -7,7 +7,8 @@ import adapterSearchDuckduckgo from "./adapters/search/duckduckgo.ts";
 import adapterSearchFake from "./adapters/search/fake.ts";
 import adapterSearchSerper from "./adapters/search/serper.ts";
 import resourceCost from "./resources/cost.ts";
-import resourceTools from "./resources/tools.ts";
+import resourceToolsReadPage from "./resources/tools/read_page.ts";
+import resourceToolsWebSearch from "./resources/tools/web_search.ts";
 import viewToolReadPage from "./views/tool/read_page.ts";
 import viewToolWebSearch from "./views/tool/web_search.ts";
 
@@ -69,7 +70,56 @@ export const webTools: Feature = defineFeature({
   ...feature,
   resources: {
     "cost": resourceCost,
-    "tools": resourceTools,
+    "tools": {
+      "read_page": {
+        ...resourceToolsReadPage,
+        input: {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "description": "Where in the page's text to start (default 0)."
+            },
+            "url": {
+              "type": "string",
+              "description": "The page's address."
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "web_search": {
+        ...resourceToolsWebSearch,
+        input: {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "description": "How many results (default 5)."
+            },
+            "country": {
+              "type": "string",
+              "description": "Results' country, such as `us` or `br`."
+            },
+            "language": {
+              "type": "string",
+              "description": "Results' language, such as `en` or `pt`."
+            },
+            "query": {
+              "type": "string",
+              "description": "What to search for."
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+      },
+    },
   },
   views: {
     "tool:read_page": viewToolReadPage,
