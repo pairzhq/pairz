@@ -10,25 +10,30 @@
  */
 import { defineAction, people, personOf } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
-import { answersIn, arm, editable, fields, forbidden, invalid, timing } from "../lib/routines.ts";
+import {
+  answersIn,
+  arm,
+  editable,
+  forbidden,
+  invalid,
+  type RoutineInput,
+  timing,
+} from "../lib/routines.ts";
 import { type Given, normalize } from "../lib/schedule.ts";
 import { may } from "../../access/spaces/contract.ts";
 
 export default defineAction({
   description: "Changes a routine: its name, message, agent, schedule or where it posts",
-  input: {
-    type: "object",
-    properties: {
-      routine: { type: "string", minLength: 1 },
-      ...fields,
-      /** Make it the caller's: it runs as them from now on. */
-      adopt: { type: "boolean" },
-    },
-    required: ["routine"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (
+    ctx,
+    input: Partial<RoutineInput> & {
+      /** @minLength 1 */
+      routine: string;
+      // Make it the caller's: it runs as them from now on.
+      adopt?: boolean;
+    },
+  ) => {
     const found = await editable(ctx, input.routine);
     const me = personOf(ctx.actor)!;
     const adopt = input.adopt === true && found.by !== me;

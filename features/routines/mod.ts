@@ -57,7 +57,102 @@ export const routines: Feature = defineFeature({
   name: "routines",
   ...feature,
   actions: {
-    "routine.create": actionRoutineCreate,
+    "routine.create": {
+      ...actionRoutineCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chatName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "in": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "post": {
+            "enum": [
+              "new",
+              "same"
+            ]
+          },
+          "schedule": {
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "cron": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "days": {
+                "items": {
+                  "maximum": 6,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 7,
+                "type": "array"
+              },
+              "every": {
+                "maximum": 168,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "enum": [
+                  "daily",
+                  "weekdays",
+                  "weekly",
+                  "hours",
+                  "once",
+                  "cron"
+                ]
+              },
+              "time": {
+                "type": "string"
+              },
+              "timezone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "thread": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "agent",
+          "in",
+          "schedule",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+    },
     "routine.delete": {
       ...actionRoutineDelete,
       input: {
@@ -154,7 +249,95 @@ export const routines: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "routine.update": actionRoutineUpdate,
+    "routine.update": {
+      ...actionRoutineUpdate,
+      input: {
+        "type": "object",
+        "properties": {
+          "adopt": {
+            "type": "boolean"
+          },
+          "agent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chatName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "post": {
+            "enum": [
+              "new",
+              "same"
+            ]
+          },
+          "routine": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schedule": {
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "cron": {
+                "maxLength": 120,
+                "type": "string"
+              },
+              "days": {
+                "items": {
+                  "maximum": 6,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 7,
+                "type": "array"
+              },
+              "every": {
+                "maximum": 168,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "enum": [
+                  "daily",
+                  "weekdays",
+                  "weekly",
+                  "hours",
+                  "once",
+                  "cron"
+                ]
+              },
+              "time": {
+                "type": "string"
+              },
+              "timezone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        },
+        "required": [
+          "routine"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "routine": {

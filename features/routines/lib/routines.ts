@@ -5,7 +5,7 @@
  * so time runs it as them whoever changed it), and its fields as Actions
  * take them.
  */
-import type { Context } from "../../../runtime/mod.ts";
+import type { Context, Infer } from "../../../runtime/mod.ts";
 import { failure, personOf } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
 import { localOf, nextRuns, type Schedule, scheduleSchema, whenOf } from "./schedule.ts";
@@ -15,24 +15,33 @@ import { may, nameOf, namesFor } from "../../access/spaces/contract.ts";
 export const invalid = (message: string) => failure("invalid", message, { public: true });
 export const forbidden = (message: string) => failure("forbidden", message, { public: true });
 
-/**
- * A routine's fields, as `routine.create` and `routine.update` take them: written by hand, as
- * their inputs are, for `post` is a bare enum (a type would add `type: "string"`), and optional.
- */
-export const fields = {
-  name: { type: "string", minLength: 1, maxLength: 80 },
-  text: { type: "string", minLength: 1, maxLength: 8000 },
-  agent: { type: "string", minLength: 1 },
-  schedule: scheduleSchema,
-  post: { enum: ["new", "same"] },
-  chatName: { type: "string", maxLength: 120 },
-} as const;
-
 // Where a routine posts, and how a run went: bare enums, as routines' schemas have always said
-// them (a type would add `type: "string"`), for the collections' types to name
-// (`Infer<typeof POST>`).
-export const POST = fields.post;
+// them (a type would add `type: "string"`), for the types to name (`Infer<typeof POST>`).
+export const POST = { enum: ["new", "same"] } as const;
 export const OUTCOME = { enum: ["sent", "failed", "forbidden"] } as const;
+
+/**
+ * A routine's fields, as `routine.create` takes them (`routine.update`: each optional). A schedule
+ * is as the tools take it too (`scheduleSchema`).
+ */
+export type RoutineInput = {
+  /**
+   * @minLength 1
+   * @maxLength 80
+   */
+  name?: string;
+  /**
+   * @minLength 1
+   * @maxLength 8000
+   */
+  text: string;
+  /** @minLength 1 */
+  agent: string;
+  schedule: Infer<typeof scheduleSchema>;
+  post?: Infer<typeof POST>;
+  /** @maxLength 120 */
+  chatName?: string;
+};
 
 /** A routine's page, on the web. */
 export const routinePath = (id: string, edit = false) =>

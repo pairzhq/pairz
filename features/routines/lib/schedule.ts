@@ -25,7 +25,15 @@ export type Schedule =
   | { kind: "cron"; cron: string; timezone: string };
 
 export type Kind = Schedule["kind"];
-export const KINDS: Kind[] = ["daily", "weekdays", "weekly", "hours", "once", "cron"];
+// A tuple, so that `Infer<typeof scheduleSchema>` reads the schema as it is written.
+export const KINDS = [
+  "daily",
+  "weekdays",
+  "weekly",
+  "hours",
+  "once",
+  "cron",
+] as const satisfies readonly Kind[];
 
 /** A schedule, as Actions and tools take it (`normalize` makes it a `Schedule`). */
 export const scheduleSchema = {

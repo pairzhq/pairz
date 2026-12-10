@@ -9,10 +9,10 @@ import { defineAction, people, personOf } from "../../../runtime/mod.ts";
 import type { Thread } from "../../agents/chat/contract.ts";
 import {
   answersIn,
-  fields,
   forbidden,
   invalid,
   nameFrom,
+  type RoutineInput,
   timerOf,
   timing,
 } from "../lib/routines.ts";
@@ -21,21 +21,19 @@ import { may } from "../../access/spaces/contract.ts";
 
 export default defineAction({
   description: "Makes a routine: a message sent to an agent on a schedule, in a space",
-  input: {
-    type: "object",
-    properties: {
-      in: { type: "string", minLength: 1 },
-      ...fields,
-      /** The chat it posts in, with `post: "same"`: a chat in this space (where it's made from). */
-      thread: { type: "string", minLength: 1 },
-      /** Made paused: it waits until it's resumed. */
-      paused: { type: "boolean" },
-    },
-    required: ["in", "text", "agent", "schedule"],
-    additionalProperties: false,
-  },
   allow: people,
-  run: async (ctx, input) => {
+  run: async (
+    ctx,
+    input: RoutineInput & {
+      /** @minLength 1 */
+      in: string;
+      // The chat it posts in, with `post: "same"`: a chat in this space (where it's made from).
+      /** @minLength 1 */
+      thread?: string;
+      // Made paused: it waits until it's resumed.
+      paused?: boolean;
+    },
+  ) => {
     const by = personOf(ctx.actor);
     if (!by || ctx.actor?.kind !== "person") {
       throw forbidden("A routine is a person's: it runs as whoever makes it.");
