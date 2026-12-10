@@ -72,6 +72,7 @@ import {
   check,
   checkPath,
   checkProjection,
+  equalitiesOf,
   get,
   matches,
   project,
@@ -1362,6 +1363,21 @@ export async function createOwner(
     filter && Object.keys(filter).length ? { $and: [filter, rule] } : rule;
 
   /**
+   * An upsert under a rule makes its new document from the caller's filter and
+   * the rule's equalities (see `seedOf`). Where the rule's say otherwise than
+   * the caller's (another `_id` than the rule's own), the document the caller
+   * names is out of their reach: refused, as an insert of it is, rather than
+   * made under the rule's.
+   */
+  const madeInReach = (collection: string, filter: Filter, rule: Filter) => {
+    const named = equalitiesOf(filter);
+    const made = equalitiesOf(both(filter, rule));
+    if (Object.keys(named).some((path) => !sameJson(named[path], made[path]))) {
+      throw forbidden(`That "${collection}" document would be out of your reach.`);
+    }
+  };
+
+  /**
    * An actor's ops within the rules: reads, updates and deletes reach only
    * what matches; inserts must; and what updates leave must still match
    * (`keep`, checked as they're written).
@@ -1423,6 +1439,7 @@ export async function createOwner(
             rule(actor, "write", op.collection, undefined, reads, op.op, changed),
           ]);
           if (all) keep.set(op.collection, all);
+          if (found && op.options.upsert) madeInReach(op.collection, op.filter, found);
           return found ? { ...op, filter: both(op.filter, found) } : op;
         }
       }

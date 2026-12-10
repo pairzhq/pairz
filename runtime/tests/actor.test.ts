@@ -47,6 +47,11 @@ const feature = defineFeature({
     }),
     // No rule: code acting for anyone reads and writes it unchecked.
     tally: defineCollection({ schema: { type: "object", properties: { n: { type: "number" } } } }),
+    // Each person's own record, by their id.
+    profile: defineCollection({
+      schema: { type: "object", properties: { name: text } },
+      queries: { all: (profiles) => profiles.find({}, { sort: { _id: 1 } }) },
+    }),
   },
   actions: {
     "note.add": defineAction({
@@ -107,6 +112,27 @@ const feature = defineFeature({
           { upsert: true },
         ),
     }),
+    // Writing someone's profile by their id, whether it's there yet or not.
+    "profile.set": defineAction({
+      allow: person,
+      input: { type: "object", properties: { id: text, name: text }, required: ["id", "name"] },
+      run: (ctx, input) =>
+        ctx.db.collection("profile").updateOne(
+          { _id: input.id },
+          { $set: { name: input.name } },
+          { upsert: true },
+        ),
+    }),
+    "profile.put": defineAction({
+      allow: person,
+      input: { type: "object", properties: { id: text, name: text }, required: ["id", "name"] },
+      run: (ctx, input) =>
+        ctx.db.collection("profile").replaceOne(
+          { _id: input.id },
+          { name: input.name },
+          { upsert: true },
+        ),
+    }),
     "note.wipe": defineAction({
       allow: person,
       input: { type: "object" },
@@ -141,8 +167,13 @@ const feature = defineFeature({
         { $group: { _id: null, n: { $count: {} } } },
       ]).value,
   },
-  // Each person reaches their own notes.
-  guard: (actor, { collection }) => collection === "note" ? { owner: actor.id } : undefined,
+  // Each person reaches their own notes, and their own profile.
+  guard: (actor, { collection }) =>
+    collection === "note"
+      ? { owner: actor.id }
+      : collection === "profile"
+      ? { _id: actor.id }
+      : undefined,
 });
 
 const stores: Record<string, () => Store | Promise<Store>> = {
@@ -252,6 +283,34 @@ each("an upsert under a rule makes the document it names, and takes no one else'
     ["n1", "ana", "ana's"],
   ]);
 });
+
+each(
+  "an upsert of a document out of reach is refused, not made under the rule's own id",
+  async (rt) => {
+    const profiles = async () =>
+      (await rt.query<{ _id: string; name: string }[]>("profile.all")).map((p) => [p._id, p.name]);
+    await rt.call("profile.set", { id: "ana", name: "Ana" }, { actor: ana });
+    for (const action of ["profile.set", "profile.put"]) {
+      // Bob, with no profile yet, names Ana's: refused, and none of his is made in its place.
+      await assertRejects(
+        () => rt.call(action, { id: "ana", name: "Bob" }, { actor: bob }),
+        Error,
+        'That "profile" document would be out of your reach.',
+      );
+      // Ana, with one, names another's: refused the same way, not as a duplicate of hers.
+      await assertRejects(
+        () => rt.call(action, { id: "cy", name: "Cy" }, { actor: ana }),
+        Error,
+        'That "profile" document would be out of your reach.',
+      );
+    }
+    assertEquals(await profiles(), [["ana", "Ana"]]);
+    // Her own, named by its id, she still writes.
+    await rt.call("profile.put", { id: "ana", name: "Ana B." }, { actor: ana });
+    await rt.call("profile.set", { id: "bob", name: "Bob" }, { actor: bob });
+    assertEquals(await profiles(), [["ana", "Ana B."], ["bob", "Bob"]]);
+  },
+);
 
 each("trusted code acts as the system, on the record", async (rt, store) => {
   await rt.call("note.add", { text: "a1" }, { actor: ana });

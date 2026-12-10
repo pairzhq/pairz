@@ -122,6 +122,15 @@
 
 ### Fixed
 
+- **An upsert of a document out of the caller's reach is refused, not made under the rule's id.**
+  Under a rule that fixes a field (a person reaches only their own record, `{ _id: actor.id }`), an
+  upsert whose filter named another value (another person's `_id`) matched nothing, and made a
+  document under the rule's value instead: the caller's own record, with what was meant for
+  another's (or failed as its duplicate, when it was there). It's refused now, as an insert out of
+  reach is: `That "person" document would be out of your reach.`, by every way in (an Action, REST's
+  `?upsert=true`, the socket). An upsert whose filter names a document out of reach by a field the
+  rule doesn't fix is a limit: [rules](docs/reference.md#rules-guard-and-labels). Test:
+  `runtime/tests/actor.test.ts`.
 - **`person.set` keeps the person it names, whoever's code calls it.** Called from an Action acting
   for a person (an admin's), it wrote that person's own record instead, since their reach is only
   themselves. It writes as the system now, as password sign-in's Actions do.

@@ -937,15 +937,20 @@ REST API at `/api/`) and features' routes. Hosts only listen: `Deno.serve(runtim
   agent `ctx.actor.id` is the agent's.
 - **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
   filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
-  what updates leave, must match it. `true` restricts nothing, and `undefined` means the collection
-  has no rule. `write` says which write it's asked about (`"insert"`, `"update"`, `"replace"`,
-  `"delete"`); a rule may throw to refuse one, so people may add and change documents but not delete
-  them. On an update or a replace, `changed` names the top-level fields it may change: an update's,
-  those its operators name (`$set: { "due.day": … }` names `due`, whether or not the value differs);
-  a replace's, every field. The owner asks it on every op an actor's work makes. `direct` marks an
-  outsider's own read or write (REST and scripts, the socket, a View's handler), asked before it
-  runs; feature code's (an Action's, a tool's, a Processor's) isn't. A collection no rule speaks for
-  never reaches an outsider's own reads and writes.
+  what updates leave, must match it. An upsert's new document takes its filter's equalities and the
+  rule's: one whose filter the rule contradicts (another `_id` than the person's own, where a person
+  reaches only theirs) is refused, as an insert out of reach is, never made under the rule's. A
+  filter that names a document out of reach otherwise (by a field the rule doesn't fix) isn't seen
+  before the write: the upsert fails as that document's duplicate, or makes one in reach, so upsert
+  by `_id`. `true` restricts nothing, and `undefined` means the collection has no rule. `write` says
+  which write it's asked about (`"insert"`, `"update"`, `"replace"`, `"delete"`); a rule may throw
+  to refuse one, so people may add and change documents but not delete them. On an update or a
+  replace, `changed` names the top-level fields it may change: an update's, those its operators name
+  (`$set: { "due.day": … }` names `due`, whether or not the value differs); a replace's, every
+  field. The owner asks it on every op an actor's work makes. `direct` marks an outsider's own read
+  or write (REST and scripts, the socket, a View's handler), asked before it runs; feature code's
+  (an Action's, a tool's, a Processor's) isn't. A collection no rule speaks for never reaches an
+  outsider's own reads and writes.
 - **A field only Actions change:** refuse a direct write that changes it, and people edit the rest
   with plain saves. `card.move` still sets `column`:
 

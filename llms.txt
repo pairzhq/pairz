@@ -76,7 +76,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 ## Reference
 
 - [The API in brief](docs/digest.md) (31 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
-- [Reference](docs/reference.md) (127 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
+- [Reference](docs/reference.md) (128 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
 - [Features](docs/reference/features.md) (10 kB): Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/features/accounts.md) (10 kB): Connected accounts: a person connects an outside account once, and agents working for them use it.
 - [accounts-web](docs/reference/features/accounts-web.md) (2 kB): Connected accounts' web front end, for the browser.
