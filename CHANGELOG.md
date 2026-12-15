@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.101 — 2026-12-15
 
 ### Changed
 
@@ -43,10 +43,10 @@ answers where the old rules stopped looking.
     once the agent was more than 8 steps back. Now it's refused, at any depth.
   - Whose work it is (`principalOf`) was undefined past 4 steps; now it's found at any depth.
   - Code that came via anyone but a person, a contact or the system works on the principal's behalf,
-    as code via an agent did (`kind: "agent"`): stricter for any other kind (an app's own kinds, and
-    Pairz's maintenance operator, `kind: "maintenance"`: code acting as a person from one is never
-    the person's own, and what the maintenance API writes records the operator as `behalf`), and for
-    one that works `for` someone, of any kind.
+    as code via an agent did (`kind: "agent"`): stricter for any other kind (an app's own kinds;
+    Pairz's `anonymous` and `public` callers; and its maintenance operator, `kind: "maintenance"`,
+    whose writes through the maintenance API record it as `behalf`): code acting as a person from
+    one is never the person's own. And for one that works `for` someone, of any kind.
   - Code acting on 9 or more times within one job is no longer refused.
 
   What a recorded actor holds changes: `via` and `for` hold no past, and say `behalf` (and whose
