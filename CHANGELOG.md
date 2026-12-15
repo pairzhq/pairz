@@ -25,10 +25,10 @@ computer that wakes.
 
   Limits: code acting on 9 times within one job (`.as()` of `.as()`…, 3 at most in Pairz's features)
   leaves its job's actor out, and is refused. The spaces feature finds the agent at work (for a
-  grant Action in a conversation shared with contacts) along `via`, now 8 steps: an agent's work
-  that went on through more than that without it is let through as nobody's. An app whose executors
-  run apart from its owner upgrades the owner first: an old owner refuses a new executor's kept
-  actors.
+  grant Action in a conversation shared with contacts) along `via`, now 8 steps: work that went on
+  for more steps than that since the agent is let through as if no agent were at work. An app whose
+  executors run apart from its owner upgrades the owner first: an old owner refuses a new executor's
+  kept actors.
 - **Work at a desk wakes its cloud computer when the app says it's asleep, whatever the desk last
   heard.** A desk could say its computer was online after it went (its `computer.gone` failed, or
   the app stopped without one), and only an offline desk was woken: every tool failed "isn't
