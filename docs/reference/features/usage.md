@@ -132,7 +132,7 @@ features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.99`.
+It ships with `pairz@1.0.0-rc.100`.
 
 ## What it does on its own
 
