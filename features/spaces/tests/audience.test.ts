@@ -135,6 +135,25 @@ const app = defineFeature({
       as: "counter",
       run: (ctx) => ctx.db.collection("note").countDocuments({}),
     }),
+    // Open to contacts, its code goes on 4 times, then calls itself in a job of its own, `left`
+    // times, then that one: work that went on job after job.
+    "test.countHops": defineAction({
+      input: { type: "object", properties: { left: { type: "integer" } }, required: ["left"] },
+      allow: peopleOrContacts,
+      run: (ctx, input: { left: number }) => {
+        let deep = ctx;
+        for (let i = 0; i < 4; i++) deep = i % 2 ? deep.as(ana) : deep.as();
+        return input.left
+          ? deep.call("test.countHops", { left: input.left - 1 })
+          : deep.call("test.countGrant", {});
+      },
+    }),
+    // Any may call it: as Ana, it calls that one.
+    "test.countAsAna": defineAction({
+      input: { type: "object" },
+      allow: () => true,
+      run: (ctx) => ctx.as(ana).call("test.countGrant", {}),
+    }),
     // Open to contacts, its code goes on 10 times (as the system, as Ana), then calls that one.
     "test.countDeep": defineAction({
       input: { type: "object" },
@@ -366,13 +385,27 @@ test("in front of a contact, trusted code goes beyond its caller only in an Acti
       Error,
       '"test.countInline" goes beyond what everyone in this conversation may see',
     );
-    // However far its code went on before (11 steps down, where 1.0.0-rc.100 kept 8), the agent
-    // at work is found: one on a grant's authority only people call is refused.
+    // However far its code went on before (11 steps down), the agent at work is found: one on a
+    // grant's authority only people call is refused.
     await assertRejects(
       () => rt.call("test.countDeep", {}, { actor: working(carlas) }),
       Error,
       '"test.countGrant" goes beyond what everyone in this conversation may see',
     );
+    // And however many jobs it went through (13 steps down, past the 8 1.0.0-rc.100 kept).
+    await assertRejects(
+      () => rt.call("test.countHops", { left: 2 }, { actor: working(carlas) }),
+      Error,
+      '"test.countGrant" goes beyond what everyone in this conversation may see',
+    );
+    // An agent working for nobody (no `for`) is at work all the same.
+    const alone = (thread: string): Actor => ({ kind: "agent", id: "lead", in: shop, thread });
+    await assertRejects(
+      () => rt.call("test.countAsAna", {}, { actor: alone(carlas) }),
+      Error,
+      '"test.countGrant" goes beyond what everyone in this conversation may see',
+    );
+    assertEquals(await rt.call("test.countAsAna", {}, { actor: alone(staff) }), 3);
     // The app's own (no `allow`), set going from there: goes.
     await rt.call("test.countLater", {}, { actor: working(carlas) });
     assertEquals(await tallied(), [3]);
@@ -381,6 +414,7 @@ test("in front of a contact, trusted code goes beyond its caller only in an Acti
     assertEquals(await rt.call("test.countOpen", {}, { actor: working(staff) }), 3);
     assertEquals(await rt.call("test.countVia", {}, { actor: working(staff) }), 3);
     assertEquals(await rt.call("test.countDeep", {}, { actor: working(staff) }), 3);
+    assertEquals(await rt.call("test.countHops", { left: 2 }, { actor: working(staff) }), 3);
   });
 });
 

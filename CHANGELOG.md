@@ -2,60 +2,78 @@
 
 ### Changed
 
-What an existing app sees change, with no change of its own: its record's actors rewritten once as
-the owner starts, smaller actors, and stricter answers where the old rules stopped looking.
+What an existing app sees change, with no change of its own: its record's actors rewritten in place
+as the owner starts (back up first: this release is forward-only), smaller actors, and stricter
+answers where the old rules stopped looking.
 
 - **An actor keeps the facts the rules read, worked out as it's made, never its past: its size no
-  longer grows with the work before it, and the actors on an app's record are rewritten once, as its
-  owner starts.** 1.0.0-rc.100 capped how much of an actor's past was kept (8 steps of `via`, 6 of
+  longer grows with the work before it, and the actors on an app's record are rewritten as its owner
+  starts.** 1.0.0-rc.100 capped how much of an actor's past was kept (8 steps of `via`, 6 of
   `for`'s), and the rules still walked what was left, each its own way and only so far. Now code
   acting as someone (`ctx.as`, `acting`) keeps who it came via (`via`) and whom it works for (`for`)
   as they are (kind, id, where, key, origin…, and whose work theirs was), and works out once who
-  works on the principal's behalf (`behalf`: whoever works `for` them, a key, or what set it going;
-  `null`, the person's own work). The rules read fields: `onBehalf`, `principalOf`, `personOf`, a
-  new `behalfOf`, chat's `originOf`, and the spaces feature's `elevate`, which reads `behalfOf` to
-  find the agent at work. An agent's actor is as large on its hundredth job in a row as on its first
-  (under 2 KB, where it was 7 MB after 11).
+  works on the principal's behalf (`behalf`: the nearest that is anyone but a person, a contact or
+  the system, or works `for` someone, else a key or what set it going; `null`, the person's own
+  work). The rules read fields: `onBehalf`, `principalOf`, `personOf`, a new `behalfOf`, chat's
+  `originOf`, and the spaces feature's `elevate`, which reads `behalfOf` to find the agent at work.
+  An agent's actor is as large on its hundredth job in a row as on its first (under 2 KB, where it
+  was 7 MB after 11). `behalf`, `principal` and `root` are fields Pairz sets: an app never does.
 
-  The owner holds a job's code to its job by a digest of the job's actor that what's made in the job
-  carries (`root`), instead of finding the job's actor in `via`: `ctx.actor` in a job has it; the
-  record, timers and a job's own actor never do. Trusted code could name another job's: it catches
-  what wasn't made in the job, as before, and proves nothing more.
+  The owner holds a job's code to its job by `root`, a digest of the job's actor, instead of finding
+  the job's actor in `via`. Every actor code makes inside a job carries its job's `root`, and so
+  does `ctx.actor` there: app code that stores or returns `ctx.actor` keeps it too (a digest,
+  harmless). The owner takes it off what it keeps (the record, timers) and off the actor a job
+  starts as. Trusted code could name another job's: it catches what wasn't made in the job, as
+  before, and proves nothing more.
 
-  The record's actors, and timers', made before are rewritten as the owner starts, before anything
-  runs as one: each event's `actor` and a `processor.failed` event's `data.actor` (by the store,
-  `Store.migrateActors`, a few megabytes at a time; a SQL store marks it done, so it runs once), and
-  `sys.timers`' `actor`. On a log of 780k events with 1,900 actors of several megabytes, it reads
-  every event's actor once (Postgres: one scan, with no index, on the first start).
+  As the owner starts, before anything runs as one, actors stored before are rewritten in place:
+  each event's `actor` and a `processor.failed` event's `data.actor` (by the store,
+  `Store.migrateActors`, a batch at a time), and `sys.timers`' `actor`. The store keeps the last
+  event it looked at, so each start reads only the tenant's events after it, a range by seq: the
+  first start reads the whole log once (on a log of 780k events with 1,900 actors of several
+  megabytes, each actor once); later ones, what was written since, an older owner's included. An
+  actor that can't be made again stays as it was, refused as below, and the owner says how many.
 
-  Answers that change, each where the old walk stopped short:
+  Answers that change, each where the old walk stopped short or read a kind:
   - Work an agent's code did as its person 5 or more steps down (`ctx.as()` of `ctx.as()`…, then as
     the person) was taken for the person's own (`inPerson`): now it never is.
-  - The spaces feature found the agent at work along `via`, 8 steps in 1.0.0-rc.100: an Action on a
-    grant's authority that a contact couldn't call, 9 or more steps down in a conversation shared
-    with a contact, was let through as if no agent were at work. Now it's refused, at any depth.
+  - The spaces feature found the agent at work along `via`, 8 steps in 1.0.0-rc.100: work that went
+    on job after job (each a few steps, so within its job) and then called an Action on a grant's
+    authority that a contact couldn't call, in a conversation shared with a contact, was let through
+    once the agent was more than 8 steps back. Now it's refused, at any depth.
   - Whose work it is (`principalOf`) was undefined past 4 steps; now it's found at any depth.
-  - Work counts as done for someone when whoever it came via works `for` someone, of any kind; it
-    was an agent (`kind: "agent"`) only. In Pairz's features only agents set `for`.
+  - Code that came via anyone but a person, a contact or the system works on the principal's behalf,
+    as code via an agent did (`kind: "agent"`): stricter for any other kind (an app's own kinds, and
+    Pairz's maintenance operator, `kind: "maintenance"`: code acting as a person from one is never
+    the person's own, and what the maintenance API writes records the operator as `behalf`), and for
+    one that works `for` someone, of any kind.
   - Code acting on 9 or more times within one job is no longer refused.
 
   What a recorded actor holds changes: `via` and `for` hold no past, and say `behalf` (and whose
   work theirs was: `for`, or `principal`). An app that read an event's past through nested `via`s
   finds the event that caused it (`cause`) instead.
 
-  Limits: an app's owner and its executors upgrade together. An older executor's work as someone
-  else is refused by a new owner (it doesn't say its job), and a new executor's, in a job whose
-  actor came via someone, by an older owner. An actor stored before and not rewritten (a store of
-  the app's own without `migrateActors`: the owner warns) is never taken for a person's own work,
-  nor for nobody's: `onBehalf` says it's done for someone, `principalOf` and `behalfOf` refuse it
-  unless whom it works for says, and code acting from it is refused (`forbidden`). Tests:
-  `runtime/tests/actor-past.test.ts` (every shape of actor Pairz makes, checked against copies of
-  the old walks; work 6 to 20 steps down; the agent found 30 steps down; 24 jobs in a row at the
-  same size; actors stored before refused, then migrated to the same answers, one of megabytes and
-  one 1.0.0-rc.100 cut), `runtime/tests/actor-migration.test.ts` (the record's and timers' actors
-  rewritten once in memory, SQLite and Postgres, a second run changing nothing; a delivery stored
-  before running as it did once migrated, refused without), `runtime/tests/authority.test.ts`,
-  `features/spaces/tests/audience.test.ts` (a grant's Action 11 steps down in a contact's chat).
+  Limits: the migration rewrites the record in place and can't be undone, and running 1.0.0-rc.100
+  or older on the store after it is unsafe: an older owner reads migrated actors wrongly (a job's
+  notice to a person reads as the person's own work). Back up the database first: this release is
+  forward-only. An app's owner and its executors upgrade together: an older executor's work as
+  someone else is refused by a new owner (it doesn't say its job), and a new executor's, in a job
+  whose actor came via someone, by an older owner. Only the nearest who works on the principal's
+  behalf is kept: an agent made from another without a conversation (`thread: undefined`) hides the
+  earlier from the spaces feature. An actor stored before and not rewritten (a store of the app's
+  own without `migrateActors`, which the owner warns of, or one that couldn't be made again) is
+  never taken for a person's own work, nor for nobody's: `onBehalf` says it's done for someone,
+  `principalOf` and `behalfOf` refuse it unless whom it works for says, and code acting from it is
+  refused (`forbidden`). Tests: `runtime/tests/actor-past.test.ts` (every shape of actor Pairz
+  makes, an agent working for nobody's included, checked against copies of the old walks; work 6 to
+  20 steps down; the agent found 30 steps down; 24 jobs in a row at the same size; actors stored
+  before refused, then migrated to the same answers, one of megabytes and one 1.0.0-rc.100 cut),
+  `runtime/tests/actor-migration.test.ts` (the record's and timers' actors rewritten in memory,
+  SQLite and Postgres, a second run changing nothing, an older owner's events after it rewritten at
+  the next start; 2,000 random old shapes; one that can't be made again left, and the owner
+  starting; a delivery stored before running as it did once migrated, refused without),
+  `runtime/tests/authority.test.ts`, `features/spaces/tests/audience.test.ts` (a grant's Action 13
+  steps down across jobs, 11 in one job, and from an agent working for nobody, in a contact's chat).
 
 ## 1.0.0-rc.100 — 2026-12-14
 

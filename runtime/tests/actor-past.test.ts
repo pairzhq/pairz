@@ -8,7 +8,7 @@
  * stored before (`unmigrated`) is never taken for a person's own work, nor
  * for nobody's, until it's migrated; migrated, it answers as it did.
  */
-import { assert, assertEquals, assertThrows } from "@std/assert";
+import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature, inPerson } from "../mod.ts";
 import { acting, behalfOf, onBehalf, principalOf, unmigrated } from "../actor.ts";
 import { migrated } from "../actor-migration.ts";
@@ -19,6 +19,7 @@ import {
   answers,
   ARE,
   BEFORE,
+  bot,
   lap,
   type Make,
   NOW,
@@ -78,6 +79,31 @@ test("an agent's work as its person, however far down, is never the person's own
     assertEquals(principalOf(deep(NOW))?.id, "ana");
     // The walk read 5 steps: further down, it took the agent's work for Ana's own.
     assertEquals(WERE.onBehalf(deep(BEFORE)), steps + 1 < 5, `${steps} steps down, before`);
+  }
+});
+
+test("an agent working for nobody: its code as a person is never the person's own", async () => {
+  const app = defineFeature({
+    name: "app",
+    actions: {
+      "person.only": defineAction({
+        input: { type: "object", properties: {} },
+        allow: inPerson,
+        run: () => "done",
+      }),
+      "bot.act": defineAction({
+        input: { type: "object", properties: {} },
+        allow: () => true,
+        run: (ctx) => ctx.as({ kind: "person", id: "ana" }).call("person.only", {}),
+      }),
+    },
+  });
+  const rt = await createRuntime({ store: memoryStore(), features: [app] });
+  try {
+    assertEquals(await rt.call("person.only", {}, { actor: ana }), "done");
+    await assertRejects(() => rt.call("bot.act", {}, { actor: bot }), Error, "may not call");
+  } finally {
+    await rt.close();
   }
 });
 

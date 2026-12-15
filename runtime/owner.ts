@@ -713,8 +713,15 @@ export async function createOwner(
   );
   await store.index?.(indexes);
   // Actors stored before actors kept their facts are made as they are now, before anything runs
-  // as one (a migration: once done, it finds nothing).
-  const { unsupported } = await migrateActors(store, epoch);
+  // as one: what was written since the last start (an owner of before's too).
+  const { unsupported, failed } = await migrateActors(store, epoch);
+  if (failed) {
+    warn(
+      `${failed} actor${failed === 1 ? "" : "s"} stored by 1.0.0-rc.100 or older couldn't be ` +
+        "made as actors are now, and stay as they were: anything run as them is refused " +
+        "anything done as someone else.",
+    );
+  }
   if (unsupported) {
     warn(
       "this store can't rewrite actors on its record (Store.migrateActors): events written " +

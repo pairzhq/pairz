@@ -21,7 +21,13 @@
  *   tools are code in a Processor's job: what the app's own rules decide on
  *   their own (moving a contact's chat to people) is a Processor of its own
  *   that declares a grant (`as`), acting for nobody, and so asked nothing
- *   here; the agent's tools calling the same Action are still refused.
+ *   here; the agent's tools calling the same Action are still refused. The
+ *   agent at work is the nearest one (the actor, or who works on its
+ *   person's behalf, `behalfOf`), however far its code went on, across jobs
+ *   too, with or without anyone it works for. Limit: one agent made from
+ *   another without a conversation (`thread: undefined`; one made from an
+ *   agent in a conversation is in it too) hides the earlier: code going on
+ *   from it isn't asked.
  * - **On the record.** A document an agent writes in a collection that keeps
  *   it (`shared: { message: { drew: true } }`) says which other spaces its
  *   job read (`drew`), for whoever moves its conversation (chat.move): never
@@ -131,7 +137,8 @@ export const labels: Labels = {
   },
   async elevate(actor, allow, ctx) {
     // The agent at work, however its code went on (as its person, as the system): itself, or
-    // who works on its principal's behalf, which every actor made since keeps (`behalf`).
+    // the nearest who works on its principal's behalf, which every actor made since keeps
+    // (`behalf`): an agent working for someone or for nobody.
     const agent = atWork(actor) ?? atWork(behalfOf(actor));
     if (!agent) return true;
     const outside = await sharedWith(docKey(CHAT, agent.thread as string), ctx);

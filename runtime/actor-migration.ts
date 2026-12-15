@@ -1,7 +1,9 @@
 /**
  * Actors stored before actors kept their facts (1.0.0-rc.100 and older), made
- * as actors are now (see actor.ts), once, as the owner starts: after it claims
- * its store, before any Processor or timer runs as one.
+ * as actors are now (see actor.ts), as the owner starts: after it claims its
+ * store, before any Processor or timer runs as one. Each start looks at what
+ * was written since the last. It rewrites the record in place, for good: an
+ * owner of before, rolled back to, reads actors made so wrongly.
  *
  * Before, an actor carried who acted before it whole (`via`, each step with
  * its own), and whom it worked for whole (`for`, past included), and every
@@ -53,7 +55,11 @@ export function migrated(actor: Actor): Actor | undefined {
   return unmigrated(actor) ? made(actor) : undefined;
 }
 
-/** An actor made again from its own steps, as acting would have made it; one made so, as it is. */
+/**
+ * An actor made again from its own steps, as acting would have made it; one
+ * made so, as it is. It looks as far along `for` as `unmigrated` does, so
+ * what it makes never is.
+ */
 function made(actor: Actor): Actor {
   if (!unmigrated(actor)) return actor;
   const whom = objectOf(actor.for);
@@ -63,6 +69,8 @@ function made(actor: Actor): Actor {
   };
   const before = objectOf(actor.via);
   if (!before) return it;
+  // Made since, and only whom it works for wasn't: who it came via stays as it was kept.
+  if ("behalf" in actor) return { ...it, via: before, behalf: actor.behalf };
   const from = made(before);
   return { ...it, via: kept(from), behalf: behalfOf(from) ?? null };
 }
@@ -72,22 +80,36 @@ const PAGE = 200;
 
 /**
  * Makes the store's actors of before as actors are now: the record's (by the
- * store, where it can) and the timers'. Run by the owner once it holds the
- * store (`epoch`), before it resumes anything; again, it finds nothing to do.
- * Answers how many it rewrote, and whether the store left the record as it
- * was (it can't rewrite it).
+ * store, where it can) and the timers'. Run by the owner each time it claims
+ * the store (`epoch`), before it resumes anything: the store looks only at
+ * what was written since it last did (an owner of before, rolled back to,
+ * may have written more). Answers how many it rewrote, how many it couldn't
+ * (left as they were: they stay refused, `unmigrated`), and whether the
+ * store left the record as it was (it can't rewrite it).
  */
 export async function migrateActors(
   store: Store,
   epoch: number,
-): Promise<{ events: number; timers: number; unsupported: boolean }> {
-  const events = store.migrateActors ? await store.migrateActors(epoch, migrated) : 0;
+): Promise<{ events: number; timers: number; failed: number; unsupported: boolean }> {
+  let failed = 0;
+  // One actor that can't be made again never stops the owner from starting: it stays as it was.
+  const rewrite = (actor: Actor) => {
+    try {
+      return migrated(actor);
+    } catch {
+      failed++;
+      return undefined;
+    }
+  };
+  const events = store.migrateActors ? await store.migrateActors(epoch, rewrite) : 0;
   let timers = 0;
-  // A timer set before: one that came via someone without saying who works on their behalf.
+  // A timer set before: one that came via someone without saying who works on their behalf, or
+  // works for one (as `unmigrated` reads them; `migrated` says which are).
   const stale = {
     $or: [
       { "actor.via": { $exists: true }, "actor.behalf": { $exists: false } },
       { "actor.for.via": { $exists: true } },
+      { "actor.for.for": { $exists: true } },
     ],
   };
   for (let after = "";;) {
@@ -99,7 +121,7 @@ export async function migrateActors(
     if (!page.length) break;
     const changes = page.flatMap((timer) => {
       const actor = objectOf(timer.actor);
-      const now = actor && migrated(actor);
+      const now = actor && rewrite(actor);
       return now ? [{ _id: timer._id, actor: now }] : [];
     });
     if (changes.length) {
@@ -112,5 +134,5 @@ export async function migrateActors(
     }
     after = page.at(-1)!._id;
   }
-  return { events, timers, unsupported: !store.migrateActors };
+  return { events, timers, failed, unsupported: !store.migrateActors };
 }

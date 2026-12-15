@@ -62,6 +62,13 @@ someone, `ctx.as`), as they are: who came before them is the record's
 actor is made (`behalf`). Features (access) give it meaning. None: the
 system.
 
+Fields Pairz sets on an actor code makes from another (`ctx.as`), never an
+app: `behalf` (who works on the principal's behalf, `null` for nobody),
+`principal` (in one it keeps, whose work theirs was) and `root` (the job
+it was made in, a digest of that job's actor: in `ctx.actor` inside a job,
+so app code that stores or returns `ctx.actor` keeps it too, which is
+harmless; the record and timers never do). See actor.ts.
+
 ### Adapters
 
 ```ts
@@ -1606,7 +1613,7 @@ type Store = Reader & {
   inspect?(sql: string, params?: unknown[], options?: { limit?: number; timeout?: number; bytes?: number }): Promise<Inspected>;
   /** Makes the declared indexes (and drops ones no longer declared). A field's type is what its schema guarantees, so a filter on it may compare it as that type alone. */
   index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
-  /** Optional, for the owner as it starts (actor-migration.ts): rewrites the actors on the record made before actors kept their facts (1.0.0-rc.100 and older: one that came `via` someone and says no `behalf`, or works `for` someone who came via another). Each such event's `actor`, and a `processor.failed` event's `data.actor`, becomes what `rewrite` answers for it (undefined: it stays). A batch at a time, so a long log and its largest actors are never held at once, each fenced as a commit is (by `owner`, the epoch `open` gave). A SQL store marks it done, and asked again does nothing. Answers how many events it changed. */
+  /** Optional, for the owner as it starts (actor-migration.ts): rewrites the actors on the record made before actors kept their facts (1.0.0-rc.100 and older: one that came `via` someone and says no `behalf`, or works `for` someone who did; a store may hand `rewrite` more, it says which are). Each such event's `actor`, and a `processor.failed` event's `data.actor`, becomes what `rewrite` answers for it (undefined: it stays; it never throws). A batch at a time, so a long log and its largest actors are never held at once, each fenced as a commit is (by `owner`, the epoch `open` gave). It keeps the last event it looked at, and asked again looks only after it: what an owner wrote since, one of before rolled back to included. Answers how many events it changed. */
   migrateActors?(owner: number, rewrite: (actor: Actor) => Actor | undefined): Promise<number>;
   /** Round trips to the backing database (0 for memory), for measurement. */
   roundTrips(): number;
@@ -2028,10 +2035,12 @@ function behalfOf(actor: Actor | undefined): Actor | undefined
 ```
 
 Who works on the principal's behalf in an actor's work, as they are
-(`own`): the actor itself, when it works for someone (`for`); else who did
-before it (`behalf`); else the actor itself, when it acts through a key or
-as something set it going (`origin`). None: the principal's own work. Each
-feature reads what it set on its own (which of its own works, and where).
+(`own`): the actor itself, when it works for someone (`for`) or is anyone
+but a person, a contact or the system; else who did before it (`behalf`);
+else the actor itself, when it acts through a key or as something set it
+going (`origin`). None: the principal's own work. The nearest is kept:
+one before it is the record's (`cause`). Each feature reads what it set on
+its own (which of its own works, and where).
 
 ### bodyOf
 
@@ -2608,10 +2617,11 @@ function onBehalf(actor: Actor): boolean
 
 Whether a person's work is done for them rather than by them: through a
 key, set going by something (`origin`: a routine), or by code acting as
-them for whoever works for them (`behalf`: someone who works `for` them, a
-key, or such work). What only a person decides (`inPerson`) never comes this way,
-and where it is narrows what it reaches (the access feature). Read from the
-actor's fields: an `unmigrated` one is done for someone.
+them for whoever works for them (`behalf`: anyone but a person, a contact
+or the system, someone who works `for` them, a key, or such work). What
+only a person decides (`inPerson`) never comes this way, and where it is
+narrows what it reaches (the access feature). Read from the actor's
+fields: an `unmigrated` one is done for someone.
 
 ### ownHost
 

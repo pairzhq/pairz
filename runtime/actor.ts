@@ -43,22 +43,29 @@
  * before them, and the facts the rules read, worked out once as it's made:
  *
  * - `behalf`: who works on its principal's behalf, as they are (`own`): the
- *   nearest one before it that works for someone (`for`), else one that acted
- *   through a key or as something set them going (`origin`). `null`: nobody,
- *   it's the principal's own work (`onBehalf`, `behalfOf`).
+ *   nearest one before it that is anyone but a person, a contact or the
+ *   system, or works for someone (`for`), else one that acted through a key
+ *   or as something set them going (`origin`). `null`: nobody, it's the
+ *   principal's own work (`onBehalf`, `behalfOf`). Only the nearest: one
+ *   further back is the record's.
  * - Whose work it is (`principalOf`): its own, a person's or a contact's; whom
  *   it works for (`for`); else that of who it came via, which `via` keeps
  *   (as whom it works for, or `principal`).
  * - `root`: the job it was made in, a digest of that job's actor, for the
- *   owner to hold a job's code to its job. It stays in its job: the record,
- *   timers and a job's own actor keep actors without it (`rootless`).
+ *   owner to hold a job's code to its job. An actor code makes in a job has
+ *   it (so `ctx.actor` there does, and what app code keeps of it); the owner
+ *   takes it off what it keeps (the record, timers) and off the actor a job
+ *   starts as (`rootless`).
+ *
+ * `behalf`, `principal` and `root` are Pairz's: an app never sets them.
  *
  * So an actor is as large however much work came before it: the record keeps
  * the rest, each event naming what caused it (`cause`). Actors stored before
- * they kept these facts (1.0.0-rc.100 and older) are rewritten once, as the
- * owner starts (actor-migration.ts). One that wasn't (`unmigrated`) is never
- * taken for a person's own work, nor for nobody's: `onBehalf` says it's done
- * for someone, and `principalOf`, `behalfOf` and acting from it refuse it.
+ * they kept these facts (1.0.0-rc.100 and older) are rewritten as the owner
+ * starts (actor-migration.ts), each start what was written since the last.
+ * One that wasn't (`unmigrated`) is never taken for a person's own work, nor
+ * for nobody's: `onBehalf` says it's done for someone, and `principalOf`,
+ * `behalfOf` and acting from it refuse it.
  *
  * Everyone who needs the person behind an actor asks here.
  */
@@ -76,12 +83,23 @@ const principal = (actor: Actor) => actor.kind === "person" || actor.kind === "c
  * Whether an actor was stored before actors kept their facts (1.0.0-rc.100
  * and older) and wasn't migrated since: it came `via` someone without saying
  * who works on its principal's behalf (`behalf`), or works for someone who
- * came via another. Its facts are never worked out from its past: it's done
- * for someone (`onBehalf`), and whose work it is isn't known (`principalOf`
- * and acting from it refuse it).
+ * is such an actor (however far along `for`). Its facts are never worked out
+ * from its past: it's done for someone (`onBehalf`), and whose work it is
+ * isn't known (`principalOf` and acting from it refuse it).
  */
-export const unmigrated = (actor: Actor): boolean =>
-  (actor.via !== undefined && !("behalf" in actor)) || objectOf(actor.for)?.via !== undefined;
+export const unmigrated = (actor: Actor): boolean => {
+  for (let at: Actor | undefined = actor; at; at = objectOf(at.for)) {
+    if (at.via !== undefined && !("behalf" in at)) return true;
+  }
+  return false;
+};
+
+/**
+ * Whether an actor's code works on someone's behalf by who it is: anyone but
+ * whom work is for (a person, a contact) and the system. Features name their
+ * own kinds; whatever they are, code that comes via one is never a person's own.
+ */
+const worker = (actor: Actor) => !principal(actor) && actor.kind !== "system";
 
 /** Work from an actor whose facts aren't known (`unmigrated`), refused. */
 const unknown = () =>
@@ -96,10 +114,11 @@ const unknown = () =>
 /**
  * Whether a person's work is done for them rather than by them: through a
  * key, set going by something (`origin`: a routine), or by code acting as
- * them for whoever works for them (`behalf`: someone who works `for` them, a
- * key, or such work). What only a person decides (`inPerson`) never comes this way,
- * and where it is narrows what it reaches (the access feature). Read from the
- * actor's fields: an `unmigrated` one is done for someone.
+ * them for whoever works for them (`behalf`: anyone but a person, a contact
+ * or the system, someone who works `for` them, a key, or such work). What
+ * only a person decides (`inPerson`) never comes this way, and where it is
+ * narrows what it reaches (the access feature). Read from the actor's
+ * fields: an `unmigrated` one is done for someone.
  */
 export function onBehalf(actor: Actor): boolean {
   return typeof actor.key === "string" || !!actor.origin || unmigrated(actor) ||
@@ -108,14 +127,16 @@ export function onBehalf(actor: Actor): boolean {
 
 /**
  * Who works on the principal's behalf in an actor's work, as they are
- * (`own`): the actor itself, when it works for someone (`for`); else who did
- * before it (`behalf`); else the actor itself, when it acts through a key or
- * as something set it going (`origin`). None: the principal's own work. Each
- * feature reads what it set on its own (which of its own works, and where).
+ * (`own`): the actor itself, when it works for someone (`for`) or is anyone
+ * but a person, a contact or the system; else who did before it (`behalf`);
+ * else the actor itself, when it acts through a key or as something set it
+ * going (`origin`). None: the principal's own work. The nearest is kept:
+ * one before it is the record's (`cause`). Each feature reads what it set on
+ * its own (which of its own works, and where).
  */
 export function behalfOf(actor: Actor | undefined): Actor | undefined {
   if (!actor) return undefined;
-  if (objectOf(actor.for)) return own(actor);
+  if (objectOf(actor.for) || worker(actor)) return own(actor);
   if (unmigrated(actor)) throw unknown();
   return objectOf(actor.behalf) ??
     (typeof actor.key === "string" || actor.origin ? own(actor) : undefined);

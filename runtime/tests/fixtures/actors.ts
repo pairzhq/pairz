@@ -230,8 +230,15 @@ export function shapes(m: Make): Record<string, Actor> {
     "a contact's turn": contactTurn,
     "a contact's turn's tool, as the contact": m.as(contactTurn, carla)!,
     "a contact's turn's tool, as the system": m.as(contactTurn)!,
+    // An app's own agent, working for nobody (no `for`), in a conversation.
+    "an agent working for nobody": bot,
+    "its code as a person": m.as(bot, { ...ana })!,
+    "its code as the system, then as a person": m.as(m.as(bot)!, { ...ana })!,
   };
 }
+
+/** An agent an app runs as itself, for nobody, in a conversation. */
+export const bot: Actor = { kind: "agent", id: "bot", in: "s1", thread: "t9" };
 
 /**
  * One job an agent waited on, as the computers feature tells it, and the

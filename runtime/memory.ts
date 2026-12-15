@@ -73,6 +73,8 @@ export function memoryStore(): Store {
     JSON.stringify([v.collection, v.doc, v.field]);
   const log: Event[] = [];
   let epoch = 0;
+  /** The last event the actors' migration looked at (`Store.migrateActors`). */
+  let actorsSeen = 0;
   const positions = new Map<string, number>();
   let queue = Promise.resolve();
 
@@ -351,7 +353,9 @@ export function memoryStore(): Store {
       const run = () => {
         if (owner !== epoch) throw fenced(undefined, epoch);
         let changed = 0;
+        // Only what came after the last start looked.
         for (const [i, event] of log.entries()) {
+          if (event.seq <= actorsSeen) continue;
           const actor = event.actor && rewrite(event.actor);
           const of = event.type === "processor.failed" ? event.data.actor : undefined;
           const failed = of && typeof of === "object" ? rewrite(of as Actor) : undefined;
@@ -363,6 +367,7 @@ export function memoryStore(): Store {
           };
           changed++;
         }
+        actorsSeen = log.at(-1)?.seq ?? actorsSeen;
         return Promise.resolve(changed);
       };
       // One writer at a time, like the owner itself.

@@ -183,11 +183,11 @@ From `pairz`:
 - **`whereOf(actor)`:** its `in`, if it has one.
 - **`onBehalf(actor)`:** whether a person's work is done for them rather than by them: through a
   key, set going by a routine, or by code acting as them for an agent.
-- **`behalfOf(actor)`:** who works on the principal's behalf in this work, as they are: an agent
-  working for them, however far its code went on (`ctx.as` of `ctx.as`…), a key, or what set it
-  going. None: the person's own work. An actor keeps it as it's made (`behalf`), with who it came
-  via and whom it works for as they are, never their past: its size doesn't grow with the work
-  before it.
+- **`behalfOf(actor)`:** who works on the principal's behalf in this work, as they are: the nearest
+  agent (any kind but a person, a contact or the system, or one working for them), however far its
+  code went on (`ctx.as` of `ctx.as`…), a key, or what set it going. None: the person's own work. An
+  actor keeps it as it's made (`behalf`), with who it came via and whom it works for as they are,
+  never their past: its size doesn't grow with the work before it.
 
 ### The org's people
 

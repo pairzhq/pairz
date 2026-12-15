@@ -24,8 +24,10 @@ An event is an immutable fact in the owner's log.
 | `actor` | who did it, for whom and where. None: the system                      |
 | `at`    | when                                                                  |
 
-The actor is the whole actor, as the work ran: `for`, `in` and `via` included. So the log tells Ana
-from an agent working for her, and both from a stranger's assistant, and it says where each acted.
+The actor is the actor as the work ran: `for`, `in` and `via` included, each as they are (who came
+before them is the events that caused this one, `cause`), and who works on the principal's behalf
+(`behalf`), as Pairz works it out when the actor is made. So the log tells Ana from an agent working
+for her, and both from a stranger's assistant, and it says where each acted.
 
 The runtime records 3 kinds of events of its own:
 

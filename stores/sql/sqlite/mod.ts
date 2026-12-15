@@ -163,14 +163,19 @@ const TABLES = new Set(["meta", "events", "nodes", "edges", "vectors", "blobs"])
 /** Events a page of the actors' migration looks at. */
 const PAGE = 500;
 
+/** The meta key holding the last event the actors' migration looked at (`Store.migrateActors`). */
+const MARK = "migration:actors:seq";
+
 /**
- * Whether the actor at `path` in the JSON column `column` is of before actors
- * kept their facts (see `Store.migrateActors`): it came via someone and says
- * no `behalf`, or works for someone who came via another.
+ * Whether the actor at `path` in the JSON column `column` may be of before
+ * actors kept their facts (see `Store.migrateActors`): it came via someone
+ * and says no `behalf`, or works for someone who came via another, or for
+ * one who works for someone. `rewrite` says which are.
  */
 const stale = (column: string, path: string) =>
   `((json_type(${column}, '${path}.via') IS NOT NULL AND json_type(${column}, ` +
-  `'${path}.behalf') IS NULL) OR json_type(${column}, '${path}.for.via') IS NOT NULL)`;
+  `'${path}.behalf') IS NULL) OR json_type(${column}, '${path}.for.via') IS NOT NULL OR ` +
+  `json_type(${column}, '${path}.for.for') IS NOT NULL)`;
 
 type Row = Record<string, SQLInputValue>;
 
@@ -827,20 +832,34 @@ export async function sqliteStore(options: {
       }),
     migrateActors: (owner, rewrite) =>
       serially(async () => {
-        if (one(writer, "SELECT 1 AS done FROM main.meta WHERE key = 'migration:actors'")) return 0;
+        // Where the last start left off: what an owner wrote since (one of before, rolled back
+        // to, included) is all there is to look at.
+        const mark = Number(
+          one(writer, `SELECT value FROM main.meta WHERE key = '${MARK}'`)?.value ?? 0,
+        );
+        const top = Number(one(writer, "SELECT max(seq) AS top FROM main.events")?.top ?? 0);
+        const marked = (seq: number) => {
+          if (epochNow() !== owner) throw fenced(which, epochNow());
+          run(
+            writer,
+            `INSERT INTO main.meta (key, value) VALUES ('${MARK}', ?) ` +
+              "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            [seq],
+          );
+        };
         let changed = 0;
-        for (let after = 0;;) {
+        for (let after = mark; after < top;) {
           // The events whose actor (or a failure's, for whom it was) is of before: their seqs
           // first, then each read whole on its own, so the largest are never held together.
           const page = all(
             writer,
-            `SELECT seq FROM main.events WHERE seq > ? AND (${stale("actor", "$")} OR (type = ` +
-              `'processor.failed' AND ${stale("data", "$.actor")})) ORDER BY seq LIMIT ${PAGE}`,
-            [after],
+            `SELECT seq FROM main.events WHERE seq > ? AND seq <= ? AND (${stale("actor", "$")} ` +
+              `OR (type = 'processor.failed' AND ${stale("data", "$.actor")})) ORDER BY seq ` +
+              `LIMIT ${PAGE}`,
+            [after, top],
           ).map((row) => Number(row.seq));
           if (!page.length) break;
           changed += await atomically(() => {
-            if (epochNow() !== owner) throw fenced(which, epochNow());
             let n = 0;
             for (const seq of page) {
               const row = one(writer, "SELECT type, data, actor FROM main.events WHERE seq = ?", [
@@ -863,18 +882,18 @@ export async function sqliteStore(options: {
               );
               n++;
             }
+            marked(page.at(-1)!);
             return Promise.resolve(n);
           });
+          if (page.length < PAGE) break;
           after = page.at(-1)!;
         }
-        await atomically(() => {
-          if (epochNow() !== owner) throw fenced(which, epochNow());
-          run(
-            writer,
-            "INSERT OR IGNORE INTO main.meta (key, value) VALUES ('migration:actors', 1)",
-          );
-          return Promise.resolve();
-        });
+        if (top > mark) {
+          await atomically(() => {
+            marked(top);
+            return Promise.resolve();
+          });
+        }
         return changed;
       }),
     index(collections) {

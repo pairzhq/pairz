@@ -16,7 +16,7 @@ import {
   inPerson,
   personOf,
 } from "../mod.ts";
-import { acting, onBehalf } from "../actor.ts";
+import { acting, onBehalf, principalOf, unmigrated } from "../actor.ts";
 import { migrateActors, migrated } from "../actor-migration.ts";
 import { TIMERS } from "../schedules.ts";
 import type { Store } from "../store.ts";
@@ -74,7 +74,7 @@ for (
     pglite: () => postgresStore({ url: ":memory:" }),
   })
 ) {
-  test(`${kind}: actors stored before are made as now, once, to the same answers`, async () => {
+  test(`${kind}: actors stored before are made as now, to the same answers, and an old owner's after`, async () => {
     const store = await make();
     try {
       const { epoch } = await store.open();
@@ -84,7 +84,7 @@ for (
       const was = await store.events(0, 1_000);
       assertEquals(
         await migrateActors(store, epoch),
-        { events: 2 * n, timers: n, unsupported: false },
+        { events: 2 * n, timers: n, failed: 0, unsupported: false },
       );
       const now = await store.events(0, 1_000);
       assertEquals(now.length, was.length);
@@ -114,15 +114,117 @@ for (
       // Again: nothing to do, nothing changed.
       assertEquals(
         await migrateActors(store, epoch),
-        { events: 0, timers: 0, unsupported: false },
+        { events: 0, timers: 0, failed: 0, unsupported: false },
       );
       assertEquals(await store.events(0, 1_000), now);
       assertEquals(await store.find(TIMERS, {}, { sort: { _id: 1 } }), timers);
+      // An owner of before, rolled back to, writes as it did; the next start makes those too.
+      const { epoch: rolledBack } = await store.open();
+      const old = olds["an agent's tool as the system (ctx.as())"];
+      await store.transaction(rolledBack, (tx) => {
+        tx.emit({ type: "test.told", data: { name: "after" }, actor: old });
+        return Promise.resolve();
+      });
+      const { epoch: again } = await store.open();
+      assertEquals(
+        await migrateActors(store, again),
+        { events: 1, timers: 0, failed: 0, unsupported: false },
+      );
+      const after = await store.events(0, 1_000);
+      assertEquals(after.slice(0, now.length), now, "what was made before stays as it is");
+      assertEquals(after.at(-1)!.actor, migrated(old));
     } finally {
       await store.close();
     }
   });
 }
+
+/** A random number from a seed, again and again (mulberry32): the same shapes every run. */
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** An actor as code before might have stored it: any kinds, `via` and `for` nested any way. */
+function shapeOf(next: () => number, depth: number): Actor {
+  const kinds = ["person", "contact", "agent", "system", "routine"];
+  const kind = kinds[Math.floor(next() * kinds.length)];
+  return {
+    kind,
+    id: `${kind[0]}${Math.floor(next() * 3)}`,
+    ...(next() < 0.3 ? { in: "s1" } : {}),
+    ...(kind === "agent" && next() < 0.6 ? { thread: "t1" } : {}),
+    ...(next() < 0.1 ? { key: "k1" } : {}),
+    ...(depth && next() < 0.6 ? { via: shapeOf(next, depth - 1) } : {}),
+    ...(depth && next() < 0.4 ? { for: shapeOf(next, depth - 1) } : {}),
+  };
+}
+
+test("every actor stored before migrates, however it nested, and is used as one made now", () => {
+  const next = random(101);
+  const odd: Actor = {
+    kind: "system",
+    id: "system",
+    via: {
+      kind: "agent",
+      id: "a",
+      for: { kind: "agent", id: "b", for: { kind: "person", id: "ana", via: { ...ana } } },
+    },
+  };
+  const olds = [odd, ...Array.from({ length: 2_000 }, () => shapeOf(next, 6))]
+    .map((actor) => stored(actor));
+  let made = 0;
+  for (const old of olds) {
+    const now = migrated(old);
+    if (!now) {
+      assert(!unmigrated(old), JSON.stringify(old));
+      continue;
+    }
+    made++;
+    assert(!unmigrated(now), JSON.stringify(old));
+    assertEquals(migrated(stored(now)), undefined, JSON.stringify(old));
+    // Whose work it is, as the old walk found it where it found one.
+    const was = WERE.principalOf(old);
+    if (was) assertEquals(principalOf(now)?.id, was.id, JSON.stringify(old));
+    // Code acting from it is as code acting from any.
+    acting(now, ana);
+    acting(now);
+  }
+  assert(made > 1_000, `${made} of ${olds.length}`);
+});
+
+test("an actor that can't be made again stays as it was, and the owner starts", async () => {
+  // A store handing the migration something no rule can read: it's counted, and left.
+  const unreadable = new Proxy({} as Actor, {
+    get: () => {
+      throw new Error("unreadable");
+    },
+    has: () => {
+      throw new Error("unreadable");
+    },
+  });
+  const odd = (): Store => {
+    const store = memoryStore();
+    return {
+      ...store,
+      migrateActors: (_owner, rewrite) => Promise.resolve(rewrite(unreadable) ? 1 : 0),
+    };
+  };
+  const store = odd();
+  const { epoch } = await store.open();
+  assertEquals(await migrateActors(store, epoch), {
+    events: 0,
+    timers: 0,
+    failed: 1,
+    unsupported: false,
+  });
+  const rt = await createRuntime({ store: odd(), features: [] });
+  await rt.close();
+});
 
 /** What a delivery stored before did, as it was, as someone else, and as the person. */
 type Done = { _id: string; onBehalf: boolean; person?: string; as: string; inPerson: string };
