@@ -495,7 +495,7 @@ type Context = {
   record(collection: string, doc: Record<string, unknown>): string;
   /** What the app's features declare, as `runtime.describe()` says it: its collections (with their schemas), Actions and Views, by name, and its resources. Whether another feature's Action is there before an optional call, which a feature that doesn't `require` it can't know: `if (ctx.describe().actions["register.clear"]) await ctx.call("register.clear", {})`. */
   describe(): Description;
-  /** This context acting as someone else: a person (a webhook mapping a number to its person), the system (no argument), which no rule restricts, or a named grant of the system's (`grant("hand-over")`). Trusted code only; what it does records the actor it acts as, `via` its own, and stays where the work is (`in`) unless `actor` says where (`in`, or `in: undefined` for nowhere). */
+  /** This context acting as someone else: a person (a webhook mapping a number to its person), the system (no argument), which no rule restricts, or a named grant of the system's (`grant("hand-over")`). Trusted code only; what it does records the actor it acts as, `via` its own, and stays where the work is (`in`) unless `actor` says where (`in`, or `in: undefined` for nowhere). It keeps 8 steps of who acted before, and 6 of the past of whom it acts for: code acting on 9 times within one job (`.as()` of `.as()`…) has left its job's actor out, and what it does is refused. */
   as(actor?: Actor): Context;
 }
 ```
