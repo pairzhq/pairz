@@ -29,10 +29,12 @@ answers where the old rules stopped looking.
   As the owner starts, before anything runs as one, actors stored before are rewritten in place:
   each event's `actor` and a `processor.failed` event's `data.actor` (by the store,
   `Store.migrateActors`, a batch at a time), and `sys.timers`' `actor`. The store keeps the last
-  event it looked at, so each start reads only the tenant's events after it, a range by seq: the
-  first start reads the whole log once (on a log of 780k events with 1,900 actors of several
-  megabytes, each actor once); later ones, what was written since, an older owner's included. An
-  actor that can't be made again stays as it was, refused as below, and the owner says how many.
+  event it looked at, so each start reads only the tenant's events after it, a range by seq, 5,000
+  events a statement at most (none runs into the client's statement timeout, however few old actors
+  the range holds): the first start reads the whole log once (on a log of 780k events with 1,900
+  actors of several megabytes, each actor once); later ones, what was written since, an older
+  owner's included. An actor that can't be made again stays as it was, refused as below, and the
+  owner says how many.
 
   Answers that change, each where the old walk stopped short or read a kind:
   - Work an agent's code did as its person 5 or more steps down (`ctx.as()` of `ctx.as()`…, then as
