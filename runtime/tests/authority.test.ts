@@ -11,6 +11,7 @@ import { createWorker } from "@oxian/oxian-js";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { decode, encode, type Job, OP, type OpReply, output, RUN } from "../wire.ts";
+import { acting, KEPT_FOR, pastKept } from "../actor.ts";
 import { test } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -74,10 +75,21 @@ test("an executor acts only as its job's actor, or says it acts for them", async
     assertEquals(await as({ kind: "system", id: "system", via: ana }, ana), "ok");
     assertEquals(await as({ ...bob, via: { kind: "person", id: "eve" } }, ana), "forbidden");
     // A job that is itself someone acting for another (a timer set through ctx.as()):
-    // acting on from it keeps the whole chain.
+    // acting on from it keeps the chain down to it.
     const bobForAna = { ...bob, via: ana };
     assertEquals(await as({ kind: "system", id: "system", via: bobForAna }, bobForAna), "ok");
     assertEquals(await as({ kind: "system", id: "system", via: bob }, bobForAna), "forbidden");
+    // One with a longer past than acting keeps: found as acting keeps it, at the chain's end;
+    // a shorter chain that cuts it isn't its job's.
+    let long: Actor = ana;
+    for (let i = 0; i < 12; i++) {
+      long = { kind: i % 2 ? "system" : "person", id: `p${i}`, via: long };
+    }
+    assertEquals(await as(acting(acting(long, bob), ana)!, long), "ok");
+    assertEquals(
+      await as({ kind: "system", id: "system", via: pastKept(long, 3, KEPT_FOR) }, long),
+      "forbidden",
+    );
     // A system job's code may act for anyone.
     assertEquals(await as(bob), "ok");
     assertEquals(await as(null), "ok");

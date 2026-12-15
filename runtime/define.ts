@@ -214,7 +214,9 @@ export type Context = {
    * named grant of the system's (`grant("hand-over")`). Trusted code only;
    * what it does records the actor it acts as, `via` its own, and stays where
    * the work is (`in`) unless `actor` says where (`in`, or `in: undefined` for
-   * nowhere).
+   * nowhere). It keeps 8 steps of who acted before, and 6 of the past of whom
+   * it acts for: code acting on 9 times within one job (`.as()` of `.as()`…)
+   * has left its job's actor out, and what it does is refused.
    */
   as(actor?: Actor): Context;
   /** The event a Processor is handling. */

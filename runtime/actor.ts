@@ -221,7 +221,11 @@ export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefin
       ...(other.for && typeof other.for === "object"
         ? { for: pastKept(other.for as Actor, KEPT_FOR, 0) }
         : {}),
-      ...(actor ? { via: pastKept(actor, KEPT_VIA, KEPT_FOR) } : {}),
+      ...(actor
+        ? { via: pastKept(actor, KEPT_VIA, KEPT_FOR) }
+        : other.via
+        ? { via: pastKept(other.via, KEPT_VIA, KEPT_FOR) }
+        : {}),
       ...(!("in" in other) && whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
       ...(!("thread" in other) && typeof actor?.thread === "string"
         ? { thread: actor.thread }
