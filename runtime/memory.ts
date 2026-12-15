@@ -4,6 +4,7 @@
  */
 import { aggregate } from "./aggregate.ts";
 import {
+  type Actor,
   type Blob,
   type Change,
   cosine,
@@ -72,6 +73,8 @@ export function memoryStore(): Store {
     JSON.stringify([v.collection, v.doc, v.field]);
   const log: Event[] = [];
   let epoch = 0;
+  /** The last event the actors' migration looked at (`Store.migrateActors`). */
+  let actorsSeen = 0;
   const positions = new Map<string, number>();
   let queue = Promise.resolve();
 
@@ -340,6 +343,32 @@ export function memoryStore(): Store {
           .map((event, index) => ({ ...event, seq: log.length + 1 + index, at }));
         log.push(...committed);
         return { result, events: committed };
+      };
+      // One writer at a time, like the owner itself.
+      const next = queue.then(run, run);
+      queue = next.then(() => undefined, () => undefined);
+      return next;
+    },
+    migrateActors(owner, rewrite) {
+      const run = () => {
+        if (owner !== epoch) throw fenced(undefined, epoch);
+        let changed = 0;
+        // Only what came after the last start looked.
+        for (const [i, event] of log.entries()) {
+          if (event.seq <= actorsSeen) continue;
+          const actor = event.actor && rewrite(event.actor);
+          const of = event.type === "processor.failed" ? event.data.actor : undefined;
+          const failed = of && typeof of === "object" ? rewrite(of as Actor) : undefined;
+          if (!actor && !failed) continue;
+          log[i] = {
+            ...event,
+            ...(actor ? { actor } : {}),
+            ...(failed ? { data: { ...event.data, actor: failed } } : {}),
+          };
+          changed++;
+        }
+        actorsSeen = log.at(-1)?.seq ?? actorsSeen;
+        return Promise.resolve(changed);
       };
       // One writer at a time, like the owner itself.
       const next = queue.then(run, run);

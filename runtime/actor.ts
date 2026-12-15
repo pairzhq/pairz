@@ -37,24 +37,109 @@
  * spaces feature's (`features/spaces`): there, an agent's work reaches
  * only where it is (design/work.md).
  *
+ * **What an actor made from another keeps.** Code acting as someone else
+ * (`ctx.as`) makes an actor from the one acting (`acting`). It keeps who that
+ * was (`via`) and whom it works for (`for`) as they are, never who came
+ * before them, and the facts the rules read, worked out once as it's made:
+ *
+ * - `behalf`: who works on its principal's behalf, as they are (`own`): the
+ *   nearest one before it that is anyone but a person, a contact or the
+ *   system, or works for someone (`for`), else one that acted through a key
+ *   or as something set them going (`origin`). `null`: nobody, it's the
+ *   principal's own work (`onBehalf`, `behalfOf`). Only the nearest: one
+ *   further back is the record's.
+ * - Whose work it is (`principalOf`): its own, a person's or a contact's; whom
+ *   it works for (`for`); else that of who it came via, which `via` keeps
+ *   (as whom it works for, or `principal`).
+ * - `root`: the job it was made in, a digest of that job's actor, for the
+ *   owner to hold a job's code to its job. An actor code makes in a job has
+ *   it (so `ctx.actor` there does, and what app code keeps of it); the owner
+ *   takes it off what it keeps (the record, timers) and off the actor a job
+ *   starts as (`rootless`).
+ *
+ * `behalf`, `principal` and `root` are Pairz's: an app never sets them.
+ *
+ * So an actor is as large however much work came before it: the record keeps
+ * the rest, each event naming what caused it (`cause`). Actors stored before
+ * they kept these facts (1.0.0-rc.100 and older) are rewritten as the owner
+ * starts (actor-migration.ts), each start what was written since the last.
+ * One that wasn't (`unmigrated`) is never taken for a person's own work, nor
+ * for nobody's: `onBehalf` says it's done for someone, and `principalOf`,
+ * `behalfOf` and acting from it refuse it.
+ *
  * Everyone who needs the person behind an actor asks here.
  */
 import type { AllowContext, ProcessorDef } from "./define.ts";
 import type { Actor, Event } from "./store.ts";
 
+/** An object, as an actor's fields that hold one are read. */
+const objectOf = (value: unknown): Actor | undefined =>
+  value !== null && typeof value === "object" && !Array.isArray(value) ? value as Actor : undefined;
+
+/** Whether an actor is whom work is for (a person, a contact): its own principal. */
+const principal = (actor: Actor) => actor.kind === "person" || actor.kind === "contact";
+
+/**
+ * Whether an actor was stored before actors kept their facts (1.0.0-rc.100
+ * and older) and wasn't migrated since: it came `via` someone without saying
+ * who works on its principal's behalf (`behalf`), or works for someone who
+ * is such an actor (however far along `for`). Its facts are never worked out
+ * from its past: it's done for someone (`onBehalf`), and whose work it is
+ * isn't known (`principalOf` and acting from it refuse it).
+ */
+export const unmigrated = (actor: Actor): boolean => {
+  for (let at: Actor | undefined = actor; at; at = objectOf(at.for)) {
+    if (at.via !== undefined && !("behalf" in at)) return true;
+  }
+  return false;
+};
+
+/**
+ * Whether an actor's code works on someone's behalf by who it is: anyone but
+ * whom work is for (a person, a contact) and the system. Features name their
+ * own kinds; whatever they are, code that comes via one is never a person's own.
+ */
+const worker = (actor: Actor) => !principal(actor) && actor.kind !== "system";
+
+/** Work from an actor whose facts aren't known (`unmigrated`), refused. */
+const unknown = () =>
+  Object.assign(
+    new Error(
+      "This actor was stored before actors kept whose work they do (1.0.0-rc.100 or older), " +
+        "and wasn't migrated: nothing is done from it.",
+    ),
+    { code: "forbidden", public: true },
+  );
+
 /**
  * Whether a person's work is done for them rather than by them: through a
  * key, set going by something (`origin`: a routine), or by code acting as
- * them on an agent's behalf (`via` one, or a key, or such work). What only a
- * person decides (`inPerson`) never comes this way, and where it is narrows
- * what it reaches (the access feature).
+ * them for whoever works for them (`behalf`: anyone but a person, a contact
+ * or the system, someone who works `for` them, a key, or such work). What
+ * only a person decides (`inPerson`) never comes this way, and where it is
+ * narrows what it reaches (the access feature). Read from the actor's
+ * fields: an `unmigrated` one is done for someone.
  */
 export function onBehalf(actor: Actor): boolean {
-  for (let a: Actor | undefined = actor, hops = 0; a && hops < 5; hops++) {
-    if (typeof a.key === "string" || a.origin || (a !== actor && a.kind === "agent")) return true;
-    a = a.via;
-  }
-  return false;
+  return typeof actor.key === "string" || !!actor.origin || unmigrated(actor) ||
+    (actor.behalf !== undefined && actor.behalf !== null);
+}
+
+/**
+ * Who works on the principal's behalf in an actor's work, as they are
+ * (`own`): the actor itself, when it works for someone (`for`) or is anyone
+ * but a person, a contact or the system; else who did before it (`behalf`);
+ * else the actor itself, when it acts through a key or as something set it
+ * going (`origin`). None: the principal's own work. The nearest is kept:
+ * one before it is the record's (`cause`). Each feature reads what it set on
+ * its own (which of its own works, and where).
+ */
+export function behalfOf(actor: Actor | undefined): Actor | undefined {
+  if (!actor) return undefined;
+  if (objectOf(actor.for) || worker(actor)) return own(actor);
+  if (unmigrated(actor)) throw unknown();
+  return objectOf(actor.behalf) ??
+    (typeof actor.key === "string" || actor.origin ? own(actor) : undefined);
 }
 
 /** Where an actor's work is (`in`), if it's anywhere. */
@@ -98,8 +183,8 @@ export function allows<I>(
       ? who.for as Actor
       : undefined;
     if (!behalf || !yes) return yes;
-    // A principal's permission is read within their reach, in the caller's place.
-    // Carry via for the owner's job authority check.
+    // A principal's permission is read within their reach, in the caller's place, made from
+    // the caller: the owner finds it within the caller's job (`root`).
     const next = () => check(behalf, acting(as, behalf)!);
     return typeof yes === "boolean" ? next() : yes.then((ok) => ok && next());
   };
@@ -138,16 +223,30 @@ export const deliveryActor = (
 export const holderOf = (actor: Actor): string =>
   `${actor.kind}:${actor.id}${typeof actor.key === "string" ? `|key:${actor.key}` : ""}`;
 
-/** Whom work is for: the person or the contact found along `for`, then `via`, as they act. */
+/**
+ * Whom work is for: the person or the contact acting; else whom it works for
+ * (`for`); else whose work the one it came via did (`via` keeps it). Read
+ * from the actor's fields, never its past: an `unmigrated` actor's is refused.
+ */
 export function principalOf(actor: Actor | undefined): Actor | undefined {
-  for (let a = actor, hops = 0; a && hops < 4; hops++) {
-    if (a.kind === "person" || a.kind === "contact") return a;
-    a = (a.for ?? a.via) as Actor | undefined;
-  }
-  return undefined;
+  if (!actor) return undefined;
+  if (principal(actor)) return actor;
+  const of = objectOf(actor.for);
+  if (of) return whose(of);
+  if ("principal" in actor) return objectOf(actor.principal);
+  if (unmigrated(actor)) throw unknown();
+  const via = objectOf(actor.via);
+  return via && whose(via);
 }
 
-/** The person whose work this is: the one acting, or the one found along `for`, then `via`. */
+/** Whose work one an actor keeps (`kept`) did: its own, whom it works for, or its `principal`. */
+function whose(actor: Actor): Actor | undefined {
+  if (principal(actor)) return actor;
+  const of = objectOf(actor.for);
+  return of && principal(of) ? of : objectOf(actor.principal);
+}
+
+/** The person whose work this is: the one acting, whom it works for, or whose work it came from. */
 export function personOf(actor: Actor | undefined): string | undefined {
   const principal = principalOf(actor);
   return principal?.kind === "person" ? principal.id : undefined;
@@ -207,66 +306,116 @@ export function callIdOf(actor: Actor, given: string): string {
  * Who code acting as `other` is (see `Context.as`): `other`, `via` `actor`,
  * where the work is unless it says where, and (as someone else) in its
  * conversation, with what its person approved: a tool acting as its agent's
- * person is bound as the agent is. None: the system, via `actor`.
+ * person is bound as the agent is. None: the system, via `actor`. With
+ * nobody acting (`actor`), `other` as it is.
  *
- * Of who acted before, it keeps `KEPT_VIA` steps, and of the past of whom it
- * acts for (`for`), `KEPT_FOR` (see `pastKept`): what decides anything reads
- * 5 at most. Kept whole, an agent waiting on job after job held its last
- * actor twice (as its person's past, and as its own), doubling each time.
+ * It keeps `actor`, and whom `other` works for, as they are (`kept`), with
+ * the facts the rules read worked out from them (see the module's header),
+ * and the job it's made in (`root`): never who came before them, so however
+ * long the work behind it, it's as large. From an `unmigrated` actor it's
+ * refused.
  */
-export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefined =>
-  other
+export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefined => {
+  if (!actor) return other && rootless(other);
+  const where = whereOf(actor);
+  const of = other && objectOf(other.for);
+  const made: Actor = other
     ? {
-      ...other,
-      ...(other.for && typeof other.for === "object"
-        ? { for: pastKept(other.for as Actor, KEPT_FOR, 0) }
-        : {}),
-      ...(actor
-        ? { via: pastKept(actor, KEPT_VIA, KEPT_FOR) }
-        : other.via
-        ? { via: pastKept(other.via, KEPT_VIA, KEPT_FOR) }
-        : {}),
-      ...(!("in" in other) && whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
-      ...(!("thread" in other) && typeof actor?.thread === "string"
-        ? { thread: actor.thread }
-        : {}),
-      ...(!("approved" in other) && Array.isArray(actor?.approved)
+      ...own(other),
+      ...(of ? { for: kept(of) } : other && "for" in other ? { for: other.for } : {}),
+      ...(!("in" in other) && where !== undefined ? { in: where } : {}),
+      ...(!("thread" in other) && typeof actor.thread === "string" ? { thread: actor.thread } : {}),
+      ...(!("approved" in other) && Array.isArray(actor.approved)
         ? { approved: actor.approved }
         : {}),
     }
-    : actor
-    ? {
-      kind: "system",
-      id: "system",
-      via: pastKept(actor, KEPT_VIA, KEPT_FOR),
-      ...(whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
-    }
-    : undefined;
+    : { kind: "system", id: "system", ...(where !== undefined ? { in: where } : {}) };
+  return {
+    ...made,
+    via: kept(actor),
+    behalf: behalfOf(actor) ?? null,
+    root: typeof actor.root === "string" ? actor.root : rootOf(actor),
+  };
+};
 
-/** How many steps of who acted before (`via`) an actor code acts as keeps. */
-export const KEPT_VIA = 8;
-/** How many steps of the past of whom an actor acts for (`for`) it keeps. */
-export const KEPT_FOR = 6;
+/** Fields an actor has from who acted before it, or for whom, not from who it is. */
+const PAST = new Set(["via", "for", "behalf", "principal", "root"]);
 
-/**
- * `actor` with `via` steps of who acted before it (itself the first), each with
- * `whom` steps of the past of whom it acts for (`for`); what's further back is
- * left out. Everyone in it stays (kind, id, where, key, origin…), each with
- * whom they act for.
- */
-export function pastKept(actor: Actor, via: number, whom: number): Actor {
-  const { via: before, for: of, ...out } = actor as Actor & { for?: unknown };
-  const kept: Actor = out;
-  if (of !== undefined) {
-    kept.for = of && typeof of === "object" ? pastKept(of as Actor, whom, 0) : of;
-  }
-  if (before && via > 1) kept.via = pastKept(before, via - 1, whom);
-  return kept;
+/** Who an actor is, alone: without who acted before it, whom it works for, or what follows. */
+export function own(actor: Actor): Actor {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(actor)) if (!PAST.has(key)) out[key] = actor[key];
+  return out as Actor;
 }
 
-/** How many steps an actor's `via` has, itself the first. */
-export function stepsOf(actor: Actor | undefined): number {
-  let steps = 0;
-  for (let at = actor; at; at = at.via) steps++;
-  return steps;
+/**
+ * What an actor made from `actor` keeps of it (`via`), or of whom it works
+ * for (`for`): who they are (`own`), and the facts of their work, never who
+ * came before them. Who worked on their principal's behalf (`behalf`), when
+ * they were made from someone; and, but for a person's or a contact's own,
+ * whose work it is: whom it works for (`for`) when that's whose, else
+ * `principal`. So it's two levels deep at most. An `unmigrated` actor's facts
+ * aren't known: refused.
+ */
+export function kept(actor: Actor): Actor {
+  if (unmigrated(actor)) throw unknown();
+  const out = own(actor);
+  if ("behalf" in actor) out.behalf = actor.behalf ?? null;
+  const whom = objectOf(actor.for);
+  if (whom && principal(whom)) out.for = kept(whom);
+  else if (!principal(actor)) {
+    const whose = principalOf(actor);
+    if (whose) out.principal = kept(whose);
+  }
+  return out;
+}
+
+/**
+ * An actor without the job it was made in (`root`), as the record, a timer
+ * and a job's own actor keep it: where it's taken up again, it starts a job
+ * of its own.
+ */
+export function rootless<A extends Actor | undefined>(actor: A): A {
+  if (!actor || !("root" in actor)) return actor;
+  const { root: _, ...rest } = actor as Actor;
+  return rest as A;
+}
+
+/** Each job actor's `root`, worked out once (the owner asks on every op). */
+const roots = new WeakMap<Actor, string>();
+
+/**
+ * Which job an actor's work is, as `root` names it: a digest of the job's
+ * actor (`rootless`), as `sameJson` sees it (key order doesn't count). It
+ * tells jobs apart, for code that keeps to its own, and proves nothing:
+ * trusted code could name any.
+ */
+export function rootOf(actor: Actor): string {
+  let root = roots.get(actor);
+  if (root === undefined) roots.set(actor, root = digest(canonical(rootless(actor))));
+  return root;
+}
+
+/** A JSON value as text, its keys sorted and undefined fields left out. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((v) => canonical(v ?? null)).join(",")}]`;
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  const record = value as Record<string, unknown>;
+  return `{${
+    Object.keys(record).filter((key) => record[key] !== undefined).sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`).join(",")
+  }}`;
+}
+
+/** 64 bits of a text (cyrb53's mixing, both halves), as 16 hex digits. */
+function digest(text: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
 }

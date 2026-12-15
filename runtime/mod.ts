@@ -67,6 +67,7 @@ export type {
 export { type Maintenance, MAINTENANCE_SQL, redacted, type Written } from "./maintain.ts";
 export {
   allows,
+  behalfOf,
   grant,
   inScope,
   onBehalf,

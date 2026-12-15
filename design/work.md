@@ -197,8 +197,10 @@ machine agreed, medians within 3%.)
 
 ## Not simplified, and why
 
-- **`principalOf` still walks `for`, then `via`:** a hand-over's and a hand-back's writes are a
-  grant's, and the turns they start find the person through `via`. `in` says where, not for whom.
+- **`principalOf` still reads `for`, then `via`:** a hand-over's and a hand-back's writes are a
+  grant's, and the turns they start find the person through `via`. `in` says where, not for whom. It
+  reads them as they're kept (whom the one it came via worked for, or its `principal`), never
+  walking a past: an actor keeps the facts the rules read as it's made (runtime/actor.ts).
 - **`shared`'s `contact` filter stays:** it keeps an agent's private steps from the contact in the
   same chat, which no space can say.
 - **Labels stay:** a person's own writes aren't narrowed, and chats move. (Work for Ana from her

@@ -191,9 +191,10 @@ before it decides an upgrade (Oxian 0.23.4), so the org's runtime can be opened 
 ## A job's authority is the owner's to give
 
 The owner records each job's actor when it dispatches it, and checks every op the job sends against
-it. An op acts as that actor; trusted code that acts for another (`ctx.as()`) keeps whose job it was
-(`via`), and only then passes. An executor admitted as bound (`bound:<org>`, an org's own workers)
-acts only as its jobs. This is in place, and it's what makes org-run workers possible:
+it. An op acts as that actor; trusted code that acts for another (`ctx.as()`) names the job it was
+made in (`root`, a digest of the job's actor, which every actor made from it in the job carries),
+and only then passes. An executor admitted as bound (`bound:<org>`, an org's own workers) acts only
+as its jobs. This is in place, and it's what makes org-run workers possible:
 
 - they're enrolled like computers, with a revocable credential for one org;
 - they're sent only that org's own features' work;

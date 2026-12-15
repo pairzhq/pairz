@@ -14,7 +14,7 @@ feature Pairz ships has [a page of its own](reference/features.md), read from th
 
 ## Install
 
-Start a new app with `npx pairz@1.0.0-rc.100 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.101 init orders`. The starter includes the compiler, a
 feature, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder,
 and pins `pairz` to the exact version that made it.
 [Start an app](guides/the-compiler.md#start-an-app).
@@ -24,18 +24,18 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.100   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.101   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
 `deno add jsr:@pairz/pairz` gets an older version. At 1.0, stable installs drop `@next` and the
 version.
 
-On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.100"`), and the imports
+On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.101"`), and the imports
 read the same everywhere. 3 pieces need a package of their own, installed beside it: `esbuild` to
 bundle the page's code on Node (`bundle`), `@electric-sql/pglite` for PostgreSQL in the process, and
 `@types/react` for the front ends' types. A product's features are packages of their own too, at
-Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.100`): see
+Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.101`): see
 [Product packages](#product-packages).
 
 ## Entry points
@@ -106,7 +106,7 @@ that feature and what it imports, and nothing else. By what they're for:
 ## Product packages
 
 What a product does its own way, rather than what every app needs, is a package of its own, released
-with Pairz at its version: `@pairz/work@1.0.0-rc.100` goes with `pairz@1.0.0-rc.100`. Each has the
+with Pairz at its version: `@pairz/work@1.0.0-rc.101` goes with `pairz@1.0.0-rc.101`. Each has the
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
@@ -176,12 +176,18 @@ contract. The access feature keeps that rule
 
 From `pairz`:
 
-- **`personOf(actor)`:** the person whose work this is, the one acting or the one found along `for`,
-  then `via`. Read it instead of `ctx.actor.id`, which for an agent is the agent's.
+- **`personOf(actor)`:** the person whose work this is: the one acting, whom it works for (`for`),
+  or whose work it came from (`via`). Read it instead of `ctx.actor.id`, which for an agent is the
+  agent's.
 - **`principalOf(actor)`:** the person or contact the work is for.
 - **`whereOf(actor)`:** its `in`, if it has one.
 - **`onBehalf(actor)`:** whether a person's work is done for them rather than by them: through a
   key, set going by a routine, or by code acting as them for an agent.
+- **`behalfOf(actor)`:** who works on the principal's behalf in this work, as they are: the nearest
+  agent (any kind but a person, a contact or the system, or one working for them), however far its
+  code went on (`ctx.as` of `ctx.as`…), a key, or what set it going. None: the person's own work. An
+  actor keeps it as it's made (`behalf`), with who it came via and whom it works for as they are,
+  never their past: its size doesn't grow with the work before it.
 
 ### The org's people
 

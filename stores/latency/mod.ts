@@ -42,6 +42,7 @@ export function withLatency(store: Store, ms: number): Store {
       : {}),
     describe: store.describe?.bind(store),
     index: store.index?.bind(store),
+    migrateActors: store.migrateActors?.bind(store),
     ...(store.inspect
       ? {
         inspect: async (...args: Parameters<NonNullable<Store["inspect"]>>) => (

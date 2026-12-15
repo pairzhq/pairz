@@ -10,6 +10,7 @@ import {
   people,
   personOf,
 } from "../mod.ts";
+import { rootless } from "../actor.ts";
 import { READ_VIEW } from "../browsers.ts";
 import { describe } from "../describe.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
@@ -238,11 +239,18 @@ for (
         "Order cancelled",
       );
       assert(!(await store.events(0)).some((e) => e.type === "product.updated"));
-      const elevated = await runtime.call("stock.adjust", { changes }, {
+      const elevated = await runtime.call<Actor>("stock.adjust", { changes }, {
         actor: ana,
         id: "adjust-once",
       });
-      assertEquals(elevated, { kind: "system", id: "stock-adjust", via: ana, in: "shop" });
+      // As its code sees it: made in its job (`root`), which the record doesn't keep.
+      assertEquals(rootless(elevated), {
+        kind: "system",
+        id: "stock-adjust",
+        via: ana,
+        in: "shop",
+        behalf: null,
+      });
       assertEquals(
         await runtime.call("stock.adjust", { changes }, { actor: ana, id: "adjust-once" }),
         elevated,
@@ -251,7 +259,7 @@ for (
       const writes = log.filter((e) => e.type === "product.updated");
       assertEquals(writes.length, 1);
       assertEquals(writes[0].data.doc, { _id: "p", stock: 4 });
-      assertEquals(writes[0].actor, elevated);
+      assertEquals(writes[0].actor, rootless(elevated));
       assertEquals(writes[0].cause, "adjust-once");
       assertEquals(log.find((e) => e.id === "adjust-once")?.actor, ana);
       assertEquals(log.find((e) => e.type === "product.created")?.actor, {
@@ -259,14 +267,16 @@ for (
         id: "stock-add",
         via: ana,
         in: "shop",
+        behalf: null,
       });
       assertEquals((await store.find("receipt", {})).length, 1);
       // The permission check of a joined Action sees its caller's uncommitted write.
-      assertEquals(await runtime.call("stock.trial", {}, { actor: bob }), {
+      assertEquals(rootless(await runtime.call<Actor>("stock.trial", {}, { actor: bob })), {
         kind: "system",
         id: "stock-adjust",
         via: bob,
         in: "shop",
+        behalf: null,
       });
     } finally {
       await runtime.close();

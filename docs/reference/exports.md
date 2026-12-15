@@ -57,8 +57,17 @@ Who acts: bound once by an outside call (a person, a key, a device, a
 channel), carried by everything it causes. The runtime gives it no meaning
 beyond `kind` and `id`, and `in`, where the work is, which it only carries
 (see actor.ts), and `via`, whose work brought it here (code acting as
-someone, `ctx.as`; a routine's run, for its agent); features (access) do.
-None: the system.
+someone, `ctx.as`), as they are: who came before them is the record's
+(each event's `cause`), and what the rules read of it is worked out as the
+actor is made (`behalf`). Features (access) give it meaning. None: the
+system.
+
+Fields Pairz sets on an actor code makes from another (`ctx.as`), never an
+app: `behalf` (who works on the principal's behalf, `null` for nobody),
+`principal` (in one it keeps, whose work theirs was) and `root` (the job
+it was made in, a digest of that job's actor: in `ctx.actor` inside a job,
+so app code that stores or returns `ctx.actor` keeps it too, which is
+harmless; the record and timers never do). See actor.ts.
 
 ### Adapters
 
@@ -495,7 +504,7 @@ type Context = {
   record(collection: string, doc: Record<string, unknown>): string;
   /** What the app's features declare, as `runtime.describe()` says it: its collections (with their schemas), Actions and Views, by name, and its resources. Whether another feature's Action is there before an optional call, which a feature that doesn't `require` it can't know: `if (ctx.describe().actions["register.clear"]) await ctx.call("register.clear", {})`. */
   describe(): Description;
-  /** This context acting as someone else: a person (a webhook mapping a number to its person), the system (no argument), which no rule restricts, or a named grant of the system's (`grant("hand-over")`). Trusted code only; what it does records the actor it acts as, `via` its own, and stays where the work is (`in`) unless `actor` says where (`in`, or `in: undefined` for nowhere). It keeps 8 steps of who acted before, and 6 of the past of whom it acts for: code acting on 9 times within one job (`.as()` of `.as()`…) has left its job's actor out, and what it does is refused. */
+  /** This context acting as someone else: a person (a webhook mapping a number to its person), the system (no argument), which no rule restricts, or a named grant of the system's (`grant("hand-over")`). Trusted code only; what it does records the actor it acts as, `via` its own, and stays where the work is (`in`) unless `actor` says where (`in`, or `in: undefined` for nowhere). It keeps who acted (`via`) and whom it works for as they are, with who works on their behalf (`behalf`), never who came before them (the record keeps that): an actor is as large however much work came before it. And it names the job it's made in (`root`), which the owner holds it to, however many times code acts on (`.as()` of `.as()`…). */
   as(actor?: Actor): Context;
 }
 ```
@@ -1604,6 +1613,8 @@ type Store = Reader & {
   inspect?(sql: string, params?: unknown[], options?: { limit?: number; timeout?: number; bytes?: number }): Promise<Inspected>;
   /** Makes the declared indexes (and drops ones no longer declared). A field's type is what its schema guarantees, so a filter on it may compare it as that type alone. */
   index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
+  /** Optional, for the owner as it starts (actor-migration.ts): rewrites the actors on the record made before actors kept their facts (1.0.0-rc.100 and older: one that came `via` someone and says no `behalf`, or works `for` someone who did; a store may hand `rewrite` more, it says which are). Each such event's `actor`, and a `processor.failed` event's `data.actor`, becomes what `rewrite` answers for it (undefined: it stays; it never throws). A batch at a time, so a long log and its largest actors are never held at once, each fenced as a commit is (by `owner`, the epoch `open` gave). It keeps the last event it looked at, and asked again looks only after it: what an owner wrote since, one of before rolled back to included. Answers how many events it changed. */
+  migrateActors?(owner: number, rewrite: (actor: Actor) => Actor | undefined): Promise<number>;
   /** Round trips to the backing database (0 for memory), for measurement. */
   roundTrips(): number;
   close(): Promise<void>;
@@ -2015,6 +2026,21 @@ function atPath(prefix: string): UnitOf
 ```
 
 `<prefix>/<id>` and `<prefix>/<id>/…`: that unit, under `<prefix>/<id>`.
+
+### behalfOf
+
+```ts
+import { behalfOf } from "pairz";
+function behalfOf(actor: Actor | undefined): Actor | undefined
+```
+
+Who works on the principal's behalf in an actor's work, as they are
+(`own`): the actor itself, when it works for someone (`for`) or is anyone
+but a person, a contact or the system; else who did before it (`behalf`);
+else the actor itself, when it acts through a key or as something set it
+going (`origin`). None: the principal's own work. The nearest is kept:
+one before it is the record's (`cause`). Each feature reads what it set on
+its own (which of its own works, and where).
 
 ### bodyOf
 
@@ -2591,9 +2617,11 @@ function onBehalf(actor: Actor): boolean
 
 Whether a person's work is done for them rather than by them: through a
 key, set going by something (`origin`: a routine), or by code acting as
-them on an agent's behalf (`via` one, or a key, or such work). What only a
-person decides (`inPerson`) never comes this way, and where it is narrows
-what it reaches (the access feature).
+them for whoever works for them (`behalf`: anyone but a person, a contact
+or the system, someone who works `for` them, a key, or such work). What
+only a person decides (`inPerson`) never comes this way, and where it is
+narrows what it reaches (the access feature). Read from the actor's
+fields: an `unmigrated` one is done for someone.
 
 ### ownHost
 
@@ -2630,7 +2658,7 @@ import { personOf } from "pairz";
 function personOf(actor: Actor | undefined): string | undefined
 ```
 
-The person whose work this is: the one acting, or the one found along `for`, then `via`.
+The person whose work this is: the one acting, whom it works for, or whose work it came from.
 
 ### principalOf
 
@@ -2639,7 +2667,9 @@ import { principalOf } from "pairz";
 function principalOf(actor: Actor | undefined): Actor | undefined
 ```
 
-Whom work is for: the person or the contact found along `for`, then `via`, as they act.
+Whom work is for: the person or the contact acting; else whom it works for
+(`for`); else whose work the one it came via did (`via` keeps it). Read
+from the actor's fields, never its past: an `unmigrated` actor's is refused.
 
 ### privateAddress
 
@@ -5156,7 +5186,8 @@ import { originOf } from "pairz/features/chat/contract";
 function originOf(actor: Actor | undefined): Origin | undefined
 ```
 
-What set this actor's work going: theirs, or that of whom an agent works for.
+What set this actor's work going: theirs, or that of whom an agent works
+for (`for`, kept as they are: see the runtime's actor.ts).
 
 ### runTool
 

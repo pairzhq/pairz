@@ -27,6 +27,7 @@ import { applyUpdate, seedOf } from "../../../runtime/mongo.ts";
 import { checkBlobId } from "../../../runtime/blobs.ts";
 import { canonical } from "../../../runtime/registry.ts";
 import {
+  type Actor,
   type Blob,
   type Change,
   type Command,
@@ -173,6 +174,42 @@ const unique = <E extends { id: string }>(events: E[]) => {
   const seen = new Set<string>();
   return events.filter((e) => !seen.has(e.id) && seen.add(e.id));
 };
+
+/** Events a page of the actors' migration looks at. */
+const PAGE = 500;
+/**
+ * About how many bytes of actors, as stored (compressed), the migration reads
+ * at once (one larger, alone).
+ */
+const CHUNK = 512 * 1024;
+/** The meta key holding the last event the actors' migration looked at (`Store.migrateActors`). */
+const MARK = "migration:actors:seq";
+
+/**
+ * Whether the actor `json` may be of before actors kept their facts (see
+ * `Store.migrateActors`): it came via someone and says no `behalf`, or works
+ * for someone who came via another, or for one who works for someone.
+ * `rewrite` says which are.
+ */
+const stale = (json: string) =>
+  `(((${json}) -> 'via') IS NOT NULL AND ((${json}) -> 'behalf') IS NULL OR ` +
+  `((${json}) -> 'for' -> 'via') IS NOT NULL OR ((${json}) -> 'for' -> 'for') IS NOT NULL)`;
+
+/** A page's seqs, in runs of about `CHUNK` bytes of actors each. */
+function chunks(page: Row[]): number[][] {
+  const runs: number[][] = [];
+  let bytes = Infinity;
+  for (const row of page) {
+    const size = Number(row.size);
+    if (bytes + size > CHUNK) {
+      runs.push([]);
+      bytes = 0;
+    }
+    runs.at(-1)!.push(Number(row.seq));
+    bytes += size;
+  }
+  return runs;
+}
 
 export async function postgresStore(options: {
   /** A database for this store alone: it opens its own connections, and closes them with itself. */
@@ -1398,6 +1435,94 @@ export async function postgresStore(options: {
         // Then the log: whoever wrote last may have been another owner, who can't any more.
         last = await load();
         return { epoch: Number(row.value) };
+      }),
+    migrateActors: (owner, rewrite) =>
+      gate(true, async () => {
+        const key = constant(MARK);
+        // Where the last start left off: what an owner wrote since (one of before, rolled back
+        // to, included) is all there is to look at, a range of the tenant's events by seq.
+        const [marked] = await run(
+          writer,
+          `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = ${key}`,
+        );
+        const [last] = await run(
+          writer,
+          `SELECT coalesce(max(seq), 0) AS top FROM ${t("events")} WHERE tenant = ${T}`,
+        );
+        const mark = Number(marked?.value ?? 0);
+        const top = Number(last.top);
+        // Fenced as a commit is: an owner that lost the store rewrites nothing more.
+        const fencedly = (work: (tx: Session) => Promise<unknown>) =>
+          writer.transaction(async (tx: Session) => {
+            const [fence] = await run(
+              tx,
+              `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch' FOR SHARE`,
+            );
+            if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
+            await work(tx);
+          });
+        const advance = (seq: number) =>
+          fencedly((tx) =>
+            run(
+              tx,
+              `INSERT INTO ${t("meta")} (tenant, key, value) VALUES (${T}, ${key}, $1::bigint) ` +
+                `ON CONFLICT (tenant, key) DO UPDATE SET value = excluded.value`,
+              [seq],
+            )
+          );
+        const failed = `CASE WHEN type = 'processor.failed' THEN data -> 'actor' END`;
+        let changed = 0;
+        for (let after = mark; after < top;) {
+          // The events whose actor (or a failure's, for whom it was) is of before, with their
+          // sizes as stored: read so much at a time, so the largest are never held together.
+          const page = await run(
+            writer,
+            `SELECT seq, coalesce(pg_catalog.pg_column_size(actor), 0) + CASE WHEN type = ` +
+              `'processor.failed' THEN coalesce(pg_catalog.pg_column_size(data), 0) ELSE 0 END ` +
+              `AS size FROM ${t("events")} WHERE tenant = ${T} AND seq > $1 AND seq <= $2 AND ` +
+              `(${stale("actor")} OR (type = 'processor.failed' AND ` +
+              `${stale("data -> 'actor'")})) ORDER BY seq LIMIT ${PAGE}`,
+            [after, top],
+          );
+          if (!page.length) break;
+          for (const seqs of chunks(page)) {
+            const rows = await run(
+              writer,
+              `SELECT seq, actor, ${failed} AS failed FROM ${t("events")} WHERE tenant = ${T} ` +
+                `AND seq IN (SELECT pg_catalog.jsonb_array_elements_text($1::jsonb)::bigint)`,
+              [JSON.stringify(seqs)],
+            );
+            const updates = rows.flatMap((row) => {
+              const actor = row.actor && typeof row.actor === "object"
+                ? rewrite(row.actor as Actor)
+                : undefined;
+              const failure = row.failed && typeof row.failed === "object"
+                ? rewrite(row.failed as Actor)
+                : undefined;
+              return actor || failure
+                ? [{ seq: Number(row.seq), actor: actor ?? null, failed: failure ?? null }]
+                : [];
+            });
+            if (!updates.length) continue;
+            await fencedly((tx) =>
+              run(
+                tx,
+                `UPDATE ${t("events")} e SET actor = coalesce(v.actor, e.actor), data = CASE ` +
+                  `WHEN v.failed IS NULL THEN e.data ELSE pg_catalog.jsonb_set(e.data, ` +
+                  `'{actor}', v.failed) END FROM pg_catalog.jsonb_to_recordset($1::jsonb) AS ` +
+                  `v(seq bigint, actor jsonb, failed jsonb) WHERE e.tenant = ${T} AND ` +
+                  `e.seq = v.seq`,
+                [JSON.stringify(updates)],
+              )
+            );
+            changed += updates.length;
+          }
+          after = Number(page.at(-1)!.seq);
+          if (page.length < PAGE) break;
+          await advance(after);
+        }
+        if (top > mark) await advance(top);
+        return changed;
       }),
     async positions() {
       const rows = await run(

@@ -310,12 +310,13 @@ for (const [name, make] of Object.entries(stores)) {
       assertEquals([updated.body.matchedCount, updated.body.modifiedCount], [2, 2]);
       // Read through the owner's cache, which followed the write.
       assertEquals((await runtime.query<{ text: string }>("note.one", { id: "n1" })).text, "fixed");
-      // The events say the system did it, for the maintenance actor; Processors heard them.
+      // The events say the system did it, for the maintenance actor (who works on the behalf of
+      // whom it's for: it's no person); Processors heard them.
       const operator = { kind: "maintenance", id: "maintenance", by: "ana" };
       const events = (await store.events(0)).filter((e) => e.type === "note.updated");
       assertEquals(events.map((e) => [e.data._id, e.actor]), [
-        ["n1", { kind: "system", id: "system", via: operator }],
-        ["n2", { kind: "system", id: "system", via: operator }],
+        ["n1", { kind: "system", id: "system", via: operator, behalf: operator }],
+        ["n2", { kind: "system", id: "system", via: operator, behalf: operator }],
       ]);
       const started = (await store.events(0)).find((e) =>
         e.type === "action.started" && e.data.action === "maintenance.write"
