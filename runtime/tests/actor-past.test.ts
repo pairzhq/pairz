@@ -1,143 +1,158 @@
 /**
- * How much of the past an actor keeps (`acting`, `pastKept`): an agent that
- * waits on job after job keeps an actor of the same size, where it doubled
- * each time; every rule reading it answers as it did with the whole past; and
- * a job's code still acts within its job however long its actor's past is,
- * one stored before as well.
+ * What an actor keeps of the work before it (`acting`): who it came via and
+ * whom it works for as they are, and the facts the rules read, worked out as
+ * it's made. Every shape of actor Pairz makes answers every rule as the old
+ * walk of its whole past did, within the steps that walk read; past them, it
+ * answers as the whole past does, where the walk missed it. An agent waiting
+ * on job after job keeps an actor of the same size, where it doubled. One
+ * stored before (`unmigrated`) is never taken for a person's own work, nor
+ * for nobody's, until it's migrated; migrated, it answers as it did.
  */
-import { assert, assertEquals } from "@std/assert";
-import { type Actor, createRuntime, defineAction, defineFeature } from "../mod.ts";
-import { acting, KEPT_FOR, KEPT_VIA, onBehalf, principalOf, stepsOf, whereOf } from "../actor.ts";
+import { assert, assertEquals, assertThrows } from "@std/assert";
+import { type Actor, createRuntime, defineAction, defineFeature, inPerson } from "../mod.ts";
+import { acting, behalfOf, onBehalf, principalOf, unmigrated } from "../actor.ts";
+import { migrated } from "../actor-migration.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test } from "../../testing/mod.ts";
+import {
+  ana,
+  answers,
+  ARE,
+  BEFORE,
+  lap,
+  type Make,
+  NOW,
+  RC100,
+  shapes,
+  stored,
+  turn,
+  WERE,
+} from "./fixtures/actors.ts";
 
-type Acting = (actor: Actor | undefined, other?: Actor) => Actor | undefined;
+const sizeOf = (actor: Actor) => JSON.stringify(actor).length;
 
-/** `acting` with each actor whole: all of its past, as it was. */
-const whole: Acting = (actor, other) =>
-  other
-    ? {
-      ...other,
-      ...(actor ? { via: actor } : {}),
-      ...(!("in" in other) && whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
-      ...(!("thread" in other) && typeof actor?.thread === "string"
-        ? { thread: actor.thread }
-        : {}),
-      ...(!("approved" in other) && Array.isArray(actor?.approved)
-        ? { approved: actor.approved }
-        : {}),
-    }
-    : actor
-    ? {
-      kind: "system",
-      id: "system",
-      via: actor,
-      ...(whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
-    }
-    : undefined;
-
-const AGENT = { kind: "agent", id: "north", in: "s1", thread: "t1" };
-
-/**
- * One job an agent waited on, as the computers feature tells it: its watch,
- * in the agent's job, tells the agent's person (as the system, then as them);
- * the notice is stored and read back; the agent's next turn runs for whom it
- * works for, as chat's does.
- */
-const lap = (as: Acting, agent: Actor, person: Actor): Actor => {
-  const told = JSON.parse(JSON.stringify(as(as(agent), person)));
-  return as(told, { ...AGENT, for: principalOf(told), approved: ["terminal"] })!;
-};
-
-const starts: Record<string, { first: Actor; told: Actor }> = {
-  "a person signed in": {
-    first: { kind: "person", id: "ana" },
-    told: { kind: "person", id: "ana", in: "s1" },
-  },
-  "a routine": {
-    first: { kind: "person", id: "ana", origin: { kind: "routine", id: "r1" } },
-    told: { kind: "person", id: "ana", in: "s1", origin: { kind: "routine", id: "r1" } },
-  },
-  "a person's key": {
-    first: { kind: "person", id: "ana", key: "k1", scope: { call: ["chat.send"] } },
-    told: { kind: "person", id: "ana", in: "s1" },
-  },
-  "a contact": {
-    first: { kind: "contact", id: "c1", in: "s1" },
-    told: { kind: "person", id: "ana", in: "s1" },
-  },
-};
-
-/** The agent at work, however its code went on (as the spaces feature finds it). */
-const agentOf = (actor: Actor | undefined) => {
-  let at = actor;
-  while (at && !(at.kind === "agent" && typeof at.thread === "string")) at = at.via;
-  return at && `${at.id}:${String(at.thread)}`;
-};
-/** What set the work going (as chat finds it): along `for`. */
-const originOf = (actor: Actor | undefined) => {
-  for (let at = actor, hops = 0; at && hops < 4; hops++) {
-    if (at.origin) return at.origin;
-    at = at.for as Actor | undefined;
+test("every shape of actor answers every rule as the walk of its whole past did", () => {
+  const was = shapes(BEFORE);
+  const cut = shapes(RC100);
+  for (const [name, now] of Object.entries(shapes(NOW))) {
+    const expected = answers(WERE, was[name]);
+    assertEquals(answers(ARE, now), expected, name);
+    // 1.0.0-rc.100's, cut short, answered so too.
+    assertEquals(answers(WERE, cut[name]), expected, `${name}, as 1.0.0-rc.100 kept it`);
+    // As the record kept it, and gives it back.
+    assertEquals(answers(ARE, stored(now)), expected, `${name}, stored`);
   }
-};
-
-/** What the rules read of an actor, and of the ones before it. */
-const answers = (actor: Actor, depth = 0): unknown => {
-  const principal = principalOf(actor);
-  const of = actor.for as Actor | undefined;
-  return {
-    onBehalf: onBehalf(actor),
-    principal: principal && [principal.kind, principal.id, onBehalf(principal)],
-    origin: originOf(actor),
-    where: whereOf(actor),
-    agent: agentOf(actor),
-    for: of && [onBehalf(of), originOf(of), whereOf(of), agentOf(of)],
-    via: actor.via && depth < 3 ? answers(actor.via, depth + 1) : null,
-  };
-};
-
-for (const [name, { first, told }] of Object.entries(starts)) {
-  test(`an agent waiting on job after job (${name}): every rule answers as with the whole past`, () => {
-    let kept = acting(first, { ...AGENT, for: principalOf(first) })!;
-    let all = whole(first, { ...AGENT, for: principalOf(first) })!;
-    for (let i = 1; i <= 10; i++) {
-      kept = lap(acting, kept, told);
-      all = lap(whole, all, told);
-      assertEquals(answers(kept), answers(all), `lap ${i}`);
-      assertEquals(answers(acting(kept)!), answers(whole(all)!), `lap ${i}, its watch`);
-      assertEquals(
-        answers(acting(acting(kept), told)!),
-        answers(whole(whole(all), told)!),
-        `lap ${i}, its notice`,
-      );
-    }
-    assert(JSON.stringify(all).length > 50 * JSON.stringify(kept).length, "whole, it doubled");
-  });
-}
-
-test("an agent waiting on job after job keeps an actor of the same size", () => {
-  const { first, told } = starts["a person signed in"];
-  let agent = acting(first, { ...AGENT, for: principalOf(first) })!;
-  const sizes: number[] = [];
-  for (let i = 1; i <= 30; i++) {
-    agent = lap(acting, agent, told);
-    sizes.push(JSON.stringify(agent).length);
-  }
-  assertEquals(sizes[29], sizes[14], `the same from lap 15 to 30: ${sizes.join(" ")}`);
-  assert(sizes[29] < 16_000, `${sizes[29]} bytes`);
 });
 
-test("a job's code acts within its job however long its actor's past is", async () => {
-  const { first, told } = starts["a person signed in"];
-  let agent = acting(first, { ...AGENT, for: principalOf(first) })!;
-  for (let i = 0; i < 12; i++) agent = lap(acting, agent, told);
-  assert(stepsOf(agent) > KEPT_VIA, "as long as an actor's past is kept");
-  // Stored before: the past of whom it acts for is longer than is kept, its own isn't.
-  let all = whole(first, { ...AGENT, for: principalOf(first) })!;
-  for (let i = 0; i < 2; i++) all = lap(whole, all, told);
-  const before = whole(first, { ...AGENT, for: all.for as Actor })!;
-  assert(stepsOf(before.for as Actor) > KEPT_FOR && stepsOf(before) < KEPT_VIA);
+test("an agent waiting on job after job: every rule answers as with the whole past, the same size", () => {
+  let now = turn(NOW, ana);
+  let was = turn(BEFORE, ana);
+  const sizes: number[] = [];
+  for (let i = 1; i <= 24; i++) {
+    now = lap(NOW, now);
+    sizes.push(sizeOf(stored(now)));
+    // The whole past doubles each time: compared while it's small enough to make.
+    if (i > 8) continue;
+    was = lap(BEFORE, was);
+    assertEquals(answers(ARE, now), answers(WERE, was), `lap ${i}`);
+    assertEquals(answers(ARE, acting(now)!), answers(WERE, BEFORE.as(was)!), `lap ${i}, its tool`);
+  }
+  assertEquals(new Set(sizes.slice(1)).size, 1, `the same from lap 2 to 24: ${sizes.join(" ")}`);
+  assert(sizes[23] < 2_000, `${sizes[23]} bytes`);
+  assert(sizeOf(was) > 50 * sizes[7], `whole, it doubled: ${sizeOf(was)} bytes by lap 8`);
+});
+
+/** Code going on `steps` times as the system (each `ctx.as()` of the last), from `actor`. */
+const onward = (m: Make, actor: Actor, steps: number) => {
+  for (let i = 0; i < steps; i++) actor = m.as(actor)!;
+  return actor;
+};
+
+test("an agent's work as its person, however far down, is never the person's own", () => {
+  for (const steps of [1, 4, 6, 9, 20]) {
+    const deep = (m: Make) => {
+      const far = onward(m, turn(m, ana), steps);
+      return m.as(far, { ...ana, in: "s1" })!;
+    };
+    assert(!inPerson(deep(NOW)), `${steps} steps down`);
+    assertEquals(principalOf(deep(NOW))?.id, "ana");
+    // The walk read 5 steps: further down, it took the agent's work for Ana's own.
+    assertEquals(WERE.onBehalf(deep(BEFORE)), steps + 1 < 5, `${steps} steps down, before`);
+  }
+});
+
+test("the agent at work is found however far its code went on", () => {
+  for (const steps of [1, 8, 9, 30]) {
+    const far = onward(NOW, turn(NOW, ana, "lead", "t3"), steps);
+    assertEquals(ARE.atWork(far), "lead:t3", `${steps} steps down`);
+    assertEquals(ARE.atWork(far.via), "lead:t3", `${steps} steps down, who it came via`);
+    assertEquals(ARE.atWork(NOW.as(far, ana)), "lead:t3", `${steps} steps down, as Ana`);
+    // 1.0.0-rc.100 kept 8 steps of who came before: further down, it found nobody.
+    const cut = onward(RC100, turn(RC100, ana, "lead", "t3"), steps);
+    assertEquals(WERE.atWork(cut.via), steps <= 8 ? "lead:t3" : undefined, `${steps}, rc.100`);
+  }
+});
+
+test("an actor stored before isn't a person's own work, nor nobody's, until it's migrated", () => {
+  const was = shapes(BEFORE);
+  for (const [name, before] of Object.entries(was)) {
+    const old = stored(before);
+    if (!unmigrated(old)) {
+      // Nobody came before it: as it is, it's as it was.
+      assertEquals(migrated(old), undefined, name);
+      continue;
+    }
+    // Done for someone: never what only a person decides.
+    assert(onBehalf(old), name);
+    assert(!inPerson(old), name);
+    // Whose work it is, and who works on their behalf, are known only of whom one works for
+    // (`for`), or who one is: else they're refused. And nothing is done from it.
+    const whom = old.for && typeof old.for === "object";
+    if (whom || old.kind === "person" || old.kind === "contact") {
+      assertEquals(principalOf(old)?.id, WERE.principalOf(before)?.id, name);
+    } else assertThrows(() => principalOf(old), Error, "wasn't migrated", name);
+    if (whom) assertEquals(behalfOf(old)?.id, old.id, name);
+    else assertThrows(() => behalfOf(old), Error, "wasn't migrated", name);
+    for (const work of [() => acting(old), () => acting(old, ana)]) {
+      const refused = assertThrows(work, Error, "wasn't migrated", name);
+      assertEquals((refused as { code?: string }).code, "forbidden");
+    }
+    // Migrated, it answers as it did, and again, it's as it is.
+    const now = migrated(old)!;
+    assertEquals(answers(ARE, now), answers(WERE, before), `${name}, migrated`);
+    assertEquals(migrated(now), undefined, `${name}, migrated again`);
+    assertEquals(migrated(stored(now)), undefined, `${name}, migrated and stored`);
+  }
+});
+
+test("an actor that doubled, and one 1.0.0-rc.100 cut short, migrate to the same answers", () => {
+  let was = turn(BEFORE, ana);
+  let cut = turn(RC100, ana);
+  let now = turn(NOW, ana);
+  for (let i = 0; i < 12; i++) {
+    was = lap(BEFORE, was);
+    cut = lap(RC100, cut);
+    now = lap(NOW, now);
+  }
+  const bloated = stored(was);
+  assert(sizeOf(bloated) > 1_000_000, `${sizeOf(bloated)} bytes`);
+  for (const [name, old] of [["whole", bloated], ["rc.100", stored(cut)]] as const) {
+    const made = migrated(old)!;
+    assertEquals(answers(ARE, made), answers(WERE, old), name);
+    assertEquals(answers(ARE, made), answers(ARE, now), `${name}, as made now`);
+    assertEquals(sizeOf(made), sizeOf(stored(now)), `${name}: as large as one made now`);
+    // What its tools do is as it is for one made now.
+    assertEquals(answers(ARE, acting(made)!), answers(ARE, acting(now)!), `${name}, its tool`);
+  }
+});
+
+test("a job's code acts within its job however far it goes on, and from one stored before", async () => {
+  const told = { kind: "person", id: "ana", in: "s1" };
+  let agent = turn(NOW, ana);
+  for (let i = 0; i < 12; i++) agent = lap(NOW, agent);
+  // A job stored before, made as it is now.
+  let was = turn(BEFORE, ana);
+  for (let i = 0; i < 4; i++) was = lap(BEFORE, was);
   const notes = defineFeature({
     name: "notes",
     collections: { note: { schema: { type: "object", properties: { by: { type: "string" } } } } },
@@ -145,20 +160,29 @@ test("a job's code acts within its job however long its actor's past is", async 
       "note.add": defineAction({
         input: { type: "object", properties: {} },
         allow: () => true,
-        // As its person, then on as the system, then as an agent for them: each a step further.
+        // As its person, then on as the system 12 times, then as an agent for them: each a step
+        // further, and an Action run as the last.
         run: async (ctx) => {
           await ctx.as(told).db.collection("note").insertOne({ by: "near" });
-          const far = ctx.as(told).as().as({ ...AGENT, for: told });
+          let far = ctx.as(told);
+          for (let i = 0; i < 12; i++) far = far.as();
+          far = far.as({ kind: "agent", id: "north", for: told, in: "s1", thread: "t1" });
           await far.db.collection("note").insertOne({ by: "far" });
+          await far.call("note.count", {});
           return (await ctx.db.collection("note").find({})).length;
         },
+      }),
+      "note.count": defineAction({
+        input: { type: "object", properties: {} },
+        allow: () => true,
+        run: async (ctx) => (await ctx.as().db.collection("note").find({})).length,
       }),
     },
   });
   const rt = await createRuntime({ store: memoryStore(), features: [notes] });
   try {
-    assertEquals(await rt.call("note.add", {}, { actor: agent }), 2);
-    assertEquals(await rt.call("note.add", {}, { actor: before }), 4, "one stored before");
+    assertEquals(await rt.call("note.add", {}, { actor: stored(agent) }), 2);
+    assertEquals(await rt.call("note.add", {}, { actor: migrated(stored(was))! }), 4);
   } finally {
     await rt.close();
   }

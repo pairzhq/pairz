@@ -88,6 +88,7 @@ import { pattern } from "../../../runtime/pattern.ts";
 import { aggregate as grouping } from "../../../runtime/aggregate.ts";
 import { checkBlobId } from "../../../runtime/blobs.ts";
 import {
+  type Actor,
   type Blob,
   type Change,
   cosine,
@@ -158,6 +159,18 @@ const SCHEMA = `
 `;
 
 const TABLES = new Set(["meta", "events", "nodes", "edges", "vectors", "blobs"]);
+
+/** Events a page of the actors' migration looks at. */
+const PAGE = 500;
+
+/**
+ * Whether the actor at `path` in the JSON column `column` is of before actors
+ * kept their facts (see `Store.migrateActors`): it came via someone and says
+ * no `behalf`, or works for someone who came via another.
+ */
+const stale = (column: string, path: string) =>
+  `((json_type(${column}, '${path}.via') IS NOT NULL AND json_type(${column}, ` +
+  `'${path}.behalf') IS NULL) OR json_type(${column}, '${path}.for.via') IS NOT NULL)`;
 
 type Row = Record<string, SQLInputValue>;
 
@@ -811,6 +824,58 @@ export async function sqliteStore(options: {
         });
         if (changes() >= due) analyze();
         return done;
+      }),
+    migrateActors: (owner, rewrite) =>
+      serially(async () => {
+        if (one(writer, "SELECT 1 AS done FROM main.meta WHERE key = 'migration:actors'")) return 0;
+        let changed = 0;
+        for (let after = 0;;) {
+          // The events whose actor (or a failure's, for whom it was) is of before: their seqs
+          // first, then each read whole on its own, so the largest are never held together.
+          const page = all(
+            writer,
+            `SELECT seq FROM main.events WHERE seq > ? AND (${stale("actor", "$")} OR (type = ` +
+              `'processor.failed' AND ${stale("data", "$.actor")})) ORDER BY seq LIMIT ${PAGE}`,
+            [after],
+          ).map((row) => Number(row.seq));
+          if (!page.length) break;
+          changed += await atomically(() => {
+            if (epochNow() !== owner) throw fenced(which, epochNow());
+            let n = 0;
+            for (const seq of page) {
+              const row = one(writer, "SELECT type, data, actor FROM main.events WHERE seq = ?", [
+                seq,
+              ])!;
+              const actor = row.actor == null ? undefined : rewrite(JSON.parse(String(row.actor)));
+              const data = JSON.parse(String(row.data)) as Record<string, unknown>;
+              const of = row.type === "processor.failed" ? data.actor : undefined;
+              const failed = of && typeof of === "object" ? rewrite(of as Actor) : undefined;
+              if (!actor && !failed) continue;
+              run(
+                writer,
+                "UPDATE main.events SET actor = coalesce(?, actor), data = coalesce(?, data) " +
+                  "WHERE seq = ?",
+                [
+                  actor ? JSON.stringify(actor) : null,
+                  failed ? JSON.stringify({ ...data, actor: failed }) : null,
+                  seq,
+                ],
+              );
+              n++;
+            }
+            return Promise.resolve(n);
+          });
+          after = page.at(-1)!;
+        }
+        await atomically(() => {
+          if (epochNow() !== owner) throw fenced(which, epochNow());
+          run(
+            writer,
+            "INSERT OR IGNORE INTO main.meta (key, value) VALUES ('migration:actors', 1)",
+          );
+          return Promise.resolve();
+        });
+        return changed;
       }),
     index(collections) {
       const wanted = new Set<string>();

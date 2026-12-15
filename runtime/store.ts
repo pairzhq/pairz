@@ -42,8 +42,10 @@ export type Projection = Record<string, 0 | 1 | boolean>;
  * channel), carried by everything it causes. The runtime gives it no meaning
  * beyond `kind` and `id`, and `in`, where the work is, which it only carries
  * (see actor.ts), and `via`, whose work brought it here (code acting as
- * someone, `ctx.as`; a routine's run, for its agent); features (access) do.
- * None: the system.
+ * someone, `ctx.as`), as they are: who came before them is the record's
+ * (each event's `cause`), and what the rules read of it is worked out as the
+ * actor is made (`behalf`). Features (access) give it meaning. None: the
+ * system.
  */
 export type Actor = { kind: string; id: string; in?: string; via?: Actor; [more: string]: unknown };
 
@@ -250,6 +252,18 @@ export type Store = Reader & {
    * that type alone.
    */
   index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
+  /**
+   * Optional, for the owner as it starts (actor-migration.ts): rewrites the
+   * actors on the record made before actors kept their facts (1.0.0-rc.100
+   * and older: one that came `via` someone and says no `behalf`, or works
+   * `for` someone who came via another). Each such event's `actor`, and a
+   * `processor.failed` event's `data.actor`, becomes what `rewrite` answers
+   * for it (undefined: it stays). A batch at a time, so a long log and its
+   * largest actors are never held at once, each fenced as a commit is (by
+   * `owner`, the epoch `open` gave). A SQL store marks it done, and asked
+   * again does nothing. Answers how many events it changed.
+   */
+  migrateActors?(owner: number, rewrite: (actor: Actor) => Actor | undefined): Promise<number>;
   /** Round trips to the backing database (0 for memory), for measurement. */
   roundTrips(): number;
   close(): Promise<void>;

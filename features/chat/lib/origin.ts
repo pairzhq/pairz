@@ -18,13 +18,13 @@ export type Origin = {
   path?: string;
 };
 
-/** What set this actor's work going: theirs, or that of whom an agent works for. */
+/**
+ * What set this actor's work going: theirs, or that of whom an agent works
+ * for (`for`, kept as they are: see the runtime's actor.ts).
+ */
 export function originOf(actor: Actor | undefined): Origin | undefined {
-  for (let a = actor, hops = 0; a && hops < 4; hops++) {
-    if (a.origin) return a.origin as Origin;
-    a = a.for as Actor | undefined;
-  }
-  return undefined;
+  const whom = actor?.for && typeof actor.for === "object" ? actor.for as Actor : undefined;
+  return (actor?.origin || whom?.origin || undefined) as Origin | undefined;
 }
 
 /** How a grant names it: which one, whatever its version. */

@@ -1,3 +1,62 @@
+## Unreleased
+
+### Changed
+
+What an existing app sees change, with no change of its own: its record's actors rewritten once as
+the owner starts, smaller actors, and stricter answers where the old rules stopped looking.
+
+- **An actor keeps the facts the rules read, worked out as it's made, never its past: its size no
+  longer grows with the work before it, and the actors on an app's record are rewritten once, as its
+  owner starts.** 1.0.0-rc.100 capped how much of an actor's past was kept (8 steps of `via`, 6 of
+  `for`'s), and the rules still walked what was left, each its own way and only so far. Now code
+  acting as someone (`ctx.as`, `acting`) keeps who it came via (`via`) and whom it works for (`for`)
+  as they are (kind, id, where, key, origin…, and whose work theirs was), and works out once who
+  works on the principal's behalf (`behalf`: whoever works `for` them, a key, or what set it going;
+  `null`, the person's own work). The rules read fields: `onBehalf`, `principalOf`, `personOf`, a
+  new `behalfOf`, chat's `originOf`, and the spaces feature's `elevate`, which reads `behalfOf` to
+  find the agent at work. An agent's actor is as large on its hundredth job in a row as on its first
+  (under 2 KB, where it was 7 MB after 11).
+
+  The owner holds a job's code to its job by a digest of the job's actor that what's made in the job
+  carries (`root`), instead of finding the job's actor in `via`: `ctx.actor` in a job has it; the
+  record, timers and a job's own actor never do. Trusted code could name another job's: it catches
+  what wasn't made in the job, as before, and proves nothing more.
+
+  The record's actors, and timers', made before are rewritten as the owner starts, before anything
+  runs as one: each event's `actor` and a `processor.failed` event's `data.actor` (by the store,
+  `Store.migrateActors`, a few megabytes at a time; a SQL store marks it done, so it runs once), and
+  `sys.timers`' `actor`. On a log of 780k events with 1,900 actors of several megabytes, it reads
+  every event's actor once (Postgres: one scan, with no index, on the first start).
+
+  Answers that change, each where the old walk stopped short:
+  - Work an agent's code did as its person 5 or more steps down (`ctx.as()` of `ctx.as()`…, then as
+    the person) was taken for the person's own (`inPerson`): now it never is.
+  - The spaces feature found the agent at work along `via`, 8 steps in 1.0.0-rc.100: an Action on a
+    grant's authority that a contact couldn't call, 9 or more steps down in a conversation shared
+    with a contact, was let through as if no agent were at work. Now it's refused, at any depth.
+  - Whose work it is (`principalOf`) was undefined past 4 steps; now it's found at any depth.
+  - Work counts as done for someone when whoever it came via works `for` someone, of any kind; it
+    was an agent (`kind: "agent"`) only. In Pairz's features only agents set `for`.
+  - Code acting on 9 or more times within one job is no longer refused.
+
+  What a recorded actor holds changes: `via` and `for` hold no past, and say `behalf` (and whose
+  work theirs was: `for`, or `principal`). An app that read an event's past through nested `via`s
+  finds the event that caused it (`cause`) instead.
+
+  Limits: an app's owner and its executors upgrade together. An older executor's work as someone
+  else is refused by a new owner (it doesn't say its job), and a new executor's, in a job whose
+  actor came via someone, by an older owner. An actor stored before and not rewritten (a store of
+  the app's own without `migrateActors`: the owner warns) is never taken for a person's own work,
+  nor for nobody's: `onBehalf` says it's done for someone, `principalOf` and `behalfOf` refuse it
+  unless whom it works for says, and code acting from it is refused (`forbidden`). Tests:
+  `runtime/tests/actor-past.test.ts` (every shape of actor Pairz makes, checked against copies of
+  the old walks; work 6 to 20 steps down; the agent found 30 steps down; 24 jobs in a row at the
+  same size; actors stored before refused, then migrated to the same answers, one of megabytes and
+  one 1.0.0-rc.100 cut), `runtime/tests/actor-migration.test.ts` (the record's and timers' actors
+  rewritten once in memory, SQLite and Postgres, a second run changing nothing; a delivery stored
+  before running as it did once migrated, refused without), `runtime/tests/authority.test.ts`,
+  `features/spaces/tests/audience.test.ts` (a grant's Action 11 steps down in a contact's chat).
+
 ## 1.0.0-rc.100 — 2026-12-14
 
 ### Fixed

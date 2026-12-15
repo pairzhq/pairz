@@ -176,12 +176,18 @@ contract. The access feature keeps that rule
 
 From `pairz`:
 
-- **`personOf(actor)`:** the person whose work this is, the one acting or the one found along `for`,
-  then `via`. Read it instead of `ctx.actor.id`, which for an agent is the agent's.
+- **`personOf(actor)`:** the person whose work this is: the one acting, whom it works for (`for`),
+  or whose work it came from (`via`). Read it instead of `ctx.actor.id`, which for an agent is the
+  agent's.
 - **`principalOf(actor)`:** the person or contact the work is for.
 - **`whereOf(actor)`:** its `in`, if it has one.
 - **`onBehalf(actor)`:** whether a person's work is done for them rather than by them: through a
   key, set going by a routine, or by code acting as them for an agent.
+- **`behalfOf(actor)`:** who works on the principal's behalf in this work, as they are: an agent
+  working for them, however far its code went on (`ctx.as` of `ctx.as`…), a key, or what set it
+  going. None: the person's own work. An actor keeps it as it's made (`behalf`), with who it came
+  via and whom it works for as they are, never their past: its size doesn't grow with the work
+  before it.
 
 ### The org's people
 

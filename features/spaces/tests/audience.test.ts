@@ -128,6 +128,23 @@ const app = defineFeature({
       run: (ctx) => ctx.call("test.countInline", {}),
     }),
     "test.countInner": counting(),
+    // One only people call, on a grant's authority.
+    "test.countGrant": defineAction({
+      input: { type: "object" },
+      allow: people,
+      as: "counter",
+      run: (ctx) => ctx.db.collection("note").countDocuments({}),
+    }),
+    // Open to contacts, its code goes on 10 times (as the system, as Ana), then calls that one.
+    "test.countDeep": defineAction({
+      input: { type: "object" },
+      allow: peopleOrContacts,
+      run: (ctx) => {
+        let deep = ctx;
+        for (let i = 0; i < 10; i++) deep = i % 3 === 1 ? deep.as(ana) : deep.as();
+        return deep.call("test.countGrant", {});
+      },
+    }),
     "test.tallies": defineAction({
       input: { type: "object" },
       run: (ctx) => ctx.db.collection("tally").find({}),
@@ -349,6 +366,13 @@ test("in front of a contact, trusted code goes beyond its caller only in an Acti
       Error,
       '"test.countInline" goes beyond what everyone in this conversation may see',
     );
+    // However far its code went on before (11 steps down, where 1.0.0-rc.100 kept 8), the agent
+    // at work is found: one on a grant's authority only people call is refused.
+    await assertRejects(
+      () => rt.call("test.countDeep", {}, { actor: working(carlas) }),
+      Error,
+      '"test.countGrant" goes beyond what everyone in this conversation may see',
+    );
     // The app's own (no `allow`), set going from there: goes.
     await rt.call("test.countLater", {}, { actor: working(carlas) });
     assertEquals(await tallied(), [3]);
@@ -356,6 +380,7 @@ test("in front of a contact, trusted code goes beyond its caller only in an Acti
     assertEquals(await rt.call("test.count", {}, { actor: working(staff) }), 3);
     assertEquals(await rt.call("test.countOpen", {}, { actor: working(staff) }), 3);
     assertEquals(await rt.call("test.countVia", {}, { actor: working(staff) }), 3);
+    assertEquals(await rt.call("test.countDeep", {}, { actor: working(staff) }), 3);
   });
 });
 

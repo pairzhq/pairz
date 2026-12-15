@@ -10,6 +10,13 @@ import type { Thread } from "../collections/thread.ts";
  * is a member of spaces, like a person), and its tools know where they are
  * (`ctx.in`). The places its person said yes to sharing into, for one call,
  * it carries (`approved`). Without anyone, it runs as the system.
+ *
+ * Whom it works for, it keeps as they are, with who works on their behalf
+ * (`behalf`), never their past: the runtime's `acting` makes it so. So the
+ * agent's actor is as large on its hundredth turn of a loop (a job it waits
+ * on, told as its person, starting its next turn) as on its first. Where its
+ * code goes on (as its person, as the system), what it makes keeps the agent
+ * as who works on their behalf (`behalfOf`), however far it goes.
  */
 export const asAgent = (
   ctx: Context,

@@ -314,8 +314,8 @@ for (const [name, make] of Object.entries(stores)) {
       const operator = { kind: "maintenance", id: "maintenance", by: "ana" };
       const events = (await store.events(0)).filter((e) => e.type === "note.updated");
       assertEquals(events.map((e) => [e.data._id, e.actor]), [
-        ["n1", { kind: "system", id: "system", via: operator }],
-        ["n2", { kind: "system", id: "system", via: operator }],
+        ["n1", { kind: "system", id: "system", via: operator, behalf: null }],
+        ["n2", { kind: "system", id: "system", via: operator, behalf: null }],
       ]);
       const started = (await store.events(0)).find((e) =>
         e.type === "action.started" && e.data.action === "maintenance.write"

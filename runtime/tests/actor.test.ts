@@ -317,7 +317,7 @@ each("trusted code acts as the system, on the record", async (rt, store) => {
   await rt.call("note.add", { text: "b1" }, { actor: bob });
   assertEquals(await rt.call("note.everyone", {}, { actor: ana }), ["a1", "b1"]);
   const [counted] = (await store.events(0, 100)).filter((e) => e.type === "note.counted");
-  assertEquals(counted.actor, { kind: "system", id: "system", via: ana });
+  assertEquals(counted.actor, { kind: "system", id: "system", via: ana, behalf: null });
 });
 
 each("a timer an actor sets runs as them", async (rt, store) => {

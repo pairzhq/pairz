@@ -11,17 +11,9 @@ import { type Metrics, noMetrics } from "./metrics.ts";
 import { type Clock, type Scheduled, systemClock, TIMERS } from "./schedules.ts";
 import { createTimers } from "./timers.ts";
 import { actionInput } from "./action-input.ts";
-import {
-  allows,
-  callIdOf,
-  deliveryActor,
-  inScope,
-  KEPT_FOR,
-  KEPT_VIA,
-  pastKept,
-  stepsOf,
-} from "./actor.ts";
+import { allows, callIdOf, deliveryActor, inScope, rootless, rootOf } from "./actor.ts";
 import { createApi } from "./api.ts";
+import { migrateActors } from "./actor-migration.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
 import type {
@@ -720,6 +712,16 @@ export async function createOwner(
     ),
   );
   await store.index?.(indexes);
+  // Actors stored before actors kept their facts are made as they are now, before anything runs
+  // as one (a migration: once done, it finds nothing).
+  const { unsupported } = await migrateActors(store, epoch);
+  if (unsupported) {
+    warn(
+      "this store can't rewrite actors on its record (Store.migrateActors): events written " +
+        "by 1.0.0-rc.100 or older, by code acting for someone, are refused anything done as " +
+        "someone else if anything runs as them.",
+    );
+  }
   const listeners = new Set<(item: Feed) => void>();
   const publish = (item: Feed) => {
     for (const listener of listeners) listener(item);
@@ -840,6 +842,8 @@ export async function createOwner(
 
   /** Commits ops together: each write's result, in order (emits answer nothing). */
   const writeEach = async (ops: StoreOp[], by: By = {}): Promise<unknown[]> => {
+    // The record keeps who acted, never the job they were made in.
+    if (by.actor?.root !== undefined) by = { ...by, actor: rootless(by.actor) };
     if (!memory || !ops.some(inMemory)) return await writeStore(ops, by);
     const work = (tx: Transaction, seen: Seen, staged?: Transaction) =>
       performEach(tx, ops, by, seen, staged);
@@ -1947,24 +1951,12 @@ export async function createOwner(
     return waiting.promise;
   };
   /**
-   * Whether `actor` is `given`, or acts (through `ctx.as()`, `via`) within its job. Compared in
-   * place (`sameJson`), not serialized: this runs on every storage op a job sends. Code acting on
-   * keeps only so much of the past (`pastKept`): `given` is found as it keeps it, cut where the
-   * chain is as long as it's kept, or with only the pasts of whom they act for cut. A chain shorter
-   * than that which leaves out whose job it was isn't within it.
+   * Whether `actor` acts within the job whose actor is `given`: trusted code made it from that
+   * actor (`ctx.as()`, as many times as it likes), which it names (`root`). An actor that names
+   * another job, or none, isn't within it.
    */
-  const within = (actor: Actor | undefined, given: Actor): boolean => {
-    const cut = stepsOf(actor) === KEPT_VIA + 1;
-    for (let at = actor; at; at = at.via) {
-      if (sameJson(at, given)) return true;
-      if (at.kind !== given.kind || at.id !== given.id) continue;
-      const steps = stepsOf(at);
-      if ((cut || steps === stepsOf(given)) && sameJson(at, pastKept(given, steps, KEPT_FOR))) {
-        return true;
-      }
-    }
-    return false;
-  };
+  const within = (actor: Actor | undefined, given: Actor): boolean =>
+    actor?.via !== undefined && typeof actor.root === "string" && actor.root === rootOf(given);
   const authorize = async (request: OpRequest, job: string, trusted: boolean) => {
     const given = await authority(job);
     const claimed = request.actor;
@@ -2012,7 +2004,11 @@ export async function createOwner(
               throw internal("forbidden", "This job can't end browsers");
             }
             await authorize(request, job, trusted);
-            return encode({ value: await serve(request, job) });
+            // Which job it was made in stays in the job: nothing it writes keeps it.
+            const served = request.actor?.root === undefined
+              ? request
+              : { ...request, actor: rootless(request.actor) };
+            return encode({ value: await serve(served, job) });
           } catch (error) {
             return encode({ error: failure(error) });
           }
@@ -2209,6 +2205,14 @@ export async function createOwner(
 
   const dispatch = async (job: Job, signal?: AbortSignal): Promise<unknown> => {
     jobs++;
+    // A job's actor starts a job of its own: what its code makes from it names this one (`root`).
+    job = job.kind === "process"
+      ? job.event.actor?.root === undefined
+        ? job
+        : { ...job, event: { ...job.event, actor: rootless(job.event.actor) } }
+      : job.actor?.root === undefined
+      ? job
+      : { ...job, actor: rootless(job.actor) };
     const linked = signal ? either(closing.signal, signal) : undefined;
     const handle = await hypervisor.dispatch({
       workload: RUN,

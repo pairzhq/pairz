@@ -30,7 +30,7 @@
  *   the system, are never counted).
  */
 import type { Actor, Labels, ReadContext } from "../../../runtime/mod.ts";
-import { whereOf } from "../../../runtime/mod.ts";
+import { behalfOf, whereOf } from "../../../runtime/mod.ts";
 import { audienceOf, covers } from "./audience.ts";
 import { CHAT, coverOf, docKey, narrows, sharedWith } from "./reach.ts";
 import type { Shared } from "./rules.ts";
@@ -88,6 +88,10 @@ const needsApproval = (to: string, named: string, preview?: string) => {
   );
 };
 
+/** An agent answering in a conversation (`thread`), if that's who `actor` is. */
+const atWork = (actor: Actor | undefined) =>
+  actor?.kind === "agent" && typeof actor.thread === "string" ? actor : undefined;
+
 /** Whether a place was approved for this work (`approved`, set by its turn from a yes). */
 const approved = (actor: Actor, target: string, space: string) =>
   Array.isArray(actor.approved) &&
@@ -126,11 +130,9 @@ export const labels: Labels = {
     return drew.length ? { ...doc, drew } : doc;
   },
   async elevate(actor, allow, ctx) {
-    // The agent at work, however its code went on (as its person, as the system).
-    let agent: Actor | undefined = actor;
-    while (agent && !(agent.kind === "agent" && typeof agent.thread === "string")) {
-      agent = agent.via;
-    }
+    // The agent at work, however its code went on (as its person, as the system): itself, or
+    // who works on its principal's behalf, which every actor made since keeps (`behalf`).
+    const agent = atWork(actor) ?? atWork(behalfOf(actor));
     if (!agent) return true;
     const outside = await sharedWith(docKey(CHAT, agent.thread as string), ctx);
     if (!outside.some((member) => member.startsWith("contact:"))) return true;
