@@ -1,3 +1,41 @@
+## 1.0.0-rc.100 — 2026-12-14
+
+### Fixed
+
+What an existing app sees change, with no change of its own: actors that stop growing, and a cloud
+computer that wakes.
+
+- **An actor keeps only so much of its past: an agent that waited on job after job doubled its actor
+  each time, and stored it on every event.** Code acting as someone (`ctx.as`) kept the whole actor
+  it acted from (`via`), and an agent's turn kept the whole of whom it works for (`for`), past
+  included. When a job an agent watched ended, the computers feature told the agent's person in the
+  agent's job, and the agent's next turn held that past twice: as its person's, and as its own. Each
+  notice in a row doubled it: in one app, a conversation's actors went from 6 KB to 7 MB in 11 jobs,
+  and the database stopped answering. `acting` now keeps 8 steps of who acted before, and 6 of the
+  past of whom an actor acts for: everyone in them, as they were (kind, id, where, key, origin, whom
+  they act for). The rules that decide read 5 steps at most (`onBehalf`, `principalOf`, chat's
+  `originOf`), so none answers differently. The owner, which lets a job's code act only within its
+  job, finds the job's actor as it's kept: where the chain is as long as it's kept, or with only the
+  pasts of whom they act for cut; a shorter chain that leaves out whose job it was still isn't
+  within it. Actors stored before keep their size; the next ones made from them are kept so. Tests:
+  `runtime/tests/actor-past.test.ts` (10 jobs in a row for a person, a routine, a key and a contact,
+  every rule answering as with the whole past; 30 jobs at the same size; a job whose actor is longer
+  than what's kept, and one stored before, writing a few steps away from it),
+  `runtime/tests/authority.test.ts`.
+
+  Limits: code acting on 9 times within one job (`.as()` of `.as()`…, 3 at most in Pairz's features)
+  leaves its job's actor out, and is refused. The spaces feature finds the agent at work (for a
+  grant Action in a conversation shared with contacts) along `via`, now 8 steps: work that went on
+  for more steps than that since the agent is let through as if no agent were at work. An app whose
+  executors run apart from its owner upgrades the owner first: an old owner refuses a new executor's
+  kept actors.
+- **Work at a desk wakes its cloud computer when the app says it's asleep, whatever the desk last
+  heard.** A desk could say its computer was online after it went (its `computer.gone` failed, or
+  the app stopped without one), and only an offline desk was woken: every tool failed "isn't
+  connected" and nothing woke it. A desk of a cloud computer marked `asleep` or `cold`
+  (`computer.mark`) now wakes it first too, from an agent's tools and from a person's panel
+  (`computer.work`, `computer.upload`). Test: `features/computers/tests/prepare.test.ts`.
+
 ## 1.0.0-rc.99 — 2026-12-10
 
 ### Changed

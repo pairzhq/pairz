@@ -17,7 +17,7 @@ import { chat, type Message } from "../../chat/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
-import { type Computer, computers } from "../mod.ts";
+import { type Computer, computers, type Desk } from "../mod.ts";
 import type { Prepared } from "../lib/engines.ts";
 import { UPDATE } from "../lib/program/release.ts";
 import {
@@ -133,6 +133,15 @@ async function setup(fn: (s: Setup) => Promise<void>) {
       "test.touch": defineAction({
         input: { type: "object", properties: { computer: { type: "string" } } },
         run: () => null,
+      }),
+      // A desk that missed its computer going (a `computer.gone` that failed): online still.
+      "test.stale": defineAction({
+        input: { type: "object", properties: { computer: { type: "string" } } },
+        run: async (ctx, input) => {
+          await ctx.as().db.collection("desk").updateMany({ computer: input.computer! }, {
+            $set: { online: true },
+          });
+        },
       }),
       // Time passes: every limit kept on the computer has reset.
       "test.reset": defineAction({
@@ -393,6 +402,24 @@ test("a laptop that's off says so; a computer shared with others' agents can't r
     const theirs = await s.rt.call("computer.prepare", { computer: laptop.id }, { actor: cy })
       .catch(refusal);
     assertEquals((theirs as string[])[0], "forbidden");
+  });
+});
+
+test("a desk still saying its cloud computer is online, while the app says it's asleep, wakes it", async () => {
+  await setup(async (s) => {
+    const cloud = await s.machine({ cloud: true, versions: [RELEASE] }, "Cloud");
+    await s.disconnect(cloud);
+    await s.rt.call("computer.mark", {
+      computer: cloud.id,
+      status: { kind: "cloud", state: "asleep" },
+    });
+    await s.rt.call("test.stale", { computer: cloud.id });
+    const { space } = await s.rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    const desk = (await s.rt.query<Desk[]>("desk.here", { in: space }, { actor: ana }))
+      .find((d) => d.computer === cloud.id)!;
+    assertEquals([desk.online, desk.status?.state], [true, "asleep"]);
+    await s.rt.call("computer.work", { desk: desk._id, work: "wake" }, { actor: ana });
+    assertEquals(s.woken, [cloud.id]);
   });
 });
 

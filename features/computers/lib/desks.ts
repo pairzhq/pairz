@@ -10,7 +10,7 @@ import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
 import { shareable } from "./engines.ts";
 import { folderFor } from "./folder.ts";
-import { wake } from "./wake.ts";
+import { asleep, wake } from "./wake.ts";
 import { must } from "../../spaces/contract.ts";
 import { STAFF_LOOK, staffOn } from "./where.ts";
 
@@ -101,7 +101,7 @@ export async function personalDesk(
   if (desk.answers === "owner" && desk.owner !== ctx.actor!.id && changes) {
     throw forbidden("Its owner keeps this computer's answers: only they work on it directly.");
   }
-  if (desk.online || !changes) return { desk };
+  if (!asleep(desk) || !changes) return { desk };
   const woke = await wake(ctx, desk.computer);
   if (typeof woke === "string") throw Object.assign(new Error(woke), { code: "unavailable" });
   return { desk, woke };

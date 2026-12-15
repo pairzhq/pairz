@@ -185,10 +185,20 @@ export async function whereAwake(
     const desks = ctx.in ? await desksIn(ctx, ctx.in) : [];
     const found = computer ? named(desks, computer) : { desk: desks[0] };
     const chosen = "desk" in found ? found.desk : undefined;
-    if (chosen && !chosen.online) {
+    if (chosen && asleep(chosen)) {
       const woke = await wake(ctx, chosen.computer);
       if (typeof woke === "string") return { missing: woke };
     }
   }
   return await whereFor(ctx, who, computer);
 }
+
+/**
+ * Whether work at a desk wakes its computer first: the desk says it's offline,
+ * or the app that keeps it says it's asleep (`status`, from `computer.mark`),
+ * whatever the desk last heard. A desk can say online after its computer went:
+ * its `computer.gone` failed, or the app stopped without one.
+ */
+export const asleep = (desk: Pick<Desk, "online" | "status">): boolean =>
+  !desk.online ||
+  desk.status?.kind === "cloud" && (desk.status.state === "asleep" || desk.status.state === "cold");

@@ -208,12 +208,24 @@ export function callIdOf(actor: Actor, given: string): string {
  * where the work is unless it says where, and (as someone else) in its
  * conversation, with what its person approved: a tool acting as its agent's
  * person is bound as the agent is. None: the system, via `actor`.
+ *
+ * Of who acted before, it keeps `KEPT_VIA` steps, and of the past of whom it
+ * acts for (`for`), `KEPT_FOR` (see `pastKept`): what decides anything reads
+ * 5 at most. Kept whole, an agent waiting on job after job held its last
+ * actor twice (as its person's past, and as its own), doubling each time.
  */
 export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefined =>
   other
     ? {
       ...other,
-      ...(actor ? { via: actor } : {}),
+      ...(other.for && typeof other.for === "object"
+        ? { for: pastKept(other.for as Actor, KEPT_FOR, 0) }
+        : {}),
+      ...(actor
+        ? { via: pastKept(actor, KEPT_VIA, KEPT_FOR) }
+        : other.via
+        ? { via: pastKept(other.via, KEPT_VIA, KEPT_FOR) }
+        : {}),
       ...(!("in" in other) && whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
       ...(!("thread" in other) && typeof actor?.thread === "string"
         ? { thread: actor.thread }
@@ -226,7 +238,35 @@ export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefin
     ? {
       kind: "system",
       id: "system",
-      via: actor,
+      via: pastKept(actor, KEPT_VIA, KEPT_FOR),
       ...(whereOf(actor) !== undefined ? { in: whereOf(actor) } : {}),
     }
     : undefined;
+
+/** How many steps of who acted before (`via`) an actor code acts as keeps. */
+export const KEPT_VIA = 8;
+/** How many steps of the past of whom an actor acts for (`for`) it keeps. */
+export const KEPT_FOR = 6;
+
+/**
+ * `actor` with `via` steps of who acted before it (itself the first), each with
+ * `whom` steps of the past of whom it acts for (`for`); what's further back is
+ * left out. Everyone in it stays (kind, id, where, key, origin…), each with
+ * whom they act for.
+ */
+export function pastKept(actor: Actor, via: number, whom: number): Actor {
+  const { via: before, for: of, ...out } = actor as Actor & { for?: unknown };
+  const kept: Actor = out;
+  if (of !== undefined) {
+    kept.for = of && typeof of === "object" ? pastKept(of as Actor, whom, 0) : of;
+  }
+  if (before && via > 1) kept.via = pastKept(before, via - 1, whom);
+  return kept;
+}
+
+/** How many steps an actor's `via` has, itself the first. */
+export function stepsOf(actor: Actor | undefined): number {
+  let steps = 0;
+  for (let at = actor; at; at = at.via) steps++;
+  return steps;
+}
