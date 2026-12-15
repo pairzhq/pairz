@@ -175,8 +175,8 @@ const unique = <E extends { id: string }>(events: E[]) => {
   return events.filter((e) => !seen.has(e.id) && seen.add(e.id));
 };
 
-/** Events a page of the actors' migration looks at. */
-const PAGE = 500;
+/** Events, by seq, a statement of the actors' migration looks at, at most (see `migrateActors`). */
+const WINDOW = 5000;
 /**
  * About how many bytes of actors, as stored (compressed), the migration reads
  * at once (one larger, alone).
@@ -1473,18 +1473,21 @@ export async function postgresStore(options: {
         const failed = `CASE WHEN type = 'processor.failed' THEN data -> 'actor' END`;
         let changed = 0;
         for (let after = mark; after < top;) {
-          // The events whose actor (or a failure's, for whom it was) is of before, with their
-          // sizes as stored: read so much at a time, so the largest are never held together.
+          // A window of the tenant's events by seq at a time (its key's range): each statement
+          // reads that much of the log at most, however few of its actors are of before, so none
+          // runs long (a statement has a client's timeout). Of those, the ones whose actor (or a
+          // failure's, for whom it was) is of before, with their sizes as stored: fetched so much
+          // at a time, so the largest are never held together.
+          const end = Math.min(after + WINDOW, top);
           const page = await run(
             writer,
             `SELECT seq, coalesce(pg_catalog.pg_column_size(actor), 0) + CASE WHEN type = ` +
               `'processor.failed' THEN coalesce(pg_catalog.pg_column_size(data), 0) ELSE 0 END ` +
               `AS size FROM ${t("events")} WHERE tenant = ${T} AND seq > $1 AND seq <= $2 AND ` +
               `(${stale("actor")} OR (type = 'processor.failed' AND ` +
-              `${stale("data -> 'actor'")})) ORDER BY seq LIMIT ${PAGE}`,
-            [after, top],
+              `${stale("data -> 'actor'")})) ORDER BY seq`,
+            [after, end],
           );
-          if (!page.length) break;
           for (const seqs of chunks(page)) {
             const rows = await run(
               writer,
@@ -1517,11 +1520,9 @@ export async function postgresStore(options: {
             );
             changed += updates.length;
           }
-          after = Number(page.at(-1)!.seq);
-          if (page.length < PAGE) break;
+          after = end;
           await advance(after);
         }
-        if (top > mark) await advance(top);
         return changed;
       }),
     async positions() {
