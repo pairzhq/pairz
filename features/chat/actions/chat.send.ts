@@ -324,7 +324,7 @@ export default defineAction({
       ? await ctx.db.collection<Message>("message").findOne({ _id: input.replyTo })
       : null;
     const replied = input.replyTo
-      ? found?.thread === threadId ? found : null
+      ? found?.thread === threadId || found?.subthread === threadId ? found : null
       : existing && !input.via && !nobody
       ? await awaited(
         ctx,

@@ -901,7 +901,7 @@ each("a call in await mode resumes the same logical turn", async (make) => {
   });
   const { thread } = await send({ text: "go", from: "ana" });
   const mine = (await history(thread)).filter((m) => m.from === "lead");
-  const [step, reply] = [mine.find((m) => m.private)!, mine.find((m) => !m.private)!];
+  const [step, reply] = [mine.find((m) => m.private)!, mine.find((m) => m._id.endsWith(":reply"))!];
   // The step before the wait and the answer after it are one turn: one id, steps numbered on.
   assertEquals([step.turn, reply._id], [step.turn, `${step.turn}:reply`]);
   assertEquals(reply.turn, step.turn);
@@ -928,7 +928,7 @@ each("a call in notify mode returns a receipt, and its one result wakes the call
   const step = said.find((m) => m.from === "lead" && m.private)!;
   assertMatch(String((step.toolCalls as Step[])[0].output), /I'll tell you when it finishes/);
   // The caller went on and answered before the results; then one wake, at home, after both.
-  const lead = said.filter((m) => m.from === "lead" && !m.private).map((m) => m.text);
+  const lead = said.filter((m) => m.from === "lead" && m._id.endsWith(":reply")).map((m) => m.text);
   assertEquals(lead.length, 2);
   assertEquals(lead[0], "Meanwhile.");
   assertMatch(String(lead[1]), /a says/);
@@ -940,28 +940,33 @@ each("a call in notify mode returns a receipt, and its one result wakes the call
 });
 
 each("a call's result wakes its caller as the person its turn worked for, never as who answered", async (make) => {
-  const { runtime, calls, store } = await start(make, {
+  const { runtime, calls, history, store } = await start(make, {
     lead: {
       tools: ["send_message", "who"],
       script: ({ turn, messages }) =>
         turn === 0
-          ? { send: [{ to: "bob", text: "Ok to send?", mode: "notify" }] }
+          ? { send: [{ to: "bob", text: "Ok to send?", mode: "notify", in: "subthread" }] }
           : turn === 1
           ? "Waiting."
           : messages.at(-1)!.role === "tool" ? `Acted for ${text(messages.at(-1)!)}` : { use: ["who"] },
     },
   });
-  // bob is in the chat (said something to nobody); ana asks the lead, who asks bob.
+  // bob is in the chat (he said something to nobody); ana asks the lead, who asks bob in a
+  // subthread and goes on (notify).
   const { thread } = await runtime.call<{ thread: string }>("chat.send", {
     text: "hi", from: "bob", to: [],
   }, { actor: { kind: "person", id: "bob" } });
   await runtime.call("chat.send", { thread, text: "go", from: "ana", to: ["lead"] }, { actor: ana });
   await runtime.idle();
-  // bob answers: his words must start the lead's turn as ana's work, not bob's.
-  await runtime.call("chat.send", { thread, text: "yes", from: "bob", to: ["lead"] }, {
-    actor: { kind: "person", id: "bob" },
-  });
+  const all = await history(thread);
+  const request = all.find((m) => m.subthread);
+  if (!request) throw new Error("no request: " + JSON.stringify(all.map((m) => [m.from, m.to, m.text, m.subthread, m.private])));
+  // bob answers the request: his reply must wake the lead as ana's work, not bob's.
+  await runtime.call("chat.send", {
+    thread: request.subthread, replyTo: request._id, text: "yes", from: "bob", to: ["lead"],
+  }, { actor: { kind: "person", id: "bob" } });
   await runtime.idle();
+  console.log("DBG", JSON.stringify((await store.events(0)).filter((e) => e.type === "turn.requested" || e.type.startsWith("call.")).map((e) => [e.type, e.actor, e.data])));
   const last = calls.filter((c) => c.agent === "lead").at(-1)!;
   assertMatch(text(last.messages.at(-1)!), /ana/);
   await runtime.close();
@@ -1004,10 +1009,12 @@ each("an exchange is a few events: requests, turns, a wait and its check-offs", 
     "message.created", // lead's step (private: no summary)
     "thread.updated",
     "message.created", // lead → helper
+    "call.created", // the message as a call: who sent it, how its result comes back
     "turn.requested",
     "wait.created",
     "message.created", // helper's reply
     "thread.updated",
+    "call.updated", // its reply settles the call
     "wait.updated", // checked off: lead resumes
     "message.created", // lead's answer
     "thread.updated",

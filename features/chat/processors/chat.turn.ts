@@ -448,7 +448,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
     // Each message a call (see collections/call.ts); only those in await mode park the turn.
     const principal = principalOf(ctx.actor);
     const by = principal ? { kind: principal.kind, id: principal.id } : undefined;
-    const calls = sends.filter((s) => s.mode).map((s) => ({
+    const records = sends.filter((s) => s.mode).map((s) => ({
       _id: s.message!._id,
       turn: run,
       agent: t.agent,
@@ -462,7 +462,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
       at: now(),
     }));
     const waitingFor = [
-      ...calls.filter((c) => c.mode === "await").map((c) => c._id),
+      ...records.filter((c) => c.mode === "await").map((c) => c._id),
       ...questions.map((q) => q._id),
     ];
     // Handing work to another space is trusted code's, a grant of its own: the agent doesn't work
@@ -504,7 +504,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           if (send.message!.thread === t.thread) await revived(tx, chat);
         } else await noted(tx, send.message!, send.chat ?? chat);
         await tx.db.collection("message").insertOne(send.message!);
-        const call = calls.find((c) => c._id === send.message!._id);
+        const call = records.find((c) => c._id === send.message!._id);
         if (call) await tx.db.collection("call").insertOne(call);
         await deliveries[i](tx);
       }
