@@ -966,7 +966,6 @@ each("a call's result wakes its caller as the person its turn worked for, never 
     thread: request.subthread, replyTo: request._id, text: "yes", from: "bob", to: ["lead"],
   }, { actor: { kind: "person", id: "bob" } });
   await runtime.idle();
-  console.log("DBG", JSON.stringify((await store.events(0)).filter((e) => e.type === "turn.requested" || e.type.startsWith("call.")).map((e) => [e.type, e.actor, e.data])));
   const last = calls.filter((c) => c.agent === "lead").at(-1)!;
   assertMatch(text(last.messages.at(-1)!), /ana/);
   await runtime.close();
