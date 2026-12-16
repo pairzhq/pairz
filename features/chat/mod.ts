@@ -25,6 +25,7 @@ import actionChatTold from "./actions/chat.told.ts";
 import actionChatUnmark from "./actions/chat.unmark.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
+import collectionCall from "./collections/call.ts";
 import collectionFile from "./collections/file.ts";
 import collectionGrant from "./collections/grant.ts";
 import collectionIntent from "./collections/intent.ts";
@@ -35,6 +36,7 @@ import collectionThread from "./collections/thread.ts";
 import collectionWait from "./collections/wait.ts";
 import collectionWelcome from "./collections/welcome.ts";
 import eventTurnRequested from "./events/turn.requested.ts";
+import processorChatCall from "./processors/chat.call.ts";
 import processorChatFailed from "./processors/chat.failed.ts";
 import processorChatTurn from "./processors/chat.turn.ts";
 import resourceShared from "./resources/shared.ts";
@@ -1063,6 +1065,83 @@ export const chat: Feature = defineFeature({
         ]
       },
     },
+    "call": {
+      ...collectionCall,
+      schema: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "hops": {
+            "type": "number"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replyHops": {
+            "type": "number"
+          },
+          "settledBy": {
+            "type": "string"
+          },
+          "silent": {
+            "type": "boolean"
+          },
+          "thread": {
+            "type": "string"
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "turn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "at",
+          "hops",
+          "mode",
+          "pending",
+          "thread",
+          "to",
+          "trigger",
+          "turn"
+        ]
+      },
+    },
     "file": {
       ...collectionFile,
       schema: {
@@ -1708,6 +1787,22 @@ export const chat: Feature = defineFeature({
           "at": {
             "type": "string"
           },
+          "by": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
           "hops": {
             "type": "integer"
           },
@@ -1724,6 +1819,9 @@ export const chat: Feature = defineFeature({
             "type": "string"
           },
           "trigger": {
+            "type": "string"
+          },
+          "turn": {
             "type": "string"
           },
           "waitingFor": {
@@ -1788,6 +1886,7 @@ export const chat: Feature = defineFeature({
     },
   },
   processors: {
+    "chat.call": processorChatCall,
     "chat.failed": processorChatFailed,
     "chat.turn": processorChatTurn,
   },

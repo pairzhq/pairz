@@ -9,6 +9,9 @@ interface WaitFields {
   // What the agent's turn answers, so it can answer once resumed.
   trigger: string;
   hops: Integer;
+  // The logical turn that parked (it keeps its id when resumed), and whom it worked for.
+  turn?: string;
+  by?: { kind: string; id: string };
   // Messages still without a reply (its own and its tools' questions; one sent to several, each
   // one's reply: `<message>>agent`). Empty: the agent resumes.
   waitingFor: string[];

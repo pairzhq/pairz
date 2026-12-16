@@ -195,11 +195,15 @@ export default defineCollection<MessageFields>({
         );
         if (!asked.length) return [];
         // The waits on any of them, in one read.
-        const open = new Set(
-          (await ctx.db.collection<{ waitingFor: string[] }>("wait")
-            .find({ waitingFor: { $in: asked.map((m) => m._id) } }))
+        const ids = asked.map((m) => m._id);
+        const open = new Set([
+          ...(await ctx.db.collection<{ waitingFor: string[] }>("wait")
+            .find({ waitingFor: { $in: ids } }))
             .flatMap((w) => w.waitingFor),
-        );
+          ...(await ctx.db.collection("call")
+            .find({ _id: { $in: ids }, mode: "await", "pending.0": { $exists: true } }))
+            .map((c) => c._id),
+        ]);
         return asked.filter((m) => open.has(m._id));
       },
     },

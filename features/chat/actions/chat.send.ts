@@ -50,6 +50,7 @@ import { drafter, themselves } from "../lib/file.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import type { Wait } from "../collections/wait.ts";
+import type { Call } from "../collections/call.ts";
 import {
   agentsNamed,
   handles,
@@ -186,17 +187,23 @@ async function awaited(
 ): Promise<Message | null> {
   const system = ctx.as();
   const waits = system.db.collection<Wait>("wait");
+  const calls = system.db.collection<Call>("call");
   const asked = await ctx.db.collection<Message>("message").find(
     { thread, to: sender, replyTo: { $exists: false }, expectReply: { $ne: false } },
     { sort: { at: -1 }, limit: 5 },
   );
   for (const question of asked) {
     if (named && !named.includes(question.from)) continue;
-    if (await waits.findOne({ waitingFor: question._id })) return question;
+    if (
+      await waits.findOne({ waitingFor: question._id }) ||
+      await calls.findOne({ _id: question._id, pending: sender })
+    ) return question;
   }
-  const open = (await waits.find({ thread, "waitingFor.0": { $exists: true } }))
-    .filter((w) => !named || named.includes(w.agent));
-  const ids = open.flatMap((w) => w.waitingFor);
+  const open = [
+    ...(await waits.find({ thread, "waitingFor.0": { $exists: true } })),
+    ...(await calls.find({ thread, "pending.0": { $exists: true } })),
+  ].filter((w) => !named || named.includes(w.agent));
+  const ids = open.flatMap((w) => "waitingFor" in w ? w.waitingFor : [w._id]);
   if (!ids.length) return null;
   const [elsewhere] = await system.db.collection<Message>("message").find(
     { _id: { $in: ids }, to: sender, from: { $in: open.map((w) => w.agent) } },

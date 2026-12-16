@@ -15,7 +15,22 @@ import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
  * `expectReply`, its old name, still works). Stored as `expectReply: false`.
  */
 const waitOf = (input: Record<string, unknown>): boolean | undefined =>
-  (input.waitForReply ?? input.expectReply) as boolean | undefined;
+  input.mode === "notify"
+    ? false
+    : input.mode === "await"
+    ? true
+    : (input.waitForReply ?? input.expectReply) as boolean | undefined;
+
+/** Sent elsewhere: how its result comes back. The old `waitForReply: false` asks for none at all. */
+const callOf = (input: Record<string, unknown>): "await" | "notify" | undefined =>
+  waitOf(input) !== false ? "await" : input.mode === "notify" ? "notify" : undefined;
+
+/** What a send says of how its result comes back. */
+const RECEIPT = {
+  await: "; you'll have the reply before you continue.",
+  notify: ". I'll tell you when it finishes: your turn goes on, and its reply starts your next " +
+    "turn here.",
+};
 
 export type Send = {
   output: string;
@@ -26,6 +41,8 @@ export type Send = {
    * (`chatOf`): archived, it comes back with it.
    */
   chat?: string;
+  /** How its result comes back (a call is recorded for it): absent, it's only a message. */
+  mode?: "await" | "notify";
   /** It goes to another space: trusted code writes it, once its person may. */
   across?: true;
   /**
@@ -105,9 +122,10 @@ async function handOver(
   const { called, from } = ends(as, t, where);
   return {
     output: `Sent to ${to} in a new chat in that space (${chat})${
-      waitOf(input) === false ? "." : "; you'll have the reply before you continue."
+      callOf(input) ? RECEIPT[callOf(input)!] : "."
     }`,
     across: true,
+    mode: callOf(input),
     message: {
       _id: id,
       thread: fresh,
@@ -118,7 +136,7 @@ async function handOver(
       hops: t.hops + 1,
       via: { kind: DELEGATED, name: (await called(where)).slice(0, 120), path: from },
       back: { thread: t.thread, ...(where ? { in: where } : {}), from: await called(space) },
-      ...(waitOf(input) === false ? { expectReply: false } : {}),
+      ...(callOf(input) === undefined ? { expectReply: false } : {}),
       at,
     },
     thread: {
@@ -187,8 +205,9 @@ async function toChat(
   return {
     output: `Sent to ${to} in ${title} (/thread/${encodeURIComponent(thread)}${
       chat.in ? `?in=${encodeURIComponent(chat.in)}` : ""
-    })${waitOf(input) === false ? "." : "; you'll have the reply before you continue."}`,
+    })${callOf(input) ? RECEIPT[callOf(input)!] : "."}`,
     across: true,
+    mode: callOf(input),
     chat: await chatOf(ctx.as().db, chat),
     message: {
       _id: id,
@@ -200,7 +219,7 @@ async function toChat(
       hops: t.hops + 1,
       via: { kind: DELEGATED, name: (await called(where)).slice(0, 120), path: from },
       back: { thread: t.thread, ...(where ? { in: where } : {}), from: await called(chat.in) },
-      ...(waitOf(input) === false ? { expectReply: false } : {}),
+      ...(callOf(input) === undefined ? { expectReply: false } : {}),
       at: now(),
     },
   };
@@ -312,11 +331,12 @@ export const prepare = async (
     ...(waiting ? {} : { expectReply: false }),
     at,
   };
+  const mode = waiting ? "await" as const : "notify" as const;
   const waits = !waiting
-    ? "."
+    ? RECEIPT.notify
     : to.length > 1
     ? "; you'll have every reply before you continue."
-    : "; you'll have the reply before you continue.";
+    : RECEIPT.await;
   if (inChat && !waiting) {
     return {
       output: `Sent to ${called}; your turn goes on. If you need their answer, ask in your ` +
@@ -329,6 +349,7 @@ export const prepare = async (
     return {
       output: `Sent to ${called} in a subthread${waits}`,
       message: { ...base, thread: t.thread, subthread: sub },
+      mode,
       // A fork: whoever is messaged there sees this conversation up to the message.
       thread: {
         _id: sub,
@@ -346,6 +367,7 @@ export const prepare = async (
     return {
       output: `Sent to ${called} in a new thread${waits}`,
       message: { ...base, thread: fresh },
+      mode,
       // Starts from the message alone, and records the step that started it.
       thread: {
         _id: fresh,
@@ -357,7 +379,7 @@ export const prepare = async (
       },
     };
   }
-  return { output: `Sent to ${called}${waits}`, message: { ...base, thread: t.thread } };
+  return { output: `Sent to ${called}${waits}`, message: { ...base, thread: t.thread }, mode };
 };
 
 /** A name or an id, the same however it's spaced or capitalized (and without a leading `@`). */
@@ -427,12 +449,12 @@ export function sendTool(
       "send one message to all of them (to: a list of their names), not one each: they each " +
       "reply, and it shows once, with everyone it's for.",
       "To a person in this chat, it's said at once and your turn goes on: for word while you " +
-      "work. To ask them something and stop until they answer, set waitForReply true (or ask " +
+      "work. To ask them something and stop until they answer, set mode await (or ask " +
       "in your answer, which ends your turn). To an agent, or elsewhere " +
-      "(a subthread, a new thread, another chat or space), unless waitForReply is false, your " +
+      "(a subthread, a new thread, another chat or space), unless mode is notify, your " +
       "turn pauses once this step's tools run, and resumes when every message you sent in it " +
-      "has a reply: send several in one step to work in parallel. With waitForReply false, " +
-      "your turn goes on, and their answer starts your next turn when it comes. Replies come " +
+      "has a reply: send several in one step to work in parallel. With mode notify, " +
+      "your turn goes on, and once every reply is in, they start your next turn here. Replies come " +
       "back to you wherever they were written.",
       "in: thread (here, for everyone), subthread (a side conversation hanging from your " +
       "message, where the recipient also sees this conversation so far), new_thread (a " +
@@ -466,10 +488,16 @@ export function sendTool(
         in: { type: "string", enum: ["thread", "subthread", "new_thread"] },
         thread: { type: "string", description: "A chat that's there already, by its id." },
         space: { type: "string", description: "Another space's id, to hand work to its agents." },
+        mode: {
+          type: "string",
+          enum: ["await", "notify"],
+          description: "await (the default): your turn stops until they answer. notify: your " +
+            "turn goes on, and you're told, in a later turn here, once every reply is in. " +
+            "To a person in this chat, notify unless you say await.",
+        },
         waitForReply: {
           type: "boolean",
-          description: "Whether your turn stops until they answer. To a person in this chat, " +
-            "false unless you say true; to anyone else, true unless you say false.",
+          description: "The older way to say mode: true is await, false is notify.",
         },
       },
       required: ["text"],

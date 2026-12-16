@@ -350,7 +350,17 @@ export type ShownCall = {
  * messages in a row led to it. Resumed from a wait whose step asked
  * questions, `step` is that step's message: its asked calls run again first.
  */
-export type Turn = { thread: string; agent: string; trigger: string; hops: number; step?: string };
+export type Turn = {
+  thread: string;
+  agent: string;
+  trigger: string;
+  hops: number;
+  step?: string;
+  /** A resumed turn: the logical turn it goes on with (its steps number on). */
+  turn?: string;
+  /** Whom the turn works for, when it's not whoever's writing woke it. */
+  by?: { kind: string; id: string };
+};
 
 /**
  * What an agent is sent: its tools, then the zones the prompt cache wants

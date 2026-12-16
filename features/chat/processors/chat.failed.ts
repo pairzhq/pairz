@@ -32,7 +32,7 @@ export default defineProcessor({
  * the system.
  */
 const failed = async (system: Context, event: Event) => {
-  const { event: run, type, data, error, actor } = event.data as {
+  const { event: id, type, data, error, actor } = event.data as {
     event: string;
     type: string;
     data: Record<string, unknown>;
@@ -40,8 +40,11 @@ const failed = async (system: Context, event: Event) => {
     actor?: Actor;
   };
   const t = turnOf({ type, data });
-  const where = principalOf(actor) ? await spaceOf(system, t.thread) : undefined;
-  const ctx = asAgent(system, t.agent, t.thread, where, [], actor);
+  // A resumed turn that failed is the logical turn it goes on: its answer is that one's.
+  const run = t.turn ?? id;
+  const by = t.by ?? actor;
+  const where = principalOf(by) ? await spaceOf(system, t.thread) : undefined;
+  const ctx = asAgent(system, t.agent, t.thread, where, [], by);
   const messages = ctx.db.collection<Message>("message");
   if (await messages.findOne({ _id: `${run}:reply` })) return;
   if (error.code === "cancelled") {

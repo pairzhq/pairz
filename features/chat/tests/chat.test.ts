@@ -13,6 +13,7 @@ import {
   defineFeature,
   failure,
   type Feature,
+  principalOf,
   type Store,
   type ViewContext,
 } from "../../../runtime/mod.ts";
@@ -110,7 +111,14 @@ async function start(
           { instructions: `You are ${name}.`, model: `script/${name}`, ...agent },
         ]),
       ),
-      tools: { note: tool({ description: "Takes a note.", run: () => "noted" }) },
+      tools: {
+        note: tool({ description: "Takes a note.", run: () => "noted" }),
+        // Whose work a call is: the person its turn works for.
+        who: tool({
+          description: "Says whose work this is.",
+          run: (_, ctx) => principalOf(ctx.actor)?.id ?? "nobody",
+        }),
+      },
       chat: settings,
     },
     adapters: { llm: { script } },
@@ -877,6 +885,89 @@ each(
     await runtime.close();
   },
 );
+
+// One call model (slice 1): every send_message is one `call` record: the turn that started it, its
+// mode, where its result goes.
+const ana = { kind: "person", id: "ana" } as const;
+
+each("a call in await mode resumes the same logical turn", async (make) => {
+  const { runtime, calls, send, history } = await start(make, {
+    lead: {
+      tools: ["send_message"],
+      script: ({ turn, last }) =>
+        turn === 0 ? { send: [{ to: "helper", text: "Check." }] } : `Done: ${text(last)}`,
+    },
+    helper: { delayMs: 40, script: () => "checked" },
+  });
+  const { thread } = await send({ text: "go", from: "ana" });
+  const mine = (await history(thread)).filter((m) => m.from === "lead");
+  const [step, reply] = [mine.find((m) => m.private)!, mine.find((m) => !m.private)!];
+  // The step before the wait and the answer after it are one turn: one id, steps numbered on.
+  assertEquals([step.turn, reply._id], [step.turn, `${step.turn}:reply`]);
+  assertEquals(reply.turn, step.turn);
+  assertEquals(calls.filter((c) => c.agent === "lead").length, 2);
+  await runtime.close();
+});
+
+each("a call in notify mode returns a receipt, and its one result wakes the caller at home", async (make) => {
+  const { runtime, calls, send, history, store } = await start(make, {
+    lead: {
+      tools: ["send_message"],
+      script: ({ turn, messages }) =>
+        turn === 0
+          ? { send: [{ to: ["a", "b"], text: "Look.", in: "subthread", mode: "notify" }] }
+          : turn === 1
+          ? "Meanwhile."
+          : `Both back: ${messages.map(text).join(" | ")}`,
+    },
+    a: { delayMs: 30, script: () => "a says" },
+    b: { delayMs: 90, script: () => "b says" },
+  });
+  const { thread } = await send({ text: "go", from: "ana" });
+  const said = await history(thread);
+  const step = said.find((m) => m.from === "lead" && m.private)!;
+  assertMatch(String((step.toolCalls as Step[])[0].output), /I'll tell you when it finishes/);
+  // The caller went on and answered before the results; then one wake, at home, after both.
+  const lead = said.filter((m) => m.from === "lead" && !m.private).map((m) => m.text);
+  assertEquals(lead.length, 2);
+  assertEquals(lead[0], "Meanwhile.");
+  assertMatch(String(lead[1]), /a says/);
+  assertMatch(String(lead[1]), /b says/);
+  const woke = (await store.events(0)).filter((e) => e.type === "turn.requested" && e.data.agent === "lead");
+  assertEquals(woke.map((e) => e.data.thread), [thread, thread]);
+  assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
+  await runtime.close();
+});
+
+each("a call's result wakes its caller as the person its turn worked for, never as who answered", async (make) => {
+  const { runtime, calls, store } = await start(make, {
+    lead: {
+      tools: ["send_message", "who"],
+      script: ({ turn, messages }) =>
+        turn === 0
+          ? { send: [{ to: "bob", text: "Ok to send?", mode: "notify" }] }
+          : turn === 1
+          ? "Waiting."
+          : messages.at(-1)!.role === "tool" ? `Acted for ${text(messages.at(-1)!)}` : { use: ["who"] },
+    },
+  });
+  // bob is in the chat (said something to nobody); ana asks the lead, who asks bob.
+  const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+    text: "hi", from: "bob", to: [],
+  }, { actor: { kind: "person", id: "bob" } });
+  await runtime.call("chat.send", { thread, text: "go", from: "ana", to: ["lead"] }, { actor: ana });
+  await runtime.idle();
+  // bob answers: his words must start the lead's turn as ana's work, not bob's.
+  await runtime.call("chat.send", { thread, text: "yes", from: "bob", to: ["lead"] }, {
+    actor: { kind: "person", id: "bob" },
+  });
+  await runtime.idle();
+  const last = calls.filter((c) => c.agent === "lead").at(-1)!;
+  assertMatch(text(last.messages.at(-1)!), /ana/);
+  await runtime.close();
+});
+
+const personOfActor = (actor: unknown) => principalOf(actor as never)?.id;
 
 each("maxHops stops agents from starting each other's turns", async (make) => {
   const { runtime, calls, send, history } = await start(make, {

@@ -32,6 +32,7 @@ export { notesOf } from "./lib/notes.ts";
 export { handDraft } from "./lib/web/handed.ts";
 /** How a page shows threads, as chats or as channels (the `threads` resource). */
 export type { ThreadsSettings } from "./lib/threads.ts";
+export type { Call } from "./collections/call.ts";
 export type { Wait } from "./collections/wait.ts";
 export type {
   ActionTool,

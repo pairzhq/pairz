@@ -10,6 +10,7 @@ import {
 import type { LlmChunk, LlmMessage, LlmState, ModelRef, ToolCall } from "../../models/contract.ts";
 import type { Intent, Question } from "../collections/intent.ts";
 import type { Message } from "../collections/message.ts";
+import type { Wait } from "../collections/wait.ts";
 import type { Thread } from "../collections/thread.ts";
 import { asAgent, spaceOf } from "../lib/acting.ts";
 import {
@@ -25,7 +26,7 @@ import {
   turnOf,
 } from "../lib/agents.ts";
 import { ask } from "../lib/asks.ts";
-import { answer, awaitedOf, delivery } from "../lib/delivery.ts";
+import { answer, delivery } from "../lib/delivery.ts";
 import { liveWriter } from "../lib/live.ts";
 import { originOf } from "../lib/origin.ts";
 import { prepare, type Send } from "../lib/send.ts";
@@ -81,10 +82,12 @@ export default defineProcessor({
   },
   key: (event) => `${turnOf(event).thread}:${turnOf(event).agent}`,
   run: async (ctx, event) => {
-    const { agent, thread } = turnOf(event);
+    const { agent, thread, by } = turnOf(event);
+    // Whom it works for: who set it going, or, woken by a reply, the person it worked for.
+    const actor = by ?? ctx.actor;
     // Only someone's turn needs to know where it works.
-    const where = principalOf(ctx.actor) ? await spaceOf(ctx, thread) : undefined;
-    const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved);
+    const where = principalOf(actor) ? await spaceOf(ctx, thread) : undefined;
+    const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved, actor);
     return await turn(acting(), event, acting);
   },
 });
@@ -149,7 +152,8 @@ async function runCall(
 /** One run of an agent's turn: started by `turn.requested`, or resumed when its wait is over. */
 const turn = async (ctx: Context, event: Event, acting: Acting) => {
   const t = turnOf(event);
-  const run = event.id;
+  // A resumed turn is the one that parked: its steps number on.
+  const run = t.turn ?? event.id;
   // What it is: the app's, or one people made that works where this thread is.
   const agent = (await agentsNamed(ctx, [t.agent]))[t.agent];
   if (!agent) throw new Error(`No agent "${t.agent}" works here`);
@@ -160,21 +164,23 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   // and goes on with the step it was taking if that step's calls were written.
   let step = 0;
   let open: Intent | null = null;
-  if (ctx.retry) {
+  if (ctx.retry || t.turn) {
     const [done, waiting, taking] = await Promise.all([
       messages.find({ turn: run }),
-      ctx.db.collection("wait").findOne({ _id: `${run}:wait` }),
+      ctx.db.collection<Wait>("wait").findOne({ _id: `${run}:wait` }),
       intents.findOne({ _id: run }),
     ]);
-    if (done.some((m) => m._id === `${run}:reply`) || waiting) return;
+    if (ctx.retry && (done.some((m) => m._id === `${run}:reply`) || waiting?.waitingFor.length)) {
+      return;
+    }
     step = done.length;
     if (taking?.step === step) open = taking;
   }
   // Resumed once the questions its tools asked were answered: the calls that asked run again
   // first, as themselves, in a step of their own after the answers.
   let fresh = false;
-  if (event.type === "wait.updated" && t.step && step === 0 && !open) {
-    open = await again(ctx, t, run);
+  if (event.type === "wait.updated" && t.step && !open) {
+    open = await again(ctx, t, run, step);
     fresh = !!open;
   }
 
@@ -302,7 +308,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           ...(state ? { state } : {}),
           ...(current.at ? { knew: current.at } : {}),
           // Steps before this one called tools: done through them, an empty answer isn't a failure.
-          ...(step > 0 ? { acted: true } : {}),
+          ...(step > first ? { acted: true } : {}),
         },
         current,
         await chatHere(),
@@ -439,10 +445,24 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
     }));
     // The step, what it sent and asked, and what it waits for commit together, so no
     // reply can arrive before the wait it checks off.
+    // Each message a call (see collections/call.ts); only those in await mode park the turn.
+    const principal = principalOf(ctx.actor);
+    const by = principal ? { kind: principal.kind, id: principal.id } : undefined;
+    const calls = sends.filter((s) => s.mode).map((s) => ({
+      _id: s.message!._id,
+      turn: run,
+      agent: t.agent,
+      thread: t.thread,
+      trigger: t.trigger,
+      hops: t.hops,
+      mode: s.mode!,
+      ...(by ? { by } : {}),
+      to: s.message!.to,
+      pending: s.message!.to,
+      at: now(),
+    }));
     const waitingFor = [
-      ...sends.filter((s) => s.message!.expectReply !== false).flatMap((s) =>
-        awaitedOf(s.message!)
-      ),
+      ...calls.filter((c) => c.mode === "await").map((c) => c._id),
       ...questions.map((q) => q._id),
     ];
     // Handing work to another space is trusted code's, a grant of its own: the agent doesn't work
@@ -484,6 +504,8 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           if (send.message!.thread === t.thread) await revived(tx, chat);
         } else await noted(tx, send.message!, send.chat ?? chat);
         await tx.db.collection("message").insertOne(send.message!);
+        const call = calls.find((c) => c._id === send.message!._id);
+        if (call) await tx.db.collection("call").insertOne(call);
         await deliveries[i](tx);
       }
       for (const question of questions) {
@@ -491,17 +513,19 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
         await tx.db.collection("message").insertOne(question);
       }
       if (waitingFor.length) {
-        await tx.db.collection("wait").insertOne({
-          _id: `${run}:wait`,
+        // One park for the turn, its steps through (a resumed turn parks again in the same one).
+        await tx.db.collection("wait").replaceOne({ _id: `${run}:wait` }, {
           agent: t.agent,
           thread: t.thread,
           trigger: t.trigger,
           hops: t.hops,
+          turn: run,
+          ...(by ? { by } : {}),
           waitingFor,
           received: [],
           ...(questions.length ? { step: id } : {}),
           at: now(),
-        });
+        }, { upsert: true });
       }
     });
     if (waitingFor.length) return;
@@ -532,7 +556,12 @@ async function answered(ctx: Context, t: Turn): Promise<boolean> {
  * after the answers; nothing of the paused step is rewritten. None when the
  * step asked nothing.
  */
-async function again(ctx: Context, t: Turn, run: string): Promise<Intent | null> {
+async function again(
+  ctx: Context,
+  t: Turn,
+  run: string,
+  step: number,
+): Promise<Intent | null> {
   const paused = await ctx.db.collection<Message>("message").findOne({ _id: t.step });
   const asked = ((paused?.toolCalls ?? []) as Step[]).flatMap((c, i) =>
     c.asked ? [{ ...c, call: `${t.step}:${i}` }] : []
@@ -541,7 +570,7 @@ async function again(ctx: Context, t: Turn, run: string): Promise<Intent | null>
   const intent: Intent = {
     thread: t.thread,
     agent: t.agent,
-    step: 0,
+    step,
     calls: asked.map(({ id, name, input }) => ({ id: `${id}:answered`, name, input })),
     outputs: {},
     again: Object.fromEntries(asked.map((c, i) => [i, { call: c.call, question: c.asked! }])),
