@@ -91,8 +91,9 @@ export const delivery = async (
             NO_ANSWER,
           )
         );
+        continue;
       }
-      continue;
+      // Not owed any more (stopped, or answered): this is new work, a turn of its own.
     }
     // A question a tool asked: the wait of its turn checks it off.
     const waiting = m.replyTo

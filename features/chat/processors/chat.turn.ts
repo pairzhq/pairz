@@ -84,7 +84,8 @@ export default defineProcessor({
   run: async (ctx, event) => {
     const { agent, thread, by } = turnOf(event);
     // Whom it works for: who set it going, or, woken by a reply, the person it worked for.
-    const actor = by ?? ctx.actor;
+    const same = by && ctx.actor?.kind === by.kind && ctx.actor?.id === by.id;
+    const actor = by && !same ? by : ctx.actor;
     // Only someone's turn needs to know where it works.
     const where = principalOf(actor) ? await spaceOf(ctx, thread) : undefined;
     const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved, actor);
