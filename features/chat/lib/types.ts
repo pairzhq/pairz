@@ -1,5 +1,12 @@
 /** What chat is configured with and works in: agents, tools, turns, steps, frames, prompts. */
-import type { Context, Infer, JSONSchema, Resources, ViewContext } from "../../../runtime/mod.ts";
+import type {
+  Actor,
+  Context,
+  Infer,
+  JSONSchema,
+  Resources,
+  ViewContext,
+} from "../../../runtime/mod.ts";
 import type { Effort, LlmMessage, LlmTool, ModelRef, ToolCall } from "../../models/contract.ts";
 import type { IconName } from "../../../hosts/web/mod.ts";
 import type { Thread } from "../collections/thread.ts";
@@ -366,7 +373,7 @@ export type Turn = {
   /** A resumed turn: the logical turn it goes on with (its steps number on). */
   turn?: string;
   /** Whom the turn works for, when it's not whoever's writing woke it. */
-  by?: { kind: string; id: string };
+  by?: Actor;
 };
 
 /**

@@ -11,7 +11,6 @@ import type { Intent } from "../collections/intent.ts";
 import type { Approval } from "../collections/approval.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import type { Wait } from "../collections/wait.ts";
 import type { Call } from "../collections/call.ts";
 import { agentsNamed, NO_ANSWER, now, SEND } from "./agents.ts";
 import { originOf } from "./origin.ts";
@@ -42,7 +41,7 @@ export const starts = (ctx: { resources: Resources }, hops: number) => {
 
 /**
  * What delivering a message does, decided before its transaction: each
- * agent it is addressed to either checks it off a wait (a reply it waits
+ * agent it is addressed to either settles a call (a reply its turn waits
  * for) or gets a turn. People get nothing here; they see it in the thread.
  */
 export const delivery = async (
@@ -58,7 +57,7 @@ export const delivery = async (
   },
   /** Where the turns it starts run: its thread, or the subthread hanging from it. */
   where = m.thread,
-  /** False: it checks off waits but starts no turn (an answer to a stop). */
+  /** False: it settles calls but starts no turn (an answer to a stop). */
   start = true,
   /**
    * Ms its sender may write on before agents answer (a customer who writes in
@@ -68,9 +67,9 @@ export const delivery = async (
   quiet = 0,
 ) => {
   const agents = await agentsNamed(ctx, m.to);
-  const waits = ctx.db.collection<Wait>("wait");
-  // A reply to a message an agent's turn sent settles its call (see `settled`), which starts
-  // the turn again: at home, the thread it sent from, never where the reply was written.
+  // A reply to a message an agent's turn sent, or to a question its tools asked, settles its call,
+  // which starts the turn again (chat.call): at home, the thread it sent from, never where the
+  // reply was written.
   const call = m.replyTo ? await ctx.db.collection<Call>("call").findOne({ _id: m.replyTo }) : null;
   const steps: ((tx: TransactionScope) => Promise<unknown> | void)[] = [];
   for (const name of m.to) {
@@ -95,28 +94,7 @@ export const delivery = async (
       }
       // Not owed any more (stopped, or answered): this is new work, a turn of its own.
     }
-    // A question a tool asked: the wait of its turn checks it off. So does a reply to a message
-    // sent before calls, while turns parked then drain (one sent to several waits on each
-    // recipient's reply: `<message>>agent`).
-    let waiting: Wait | undefined;
-    let key = "";
-    for (const k of m.replyTo ? [m.replyTo, `${m.replyTo}>${m.from}`] : []) {
-      waiting = (await waits.find({ agent: name, waitingFor: k }))[0];
-      if (waiting) {
-        key = k;
-        break;
-      }
-    }
-    if (waiting) {
-      const id = waiting._id;
-      steps.push((tx) =>
-        tx.db.collection("wait").updateOne(
-          { _id: id, waitingFor: key },
-          { $pull: { waitingFor: key }, $push: { received: m._id } },
-          NO_ANSWER,
-        )
-      );
-    } else if (start && starts(ctx, m.hops)) {
+    if (start && starts(ctx, m.hops)) {
       const turn = { thread: where, agent: name, trigger: m._id, hops: m.hops };
       steps.push((tx) =>
         quiet > 0
@@ -136,7 +114,7 @@ export const delivery = async (
 /**
  * An agent's answer to what started its turn, addressed back to its sender.
  * A turn that failed or was stopped answers too, so whoever waits on it
- * resumes; a stopped one starts no new turn, and ends its own wait. It keeps
+ * resumes; a stopped one starts no new turn (Stop settles its calls). It keeps
  * the step it was taking, if its calls were written: what each returned, or
  * that it never did, for people and for its later turns to see.
  */
@@ -245,7 +223,6 @@ export const answer = async (
   await writer.transaction(async (tx) => {
     // What showed live while it was written becomes the reply.
     await tx.db.collection("live").deleteOne({ _id: run }, NO_ANSWER);
-    if (how.stopped) await tx.db.collection("wait").deleteOne({ _id: `${run}:wait` }, NO_ANSWER);
     if (open) {
       await tx.db.collection("intent").deleteOne({ _id: run }, NO_ANSWER);
       await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));

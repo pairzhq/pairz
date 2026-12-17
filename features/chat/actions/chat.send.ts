@@ -49,7 +49,6 @@ import type { File } from "../collections/file.ts";
 import { drafter, themselves } from "../lib/file.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import type { Wait } from "../collections/wait.ts";
 import type { Call } from "../collections/call.ts";
 import {
   agentsNamed,
@@ -176,7 +175,7 @@ async function mentionsIn(
  * elsewhere by an agent whose turn waits here (what they tell it here is their
  * answer, and resumes that turn, not a second one). Only an agent the message
  * goes to, when it names any (`to`, `@mentions`). Questions here are read as
- * the sender, as they read them; waits, and what a wait here asked elsewhere
+ * the sender, as they read them; calls, and what a call here asked elsewhere
  * (only its id is used), as the system: they're the agents' own.
  */
 async function awaited(
@@ -186,7 +185,6 @@ async function awaited(
   named?: string[],
 ): Promise<Message | null> {
   const system = ctx.as();
-  const waits = system.db.collection<Wait>("wait");
   const calls = system.db.collection<Call>("call");
   const asked = await ctx.db.collection<Message>("message").find(
     { thread, to: sender, replyTo: { $exists: false }, expectReply: { $ne: false } },
@@ -194,16 +192,11 @@ async function awaited(
   );
   for (const question of asked) {
     if (named && !named.includes(question.from)) continue;
-    if (
-      await waits.findOne({ waitingFor: question._id }) ||
-      await calls.findOne({ _id: question._id, pending: sender })
-    ) return question;
+    if (await calls.findOne({ _id: question._id, pending: sender })) return question;
   }
-  const open = [
-    ...(await waits.find({ thread, "waitingFor.0": { $exists: true } })),
-    ...(await calls.find({ thread, "pending.0": { $exists: true } })),
-  ].filter((w) => !named || named.includes(w.agent));
-  const ids = open.flatMap((w) => "waitingFor" in w ? w.waitingFor : [w._id]);
+  const open = (await calls.find({ thread, "pending.0": { $exists: true } }))
+    .filter((c) => !named || named.includes(c.agent));
+  const ids = open.map((c) => c._id);
   if (!ids.length) return null;
   const [elsewhere] = await system.db.collection<Message>("message").find(
     { _id: { $in: ids }, to: sender, from: { $in: open.map((w) => w.agent) } },

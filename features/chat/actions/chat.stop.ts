@@ -8,7 +8,6 @@
 import { type Context, defineAction, people } from "../../../runtime/mod.ts";
 import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
-import type { Wait } from "../collections/wait.ts";
 import type { Call } from "../collections/call.ts";
 import type { Thread } from "../collections/thread.ts";
 import { agentsOf, NO_ANSWER, rosterOf } from "../lib/agents.ts";
@@ -65,15 +64,14 @@ async function stop(
     ),
   ];
   let stopped = 0;
-  // Waiting turns first: once they answer, no reply from below resumes them.
-  const waits = await ctx.db.collection<Wait>("wait").find({
-    thread,
-    ...(agent ? { agent } : {}),
-    "waitingFor.0": { $exists: true },
-  });
-  for (const w of waits) {
-    const run = w._id.slice(0, -":wait".length);
-    await answer(ctx, w, run, "(stopped)", { stopped: true });
+  // Parked turns first (an await call still owed): once they answer, no reply from below resumes
+  // them.
+  const parked = new Map(
+    theirs.filter((c) => c.mode === "await" && c.pending.length > 0).map((c) => [c.turn, c]),
+  );
+  for (const [run, c] of parked) {
+    const t = { agent: c.agent, thread: c.thread, trigger: c.trigger, hops: c.hops, turn: run };
+    await answer(ctx, { ...t, ...(c.by ? { by: c.by } : {}) }, run, "(stopped)", { stopped: true });
     stopped++;
   }
   for (const name of agent ? [agent] : await workingIn(ctx, thread)) {

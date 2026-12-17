@@ -1017,38 +1017,40 @@ each("maxHops stops agents from starting each other's turns", async (make) => {
   await runtime.close();
 });
 
-each("an exchange is a few events: requests, turns, a wait and its check-offs", async (make) => {
-  const { runtime, store, send } = await start(make, {
-    lead: {
-      tools: ["send_message"],
-      script: ({ turn }) => turn === 0 ? { send: [{ to: "helper", text: "?" }] } : "ok",
-    },
-    helper: { script: () => "!" },
-  });
-  await send({ text: "go" });
-  const types = (await store.events(0))
-    .map((e) => e.type)
-    .filter((t) => !t.startsWith("action."));
-  // Each shared message after a chat's first moves its summary (count, last line, when).
-  assertEquals(types, [
-    "thread.created", // with its first message's summary
-    "message.created", // ana → lead
-    "turn.requested",
-    "message.created", // lead's step (private: no summary)
-    "thread.updated",
-    "message.created", // lead → helper
-    "call.created", // the message as a call: who sent it, how its result comes back
-    "turn.requested",
-    "wait.created",
-    "message.created", // helper's reply
-    "thread.updated",
-    "call.updated", // its reply settles the call
-    "wait.updated", // checked off: lead resumes
-    "message.created", // lead's answer
-    "thread.updated",
-  ]);
-  await runtime.close();
-});
+each(
+  "an exchange is a few events: requests, turns, and a call that its reply settles",
+  async (make) => {
+    const { runtime, store, send } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn }) => turn === 0 ? { send: [{ to: "helper", text: "?" }] } : "ok",
+      },
+      helper: { script: () => "!" },
+    });
+    await send({ text: "go" });
+    const types = (await store.events(0))
+      .map((e) => e.type)
+      .filter((t) => !t.startsWith("action."));
+    // Each shared message after a chat's first moves its summary (count, last line, when).
+    assertEquals(types, [
+      "thread.created", // with its first message's summary
+      "message.created", // ana → lead
+      "turn.requested",
+      "message.created", // lead's step (private: no summary)
+      "thread.updated",
+      "message.created", // lead → helper
+      "call.created", // the message as a call: who sent it, how its result comes back
+      "turn.requested",
+      "message.created", // helper's reply
+      "thread.updated",
+      "call.updated", // its reply settles the call
+      "turn.requested", // nothing else owed: lead resumes
+      "message.created", // lead's answer
+      "thread.updated",
+    ]);
+    await runtime.close();
+  },
+);
 
 each("a retried turn continues after the steps it already committed", async (make) => {
   let attempts = 0;
@@ -1395,56 +1397,6 @@ const forge = defineFeature({
     }),
   },
 });
-
-each(
-  "a turn parked before calls, on a message sent to several, resumes once all have replied",
-  async (make) => {
-    const { runtime, calls, send, history } = await start(
-      make,
-      {
-        lead: { script: ({ messages }) => `Got: ${messages.slice(-2).map(text).join(" | ")}` },
-        researcher: { script: () => "never" },
-        writer: { script: () => "never" },
-      },
-      {},
-      [forge],
-    );
-    const { thread, message } = await send({ text: "Write me a report", from: "ana", to: [] });
-    // As rc.103 left it: the lead's message to both, and its turn's wait on each one's reply.
-    const write = (collection: string, doc: Record<string, unknown>) =>
-      runtime.call("test.write", { collection, doc });
-    await write("message", {
-      _id: "old",
-      thread,
-      from: "lead",
-      to: ["researcher", "writer"],
-      text: "Find, draft.",
-      hops: 1,
-      private: false,
-      at: new Date().toISOString(),
-    });
-    await write("wait", {
-      _id: "parked:wait",
-      agent: "lead",
-      thread,
-      trigger: message,
-      hops: 0,
-      waitingFor: ["old>researcher", "old>writer"],
-      received: [],
-      at: new Date().toISOString(),
-    });
-    const reply = (from: string, said: string) =>
-      send({ thread, text: said, from, to: ["lead"], replyTo: "old" });
-    await reply("researcher", "facts");
-    assertEquals(calls.length, 0);
-    await reply("writer", "intro");
-    assertEquals(calls.length, 1);
-    const final = (await history(thread)).at(-1)!;
-    assertEquals([final.from, final.to, final.replyTo], ["lead", ["ana"], message]);
-    assertMatch(final.text ?? "", /facts.*intro/);
-    await runtime.close();
-  },
-);
 
 each("a turn someone requests works for them, whomever the request says it's for", async (make) => {
   const { runtime, calls } = await start(

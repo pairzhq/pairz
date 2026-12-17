@@ -33,7 +33,6 @@ import collectionLive from "./collections/live.ts";
 import collectionMessage from "./collections/message.ts";
 import collectionShown from "./collections/shown.ts";
 import collectionThread from "./collections/thread.ts";
-import collectionWait from "./collections/wait.ts";
 import collectionWelcome from "./collections/welcome.ts";
 import eventTurnRequested from "./events/turn.requested.ts";
 import processorChatCall from "./processors/chat.call.ts";
@@ -1089,8 +1088,7 @@ export const chat: Feature = defineFeature({
             "required": [
               "id",
               "kind"
-            ],
-            "additionalProperties": false
+            ]
           },
           "hops": {
             "type": "number"
@@ -1130,6 +1128,9 @@ export const chat: Feature = defineFeature({
             "type": "string"
           },
           "outcome": {
+            "type": "string"
+          },
+          "parked": {
             "type": "string"
           },
           "pending": {
@@ -1807,72 +1808,6 @@ export const chat: Feature = defineFeature({
         },
         "required": [
           "at"
-        ]
-      },
-    },
-    "wait": {
-      ...collectionWait,
-      schema: {
-        "type": "object",
-        "properties": {
-          "agent": {
-            "type": "string"
-          },
-          "at": {
-            "type": "string"
-          },
-          "by": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "kind"
-            ],
-            "additionalProperties": false
-          },
-          "hops": {
-            "type": "integer"
-          },
-          "received": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "step": {
-            "type": "string"
-          },
-          "thread": {
-            "type": "string"
-          },
-          "trigger": {
-            "type": "string"
-          },
-          "turn": {
-            "type": "string"
-          },
-          "waitingFor": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "agent",
-          "at",
-          "hops",
-          "received",
-          "thread",
-          "trigger",
-          "waitingFor"
         ]
       },
     },

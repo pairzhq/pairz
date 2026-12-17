@@ -1,5 +1,6 @@
 /** An agent's turn: model calls and tool steps until it answers, or waits for replies. */
 import {
+  type Actor,
   type Context,
   defineProcessor,
   type Event,
@@ -10,7 +11,7 @@ import {
 import type { LlmChunk, LlmMessage, LlmState, ModelRef, ToolCall } from "../../models/contract.ts";
 import type { Intent, Question } from "../collections/intent.ts";
 import type { Message } from "../collections/message.ts";
-import type { Wait } from "../collections/wait.ts";
+import type { Call } from "../collections/call.ts";
 import type { Thread } from "../collections/thread.ts";
 import { asAgent, spaceOf } from "../lib/acting.ts";
 import {
@@ -72,21 +73,16 @@ async function modelFor(
 }
 
 export default defineProcessor({
-  on: ["turn.requested", "wait.updated"],
-  // A turn requested, or a wait whose last reply just came in.
-  where: {
-    $or: [
-      { agent: { $exists: true } },
-      { changed: "waitingFor", "doc.waitingFor.0": { $exists: false } },
-    ],
-  },
+  // A turn requested: by a message, or by the system, resuming one whose calls are all answered.
+  on: "turn.requested",
+  where: { agent: { $exists: true } },
   key: (event) => `${turnOf(event).thread}:${turnOf(event).agent}`,
   run: async (ctx, event) => {
     const { agent, thread, by } = turnOf(event);
     // Whom it works for: who set it going, or, woken by a reply, the person it worked for. Only
-    // the system says that (its call's wake, the wait it stored): a `by` anyone else emits is
+    // the system says that (a call's wake, a parked turn's resume): a `by` anyone else emits is
     // ignored, so nobody's emit makes an agent work as someone else.
-    const told = event.type === "wait.updated" || !ctx.actor || ctx.actor.kind === "system";
+    const told = !ctx.actor || ctx.actor.kind === "system";
     const same = by && ctx.actor?.kind === by.kind && ctx.actor?.id === by.id;
     const actor = by && told && !same ? by : ctx.actor;
     // Only someone's turn needs to know where it works.
@@ -153,7 +149,7 @@ async function runCall(
   return ran.output;
 }
 
-/** One run of an agent's turn: started by `turn.requested`, or resumed when its wait is over. */
+/** One run of an agent's turn: started by `turn.requested`, or resumed once its calls are answered. */
 const turn = async (ctx: Context, event: Event, acting: Acting) => {
   const t = turnOf(event);
   // A resumed turn is the one that parked: its steps number on.
@@ -171,10 +167,14 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   if (ctx.retry || t.turn) {
     const [done, waiting, taking] = await Promise.all([
       messages.find({ turn: run }),
-      ctx.db.collection<Wait>("wait").findOne({ _id: `${run}:wait` }),
+      ctx.db.collection<Call>("call").findOne({
+        turn: run,
+        mode: "await",
+        "pending.0": { $exists: true },
+      }),
       intents.findOne({ _id: run }),
     ]);
-    if (ctx.retry && (done.some((m) => m._id === `${run}:reply`) || waiting?.waitingFor.length)) {
+    if (ctx.retry && (done.some((m) => m._id === `${run}:reply`) || waiting)) {
       return;
     }
     step = done.length;
@@ -183,7 +183,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   // Resumed once the questions its tools asked were answered: the calls that asked run again
   // first, as themselves, in a step of their own after the answers.
   let fresh = false;
-  if (event.type === "wait.updated" && t.step && !open) {
+  if (t.turn && t.step && !open) {
     open = await again(ctx, t, run, step);
     fresh = !!open;
   }
@@ -450,27 +450,46 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
       at: now(),
     }));
     // The step, what it sent and asked, and what it waits for commit together, so no
-    // reply can arrive before the wait it checks off.
+    // reply can arrive before the call it settles.
     // Each message a call (see collections/call.ts); only those in await mode park the turn.
     const principal = principalOf(ctx.actor);
-    const by = principal ? { kind: principal.kind, id: principal.id } : undefined;
-    const records = sends.filter((s) => s.mode).map((s) => ({
-      _id: s.message!._id,
+    // Whom it works for, as they are (staff, a key's limit) and with what set it going (a routine's
+    // run): what wakes it goes on as them. Only where it was asked from is left out.
+    const origin = originOf(ctx.actor);
+    const { in: _in, via: _via, behalf: _behalf, for: _for, thread: _thread, ...who } = principal ??
+      {} as Actor;
+    const by = principal ? { ...who, ...(origin ? { origin } : {}) } as Actor : undefined;
+    const home = {
       turn: run,
       agent: t.agent,
       thread: t.thread,
       trigger: t.trigger,
       hops: t.hops,
-      mode: s.mode!,
       ...(by ? { by } : {}),
+    };
+    const records = sends.filter((s) => s.mode).map((s) => ({
+      _id: s.message!._id,
+      ...home,
+      mode: s.mode!,
       to: s.message!.to,
       pending: s.message!.to,
+      // The step it parked: the turn resumes once every call of it is answered.
+      ...(s.mode === "await" ? { parked: id } : {}),
       at: now(),
     }));
-    const waitingFor = [
-      ...records.filter((c) => c.mode === "await").map((c) => c._id),
-      ...questions.map((q) => q._id),
-    ];
+    // A question a tool asked is a call too: its turn waits for the answer, and the call that
+    // asked runs again as itself once it comes (see `again`).
+    const asked = questions.map((q) => ({
+      _id: q._id,
+      ...home,
+      kind: "ask",
+      mode: "await",
+      to: q.to,
+      pending: q.to,
+      parked: id,
+      at: now(),
+    }));
+    const parks = records.some((c) => c.mode === "await") || asked.length > 0;
     // Handing work to another space is trusted code's, a grant of its own: the agent doesn't work
     // there. On the record, it's the hand-over, for whom the agent works, from where it works; what
     // it writes there says where (`in`), and the turn there works there, for the same person.
@@ -514,27 +533,13 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
         if (call) await tx.db.collection("call").insertOne(call);
         await deliveries[i](tx);
       }
-      for (const question of questions) {
+      for (const [i, question] of questions.entries()) {
         await noted(tx, question, chat);
         await tx.db.collection("message").insertOne(question);
-      }
-      if (waitingFor.length) {
-        // One park for the turn, its steps through (a resumed turn parks again in the same one).
-        await tx.db.collection("wait").replaceOne({ _id: `${run}:wait` }, {
-          agent: t.agent,
-          thread: t.thread,
-          trigger: t.trigger,
-          hops: t.hops,
-          turn: run,
-          ...(by ? { by } : {}),
-          waitingFor,
-          received: [],
-          ...(questions.length ? { step: id } : {}),
-          at: now(),
-        }, { upsert: true });
+        await tx.db.collection("call").insertOne(asked[i]);
       }
     });
-    if (waitingFor.length) return;
+    if (parks) return;
   }
   throw new Error(`Agent "${t.agent}" did not finish within ${maxSteps} steps`);
 };
