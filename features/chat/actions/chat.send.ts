@@ -342,8 +342,9 @@ export default defineAction({
     const people = !contact && !input.to && (input.agents === false || existing?.peopleOnly)
       ? await peopleIn(ctx, mentioned)
       : undefined;
-    const noAgent = input.agents === false ||
-      (!!people && people.length === mentioned.length && !replied);
+    // A contact's message goes where a contact's goes (above): "No agent" isn't theirs to choose.
+    const noAgent = !!people &&
+      (input.agents === false || (people.length === mentioned.length && !replied));
     const asked = (contact ? (nobody ? [] : undefined) : input.to) ??
       (noAgent ? people! : mentioned.length ? mentioned : replied ? [replied.from] : members);
     // Agents answer only where they work: one named that doesn't is refused; one gone, left out.

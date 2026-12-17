@@ -126,6 +126,19 @@ for (const [store, make] of Object.entries(stores)) {
           actor: eve,
         }))) !== "done",
       );
+      // Who answers there ("People only") is also theirs who write: not Eve's, not Carla's.
+      for (const actor of [eve, carla]) {
+        assert(
+          (await code(k.runtime.call("chat.answering", { thread, by: "people" }, { actor }))) !==
+            "done",
+        );
+      }
+      assertEquals((await k.thread(thread))?.peopleOnly, undefined);
+      // Carla's "No agent" isn't hers to choose: her message goes where a contact's goes.
+      await k.send({ thread: k.carlas, text: "hello?", agents: false }, carla);
+      const said = (await k.messages(k.carlas)).filter((m) => m.text === "hello?").at(-1);
+      assert(said, "Carla's message was saved");
+      assert(said.to.length > 0);
       // Carla, outside, doesn't see the shop's channels.
       assertEquals(await code(k.recent(carla, { in: k.shop, channel: true })), "forbidden");
       assertEquals((await k.recent(eve, { in: k.shop, channel: true })).map((t) => t._id), [
