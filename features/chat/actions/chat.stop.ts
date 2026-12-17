@@ -77,6 +77,15 @@ async function stop(
   for (const name of agent ? [agent] : await workingIn(ctx, thread)) {
     if (await ctx.cancel({ processor: "chat.turn", key: `${thread}:${name}` })) stopped++;
   }
+  // What their tools asked a person goes from the cards, unanswered: a yes now would be new work
+  // (a turn of its own, running what was asked), and a "no" said for them would be too.
+  const asked = theirs.filter((c) => c.kind === "ask" && c.pending.length > 0).map((c) => c._id);
+  if (asked.length) {
+    await ctx.as().db.collection("approval").deleteMany({
+      question: { $in: asked },
+      status: "pending",
+    });
+  }
   // Their calls are over: nobody is owed a reply, and none wakes anyone. A job's, still running,
   // is cancelled: its job stops with it (the computers feature's `computers.job-cancelled`).
   for (const c of theirs) {

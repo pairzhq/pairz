@@ -47,11 +47,30 @@ const scripts: Record<string, (messages: LlmMessage[]) => Move> = {
       const results = messages.slice(messages.findLastIndex((m) => m.role === "assistant") + 1);
       return { text: `tool said: ${results.map(text).join(" | ")}` };
     }
-    const asked = /^north: run (.+)$/;
+    const asked = /^(?:north|mix): run (.+)$/;
     const from = [...messages].reverse().find((m) => m.role === "user" && asked.test(text(m)));
     const command = text(from!).match(asked)![1];
     const hold = command.endsWith(" and hold");
     return { run: command.replace(/ and hold$/, "").split(" and "), hold };
+  },
+  // In one step, asks east to run something and runs something itself: then says all it heard.
+  mix: (messages) => {
+    const said = /^ana: mix (.+), and ask east to run (.+)$/;
+    const asked = messages.some((m) => m.role === "assistant")
+      ? null
+      : messages.map(text).find((t) => said.test(t))?.match(said);
+    if (asked) {
+      return {
+        send: [{ to: "east", text: `run ${asked[2]}`, in: "subthread" }],
+        run: [asked[1]],
+      };
+    }
+    // All it heard since it began: east's reply and its own command's output (a yes's step comes
+    // after the reply, written again as it ran).
+    const since = messages.slice(messages.findIndex((m) => m.role === "assistant") + 1);
+    return {
+      text: `mix heard: ${since.filter((m) => m.role !== "assistant").map(text).join(" | ")}`,
+    };
   },
 };
 
@@ -68,7 +87,7 @@ async function setup(
   }) => Promise<void>,
 ) {
   const topic = `approval-waits.${crypto.randomUUID()}`;
-  const calls: Record<string, number> = { north: 0, east: 0 };
+  const calls: Record<string, number> = { north: 0, east: 0, mix: 0 };
   let release!: () => void;
   let held = new Promise<void>((r) => release = r);
   const gate = {
@@ -113,6 +132,7 @@ async function setup(
           tools: ["send_message"],
         },
         east: { instructions: "Hands.", model: "script/east", tools: ["terminal", "hold"] },
+        mix: { instructions: "Both.", model: "script/mix", tools: ["send_message", "terminal"] },
       },
       tools: { hold: tool({ description: "Waits.", run: () => held.then(() => "held") }) },
     },
@@ -126,9 +146,11 @@ async function setup(
   try {
     const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
     // East answers there too, beside north.
-    await rt.call("member.set", { space, member: { kind: "agent", id: "east" }, role: "editor" }, {
-      actor: ana,
-    });
+    for (const id of ["east", "mix"]) {
+      await rt.call("member.set", { space, member: { kind: "agent", id }, role: "editor" }, {
+        actor: ana,
+      });
+    }
     const { code } = await rt.call<{ code: string }>("computer.code", {}, { actor: ana });
     const computer = fakeComputer(topic, `code:${code}`);
     await computer.worker.ready;
@@ -335,5 +357,49 @@ test("a computer forgotten while a turn waits on it: the turn is told no, and go
     const said = side.find((m) => m.from === "east" && m.to.includes("north"))!;
     assertStringIncludes(said.text!, "tool said: ");
     assertEquals([s.calls.east, s.calls.north], [2, 2]);
+  });
+});
+
+test("a step that awaits a reply and a yes goes on once, after both", async () => {
+  await setup(async (s) => {
+    const { thread } = await s.rt.call<{ thread: string }>("chat.send", {
+      text: "mix df, and ask east to run ls",
+      in: s.space,
+      to: ["mix"],
+    }, { actor: ana });
+    await s.rt.idle();
+    const asked = await s.pending();
+    assertEquals(asked.map((a) => [a.agent, a.detail]).sort(), [["east", "ls"], ["mix", "df"]]);
+    const by = (detail: string) => asked.find((a) => a.detail === detail)!;
+
+    // Its own yes alone doesn't wake it: east still owes it a reply.
+    await s.answer(by("df"), "once");
+    assertEquals([s.ran(), s.calls.mix], [[], 1]);
+
+    // East's yes: east runs ls and answers mix, and mix goes on, once, with both.
+    await s.answer(by("ls"), "once");
+    assertEquals(s.ran().sort(), ["df", "ls"]);
+    assertEquals([s.calls.mix, s.calls.east], [2, 2]);
+    const last = (await s.history(thread)).at(-1)!;
+    assertEquals(last.from, "mix");
+    assertStringIncludes(last.text!, "ran df");
+    assertStringIncludes(last.text!, "ran ls");
+  });
+});
+
+test("a yes after Stop runs nothing and wakes nobody", async () => {
+  await setup(async (s) => {
+    const thread = await ask(s, "ask east to run df");
+    const [asked] = await s.pending();
+    await s.rt.call("chat.stop", { thread }, { actor: ana });
+    await s.rt.idle();
+    const before = { ...s.calls };
+    // Whether there's still a card to answer or not, nothing comes of it.
+    try {
+      await s.answer(asked, "once");
+    } catch { /* no longer asked */ }
+    assertEquals(s.ran(), []);
+    assertEquals(s.calls, before);
+    assertEquals(await s.pending(), []);
   });
 });
