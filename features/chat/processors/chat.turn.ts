@@ -360,6 +360,8 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
         thread: t.thread,
         trigger: t.trigger,
         callId: answering?.call ?? `${id}:${i}`,
+        turn: run,
+        hops: t.hops,
         // Only a call that was written and never returned may have run already.
         retry: !!resumed && !(fresh && answering),
         ask: (question) => {

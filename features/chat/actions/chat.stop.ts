@@ -55,10 +55,14 @@ async function stop(
   );
   const theirs = calls.filter((c) => !replied.has(`${c.turn}:reply`));
   const sent = theirs.length
-    ? await ctx.db.collection<Message>("message").find({ _id: { $in: theirs.map((c) => c._id) } })
+    ? await ctx.db.collection<Message>("message").find({
+      _id: { $in: theirs.filter((c) => c.kind !== "job").map((c) => c._id) },
+    })
     : [];
   const below = [
-    ...new Set(sent.map((m) => m.subthread ?? (m.thread !== thread ? m.thread : "")).filter(Boolean)),
+    ...new Set(
+      sent.map((m) => m.subthread ?? (m.thread !== thread ? m.thread : "")).filter(Boolean),
+    ),
   ];
   let stopped = 0;
   // Waiting turns first: once they answer, no reply from below resumes them.
@@ -75,11 +79,13 @@ async function stop(
   for (const name of agent ? [agent] : await workingIn(ctx, thread)) {
     if (await ctx.cancel({ processor: "chat.turn", key: `${thread}:${name}` })) stopped++;
   }
-  // Their calls are over: nobody is owed a reply, and none wakes anyone.
+  // Their calls are over: nobody is owed a reply, and none wakes anyone. A job's, still running,
+  // is cancelled: its job stops with it (the computers feature's `computers.job-cancelled`).
   for (const c of theirs) {
+    const job = c.kind === "job" && c.pending.length > 0;
     await ctx.db.collection("call").updateOne(
       { _id: c._id },
-      { $set: { pending: [], silent: true } },
+      { $set: { pending: [], silent: true, ...(job ? { outcome: "cancelled" } : {}) } },
       NO_ANSWER,
     );
   }

@@ -29,13 +29,22 @@ interface CallFields {
   replyHops?: number;
   // Settled without waking anyone (an answer to a stop, or past the hop limit).
   silent?: boolean;
+  // What it is, when it isn't a message: `job`, a job on a computer (`job`: where it runs, as the
+  // computers feature has it). Its id is then the call's (`ToolContext.callId`), and what it
+  // waits for is the job's id; it settles with the notice of how it ended (`settledBy`), and its
+  // outcome: `succeeded`, `failed`, `stopped` or `unknown`.
+  kind?: string;
+  job?: Record<string, unknown>;
+  outcome?: string;
   at: string;
   // Open: a document may hold other fields.
   [field: string]: unknown;
 }
 
 // Read by its id, and by its thread (who's owed a reply there; what a stopped turn started, of
-// one agent or all). Kept until its chat is erased, as its message is.
-export default defineCollection<CallFields>({ indexes: [["thread", "agent"]] });
+// one agent or all); a job's, by its computer (what it comes back to). Kept until its chat is erased, as its message is.
+export default defineCollection<CallFields>({
+  indexes: [["thread", "agent"], ["kind", "job.computer"]],
+});
 
 export type Call = CallFields & { _id: string };

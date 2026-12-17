@@ -105,6 +105,11 @@ export type Info = {
    * work added since (`computer.files.put`).
    */
   serves?: string[];
+  /**
+   * A job's id may be chosen by whoever starts it (`JobsStartInput.id`), and a start asked again
+   * answers the job it started. Absent from an older program, which picks its own.
+   */
+  jobIds?: true;
 };
 
 /**
@@ -175,6 +180,12 @@ export type JobsStartInput = {
   keep?: boolean;
   /** Environment variables it runs with, over the computer's own (its space's, and the caller's). */
   env?: Record<string, string>;
+  /**
+   * Its id, chosen by the caller (`job-` and 12 hex digits, from the call that starts it): a
+   * start with the id of a job whose's already has answers that job and starts nothing, so a
+   * start asked again never runs it twice. Without it, the computer picks one.
+   */
+  id?: string;
 };
 /** `all`: every job in the space's folder, whoever's (for its person's panel); else only whose's. */
 export type JobsListInput = { scope: Scope; all?: boolean };

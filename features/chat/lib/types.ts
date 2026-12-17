@@ -131,6 +131,13 @@ export type ToolContext = Context & {
    */
   callId: string;
   /**
+   * In an agent's turn: the logical turn it runs in (the same across the waits it goes through),
+   * and how many agent messages in a row led to it. What a call records as its home
+   * (collections/call.ts), so its outcome comes back to that turn's thread.
+   */
+  turn?: string;
+  hops?: number;
+  /**
    * In an agent's turn: a question this call can't go on without (a person's
    * yes), to `to`. It's written with the call's step, as the agent's message
    * to them, and the turn waits for its reply as it does for the messages it

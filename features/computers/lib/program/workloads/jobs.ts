@@ -44,6 +44,8 @@ import { childEnv, exitCode, givenEnv, OWN, signalGroup } from "./processes.ts";
 import { commandArgs, newlines, type Shell } from "./shell.ts";
 
 const KEPT = 256 * 1024;
+/** A job's id, as a caller may choose it. */
+const JOB_ID = /^job-[0-9a-f]{12}$/;
 /** Finished jobs kept per who and space, newest first. */
 const FINISHED = 100;
 
@@ -313,8 +315,19 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
     if (typeof input.command !== "string" || !input.command.trim()) fail("command is required");
     if (input.port !== undefined && !isPort(input.port)) fail("port must be from 1 to 65535");
     if (input.keep !== undefined && typeof input.keep !== "boolean") fail("keep is true or false");
+    if (input.id !== undefined && (typeof input.id !== "string" || !JOB_ID.test(input.id))) {
+      fail("id is job- and 12 hex digits");
+    }
+    // Asked again (its answer lost, its step retried): the job it started is the answer.
+    const known = input.id ? entries.get(input.id) : undefined;
+    if (known) {
+      if (known.folder !== name || known.job.who !== who) {
+        fail(`Job ${input.id} isn't yours`, "conflict");
+      }
+      return known.job;
+    }
     const env = givenEnv(input.env);
-    const id = `job-${randomBytes(6).toString("hex")}`;
+    const id = input.id ?? `job-${randomBytes(6).toString("hex")}`;
     const entry: Entry = {
       job: {
         id,

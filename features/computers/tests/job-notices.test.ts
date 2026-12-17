@@ -1,6 +1,6 @@
 /**
- * A job an agent starts in a chat tells it when it ends: as its person, in
- * that chat, with how it ended and the end of its output, and the agent
+ * A job an agent starts in a chat tells it when it ends: by the system, in
+ * that chat (its call settles, and its agent takes a turn for its person), with how it ended and the end of its output, and the agent
  * takes a turn. Not when it stopped the job itself, nor when it said not to;
  * when its person stops it from the panel, it's told it was stopped; and a
  * computer that went offline meanwhile, once back, says the job is gone.
@@ -48,6 +48,8 @@ const app = defineFeature({
           thread: { type: "string" },
           input: { type: "object" },
           turn: { type: "boolean" },
+          // The tool call's id, when the test asks the same call again (a retried step).
+          callId: { type: "string" },
         },
       },
       allow: () => true,
@@ -59,7 +61,9 @@ const app = defineFeature({
           agent: "assistant",
           thread: input.thread!,
           trigger: "test",
-          ...(input.turn ? { ask: () => "asked" } : {}),
+          // Each call its own, in a turn of its own: what a job's call says is its home.
+          callId: input.callId ?? crypto.randomUUID(),
+          ...(input.turn ? { ask: () => "asked", turn: crypto.randomUUID(), hops: 0 } : {}),
         } as ToolContext),
     }),
     // What the chat holds, and what's watched, for the test to look at.
@@ -77,7 +81,7 @@ async function until(check: () => Promise<boolean>, what: string, tries = 1_000)
 
 // bash's commands; the wait itself is the same on Windows.
 test({
-  name: "a job tells its agent in the chat when it ends, as its person, and the agent answers",
+  name: "a job tells its agent in the chat when it ends, as the system, and the agent answers",
   ignore: process.platform === "win32",
   fn: async () => {
     const rt = await createRuntime({
@@ -101,8 +105,12 @@ test({
         in: space,
       }, { actor: ana });
       await rt.idle();
-      const tool = <R = unknown>(name: string, input: Record<string, unknown>, turn = true) =>
-        rt.call<R>("test.tool", { tool: name, thread, input, turn }, { actor: ana });
+      const tool = <R = unknown>(
+        name: string,
+        input: Record<string, unknown>,
+        turn = true,
+        callId?: string,
+      ) => rt.call<R>("test.tool", { tool: name, thread, input, turn, callId }, { actor: ana });
       const records = <T>(collection: string) => rt.call<T[]>("test.records", { collection });
       const told = async (name: string) =>
         (await records<Message>("message")).filter((m) =>
@@ -119,7 +127,7 @@ test({
       const [asked] = await rt.query<Approval[]>("approval.pending", {}, { actor: ana });
       await rt.call("chat.approve", { approval: asked._id, answer: "always" }, { actor: ana });
 
-      // A build: its answer says it'll be told; when it ends, it is, as Ana, and it answers.
+      // A build: its answer says it'll be told; when it ends, it is, by the system, and it answers.
       const build = await tool<Job & { note?: string }>("start_job", {
         command: "sleep 0.3; echo built; echo warned >&2; exit 3",
         name: "build",
@@ -127,7 +135,7 @@ test({
       assertStringIncludes(build.note ?? "", "You'll be told in this chat when it ends");
       await until(async () => (await told("build")).length === 1, "it was told");
       const [notice] = await told("build");
-      assertEquals([notice.from, notice.to], ["ana", ["assistant"]]);
+      assertEquals([notice.from, notice.to], ["system", ["assistant"]]);
       assertStringIncludes(notice.text!, `Job "build" (${build.id}) ended after`);
       assertStringIncludes(notice.text!, "with exit code 3.");
       assertStringIncludes(notice.text!, "Its output ended with:\n```\nbuilt\n```");
@@ -172,6 +180,11 @@ test({
 
       // The computer stops while a job runs (its jobs with it); back, the job's gone: told so.
       const long = await tool<Job>("start_job", { command: "sleep 30", name: "long" });
+      // And one whose step is asked again once the computer's back (its first answer lost): the
+      // computer has forgotten it by then, and it's never started again.
+      const runs = join(tempDir(), "runs.txt");
+      const retried = { command: `echo ran >> ${runs}; sleep 30`, name: "retried" };
+      await tool<Job>("start_job", retried, true, "retried-call");
       await computer.stop();
       await until(async () => (await mine())[0]?.online === false, "it went");
       assertEquals((await told("long")).length, 0, "not while it's away");
@@ -182,8 +195,29 @@ test({
         (await told("long"))[0].text!,
         `Job "long" (${long.id}) is no longer on the computer`,
       );
-      // Nothing's watched now.
+      await until(async () => (await told("retried")).length === 1, "the first start told");
+      const again = await tool<Job & { note?: string }>("start_job", retried, true, "retried-call");
+      assertStringIncludes(again.note ?? "", "You'll be told in this chat when it ends");
+      await new Promise((r) => setTimeout(r, 500));
+      assertEquals(await Deno.readTextFile(runs), "ran\n", "it started once");
+      assertStringIncludes((await told("retried"))[0].text!, "is no longer on the computer");
+      assertEquals((await told("retried")).length, 1, "told once");
+      // Nothing's watched now, and every call is settled, with how it went.
       assertEquals(await records("jobWatch"), []);
+      const calls = await records<{ job: { name: string }; pending: string[]; outcome?: string }>(
+        "call",
+      );
+      assertEquals(
+        Object.fromEntries(calls.map((c) => [c.job.name, [c.pending.length, c.outcome]])),
+        {
+          build: [0, "failed"],
+          nap: [0, "stopped"],
+          after: [0, "succeeded"],
+          server: [0, "stopped"],
+          long: [0, "unknown"],
+          retried: [0, "unknown"],
+        },
+      );
     } finally {
       await computer?.stop();
       await listener.shutdown();
