@@ -4,7 +4,12 @@
  * waiting; neither starts anything new, and nothing they were writing stays.
  */
 import { assert, assertEquals } from "@std/assert";
-import { createRuntime, defineFeature, type ViewContext } from "../../../runtime/mod.ts";
+import {
+  createRuntime,
+  defineFeature,
+  type Runtime,
+  type ViewContext,
+} from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
@@ -15,7 +20,23 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** "slow" writes slowly; "asker" asks the person who wrote, and waits. */
 const model: LlmAdapter = {
-  async *generate({ connection, signal }) {
+  async *generate({ connection, signal, messages }) {
+    // "lead" asks slow in a subthread and waits; resumed with the reply, it answers.
+    if (connection.model === "lead") {
+      if (messages.some((m) => m.role === "tool")) {
+        yield { type: "text", text: "Done." };
+        return;
+      }
+      yield {
+        type: "tool_call",
+        call: {
+          id: "s0",
+          name: "send_message",
+          input: { to: "slow", text: "Weather?", in: "subthread" },
+        },
+      };
+      return;
+    }
     if (connection.model === "asker") {
       yield {
         type: "tool_call",
@@ -42,6 +63,7 @@ const app = defineFeature({
     agents: {
       slow: { instructions: "Hi.", model: "m/slow", default: true },
       asker: { instructions: "Hi.", model: "m/asker", tools: ["send_message"] },
+      lead: { instructions: "Hi.", model: "m/lead", tools: ["send_message"] },
     },
   },
   adapters: { llm: { m: model } },
@@ -161,6 +183,54 @@ for (const [name, make] of Object.entries(stores)) {
       const here = (await runtime.query<Message[]>("message.history", { thread })).at(-1)!;
       assertEquals(here.stopped, true);
       const there = (await runtime.query<Message[]>("message.history", { thread: sub })).at(-1)!;
+      assertEquals([there.from, there.text, there.stopped], [
+        "slow",
+        "It is sunny in Lisbon.",
+        undefined,
+      ]);
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  // A turn that waited resumes, and is the same turn: once it has answered, nothing it started
+  // is its work any more, though its resumed run has an id of its own.
+  const asked = async (runtime: Runtime, thread: string, text: string) =>
+    (await runtime.query<Message[]>("message.history", { thread }))
+      .find((m) => m.text === text && m.subthread)!.subthread!;
+  const slowly = (runtime: Runtime, thread: string) => {
+    const writing = runtime.observe<string[]>("writing", { thread });
+    return new Promise<void>((resolve) =>
+      writing.subscribe(() => {
+        const out = writing.get();
+        if (out.status === "ready" && out.value[0]?.startsWith("It is")) {
+          writing.close();
+          resolve();
+        }
+      })
+    );
+  };
+
+  test(`${name}: a stop leaves alone what a turn that waited and answered had started`, async () => {
+    const runtime = await createRuntime({ store: await make(), features: [models, chat, app] });
+    try {
+      const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+        from: "ana",
+        to: ["lead"],
+        text: "Plan a trip",
+      });
+      await runtime.idle();
+      assertEquals(
+        (await runtime.query<Message[]>("message.history", { thread })).at(-1)!.text,
+        "Done.",
+      );
+      const first = await asked(runtime, thread, "Weather?");
+      const writing = slowly(runtime, first);
+      await runtime.call("chat.send", { thread: first, from: "ana", to: ["slow"], text: "More?" });
+      await writing;
+      await runtime.call("chat.stop", { thread });
+      await runtime.idle();
+      const there = (await runtime.query<Message[]>("message.history", { thread: first })).at(-1)!;
       assertEquals([there.from, there.text, there.stopped], [
         "slow",
         "It is sunny in Lisbon.",
