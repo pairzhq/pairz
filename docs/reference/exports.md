@@ -11025,10 +11025,15 @@ type UserMenuEntry = {
   icon?: IconName;
   href: string;
   order?: number;
+  tab?: boolean;
+  /** Its key in the resource (filled in by `userMenuOf`): its tab's name in the address. */
+  key?: string;
 }
 ```
 
-A `userMenu` resource: a page of the person's own, in their menu (Connected accounts).
+A `userMenu` resource: a page of the person's own, in their menu (Connected accounts). With
+`tab`, it's a tab of their Settings (`/settings/<key>`, the View its `href` names drawn there),
+and the menu reaches it through Settings; its own address goes on working.
 
 ### onOrgsChanged
 
