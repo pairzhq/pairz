@@ -107,18 +107,55 @@ const plain = (message: LlmMessage) =>
 const hashOf = (instructions: string, tools: LlmTool[], messages: LlmMessage[]) =>
   sha256(JSON.stringify([instructions, tools, messages.map(plain)]));
 
-/** A user message's own words, and the files it came with by name. */
-const words = (message: Extract<LlmMessage, { role: "user" }>) =>
-  message.files?.length
-    ? `${message.text}\n(files: ${message.files.map((f) => f.name).join(", ")})`
-    : message.text;
+/**
+ * How each engine's CLI names the agent's tools to its model (the session's MCP server is
+ * `pairz`: see lib/program/agents/mcp.ts and permission.ts). Our server serves bare names, but
+ * a CLI that prefixes them rejects a bare one itself, before it reaches us: so the history a
+ * fresh session is told names its calls as its model must call them, or it copies the bare
+ * name. Cursor's model calls `CallDynamicTool({ namespace, toolName })`, with the bare name.
+ */
+const PREFIX: Record<EngineName, string> = {
+  claude: "mcp__pairz__",
+  codex: "mcp__pairz__",
+  grok: "pairz__",
+  antigravity: "mcp_pairz_",
+  cursor: "",
+};
 
-/** A message, as text for a session told the history it doesn't have. */
-function rendered(message: LlmMessage): string {
-  if (message.role === "user") return `[user]\n${words(message)}`;
+/** A tool's name as the engine's model calls it (`prefix`), once. */
+const named = (name: string, prefix: string) =>
+  !prefix || name.startsWith(prefix) ? name : prefix + name;
+
+/**
+ * What the agent is told first, on an engine whose tools are prefixed: Antigravity's rules say
+ * it already (lib/program/agents/engines.ts's `LEAD`).
+ */
+const leadOf = (engine: EngineName) =>
+  PREFIX[engine] && engine !== "antigravity"
+    ? `Your tools are the ones named ${PREFIX[engine]}…: call ${PREFIX[engine]}terminal, ` +
+      "never the bare name (terminal), which doesn't exist here."
+    : undefined;
+
+/** A user message's own words, and the files it came with by name. */
+const words = (message: Extract<LlmMessage, { role: "user" }>, prefix = "") => {
+  // A summary's lines of the agent's own steps (`s12+1|terminal(…)`) name its calls too.
+  const text = prefix
+    ? (message.text ?? "").replace(
+      /^(s\d+\+\d+\|)([A-Za-z_][\w-]*)\(/gm,
+      (_, line: string, tool: string) => `${line}${named(tool, prefix)}(`,
+    )
+    : message.text;
+  return message.files?.length
+    ? `${text}\n(files: ${message.files.map((f) => f.name).join(", ")})`
+    : text;
+};
+
+/** A message, as text for a session told the history it doesn't have (its calls `prefix`ed). */
+function rendered(message: LlmMessage, prefix = ""): string {
+  if (message.role === "user") return `[user]\n${words(message, prefix)}`;
   if (message.role === "tool") return `[result of ${message.toolCallId}]\n${message.text}`;
   const calls = (message.toolCalls ?? []).map((c) =>
-    `[you called ${c.name} (${c.id}) with ${JSON.stringify(c.input)}]`
+    `[you called ${named(c.name, prefix)} (${c.id}) with ${JSON.stringify(c.input)}]`
   );
   return [`[you]\n${message.text ?? ""}`, ...calls].join("\n");
 }
@@ -131,15 +168,15 @@ const images = (message: LlmMessage): unknown[] =>
     : [];
 
 /** New messages, as the session takes them: a person's in their own words, with their images. */
-const blocks = (messages: LlmMessage[]) =>
+const blocks = (messages: LlmMessage[], prefix = "") =>
   messages.flatMap((m) => [
-    { type: "text", text: m.role === "user" ? words(m) : rendered(m) },
+    { type: "text", text: m.role === "user" ? words(m, prefix) : rendered(m, prefix) },
     ...images(m),
   ]);
 
 /** The input for a session: the newest messages, or (`history`) all, earlier ones told as such. */
-function input(messages: LlmMessage[], history: boolean): unknown[] {
-  if (!history) return blocks(messages);
+function input(messages: LlmMessage[], history: boolean, prefix = ""): unknown[] {
+  if (!history) return blocks(messages, prefix);
   // The newest turn is the whole run of user messages at the end (a person's message, then the
   // turn's <context>), so the person's images go as images, not only named in the history.
   const lastOther = messages.findLastIndex((m) => m.role !== "user");
@@ -152,13 +189,17 @@ function input(messages: LlmMessage[], history: boolean): unknown[] {
     ...(before.length
       ? [{
         type: "text",
-        text: `The conversation so far, for context:\n\n${before.map(rendered).join("\n\n")}`,
+        text: `The conversation so far, for context:\n\n${
+          before.map((m) => rendered(m, prefix)).join("\n\n")
+        }`,
       }]
       : []),
-    ...blocks(now),
+    ...blocks(now, prefix),
     ...(now.at(-1)?.role === "user" ? [] : [{ type: "text", text: "Continue." }]),
   ];
 }
+
+const prefixOf = (request: LlmRequest) => PREFIX[request.options?.engine as EngineName] ?? "";
 
 const toolsFor = (tools: LlmTool[]) =>
   tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.input }));
@@ -204,7 +245,7 @@ async function planOf(request: LlmRequest): Promise<Plan> {
           computer: state.computer,
           session: state.session,
           id: await idOf(request, `${state.session}:${hash}`),
-          prompt: input(after, false),
+          prompt: input(after, false, prefixOf(request)),
         },
         given,
         hash,
@@ -225,7 +266,7 @@ async function fresh(request: LlmRequest, computer?: string): Promise<Plan> {
     ask: {
       ...(computer ? { computer } : {}),
       id: await idOf(request, `new:${hash}`),
-      prompt: input(messages, true),
+      prompt: input(messages, true, prefixOf(request)),
     },
     given: messages.length,
     hash,
@@ -278,9 +319,13 @@ const engineAdapter: LlmAdapter = {
   media: ["image"],
   async *generate(asked: LlmRequest): AsyncGenerator<LlmChunk> {
     const engine = asked.options?.engine as EngineName | undefined;
+    const lead = engine && leadOf(engine);
+    const told = lead
+      ? { ...asked, instructions: `${lead}\n\n${asked.instructions ?? ""}` }
+      : asked;
     const request = engine && READS_IMAGES.has(engine)
-      ? asked
-      : { ...asked, messages: unseen(asked.messages) };
+      ? told
+      : { ...told, messages: unseen(told.messages) };
     const { connection, options = {}, instructions = "", tools = [], signal } = request;
     const call = connection.call;
     if (!engine) throw engineFailure("engine_missing", "This provider names no engine.");
