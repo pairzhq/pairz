@@ -168,8 +168,7 @@ export const mentions = (text: string, who: Iterable<string>) => {
   return handles(text).filter((name) => known.has(name));
 };
 
-export const turnOf = (event: Pick<Event, "type" | "data">): Turn =>
-  (event.type === "wait.updated" ? event.data.doc : event.data) as Turn;
+export const turnOf = (event: Pick<Event, "type" | "data">): Turn => event.data as Turn;
 
 /** The people in what an agent sees: whoever isn't an agent. */
 export const peopleIn = (history: Message[], agents: Record<string, Agent>) => [

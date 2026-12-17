@@ -56,6 +56,7 @@ import collectionEnrollment from "./collections/enrollment.ts";
 import collectionEnvVar from "./collections/envVar.ts";
 import collectionJobWatch from "./collections/jobWatch.ts";
 import collectionPreview from "./collections/preview.ts";
+import processorComputersJobCancelled from "./processors/computers.job-cancelled.ts";
 import processorComputersLeft from "./processors/computers.left.ts";
 import resourceComputers from "./resources/computers.ts";
 import resourceConnectedPlans from "./resources/connectedPlans.ts";
@@ -880,13 +881,13 @@ export const computers: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "call": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           }
         },
-        "required": [
-          "id"
-        ],
         "additionalProperties": false
       },
     },
@@ -1456,6 +1457,7 @@ export const computers: Feature = defineFeature({
     },
   },
   processors: {
+    "computers.job-cancelled": processorComputersJobCancelled,
     "computers.left": processorComputersLeft,
   },
   resources: {

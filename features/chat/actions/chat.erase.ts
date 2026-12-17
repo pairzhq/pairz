@@ -33,7 +33,7 @@ export default defineAction({
           for (const agent of agents) tx.unschedule(quietId(thread, sender, agent));
         }
       }
-      for (const collection of ["message", "file", "live", "wait", "intent"]) {
+      for (const collection of ["message", "file", "live", "call", "intent"]) {
         await tx.db.collection(collection).deleteMany({ thread: { $in: all } });
       }
       await tx.db.collection("thread").deleteMany({ _id: { $in: all } });

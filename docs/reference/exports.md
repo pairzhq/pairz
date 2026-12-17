@@ -4354,6 +4354,15 @@ const CONTACT_TEXT: 4096
 
 The most a contact's message says: WhatsApp's own most, 4,096 characters.
 
+### Call
+
+```ts
+import type { Call } from "pairz/features/chat/contract";
+type Call = CallFields & {
+  _id: string;
+}
+```
+
 ### ChatSettings
 
 ```ts
@@ -4913,6 +4922,9 @@ type ToolContext = Context & {
   trigger: string;
   /** This call's id, the same however many times it runs: the idempotency key for what it does outside (a payment, an email). A call returns once: a retried turn reuses what it returned. One cut short (its executor lost, the runtime closed) runs again as itself, with `retry` true, and the recorded Actions it called answer from the log; `retry` is false when the call never ran before. */
   callId: string;
+  /** In an agent's turn: the logical turn it runs in (the same across the waits it goes through), and how many agent messages in a row led to it. What a call records as its home (collections/call.ts), so its outcome comes back to that turn's thread. */
+  turn?: string;
+  hops?: number;
   /** In an agent's turn: a question this call can't go on without (a person's yes), to `to`. It's written with the call's step, as the agent's message to them, and the turn waits for its reply as it does for the messages it sends, other questions and messages of the step too. Then the call runs again, as itself, in a step of its own after the answer, with `answer`; what it returns then is what the agent reads. It returns the question's id: what an answer replies to (`chat.send`'s `replyTo`). Asked again in the same call, it's the same question. Absent where no turn waits (a model outside, over MCP): there, a tool says in its output what it waits for. */
   ask?: (question: { to: string; text: string }) => string;
   /** On a call run again once its question was answered: who answered, and what they said. */
@@ -4974,21 +4986,16 @@ type Turn = {
   trigger: string;
   hops: number;
   step?: string;
+  /** A resumed turn: the logical turn it goes on with (its steps number on). */
+  turn?: string;
+  /** Whom the turn works for, when it's not whoever's writing woke it. */
+  by?: Actor;
 }
 ```
 
 A turn: its thread, its agent, the message it answers and how many agent
 messages in a row led to it. Resumed from a wait whose step asked
 questions, `step` is that step's message: its asked calls run again first.
-
-### Wait
-
-```ts
-import type { Wait } from "pairz/features/chat/contract";
-type Wait = WaitFields & {
-  _id: string;
-}
-```
 
 ### WelcomeStep
 
@@ -5805,6 +5812,8 @@ type JobsStartInput = {
   keep?: boolean;
   /** Environment variables it runs with, over the computer's own (its space's, and the caller's). */
   env?: Record<string, string>;
+  /** Its id, chosen by the caller (`job-` and 12 hex digits, from the call that starts it): a start with the id of a job whose's already has answers that job and starts nothing, so a start asked again never runs it twice. Without it, the computer picks one. */
+  id?: string;
 }
 ```
 

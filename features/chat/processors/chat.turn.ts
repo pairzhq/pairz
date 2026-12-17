@@ -1,5 +1,6 @@
 /** An agent's turn: model calls and tool steps until it answers, or waits for replies. */
 import {
+  type Actor,
   type Context,
   defineProcessor,
   type Event,
@@ -10,6 +11,7 @@ import {
 import type { LlmChunk, LlmMessage, LlmState, ModelRef, ToolCall } from "../../models/contract.ts";
 import type { Intent, Question } from "../collections/intent.ts";
 import type { Message } from "../collections/message.ts";
+import type { Call } from "../collections/call.ts";
 import type { Thread } from "../collections/thread.ts";
 import { asAgent, spaceOf } from "../lib/acting.ts";
 import {
@@ -25,7 +27,7 @@ import {
   turnOf,
 } from "../lib/agents.ts";
 import { ask } from "../lib/asks.ts";
-import { answer, awaitedOf, delivery } from "../lib/delivery.ts";
+import { answer, delivery } from "../lib/delivery.ts";
 import { liveWriter } from "../lib/live.ts";
 import { originOf } from "../lib/origin.ts";
 import { prepare, type Send } from "../lib/send.ts";
@@ -71,20 +73,21 @@ async function modelFor(
 }
 
 export default defineProcessor({
-  on: ["turn.requested", "wait.updated"],
-  // A turn requested, or a wait whose last reply just came in.
-  where: {
-    $or: [
-      { agent: { $exists: true } },
-      { changed: "waitingFor", "doc.waitingFor.0": { $exists: false } },
-    ],
-  },
+  // A turn requested: by a message, or by the system, resuming one whose calls are all answered.
+  on: "turn.requested",
+  where: { agent: { $exists: true } },
   key: (event) => `${turnOf(event).thread}:${turnOf(event).agent}`,
   run: async (ctx, event) => {
-    const { agent, thread } = turnOf(event);
+    const { agent, thread, by } = turnOf(event);
+    // Whom it works for: who set it going, or, woken by a reply, the person it worked for. Only
+    // the system says that (a call's wake, a parked turn's resume): a `by` anyone else emits is
+    // ignored, so nobody's emit makes an agent work as someone else.
+    const told = !ctx.actor || ctx.actor.kind === "system";
+    const same = by && ctx.actor?.kind === by.kind && ctx.actor?.id === by.id;
+    const actor = by && told && !same ? by : ctx.actor;
     // Only someone's turn needs to know where it works.
-    const where = principalOf(ctx.actor) ? await spaceOf(ctx, thread) : undefined;
-    const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved);
+    const where = principalOf(actor) ? await spaceOf(ctx, thread) : undefined;
+    const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved, actor);
     return await turn(acting(), event, acting);
   },
 });
@@ -146,10 +149,11 @@ async function runCall(
   return ran.output;
 }
 
-/** One run of an agent's turn: started by `turn.requested`, or resumed when its wait is over. */
+/** One run of an agent's turn: started by `turn.requested`, or resumed once its calls are answered. */
 const turn = async (ctx: Context, event: Event, acting: Acting) => {
   const t = turnOf(event);
-  const run = event.id;
+  // A resumed turn is the one that parked: its steps number on.
+  const run = t.turn ?? event.id;
   // What it is: the app's, or one people made that works where this thread is.
   const agent = (await agentsNamed(ctx, [t.agent]))[t.agent];
   if (!agent) throw new Error(`No agent "${t.agent}" works here`);
@@ -160,21 +164,27 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   // and goes on with the step it was taking if that step's calls were written.
   let step = 0;
   let open: Intent | null = null;
-  if (ctx.retry) {
+  if (ctx.retry || t.turn) {
     const [done, waiting, taking] = await Promise.all([
       messages.find({ turn: run }),
-      ctx.db.collection("wait").findOne({ _id: `${run}:wait` }),
+      ctx.db.collection<Call>("call").findOne({
+        turn: run,
+        mode: "await",
+        "pending.0": { $exists: true },
+      }),
       intents.findOne({ _id: run }),
     ]);
-    if (done.some((m) => m._id === `${run}:reply`) || waiting) return;
+    if (ctx.retry && (done.some((m) => m._id === `${run}:reply`) || waiting)) {
+      return;
+    }
     step = done.length;
     if (taking?.step === step) open = taking;
   }
   // Resumed once the questions its tools asked were answered: the calls that asked run again
   // first, as themselves, in a step of their own after the answers.
   let fresh = false;
-  if (event.type === "wait.updated" && t.step && step === 0 && !open) {
-    open = await again(ctx, t, run);
+  if (t.turn && t.step && !open) {
+    open = await again(ctx, t, run, step);
     fresh = !!open;
   }
 
@@ -302,7 +312,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           ...(state ? { state } : {}),
           ...(current.at ? { knew: current.at } : {}),
           // Steps before this one called tools: done through them, an empty answer isn't a failure.
-          ...(step > 0 ? { acted: true } : {}),
+          ...(step > first ? { acted: true } : {}),
         },
         current,
         await chatHere(),
@@ -350,6 +360,8 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
         thread: t.thread,
         trigger: t.trigger,
         callId: answering?.call ?? `${id}:${i}`,
+        turn: run,
+        hops: t.hops,
         // Only a call that was written and never returned may have run already.
         retry: !!resumed && !(fresh && answering),
         ask: (question) => {
@@ -438,13 +450,46 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
       at: now(),
     }));
     // The step, what it sent and asked, and what it waits for commit together, so no
-    // reply can arrive before the wait it checks off.
-    const waitingFor = [
-      ...sends.filter((s) => s.message!.expectReply !== false).flatMap((s) =>
-        awaitedOf(s.message!)
-      ),
-      ...questions.map((q) => q._id),
-    ];
+    // reply can arrive before the call it settles.
+    // Each message a call (see collections/call.ts); only those in await mode park the turn.
+    const principal = principalOf(ctx.actor);
+    // Whom it works for, as they are (staff, a key's limit) and with what set it going (a routine's
+    // run): what wakes it goes on as them. Only where it was asked from is left out.
+    const origin = originOf(ctx.actor);
+    const { in: _in, via: _via, behalf: _behalf, for: _for, thread: _thread, ...who } = principal ??
+      {} as Actor;
+    const by = principal ? { ...who, ...(origin ? { origin } : {}) } as Actor : undefined;
+    const home = {
+      turn: run,
+      agent: t.agent,
+      thread: t.thread,
+      trigger: t.trigger,
+      hops: t.hops,
+      ...(by ? { by } : {}),
+    };
+    const records = sends.filter((s) => s.mode).map((s) => ({
+      _id: s.message!._id,
+      ...home,
+      mode: s.mode!,
+      to: s.message!.to,
+      pending: s.message!.to,
+      // The step it parked: the turn resumes once every call of it is answered.
+      ...(s.mode === "await" ? { parked: id } : {}),
+      at: now(),
+    }));
+    // A question a tool asked is a call too: its turn waits for the answer, and the call that
+    // asked runs again as itself once it comes (see `again`).
+    const asked = questions.map((q) => ({
+      _id: q._id,
+      ...home,
+      kind: "ask",
+      mode: "await",
+      to: q.to,
+      pending: q.to,
+      parked: id,
+      at: now(),
+    }));
+    const parks = records.some((c) => c.mode === "await") || asked.length > 0;
     // Handing work to another space is trusted code's, a grant of its own: the agent doesn't work
     // there. On the record, it's the hand-over, for whom the agent works, from where it works; what
     // it writes there says where (`in`), and the turn there works there, for the same person.
@@ -484,27 +529,17 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           if (send.message!.thread === t.thread) await revived(tx, chat);
         } else await noted(tx, send.message!, send.chat ?? chat);
         await tx.db.collection("message").insertOne(send.message!);
+        const call = records.find((c) => c._id === send.message!._id);
+        if (call) await tx.db.collection("call").insertOne(call);
         await deliveries[i](tx);
       }
-      for (const question of questions) {
+      for (const [i, question] of questions.entries()) {
         await noted(tx, question, chat);
         await tx.db.collection("message").insertOne(question);
-      }
-      if (waitingFor.length) {
-        await tx.db.collection("wait").insertOne({
-          _id: `${run}:wait`,
-          agent: t.agent,
-          thread: t.thread,
-          trigger: t.trigger,
-          hops: t.hops,
-          waitingFor,
-          received: [],
-          ...(questions.length ? { step: id } : {}),
-          at: now(),
-        });
+        await tx.db.collection("call").insertOne(asked[i]);
       }
     });
-    if (waitingFor.length) return;
+    if (parks) return;
   }
   throw new Error(`Agent "${t.agent}" did not finish within ${maxSteps} steps`);
 };
@@ -532,7 +567,12 @@ async function answered(ctx: Context, t: Turn): Promise<boolean> {
  * after the answers; nothing of the paused step is rewritten. None when the
  * step asked nothing.
  */
-async function again(ctx: Context, t: Turn, run: string): Promise<Intent | null> {
+async function again(
+  ctx: Context,
+  t: Turn,
+  run: string,
+  step: number,
+): Promise<Intent | null> {
   const paused = await ctx.db.collection<Message>("message").findOne({ _id: t.step });
   const asked = ((paused?.toolCalls ?? []) as Step[]).flatMap((c, i) =>
     c.asked ? [{ ...c, call: `${t.step}:${i}` }] : []
@@ -541,7 +581,7 @@ async function again(ctx: Context, t: Turn, run: string): Promise<Intent | null>
   const intent: Intent = {
     thread: t.thread,
     agent: t.agent,
-    step: 0,
+    step,
     calls: asked.map(({ id, name, input }) => ({ id: `${id}:answered`, name, input })),
     outputs: {},
     again: Object.fromEntries(asked.map((c, i) => [i, { call: c.call, question: c.asked! }])),

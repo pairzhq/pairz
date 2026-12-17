@@ -1,5 +1,12 @@
 /** What chat is configured with and works in: agents, tools, turns, steps, frames, prompts. */
-import type { Context, Infer, JSONSchema, Resources, ViewContext } from "../../../runtime/mod.ts";
+import type {
+  Actor,
+  Context,
+  Infer,
+  JSONSchema,
+  Resources,
+  ViewContext,
+} from "../../../runtime/mod.ts";
 import type { Effort, LlmMessage, LlmTool, ModelRef, ToolCall } from "../../models/contract.ts";
 import type { IconName } from "../../../hosts/web/mod.ts";
 import type { Thread } from "../collections/thread.ts";
@@ -130,6 +137,13 @@ export type ToolContext = Context & {
    * call never ran before.
    */
   callId: string;
+  /**
+   * In an agent's turn: the logical turn it runs in (the same across the waits it goes through),
+   * and how many agent messages in a row led to it. What a call records as its home
+   * (collections/call.ts), so its outcome comes back to that turn's thread.
+   */
+  turn?: string;
+  hops?: number;
   /**
    * In an agent's turn: a question this call can't go on without (a person's
    * yes), to `to`. It's written with the call's step, as the agent's message
@@ -350,7 +364,17 @@ export type ShownCall = {
  * messages in a row led to it. Resumed from a wait whose step asked
  * questions, `step` is that step's message: its asked calls run again first.
  */
-export type Turn = { thread: string; agent: string; trigger: string; hops: number; step?: string };
+export type Turn = {
+  thread: string;
+  agent: string;
+  trigger: string;
+  hops: number;
+  step?: string;
+  /** A resumed turn: the logical turn it goes on with (its steps number on). */
+  turn?: string;
+  /** Whom the turn works for, when it's not whoever's writing woke it. */
+  by?: Actor;
+};
 
 /**
  * What an agent is sent: its tools, then the zones the prompt cache wants

@@ -165,3 +165,41 @@ test({
       assertEquals(shell.stdout, expected);
     }),
 });
+
+test({
+  name: "a start asked again with the job's id answers the job it started, and runs nothing twice",
+  ignore: process.platform === "win32",
+  fn: () =>
+    setup(async ({ work }) => {
+      const id = "job-0123456789ab";
+      const start = (who = "agent:a") =>
+        work<Job | Failed>(WORK.jobsStart, {
+          scope: scope(who),
+          command: "echo ran >> runs.txt; sleep 30",
+          id,
+        });
+      const first = await start() as Job;
+      assertEquals([first.id, first.running], [id, true]);
+      const again = await start() as Job;
+      assertEquals([again.id, again.pid], [id, first.pid]);
+      await until(async () => {
+        const shell = await work<TerminalResult>(WORK.terminal, {
+          scope: scope("agent:a"),
+          stdin: "cat runs.txt",
+        });
+        return shell.stdout === "ran\n";
+      }, "it ran once");
+      // Another's start with that id is refused, and starts nothing.
+      assertEquals((await start("agent:b") as Failed).error.code, "conflict");
+      const listed = await work<Job[]>(WORK.jobsList, { scope: scope("agent:a"), all: true });
+      assertEquals(listed.filter((j) => j.id === id).length, 1);
+      // An id that isn't one is refused.
+      const bad = await work<Failed>(WORK.jobsStart, {
+        scope: scope("agent:a"),
+        command: "true",
+        id: "mine",
+      });
+      assert(bad.error);
+      await work<Job>(WORK.jobsStop, { scope: scope("agent:a"), id });
+    }),
+});

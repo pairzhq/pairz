@@ -11,7 +11,7 @@ import type { Intent } from "../collections/intent.ts";
 import type { Approval } from "../collections/approval.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import type { Wait } from "../collections/wait.ts";
+import type { Call } from "../collections/call.ts";
 import { agentsNamed, NO_ANSWER, now, SEND } from "./agents.ts";
 import { originOf } from "./origin.ts";
 import { chatOf, chatOfId } from "./chat-of.ts";
@@ -33,14 +33,6 @@ export const NOT_SENT = "Not sent: the turn ended before it was.";
 export const quietId = (thread: string, sender: string, agent: string) =>
   `quiet:${thread}:${sender}:${agent}`;
 
-/**
- * What a wait waits on for a message it sent: its reply (the message's id);
- * sent to several, each one's (`<message>>agent`), so the sender resumes
- * once every one of them has answered.
- */
-export const awaitedOf = (m: { _id: string; to: string[] }): string[] =>
-  m.to.length > 1 ? m.to.map((name) => `${m._id}>${name}`) : [m._id];
-
 /** Whether a message after `hops` agent messages in a row may still start a turn. */
 export const starts = (ctx: { resources: Resources }, hops: number) => {
   const { maxHops } = settingsOf(ctx);
@@ -49,7 +41,7 @@ export const starts = (ctx: { resources: Resources }, hops: number) => {
 
 /**
  * What delivering a message does, decided before its transaction: each
- * agent it is addressed to either checks it off a wait (a reply it waits
+ * agent it is addressed to either settles a call (a reply its turn waits
  * for) or gets a turn. People get nothing here; they see it in the thread.
  */
 export const delivery = async (
@@ -65,7 +57,7 @@ export const delivery = async (
   },
   /** Where the turns it starts run: its thread, or the subthread hanging from it. */
   where = m.thread,
-  /** False: it checks off waits but starts no turn (an answer to a stop). */
+  /** False: it settles calls but starts no turn (an answer to a stop). */
   start = true,
   /**
    * Ms its sender may write on before agents answer (a customer who writes in
@@ -75,38 +67,40 @@ export const delivery = async (
   quiet = 0,
 ) => {
   const agents = await agentsNamed(ctx, m.to);
-  const waits = ctx.db.collection<Wait>("wait");
-  // A turn has a home: the thread its agent asked from. A reply to what an agent sent elsewhere
-  // (a subthread, a new thread) starts its next turn there, not where the reply was written.
-  const asked = m.replyTo ? await homeOf(ctx, m.replyTo) : undefined;
+  // A reply to a message an agent's turn sent, or to a question its tools asked, settles its call,
+  // which starts the turn again (chat.call): at home, the thread it sent from, never where the
+  // reply was written.
+  const call = m.replyTo ? await ctx.db.collection<Call>("call").findOne({ _id: m.replyTo }) : null;
   const steps: ((tx: TransactionScope) => Promise<unknown> | void)[] = [];
   for (const name of m.to) {
     // An agent doesn't start itself, where it is; handed between spaces, it's other work.
     if (!agents[name] || (name === m.from && m.via?.kind !== DELEGATED)) continue;
-    // An agent's open waits: one query per agent, which the owner keeps cached. A reply checks
-    // off the message it answers, or, sent to several, its own sender's reply to it.
-    const keys = m.replyTo ? [m.replyTo, `${m.replyTo}>${m.from}`] : [];
-    const waiting = keys.length
-      ? (await waits.find({ agent: name, "waitingFor.0": { $exists: true } }))
-        .find((w) => keys.some((key) => w.waitingFor.includes(key)))
-      : undefined;
-    if (waiting) {
-      const key = keys.find((k) => waiting.waitingFor.includes(k))!;
-      steps.push((tx) =>
-        tx.db.collection("wait").updateOne(
-          { _id: waiting._id, waitingFor: key },
-          { $pull: { waitingFor: key }, $push: { received: m._id } },
-          NO_ANSWER,
-        )
-      );
-    } else if (start && starts(ctx, m.hops)) {
-      const home = asked?.from === name ? asked.thread : where;
-      const turn = { thread: home, agent: name, trigger: m._id, hops: m.hops };
+    if (call && call.agent === name) {
+      // Whoever it was sent to: one recipient's reply, whoever gave it; several, each their own.
+      const owed = call.pending.includes(m.from) ? m.from : call.to.length === 1 ? call.to[0] : "";
+      if (owed && call.pending.includes(owed)) {
+        const silent = !start || (call.mode === "notify" && !starts(ctx, m.hops));
+        steps.push((tx) =>
+          tx.db.collection("call").updateOne(
+            { _id: call._id, pending: owed },
+            {
+              $pull: { pending: owed },
+              $set: { settledBy: m._id, replyHops: m.hops, ...(silent ? { silent: true } : {}) },
+            },
+            NO_ANSWER,
+          )
+        );
+        continue;
+      }
+      // Not owed any more (stopped, or answered): this is new work, a turn of its own.
+    }
+    if (start && starts(ctx, m.hops)) {
+      const turn = { thread: where, agent: name, trigger: m._id, hops: m.hops };
       steps.push((tx) =>
         quiet > 0
           ? void tx.schedule("chat.quiet", turn, {
             at: Date.now() + quiet,
-            id: quietId(home, m.from, name),
+            id: quietId(where, m.from, name),
           })
           : tx.emit("turn.requested", turn, { id: `${m._id}:${name}` })
       );
@@ -118,24 +112,9 @@ export const delivery = async (
 };
 
 /**
- * Who sent a message, and the thread they sent it from: its own, or, for one
- * that opened a new thread (`<message>:thread`), the thread that one hangs from.
- */
-const homeOf = async (
-  ctx: Context,
-  id: string,
-): Promise<{ from: string; thread: string } | undefined> => {
-  const sent = await ctx.db.collection<Message>("message").findOne({ _id: id });
-  if (!sent) return undefined;
-  if (sent.thread !== `${sent._id}:thread`) return { from: sent.from, thread: sent.thread };
-  const opened = await ctx.db.collection<Thread>("thread").findOne({ _id: sent.thread });
-  return { from: sent.from, thread: opened?.parent?.thread ?? sent.thread };
-};
-
-/**
  * An agent's answer to what started its turn, addressed back to its sender.
  * A turn that failed or was stopped answers too, so whoever waits on it
- * resumes; a stopped one starts no new turn, and ends its own wait. It keeps
+ * resumes; a stopped one starts no new turn (Stop settles its calls). It keeps
  * the step it was taking, if its calls were written: what each returned, or
  * that it never did, for people and for its later turns to see.
  */
@@ -244,7 +223,6 @@ export const answer = async (
   await writer.transaction(async (tx) => {
     // What showed live while it was written becomes the reply.
     await tx.db.collection("live").deleteOne({ _id: run }, NO_ANSWER);
-    if (how.stopped) await tx.db.collection("wait").deleteOne({ _id: `${run}:wait` }, NO_ANSWER);
     if (open) {
       await tx.db.collection("intent").deleteOne({ _id: run }, NO_ANSWER);
       await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));

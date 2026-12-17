@@ -22,17 +22,25 @@ const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
 const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
 
-/** North: "hand <space>: <what>" hands it over, "tell <chat>: <what>" says it there; Scout answers. */
+/**
+ * North: "hand <space>: <what>" hands it over, "tell <chat>: <what>" says it there; Scout answers.
+ * "hand-" and "tell-" don't wait for the reply (`waitForReply: false`).
+ */
 const script: LlmAdapter = {
   async *generate({ messages, connection }) {
     const agent = connection.model;
     const heard = text(messages.filter((m) => !text(m).startsWith("<context")).at(-1)!);
-    const hand = agent === "north" && heard.match(/(hand|tell) (\S+): (.+)$/s);
+    const hand = agent === "north" && heard.match(/(hand|tell)(-?) (\S+): (.+)$/s);
     if (hand) {
-      const where = hand[1] === "hand" ? { space: hand[2] } : { thread: hand[2], to: "scout" };
+      const where = hand[1] === "hand" ? { space: hand[3] } : { thread: hand[3], to: "scout" };
+      const how = hand[2] ? { waitForReply: false } : {};
       yield {
         type: "tool_call",
-        call: { id: crypto.randomUUID(), name: "send_message", input: { ...where, text: hand[3] } },
+        call: {
+          id: crypto.randomUUID(),
+          name: "send_message",
+          input: { ...where, ...how, text: hand[4] },
+        },
       };
     } else yield { type: "text", text: `${agent} heard: ${heard.slice(-60)}` };
   },
@@ -233,3 +241,37 @@ test("a routine's standing yes covers its runs' hand-overs; not what Ana asks he
     assertEquals((await s.pending()).map((a) => a.preview), ["by hand"]);
   });
 });
+
+// `waitForReply: false` is notify, wherever it's sent: the turn goes on, and the one reply wakes it
+// at home.
+for (
+  const [how, say] of [
+    ["handed to another space", (_: string) => "hand- ops: the rota"],
+    ["said in another chat", (chat: string) => `tell- ${chat}: the rota`],
+  ] as const
+) {
+  test(`${how} without waiting for the reply, North goes on, and the reply wakes it once`, async () => {
+    await setup(async (s) => {
+      await s.rt.call("space.create", { id: "ops", name: "Ops" }, { actor: ana });
+      await s.rt.call("member.set", {
+        space: "ops",
+        member: { kind: "agent", id: "scout" },
+        role: "editor",
+      }, { actor: ana });
+      const chat = await s.say("@scout hello", { in: "ops" });
+      // From Ana's Personal space: it asks her before it goes, and the answer comes back unasked.
+      const thread = await s.say(say(chat), { in: s.personal });
+      await s.answer((await s.pending())[0], "once");
+      const here = await s.rt.query<Message[]>("message.history", { thread }, { actor: ana });
+      const said = here.filter((m) => m.from === "north" && !m.private).map((m) => m.text ?? "");
+      // Its turn went on from the receipt; the answer came home and woke it, once.
+      assert(said.some((t) => t.includes("next turn here")));
+      const rota = (m: Message) => !m.private && !!m.text?.includes("the rota");
+      assertEquals(
+        here.filter((m) => rota(m) && m.to.includes("north") && m.from !== "ana").length,
+        1,
+      );
+      assertEquals(here.filter((m) => rota(m) && m.from === "north" && !m.to.length).length, 1);
+    });
+  });
+}

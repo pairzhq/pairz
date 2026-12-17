@@ -127,6 +127,7 @@ It keeps 10 collections, 7 of them on the record.
 | Collection | Kept as                             | Fields                                                                                                                                                                                                                                                   |
 | ---------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `approval` | documents                           | `agent`, `answers`, `at`, `call`, `covers`, `decided`, `detail`, `for`, `grant`, `in`, `name`, `on`, `origin`, `owner`, `people`, `preview`, `question`, `reply`, `staff`, `status`, `text`, `thread`, `work`                                            |
+| `call`     | documents                           | `agent`, `at`, `by`, `hops`, `job`, `kind`, `mode`, `outcome`, `parked`, `pending`, `replyHops`, `settledBy`, `silent`, `thread`, `to`, `trigger`, `turn`                                                                                                |
 | `file`     | documents                           | `at`, `data`, `draft`, `in`, `name`, `private`, `size`, `thread`, `transcript`, `type`, `voice`                                                                                                                                                          |
 | `grant`    | documents                           | `agent`, `at`, `on`, `once`, `origin`, `owner`, `rev`, `thread`, `work`                                                                                                                                                                                  |
 | `intent`   | documents                           | `again`, `agent`, `asks`, `at`, `calls`, `outputs`, `state`, `step`, `text`, `thread`, `told`                                                                                                                                                            |
@@ -134,7 +135,6 @@ It keeps 10 collections, 7 of them on the record.
 | `message`  | documents                           | `also`, `at`, `back`, `drew`, `expectReply`, `failed`, `files`, `from`, `held`, `hops`, `in`, `knew`, `private`, `replyTo`, `state`, `stopped`, `subthread`, `tap`, `text`, `thread`, `to`, `told`, `toolCalls`, `turn`, `via`; private: `state`, `told` |
 | `shown`    | records, appended and never changed | `after`, `at`, `fallback`, `in`, `key`, `medium`, `note`, `thread`                                                                                                                                                                                       |
 | `thread`   | documents                           | `about`, `agents`, `archived`, `at`, `channel`, `fork`, `held`, `in`, `latest`, `messages`, `opened`, `parent`, `peopleOnly`, `renamable`, `starter`, `title`                                                                                            |
-| `wait`     | documents                           | `agent`, `at`, `hops`, `received`, `step`, `thread`, `trigger`, `waitingFor`                                                                                                                                                                             |
 | `welcome`  | documents                           | `at`                                                                                                                                                                                                                                                     |
 
 The access rules cover `file`, `live`, `message`, `shown` and `thread`: each document is in a space,
@@ -270,14 +270,15 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.103`.
+It ships with `pairz@1.0.0-rc.104`.
 
 ## What it does on its own
 
 Some of its work starts without a caller: an event, or the time.
 
+- `chat.call` runs on `call.updated`.
 - `chat.failed` runs on `processor.failed`.
-- `chat.turn` runs on `turn.requested` or `wait.updated`.
+- `chat.turn` runs on `turn.requested`.
 - `chat.keep` calls `chat.keep`, once, when the runtime first starts with it. Keeps tool results
   saved before small: their files and long text become files.
 - `chat.prune` calls `chat.prune`, every 1h. Drops files uploaded to send that no message sent

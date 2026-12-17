@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtime": "1.0.0-rc.103",
+  "runtime": "1.0.0-rc.104",
   "features": [
     {
       "format": 1,
@@ -9,9 +9,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -698,9 +698,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -765,9 +765,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -1110,9 +1110,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -1199,9 +1199,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [
         {
@@ -2089,9 +2089,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -2178,9 +2178,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -2384,6 +2384,160 @@
               "helper": "people"
             }
           ]
+        },
+        {
+          "name": "call",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "agent",
+            "at",
+            "by",
+            "hops",
+            "job",
+            "kind",
+            "mode",
+            "outcome",
+            "parked",
+            "pending",
+            "replyHops",
+            "settledBy",
+            "silent",
+            "thread",
+            "to",
+            "trigger",
+            "turn"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind"
+                ]
+              },
+              "hops": {
+                "type": "number"
+              },
+              "job": {
+                "type": "object",
+                "properties": {
+                  "computer": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "in": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "type": "object"
+                  },
+                  "scope": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "computer",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "kind": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "parked": {
+                "type": "string"
+              },
+              "pending": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "replyHops": {
+                "type": "number"
+              },
+              "settledBy": {
+                "type": "string"
+              },
+              "silent": {
+                "type": "boolean"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "to": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "trigger": {
+                "type": "string"
+              },
+              "turn": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "at",
+              "hops",
+              "mode",
+              "pending",
+              "thread",
+              "to",
+              "trigger",
+              "turn"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "thread",
+              "agent"
+            ],
+            [
+              "kind",
+              "job.computer"
+            ],
+            [
+              "turn",
+              "parked"
+            ]
+          ],
+          "queries": []
         },
         {
           "name": "file",
@@ -3376,72 +3530,6 @@
               "helper": "people"
             }
           ]
-        },
-        {
-          "name": "wait",
-          "summary": "",
-          "kind": "documents",
-          "fields": [
-            "agent",
-            "at",
-            "hops",
-            "received",
-            "step",
-            "thread",
-            "trigger",
-            "waitingFor"
-          ],
-          "schema": {
-            "type": "object",
-            "properties": {
-              "agent": {
-                "type": "string"
-              },
-              "at": {
-                "type": "string"
-              },
-              "hops": {
-                "type": "integer"
-              },
-              "received": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "step": {
-                "type": "string"
-              },
-              "thread": {
-                "type": "string"
-              },
-              "trigger": {
-                "type": "string"
-              },
-              "waitingFor": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "agent",
-              "at",
-              "hops",
-              "received",
-              "thread",
-              "trigger",
-              "waitingFor"
-            ]
-          },
-          "durable": true,
-          "recorded": true,
-          "private": [],
-          "shared": false,
-          "vectors": [],
-          "indexes": [],
-          "queries": []
         },
         {
           "name": "welcome",
@@ -4718,6 +4806,9 @@
         "approval.created",
         "approval.updated",
         "approval.deleted",
+        "call.created",
+        "call.updated",
+        "call.deleted",
         "file.created",
         "file.updated",
         "file.deleted",
@@ -4730,19 +4821,29 @@
         "thread.created",
         "thread.updated",
         "thread.deleted",
-        "wait.created",
-        "wait.updated",
-        "wait.deleted",
         "welcome.created",
         "welcome.updated",
         "welcome.deleted"
       ],
       "listens": [
+        "call.updated",
         "processor.failed",
-        "turn.requested",
-        "wait.updated"
+        "turn.requested"
       ],
       "processors": [
+        {
+          "name": "chat.call",
+          "on": [
+            "call.updated"
+          ],
+          "where": {
+            "changed": "pending",
+            "doc.pending.0": {
+              "$exists": false
+            }
+          },
+          "keyed": true
+        },
         {
           "name": "chat.failed",
           "on": [
@@ -4756,23 +4857,12 @@
         {
           "name": "chat.turn",
           "on": [
-            "turn.requested",
-            "wait.updated"
+            "turn.requested"
           ],
           "where": {
-            "$or": [
-              {
-                "agent": {
-                  "$exists": true
-                }
-              },
-              {
-                "changed": "waitingFor",
-                "doc.waitingFor.0": {
-                  "$exists": false
-                }
-              }
-            ]
+            "agent": {
+              "$exists": true
+            }
           },
           "keyed": true
         }
@@ -4951,9 +5041,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5048,9 +5138,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5141,9 +5231,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5275,9 +5365,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5433,9 +5523,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -7243,18 +7333,19 @@
           "input": {
             "type": "object",
             "properties": {
+              "call": {
+                "type": "string"
+              },
               "id": {
                 "type": "string"
               }
             },
-            "required": [
-              "id"
-            ],
             "additionalProperties": false
           },
           "recorded": true,
           "private": [],
-          "internal": true
+          "internal": true,
+          "tool": "start_job"
         },
         {
           "name": "computer.work",
@@ -8195,9 +8286,22 @@
         "preview.deleted"
       ],
       "listens": [
+        "call.updated",
         "member.deleted"
       ],
       "processors": [
+        {
+          "name": "computers.job-cancelled",
+          "on": [
+            "call.updated"
+          ],
+          "where": {
+            "changed": "outcome",
+            "doc.kind": "job",
+            "doc.outcome": "cancelled"
+          },
+          "keyed": false
+        },
         {
           "name": "computers.left",
           "on": [
@@ -8502,9 +8606,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8553,9 +8657,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8718,9 +8822,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -8952,9 +9056,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8997,9 +9101,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [
         {
@@ -10088,9 +10192,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -10161,9 +10265,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -10249,9 +10353,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [
         {
@@ -11480,9 +11584,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11564,9 +11668,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11641,9 +11745,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [
         {
@@ -12440,9 +12544,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -12527,9 +12631,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -12801,9 +12905,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -13604,9 +13708,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -13730,9 +13834,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -14105,9 +14209,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -14448,9 +14552,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -14746,9 +14850,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -15331,9 +15435,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -16057,9 +16161,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -16545,9 +16649,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16642,9 +16746,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16695,9 +16799,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16759,9 +16863,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -17366,9 +17470,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17617,9 +17721,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -17997,9 +18101,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -18440,9 +18544,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -18491,9 +18595,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -19323,9 +19427,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19400,9 +19504,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -19856,9 +19960,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19933,9 +20037,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -21290,9 +21394,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21382,9 +21486,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21537,9 +21641,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21768,9 +21872,9 @@
       "requires": [],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21860,9 +21964,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [
         {
@@ -22502,9 +22606,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -22581,9 +22685,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -22837,9 +22941,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -22892,9 +22996,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [
         {
@@ -23515,9 +23619,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -23605,9 +23709,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -24326,9 +24430,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24379,9 +24483,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24434,9 +24538,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -25322,9 +25426,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -25847,9 +25951,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26036,9 +26140,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26090,9 +26194,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26370,9 +26474,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [
         {
@@ -27903,9 +28007,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.103"
+        "version": "1.0.0-rc.104"
       },
-      "runtime": "1.0.0-rc.103",
+      "runtime": "1.0.0-rc.104",
       "layer": "standard",
       "keeps": [],
       "indexes": [],

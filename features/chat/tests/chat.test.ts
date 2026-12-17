@@ -13,6 +13,7 @@ import {
   defineFeature,
   failure,
   type Feature,
+  principalOf,
   type Store,
   type ViewContext,
 } from "../../../runtime/mod.ts";
@@ -110,7 +111,14 @@ async function start(
           { instructions: `You are ${name}.`, model: `script/${name}`, ...agent },
         ]),
       ),
-      tools: { note: tool({ description: "Takes a note.", run: () => "noted" }) },
+      tools: {
+        note: tool({ description: "Takes a note.", run: () => "noted" }),
+        // Whose work a call is: the person its turn works for.
+        who: tool({
+          description: "Says whose work this is.",
+          run: (_, ctx) => principalOf(ctx.actor)?.id ?? "nobody",
+        }),
+      },
       chat: settings,
     },
     adapters: { llm: { script } },
@@ -926,6 +934,118 @@ each(
   },
 );
 
+// One call model (slice 1): every send_message is one `call` record: the turn that started it, its
+// mode, where its result goes.
+const ana = { kind: "person", id: "ana" } as const;
+
+each("a call in await mode resumes the same logical turn", async (make) => {
+  const { runtime, calls, send, history } = await start(make, {
+    lead: {
+      tools: ["send_message"],
+      script: ({ turn, last }) =>
+        turn === 0 ? { send: [{ to: "helper", text: "Check." }] } : `Done: ${text(last)}`,
+    },
+    helper: { delayMs: 40, script: () => "checked" },
+  });
+  const { thread } = await send({ text: "go", from: "ana" });
+  const mine = (await history(thread)).filter((m) => m.from === "lead");
+  const [step, reply] = [mine.find((m) => m.private)!, mine.find((m) => m._id.endsWith(":reply"))!];
+  // The step before the wait and the answer after it are one turn: one id, steps numbered on.
+  assertEquals([step.turn, reply._id], [step.turn, `${step.turn}:reply`]);
+  assertEquals(reply.turn, step.turn);
+  assertEquals(calls.filter((c) => c.agent === "lead").length, 2);
+  await runtime.close();
+});
+
+each(
+  "a call in notify mode returns a receipt, and its one result wakes the caller at home",
+  async (make) => {
+    const { runtime, calls, send, history, store } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages }) =>
+          turn === 0
+            ? { send: [{ to: ["a", "b"], text: "Look.", in: "subthread", mode: "notify" }] }
+            : turn === 1
+            ? "Meanwhile."
+            : `Both back: ${messages.map(text).join(" | ")}`,
+      },
+      a: { delayMs: 30, script: () => "a says" },
+      b: { delayMs: 90, script: () => "b says" },
+    });
+    const { thread } = await send({ text: "go", from: "ana" });
+    const said = await history(thread);
+    const step = said.find((m) => m.from === "lead" && m.private)!;
+    assertMatch(String((step.toolCalls as Step[])[0].output), /I'll tell you when it finishes/);
+    // The caller went on and answered before the results; then one wake, at home, after both.
+    const lead = said.filter((m) => m.from === "lead" && m._id.endsWith(":reply")).map((m) =>
+      m.text
+    );
+    assertEquals(lead.length, 2);
+    assertEquals(lead[0], "Meanwhile.");
+    assertMatch(String(lead[1]), /a says/);
+    assertMatch(String(lead[1]), /b says/);
+    const woke = (await store.events(0)).filter((e) =>
+      e.type === "turn.requested" && e.data.agent === "lead"
+    );
+    assertEquals(woke.map((e) => e.data.thread), [thread, thread]);
+    assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
+    await runtime.close();
+  },
+);
+
+each(
+  "a call's result wakes its caller as the person its turn worked for, never as who answered",
+  async (make) => {
+    const { runtime, calls, history, store } = await start(make, {
+      lead: {
+        tools: ["send_message", "who"],
+        script: ({ turn, messages }) =>
+          turn === 0
+            ? { send: [{ to: "bob", text: "Ok to send?", mode: "notify", in: "subthread" }] }
+            : turn === 1
+            ? "Waiting."
+            : messages.at(-1)!.role === "tool"
+            ? `Acted for ${text(messages.at(-1)!)}`
+            : { use: ["who"] },
+      },
+    });
+    // bob is in the chat (he said something to nobody); ana asks the lead, who asks bob in a
+    // subthread and goes on (notify).
+    const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+      text: "hi",
+      from: "bob",
+      to: [],
+    }, { actor: { kind: "person", id: "bob" } });
+    await runtime.call("chat.send", { thread, text: "go", from: "ana", to: ["lead"] }, {
+      actor: ana,
+    });
+    await runtime.idle();
+    const all = await history(thread);
+    const request = all.find((m) => m.subthread);
+    if (!request) {
+      throw new Error(
+        "no request: " +
+          JSON.stringify(all.map((m) => [m.from, m.to, m.text, m.subthread, m.private])),
+      );
+    }
+    // bob answers the request: his reply must wake the lead as ana's work, not bob's.
+    await runtime.call("chat.send", {
+      thread: request.subthread,
+      replyTo: request._id,
+      text: "yes",
+      from: "bob",
+      to: ["lead"],
+    }, { actor: { kind: "person", id: "bob" } });
+    await runtime.idle();
+    const last = calls.filter((c) => c.agent === "lead").at(-1)!;
+    assertMatch(text(last.messages.at(-1)!), /ana/);
+    await runtime.close();
+  },
+);
+
+const personOfActor = (actor: unknown) => principalOf(actor as never)?.id;
+
 each("maxHops stops agents from starting each other's turns", async (make) => {
   const { runtime, calls, send, history } = await start(make, {
     lead: {
@@ -941,36 +1061,40 @@ each("maxHops stops agents from starting each other's turns", async (make) => {
   await runtime.close();
 });
 
-each("an exchange is a few events: requests, turns, a wait and its check-offs", async (make) => {
-  const { runtime, store, send } = await start(make, {
-    lead: {
-      tools: ["send_message"],
-      script: ({ turn }) => turn === 0 ? { send: [{ to: "helper", text: "?" }] } : "ok",
-    },
-    helper: { script: () => "!" },
-  });
-  await send({ text: "go" });
-  const types = (await store.events(0))
-    .map((e) => e.type)
-    .filter((t) => !t.startsWith("action."));
-  // Each shared message after a chat's first moves its summary (count, last line, when).
-  assertEquals(types, [
-    "thread.created", // with its first message's summary
-    "message.created", // ana → lead
-    "turn.requested",
-    "message.created", // lead's step (private: no summary)
-    "thread.updated",
-    "message.created", // lead → helper
-    "turn.requested",
-    "wait.created",
-    "message.created", // helper's reply
-    "thread.updated",
-    "wait.updated", // checked off: lead resumes
-    "message.created", // lead's answer
-    "thread.updated",
-  ]);
-  await runtime.close();
-});
+each(
+  "an exchange is a few events: requests, turns, and a call that its reply settles",
+  async (make) => {
+    const { runtime, store, send } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn }) => turn === 0 ? { send: [{ to: "helper", text: "?" }] } : "ok",
+      },
+      helper: { script: () => "!" },
+    });
+    await send({ text: "go" });
+    const types = (await store.events(0))
+      .map((e) => e.type)
+      .filter((t) => !t.startsWith("action."));
+    // Each shared message after a chat's first moves its summary (count, last line, when).
+    assertEquals(types, [
+      "thread.created", // with its first message's summary
+      "message.created", // ana → lead
+      "turn.requested",
+      "message.created", // lead's step (private: no summary)
+      "thread.updated",
+      "message.created", // lead → helper
+      "call.created", // the message as a call: who sent it, how its result comes back
+      "turn.requested",
+      "message.created", // helper's reply
+      "thread.updated",
+      "call.updated", // its reply settles the call
+      "turn.requested", // nothing else owed: lead resumes
+      "message.created", // lead's answer
+      "thread.updated",
+    ]);
+    await runtime.close();
+  },
+);
 
 each("a retried turn continues after the steps it already committed", async (make) => {
   let attempts = 0;
@@ -1239,3 +1363,144 @@ each("a step's tool calls run together, and keep the model's order", async (make
   assertEquals(nested.sort(), ["0.0", "0.1"]);
   await runtime.close();
 });
+
+// A runtime closing in between: the stores that outlive one (memory kept, sqlite reopened).
+const places: Record<string, () => () => Store | Promise<Store>> = {
+  memory: () => {
+    const store = memoryStore();
+    return () => store;
+  },
+  sqlite: () => {
+    const path = tempFile(".sqlite");
+    return () => sqliteStore({ path });
+  },
+};
+for (const [kind, place] of Object.entries(places)) {
+  test(`${kind}: a notify result comes back once, though the runtime closed while it was owed`, async () => {
+    const make = place();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => release = resolve);
+    const cast = (hold?: () => Promise<unknown>) => ({
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages }: { turn: number; messages: LlmMessage[] }): Move =>
+          // Judged by what it sees, not by its count of calls: a new runtime counts from none.
+          messages.some((m) => text(m).includes("helper says"))
+            ? `Back: ${messages.map(text).join(" | ")}`
+            : turn === 0
+            ? { send: [{ to: "helper", text: "Look.", in: "subthread", mode: "notify" }] }
+            : "Meanwhile.",
+      },
+      helper: { hold, script: () => "helper says" },
+    });
+    const first = await start(make, cast(() => held));
+    await first.runtime.call("chat.send", { text: "go", from: "ana" });
+    const until = async (ready: () => Promise<boolean>) => {
+      for (let i = 0; i < 400 && !await ready(); i++) await new Promise((r) => setTimeout(r, 25));
+    };
+    await until(async () => first.calls.filter((c) => c.agent === "lead").length >= 2);
+    const closing = first.runtime.close();
+    release();
+    await closing;
+    const second = await start(make, cast());
+    await second.runtime.idle();
+    await new Promise((r) => setTimeout(r, 300));
+    await second.runtime.idle();
+    const all = (await second.store.find("message")) as Message[];
+    const results = all.filter((m) =>
+      m.from === "lead" && m._id.endsWith(":reply") && /Back:/.test(m.text ?? "")
+    );
+    assertEquals(results.length, 1);
+    assertMatch(String(results[0].text), /helper says/);
+    const wakes = (await second.store.events(0)).filter((e) =>
+      e.type === "turn.requested" && e.data.agent === "lead" &&
+      String(e.id ?? "").endsWith(":settled")
+    );
+    assertEquals(wakes.length, 1);
+    await second.runtime.close();
+  });
+}
+
+/** Trusted code of a test's: writes as the system, or emits as whoever calls it. */
+const forge = defineFeature({
+  name: "forge",
+  actions: {
+    "test.write": defineAction({
+      input: { type: "object" },
+      record: false,
+      run: async (ctx, input: { collection: string; doc: Record<string, unknown> }) => {
+        await ctx.as().db.collection(input.collection as "message").insertOne(input.doc as never);
+      },
+    }),
+    "test.request": defineAction({
+      input: { type: "object" },
+      allow: () => true,
+      record: false,
+      run: (ctx, input: Record<string, unknown>) =>
+        ctx.emit("turn.requested", input, { id: `forged:${input.agent}` }),
+    }),
+  },
+});
+
+each("a turn someone requests works for them, whomever the request says it's for", async (make) => {
+  const { runtime, calls } = await start(
+    make,
+    {
+      lead: {
+        tools: ["who"],
+        script: ({ messages }) =>
+          messages.at(-1)!.role === "tool" ? `For ${text(messages.at(-1)!)}` : { use: ["who"] },
+      },
+    },
+    {},
+    [forge],
+  );
+  const bob = { kind: "person", id: "bob" } as const;
+  const { thread, message } = await runtime.call<{ thread: string; message: string }>(
+    "chat.send",
+    { text: "hi", from: "bob", to: [] },
+    { actor: bob },
+  );
+  // Bob's code emits a turn for the lead, saying it's ana's work.
+  await runtime.call("test.request", {
+    thread,
+    agent: "lead",
+    trigger: message,
+    hops: 0,
+    by: { kind: "person", id: "ana" },
+  }, { actor: bob });
+  await runtime.idle();
+  const last = calls.filter((c) => c.agent === "lead").at(-1)!;
+  assertEquals(text(last.messages.at(-1)!), "bob");
+  await runtime.close();
+});
+
+each(
+  "a one-person call someone else answers: the caller sees who did, not whom it asked",
+  async (make) => {
+    const { runtime, calls, send, history } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages }) =>
+          turn === 0
+            ? { send: [{ to: "ana", text: "Ok to send?" }] }
+            : `Got: ${text(messages.at(-1)!)}`,
+      },
+    });
+    const { thread } = await send({ text: "hi", from: "bob", to: [] });
+    await send({ thread, text: "go", from: "ana", to: ["lead"] });
+    const asked = (await history(thread)).find((m) =>
+      m.from === "lead" && m.text === "Ok to send?"
+    )!;
+    // Bob answers what the lead asked ana.
+    await send({ thread, text: "yes, go", from: "bob", to: ["lead"], replyTo: asked._id });
+    const resumed = calls.filter((c) => c.agent === "lead").at(-1)!;
+    const seen = text(resumed.messages.at(-1)!);
+    assertMatch(seen, /bob/);
+    assertMatch(seen, /yes, go/);
+    assert(!/^ana\b/.test(seen));
+    const final = (await history(thread)).at(-1)!;
+    assertEquals(final.from, "lead");
+    await runtime.close();
+  },
+);

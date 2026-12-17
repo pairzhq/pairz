@@ -48,7 +48,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`terminal`](terminal.md): add it too.
 
-It ships with `pairz@1.0.0-rc.103`.
+It ships with `pairz@1.0.0-rc.104`.
 
 ## Listing
 

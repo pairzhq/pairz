@@ -5,12 +5,13 @@
  * the machine. When the app's release (`downloads`) is newer than its
  * program, and has its platform's binary, it's offered that: it updates
  * itself, and comes again as it. The jobs watched on it are waited on again
- * (`computer.watch`): a wait it went offline during, or a deploy cut, goes on.
+ * (`computer.watch`), and the calls of jobs on it: a wait it went offline during, or a deploy cut, goes on.
  */
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { JobWatch } from "../collections/jobWatch.ts";
 import { watchTimer } from "../lib/job-watch.ts";
+import { callTimer } from "../lib/job-call.ts";
 import { mirror } from "../lib/desks.ts";
 import { failed } from "../lib/failed.ts";
 import { offerUpdate } from "../lib/update.ts";
@@ -51,6 +52,18 @@ export default defineAction({
       await ctx.schedule("computer.watch", { id: watch._id }, {
         at: Date.now(),
         id: watchTimer(watch._id),
+      });
+    }
+    for (
+      const call of await ctx.as().db.collection("call").find({
+        kind: "job",
+        "job.computer": input.id,
+        "pending.0": { $exists: true },
+      })
+    ) {
+      await ctx.schedule("computer.watch", { call: call._id }, {
+        at: Date.now(),
+        id: callTimer(String(call._id)),
       });
     }
     // Older than the app's release: offered it, it updates itself and comes again as it.

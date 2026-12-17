@@ -246,6 +246,7 @@ export async function startComputer(options: ComputerOptions): Promise<Computer>
   };
   // What it serves, as its info says, so the app asks only for work it knows (an upload).
   info.serves = Object.keys(workloads);
+  info.jobIds = true;
   if (options.resume !== false) await jobs.resume();
 
   // One attempt per process, kept across reconnects, so Oxian can fence a replaced one.
