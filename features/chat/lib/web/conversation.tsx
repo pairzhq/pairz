@@ -70,6 +70,7 @@ import type { SendTo } from "./send-on.tsx";
 import STYLE from "./style.css.ts";
 import { Transcript } from "./transcript.tsx";
 import { waitingOn } from "./waiting.ts";
+import { foldWork } from "./work.ts";
 import { byAgent, names } from "./who.ts";
 import { say } from "./words.ts";
 import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
@@ -369,13 +370,15 @@ export function talk(
   const hooks = added.filter((entry) => entry.beforeSend);
   const made = o.made ?? (() => Promise.resolve(id));
 
+  // A turn's steps fold into its answer, or into one row while it goes on.
+  const { shown: rows, work } = foldWork(said, lively);
   const main = (
     <>
       {thread || o.empty === undefined
         ? (
           <Transcript last={last?._id} mine={last?.from === me}>
-            {said.map((m, i) => {
-              const before = said[i - 1];
+            {rows.map((m, i) => {
+              const before = rows[i - 1];
               // Yours, while an agent it's to finishes an earlier one: it waits its turn.
               const queued = m.from === me && !byAgent(m) ? waitingOn(m, live, said) : [];
               // What's handed between spaces stands apart, or an agent's hand-off and answer read as one.
@@ -395,6 +398,7 @@ export function talk(
                   : {}),
                 who: shown,
                 usual: thread?.agents ?? [],
+                ...(work[m._id] ? { work: work[m._id] } : {}),
                 ...(follows ? { follows: true } : {}),
                 ...(asked.has(m._id) ? { asked: true } : {}),
                 ...(queued.length ? { queued } : {}),

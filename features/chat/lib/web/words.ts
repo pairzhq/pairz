@@ -100,6 +100,10 @@ export const say = defineWords("chat", {
   messaged: "Messaged {names}",
   using: "Using {names}",
   used: "Used {names}",
+  // A turn's steps, folded: under its answer, or one row while it goes on
+  showWork: { one: "Show work ({count} step, {took})", other: "Show work ({count} steps, {took})" },
+  workingStep: "Working… (step {count})",
+  workSteps: { one: "Work ({count} step, {took})", other: "Work ({count} steps, {took})" },
   input: "Input",
   result: "Result",
   writingLabel: "{name}, writing",
