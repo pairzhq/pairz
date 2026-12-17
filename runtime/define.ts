@@ -147,7 +147,9 @@ export type Context = {
    * lane stops only while it's delivering that event, or one whose id goes on
    * from it (`<event>:...`); another one's work there goes on. False when nothing was running.
    */
-  cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
+  cancel(
+    target: { call: string } | { processor: string; key: string; event?: string },
+  ): Promise<boolean>;
   /**
    * Ends an actor's browsers, when who they were ends (signed out, erased):
    * each connection closes, and comes back only with a new ticket. How many
