@@ -86,7 +86,7 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `web.default`, `web.shell`.
+- **On the web:** `settings`, `web.default`, `web.shell`.
 
 ## What it needs
 
