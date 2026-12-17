@@ -14090,16 +14090,16 @@
         "summary.deleted"
       ],
       "listens": [
+        "call.created",
         "message.created",
-        "thread.deleted",
-        "wait.created"
+        "thread.deleted"
       ],
       "processors": [
         {
           "name": "history.compact",
           "on": [
-            "message.created",
-            "wait.created"
+            "call.created",
+            "message.created"
           ],
           "where": {
             "$or": [

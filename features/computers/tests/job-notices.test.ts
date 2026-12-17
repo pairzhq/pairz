@@ -7,6 +7,7 @@
  * The real computer program, over the web host's socket.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { type Actor, createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
@@ -272,7 +273,7 @@ test({
       const again = await tool<Job & { note?: string }>("start_job", retried, true, "retried-call");
       assertStringIncludes(again.note ?? "", "You'll be told in this chat when it ends");
       await new Promise((r) => setTimeout(r, 500));
-      assertEquals(await Deno.readTextFile(runs), "ran\n", "it started once");
+      assertEquals(await readFile(runs, "utf8"), "ran\n", "it started once");
       assertStringIncludes((await told("retried"))[0].text!, "is no longer on the computer");
       assertEquals((await told("retried")).length, 1, "told once");
       // Nothing's watched now, and every call is settled, with how it went.
