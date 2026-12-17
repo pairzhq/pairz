@@ -76,7 +76,8 @@ if (mode === "logout") {
 const codeOf = (text) =>
   /unauthenticated|unauthori[sz]ed|api key|not (signed|logged) in|log ?in again/i.test(text)
     ? "signed_out"
-    : /rate.?limit|usage limit|limit reached|quota|too many requests|exceeded/i.test(text)
+    : /rate.?limit|usage limit|limit reached|quota|too many requests|exceeded|additional usage is off|usage beyond what's included/i
+        .test(text)
     ? "limit"
     : /model/i.test(text) && /not|invalid|unknown|unavailable|unsupported/i.test(text)
     ? "model"

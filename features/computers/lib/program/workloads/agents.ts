@@ -29,6 +29,8 @@ export type AgentsOptions = {
   maxBuffer?: number;
   /** How long after a step's first call others still join it. */
   stepMs?: number;
+  /** The most sessions (engine processes) kept open at once. */
+  maxSessions?: number;
 };
 
 /** The engines' work, for the computer at `root` (its work in `home`, when it has one of its own). */
