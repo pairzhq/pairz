@@ -131,4 +131,43 @@ for (const [name, make] of Object.entries(stores)) {
       await runtime.close();
     }
   });
+  test(`${name}: a stop goes on in a subthread its turn didn't start`, async () => {
+    const runtime = await createRuntime({ store: await make(), features: [models, chat, app] });
+    try {
+      const thread = crypto.randomUUID();
+      await runtime.call("chat.send", { thread, from: "ana", text: "Weather?" });
+      await runtime.idle();
+      const first = (await runtime.query<Message[]>("message.history", { thread })).at(-1)!;
+      // Ana opens a thread under the answer, and asks again here: two turns of one agent.
+      const sub = (await runtime.call<{ thread: string }>("chat.send", {
+        under: first._id,
+        from: "ana",
+        to: ["slow"],
+        text: "And tomorrow?",
+      })).thread;
+      const writing = runtime.observe<string[]>("writing", { thread });
+      const started = new Promise<void>((resolve) =>
+        writing.subscribe(() => {
+          const out = writing.get();
+          if (out.status === "ready" && out.value[0]?.startsWith("It is")) resolve();
+        })
+      );
+      await runtime.call("chat.send", { thread, from: "ana", text: "And now?" });
+      await started;
+      assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 1 });
+      await runtime.idle();
+      writing.close();
+
+      const here = (await runtime.query<Message[]>("message.history", { thread })).at(-1)!;
+      assertEquals(here.stopped, true);
+      const there = (await runtime.query<Message[]>("message.history", { thread: sub })).at(-1)!;
+      assertEquals([there.from, there.text, there.stopped], [
+        "slow",
+        "It is sunny in Lisbon.",
+        undefined,
+      ]);
+    } finally {
+      await runtime.close();
+    }
+  });
 }

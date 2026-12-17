@@ -1,3 +1,18 @@
+## 1.0.0-rc.102 — 2026-12-17
+
+### Fixed
+
+- **A turn has a home: an answer from a subthread or a new thread starts the asker's next turn where
+  it asked.** An agent that asked another in a side thread (a subthread, or a new thread) and didn't
+  wait had its next turn start in that side thread when the answer came, so its final answer landed
+  where the person wasn't looking. Now the answer is delivered to the thread the question was asked
+  from (`lib/delivery.ts`), and the asker sees it there.
+- **Stop ends a turn and what it started, not every subthread.** Stop in a chat stopped every turn
+  in its subthreads and new threads, the same agent's included, even one the person had opened and
+  was working in themselves. Now Stop ends the chat's turn and only the side threads that turn
+  started with a message still awaiting a reply; a person's own subthread, and threads started by
+  turns already over, go on (`actions/chat.stop.ts`).
+
 ## 1.0.0-rc.101 — 2026-12-15
 
 ### Changed

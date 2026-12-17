@@ -76,6 +76,9 @@ export const delivery = async (
 ) => {
   const agents = await agentsNamed(ctx, m.to);
   const waits = ctx.db.collection<Wait>("wait");
+  // A turn has a home: the thread its agent asked from. A reply to what an agent sent elsewhere
+  // (a subthread, a new thread) starts its next turn there, not where the reply was written.
+  const asked = m.replyTo ? await homeOf(ctx, m.replyTo) : undefined;
   const steps: ((tx: TransactionScope) => Promise<unknown> | void)[] = [];
   for (const name of m.to) {
     // An agent doesn't start itself, where it is; handed between spaces, it's other work.
@@ -97,12 +100,13 @@ export const delivery = async (
         )
       );
     } else if (start && starts(ctx, m.hops)) {
-      const turn = { thread: where, agent: name, trigger: m._id, hops: m.hops };
+      const home = asked?.from === name ? asked.thread : where;
+      const turn = { thread: home, agent: name, trigger: m._id, hops: m.hops };
       steps.push((tx) =>
         quiet > 0
           ? void tx.schedule("chat.quiet", turn, {
             at: Date.now() + quiet,
-            id: quietId(where, m.from, name),
+            id: quietId(home, m.from, name),
           })
           : tx.emit("turn.requested", turn, { id: `${m._id}:${name}` })
       );
@@ -111,6 +115,21 @@ export const delivery = async (
   return async (tx: TransactionScope) => {
     for (const step of steps) await step(tx);
   };
+};
+
+/**
+ * Who sent a message, and the thread they sent it from: its own, or, for one
+ * that opened a new thread (`<message>:thread`), the thread that one hangs from.
+ */
+const homeOf = async (
+  ctx: Context,
+  id: string,
+): Promise<{ from: string; thread: string } | undefined> => {
+  const sent = await ctx.db.collection<Message>("message").findOne({ _id: id });
+  if (!sent) return undefined;
+  if (sent.thread !== `${sent._id}:thread`) return { from: sent.from, thread: sent.thread };
+  const opened = await ctx.db.collection<Thread>("thread").findOne({ _id: sent.thread });
+  return { from: sent.from, thread: opened?.parent?.thread ?? sent.thread };
 };
 
 /**

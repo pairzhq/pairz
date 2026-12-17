@@ -835,6 +835,53 @@ each(
   },
 );
 
+each(
+  "a turn has a home: an answer from a subthread starts the asker's next turn where it asked",
+  async (make) => {
+    const { runtime, calls, send, history, store } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, last }) =>
+          turn === 0
+            ? {
+              send: [{
+                to: "helper",
+                text: "Check the numbers.",
+                in: "subthread",
+                waitForReply: false,
+              }],
+            }
+            : turn === 1
+            ? "Working on the rest meanwhile."
+            : `Got it: ${text(last)}`,
+      },
+      helper: { delayMs: 60, script: () => "numbers ok" },
+    });
+    const { thread } = await send({ text: "go", from: "ana" });
+    const said = await history(thread);
+    const ask = said.find((m) => m.text === "Check the numbers.")!;
+    assert(ask.subthread);
+    // The helper answers in the subthread, to the lead.
+    const sub = await history(ask.subthread!);
+    const answer = sub.find((m) => m.from === "helper" && m.replyTo === ask._id)!;
+    assertEquals([answer.thread, answer.to], [ask.subthread, ["lead"]]);
+    // The lead's next turn ran in its own thread, and its answer is there, not in the subthread.
+    const requested = (await store.events(0))
+      .filter((e) => e.type === "turn.requested" && e.data.agent === "lead")
+      .map((e) => e.data.thread);
+    assertEquals(requested, [thread, thread]);
+    const last = said.at(-1)!;
+    assertEquals([last.thread, last.from, last.text], [
+      thread,
+      "lead",
+      "Got it: helper: numbers ok",
+    ]);
+    assert(!sub.some((m) => m.from === "lead" && m.text?.startsWith("Got it")));
+    assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
+    await runtime.close();
+  },
+);
+
 each("maxHops stops agents from starting each other's turns", async (make) => {
   const { runtime, calls, send, history } = await start(make, {
     lead: {
