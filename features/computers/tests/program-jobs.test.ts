@@ -185,7 +185,7 @@ test({
       await until(async () => {
         const shell = await work<TerminalResult>(WORK.terminal, {
           scope: scope("agent:a"),
-          command: "cat runs.txt",
+          stdin: "cat runs.txt",
         });
         return shell.stdout === "ran\n";
       }, "it ran once");
