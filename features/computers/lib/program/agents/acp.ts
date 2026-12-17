@@ -58,6 +58,11 @@ export type SessionsOptions = {
   maxBuffer?: number;
   /** How long after a step's first call others still join it (150 ms unless given). */
   stepMs?: number;
+  /**
+   * The most sessions (each an engine process) kept open at once (8 unless given): opening one
+   * past it closes the idle one used longest ago. Sessions running a prompt are never closed for it.
+   */
+  maxSessions?: number;
 };
 
 export type Sessions = {
@@ -162,11 +167,17 @@ function check(input: PromptInput): Checked {
 }
 
 /** The failure an error stands for, on the stream. */
+/** What a plan out of usage, or rate-limited, says. */
+export const LIMITED =
+  /rate.?limit|usage limit|limit reached|quota|too many requests|additional usage is off|usage beyond what's included/i;
+
 function codeOf(error: unknown): string {
   const said = failureOf(error) ?? (error as { code?: unknown })?.code;
   if (typeof said === "string" && CODES.has(said)) return said;
   // ACP's "authentication required".
   if (said === -32000 && /auth/i.test((error as Error)?.message ?? "")) return "signed_out";
+  // A plan out of usage, as its words say it (Cursor: "Additional usage is off for your team").
+  if (LIMITED.test((error as Error)?.message ?? "")) return "limit";
   return "failed";
 }
 
@@ -191,6 +202,7 @@ export function createSessions(options: SessionsOptions): Sessions {
   const heldMs = options.heldMs ?? 24 * 60 * 60_000;
   const maxBuffer = options.maxBuffer ?? 16 * 1024 * 1024;
   const stepMs = options.stepMs ?? 150;
+  const maxSessions = options.maxSessions ?? 8;
   const mcp = createMcp(log);
   const sessions = new Map<string, Session>();
   const prompts = new Map<string, Prompt>();
@@ -276,6 +288,15 @@ export function createSessions(options: SessionsOptions): Sessions {
   /** A session for `input`: a fresh one, or (`load`) the one it names, taken up again. */
   const open = async (input: Checked, found: Found, load?: string): Promise<Session> => {
     const cwd = await engines.folder(found, input.instructions);
+    // Room for its process: idle sessions close, the one used longest ago first.
+    const idle = [...sessions.values()]
+      .filter((s) => !s.prompting && (!s.prompt || s.prompt.ended))
+      .sort((a, b) => a.used - b.used);
+    while (sessions.size >= maxSessions && idle.length) {
+      const oldest = idle.shift()!;
+      log(`${oldest.engine}: closed an idle session for room (${maxSessions} at most)`);
+      drop(oldest);
+    }
     let session: Session | undefined;
     const endpoint = await mcp.open(input.tools, (held) => called(session, held));
     let peer: Peer;
@@ -390,6 +411,8 @@ export function createSessions(options: SessionsOptions): Sessions {
   const run = async (prompt: Prompt, input: Checked) => {
     prompt.engine = input.engine;
     let claimed = input.session;
+    /** A session opened for this prompt: one it fails in goes, process and all (none comes back to it). */
+    let fresh: Session | undefined;
     if (claimed) {
       const running = busy.get(claimed);
       if (running && running !== prompt.id) {
@@ -433,6 +456,7 @@ export function createSessions(options: SessionsOptions): Sessions {
       if (!session) {
         const found = await engines.find(input.engine);
         session = await open(input, found, input.session);
+        if (!input.session) fresh = session;
         if (!input.session) {
           emit(prompt, { type: "session", session: session.id });
           busy.set(claimed = session.id, prompt.id);
@@ -468,6 +492,7 @@ export function createSessions(options: SessionsOptions): Sessions {
         code: codeOf(error),
         message: (error as Error)?.message ?? String(error),
       });
+      if (fresh) drop(fresh);
     } finally {
       failHeld(prompt, "The prompt ended before this call was answered");
       if (claimed && busy.get(claimed) === prompt.id) busy.delete(claimed);

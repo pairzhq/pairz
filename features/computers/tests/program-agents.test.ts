@@ -679,6 +679,39 @@ posix(
 );
 
 posix(
+  "a plan out of usage: each try fails as a limit, and its process goes; open processes stay capped",
+  engines(async ({ step, signIn, started, logged }) => {
+    signIn("antigravity");
+    const agy = (prompt: string, more: Partial<PromptInput> = {}) =>
+      ask(prompt, { engine: "antigravity", model: "gemini-3-flash", ...more });
+    const live = () =>
+      started("agy").filter((s) => s.args[0] === "acp" && s.args.length === 2).filter((s) => {
+        try {
+          process.kill(s.pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      }).length;
+    // Retried as a turn would be, each time afresh: told it's the plan's limit, and no process
+    // left behind (each was ~150 MB, kept 30 minutes: they filled an 8 GB computer).
+    for (let i = 0; i < 5; i++) {
+      const out = last(await step(agy("broke")));
+      assertEquals(out.type === "failed" && out.code, "limit");
+    }
+    await until(() => live() === 0, "the failed prompts' processes ended");
+    // Prompts that went well keep their sessions, at most `maxSessions` (3 here): the idle one
+    // used longest ago closes for a new one.
+    for (let i = 0; i < 5; i++) assertEquals(last(await step(agy("model"))).type, "done");
+    await until(() => live() === 3, "three sessions kept");
+    assert(
+      logged.some((line) => line.includes("closed an idle session for room")),
+      logged.join("\n"),
+    );
+  }, { maxSessions: 3 }),
+);
+
+posix(
   "a prompt past its buffer is lost, with its session; an idle session's process stops",
   engines(async ({ step, signIn, started }) => {
     signIn("claude");

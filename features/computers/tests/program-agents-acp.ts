@@ -113,6 +113,14 @@ function agent() {
         const id = params.sessionId;
         const session = sessions.get(id)!;
         const [command, tool] = params.prompt.map((b: Json) => b.text ?? "").join("").split(" ");
+        // As Cursor says a team's plan is out of usage.
+        if (command === "broke") {
+          throw {
+            code: -32000,
+            message: "Additional usage is off for your team. Your team has turned off usage " +
+              "beyond what's included.",
+          };
+        }
         if (command === "rules") chunk(id, readFileSync(join(session.cwd, "AGENTS.md"), "utf8"));
         else if (command === "settings") {
           chunk(

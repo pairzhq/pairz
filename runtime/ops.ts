@@ -90,7 +90,7 @@ export type StoreOp = ReadOp | WriteOp;
 /** Stops work the owner sent out: an Action call by id, or what a Processor runs for a key. */
 export type CancelOp =
   | { op: "cancel"; call: string }
-  | { op: "cancel"; processor: string; key: string };
+  | { op: "cancel"; processor: string; key: string; event?: string };
 
 /** Ends an actor's browsers (see `Owner.disconnect`): a person's, or one key of theirs (`key`). */
 export type DisconnectOp = { op: "disconnect"; actor: { kind: string; id: string; key?: string } };

@@ -261,7 +261,9 @@ export type Owner<
    * failed with code `cancelled`, and a cancelled delivery isn't retried.
    * False when nothing was running.
    */
-  cancel(target: { call: string } | { processor: string; key: string }): Promise<boolean>;
+  cancel(
+    target: { call: string } | { processor: string; key: string; event?: string },
+  ): Promise<boolean>;
   /**
    * Ends an actor's browsers, when who they were ends (signed out, erased):
    * their resume credentials go and each connection closes (one let in but
@@ -2422,13 +2424,21 @@ export async function createOwner(
   };
 
   // What each Processor lane is running, so it can be stopped.
-  const active = new Map<string, AbortController>();
+  const active = new Map<string, { stop: AbortController; event: string }>();
 
   /** Stops a running call or Processor lane; false when nothing was running. */
-  const cancel = (target: { call: string } | { processor: string; key: string }): boolean => {
+  const cancel = (
+    target: { call: string } | { processor: string; key: string; event?: string },
+  ): boolean => {
+    const lane = "call" in target
+      ? undefined
+      : active.get(`${target.processor}\u0000${target.key}`);
     const stop = "call" in target
       ? calling.get(target.call)?.stop
-      : active.get(`${target.processor}\u0000${target.key}`);
+      : lane && (!("event" in target) || !target.event || lane.event === target.event ||
+          lane.event.startsWith(`${target.event}:`))
+      ? lane.stop
+      : undefined;
     stop?.abort();
     return !!stop;
   };
@@ -2442,11 +2452,12 @@ export async function createOwner(
     held: boolean,
   ) => {
     const stop = new AbortController();
-    active.set(lane, stop);
+    const running = { stop, event: event.id };
+    active.set(lane, running);
     try {
       return await attempts(name, event, recovered, stop.signal, held);
     } finally {
-      if (active.get(lane) === stop) active.delete(lane);
+      if (active.get(lane) === running) active.delete(lane);
     }
   };
 

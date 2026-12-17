@@ -1,3 +1,21 @@
+## 1.0.0-rc.105 — 2026-12-17
+
+### Fixed
+
+- **Stop and the last reply no longer race.** Stop silences a turn's calls before anything else, so
+  a reply that lands at the same moment wakes nobody. A turn that was waiting on replies counts as
+  stopped even when its last reply has just come in: it's answered "(stopped)" instead of being left
+  neither stopped nor resumed. A turn restarted after it was answered or silenced exits.
+- **Stop ends only the work the stopped turn started.** Recursive Stop now follows only the child
+  turns the stopped turn started that still owe it an answer, and cancels them by their exact run
+  (the runtime's cancel takes an `event`), so another turn running in the same thread is left alone.
+  Child turns still queued are answered "(stopped)" and never run.
+- **A failing engine no longer fills the computer's memory.** A process opened for a prompt that
+  fails now closes right away, instead of staying open 30 minutes while each retry opened another. A
+  computer keeps at most 8 engine sessions open (`maxSessions`), closing the one idle longest when
+  it needs room, never one in the middle of a prompt. Cursor's "Additional usage is off for your
+  team" is now a plan limit (`limit`), so the person is told their plan is out of usage.
+
 ## 1.0.0-rc.104 — 2026-12-17
 
 ### Changed
