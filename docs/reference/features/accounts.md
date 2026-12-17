@@ -162,7 +162,7 @@ It also reads `accountProviders` and `org`, resource kinds the app and other fea
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.102`.
+It ships with `pairz@1.0.0-rc.103`.
 
 ## What it does on its own
 

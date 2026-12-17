@@ -110,7 +110,7 @@ It also reads `spending`, resource kinds the app and other features fill.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.102`.
+It ships with `pairz@1.0.0-rc.103`.
 
 ## Listing
 
