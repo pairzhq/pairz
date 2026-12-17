@@ -202,7 +202,7 @@ It also reads `caller`, resource kinds the app and other features fill.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships in a package of its own, `@pairz/directory@1.0.0-rc.103`, for `pairz` `1.0.0-rc.103`:
+It ships in a package of its own, `@pairz/directory@1.0.0-rc.104`, for `pairz` `1.0.0-rc.104`:
 install it beside `pairz`.
 
 ## Listing

@@ -1,3 +1,25 @@
+## 1.0.0-rc.104 — 2026-12-17
+
+### Changed
+
+- **One call record for everything a turn waits on.** A message an agent sends (`send_message`), a
+  background job it starts and a question its tools ask a person (an approval) are each a `call`:
+  the turn that made it, its mode (`await` or `notify`), who still owes an answer, and where the
+  result goes. A turn that awaits resumes once, when everything it waits on has answered, as whom it
+  worked for (staff, key limits, routine kept). With `waitForReply: false` (notify), the answer
+  comes back to the thread the agent asked from and wakes its turn once, in another chat or space
+  too. `collections/wait.ts` is gone; turns still parked on an old wait record start a fresh turn
+  when answered.
+- **Background jobs on the call record.** A job's id comes from the call that started it, so a
+  retried start runs nothing twice; after a restart, a start whose job is gone says "unknown" and
+  starts nothing. A job that ends tells its agent in the chat, as the system, once.
+
+### Fixed
+
+- **Stop takes back what a turn started.** Stop cancels the stopped turn's running jobs (without
+  waking anyone) and removes its unanswered approval cards, so a yes given after Stop runs nothing.
+  Jobs from finished turns and kept servers go on.
+
 ## 1.0.0-rc.103 — 2026-12-17
 
 ### Added
