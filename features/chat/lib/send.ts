@@ -21,9 +21,9 @@ const waitOf = (input: Record<string, unknown>): boolean | undefined =>
     ? true
     : (input.waitForReply ?? input.expectReply) as boolean | undefined;
 
-/** Sent elsewhere: how its result comes back. The old `waitForReply: false` asks for none at all. */
-const callOf = (input: Record<string, unknown>): "await" | "notify" | undefined =>
-  waitOf(input) !== false ? "await" : input.mode === "notify" ? "notify" : undefined;
+/** Sent elsewhere: how its result comes back. `waitForReply: false` is notify, as everywhere. */
+const callOf = (input: Record<string, unknown>): "await" | "notify" =>
+  waitOf(input) === false ? "notify" : "await";
 
 /** What a send says of how its result comes back. */
 const RECEIPT = {
@@ -121,9 +121,7 @@ async function handOver(
   // Each end says which space the other is.
   const { called, from } = ends(as, t, where);
   return {
-    output: `Sent to ${to} in a new chat in that space (${chat})${
-      callOf(input) ? RECEIPT[callOf(input)!] : "."
-    }`,
+    output: `Sent to ${to} in a new chat in that space (${chat})${RECEIPT[callOf(input)]}`,
     across: true,
     mode: callOf(input),
     message: {
@@ -136,7 +134,6 @@ async function handOver(
       hops: t.hops + 1,
       via: { kind: DELEGATED, name: (await called(where)).slice(0, 120), path: from },
       back: { thread: t.thread, ...(where ? { in: where } : {}), from: await called(space) },
-      ...(callOf(input) === undefined ? { expectReply: false } : {}),
       at,
     },
     thread: {
@@ -205,7 +202,7 @@ async function toChat(
   return {
     output: `Sent to ${to} in ${title} (/thread/${encodeURIComponent(thread)}${
       chat.in ? `?in=${encodeURIComponent(chat.in)}` : ""
-    })${callOf(input) ? RECEIPT[callOf(input)!] : "."}`,
+    })${RECEIPT[callOf(input)]}`,
     across: true,
     mode: callOf(input),
     chat: await chatOf(ctx.as().db, chat),
@@ -219,7 +216,6 @@ async function toChat(
       hops: t.hops + 1,
       via: { kind: DELEGATED, name: (await called(where)).slice(0, 120), path: from },
       back: { thread: t.thread, ...(where ? { in: where } : {}), from: await called(chat.in) },
-      ...(callOf(input) === undefined ? { expectReply: false } : {}),
       at: now(),
     },
   };
