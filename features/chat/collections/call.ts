@@ -34,6 +34,8 @@ interface CallFields {
   [field: string]: unknown;
 }
 
-export default defineCollection<CallFields>({});
+// Read by its id, and by its thread (who's owed a reply there; what a stopped turn started, of
+// one agent or all). Kept until its chat is erased, as its message is.
+export default defineCollection<CallFields>({ indexes: [["thread", "agent"]] });
 
 export type Call = CallFields & { _id: string };
