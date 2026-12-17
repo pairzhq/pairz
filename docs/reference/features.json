@@ -3220,6 +3220,7 @@
             "messages",
             "opened",
             "parent",
+            "peopleOnly",
             "renamable",
             "starter",
             "title"
@@ -3285,6 +3286,9 @@
                   "message",
                   "thread"
                 ]
+              },
+              "peopleOnly": {
+                "type": "boolean"
               },
               "renamable": {
                 "type": "boolean"
@@ -3543,6 +3547,43 @@
         }
       ],
       "actions": [
+        {
+          "name": "chat.answering",
+          "summary": "Sets who answers in a conversation by default: its agents, or people only",
+          "input": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "string",
+                "enum": [
+                  "agents",
+                  "people"
+                ]
+              },
+              "thread": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "by",
+              "thread"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
         {
           "name": "chat.approve",
           "summary": "Answers what an agent waits on you for",
@@ -4218,6 +4259,9 @@
           "input": {
             "type": "object",
             "properties": {
+              "agents": {
+                "const": false
+              },
               "also": {
                 "type": "boolean"
               },
@@ -8648,6 +8692,9 @@
             "terminal": {},
             "web_search": {},
             "write_file": {}
+          },
+          "userMenu": {
+            "computers": {}
           }
         },
         "reads": []
@@ -25999,6 +26046,10 @@
       "actions": [],
       "tools": [],
       "views": [
+        {
+          "name": "settings",
+          "place": "web"
+        },
         {
           "name": "web.default",
           "place": "web"
