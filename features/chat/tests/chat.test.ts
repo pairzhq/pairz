@@ -198,6 +198,50 @@ each("@mentions choose who a message goes to", async (make) => {
 });
 
 each(
+  'people talk without an agent: @a person alone, "No agent", and a people-only thread',
+  async (make) => {
+    const ana = { actor: { kind: "person", id: "ana" } };
+    const { runtime, calls, send, history } = await start(make, {
+      a: { default: true, script: () => "a here" },
+      b: { script: () => "b here" },
+    });
+    const { thread } = await runtime.call<{ thread: string }>("chat.send", { text: "hello" }, ana);
+    await runtime.idle();
+    // Bob says something, so he's someone here: @bob alone goes to him, and no agent answers.
+    await runtime.call("chat.send", { thread, text: "hi all", to: [] }, {
+      actor: { kind: "person", id: "bob" },
+    });
+    await send({ thread, text: "@bob are you around?", from: "ana" });
+    assertEquals(calls.map((c) => c.agent), ["a"]);
+    const last = async () => (await history(thread)).filter((m) => !m.private).at(-1)!;
+    assertEquals((await last()).to, ["bob"]);
+    // "No agent": naming nobody, it goes to nobody; naming bob, to him; nobody answers either.
+    await send({ thread, text: "just thinking aloud", agents: false });
+    assertEquals((await last()).to, []);
+    await send({ thread, text: "@bob and @a, see this", agents: false });
+    assertEquals((await last()).to, ["bob"]);
+    assertEquals(calls.map((c) => c.agent), ["a"]);
+    // A people-only thread: a message naming no agent goes to no agent; @b still answers.
+    await runtime.call("chat.answering", { thread, by: "people" }, ana);
+    await send({ thread, text: "anyone?" });
+    assertEquals((await last()).to, []);
+    await send({ thread, text: "@b your view?" });
+    assertEquals(calls.map((c) => c.agent), ["a", "b"]);
+    // Back to agents: the thread's agent answers what names nobody again.
+    await runtime.call("chat.answering", { thread, by: "agents" }, ana);
+    await send({ thread, text: "and now?" });
+    assertEquals(calls.map((c) => c.agent), ["a", "b", "a"]);
+    // An agent doesn't set it.
+    await assertRejects(() =>
+      runtime.call("chat.answering", { thread, by: "people" }, {
+        actor: { kind: "agent", id: "a" },
+      })
+    );
+    await runtime.close();
+  },
+);
+
+each(
   "an @word that names no one is plain text, and the message goes where it would without it",
   async (make) => {
     const { runtime, calls, send, history } = await start(make, {

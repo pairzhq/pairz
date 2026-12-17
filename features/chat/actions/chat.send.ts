@@ -7,7 +7,10 @@
  * said, agents read it later, and none answers it (what someone did on a
  * page beside the chat). A contact's goes to the sender of what it replies
  * to, else the thread's agents: never whom it names, though it too may say
- * something to nobody (`to: []`). It replies to the message it names (`replyTo`), one of the
+ * something to nobody (`to: []`). With `agents: false` ("No agent"), or in
+ * a thread where people talk (`peopleOnly`) when it names no agent, it goes
+ * to the people it names, else nobody: no agent answers it (in a
+ * `peopleOnly` thread, a reply to an agent's question still goes to it). It replies to the message it names (`replyTo`), one of the
  * same conversation that its sender reads; naming none, to the question an agent still waits
  * on its sender for (`awaited`: asked here, else asked elsewhere by an agent whose turn waits
  * here), so a page need not say what its next message answers; never when sent for the person
@@ -138,6 +141,8 @@ type Sent = {
   under?: string;
   // With `under`: said in that message's thread too, to nobody there.
   also?: boolean;
+  // False: no agent answers it ("No agent"): it goes to the people it names, else nobody.
+  agents?: false;
 };
 
 /**
@@ -226,6 +231,13 @@ async function underOf(
     });
   }
   return root;
+}
+
+/** Those of `names` who are people, not agents. */
+async function peopleIn(ctx: Context, names: string[]): Promise<string[]> {
+  if (!names.length) return names;
+  const agents = await agentsNamed(ctx, names);
+  return names.filter((name) => !agents[name]);
 }
 
 /** Who answers in a thread hanging from `root`, made now: the agent who wrote it, else its thread's. */
@@ -318,7 +330,7 @@ export default defineAction({
       : null;
     const replied = input.replyTo
       ? found?.thread === threadId || found?.subthread === threadId ? found : null
-      : existing && !input.via && !nobody
+      : existing && !input.via && !nobody && input.agents !== false
       ? await awaited(
         ctx,
         threadId,
@@ -326,8 +338,15 @@ export default defineAction({
         contact ? undefined : input.to ?? (mentioned.length ? mentioned : undefined),
       )
       : null;
+    // "No agent", or a thread where people talk and nothing names an agent: the people it names.
+    const people = !contact && !input.to && (input.agents === false || existing?.peopleOnly)
+      ? await peopleIn(ctx, mentioned)
+      : undefined;
+    // A contact's message goes where a contact's goes (above): "No agent" isn't theirs to choose.
+    const noAgent = !!people &&
+      (input.agents === false || (people.length === mentioned.length && !replied));
     const asked = (contact ? (nobody ? [] : undefined) : input.to) ??
-      (mentioned.length ? mentioned : replied ? [replied.from] : members);
+      (noAgent ? people! : mentioned.length ? mentioned : replied ? [replied.from] : members);
     // Agents answer only where they work: one named that doesn't is refused; one gone, left out.
     const agents = await agentsNamed(ctx, asked);
     const away = roster.open

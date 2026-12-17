@@ -42,7 +42,8 @@ import { agentPath, type Shown } from "./agents.ts";
 import { unmarked } from "./plain.ts";
 import { Queued } from "./queued.tsx";
 import { SendOn, type SendTo } from "./send-on.tsx";
-import { Steps } from "./steps.tsx";
+import { Steps, WorkFold } from "./steps.tsx";
+import type { Work } from "./work.ts";
 import { toolView } from "./tool-view.ts";
 import { byAgent } from "./who.ts";
 import { say } from "./words.ts";
@@ -91,6 +92,19 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
   // Words that may go on to the chat these notes are about, as the person's own.
   const sendTo = ctx.hints.sendTo as SendTo | undefined;
   const words = !m.toolCalls && !m.failed ? m.text?.trim() : undefined;
+  // Its turn's steps, folded (the conversation's `foldWork`): over its answer, or standing for them.
+  const work = ctx.hints.work as Work | undefined;
+  const fold = work
+    ? (
+      <WorkFold
+        work={work}
+        me={me}
+        named={named}
+        shown={(step) =>
+          ((step.toolCalls ?? []) as Step[]).map((c) => toolView(ctx, c, step.thread))}
+      />
+    )
+    : null;
   // Where threads fold under their messages (channels'): this one's, and a way to start one.
   const channel = typeof ctx.hints.thread === "string" ? ctx.hints.thread : undefined;
   const folded = ctx.hints.folded === true && !!channel;
@@ -190,6 +204,8 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
               {heldSaid(m, held.length ? named(held[0]) : undefined)}
             </p>
           )
+          : work && !work.answered
+          ? fold
           : m.toolCalls
           ? (
             <Steps
@@ -203,6 +219,7 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
           : agent
           ? (
             <div className="msg-body">
+              {fold}
               {m.failed
                 ? failedOwn(m)
                   ? <Notice tone="destructive">{m.text || say("couldntAnswer")}</Notice>

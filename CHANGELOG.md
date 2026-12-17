@@ -1,3 +1,41 @@
+## 1.0.0-rc.103 — 2026-12-17
+
+### Added
+
+- **An agent's work folds under its answer.** In the chat web, a finished turn's steps (tool calls
+  and their results) fold under one "Show work (N steps, T s)" line on its answer, which opens the
+  full view; while a turn goes on, one "Working… (step N)" row stands in for them, and a stopped
+  turn says "Work (N steps, …)". Messages people send meanwhile stay in view (`features/chat`,
+  `lib/work.ts`).
+- **Settings with tabs.** `userMenu` entries marked as tabs show under `/settings` (Profile, Your
+  AI, Notifications, Computers; `/settings/<key>`), and the account menu says Settings in their
+  place. An unknown tab opens Profile (`features/web-shell`).
+- **People talk without an agent.** "No agent" on a message (`chat.send` with `agents: false`) sends
+  it to the people only; a thread can be made people-only (`chat.answering`, `peopleOnly`), where
+  agents answer only when @named; and a message @naming only people goes to them, not to an agent.
+  pt-BR words for all three.
+
+### Fixed
+
+- A customer or contact whose message came with "No agent" crashed `chat.send`; "No agent" is a
+  member's choice, and a contact's message goes where a contact's goes. Readers and contacts can't
+  make a thread people-only.
+
+## 1.0.0-rc.102 — 2026-12-17
+
+### Fixed
+
+- **A turn has a home: an answer from a subthread or a new thread starts the asker's next turn where
+  it asked.** An agent that asked another in a side thread (a subthread, or a new thread) and didn't
+  wait had its next turn start in that side thread when the answer came, so its final answer landed
+  where the person wasn't looking. Now the answer is delivered to the thread the question was asked
+  from (`lib/delivery.ts`), and the asker sees it there.
+- **Stop ends a turn and what it started, not every subthread.** Stop in a chat stopped every turn
+  in its subthreads and new threads, the same agent's included, even one the person had opened and
+  was working in themselves. Now Stop ends the chat's turn and only the side threads that turn
+  started with a message still awaiting a reply; a person's own subthread, and threads started by
+  turns already over, go on (`actions/chat.stop.ts`).
+
 ## 1.0.0-rc.101 — 2026-12-15
 
 ### Changed

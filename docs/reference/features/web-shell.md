@@ -86,7 +86,7 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `web.default`, `web.shell`.
+- **On the web:** `settings`, `web.default`, `web.shell`.
 
 ## What it needs
 
@@ -96,7 +96,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.101`.
+It ships with `pairz@1.0.0-rc.103`.
 
 ## Listing
 

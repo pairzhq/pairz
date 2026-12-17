@@ -71,7 +71,7 @@ Its Views show on the web.
   `jobs`, `publish`, `terminal`, `writes`), `palette` (`computers`, `plans`), `routinePanels`
   (`computers`), `spaceTabs` (`computer`, `env`), `toolViews` (`browser`, `edit_file`, `job_logs`,
   `list_files`, `list_jobs`, `read_file`, `save_file`, `send_file`, `start_job`, `stop_job`,
-  `terminal`, `web_search`, `write_file`).
+  `terminal`, `web_search`, `write_file`), `userMenu` (`computers`).
 
 ## What it needs
 
@@ -82,7 +82,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`computers`](computers.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.101`.
+It ships with `pairz@1.0.0-rc.103`.
 
 ## Listing
 

@@ -25,7 +25,7 @@ import {
   signOut,
 } from "../../../../hosts/web/mod.ts";
 import { isPublic } from "../../../../runtime/mod.ts";
-import type { UserMenuEntry } from "../menu.ts";
+import { SETTINGS, type UserMenuEntry } from "../menu.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -52,8 +52,10 @@ export function Me(
   const [naming, setNaming] = useState(false);
   // Each opening starts again from their name as it is.
   const [opened, setOpened] = useState(0);
+  // Where front ends give Settings tabs, their name and those pages are there: Settings in its place.
+  const tabbed = menu.some((entry) => entry.tab);
   const items: (MenuItem | "separator")[] = [
-    {
+    tabbed ? { label: say("settings"), icon: "settings", href: SETTINGS } : {
       label: name ? say("yourName") : say("addYourName"),
       icon: "pencil",
       onSelect: () => {
@@ -61,7 +63,11 @@ export function Me(
         setNaming(true);
       },
     },
-    ...menu.map(({ label, icon, href }): MenuItem => ({ label, href, ...(icon ? { icon } : {}) })),
+    ...menu.filter((entry) => !entry.tab).map(({ label, icon, href }): MenuItem => ({
+      label,
+      href,
+      ...(icon ? { icon } : {}),
+    })),
     "separator",
     { label: say("signOut"), icon: "signout", onSelect: () => void signOut() },
   ];
@@ -102,7 +108,7 @@ export function Me(
 }
 
 /** Them as the menu shows them: a face, their name (else their email), and a note under it. */
-function Who({ name, email }: { name?: string; email?: string | null }): ReactNode {
+export function Who({ name, email }: { name?: string; email?: string | null }): ReactNode {
   const shown = name || email || "";
   return (
     <>
@@ -123,7 +129,7 @@ function Who({ name, email }: { name?: string; email?: string | null }): ReactNo
  * What they'll look like shows above as they type. While it saves the field
  * waits; what went wrong is said under it, and it stays open to try again.
  */
-function NameDialog(
+export function NameDialog(
   { open, name, email, call, onClose }: {
     open: boolean;
     name?: string;

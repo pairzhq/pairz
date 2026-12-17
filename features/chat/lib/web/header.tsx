@@ -44,6 +44,7 @@ export function Header(
     named = false,
     channel = false,
     starter = false,
+    peopleOnly,
   }: {
     title: string;
     thread: string;
@@ -57,6 +58,11 @@ export function Header(
     channel?: boolean;
     /** It's its space's starter: it stays, neither moved nor archived. */
     starter?: boolean;
+    /**
+     * Whether people talk here (no agent answers what names none): its menu switches it
+     * (`chat.answering`). Without it, it doesn't.
+     */
+    peopleOnly?: boolean;
     call: Call;
     /** Before its menu: what the chat offers beside it (its staff notes' button). */
     tools?: ReactNode;
@@ -146,6 +152,14 @@ export function Header(
               icon: "move" as const,
               onSelect: () =>
                 openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
+            },
+          ]),
+          ...(peopleOnly === undefined ? [] : [
+            {
+              label: peopleOnly ? say("agentsAnswerHere") : say("peopleOnlyChoose"),
+              icon: peopleOnly ? "sparkles" as const : "users" as const,
+              onSelect: () =>
+                void call("chat.answering", { thread, by: peopleOnly ? "agents" : "people" }),
             },
           ]),
           ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),

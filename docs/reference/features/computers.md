@@ -219,7 +219,7 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.upgradeAsks`        |                                                            | `dryRun`                                              |
 | `computer.upload`             | `desk`, `path`                                             |                                                       |
 | `computer.view`               | `desk`                                                     |                                                       |
-| `computer.watch`              | `id`                                                       |                                                       |
+| `computer.watch`              |                                                            | `call`, `id`                                          |
 | `computer.work`               | `desk`, `work`                                             | `as`, `input`                                         |
 | `domain.claim`                | `host`, `name`                                             |                                                       |
 | `domain.list`                 |                                                            | `in`                                                  |
@@ -243,7 +243,7 @@ Agents act through its 15 tools, as whoever they work for:
 | `read_file`  | Reads a file in this space's folder (text; base64 when it isn't).                                                                                                                                                                                                                                                         |                    | agents that list it |
 | `save_file`  | Saves a file sent in this chat into this space's folder on a computer, where commands and the other tools reach it (a zip to unpack, data to work on, an image to edit). file: its id, as its message shows it ([file … id file-…]). path: where in the folder (default: its name, at the top); a file there is replaced. |                    | agents that list it |
 | `send_file`  | Sends a file from this space's folder on a computer into this chat, for its people to open or download (a report, a chart, a zip you made): up to about 10 MB. text: what you say with it, if anything.                                                                                                                   |                    | agents that list it |
-| `start_job`  | Starts a command that keeps running in the background (a dev server, a watcher, a long build), in this space's folder, in the terminal's shell (bash, or PowerShell on Windows), with the space's environment (your context names it).                                                                                    |                    | agents that list it |
+| `start_job`  | Starts a command that keeps running in the background (a dev server, a watcher, a long build), in this space's folder, in the terminal's shell (bash, or PowerShell on Windows), with the space's environment (your context names it).                                                                                    | `computer.watch`   | agents that list it |
 | `stop_job`   | Stops one of your background jobs (you aren't told it ended: you stopped it).                                                                                                                                                                                                                                             |                    | agents that list it |
 | `terminal`   | Runs a command in your own shell on your person's computer, in this space's folder: bash on macOS and Linux, PowerShell on Windows (your context says which this computer has).                                                                                                                                           |                    | agents that list it |
 | `web_search` | Searches the web: the top results, each a title, link and snippet.                                                                                                                                                                                                                                                        |                    | agents that list it |
@@ -300,12 +300,13 @@ It also reads `computerWake`, `customHostnames`, `directory`, `downloads`, `host
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.101`.
+It ships with `pairz@1.0.0-rc.103`.
 
 ## What it does on its own
 
 Some of its work starts without a caller: an event, or the time.
 
+- `computers.job-cancelled` runs on `call.updated`.
 - `computers.left` runs on `member.deleted`.
 - `computer.claimNames` calls `computer.claimNames`, once, when the runtime first starts with it.
   Claims every preview's label and published name at the directory.

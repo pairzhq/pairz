@@ -101,6 +101,23 @@ async function stop(
   return stopped;
 }
 
+/**
+ * Whether what `sent` (`<run>:<step>:<call>`) belongs to a turn not yet over:
+ * a turn's own message, one with no answer yet (`<run>:reply`). With `agent`,
+ * only that agent's turn.
+ */
+async function runningOf(ctx: Context, sent: string, agent?: string): Promise<boolean> {
+  const parts = sent.split(":");
+  if (parts.length < 3) return false;
+  const run = parts.slice(0, -2).join(":");
+  const messages = ctx.db.collection<Message>("message");
+  const [step, reply] = await Promise.all([
+    messages.findOne({ turn: run }),
+    messages.findOne({ _id: `${run}:reply` }),
+  ]);
+  return !!step && !reply && (!agent || step.from === agent);
+}
+
 /** Agents that may have a turn running in `thread`: its own, its space's, the app's, any writing. */
 async function workingIn(ctx: Context, thread: string): Promise<string[]> {
   const [doc, live] = await Promise.all([
