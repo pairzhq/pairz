@@ -95,15 +95,24 @@ export const delivery = async (
       }
       // Not owed any more (stopped, or answered): this is new work, a turn of its own.
     }
-    // A question a tool asked: the wait of its turn checks it off.
-    const waiting = m.replyTo
-      ? (await waits.find({ agent: name, waitingFor: m.replyTo }))[0]
-      : undefined;
+    // A question a tool asked: the wait of its turn checks it off. So does a reply to a message
+    // sent before calls, while turns parked then drain (one sent to several waits on each
+    // recipient's reply: `<message>>agent`).
+    let waiting: Wait | undefined;
+    let key = "";
+    for (const k of m.replyTo ? [m.replyTo, `${m.replyTo}>${m.from}`] : []) {
+      waiting = (await waits.find({ agent: name, waitingFor: k }))[0];
+      if (waiting) {
+        key = k;
+        break;
+      }
+    }
     if (waiting) {
+      const id = waiting._id;
       steps.push((tx) =>
         tx.db.collection("wait").updateOne(
-          { _id: waiting._id, waitingFor: m.replyTo },
-          { $pull: { waitingFor: m.replyTo }, $push: { received: m._id } },
+          { _id: id, waitingFor: key },
+          { $pull: { waitingFor: key }, $push: { received: m._id } },
           NO_ANSWER,
         )
       );

@@ -83,9 +83,12 @@ export default defineProcessor({
   key: (event) => `${turnOf(event).thread}:${turnOf(event).agent}`,
   run: async (ctx, event) => {
     const { agent, thread, by } = turnOf(event);
-    // Whom it works for: who set it going, or, woken by a reply, the person it worked for.
+    // Whom it works for: who set it going, or, woken by a reply, the person it worked for. Only
+    // the system says that (its call's wake, the wait it stored): a `by` anyone else emits is
+    // ignored, so nobody's emit makes an agent work as someone else.
+    const told = event.type === "wait.updated" || !ctx.actor || ctx.actor.kind === "system";
     const same = by && ctx.actor?.kind === by.kind && ctx.actor?.id === by.id;
-    const actor = by && !same ? by : ctx.actor;
+    const actor = by && told && !same ? by : ctx.actor;
     // Only someone's turn needs to know where it works.
     const where = principalOf(actor) ? await spaceOf(ctx, thread) : undefined;
     const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved, actor);

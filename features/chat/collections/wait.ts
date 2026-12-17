@@ -12,8 +12,9 @@ interface WaitFields {
   // The logical turn that parked (it keeps its id when resumed), and whom it worked for.
   turn?: string;
   by?: { kind: string; id: string };
-  // Messages still without a reply (its own and its tools' questions; one sent to several, each
-  // one's reply: `<message>>agent`). Empty: the agent resumes.
+  // What it's parked on: its await calls (their ids, the sent messages'; each call says who still
+  // owes a reply) and its tools' questions. Empty: the agent resumes. (Waits parked before calls
+  // may still hold `<message>>agent`, a reply owed by one of several: delivery checks those off.)
   waitingFor: string[];
   received: string[];
   // The step that asked questions: its asked calls run again once they're answered.
