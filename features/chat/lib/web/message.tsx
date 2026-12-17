@@ -94,14 +94,17 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
   const words = !m.toolCalls && !m.failed ? m.text?.trim() : undefined;
   // Its turn's steps, folded (the conversation's `foldWork`): over its answer, or standing for them.
   const work = ctx.hints.work as Work | undefined;
+  // Each step's calls as their tools' Views show them, shown here: a View shows others in its body,
+  // never later as React draws what it returned (the runtime refuses that, and the page goes blank).
   const fold = work
     ? (
       <WorkFold
         work={work}
         me={me}
         named={named}
-        shown={(step) =>
-          ((step.toolCalls ?? []) as Step[]).map((c) => toolView(ctx, c, step.thread))}
+        shown={work.steps.map((step) =>
+          ((step.toolCalls ?? []) as Step[]).map((c) => toolView(ctx, c, step.thread))
+        )}
       />
     )
     : null;

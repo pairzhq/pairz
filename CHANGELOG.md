@@ -16,6 +16,11 @@
 
 ### Fixed
 
+- **A conversation whose folded work has a tool's own View opens again.** rc.103's "Show work" fold
+  showed each step's tool View (a computer's step, say) as the page drew the fold, after the
+  message's View had returned; the runtime refuses that, and the whole page went blank. The
+  message's View shows them in its body now (`features/chat/tests/work-web.test.tsx` holds the
+  test's `show` to the runtime's rule).
 - **Stop takes back what a turn started.** Stop cancels the stopped turn's running jobs (without
   waking anyone) and removes its unanswered approval cards, so a yes given after Stop runs nothing.
   Jobs from finished turns and kept servers go on.

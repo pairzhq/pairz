@@ -134,8 +134,11 @@ export function WorkFold(
     work: Work;
     me?: string;
     named?(id: string): string;
-    /** Each step's calls as their tools' Views show them, where they have one. */
-    shown(step: Work["steps"][number]): (ReactNode | undefined)[];
+    /**
+     * Each step's calls as their tools' Views show them, where they have one, by step (as
+     * `work.steps`): shown by the message's View in its body, not here.
+     */
+    shown: (ReactNode | undefined)[][];
   },
 ): ReactNode {
   const count = work.steps.length;
@@ -152,14 +155,14 @@ export function WorkFold(
         </span>
       </Chip>
       <div className="work-steps">
-        {work.steps.map((m) => (
+        {work.steps.map((m, i) => (
           <Steps
             key={m._id}
             calls={m.toolCalls as Step[]}
             text={m.text}
             me={me}
             named={named}
-            shown={shown(m)}
+            shown={shown[i]}
           />
         ))}
       </div>
