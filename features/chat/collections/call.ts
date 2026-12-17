@@ -34,7 +34,14 @@ interface CallFields {
   // waits for is the job's id; it settles with the notice of how it ended (`settledBy`), and its
   // outcome: `succeeded`, `failed`, `stopped` or `unknown`.
   kind?: string;
-  job?: Record<string, unknown>;
+  job?: {
+    computer: string;
+    id: string;
+    name?: string;
+    scope?: Record<string, unknown>;
+    in?: string;
+    origin?: Record<string, unknown>;
+  };
   outcome?: string;
   at: string;
   // Open: a document may hold other fields.

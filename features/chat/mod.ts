@@ -1095,7 +1095,41 @@ export const chat: Feature = defineFeature({
           "hops": {
             "type": "number"
           },
+          "job": {
+            "type": "object",
+            "properties": {
+              "computer": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "object"
+              },
+              "scope": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "computer",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "kind": {
+            "type": "string"
+          },
           "mode": {
+            "type": "string"
+          },
+          "outcome": {
             "type": "string"
           },
           "pending": {

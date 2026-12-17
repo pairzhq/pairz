@@ -881,13 +881,13 @@ export const computers: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "call": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           }
         },
-        "required": [
-          "id"
-        ],
         "additionalProperties": false
       },
     },
