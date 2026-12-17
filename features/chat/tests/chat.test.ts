@@ -1478,3 +1478,33 @@ each("a turn someone requests works for them, whomever the request says it's for
   assertEquals(text(last.messages.at(-1)!), "bob");
   await runtime.close();
 });
+
+each(
+  "a one-person call someone else answers: the caller sees who did, not whom it asked",
+  async (make) => {
+    const { runtime, calls, send, history } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages }) =>
+          turn === 0
+            ? { send: [{ to: "ana", text: "Ok to send?" }] }
+            : `Got: ${text(messages.at(-1)!)}`,
+      },
+    });
+    const { thread } = await send({ text: "hi", from: "bob", to: [] });
+    await send({ thread, text: "go", from: "ana", to: ["lead"] });
+    const asked = (await history(thread)).find((m) =>
+      m.from === "lead" && m.text === "Ok to send?"
+    )!;
+    // Bob answers what the lead asked ana.
+    await send({ thread, text: "yes, go", from: "bob", to: ["lead"], replyTo: asked._id });
+    const resumed = calls.filter((c) => c.agent === "lead").at(-1)!;
+    const seen = text(resumed.messages.at(-1)!);
+    assertMatch(seen, /bob/);
+    assertMatch(seen, /yes, go/);
+    assert(!/^ana\b/.test(seen));
+    const final = (await history(thread)).at(-1)!;
+    assertEquals(final.from, "lead");
+    await runtime.close();
+  },
+);
