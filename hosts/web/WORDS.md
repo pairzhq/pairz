@@ -59,6 +59,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.addNamedPlaceholder` | Name it: what it's for |
 | `chat.addNamedTitle` | A new chat in {space} |
 | `chat.addNamedTo` | Add “{title}” |
+| `chat.agentsAnswerHere` | Agents answer here again |
 | `chat.agentsHere` | Agents here |
 | `chat.agentsIn` | Agents in {space} |
 | `chat.allChats` | All chats |
@@ -199,6 +200,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.newChatHere` | New chat here |
 | `chat.newChatIn` | New chat in… |
 | `chat.newMessages` | New messages |
+| `chat.noAgent` | No agent |
+| `chat.noAgentChoose` | No agent: send this to the people here |
+| `chat.noAgentOn` | No agent answers this: tap to let one answer |
 | `chat.noChatsBody` | Start one: its agents work with what's in this space, and whoever's in it can follow along. |
 | `chat.noChatsMatch` | No chats match “{search}”. |
 | `chat.noChatsTitle` | No chats here yet |
@@ -234,6 +238,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.otherThreadsNote` | Routine runs, side work agents started, and chats from before. |
 | `chat.overLimit` | Over 10 MB |
 | `chat.pastedFile` | pasted file |
+| `chat.peopleOnlyChoose` | People only: agents answer when @named |
+| `chat.peopleOnlyHere` | People talk here: no agent answers unless you @name one |
 | `chat.personal` | Personal |
 | `chat.reading` | Reading… |
 | `chat.reconnecting` | reconnecting |
@@ -277,6 +283,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.sentTo` | Sent to {name} |
 | `chat.sharedWith` | Shared with {name} |
 | `chat.showTranscript` | Show transcript |
+| `chat.showWork` | one: Show work ({count} step, {took}) / other: Show work ({count} steps, {took}) |
 | `chat.sideThread` | side thread |
 | `chat.startingMic` | Starting the microphone… |
 | `chat.startingMicSr` | Starting the microphone. |
@@ -334,8 +341,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.why` | Why: {reason} |
 | `chat.working` | working |
 | `chat.workingIn` | What are we working on in {space}? |
+| `chat.workingStep` | Working… (step {count}) |
 | `chat.workMayDraw` | {agent}'s work here may draw on things not everyone there can see. |
 | `chat.workMayDrawName` | {agent}'s work here may draw on things {name} can't see. |
+| `chat.workSteps` | one: Work ({count} step, {took}) / other: Work ({count} steps, {took}) |
 | `chat.wouldDo` | What it would do |
 | `chat.wouldPost` | What {agent} would post |
 | `chat.wouldSend` | What {agent} would send |
@@ -680,6 +689,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 |---|---|
 | `shell.addYourName` | Add your name |
 | `shell.cancel` | Cancel |
+| `shell.changeName` | Change your name |
 | `shell.close` | Close |
 | `shell.closeSidebar` | Close sidebar |
 | `shell.collapseSidebar` | Collapse sidebar |
@@ -703,6 +713,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.openSidebar` | Open sidebar |
 | `shell.panel` | Panel |
 | `shell.panelWidth` | Panel width |
+| `shell.profile` | Profile |
+| `shell.profileAbout` | How you show to everyone you work with. |
 | `shell.roleAdmin` | Admin |
 | `shell.roleAdminLets` | Invites people, changes roles, and reaches everything in the org |
 | `shell.roleFinance` | Finance |
@@ -716,6 +728,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.save` | Save |
 | `shell.search` | Search |
 | `shell.searchTitle` | Search spaces and chats, or run a command ({shortcut}) |
+| `shell.settings` | Settings |
+| `shell.settingsTabs` | Settings sections |
 | `shell.showPanel` | Show the panel |
 | `shell.showPanelTitled` | Show the {title} panel |
 | `shell.sidebar` | Sidebar |

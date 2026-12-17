@@ -1,3 +1,26 @@
+## 1.0.0-rc.103 — 2026-12-17
+
+### Added
+
+- **An agent's work folds under its answer.** In the chat web, a finished turn's steps (tool calls
+  and their results) fold under one "Show work (N steps, T s)" line on its answer, which opens the
+  full view; while a turn goes on, one "Working… (step N)" row stands in for them, and a stopped
+  turn says "Work (N steps, …)". Messages people send meanwhile stay in view (`features/chat`,
+  `lib/work.ts`).
+- **Settings with tabs.** `userMenu` entries marked as tabs show under `/settings` (Profile, Your
+  AI, Notifications, Computers; `/settings/<key>`), and the account menu says Settings in their
+  place. An unknown tab opens Profile (`features/web-shell`).
+- **People talk without an agent.** "No agent" on a message (`chat.send` with `agents: false`) sends
+  it to the people only; a thread can be made people-only (`chat.answering`, `peopleOnly`), where
+  agents answer only when @named; and a message @naming only people goes to them, not to an agent.
+  pt-BR words for all three.
+
+### Fixed
+
+- A customer or contact whose message came with "No agent" crashed `chat.send`; "No agent" is a
+  member's choice, and a contact's message goes where a contact's goes. Readers and contacts can't
+  make a thread people-only.
+
 ## 1.0.0-rc.102 — 2026-12-17
 
 ### Fixed

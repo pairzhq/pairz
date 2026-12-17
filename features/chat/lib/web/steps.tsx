@@ -6,9 +6,10 @@
  * what it returned.
  */
 import type { ReactNode } from "react";
-import { Card, Chip, Icon, Markdown } from "../../../../hosts/web/mod.ts";
+import { Card, Chip, Icon, Markdown, Spinner } from "../../../../hosts/web/mod.ts";
 import type { Step } from "../types.ts";
 import { say } from "./words.ts";
+import { took, type Work } from "./work.ts";
 
 type Call = { name: string; input?: Record<string, unknown> };
 
@@ -117,6 +118,49 @@ function Calls(
               <pre>{pretty(c.output)}</pre>
             </div>
           </Card>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/**
+ * A turn's steps, folded to one line: "Show work (6 steps, 40 s)" over its
+ * answer; while it goes on, "Working… (step 4)"; stopped or failed before
+ * answering, "Work (4 steps, 1 min)". Opened, each step as it always showed.
+ */
+export function WorkFold(
+  { work, me, named, shown }: {
+    work: Work;
+    me?: string;
+    named?(id: string): string;
+    /** Each step's calls as their tools' Views show them, where they have one. */
+    shown(step: Work["steps"][number]): (ReactNode | undefined)[];
+  },
+): ReactNode {
+  const count = work.steps.length;
+  const said = work.running
+    ? say("workingStep", { count })
+    : say(work.answered ? "showWork" : "workSteps", { count, took: took(work.ms) });
+  return (
+    <details className="work" data-running={work.running || undefined}>
+      <Chip as="summary" variant="outline" icon="tool" className="step-summary work-summary">
+        {work.running ? <Spinner size={13} className="live-spinner" /> : null}
+        <span className="step-what">{said}</span>
+        <span className="step-chevron">
+          <Icon name="chevron" size={14} />
+        </span>
+      </Chip>
+      <div className="work-steps">
+        {work.steps.map((m) => (
+          <Steps
+            key={m._id}
+            calls={m.toolCalls as Step[]}
+            text={m.text}
+            me={me}
+            named={named}
+            shown={shown(m)}
+          />
         ))}
       </div>
     </details>

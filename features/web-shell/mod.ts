@@ -3,6 +3,7 @@
 // file, and run `pairz gen --package --runtime runtime/mod.ts` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
+import viewSettings from "./views/settings.ts";
 import viewWebDefault from "./views/web.default.ts";
 import viewWebShell from "./views/web.shell.ts";
 
@@ -82,6 +83,7 @@ export const webShell: Feature = defineFeature({
   name: "web-shell",
   ...feature,
   views: {
+    "settings": viewSettings,
     "web.default": viewWebDefault,
     "web.shell": viewWebShell,
   },

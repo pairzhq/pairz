@@ -49,7 +49,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`credits`](credits.md) and [`web-shell`](web-shell.md): add them
 too.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.102`, for `pairz` `1.0.0-rc.102`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.103`, for `pairz` `1.0.0-rc.103`: install
 it beside `pairz`.
 
 ## Listing

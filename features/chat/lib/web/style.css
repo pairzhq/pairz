@@ -101,6 +101,10 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .step-shown { display: grid; gap: 8px; margin: 2px 0 8px; min-width: 0; }
 .step-shown + .step { margin-top: 2px; }
 .step-call { overflow: hidden; }
+.work { margin: 0 0 8px; }
+.work[open] .step-chevron { transform: rotate(90deg); }
+.work-summary .live-spinner { margin-right: 2px; }
+.work-steps { display: grid; gap: 10px; margin-top: 10px; padding-left: 10px; border-left: 2px solid var(--border); }
 .step-call > header { padding: 7px 12px; border-bottom: 1px solid var(--border);
   background: color-mix(in oklab, var(--muted) 50%, var(--card)); font: 600 12.5px/1.4 var(--font-mono); }
 .step-io { display: grid; grid-template-columns: 56px minmax(0, 1fr); }

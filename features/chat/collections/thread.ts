@@ -20,6 +20,9 @@ interface ThreadFields {
   starter?: boolean;
   // Who a message nobody is mentioned in goes to.
   agents?: string[];
+  // People talk here: a message that names no agent goes to the people it names (else nobody),
+  // and no agent answers it. Agents still answer when @named, and a question one asks.
+  peopleOnly?: boolean;
   // Where it came from: a thread, and the message there it started at.
   parent?: { thread: string; message: string; [field: string]: unknown };
   // Its history starts with the parent's, up to and including that message: a fork (a subthread
