@@ -871,7 +871,11 @@ each(
       .map((e) => e.data.thread);
     assertEquals(requested, [thread, thread]);
     const last = said.at(-1)!;
-    assertEquals([last.thread, last.from, last.text], [thread, "lead", "Got it: helper: numbers ok"]);
+    assertEquals([last.thread, last.from, last.text], [
+      thread,
+      "lead",
+      "Got it: helper: numbers ok",
+    ]);
     assert(!sub.some((m) => m.from === "lead" && m.text?.startsWith("Got it")));
     assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
     await runtime.close();
