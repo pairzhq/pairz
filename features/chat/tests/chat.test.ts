@@ -1288,3 +1288,59 @@ each("a step's tool calls run together, and keep the model's order", async (make
   assertEquals(nested.sort(), ["0.0", "0.1"]);
   await runtime.close();
 });
+
+// A runtime closing in between: the stores that outlive one (memory kept, sqlite reopened).
+const places: Record<string, () => () => Store | Promise<Store>> = {
+  memory: () => {
+    const store = memoryStore();
+    return () => store;
+  },
+  sqlite: () => {
+    const path = tempFile(".sqlite");
+    return () => sqliteStore({ path });
+  },
+};
+for (const [kind, place] of Object.entries(places)) {
+  test(`${kind}: a notify result comes back once, though the runtime closed while it was owed`, async () => {
+    const make = place();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => release = resolve);
+    const cast = (hold?: () => Promise<unknown>) => ({
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages }: { turn: number; messages: LlmMessage[] }): Move =>
+          // Judged by what it sees, not by its count of calls: a new runtime counts from none.
+          messages.some((m) => text(m).includes("helper says"))
+            ? `Back: ${messages.map(text).join(" | ")}`
+            : turn === 0
+            ? { send: [{ to: "helper", text: "Look.", in: "subthread", mode: "notify" }] }
+            : "Meanwhile.",
+      },
+      helper: { hold, script: () => "helper says" },
+    });
+    const first = await start(make, cast(() => held));
+    await first.runtime.call("chat.send", { text: "go", from: "ana" });
+    const until = async (ready: () => Promise<boolean>) => {
+      for (let i = 0; i < 400 && !await ready(); i++) await new Promise((r) => setTimeout(r, 25));
+    };
+    await until(async () => first.calls.filter((c) => c.agent === "lead").length >= 2);
+    const closing = first.runtime.close();
+    release();
+    await closing;
+    const second = await start(make, cast());
+    await second.runtime.idle();
+    await new Promise((r) => setTimeout(r, 300));
+    await second.runtime.idle();
+    const threads = await second.runtime.query<{ _id: string }[]>("thread.recent", {});
+    const all = (await second.store.find("message")) as Message[];
+    const results = all.filter((m) => m.from === "lead" && m._id.endsWith(":reply") && /Back:/.test(m.text ?? ""));
+    assertEquals(results.length, 1);
+    assertMatch(String(results[0].text), /helper says/);
+    const wakes = (await second.store.events(0)).filter((e) =>
+      e.type === "turn.requested" && e.data.agent === "lead" && String(e.id ?? "").endsWith(":settled")
+    );
+    assertEquals(wakes.length, 1);
+    void threads;
+    await second.runtime.close();
+  });
+}
