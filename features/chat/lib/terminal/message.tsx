@@ -28,7 +28,7 @@ export const messageLine = (m: Message, ctx: ViewContext<ReactNode>) => {
   }
   const n = typeof ctx.hints.n === "number" ? `${`[${ctx.hints.n}]`.padStart(4)} ` : "";
   const asked = m.to.includes(ctx.viewer?.name ?? "") && !m.replyTo && m.expectReply !== false
-    ? ctx.db.collection("wait").findOne({ waitingFor: m._id })
+    ? ctx.db.collection<{ pending?: string[] }>("call").findOne({ _id: m._id })
     : undefined;
   // A reply that went elsewhere: where, its person by name.
   const held = m.held
@@ -47,7 +47,7 @@ export const messageLine = (m: Message, ctx: ViewContext<ReactNode>) => {
           <Text dimColor>📎 {f.name} ({size(f.size)})</Text>
         </Box>
       ))}
-      {asked?.value
+      {asked?.value?.pending?.includes(ctx.viewer?.name ?? "")
         ? (
           <Box paddingLeft={2}>
             <Text dimColor>(your next message answers this)</Text>

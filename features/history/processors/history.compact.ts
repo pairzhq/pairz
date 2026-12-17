@@ -244,15 +244,16 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
 /**
  * Adds a message to the tail (numbering it, when shared), with the steps of
  * its turn not weighed yet (they don't each run it: see `compactor`), or a
- * waiting turn's steps, and moves the outline: past the tail's maximum, the
+ * parked turn's steps, and moves the outline: past the tail's maximum, the
  * oldest leave it, each summarized as it does, shared ones in the thread's
  * tree and steps in their agent's.
  */
 async function compact(ctx: Context, event: Event, config: Required<HistorySettings>) {
   const doc = event.data.doc as Pick<Message, "_id" | "thread" | "at" | "turn">;
-  // A message, or a turn's wait (`<turn>:wait`).
+  // A message, or a call its turn parked on (it waits for the call's answer).
   const m = event.type === "message.created" ? event.data.doc as Message : undefined;
-  const turn = m ? m.turn : doc._id.slice(0, -":wait".length);
+  if (!m && !(event.data.doc as { parked?: string }).parked) return; // A call it goes on past.
+  const turn = doc.turn;
   const thread = doc.thread;
   const outlines = ctx.db.collection<Outline>("outline");
   const nodes = ctx.db.collection<Summary>("summary");
@@ -432,14 +433,14 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
 /**
  * An agent's steps don't each run it: a turn's steps would be a job each, and
  * an outline written each time. They're weighed with what the turn writes
- * after them: its answer, its wait for replies, and every tenth step (its id
+ * after them: its answer, the calls it parks on, and every tenth step (its id
  * `<turn>:10`, `:20`…), so a long tool loop that takes the tail past its
  * budget has the older conversation cut while it runs, as a prompt built
  * again mid-turn (a retry) reads it. The loop's own steps stay whole, as what
  * comes after the newest shared messages always does.
  */
 export default defineProcessor({
-  on: ["message.created", "wait.created"],
+  on: ["message.created", "call.created"],
   where: {
     $or: [
       { "doc.private": { $ne: true } },
