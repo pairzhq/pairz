@@ -128,3 +128,26 @@ test("on the page: a turn going on is one 'Working…' row; stopped, 'Work (n st
   // A step shown without a fold (no hint) is as it was: its calls in a line.
   assertStringIncludes(page(messages[0], {}), "Used");
 });
+
+test("on the page: a step whose tool has a View of its own shows it in the fold, shown in the message's body", () => {
+  // As the runtime holds a View to it: another View is shown in its body, never later as React
+  // draws what it returned (that threw, and the page went blank, on Compass's computer steps).
+  let returned = false;
+  const ctx = {
+    ...contextOf({}),
+    resources: { toolViews: { computer_run: "computer.step" } },
+    show: (view: string, call: { _id: string }) => {
+      if (returned) throw new Error(`ctx.show("${view}") was called after the View returned`);
+      return <span className="own-view">{view}:{call._id}</span>;
+    },
+  };
+  const messages = [step("s1", "r1", 0, "computer_run"), step("s2", "r1", 5, "clock")];
+  const answer = said("answer", "north", 9, { turn: "r1", to: ["ana"] });
+  const { work } = foldWork([...messages, answer]);
+  const tree = messageView(answer, { ...ctx, hints: { ...ctx.hints, work: work.answer } } as never);
+  returned = true;
+  const html = renderToStaticMarkup(<>{tree}</>);
+  assertStringIncludes(html, "computer.step:s1:c");
+  // The step with no View of its own is shown as data, as before.
+  assertStringIncludes(html, "clock");
+});
