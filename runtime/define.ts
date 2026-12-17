@@ -143,10 +143,11 @@ export type Context = {
   /**
    * Stops work that's running: an Action call by id (one a client or a timer
    * started), or what a Processor is doing for a key. It ends as failed with
-   * code `cancelled`, and a stopped delivery isn't retried. False when nothing
-   * was running.
+   * code `cancelled`, and a stopped delivery isn't retried. With `event`, a
+   * lane stops only while it's delivering that event, or one whose id goes on
+   * from it (`<event>:...`); another one's work there goes on. False when nothing was running.
    */
-  cancel(target: { call: string } | { processor: string; key: string }): Promise<boolean>;
+  cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /**
    * Ends an actor's browsers, when who they were ends (signed out, erased):
    * each connection closes, and comes back only with a new ticket. How many

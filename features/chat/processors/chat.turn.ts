@@ -159,6 +159,15 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   if (!agent) throw new Error(`No agent "${t.agent}" works here`);
   const messages = ctx.db.collection<Message>("message");
   const intents = ctx.db.collection<Intent>("intent");
+  // Over already: answered (a Stop wrote "(stopped)" for it, queued or parked), or resumed from a
+  // park a Stop silenced. Nothing it would do now is wanted.
+  const [over, silenced] = await Promise.all([
+    messages.findOne({ _id: `${run}:reply` }),
+    t.turn
+      ? ctx.db.collection<Call>("call").findOne({ turn: run, mode: "await", silent: true })
+      : null,
+  ]);
+  if (over || silenced) return;
 
   // A retried run continues after the steps it committed, if it didn't finish,
   // and goes on with the step it was taking if that step's calls were written.

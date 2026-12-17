@@ -10,7 +10,7 @@ import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import type { Call } from "../collections/call.ts";
 import type { Thread } from "../collections/thread.ts";
-import { agentsOf, NO_ANSWER, rosterOf } from "../lib/agents.ts";
+import { agentsNamed, agentsOf, NO_ANSWER, rosterOf } from "../lib/agents.ts";
 import { answer } from "../lib/delivery.ts";
 
 export default defineAction({
@@ -28,54 +28,67 @@ export default defineAction({
 });
 
 /**
- * Stops turns in `thread` and what they started: how many stopped. What a turn started is its
- * calls (`call`: the turn that sent each message, and where): those of a turn not yet over (no
- * `<run>:reply`) stop with it, wherever they went (a subthread, a new thread, another space).
- * Any other subthread (one a person opened, one a finished turn asked in) has turns of its own,
- * and they go on.
+ * Stops turns in `thread` and what they started: how many stopped. Every turn running there
+ * (every agent's, or `agent`'s) stops; so does what an unfinished one (no `<run>:reply`) started
+ * through its calls, wherever that went: exactly the turns its messages started and still owe it
+ * an answer, never other work in those threads (a person's subthread, another agent's turn, a
+ * finished turn's).
  */
-async function stop(
-  ctx: Context,
-  thread: string,
-  agent: string | undefined,
-  seen = new Set<string>(),
-): Promise<number> {
-  if (seen.has(thread)) return 0;
-  seen.add(thread);
-  // What its turns started, read before anything stops (a stopped turn answers, and is then over).
+async function stop(ctx: Context, thread: string, agent: string | undefined): Promise<number> {
   const calls = await ctx.db.collection<Call>("call").find({
     thread,
     ...(agent ? { agent } : {}),
   });
+  const seen = new Set<string>();
+  let stopped = await end(ctx, await unfinished(ctx, calls), seen);
+  for (const name of agent ? [agent] : await workingIn(ctx, thread)) {
+    if (await ctx.cancel({ processor: "chat.turn", key: `${thread}:${name}` })) stopped++;
+  }
+  return stopped;
+}
+
+/** The calls of turns not yet over (no `<run>:reply`). */
+async function unfinished(ctx: Context, calls: Call[]): Promise<Call[]> {
+  if (!calls.length) return [];
   const replied = new Set(
     (await ctx.db.collection<Message>("message").find({
-      _id: { $in: calls.map((c) => `${c.turn}:reply`) },
+      _id: { $in: [...new Set(calls.map((c) => `${c.turn}:reply`))] },
     })).map((m) => m._id),
   );
-  const theirs = calls.filter((c) => !replied.has(`${c.turn}:reply`));
-  const sent = theirs.length
-    ? await ctx.db.collection<Message>("message").find({
-      _id: { $in: theirs.filter((c) => c.kind !== "job").map((c) => c._id) },
-    })
-    : [];
-  const below = [
-    ...new Set(
-      sent.map((m) => m.subthread ?? (m.thread !== thread ? m.thread : "")).filter(Boolean),
-    ),
-  ];
+  return calls.filter((c) => !replied.has(`${c.turn}:reply`));
+}
+
+/**
+ * Ends unfinished turns' calls, then the turns they started that still owe an answer. Silenced
+ * first, before anything answers or is cancelled: a reply arriving meanwhile then settles
+ * nothing, and wakes nobody (delivery and chat.call skip silent calls).
+ */
+async function end(ctx: Context, theirs: Call[], seen: Set<string>): Promise<number> {
+  if (!theirs.length) return 0;
   let stopped = 0;
-  // Parked turns first (an await call still owed): once they answer, no reply from below resumes
-  // them.
+  for (const c of theirs) {
+    const job = c.kind === "job" && c.pending.length > 0;
+    await ctx.db.collection("call").updateOne(
+      { _id: c._id },
+      { $set: { pending: [], silent: true, ...(job ? { outcome: "cancelled" } : {}) } },
+      NO_ANSWER,
+    );
+  }
+  // Parked turns answer "(stopped)": a resume that slipped through finds that answer and does
+  // nothing (chat.turn). Parked counts even when the last reply already emptied `pending`: that
+  // reply's wake may still be on its way, and the silence set above now stops it, so the turn
+  // would otherwise be left neither stopped nor resumed. A turn already resumed and running is
+  // cancelled after this; its answer is then this one.
   const parked = new Map(
-    theirs.filter((c) => c.mode === "await" && c.pending.length > 0).map((c) => [c.turn, c]),
+    theirs.filter((c) => c.mode === "await" && (c.pending.length > 0 || c.parked)).map((
+      c,
+    ) => [c.turn, c]),
   );
   for (const [run, c] of parked) {
+    if (await ctx.db.collection<Message>("message").findOne({ _id: `${run}:reply` })) continue;
     const t = { agent: c.agent, thread: c.thread, trigger: c.trigger, hops: c.hops, turn: run };
     await answer(ctx, { ...t, ...(c.by ? { by: c.by } : {}) }, run, "(stopped)", { stopped: true });
     stopped++;
-  }
-  for (const name of agent ? [agent] : await workingIn(ctx, thread)) {
-    if (await ctx.cancel({ processor: "chat.turn", key: `${thread}:${name}` })) stopped++;
   }
   // What their tools asked a person goes from the cards, unanswered: a yes now would be new work
   // (a turn of its own, running what was asked), and a "no" said for them would be too.
@@ -86,18 +99,36 @@ async function stop(
       status: "pending",
     });
   }
-  // Their calls are over: nobody is owed a reply, and none wakes anyone. A job's, still running,
-  // is cancelled: its job stops with it (the computers feature's `computers.job-cancelled`).
-  for (const c of theirs) {
-    const job = c.kind === "job" && c.pending.length > 0;
-    await ctx.db.collection("call").updateOne(
-      { _id: c._id },
-      { $set: { pending: [], silent: true, ...(job ? { outcome: "cancelled" } : {}) } },
-      NO_ANSWER,
-    );
+  // The turns their messages started, still owed: each one exactly (`<message>:<agent>`), where
+  // it runs, and what it started in turn. A queued one is answered "(stopped)" ahead of it.
+  const owing = theirs.filter((c) => c.kind !== "job" && c.kind !== "ask" && c.pending.length);
+  const sent = owing.length
+    ? await ctx.db.collection<Message>("message").find({ _id: { $in: owing.map((c) => c._id) } })
+    : [];
+  for (const m of sent) {
+    const c = owing.find((o) => o._id === m._id)!;
+    const agents = await agentsNamed(ctx, c.pending);
+    const where = m.subthread ?? m.thread;
+    for (const name of c.pending) {
+      if (!agents[name]) continue;
+      const run = `${m._id}:${name}`;
+      if (seen.has(run)) continue;
+      seen.add(run);
+      const messages = ctx.db.collection<Message>("message");
+      if (await messages.findOne({ _id: `${run}:reply` })) continue;
+      const below = await ctx.db.collection<Call>("call").find({ turn: run });
+      stopped += await end(ctx, below, seen);
+      // Cancelled even when ending its calls just answered it: it may have resumed and be running.
+      if (await ctx.cancel({ processor: "chat.turn", key: `${where}:${name}`, event: run })) {
+        stopped++;
+        continue;
+      }
+      if (await messages.findOne({ _id: `${run}:reply` })) continue;
+      const t = { agent: name, thread: where, trigger: m._id, hops: m.hops ?? 0 };
+      await answer(ctx, t, run, "(stopped)", { stopped: true });
+      stopped++;
+    }
   }
-  // What they asked in subthreads, and started apart from here (in another space too), stops too.
-  for (const to of below) stopped += await stop(ctx, to, undefined, seen);
   return stopped;
 }
 

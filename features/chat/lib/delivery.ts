@@ -82,7 +82,8 @@ export const delivery = async (
         const silent = !start || (call.mode === "notify" && !starts(ctx, m.hops));
         steps.push((tx) =>
           tx.db.collection("call").updateOne(
-            { _id: call._id, pending: owed },
+            // Not once a Stop silenced it: a reply then wakes nobody.
+            { _id: call._id, pending: owed, silent: { $ne: true } },
             {
               $pull: { pending: owed },
               $set: { settledBy: m._id, replyHops: m.hops, ...(silent ? { silent: true } : {}) },
