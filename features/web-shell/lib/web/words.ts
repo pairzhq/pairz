@@ -36,6 +36,12 @@ export const say = defineWords("shell", {
   // The account menu (me.tsx), and naming yourself there
   signedIn: "Signed in",
   yourAccount: "Your account",
+  // Their Settings (settings.tsx): a tab for their profile, then front ends' own
+  settings: "Settings",
+  profile: "Profile",
+  profileAbout: "How you show to everyone you work with.",
+  changeName: "Change your name",
+  settingsTabs: "Settings sections",
   yourName: "Your name",
   addYourName: "Add your name",
   nameAbout: "How people and agents here see you.",

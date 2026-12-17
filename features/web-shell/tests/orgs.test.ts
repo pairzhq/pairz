@@ -36,8 +36,8 @@ test("the person's menu: what front ends put there, in order", () => {
       broken: { label: "No address" },
     }),
     [
-      { label: "Connected accounts", icon: "lock", href: "/accounts", order: 10 },
-      { label: "API keys", href: "/keys", order: 20 },
+      { label: "Connected accounts", icon: "lock", href: "/accounts", order: 10, key: "accounts" },
+      { label: "API keys", href: "/keys", order: 20, key: "keys" },
     ],
   );
   assertEquals(userMenuOf(undefined), []);
