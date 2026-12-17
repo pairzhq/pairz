@@ -50,5 +50,10 @@ export const shell: Words = {
   "shell.skipToContent": "Pular para o conteúdo",
   "shell.spacesAndChats": "Espaços e conversas",
   "shell.yourAccount": "Sua conta",
+  "shell.settings": "Configurações",
+  "shell.profile": "Perfil",
+  "shell.profileAbout": "Como você aparece para todos com quem trabalha.",
+  "shell.changeName": "Mudar seu nome",
+  "shell.settingsTabs": "Seções das configurações",
   "shell.yourName": "Seu nome",
 };
