@@ -3,6 +3,7 @@
 // file, and run `pairz gen --package --runtime runtime/mod.ts` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
+import actionChatAnswering from "./actions/chat.answering.ts";
 import actionChatApprove from "./actions/chat.approve.ts";
 import actionChatArchive from "./actions/chat.archive.ts";
 import actionChatAttach from "./actions/chat.attach.ts";
@@ -187,6 +188,30 @@ export const chat: Feature = defineFeature({
   name: "chat",
   ...feature,
   actions: {
+    "chat.answering": {
+      ...actionChatAnswering,
+      input: {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "enum": [
+              "agents",
+              "people"
+            ]
+          },
+          "thread": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "by",
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.approve": {
       ...actionChatApprove,
       input: {
@@ -712,6 +737,9 @@ export const chat: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "agents": {
+            "const": false
+          },
           "also": {
             "type": "boolean"
           },
@@ -1681,6 +1709,9 @@ export const chat: Feature = defineFeature({
               "message",
               "thread"
             ]
+          },
+          "peopleOnly": {
+            "type": "boolean"
           },
           "renamable": {
             "type": "boolean"

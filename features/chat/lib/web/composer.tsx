@@ -85,7 +85,11 @@ export type Upload = {
 export type Sent = { id: string };
 
 /** How it's sent: `transcribe: false` sends audio without a transcript. */
-export type SendOptions = { transcribe?: boolean };
+export type SendOptions = {
+  transcribe?: boolean;
+  /** False: no agent answers it ("No agent"): it goes to the people it names, else nobody. */
+  agents?: false;
+};
 
 /** How many agents `@` lists at most. */
 const LISTED = 8;
@@ -157,6 +161,11 @@ export function Composer(props: {
   usual?: string[];
   /** The agent waiting on an answer from you here: what you send without a mention answers it. */
   asking?: string;
+  /**
+   * People talk here (the thread's `peopleOnly`): what names no agent goes to no agent. Else
+   * `No agent` beside who it goes to takes the next message from the agents.
+   */
+  peopleOnly?: boolean;
   /** Where they work, as the list's heading says it ("Launch"). */
   where?: string;
   /** By the code a send is refused with, the View to show over the box (`refusals`). */
@@ -189,6 +198,8 @@ export function Composer(props: {
     recorder?.get ?? none,
   );
   const [sending, setSending] = useState<false | "sending" | "transcribing">(false);
+  // "No agent", for the next message: chosen beside who it goes to, off once it's sent.
+  const [nobody, setNobody] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string>();
   /** Why the audio couldn't be transcribed: nothing was sent. */
@@ -351,7 +362,11 @@ export function Composer(props: {
       ...(props.asking ? { asking: props.asking } : {}),
     })
     : undefined;
-  const going = (goes?.to ?? []).map((name) =>
+  // No agent answers what's typed: chosen, or where people talk; naming an agent (or answering
+  // one's question, where people talk) still goes to it.
+  const toNoAgent = !!goes && goes.why !== "named" &&
+    (nobody || (!!props.peopleOnly && goes.why !== "asked"));
+  const going = (toNoAgent ? [] : goes?.to ?? []).map((name) =>
     props.agents?.find((a) => a.id === name) ?? { id: name, name }
   );
   const pieces = props.agents?.length ? marked(text, here) : [];
@@ -408,7 +423,11 @@ export function Composer(props: {
       if (transcribing) setSending("transcribing");
       const sent: Sent[] = files.map((f) => ({ id: f.uploaded! }));
       if (voice) sent.unshift({ id: await upload(voice) });
-      await props.send(text.trim(), sent, options);
+      await props.send(text.trim(), sent, {
+        ...options,
+        ...(toNoAgent && nobody ? { agents: false as const } : {}),
+      });
+      setNobody(false);
       for (const f of files) if (f.preview) URL.revokeObjectURL(f.preview);
       setText("");
       setFiles([]);
@@ -765,6 +784,35 @@ export function Composer(props: {
                   event.target.value = "";
                 }}
               />
+              {toNoAgent
+                ? (
+                  <Tooltip text={nobody ? say("noAgentOn") : say("peopleOnlyHere")}>
+                    <button
+                      type="button"
+                      className="chat-to chat-to-nobody"
+                      aria-pressed={nobody || undefined}
+                      aria-label={nobody ? say("noAgentOn") : say("peopleOnlyHere")}
+                      disabled={!!sending}
+                      onClick={nobody ? () => setNobody(false) : address}
+                    >
+                      <Icon name="users" size={16} />
+                      <span className="chat-to-name">{say("noAgent")}</span>
+                    </button>
+                  </Tooltip>
+                )
+                : null}
+              {going.length && goes!.why !== "named" && !props.peopleOnly
+                ? (
+                  <IconButton
+                    icon="users"
+                    size="sm"
+                    label={say("noAgentChoose")}
+                    className="chat-to-off"
+                    disabled={!!sending}
+                    onClick={() => setNobody(true)}
+                  />
+                )
+                : null}
               {going.length
                 ? (
                   <Tooltip

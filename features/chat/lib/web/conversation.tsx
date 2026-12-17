@@ -171,6 +171,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         named={channels(settings)}
         channel={!!thread.channel}
         starter={!!thread.starter}
+        peopleOnly={!!thread.peopleOnly}
         call={ctx.call}
         tools={lane ? <NotesToggle who={me} count={notes?.messages} /> : undefined}
         archive={{
@@ -440,6 +441,7 @@ export function talk(
         agents={team ? mentionable(team) : undefined}
         usual={thread?.agents?.length ? thread.agents : team?.default ?? []}
         {...(asking ? { asking } : {})}
+        {...(thread?.peopleOnly ? { peopleOnly: true } : {})}
         where={space ? space.kind === "personal" ? say("personal") : space.name : undefined}
         refusals={ctx.resources.refusals as Record<string, RefusalView | null> | undefined}
         notes={ctx.resources.composerNotes as Record<string, ComposerNote | null> | undefined}
