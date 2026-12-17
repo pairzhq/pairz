@@ -50,6 +50,8 @@ const app = defineFeature({
           turn: { type: "boolean" },
           // The tool call's id, when the test asks the same call again (a retried step).
           callId: { type: "string" },
+          // The turn it's in, when the test says which (a stop tells finished turns from others).
+          turnId: { type: "string" },
         },
       },
       allow: () => true,
@@ -63,8 +65,27 @@ const app = defineFeature({
           trigger: "test",
           // Each call its own, in a turn of its own: what a job's call says is its home.
           callId: input.callId ?? crypto.randomUUID(),
-          ...(input.turn ? { ask: () => "asked", turn: crypto.randomUUID(), hops: 0 } : {}),
+          ...(input.turn
+            ? { ask: () => "asked", turn: input.turnId ?? crypto.randomUUID(), hops: 0 }
+            : {}),
         } as ToolContext),
+    }),
+    // A turn's answer, as it ends: the turn is over.
+    "test.over": defineAction({
+      input: {
+        type: "object",
+        properties: { thread: { type: "string" }, turn: { type: "string" } },
+      },
+      allow: () => true,
+      run: (ctx, input) =>
+        ctx.as().db.collection("message").insertOne({
+          _id: `${input.turn}:reply`,
+          thread: input.thread!,
+          from: "assistant",
+          text: "done",
+          to: ["ana"],
+          at: new Date().toISOString(),
+        }),
     }),
     // What the chat holds, and what's watched, for the test to look at.
     "test.records": defineAction({
@@ -110,7 +131,11 @@ test({
         input: Record<string, unknown>,
         turn = true,
         callId?: string,
-      ) => rt.call<R>("test.tool", { tool: name, thread, input, turn, callId }, { actor: ana });
+        turnId?: string,
+      ) =>
+        rt.call<R>("test.tool", { tool: name, thread, input, turn, callId, turnId }, {
+          actor: ana,
+        });
       const records = <T>(collection: string) => rt.call<T[]>("test.records", { collection });
       const told = async (name: string) =>
         (await records<Message>("message")).filter((m) =>
@@ -178,6 +203,54 @@ test({
         `Job "server" (${server.id}) was stopped`,
       );
 
+      // Stop: a job of a turn still going stops with it, silently (cancelled, nobody woken); one
+      // of a turn that's over goes on (it has its own stop), as does one kept running.
+      const running = crypto.randomUUID(), over = crypto.randomUUID();
+      const doomed = await tool<Job>(
+        "start_job",
+        { command: "sleep 30", name: "doomed" },
+        true,
+        undefined,
+        running,
+      );
+      const kept = await tool<Job>(
+        "start_job",
+        { command: "sleep 30", name: "kept" },
+        true,
+        undefined,
+        over,
+      );
+      const served = await tool<Job>(
+        "start_job",
+        { command: "sleep 30", name: "served", keep: true },
+        true,
+        undefined,
+        running,
+      );
+      await rt.call("test.over", { thread, turn: over });
+      await rt.call("chat.stop", { thread }, { actor: ana });
+      const jobs = () =>
+        rt.call<Job[]>("computer.work", {
+          desk: desk._id,
+          work: "jobs.list",
+          input: {},
+          as: "agent:assistant",
+        }, { actor: ana });
+      const runningNow = async (id: string) => (await jobs()).find((j) => j.id === id)?.running;
+      await until(
+        async () => await runningNow(doomed.id) === false,
+        "the stopped turn's job stopped",
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      assertEquals(
+        [await runningNow(kept.id), await runningNow(served.id)],
+        [true, true],
+        "the finished turn's job and the kept one go on",
+      );
+      assertEquals((await told("doomed")).length, 0, "nobody woken");
+      await tool("stop_job", { id: kept.id });
+      await tool("stop_job", { id: served.id });
+
       // The computer stops while a job runs (its jobs with it); back, the job's gone: told so.
       const long = await tool<Job>("start_job", { command: "sleep 30", name: "long" });
       // And one whose step is asked again once the computer's back (its first answer lost): the
@@ -214,6 +287,8 @@ test({
           nap: [0, "stopped"],
           after: [0, "succeeded"],
           server: [0, "stopped"],
+          doomed: [0, "cancelled"],
+          kept: [0, "stopped"],
           long: [0, "unknown"],
           retried: [0, "unknown"],
         },
