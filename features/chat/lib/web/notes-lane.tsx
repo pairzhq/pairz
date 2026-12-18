@@ -25,7 +25,7 @@ import type { Mentioned } from "./composer.tsx";
 import { handDraft } from "./handed.ts";
 import { setNotesOpen, useNotesOpen } from "./lane.ts";
 import { names } from "./who.ts";
-import { RepliesLane, useReplies } from "./replies.tsx";
+import { RepliesLane, type Step } from "./replies.tsx";
 import { say } from "./words.ts";
 
 /** The one lane on the page, for the buttons that open it to name. */
@@ -90,6 +90,18 @@ export function NotesSwitch({ who, count }: { who: string; count?: number }): Re
   );
 }
 
+/** Where threads fold under their messages: the conversation's address, and the thread open. */
+export type Aside = {
+  /** The conversation's address, with no thread open. */
+  page: string;
+  in?: string;
+  /** The conversation, as the way down to a thread says it ("#launch"). */
+  name: string;
+  /** The thread the address opens beside it (`?thread=`), and the way down to it. */
+  open?: string;
+  steps: Step[];
+};
+
 /**
  * The conversation, and beside it the notes' lane while it's open; or, where
  * threads fold under their messages (`aside`), the thread open, in its place.
@@ -98,23 +110,24 @@ export function WithNotes(
   { who, lane, aside, children }: {
     who: string;
     lane?: Lane;
-    aside?: { conversation: string; in?: string; name: string };
+    aside?: Aside;
     children: ReactNode;
   },
 ): ReactNode {
   const notes = useNotesOpen(who) && !!lane;
-  const thread = useReplies(aside?.conversation ?? "");
-  const open = notes || (!!aside && !!thread);
+  const thread = aside?.open;
+  const open = notes || !!thread;
   return (
     <div className="chat-split" data-notes={open ? "open" : undefined}>
       <div className="chat-main">{children}</div>
       {aside && thread
         ? (
           <RepliesLane
-            conversation={aside.conversation}
-            message={thread}
+            page={aside.page}
+            open={thread}
             {...(aside.in ? { space: aside.in } : {})}
             name={aside.name}
+            steps={aside.steps}
           />
         )
         : notes && lane

@@ -64,6 +64,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.agentsIn` | Agents in {space} |
 | `chat.allChats` | All chats |
 | `chat.alsoSendTo` | Also send to {name} |
+| `chat.alsoSendToThread` | Also send to “{name}” |
 | `chat.anotherSpace` | another space |
 | `chat.answerAlways` | Yes, always |
 | `chat.answered` | What {agent} answered |
@@ -231,7 +232,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.openConversation` | Open conversation |
 | `chat.openNamed` | Open “{title}”, already here |
 | `chat.openNotes` | Open staff notes |
-| `chat.openParent` | Open {name} |
 | `chat.openSpace` | Open {space} |
 | `chat.otherSpaces` | one: {count} other space / other: {count} other spaces |
 | `chat.otherThreads` | Other conversations |
@@ -305,8 +305,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.thisWeek` | This week |
 | `chat.threadAsPage` | Open the thread as a page |
 | `chat.threadClose` | Close thread |
-| `chat.threadIn` | In {name} |
 | `chat.threadTitle` | Thread |
+| `chat.threadTrail` | Where this thread is |
 | `chat.timeLeft` | {time} left |
 | `chat.titleAtMost` | At most {count} characters |
 | `chat.to` | to |

@@ -4,7 +4,8 @@
  *
  * - **This chat**, the one open: renaming it, moving it to another space
  *   (spaces' picker), with everything in it, and archiving it, or restoring
- *   it (for staff notes, their chat).
+ *   it (for staff notes, their chat). A thread under a message goes where
+ *   its chat goes: it's neither renamed nor moved alone.
  * - **Chats** to go to: the latest few; while searching, the latest hundred,
  *   found by what they're called and what was said first and last, each
  *   saying its space; and the archived ones after them, said so (read only
@@ -24,6 +25,7 @@ import { type Listed, threadTitle, titleOf } from "./listed.ts";
 import { moveStep } from "./move.tsx";
 import { renameStep } from "./rename.tsx";
 import { plain } from "./plain.ts";
+import { hangs } from "./replies.tsx";
 import { say } from "./words.ts";
 
 type Space = { _id: string; name: string; kind: string };
@@ -75,18 +77,19 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
   if (open && thread) {
     const listed = [...threads, ...shelved].find((t) => t._id === open);
     const title = listed ? titleOf(listed) : threadTitle(thread) || say("thisChat");
+    const under = hangs(thread);
     groups.push({
       title: say("thisChatGroup"),
       order: 10,
       items: [
-        {
+        ...(under ? [] : [{
           key: "chat:rename-this",
           label: say("renameThisChat"),
-          icon: "pencil",
+          icon: "pencil" as const,
           keywords: [say("keywordTitle")],
           step: renameStep({ thread: open, title, call: ctx.call, channel: named_ }),
-        },
-        ...(thread.starter ? [] : [{
+        }]),
+        ...(thread.starter || under ? [] : [{
           key: "chat:move",
           label: say("moveThisChat"),
           icon: "move" as const,

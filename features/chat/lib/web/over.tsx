@@ -22,7 +22,7 @@ export function Over(
     space?: string;
     /** The conversation's side threads. */
     side?: string[];
-    /** The agents with a turn step live here now. */
+    /** The agents with a turn step live here now, or in one of its side threads. */
     live: string[];
   },
 ): ReactNode {
