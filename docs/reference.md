@@ -487,6 +487,7 @@ hand-written `input` always wins. With a hand-written `mod.ts`, supply `input` y
 | `description` | what it does, for people and for tools that list Actions                                                               |
 | `record`      | `false`: unrecorded, for reads and working state: inline in its caller's job, no events/commit                         |
 | `private`     | fields its calls are recorded without, as dot paths, in its input and its result                                       |
+| `retain`      | how long its calls' input and result stay on the record (`"30d"`, an hour at least); `false`, for good                 |
 | `atomic`      | `true`: it does only what commits with a transaction, so another's `tx.call` runs it there                             |
 | `as`          | a named system grant for `run`, e.g. `"inventory-adjust"`                                                              |
 | `transaction` | `true` runs the whole Action in one transaction and allows `tx.call` to join it                                        |
@@ -1070,6 +1071,7 @@ const runtime = await createRuntime({ store, features });
 | `fetch`      | what `ctx.fetch` calls outside services with                                                                                      |
 | `browsers`   | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
 | `fenceCheck` | how often an idle owner checks it still holds its store (5 000 ms); `false`, never                                                |
+| `retain`     | how long calls' input and result stay on the record, for Actions that don't say (for good); `retainSweep`: how often (an hour)    |
 | `testMode`   | a test server on this machine: it answers this machine alone, and lifts sign-in, ticket and browser limits ([tests](#tests))      |
 
 | Method                                              | What it does                                                                                                |
@@ -1170,13 +1172,15 @@ The log records what happened, with no bookkeeping tables beside it. Every event
 - **Collection writes:** the document after the write, the last version for a delete, without
   private fields. A write that changes nothing records nothing. `sys.` collections never record.
 - **Action calls:** `started` costs no commit of its own: it lands in the call's earliest commit,
-  ahead of all its effects. An Action's `private` fields stay out of both `input` and `result`.
+  ahead of all its effects. An Action's `private` fields stay out of both `input` and `result`. Past
+  its `retain`, both go, and the events say `dropped: true`
+  ([how long they stay](operations/stores.md#how-long-a-calls-input-and-result-stay)).
 - **Retries:** `runtime.call(action, input, { id })` is retryable. An id that completed answers its
-  recorded result without running. One still running is joined. Otherwise the call runs again. An id
-  reused for another action or input is refused (`id_conflict`). A call whose executor died fails
-  with `executor_lost`. A nested call's id names its caller, the Action, its number among identical
-  calls and its input, so a retry finds it wherever it's made
-  ([nested calls and retries](#nested-calls-and-retries)).
+  recorded result without running (none, past the Action's `retain`). One still running is joined.
+  Otherwise the call runs again. An id reused for another action or input is refused
+  (`id_conflict`). A call whose executor died fails with `executor_lost`. A nested call's id names
+  its caller, the Action, its number among identical calls and its input, so a retry finds it
+  wherever it's made ([nested calls and retries](#nested-calls-and-retries)).
 - **Timers:** an occurrence is the call `<timer>@<due time>`, and a failed one runs again as that
   same call.
 - **Causes:** every event names its cause, so the log is a tree you walk from any event back to the
@@ -1787,6 +1791,9 @@ What an app needs, a line each: the job, the API that does it, and the page that
   `durableStore` → [Stores](operations/stores.md).
 - Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs`, `r2Blobs`
   → [Blobs](operations/stores.md#blobs).
+- Keep calls' input and result on the record only so long → an Action's `retain`,
+  `createRuntime({ retain })` →
+  [How long they stay](operations/stores.md#how-long-a-calls-input-and-result-stay).
 - Run one instance per store, and deploy without losing requests → `runtime.lost`, `serve` →
   [One instance per store](architecture/topology.md#one-instance-per-store).
 - Serve many stores behind one address, a unit each (a project, a shop) →

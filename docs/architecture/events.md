@@ -12,7 +12,9 @@ call Actions when they come due.
 
 ## Events
 
-An event is an immutable fact in the owner's log.
+An event is a fact in the owner's log. Nothing deletes one, and nothing changes one but an Action's
+`retain`: past it, its calls' events lose their input and result
+([how long they stay](../operations/stores.md#how-long-a-calls-input-and-result-stay)).
 
 | Field   | What it holds                                                         |
 | ------- | --------------------------------------------------------------------- |
@@ -36,8 +38,9 @@ The runtime records 3 kinds of events of its own:
   goes without the collection's private fields.
 - **An Action's calls:** `action.started`, `action.completed` and `action.failed`, and
   `action.retried` when a call runs again. The call's input and result go without the Action's
-  private fields. An unrecorded Action (`record: false`) leaves no events of its calls; what it
-  writes is recorded as any write is, with no call as its cause.
+  private fields, and go entirely past its `retain` (`dropped: true`). An unrecorded Action
+  (`record: false`) leaves no events of its calls; what it writes is recorded as any write is, with
+  no call as its cause.
 - **A Processor's trouble:** `processor.retried`, and `processor.failed` with what failed.
 
 Maintenance SQL records `maintenance.sql`. Every other event is a feature's, and a feature declares
