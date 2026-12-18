@@ -1,0 +1,2133 @@
+{
+  "bench": {
+    "version": "1.0.0-rc.105",
+    "commit": "437a9d743",
+    "store": "pglite",
+    "turns": 50,
+    "warmup": 5,
+    "rounds": 3,
+    "rtt": 0,
+    "executor": "in-process",
+    "ledger": false,
+    "deno": "2.9.2",
+    "platform": "darwin-aarch64",
+    "at": "2026-12-18T03:03:52.412Z",
+    "units": {
+      "stats": "per exchange, over `turns` exchanges after `warmup`: median, mean, min, max",
+      "ms": "wall time of an exchange: from the person's message until the runtime is idle",
+      "roundTrips": "reads and commits (what --rtt simulates)",
+      "statements": "SQL statements the store sent",
+      "jobs": "jobs the owner sent to executors",
+      "calls": "calls executors made to the owner",
+      "modelCalls": "calls to the scripted model adapter, by agent (null with --remote)",
+      "writes": "documents the store's writes changed, by collection and op (durable only)",
+      "writeBytes": "the documents those writes left, as JSON",
+      "events": "events appended to the log, by family and type",
+      "eventDataBytes": "events' data, as JSON",
+      "eventBytes": "whole events, as JSON",
+      "blobBytes": "large values handed to the store as blobs",
+      "actionCalls": "Action calls on the record (action.started), by Action",
+      "processorRuns": "Processor deliveries run (each try), by Processor"
+    }
+  },
+  "scenarios": {
+    "plain": {
+      "about": "A person's message; the agent answers.",
+      "exchanges": 50,
+      "ms": {
+        "median": 8.65,
+        "mean": 9,
+        "min": 7.45,
+        "max": 12.24,
+        "p95": 11.22,
+        "samples": [
+          10.01,
+          9.84,
+          10.99,
+          9.21,
+          10.05,
+          11.56,
+          9.92,
+          9.84,
+          10.67,
+          12.24,
+          10.45,
+          9.65,
+          9.68,
+          11.22,
+          9.32,
+          8.16,
+          8.2,
+          9.03,
+          9.11,
+          8.97,
+          8.24,
+          8.61,
+          8.6,
+          7.94,
+          7.66,
+          9.57,
+          8.65,
+          7.94,
+          8.46,
+          9.64,
+          8.21,
+          7.84,
+          8.47,
+          8.15,
+          7.58,
+          7.45,
+          8.59,
+          8.01,
+          7.79,
+          9.75,
+          10.55,
+          8.59,
+          8.04,
+          8.69,
+          8.27,
+          7.98,
+          8.71,
+          8.38,
+          7.81,
+          7.79
+        ]
+      },
+      "roundTrips": {
+        "median": 5,
+        "mean": 5.04,
+        "min": 5,
+        "max": 6
+      },
+      "statements": {
+        "median": 7,
+        "mean": 7.04,
+        "min": 7,
+        "max": 8
+      },
+      "jobs": {
+        "median": 2,
+        "mean": 2,
+        "min": 2,
+        "max": 2
+      },
+      "calls": {
+        "median": 15,
+        "mean": 15,
+        "min": 15,
+        "max": 15
+      },
+      "modelCalls": {
+        "median": 1,
+        "mean": 1,
+        "min": 1,
+        "max": 1
+      },
+      "modelCallsByAgent": {
+        "assistant": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "writes": {
+        "median": 4,
+        "mean": 4,
+        "min": 4,
+        "max": 4
+      },
+      "writesByCollection": {
+        "message": {
+          "insert": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 975,
+        "mean": 975.22,
+        "min": 975,
+        "max": 977
+      },
+      "events": {
+        "median": 7,
+        "mean": 7,
+        "min": 7,
+        "max": 7
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 4,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "other": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "message.created": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "thread.updated": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "turn.requested": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "eventDataBytes": {
+        "median": 1759,
+        "mean": 1759.14,
+        "min": 1758,
+        "max": 1761
+      },
+      "eventBytes": {
+        "median": 2908,
+        "mean": 2906.94,
+        "min": 2900,
+        "max": 2910
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 1,
+        "mean": 1,
+        "min": 1,
+        "max": 1
+      },
+      "processorRunsByName": {
+        "chat.turn": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      }
+    },
+    "tool": {
+      "about": "A person's message; the agent calls a tool, then answers.",
+      "exchanges": 50,
+      "ms": {
+        "median": 11.88,
+        "mean": 12.13,
+        "min": 10.54,
+        "max": 17.84,
+        "p95": 16.13,
+        "samples": [
+          13,
+          11.62,
+          11.12,
+          12.7,
+          12.03,
+          11.69,
+          12.67,
+          12.12,
+          14.14,
+          11.99,
+          11.01,
+          16.13,
+          16.31,
+          17.84,
+          14.26,
+          11.34,
+          11.27,
+          11.33,
+          12.51,
+          12.02,
+          12.84,
+          12.67,
+          12.01,
+          12.59,
+          11.54,
+          12.08,
+          11.88,
+          11.75,
+          12.34,
+          11.07,
+          11.18,
+          10.91,
+          11.16,
+          11.19,
+          11.04,
+          12.49,
+          12.13,
+          11.25,
+          12.38,
+          11.23,
+          11.76,
+          11.34,
+          11.27,
+          12.12,
+          11.08,
+          11.35,
+          10.54,
+          10.62,
+          12.3,
+          11.14
+        ]
+      },
+      "roundTrips": {
+        "median": 8,
+        "mean": 8.06,
+        "min": 8,
+        "max": 9
+      },
+      "statements": {
+        "median": 15,
+        "mean": 15.06,
+        "min": 15,
+        "max": 16
+      },
+      "jobs": {
+        "median": 2,
+        "mean": 2,
+        "min": 2,
+        "max": 2
+      },
+      "calls": {
+        "median": 18,
+        "mean": 18,
+        "min": 18,
+        "max": 18
+      },
+      "modelCalls": {
+        "median": 2,
+        "mean": 2,
+        "min": 2,
+        "max": 2
+      },
+      "modelCallsByAgent": {
+        "assistant": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "writes": {
+        "median": 8,
+        "mean": 8,
+        "min": 8,
+        "max": 8
+      },
+      "writesByCollection": {
+        "intent": {
+          "delete": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "replace": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "update": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          }
+        },
+        "message": {
+          "insert": {
+            "median": 3,
+            "mean": 3,
+            "min": 3,
+            "max": 3
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 1855,
+        "mean": 1855.22,
+        "min": 1855,
+        "max": 1857
+      },
+      "events": {
+        "median": 8,
+        "mean": 8,
+        "min": 8,
+        "max": 8
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "other": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "message.created": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "thread.updated": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "turn.requested": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "eventDataBytes": {
+        "median": 2180,
+        "mean": 2180.08,
+        "min": 2177,
+        "max": 2182
+      },
+      "eventBytes": {
+        "median": 3506,
+        "mean": 3504.98,
+        "min": 3498,
+        "max": 3508
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 1,
+        "mean": 1,
+        "min": 1,
+        "max": 1
+      },
+      "processorRunsByName": {
+        "chat.turn": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      }
+    },
+    "fan-out": {
+      "about": "A person's message to three agents; each answers, in parallel.",
+      "exchanges": 50,
+      "ms": {
+        "median": 17.47,
+        "mean": 17.54,
+        "min": 15.71,
+        "max": 20.84,
+        "p95": 19.82,
+        "samples": [
+          18.05,
+          18.15,
+          19.34,
+          18.68,
+          16.28,
+          17.47,
+          17.7,
+          16.53,
+          16.3,
+          15.76,
+          16.12,
+          15.8,
+          17.84,
+          17.61,
+          16.78,
+          18.54,
+          17.27,
+          16.24,
+          16.95,
+          17.4,
+          16.27,
+          20.44,
+          19.49,
+          16.15,
+          18.07,
+          16.56,
+          16.05,
+          16.76,
+          16,
+          15.71,
+          17.75,
+          17.01,
+          16.95,
+          18.96,
+          18.45,
+          16.15,
+          17.46,
+          17.02,
+          16.6,
+          18.03,
+          18.31,
+          19.58,
+          20.84,
+          19.43,
+          19.82,
+          18.44,
+          17.73,
+          16.65,
+          17.83,
+          17.78
+        ]
+      },
+      "roundTrips": {
+        "median": 10,
+        "mean": 10.08,
+        "min": 10,
+        "max": 11
+      },
+      "statements": {
+        "median": 16,
+        "mean": 16.08,
+        "min": 16,
+        "max": 17
+      },
+      "jobs": {
+        "median": 4,
+        "mean": 4,
+        "min": 4,
+        "max": 4
+      },
+      "calls": {
+        "median": 35,
+        "mean": 35,
+        "min": 35,
+        "max": 35
+      },
+      "modelCalls": {
+        "median": 3,
+        "mean": 3,
+        "min": 3,
+        "max": 3
+      },
+      "modelCallsByAgent": {
+        "a": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "b": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "c": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "writes": {
+        "median": 8,
+        "mean": 8,
+        "min": 8,
+        "max": 8
+      },
+      "writesByCollection": {
+        "message": {
+          "insert": {
+            "median": 4,
+            "mean": 4,
+            "min": 4,
+            "max": 4
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 4,
+            "mean": 4,
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 1988,
+        "mean": 1986.42,
+        "min": 1984,
+        "max": 1988
+      },
+      "events": {
+        "median": 13,
+        "mean": 13,
+        "min": 13,
+        "max": 13
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 8,
+          "mean": 8,
+          "min": 8,
+          "max": 8
+        },
+        "other": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "message.created": {
+          "median": 4,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "thread.updated": {
+          "median": 4,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "turn.requested": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      },
+      "eventDataBytes": {
+        "median": 3341,
+        "mean": 3339.32,
+        "min": 3336,
+        "max": 3341
+      },
+      "eventBytes": {
+        "median": 5476,
+        "mean": 5473.72,
+        "min": 5459,
+        "max": 5476
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 3,
+        "mean": 3,
+        "min": 3,
+        "max": 3
+      },
+      "processorRunsByName": {
+        "chat.turn": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      }
+    },
+    "ask-agent": {
+      "about": "The agent asks a helper in a subthread and waits (await); the reply resumes it.",
+      "exchanges": 50,
+      "ms": {
+        "median": 29.91,
+        "mean": 29.94,
+        "min": 26.02,
+        "max": 35,
+        "p95": 33.86,
+        "samples": [
+          28.02,
+          30.44,
+          28.91,
+          30.82,
+          28.31,
+          26.86,
+          29.68,
+          28.87,
+          27.27,
+          29.4,
+          29.55,
+          28.44,
+          28.79,
+          28.71,
+          28.63,
+          29.74,
+          30.82,
+          30.03,
+          31.13,
+          30.41,
+          27.67,
+          26.02,
+          28.19,
+          27.68,
+          29.12,
+          29.23,
+          27.78,
+          28.1,
+          30.06,
+          30.85,
+          30.76,
+          29.96,
+          30.11,
+          29.96,
+          29.3,
+          29.08,
+          29.63,
+          32.29,
+          30.65,
+          31.9,
+          33.52,
+          33.86,
+          34.06,
+          32.06,
+          35,
+          31.52,
+          30.46,
+          31.3,
+          29.91,
+          32.36
+        ]
+      },
+      "roundTrips": {
+        "median": 18,
+        "mean": 18.18,
+        "min": 18,
+        "max": 19
+      },
+      "statements": {
+        "median": 28,
+        "mean": 28.18,
+        "min": 28,
+        "max": 29
+      },
+      "jobs": {
+        "median": 5,
+        "mean": 5,
+        "min": 5,
+        "max": 5
+      },
+      "calls": {
+        "median": 77,
+        "mean": 77.4,
+        "min": 55,
+        "max": 93
+      },
+      "modelCalls": {
+        "median": 3,
+        "mean": 3,
+        "min": 3,
+        "max": 3
+      },
+      "modelCallsByAgent": {
+        "helper": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "lead": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "writes": {
+        "median": 11,
+        "mean": 11,
+        "min": 11,
+        "max": 11
+      },
+      "writesByCollection": {
+        "call": {
+          "insert": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "update": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          }
+        },
+        "message": {
+          "insert": {
+            "median": 5,
+            "mean": 5,
+            "min": 5,
+            "max": 5
+          }
+        },
+        "thread": {
+          "insert": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "update": {
+            "median": 3,
+            "mean": 3,
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 3616,
+        "mean": 3616.22,
+        "min": 3616,
+        "max": 3618
+      },
+      "events": {
+        "median": 16,
+        "mean": 16,
+        "min": 16,
+        "max": 16
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 11,
+          "mean": 11,
+          "min": 11,
+          "max": 11
+        },
+        "other": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.created": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.updated": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "message.created": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        },
+        "thread.created": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "thread.updated": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "turn.requested": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      },
+      "eventDataBytes": {
+        "median": 5292,
+        "mean": 5292.04,
+        "min": 5289,
+        "max": 5294
+      },
+      "eventBytes": {
+        "median": 8169,
+        "mean": 8168.74,
+        "min": 8154,
+        "max": 8171
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 4,
+        "mean": 4,
+        "min": 4,
+        "max": 4
+      },
+      "processorRunsByName": {
+        "chat.call": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "chat.turn": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      }
+    },
+    "approval": {
+      "about": "The agent's tool asks the person for a yes, and its run waits; the person says yes, the call runs again, and the agent answers.",
+      "exchanges": 50,
+      "ms": {
+        "median": 27.84,
+        "mean": 27.95,
+        "min": 25.92,
+        "max": 30.74,
+        "p95": 30.18,
+        "samples": [
+          28.84,
+          28.66,
+          28.43,
+          27.37,
+          26.26,
+          29.45,
+          28.07,
+          29.46,
+          30.18,
+          29.12,
+          30.23,
+          27.42,
+          26.94,
+          28.48,
+          28.69,
+          28.41,
+          27.5,
+          27,
+          28.92,
+          27.72,
+          27.22,
+          26.74,
+          27.88,
+          28.65,
+          27.47,
+          27.84,
+          28.81,
+          27.04,
+          27.4,
+          27.46,
+          27.09,
+          27.43,
+          28.05,
+          27,
+          28.64,
+          26.96,
+          27.77,
+          27.19,
+          25.94,
+          25.92,
+          28.89,
+          27.33,
+          28.49,
+          26.94,
+          30.74,
+          28.65,
+          26.92,
+          27.97,
+          28.49,
+          27.45
+        ]
+      },
+      "roundTrips": {
+        "median": 19,
+        "mean": 19.14,
+        "min": 19,
+        "max": 20
+      },
+      "statements": {
+        "median": 35,
+        "mean": 35.14,
+        "min": 35,
+        "max": 36
+      },
+      "jobs": {
+        "median": 6,
+        "mean": 6,
+        "min": 6,
+        "max": 6
+      },
+      "calls": {
+        "median": 46,
+        "mean": 46,
+        "min": 46,
+        "max": 46
+      },
+      "modelCalls": {
+        "median": 2,
+        "mean": 2,
+        "min": 2,
+        "max": 2
+      },
+      "modelCallsByAgent": {
+        "asker": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "writes": {
+        "median": 18,
+        "mean": 18,
+        "min": 18,
+        "max": 18
+      },
+      "writesByCollection": {
+        "call": {
+          "insert": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "update": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          }
+        },
+        "intent": {
+          "delete": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          },
+          "replace": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "message": {
+          "insert": {
+            "median": 6,
+            "mean": 6,
+            "min": 6,
+            "max": 6
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 4,
+            "mean": 4,
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 4777,
+        "mean": 4775.42,
+        "min": 4773,
+        "max": 4777
+      },
+      "events": {
+        "median": 18,
+        "mean": 18,
+        "min": 18,
+        "max": 18
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 4,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "collection": {
+          "median": 12,
+          "mean": 12,
+          "min": 12,
+          "max": 12
+        },
+        "other": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "action.started": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "call.created": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.updated": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "message.created": {
+          "median": 6,
+          "mean": 6,
+          "min": 6,
+          "max": 6
+        },
+        "thread.updated": {
+          "median": 4,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "turn.requested": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "eventDataBytes": {
+        "median": 5472,
+        "mean": 5470.3,
+        "min": 5467,
+        "max": 5472
+      },
+      "eventBytes": {
+        "median": 8638,
+        "mean": 8636.2,
+        "min": 8628,
+        "max": 8638
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "processorRuns": {
+        "median": 3,
+        "mean": 3,
+        "min": 3,
+        "max": 3
+      },
+      "processorRunsByName": {
+        "chat.call": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "chat.turn": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      }
+    },
+    "await-x3": {
+      "about": "The agent sends one message to three agents (await), and resumes once all three have replied.",
+      "exchanges": 50,
+      "ms": {
+        "median": 33.67,
+        "mean": 34.2,
+        "min": 30.95,
+        "max": 48.05,
+        "p95": 38.46,
+        "samples": [
+          32.61,
+          31.49,
+          31.28,
+          33.62,
+          33.06,
+          33.61,
+          33.33,
+          34,
+          33.83,
+          32.82,
+          34.02,
+          34.75,
+          33.81,
+          32.99,
+          33.67,
+          33.78,
+          32.69,
+          33.59,
+          32.77,
+          33.2,
+          33.36,
+          33.07,
+          35.2,
+          32.28,
+          33.33,
+          35.34,
+          35.34,
+          31.59,
+          30.95,
+          33.92,
+          33.7,
+          33.89,
+          32.87,
+          33.34,
+          32.91,
+          36.13,
+          38.46,
+          32.77,
+          34.06,
+          33.46,
+          48.05,
+          43.07,
+          35.77,
+          34.55,
+          33.35,
+          36.43,
+          35,
+          33.99,
+          34.88,
+          34.13
+        ]
+      },
+      "roundTrips": {
+        "median": 19,
+        "mean": 19.18,
+        "min": 19,
+        "max": 20
+      },
+      "statements": {
+        "median": 32,
+        "mean": 32.18,
+        "min": 32,
+        "max": 33
+      },
+      "jobs": {
+        "median": 7,
+        "mean": 7,
+        "min": 7,
+        "max": 7
+      },
+      "calls": {
+        "median": 60,
+        "mean": 60,
+        "min": 60,
+        "max": 60
+      },
+      "modelCalls": {
+        "median": 5,
+        "mean": 5,
+        "min": 5,
+        "max": 5
+      },
+      "modelCallsByAgent": {
+        "a": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "b": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "c": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "gatherer": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        }
+      },
+      "writes": {
+        "median": 17,
+        "mean": 17,
+        "min": 17,
+        "max": 17
+      },
+      "writesByCollection": {
+        "call": {
+          "insert": {
+            "median": 1,
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "update": {
+            "median": 3,
+            "mean": 3,
+            "min": 3,
+            "max": 3
+          }
+        },
+        "message": {
+          "insert": {
+            "median": 7,
+            "mean": 7,
+            "min": 7,
+            "max": 7
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 6,
+            "mean": 6,
+            "min": 6,
+            "max": 6
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 5452,
+        "mean": 5450.62,
+        "min": 5446,
+        "max": 5452
+      },
+      "events": {
+        "median": 24,
+        "mean": 24,
+        "min": 24,
+        "max": 24
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 17,
+          "mean": 17,
+          "min": 17,
+          "max": 17
+        },
+        "other": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.created": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.updated": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "message.created": {
+          "median": 7,
+          "mean": 7,
+          "min": 7,
+          "max": 7
+        },
+        "thread.updated": {
+          "median": 6,
+          "mean": 6,
+          "min": 6,
+          "max": 6
+        },
+        "turn.requested": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "eventDataBytes": {
+        "median": 8020,
+        "mean": 8018.5,
+        "min": 8013,
+        "max": 8020
+      },
+      "eventBytes": {
+        "median": 12405,
+        "mean": 12410,
+        "min": 12398,
+        "max": 12429
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 6,
+        "mean": 6,
+        "min": 6,
+        "max": 6
+      },
+      "processorRunsByName": {
+        "chat.call": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "chat.turn": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      }
+    },
+    "notify-rounds": {
+      "about": "The agent sends a helper a message (notify) and answers; the helper's reply wakes it, and it sends the next: 3 rounds, then it answers.",
+      "exchanges": 50,
+      "ms": {
+        "median": 53.22,
+        "mean": 54.14,
+        "min": 48.63,
+        "max": 65.46,
+        "p95": 62.3,
+        "samples": [
+          52.31,
+          64.68,
+          62.3,
+          57.37,
+          58.73,
+          53.03,
+          48.63,
+          49.81,
+          52.16,
+          54.22,
+          51.12,
+          54.25,
+          56.8,
+          51.38,
+          51.2,
+          54.93,
+          50.7,
+          49.23,
+          51.9,
+          53.03,
+          51.96,
+          53.87,
+          54.71,
+          52.88,
+          52.87,
+          51.65,
+          53.12,
+          57.36,
+          52.85,
+          53.4,
+          56.63,
+          55.75,
+          54.91,
+          53.19,
+          53.22,
+          50.88,
+          51.97,
+          55.11,
+          52.14,
+          54.84,
+          65.46,
+          54.4,
+          51.1,
+          51.87,
+          54.08,
+          56.28,
+          53.05,
+          54.56,
+          57.7,
+          57.34
+        ]
+      },
+      "roundTrips": {
+        "median": 29,
+        "mean": 29.28,
+        "min": 29,
+        "max": 30
+      },
+      "statements": {
+        "median": 52,
+        "mean": 52.28,
+        "min": 52,
+        "max": 53
+      },
+      "jobs": {
+        "median": 11,
+        "mean": 11,
+        "min": 11,
+        "max": 11
+      },
+      "calls": {
+        "median": 85,
+        "mean": 85,
+        "min": 85,
+        "max": 85
+      },
+      "modelCalls": {
+        "median": 10,
+        "mean": 10,
+        "min": 10,
+        "max": 10
+      },
+      "modelCallsByAgent": {
+        "caller": {
+          "median": 7,
+          "mean": 7,
+          "min": 7,
+          "max": 7
+        },
+        "replier": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        }
+      },
+      "writes": {
+        "median": 31,
+        "mean": 31,
+        "min": 31,
+        "max": 31
+      },
+      "writesByCollection": {
+        "call": {
+          "insert": {
+            "median": 3,
+            "mean": 3,
+            "min": 3,
+            "max": 3
+          },
+          "update": {
+            "median": 3,
+            "mean": 3,
+            "min": 3,
+            "max": 3
+          }
+        },
+        "message": {
+          "insert": {
+            "median": 14,
+            "mean": 14,
+            "min": 14,
+            "max": 14
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 11,
+            "mean": 11,
+            "min": 11,
+            "max": 11
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 10472,
+        "mean": 10471.12,
+        "min": 10461,
+        "max": 10472
+      },
+      "events": {
+        "median": 40,
+        "mean": 40,
+        "min": 40,
+        "max": 40
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 31,
+          "mean": 31,
+          "min": 31,
+          "max": 31
+        },
+        "other": {
+          "median": 7,
+          "mean": 7,
+          "min": 7,
+          "max": 7
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.created": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "call.updated": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "message.created": {
+          "median": 14,
+          "mean": 14,
+          "min": 14,
+          "max": 14
+        },
+        "thread.updated": {
+          "median": 11,
+          "mean": 11,
+          "min": 11,
+          "max": 11
+        },
+        "turn.requested": {
+          "median": 7,
+          "mean": 7,
+          "min": 7,
+          "max": 7
+        }
+      },
+      "eventDataBytes": {
+        "median": 14750,
+        "mean": 14748.98,
+        "min": 14738,
+        "max": 14750
+      },
+      "eventBytes": {
+        "median": 22344,
+        "mean": 22327.08,
+        "min": 22292,
+        "max": 22344
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 10,
+        "mean": 10,
+        "min": 10,
+        "max": 10
+      },
+      "processorRunsByName": {
+        "chat.call": {
+          "median": 3,
+          "mean": 3,
+          "min": 3,
+          "max": 3
+        },
+        "chat.turn": {
+          "median": 7,
+          "mean": 7,
+          "min": 7,
+          "max": 7
+        }
+      }
+    },
+    "notify-busy": {
+      "about": "The agent sends two helpers a message each (notify), and both replies land while its run is still working: rc.105 wakes it once per reply, rc.106 once for both.",
+      "exchanges": 50,
+      "ms": {
+        "median": 36.67,
+        "mean": 37.68,
+        "min": 33.11,
+        "max": 59.25,
+        "p95": 49.5,
+        "samples": [
+          36.79,
+          43.31,
+          49.5,
+          59.25,
+          50.69,
+          41.18,
+          39.8,
+          41.05,
+          37.25,
+          37.26,
+          36.39,
+          39.33,
+          39.33,
+          37.4,
+          35.56,
+          37.82,
+          34.69,
+          35.89,
+          35.77,
+          33.14,
+          37.42,
+          35.56,
+          35.65,
+          37.15,
+          37.62,
+          33.11,
+          34.82,
+          34.2,
+          35.79,
+          33.55,
+          38.78,
+          36.45,
+          36.35,
+          39.05,
+          36.34,
+          34.33,
+          36.08,
+          36.67,
+          34.4,
+          37.84,
+          34.67,
+          35.94,
+          36.77,
+          36.89,
+          35.92,
+          36.59,
+          34.35,
+          36.9,
+          37.44,
+          35.82
+        ]
+      },
+      "roundTrips": {
+        "median": 19,
+        "mean": 19.22,
+        "min": 19,
+        "max": 20
+      },
+      "statements": {
+        "median": 34,
+        "mean": 34.22,
+        "min": 34,
+        "max": 35
+      },
+      "jobs": {
+        "median": 8,
+        "mean": 8,
+        "min": 8,
+        "max": 8
+      },
+      "calls": {
+        "median": 61,
+        "mean": 61,
+        "min": 61,
+        "max": 61
+      },
+      "modelCalls": {
+        "median": 6,
+        "mean": 6,
+        "min": 6,
+        "max": 6
+      },
+      "modelCallsByAgent": {
+        "busy": {
+          "median": 4,
+          "mean": 4,
+          "min": 4,
+          "max": 4
+        },
+        "x": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "y": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "writes": {
+        "median": 21,
+        "mean": 21,
+        "min": 21,
+        "max": 21
+      },
+      "writesByCollection": {
+        "call": {
+          "insert": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "median": 2,
+            "mean": 2,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "message": {
+          "insert": {
+            "median": 9,
+            "mean": 9,
+            "min": 9,
+            "max": 9
+          }
+        },
+        "thread": {
+          "update": {
+            "median": 8,
+            "mean": 8,
+            "min": 8,
+            "max": 8
+          }
+        }
+      },
+      "writeBytes": {
+        "median": 6258,
+        "mean": 6256.82,
+        "min": 6250,
+        "max": 6258
+      },
+      "events": {
+        "median": 28,
+        "mean": 28,
+        "min": 28,
+        "max": 28
+      },
+      "eventsByFamily": {
+        "action": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "collection": {
+          "median": 21,
+          "mean": 21,
+          "min": 21,
+          "max": 21
+        },
+        "other": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "eventsByType": {
+        "action.completed": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "action.started": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        },
+        "call.created": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "call.updated": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "message.created": {
+          "median": 9,
+          "mean": 9,
+          "min": 9,
+          "max": 9
+        },
+        "thread.updated": {
+          "median": 8,
+          "mean": 8,
+          "min": 8,
+          "max": 8
+        },
+        "turn.requested": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      },
+      "eventDataBytes": {
+        "median": 9045,
+        "mean": 9043.74,
+        "min": 9037,
+        "max": 9045
+      },
+      "eventBytes": {
+        "median": 13899,
+        "mean": 13908.64,
+        "min": 13891,
+        "max": 13927
+      },
+      "blobBytes": {
+        "median": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "actionCalls": {
+        "chat.send": {
+          "median": 1,
+          "mean": 1,
+          "min": 1,
+          "max": 1
+        }
+      },
+      "processorRuns": {
+        "median": 7,
+        "mean": 7,
+        "min": 7,
+        "max": 7
+      },
+      "processorRunsByName": {
+        "chat.call": {
+          "median": 2,
+          "mean": 2,
+          "min": 2,
+          "max": 2
+        },
+        "chat.turn": {
+          "median": 5,
+          "mean": 5,
+          "min": 5,
+          "max": 5
+        }
+      }
+    }
+  }
+}
