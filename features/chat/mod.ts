@@ -53,8 +53,6 @@ import resourceUsageNames from "./resources/usageNames.ts";
 import scheduleChatKeep from "./schedules/chat.keep.ts";
 import scheduleChatPrune from "./schedules/chat.prune.ts";
 import scheduleChatUnmark from "./schedules/chat.unmark.ts";
-import scheduleChatUpgradeCalls from "./schedules/chat.upgradeCalls.ts";
-import scheduleChatUpgradeIntents from "./schedules/chat.upgradeIntents.ts";
 import viewContext from "./views/context.ts";
 import viewHistory from "./views/history.ts";
 import viewLlmMessage from "./views/llm.message.ts";
@@ -2314,8 +2312,6 @@ export const chat: Feature = defineFeature({
     "chat.keep": scheduleChatKeep,
     "chat.prune": scheduleChatPrune,
     "chat.unmark": scheduleChatUnmark,
-    "chat.upgradeCalls": scheduleChatUpgradeCalls,
-    "chat.upgradeIntents": scheduleChatUpgradeIntents,
   },
   views: {
     "context": viewContext,

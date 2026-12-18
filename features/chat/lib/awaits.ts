@@ -70,3 +70,26 @@ export async function checkOff(system: Context, step: string, entries: string[],
     ...(home.by ? { by: home.by } : {}),
   }, { id: `${parked.turn}:${step}:resumed` });
 }
+
+/**
+ * The replies to what a step sent and asked that came before it was written (they found no
+ * step to check off, see `chat.reply`), checked off now: if they were all, its run resumes.
+ */
+export async function early(
+  ctx: Context,
+  agent: string,
+  step: string,
+  awaits: string[],
+  home: Home,
+) {
+  const system = ctx.as();
+  const sent = [...new Set(awaits.map((entry) => entry.slice(0, entry.indexOf("\n"))))];
+  const replies = await system.db.collection<Message>("message").find({ replyTo: { $in: sent } });
+  const came = replies.flatMap((reply) => {
+    if (reply.private || !reply.to.includes(agent)) return [];
+    const to = awaits.filter((entry) => entry.startsWith(`${reply.replyTo}\n`)).map(owedBy);
+    const owed = owedOf({ to }, reply);
+    return owed ? [awaitOf(reply.replyTo!, owed)] : [];
+  });
+  if (came.length) await checkOff(system, step, [...new Set(came)], home);
+}

@@ -2796,15 +2796,21 @@ export async function createOwner(
   // one done is recorded; one failing stops the owner from opening.
   if (own) {
     upgrading = true;
+    const id = `upgrades-${crypto.randomUUID()}`;
     const executor: Executor = createExecutor({
       features: options.features,
       transport: own,
-      id: "upgrades",
+      id,
       key: options.key,
       metrics,
       fetch: outside,
       ...(testMode ? { testMode: true } : {}),
     });
+    // It's sent nothing more from the moment it goes: what's sent next waits for the others.
+    const retire = async () => {
+      await hypervisor.shutdownWorker(id).catch(() => {});
+      await executor.stop().catch(() => {});
+    };
     try {
       await executor.ready;
       for (const action of upgrades) {
@@ -2818,12 +2824,13 @@ export async function createOwner(
         );
       }
     } catch (error) {
-      await executor.stop().catch(() => {});
+      await retire();
       await stop(0).catch(() => {});
       throw error;
+    } finally {
+      upgrading = false;
     }
-    await executor.stop();
-    upgrading = false;
+    await retire();
   }
 
   // Recover: resume every Processor from its durable cursor, then every timer.
