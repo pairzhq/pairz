@@ -888,6 +888,38 @@ each(
 );
 
 each(
+  "replies to what a turn sent without waiting wake it once together, not once each",
+  async (make) => {
+    // The lead asks twice without waiting, in two steps, and answers; both replies come while it
+    // still works. One turn for each reply let two agents wake each other into hundreds of turns
+    // (2026-12-17): the first wake takes in every reply in by then, and the other exits.
+    const { runtime, calls, send } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        delayMs: 100,
+        script: ({ turn }) =>
+          turn === 0
+            ? { send: [{ to: "helper", text: "Check A.", in: "subthread", mode: "notify" }] }
+            : turn === 1
+            ? { send: [{ to: "helper", text: "Check B.", in: "subthread", mode: "notify" }] }
+            : turn === 2
+            ? "Both asked."
+            : "Both checked.",
+      },
+      helper: { script: ({ last }) => text(last).includes("Check A.") ? "A ok" : "B ok" },
+    });
+    await send({ text: "go", from: "ana" });
+    const lead = calls.filter((c) => c.agent === "lead");
+    // Its turn's three calls, then one for both replies.
+    assertEquals(lead.length, 4);
+    const seen = lead[3].messages.map(text).join("\n");
+    assert(seen.includes("A ok") && seen.includes("B ok"), seen);
+    assertEquals(calls.filter((c) => c.agent === "helper").length, 2);
+    await runtime.close();
+  },
+);
+
+each(
   "a turn has a home: an answer from a subthread starts the asker's next turn where it asked",
   async (make) => {
     const { runtime, calls, send, history, store } = await start(make, {
