@@ -1,8 +1,10 @@
 /**
- * Finding a connection's tool by what it does: BM25 over each tool's server,
- * name (weighted most), description and top-level parameter names, all split
- * into words (`createIssue`, `create_issue` and "create issue" are the same).
- * In the process, from what's stored: no network, no embeddings.
+ * Finding a tool by what it does: BM25 over each tool's source, name
+ * (weighted most), description and top-level parameter names, all split into
+ * words (`createIssue`, `create_issue` and "create issue" are the same).
+ * In the process, from what's given: no network, no embeddings. It knows
+ * nothing of MCP: any tool that has a name, a description and an input
+ * schema can be searched (MCP connections are its only source for now).
  */
 
 const STOP = new Set(
@@ -29,25 +31,30 @@ export function words(text: string): string[] {
     .map(stem);
 }
 
-/** What's searched of one tool, and how much each part counts. */
-export type Indexed = { server: string; name: string; description: string; params: string[] };
-const WEIGHT = { server: 1, name: 3, description: 1, params: 2 };
+/** A tool, as search sees it. source: where it comes from (an MCP server's name, say). */
+export type ToolEntry = {
+  name: string;
+  description?: string;
+  input?: { properties?: Record<string, unknown> };
+  source: string;
+};
+/** How much each part of an entry counts. */
+const WEIGHT = { source: 1, name: 3, description: 1, params: 2 };
 
 const K1 = 1.2;
 const B = 0.75;
 
-/** The best `limit` of `items` for `query`, best first; none that share no word with it. */
-export function search<T>(items: T[], indexed: (item: T) => Indexed, query: string, limit: number) {
-  const docs = items.map((item) => {
-    const of = indexed(item);
+/** The best `limit` of `entries` for `query`, best first; none that share no word with it. */
+export function search<T extends ToolEntry>(entries: T[], query: string, limit: number): T[] {
+  const docs = entries.map((item) => {
     const counts = new Map<string, number>();
     const add = (text: string, weight: number) => {
       for (const w of words(text)) counts.set(w, (counts.get(w) ?? 0) + weight);
     };
-    add(of.server, WEIGHT.server);
-    add(of.name, WEIGHT.name);
-    add(of.description, WEIGHT.description);
-    for (const p of of.params) add(p, WEIGHT.params);
+    add(item.source, WEIGHT.source);
+    add(item.name, WEIGHT.name);
+    add(item.description ?? "", WEIGHT.description);
+    for (const p of Object.keys(item.input?.properties ?? {})) add(p, WEIGHT.params);
     let length = 0;
     for (const n of counts.values()) length += n;
     return { item, counts, length };

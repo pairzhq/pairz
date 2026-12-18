@@ -125,23 +125,20 @@ function searchTool(offered: Map<string, Offered>, short: Connection[]): Tool {
       required: ["query"],
     },
     run: (args: { query: string; server?: string; limit?: number }) => {
-      const pool = [...offered.entries()].filter(([, o]) =>
-        !args.server || o.doc.name === args.server
-      );
-      const found = search(
-        pool,
-        ([, { doc, tool }]) => ({
-          server: doc.name,
-          name: tool.name,
-          description: tool.description,
-          params: Object.keys((tool.input.properties ?? {}) as Record<string, unknown>),
-        }),
-        args.query,
-        Math.min(args.limit ?? 5, 10),
-      );
+      // Each offered tool as an entry any source could give; its connection along.
+      const entries = [...offered].map(([as, { doc, tool }]) => ({
+        name: tool.name,
+        description: tool.description,
+        input: tool.input,
+        source: doc.name,
+        as,
+        doc,
+        tool,
+      })).filter((e) => !args.server || e.source === args.server);
+      const found = search(entries, args.query, Math.min(args.limit ?? 5, 10));
       if (!found.length) return Promise.resolve("No tool matched: try other words, or no server.");
       return Promise.resolve(JSON.stringify(
-        found.map(([as, { doc, tool }]) => ({
+        found.map(({ as, doc, tool }) => ({
           tool: as,
           server: doc.name,
           description: tool.description,
