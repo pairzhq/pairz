@@ -41,7 +41,7 @@ import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { withLatency } from "../../stores/latency/mod.ts";
-import chat, { type Message, question, ranAgain, tool } from "../../features/chat/mod.ts";
+import chat, { type Approval, ask, type Message, tool } from "../../features/chat/mod.ts";
 import models, { fake, type LlmAdapter, type LlmMessage } from "../../features/models/mod.ts";
 import usage from "../../features/usage/mod.ts";
 
@@ -55,9 +55,9 @@ const rtt = Number(args.rtt ?? 0);
 const WARMUP = 5;
 
 /**
- * VERSION-SPECIFIC: how the approval tool asks the person. Everything else
- * in this file runs on rc.105 and rc.106 alike, the person's answer included
- * (`approval` below: a reply to the question, `replyTo`).
+ * VERSION-SPECIFIC: how the approval tool asks the person, and how they say
+ * yes (`approval` below). Everything else in this file runs on rc.105 and
+ * rc.106 alike.
  *
  * rc.105: the tool asked with `ctx.ask`, and its run waited; once the person
  * answered, chat ran the call again, told the answer (`ctx.answer`):
@@ -67,20 +67,30 @@ const WARMUP = 5;
  *       ctx.ask?.({ to: "user", text: "May I?" }), "asked"
  *     ),
  *
- * rc.106: `ctx.ask` and `ctx.answer` go. The tool sends the question itself
- * (chat's `question`: a message `chat.post` sends, to the person, `await`,
- * naming its own call, `again`), and returns that it asked. On their answer
- * to a plain question (or a yes to an approval card), chat calls it again
- * with the same input, as `<callId>:again` (`ranAgain`), before the model
- * goes on.
+ * rc.106: `ctx.ask` and `ctx.answer` go. The tool asks for a yes with chat's
+ * `ask`: its question, on a card, which its turn waits on. Once the person
+ * answers on the card (`chat.approve`), chat calls it again with the same
+ * input, as `<callId>:again`, and `ask` says whether that answer let it. (A
+ * call run again only knows a reply came, `ranAgain`: never take that for a
+ * yes.) rc.105's person replied to a plain question; the card adds its own
+ * writes (the ask, its answer, the yes once and its use).
  */
 const approve = tool({
-  description: "Asks the person before going on.",
+  description: "Asks the person for a yes before going on.",
   run: async (_input, ctx) => {
-    // Called again once they answered: the same input, as `<callId>:again`.
-    if (ranAgain(ctx)) return "approved";
-    await question(ctx, { to: "user", text: "May I?" });
-    return "asked";
+    const said = await ask(ctx, {
+      owner: "user",
+      for: "user",
+      agent: ctx.agent,
+      thread: ctx.thread,
+      work: "bench",
+      on: "bench",
+      detail: "going on",
+      answers: ["once", "deny"],
+      doing: "go on",
+      question: "May I?",
+    });
+    return said === true ? "approved" : said;
   },
 });
 
@@ -468,9 +478,11 @@ const said = (input: Record<string, unknown>): Exchange => async (runtime, threa
 /** The person asks; the agent's tool asks them for a yes, and its turn waits; they approve. */
 const approval: Exchange = async (runtime, thread) => {
   thread = await said({ text: "start approval", to: ["asker"] })(runtime, thread);
-  const messages = await runtime.query<Message[]>("message.history", { thread });
-  const question = messages.findLast((m) => m.from === "asker" && m.to.includes("user"))!;
-  return await said({ text: "yes", replyTo: question._id })(runtime, thread);
+  const user = { actor: { kind: "person", id: "user" } };
+  const [asked] = await runtime.query<Approval[]>("approval.pending", {}, user);
+  await runtime.call("chat.approve", { approval: asked._id, answer: "once" }, user);
+  await runtime.idle();
+  return thread;
 };
 
 /** The person asks `busy`, whose run holds (`landed`) until `x` and `y` have both replied. */

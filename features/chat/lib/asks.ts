@@ -197,7 +197,8 @@ export async function question(
 
 /**
  * Whether a call runs again once the question it asked was answered (its id is `<callId>:again`):
- * what it asked for is there now (a sign-in), or it isn't, and asking again would only loop.
+ * a reply came, whatever it says. What it asked for is there now (a sign-in), or it isn't, and
+ * asking again would only loop. Never a yes: a call that needs one asks with `ask`, which says.
  */
 export const ranAgain = (ctx: Pick<ToolContext, "callId">): boolean =>
   ctx.callId.endsWith(":again");

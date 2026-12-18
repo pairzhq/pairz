@@ -115,8 +115,10 @@ A tool's `run` gets the input and a context: the feature code's `Context`
   on without a person's answer asks with chat's `question(ctx, { to, text })` (or `ask`, for a yes
   on a card) and returns that it asked. The turn waits for the reply, then runs the call again, with
   the same input, as `<callId>:again` (`ranAgain(ctx)`), before its model goes on; what it returns
-  then is what the agent reads. Over MCP there's no turn to wait: `question` asks nothing, and the
-  tool says in its output what it waits for.
+  then is what the agent reads. `ranAgain` says only that a reply came, never that it was a yes: a
+  call that needs one asks with `ask`, which, run again, says whether the answer let it. Over MCP
+  there's no turn to wait: `question` asks nothing, and the tool says in its output what it waits
+  for.
 
 An Action as a tool is the way to offer it: don't write its schema twice. A tool that only saves
 writes the collection itself, with `ctx.db`, as its agent for its person, under the rules
