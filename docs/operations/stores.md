@@ -121,8 +121,11 @@ Action's `retain: false` keeps its calls' for good past that.
   `startedAt`, `attempt` and `ms`. An `action.failed` keeps its `error`.
 - **When:** the owner sweeps as it starts, then every hour (`createRuntime({ retainSweep })`, in
   ms), 500 events a commit. SQLite and PostgreSQL find them by an index of the calls' events not
-  dropped yet (`events_action`: the action and `at`), so a sweep never reads the whole log. A store
-  made before it gains it as it opens: a one-time build, which holds the log's writes while it runs.
+  dropped yet (`events_action`: the action and `at`), so a sweep never reads the whole log. It's
+  made as the owner first sweeps, only when some Action has `retain` (or the app's default does): a
+  log no one sweeps never pays for it. A long log's takes a while: on PostgreSQL it's built
+  concurrently, so the log takes writes meanwhile, and one a build cut short left invalid is built
+  again; on SQLite it holds the log's writes while it runs.
 - **Retries:** a call retried past it answers that it completed, with no result, and doesn't run
   again. Keep `retain` well over the time a retry can take: a Processor's delivery after downtime, a
   timer's next attempt (up to an hour later).

@@ -84,7 +84,6 @@ import resourceToolsWriteFile from "./resources/tools/write_file.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import scheduleComputerClaimNames from "./schedules/computer.claimNames.ts";
 import scheduleComputerUpgradeAsks from "./schedules/computer.upgradeAsks.ts";
-import scheduleComputerUpgradeJobs from "./schedules/computer.upgradeJobs.ts";
 import viewContextComputer from "./views/context/computer.ts";
 
 export * from "./contract.ts";
@@ -2114,7 +2113,6 @@ export const computers: Feature = defineFeature({
   schedules: {
     "computer.claimNames": scheduleComputerClaimNames,
     "computer.upgradeAsks": scheduleComputerUpgradeAsks,
-    "computer.upgradeJobs": scheduleComputerUpgradeJobs,
   },
   views: {
     "context:computer": viewContextComputer,

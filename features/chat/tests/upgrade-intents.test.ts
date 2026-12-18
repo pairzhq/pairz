@@ -3,7 +3,8 @@
  * releases wrote them: an open one becomes the step it was, with what each
  * call returned, and its run goes on from the next step; a call that never
  * returned says so, a message that it wasn't sent, and one that asked, that
- * it wasn't asked (its request goes). A run that answered keeps nothing of
+ * it wasn't asked (its request goes, found by the call it ran as, an
+ * earlier step's when it ran again once answered). A run that answered keeps nothing of
  * it, and a step written meanwhile stays as it is. A request still waiting
  * from before gets what a no tells the agent. Every intent goes. A dry run
  * writes nothing, and running it again changes nothing.
@@ -73,8 +74,8 @@ const seed = defineFeature({
   },
 });
 
-/** The first runtime holds the migration back, as a release before it would have. */
-const before = defineFeature({ name: "before", schedules: { "chat.upgradeIntents": null } });
+/** Chat as releases before had it, with no upgrades: the first runtimes hold them back. */
+const before = { ...chat, upgrades: [] };
 
 const at = (n: number) => new Date(Date.parse("2026-12-17T12:00:00.000Z") + n * 1000).toISOString();
 
@@ -117,7 +118,7 @@ const request = (thread: string, call: string) => ({
 async function fixture(open: () => Store | Promise<Store>) {
   const runtime = await createRuntime({
     store: await open(),
-    features: [models, chat, seed, before],
+    features: [models, before, seed],
   });
   try {
     const { thread, message } = await runtime.call<{ thread: string; message: string }>(
@@ -133,6 +134,14 @@ async function fixture(open: () => Store | Promise<Store>) {
         intent(thread, "answered"),
         // Its step was written meanwhile: kept as it is.
         intent(thread, "written"),
+        // A step running again the call its step before asked with, which asked again, as itself.
+        intent(thread, "again", {
+          step: 1,
+          calls: [{ id: "c3:answered", name: "approve", input: {} }],
+          outputs: {},
+          asks: { 0: { to: "ana", text: "May I, there too?" } },
+          again: { 0: { call: "again:0:3", question: "again:0:3:question" } },
+        }),
       ],
       messages: [
         {
@@ -162,6 +171,8 @@ async function fixture(open: () => Store | Promise<Store>) {
         request(thread, "open:0:3"),
         // A parked run's ask, waiting on its person's answer.
         request(thread, "parked:0:0"),
+        // The asked-again call's ask, under its own call, and its question that never went.
+        { ...request(thread, "again:0:3"), on: "launchpad", question: "again:1:0:question" },
       ],
     });
     return { thread, trigger: message };
@@ -195,11 +206,11 @@ for (const [kind, place] of Object.entries(stores)) {
     const request = async (call: string) =>
       (await store.findOne("approval", { call })) as Approval | null;
     // A dry run says what it would do, and writes nothing.
-    const quiet = await createRuntime({ store, features: [models, chat, seed, cast, before] });
+    const quiet = await createRuntime({ store, features: [models, before, seed, cast] });
     try {
       const dry = await quiet.call("chat.upgradeIntents", { dryRun: true }, { actor: maintainer });
-      assertEquals(dry, { intents: 3, steps: 1, withdrawn: 1, told: 1, deleted: 0 });
-      assertEquals((await store.find("intent", {})).length, 3);
+      assertEquals(dry, { intents: 4, steps: 2, withdrawn: 2, told: 1, deleted: 0 });
+      assertEquals((await store.find("intent", {})).length, 4);
       assertEquals(await doc("open:0"), null);
     } finally {
       await quiet.close();
@@ -228,6 +239,12 @@ for (const [kind, place] of Object.entries(stores)) {
       // Its ask goes; the parked run's waits on, saying what a no tells its agent.
       assertEquals(await request("open:0:3"), null);
       assertEquals((await request("parked:0:0"))?.doing, "do this");
+      // The asked-again call's ask goes too: no card is left for a question never asked.
+      assertEquals(await request("again:0:3"), null);
+      assertEquals(
+        ((await doc("again:1")).toolCalls as Step[]).map((c) => [c.id, c.output]),
+        [["c3:answered", NOT_ASKED]],
+      );
       // The answered run keeps nothing; the written step is as it was.
       assertEquals(await doc("answered:0"), null);
       assertEquals((await doc("written:0")).text, "Written.");

@@ -4,7 +4,8 @@
  * answered, and marks each event `dropped`. The events stay, every other
  * field as it was, an `action.failed`'s error included. Actions kept for
  * good are untouched, a retry still learns its call completed, and a SQL
- * store finds what to drop by an index, a batch at a time.
+ * store finds what to drop by an index, a batch at a time: one made as the
+ * owner first sweeps, so a log no one sweeps never pays for it.
  */
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import {
@@ -429,7 +430,7 @@ async function heard(path: string, statements: string[]): Promise<SqliteDatabase
 const BUN_SQLITE = "bun:sqlite";
 const NODE_SQLITE = "node:sqlite";
 
-test("sqlite: the sweep reads its index, which a file made before gains", async () => {
+test("sqlite: the sweep reads its index, made only when asked", async () => {
   const path = tempFile(".sqlite");
   const statements: string[] = [];
   // The first connection the store opens is its writer.
@@ -444,6 +445,8 @@ test("sqlite: the sweep reads its index, which a file made before gains", async 
     raw!.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'events'")
       .all().map((row) => (row as { name: string }).name).sort();
   try {
+    assertEquals(indexes(), ["events_cause", "sqlite_autoindex_events_1"]);
+    await store.indexPayloads!();
     assertEquals(indexes(), ["events_action", "events_cause", "sqlite_autoindex_events_1"]);
     const { epoch } = await store.open();
     await seed(store, epoch);
@@ -456,18 +459,18 @@ test("sqlite: the sweep reads its index, which a file made before gains", async 
       plan.join("\n"),
     );
     assert(!plan.some((step) => /^SCAN events\b/.test(step)), plan.join("\n"));
-    // A file made before the index gains it as it opens.
-    raw!.exec("DROP INDEX main.events_action");
+    // Opened again, it keeps it; asked again, it changes nothing.
     await store.close();
     raw = undefined;
     store = await sqliteStore({ path, open });
+    await store.indexPayloads!();
     assertEquals(indexes(), ["events_action", "events_cause", "sqlite_autoindex_events_1"]);
   } finally {
     await store.close();
   }
 });
 
-test("pglite: the sweep reads its index, which a schema made before gains", async () => {
+test("pglite: the sweep reads its index, made only when asked, and again if left invalid", async () => {
   const pool = await postgresPool({ url: ":memory:" });
   const statements: string[] = [];
   const schema = "retained";
@@ -477,8 +480,17 @@ test("pglite: the sweep reads its index, which a schema made before gains", asyn
       "SELECT indexdef FROM pg_indexes WHERE schemaname = $1 AND indexname = 'events_action'",
       [schema],
     )).rows.map((row) => String(row.indexdef));
+  const valid = async () =>
+    (await pool.reads.query(
+      `SELECT x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid ` +
+        `JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND ` +
+        `c.relname = 'events_action'`,
+      [schema],
+    )).rows.map((row) => row.valid);
   let store = await open();
   try {
+    assertEquals(await indexdef(), []);
+    await store.indexPayloads!();
     const [made] = await indexdef();
     assertStringIncludes(made, "(tenant, ((data ->> 'action'::text)), at)");
     assertStringIncludes(made, "'action.started'");
@@ -494,11 +506,23 @@ test("pglite: the sweep reads its index, which a schema made before gains", asyn
       .map((row) => String(Object.values(row)[0])).join("\n");
     await pool.writes.query("RESET enable_seqscan");
     assertStringIncludes(plan, "events_action");
-    // A schema made before the index gains it as a store opens it.
+    // A build cut short leaves it invalid, which the planner never reads: it's made again.
+    await pool.writes.query(
+      `UPDATE pg_index SET indisvalid = false WHERE indexrelid = '"${schema}".events_action'::regclass`,
+    );
+    await store.close();
+    forget(pool, schema);
+    store = await open();
+    assertEquals(await valid(), [false]);
+    await store.indexPayloads!();
+    assertEquals(await valid(), [true]);
+    assertEquals(await indexdef(), [made]);
+    // Gone, it's made again too.
     await pool.writes.query(`DROP INDEX "${schema}".events_action`);
     await store.close();
     forget(pool, schema);
     store = await open();
+    await store.indexPayloads!();
     assertEquals(await indexdef(), [made]);
   } finally {
     await store.close();
@@ -524,4 +548,46 @@ test("pglite: a tenant's sweep leaves another's calls in the same schema as they
     await theirs.close();
     await pool.close();
   }
+});
+
+test("sqlite: an owner makes the sweep's index only when some Action has retain", async () => {
+  const path = tempFile(".sqlite");
+  const index = async () => {
+    const store = await sqliteStore({ path });
+    try {
+      return (await store.inspect!(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'events_action'",
+      )).length;
+    } finally {
+      await store.close();
+    }
+  };
+  const kept = defineFeature({
+    name: "kept",
+    actions: { "note.keep": defineAction({ input: text, run: () => null }) },
+  });
+  // No Action retained: nothing sweeps, and the log never pays for the index.
+  const quiet = manualClock(Date.now());
+  const forGood = await createRuntime({
+    store: await sqliteStore({ path }),
+    features: [kept],
+    clock: quiet,
+  });
+  await forGood.call("note.keep", { text: "a" });
+  quiet.advance(DAY);
+  await forGood.idle();
+  await forGood.close();
+  assertEquals(await index(), 0);
+  // The app's default retains them: the first sweep makes it.
+  const clock = manualClock(Date.now());
+  const app = await createRuntime({
+    store: await sqliteStore({ path }),
+    features: [kept],
+    retain: "30d",
+    clock,
+  });
+  clock.advance(1);
+  await app.idle();
+  await app.close();
+  assertEquals(await index(), 1);
 });

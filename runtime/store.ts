@@ -274,6 +274,15 @@ export type Store = Reader & {
    */
   index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
   /**
+   * Optional, for the owner's retention sweep (retain.ts): makes what
+   * `Transaction.dropPayloads` finds calls by (a SQL store's index on them),
+   * where it's missing or a build cut short left it unusable. The owner asks
+   * before it first sweeps, and only when some Action has `retain`: a log
+   * no one sweeps never pays for it. Asked again, once it's there, it does
+   * nothing.
+   */
+  indexPayloads?(): Promise<void>;
+  /**
    * Optional, for the owner as it starts (actor-migration.ts): rewrites the
    * actors on the record made before actors kept their facts (1.0.0-rc.100
    * and older: one that came `via` someone and says no `behalf`, or works

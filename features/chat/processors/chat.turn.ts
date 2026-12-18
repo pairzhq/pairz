@@ -14,7 +14,7 @@ import type { Posted } from "../actions/chat.post.ts";
 import { asAgent, spaceOf } from "../lib/acting.ts";
 import { type AgentModel, agentsNamed, modelOf, now, SEND, turnOf } from "../lib/agents.ts";
 import { ask } from "../lib/asks.ts";
-import { awaitOf, checkOff, type Home, owedBy, owedOf } from "../lib/awaits.ts";
+import { early, type Home } from "../lib/awaits.ts";
 import { answer } from "../lib/delivery.ts";
 import { type LiveWriter, liveWriter } from "../lib/live.ts";
 import { originOf, workingFor } from "../lib/origin.ts";
@@ -478,23 +478,6 @@ async function read(ctx: Context, t: Turn): Promise<boolean> {
     { limit: 1 },
   );
   return !!taken;
-}
-
-/**
- * The replies to what a step sent and asked that came before it was written (they found no
- * step to check off, see lib/delivery.ts), checked off now: if they were all, its run resumes.
- */
-async function early(ctx: Context, agent: string, step: string, awaits: string[], home: Home) {
-  const system = ctx.as();
-  const sent = [...new Set(awaits.map((entry) => entry.slice(0, entry.indexOf("\n"))))];
-  const replies = await system.db.collection<Message>("message").find({ replyTo: { $in: sent } });
-  const came = replies.flatMap((reply) => {
-    if (reply.private || !reply.to.includes(agent)) return [];
-    const to = awaits.filter((entry) => entry.startsWith(`${reply.replyTo}\n`)).map(owedBy);
-    const owed = owedOf({ to }, reply);
-    return owed ? [awaitOf(reply.replyTo!, owed)] : [];
-  });
-  if (came.length) await checkOff(system, step, [...new Set(came)], home);
 }
 
 /**

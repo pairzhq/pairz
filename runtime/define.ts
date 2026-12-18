@@ -667,6 +667,20 @@ export type Feature = {
    */
   schedules?: Record<string, ScheduleDef | SchedulePatch | null>;
   /**
+   * Actions that bring what older releases stored to what this one reads,
+   * in order, a later feature's after an earlier one's. Each runs once per
+   * store, as the owner starts with it: after it claims the store, before
+   * anything else runs (no Processor delivery, timer or request until every
+   * one is done), so nothing reads or writes what's half upgraded. Called as
+   * the system, with `{}`. The owner records each one done (`sys.upgrades`); a new store, with nothing
+   * on its record, has nothing an older release wrote, and its upgrades are
+   * recorded done without running. One that fails stops the owner from
+   * opening, with the Action and its error: it runs again as the owner next
+   * starts, as the same call (one that completed answers from the record),
+   * so it must be safe to run again.
+   */
+  upgrades?: string[];
+  /**
    * Checks the configuration it understands once every feature is merged (an
    * agent's model, a context's View…) and throws what's wrong, so a mistake
    * stops the runtime from starting rather than failing its first call. A

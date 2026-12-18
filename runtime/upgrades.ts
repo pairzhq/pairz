@@ -1,0 +1,57 @@
+/**
+ * Upgrades (`Feature.upgrades`): Actions that bring what older releases
+ * stored to what this one reads. The owner runs each one this store hasn't
+ * done, in order, to completion, as it starts: after it claims the store and
+ * makes its actors as they are now (actor-migration.ts), and before any
+ * Processor delivery, timer or request, so nothing reads or writes what's
+ * half upgraded. What they commit reaches Processors and timers once they're
+ * all done, from the store, as anything written before the start does.
+ *
+ * Each one done is a document in `sys.upgrades`, its id the Action's, so it
+ * runs once per store. A new store (nothing on its record) has nothing an
+ * older release wrote: its upgrades are recorded done without running. One
+ * that fails stops the owner from opening: it runs again, as the same call,
+ * when the owner next starts.
+ */
+import type { Store } from "./store.ts";
+
+/** Upgrades done, by Action: `{ _id, at }`. */
+export const UPGRADES = "sys.upgrades";
+
+/** An upgrade's call: the same each start, so one that completed answers from the record. */
+export const upgradeCall = (action: string): string => `upgrade:${action}`;
+
+/**
+ * Of `upgrades`, those this store hasn't done, in order. In a store with
+ * nothing on its record, none: they're recorded done.
+ */
+export async function pendingUpgrades(
+  store: Store,
+  epoch: number,
+  upgrades: string[],
+): Promise<string[]> {
+  if (!upgrades.length) return [];
+  const done = new Set(
+    (await store.find(UPGRADES, { _id: { $in: upgrades } })).map((doc) => doc._id),
+  );
+  const pending = upgrades.filter((name) => !done.has(name));
+  if (!pending.length || (await store.events(0, 1)).length) return pending;
+  const at = new Date().toISOString();
+  await store.transaction(epoch, async (tx) => {
+    await tx.insert(UPGRADES, pending.map((name) => ({ _id: name, at })), { ifAbsent: true });
+  });
+  return [];
+}
+
+/** Why an owner didn't open: the upgrade that failed, and its error (its `cause`). */
+export function upgradeFailed(action: string, error: unknown): Error {
+  const said = error instanceof Error ? error.message : String(error);
+  return Object.assign(
+    new Error(
+      `Upgrade "${action}" failed, so the owner didn't open: ${said}. Nothing else ran. ` +
+        "It runs again as the owner next starts.",
+      { cause: error },
+    ),
+    { code: "upgrade_failed" },
+  );
+}

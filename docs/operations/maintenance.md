@@ -57,8 +57,13 @@ A write's `event` is its `maintenance.sql` event's `{ id, seq, at }`. One sent a
 ## Migrations
 
 A feature that changes how it keeps its data moves what's there itself, once, when the app first
-starts with it: a schedule declared `once: true` (see the reference's Schedules). Its Action lets
-operators in too (`allow: isMaintenance`), so it can be run again, or tried dry first. Chat's
+starts with it: an upgrade (see the reference's Upgrades). The owner runs it before anything else,
+and records it done. One that fails stops the app from starting, and the error names it: fix what it
+says, and start again, as it runs again then. Its Action lets operators in too
+(`allow: isMaintenance`), so it can be run again, or tried dry first, as chat's `chat.upgradeCalls`
+and `chat.upgradeIntents` and computers' `computer.upgradeJobs` are.
+
+A cleanup that can run beside the app is a schedule declared `once: true` instead. Chat's
 `chat.unmark`, which takes the old marks (`sources`) off messages, says what it would do with
 `{ "dryRun": true }`: counts by kind, and every id it would touch.
 
