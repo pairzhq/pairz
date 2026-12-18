@@ -17,10 +17,23 @@
  */
 import { type Context, defineAction } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../../maintenance/contract.ts";
-import type { Call } from "../../chat/collections/call.ts";
 import type { Job } from "../collections/job.ts";
 import type { JobWatch } from "../collections/jobWatch.ts";
 import { jobTimer } from "../lib/job-call.ts";
+
+/** A job's call, as chat kept it before rc.106 (its `call` collection): what this reads of one. */
+type Call = {
+  _id: string;
+  turn: string;
+  agent: string;
+  thread: string;
+  hops: number;
+  by?: { kind: string; id: string; [more: string]: unknown };
+  job?: Record<string, unknown>;
+  settledBy?: string;
+  replyHops?: number;
+  at: string;
+};
 
 /** Where a job's call kept its job (`call.job`). */
 type JobOfCall = Pick<Job, "computer" | "id" | "name" | "scope" | "in"> & {
