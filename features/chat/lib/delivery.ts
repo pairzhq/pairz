@@ -56,8 +56,8 @@ type Done =
  *   own.
  * - **Anything else** starts a turn for each agent it's to, in its thread (or the subthread
  *   hanging from it): `<message>:<agent>`, or, sent with `quiet`, once its sender has been
- *   quiet that long (`chat.quiet`). An agent doesn't start itself where it is; handed between
- *   spaces, it's other work. A stopped answer starts nothing. People get no turns. Nor does a
+ *   quiet that long (`chat.quiet`). An agent doesn't start itself where it is; in a subthread,
+ *   or handed between spaces, it's other work (`apart`). A stopped answer starts nothing. People get no turns. Nor does a
  *   step, a message to nobody, one with no hops (an imported conversation) or the system's (a
  *   job's end wakes its agent itself: `chat.notice`).
  *
@@ -137,11 +137,20 @@ async function doneBy(ctx: Context, m: Delivered): Promise<Done[]> {
       }
       continue;
     }
-    if (m.stopped || (name === m.from && m.via?.kind !== DELEGATED)) continue;
+    if (m.stopped || (name === m.from && !apart(m))) continue;
     start(name);
   }
   return done;
 }
+
+/**
+ * Whether a message an agent sent itself starts a run of it: one handed to another space, or one
+ * its run sent elsewhere than where it runs (a subthread: runs are by thread and agent). Where it
+ * runs, it would only wait on itself.
+ */
+const apart = (m: Delivered) =>
+  m.via?.kind === DELEGATED ||
+  (m.home !== undefined && (m.subthread ?? m.thread) !== m.home.thread);
 
 /** What goes back to the run that sent `sent`, of `m`, its reply that `owed` owed it. */
 const replied = (m: Delivered, sent: Message, owed: string): {
@@ -228,7 +237,10 @@ export const answer = async (
     ...(thread?.in ? { in: thread.in } : {}),
     from: t.agent,
     // Handed over from another space, it goes back there instead (below).
-    to: trigger && !trigger.back && !echo && trigger.from !== t.agent ? [trigger.from] : [],
+    // To itself, when its own run sent it this from elsewhere (with a mode): that run waits on it.
+    to: trigger && !trigger.back && !echo && (trigger.from !== t.agent || trigger.mode)
+      ? [trigger.from]
+      : [],
     text,
     replyTo: t.trigger,
     hops: t.hops + 1,

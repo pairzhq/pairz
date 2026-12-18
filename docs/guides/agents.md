@@ -209,8 +209,22 @@ An agent always knows where it works. `send_message` goes in the conversation un
 for a subthread (`in: "subthread"`), and from a subthread `in: "parent"` posts in the thread it
 hangs from. In a subthread, `system` says so, with the thread it hangs from and the message that
 opened it, and `history` marks where it starts (`[subthread starts here]`). A reply written
-elsewhere says where: `[in subthread "…"]`, `[in the main conversation]` or
+elsewhere says where: `[in subthread <id> "…"]`, `[in the main conversation]` or
 `[in another conversation "…"]`.
+
+Agents see the subthreads they can go back to. A message an agent opened one with says which, after
+it (`[subthread <id>]`), and the send's result does too. One a person opened later, by replying
+under a message, shows by that first reply, where it came: the message it hangs from stays as the
+agent was sent it, so `history` still only grows. `list_conversations` lists the conversation's
+subthreads first. `send_message` with a subthread's id as `thread` says something there, as
+`in: "subthread"` would, to anyone.
+
+An agent may send itself work in a subthread, new or there already: runs are by thread and agent, so
+another run of it takes the work on there, beside this one, with the conversation so far; several
+sent in one step run in parallel, and each answer comes back to it. The run there reads the task as
+sent to it (`You → yourself: …`), and so does the run back home with each answer. Where it runs
+already, or in the thread its subthread hangs from, it can't message itself: it would only wait on
+itself.
 
 ## Contexts
 

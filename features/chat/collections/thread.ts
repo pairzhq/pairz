@@ -143,7 +143,8 @@ export default defineCollection<ThreadFields>({
      * go with them, unlisted).
      */
     recent: {
-      description: "The latest conversations the asker reads, newest first, or the archived ones",
+      description: "The latest conversations the asker reads, newest first, the archived ones, " +
+        "or the subthreads hanging from one's messages",
       allow: people,
       run: async (threads, asked, ctx) => {
         const params = (asked === undefined ? {} : asked) as {
@@ -151,11 +152,15 @@ export default defineCollection<ThreadFields>({
           in?: string;
           archived?: boolean;
           channel?: boolean;
+          // The subthreads hanging from this thread's messages instead.
+          under?: string;
         };
         const shelved = params.archived === true;
         const found = await threads.find(
           {
-            fork: { $ne: true },
+            ...(params.under
+              ? { "parent.thread": params.under, fork: true }
+              : { fork: { $ne: true } }),
             archived: { $exists: shelved },
             ...(params.in ? { in: params.in } : {}),
             // Channels alone, or every other thread; both without it.

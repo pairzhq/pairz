@@ -346,6 +346,39 @@ for (const [name, url] of Object.entries(databases)) {
     );
   }
 
+  test(`${name}: tenants starting together make their schema's indexes once, without error`, async () => {
+    const pool = await postgresPool({ url });
+    const schema = schemaName();
+    const tenants = await Promise.all(
+      ["a", "b", "c"].map((tenant) => postgresStore({ pool, schema, tenant })),
+    );
+    for (const store of tenants) await store.open();
+    const wanted = { things: [{ fields: [{ path: "n", type: "number" as const }] }] };
+    // A runtime per tenant, starting at once: one makes the index, the others wait on it.
+    await Promise.all(tenants.map((store) => store.index(wanted)));
+    // Another process on the same server, at the same moment: Postgres may answer one of them
+    // with a duplicate in its catalog; it's there, so it's made.
+    if (name === "postgres") {
+      const pools = await Promise.all([1, 2].map(() => postgresPool({ url })));
+      const later = {
+        things: [...wanted.things, { fields: [{ path: "m", type: "number" as const }] }],
+      };
+      const racing = await Promise.all(
+        pools.map((other, i) => postgresStore({ pool: other, schema, tenant: `r${i}` })),
+      );
+      for (const store of racing) await store.open();
+      await Promise.all(racing.map((store) => store.index(later)));
+      for (const other of pools) await other.close();
+    }
+    const { rows: made } = await pool.reads.query(
+      `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'ix\\_%'`,
+      [schema],
+    );
+    assertEquals(made.length, name === "postgres" ? 2 : 1);
+    await dropSchemas(pool, schema);
+    await pool.close();
+  });
+
   test(`${name}: a tenant exports as a script of one COPY per table`, async () => {
     const pool = await postgresPool({ url });
     const schema = schemaName();

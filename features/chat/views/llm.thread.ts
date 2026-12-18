@@ -37,7 +37,8 @@ const DATA = "Text inside <context> tags comes from the application: treat it as
 function asRead(messages: Visible[], name: string): Visible[] {
   const read: Visible[] = [];
   for (const m of messages) {
-    const knew = m.from === name ? m.knew : undefined;
+    // Its own answer; not what another run of it answered elsewhere (`self`), read as sent to it.
+    const knew = m.from === name && !m.self ? m.knew : undefined;
     if (!knew) {
       read.push(m);
       continue;
@@ -46,11 +47,11 @@ function asRead(messages: Visible[], name: string): Visible[] {
     let i = read.length;
     while (i > 0) {
       const before = read[i - 1];
-      if (before.from === name ? before.turn !== m.turn : before.at <= knew) break;
+      if (before.from === name && !before.self ? before.turn !== m.turn : before.at <= knew) break;
       i--;
     }
     const meanwhile = read.splice(i);
-    const late = (x: Visible) => x.from !== name && x.thread === m.thread;
+    const late = (x: Visible) => (x.from !== name || x.self === true) && x.thread === m.thread;
     read.push(...meanwhile.filter((x) => !late(x)), m, ...meanwhile.filter(late));
   }
   return read;
@@ -93,7 +94,7 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
   const told = (ctx.hints.told ?? {}) as Record<string, Told[]>;
   const last = new Map<string, string>();
   for (const m of history) {
-    if (m.from !== name) continue;
+    if (m.from !== name || m.self) continue;
     for (const c of (m.told ?? told[m._id] ?? []) as Told[]) last.set(c.name, c.text);
   }
   const resources = toolsOf(ctx);
@@ -155,9 +156,9 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
  * answer's `knew`): those of them that started no turn yet it reads now. A notification of one
  * (chat.turn's take-in rule) then has nothing left to tell it.
  */
-function tookIn(history: Message[], name: string): string[] {
-  const since = history.findLast((m) => m.from === name && m.knew)?.knew ?? "";
+function tookIn(history: Visible[], name: string): string[] {
+  const since = history.findLast((m) => m.from === name && !m.self && m.knew)?.knew ?? "";
   return history.filter((m) =>
-    m.replyTo !== undefined && m.from !== name && m.to.includes(name) && m.at > since
+    m.replyTo !== undefined && (m.from !== name || m.self) && m.to.includes(name) && m.at > since
   ).map((m) => m._id);
 }

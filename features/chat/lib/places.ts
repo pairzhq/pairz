@@ -21,7 +21,7 @@ import { said } from "./summary.ts";
  * place: a subthread (what opened it), the conversation the run's subthread
  * hangs from, or another conversation (its title).
  */
-export type Written = { subthread: string } | { main: true } | { other: string };
+export type Written = { subthread: string; id: string } | { main: true } | { other: string };
 
 /**
  * A message as the prompt's View hands it to `llm.message`: where it was
@@ -63,7 +63,9 @@ export function placed(
   const rootById = new Map((roots ?? []).map((m) => [m._id, m]));
   const writtenIn = (id: string): Written => {
     const at = byId.get(id);
-    if (at && isSubthread(at)) return { subthread: at.title ?? opening(rootById.get(rootOf(id)!)) };
+    if (at && isSubthread(at)) {
+      return { subthread: at.title ?? opening(rootById.get(rootOf(id)!)), id };
+    }
     if (id === sub?.thread) return { main: true };
     return { other: at?.title ?? "" };
   };
@@ -79,10 +81,15 @@ export function placed(
   if (!sub) return { messages: marked };
   const parent = byId.get(sub.thread);
   const root = rootById.get(sub.message);
-  const who = root ? nameOf(root.from, namesIn(ctx, [root.from])) : undefined;
+  // Opened from its own message, the agent working here is another run of it: "your".
+  const who = !root
+    ? undefined
+    : root.from === ctx.viewer?.name
+    ? "your"
+    : `${nameOf(root.from, namesIn(ctx, [root.from]))}'s`;
   const line = [
     `You're in a subthread${parent?.title ? ` of "${parent.title}"` : ""}${
-      root ? `, opened from ${who}'s message "${opening(root)}"` : ""
+      root ? `, opened from ${who} message "${opening(root)}"` : ""
     }. Your answers stay in it.`,
     opens >= 0 ? `Messages before "${STARTS}" are from the thread it hangs from.` : "",
     sends ? 'To post in the thread it hangs from, send_message with in: "parent".' : "",

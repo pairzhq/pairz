@@ -87,6 +87,7 @@ export default defineAction({
         input.in,
         input.approved ?? [],
         limitReached(ctx, t.hops + 1),
+        input.chat,
       );
     if (!sent.message) return { output: sent.output, ...(sent.share ? { share: sent.share } : {}) };
     // Whom the run works for, as its agent's actor says: what comes back works for them again.

@@ -1,9 +1,9 @@
 /** Messages: what people and agents said, and agents' private steps (their tool calls). */
-import { defineCollection, type Json, people } from "../../../runtime/mod.ts";
+import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
 import { HISTORY } from "../lib/agents.ts";
 import { awaitedOf } from "../lib/awaits.ts";
 import { lineage } from "../lib/lineage.ts";
-import type { Integer, Step } from "../lib/types.ts";
+import { DELEGATED, type Integer, type Step } from "../lib/types.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MessageFields {
@@ -195,8 +195,16 @@ export default defineCollection<MessageFields>({
             .filter((m) => m.thread !== params.thread)
             .map((m) => ({ ...m, elsewhere: true as const }))
           : [];
-        return [...recent, ...elsewhere]
-          .filter((m) => !sent.has(m._id))
+        const { hangs, opened } = await subthreadsIn(ctx.db, recent, params.thread);
+        const got = new Set(elsewhere.map((m) => m._id));
+        return [
+          ...recent.map((m) => hangs.has(m._id) ? { ...m, hangs: hangs.get(m._id) } : m),
+          ...elsewhere,
+          ...opened.filter((m) => !got.has(m._id)).map((m) => ({ ...m, elsewhere: true as const })),
+        ]
+          .map((m): Visible => fromItself(m, params) ? { ...m, self: true } : m)
+          // What it sent, its steps show; what it sent itself from elsewhere, it reads as sent to it.
+          .filter((m) => m.self || !sent.has(m._id))
           .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
       },
     },
@@ -233,6 +241,50 @@ export type Message = MessageFields & { _id: string };
 /**
  * A message as the `visible` query answers it: a reply it brings in from
  * another thread than the one asked about says so (`elsewhere`), so the
- * agent's prompt can say where it was written. Never stored.
+ * agent's prompt can say where it was written; one a subthread was opened
+ * with says which (`hangs`); one the agent sent itself from elsewhere, which
+ * it reads as sent to it, says so (`self`). Never stored.
  */
-export type Visible = Message & { elsewhere?: true };
+export type Visible = Message & { elsewhere?: true; hangs?: string; self?: true };
+
+/**
+ * Whether the agent sent `m` itself, from another run of its own, to the thread asked about: a
+ * message a run sent with a mode, there (or opening the subthread that's there), or what it
+ * answered there, brought in as a reply. Not what it handed to another space: that reads as
+ * handed over (`via`).
+ */
+const fromItself = (m: Visible, asked: { thread: string; agent: string }) =>
+  m.from === asked.agent && m.to.includes(asked.agent) && m.via?.kind !== DELEGATED &&
+  (m.elsewhere === true || (m.mode !== undefined && (m.subthread ?? m.thread) === asked.thread));
+
+/**
+ * The subthreads hanging from what an agent sees (`recent`), but the one it's in. One opened
+ * with its message (an agent's `in: "subthread"`) is said on that message (`hangs`, by message);
+ * one opened later, by a reply under a message it had read, by that first reply (`opened`),
+ * where it came: what the agent was sent before stays as it was, so the provider's prompt cache
+ * keeps it. Two reads, only when something there has a subthread.
+ */
+async function subthreadsIn(
+  db: { collection<T>(name: string): Pick<Collection<T>, "find"> },
+  recent: Message[],
+  here: string,
+): Promise<{ hangs: Map<string, string>; opened: Message[] }> {
+  const roots = recent.filter((m) => m.subthread && m.subthread !== here);
+  if (!roots.length) return { hangs: new Map(), opened: [] };
+  const threads = await db.collection<{ _id: string; opened?: string }>("thread").find(
+    { _id: { $in: roots.map((m) => m.subthread!) } },
+    { projection: { _id: 1, opened: 1 } },
+  );
+  const first = new Map(threads.map((t) => [t._id, t.opened]));
+  const hangs = new Map<string, string>();
+  const later: string[] = [];
+  for (const m of roots) {
+    const opening = first.get(m.subthread!);
+    if (opening === m._id) hangs.set(m._id, m.subthread!);
+    else if (opening) later.push(opening);
+  }
+  const opened = later.length
+    ? await db.collection<Message>("message").find({ _id: { $in: later }, private: { $ne: true } })
+    : [];
+  return { hangs, opened };
+}
