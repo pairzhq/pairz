@@ -501,4 +501,30 @@ for (const [kind, store] of Object.entries(stores)) {
       await rt.close();
     }
   });
+
+  test(`${kind}: an entry's client is the one signed in with, even where the server would register (DCR) or read (CIMD) its own`, async () => {
+    const { rt, reached } = await setup(store);
+    try {
+      for (const [how, url] of Object.entries(SIGNIN)) {
+        const { server } = await rt.call<{ server: string }>("mcp.add", {
+          url,
+          name: `corp-${how}`,
+          space: "*",
+          tools: ["*"],
+          clientId: "the-orgs-app",
+          clientSecret: "the-orgs-secret",
+        }, { actor: ana });
+        const started = await rt.call<McpConnected>("mcp.connect", { server }, { actor: bob });
+        assertEquals([how, started.status, started.registration], [how, "signing_in", "typed"]);
+        assertEquals(
+          new URL(started.authorize!).searchParams.get("client_id"),
+          "the-orgs-app",
+          how,
+        );
+      }
+      assert(!reached.some((r) => r.url.endsWith("/register")), "registered a client");
+    } finally {
+      await rt.close();
+    }
+  });
 }

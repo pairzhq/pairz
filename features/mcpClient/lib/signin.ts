@@ -34,6 +34,8 @@ async function client(
   typed: Typed,
 ): Promise<Typed & { clientId: string; registration: McpConnected["registration"] }> {
   const { server } = found;
+  // A client someone chose (a catalog entry's, a person's) comes before any the server would register.
+  if (typed.clientId) return { ...typed, clientId: typed.clientId, registration: "typed" };
   const given = settings.clients?.[server.issuer];
   if (given) {
     if (!given.servers?.includes(new URL(address).origin)) {
@@ -76,7 +78,6 @@ async function client(
     }, { upsert: true });
     return { ...made, registration: "dynamic" };
   }
-  if (typed.clientId) return { ...typed, clientId: typed.clientId, registration: "typed" };
   throw bad(`${server.issuer} registers no clients by itself: give a client id registered there`);
 }
 
