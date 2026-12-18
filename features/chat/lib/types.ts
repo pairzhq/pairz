@@ -130,12 +130,14 @@ export type ToolContext = Context & {
   trigger: string;
   /**
    * This call's id, the same however many times it runs: the idempotency key
-   * for what it does outside (a payment, an email). Every call is on the
-   * record (`chat.tool`), and returns once: a retried turn answers it from
-   * the log. One cut short (its executor lost, the runtime closed) runs again
-   * as itself, with `retry` true, and the recorded Actions it called answer
-   * from the log. Run again once the question it asked was answered, it's
-   * `<callId>:again`.
+   * for what it does outside (a payment, an email). An agent's call (and a
+   * contact's, over MCP) is on the record (`chat.tool`), and returns once: a
+   * retried turn answers it from the log. One cut short (its executor lost,
+   * the runtime closed) runs again as itself, with `retry` true, and the
+   * recorded Actions it called answer from the log; so is every call of a
+   * retried turn (one that ran without writing leaves nothing to tell it
+   * from one that never ran). Run again once the question it asked was
+   * answered, it's `<callId>:again`.
    */
   callId: string;
   /**

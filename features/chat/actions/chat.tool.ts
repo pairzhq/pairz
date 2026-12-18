@@ -16,7 +16,7 @@
  *
  * Internal: no `allow`, so only code calls it.
  */
-import { defineAction } from "../../../runtime/mod.ts";
+import { type Context, defineAction } from "../../../runtime/mod.ts";
 import type { Posted } from "./chat.post.ts";
 import { SEND } from "../lib/agents.ts";
 import { posting, type Ran, ranOf, runTool } from "../lib/tools.ts";
@@ -59,11 +59,7 @@ export default defineAction({
 });
 
 /** A `send_message` call: its message, sent as `chat.post` sends what a run sends. */
-async function sent(
-  ctx: Parameters<Parameters<typeof defineAction>[0]["run"]>[0],
-  message: Record<string, unknown>,
-  at: At,
-): Promise<Ran> {
+async function sent(ctx: Context, message: Record<string, unknown>, at: At): Promise<Ran> {
   const posted = await ctx.call<Posted>("chat.post", {
     run: at.turn,
     step: at.step,
