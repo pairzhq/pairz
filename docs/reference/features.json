@@ -2974,6 +2974,7 @@
             "expectReply",
             "failed",
             "files",
+            "firstReply",
             "from",
             "held",
             "home",
@@ -3084,6 +3085,9 @@
                     "type"
                   ]
                 }
+              },
+              "firstReply": {
+                "type": "string"
               },
               "from": {
                 "type": "string"
@@ -3545,7 +3549,7 @@
             },
             {
               "name": "recent",
-              "summary": "The latest conversations the asker reads, newest first, or the archived ones",
+              "summary": "The latest conversations the asker reads, newest first, the archived ones, or the subthreads hanging from one's messages, at every depth",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3932,6 +3936,34 @@
             "maintenance": "no"
           },
           "helper": "people"
+        },
+        {
+          "name": "chat.hung",
+          "summary": "",
+          "input": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "reply": {
+                "type": "string"
+              },
+              "subthread": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message",
+              "reply",
+              "subthread"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "atomic": true,
+          "internal": true
         },
         {
           "name": "chat.import",
@@ -4991,6 +5023,31 @@
           "helper": "isMaintenance"
         },
         {
+          "name": "chat.upgradeFirstReplies",
+          "summary": "Marks the messages people opened subthreads under with the reply that opened them",
+          "input": {
+            "type": "object",
+            "properties": {
+              "dryRun": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "no",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "yes"
+          },
+          "helper": "isMaintenance"
+        },
+        {
           "name": "chat.upgradeIntents",
           "summary": "Keeps the old intents as the steps they were, then deletes them",
           "input": {
@@ -5039,7 +5096,7 @@
       "tools": [
         {
           "name": "list_conversations",
-          "summary": "List the other conversations in this space, latest first: each one's id, how it opened, where it is now, and how many messages it has. Read one with read_conversation before asking people to repeat what they said there; say something in one with send_message's thread. In another space you can read, give in (its id).",
+          "summary": "List the other conversations in this space, latest first, and the subthreads of this one, at every depth: each one's id, how it opened, where it is now, and how many messages it has; a subthread, what it hangs from, and the subthreads it's inside. Read one with read_conversation before asking people to repeat what they said there; say something in one with send_message's thread. In another space you can read, give in (its id).",
           "title": "List conversations",
           "input": {
             "type": "object",
@@ -5303,7 +5360,7 @@
           },
           "tools": {
             "list_conversations": {
-              "description": "List the other conversations in this space, latest first: each one's id, how it opened, where it is now, and how many messages it has. Read one with read_conversation before asking people to repeat what they said there; say something in one with send_message's thread. In another space you can read, give in (its id).",
+              "description": "List the other conversations in this space, latest first, and the subthreads of this one, at every depth: each one's id, how it opened, where it is now, and how many messages it has; a subthread, what it hangs from, and the subthreads it's inside. Read one with read_conversation before asking people to repeat what they said there; say something in one with send_message's thread. In another space you can read, give in (its id).",
               "title": "List conversations"
             },
             "read_conversation": {
@@ -5792,6 +5849,10 @@
         },
         {
           "name": "chat.replies",
+          "place": "web"
+        },
+        {
+          "name": "chat.threads",
           "place": "web"
         },
         {
