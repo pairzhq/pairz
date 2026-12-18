@@ -33,8 +33,9 @@ export const constant = (value: string) => {
 
 /**
  * The events whose payloads the retention sweep may drop (`Transaction.dropPayloads`): calls'
- * starts and completions not dropped yet. The index on them (`events_action`) and the sweep's
- * statement say it alike, so the planner knows the index holds what the statement asks for.
+ * starts and completions not dropped yet. The index on them (`events_action`, `indexPayloads`)
+ * and the sweep's statement say it alike, so the planner knows the index holds what the
+ * statement asks for.
  */
 export const PAYLOADS =
   "type IN ('action.started', 'action.completed') AND (data -> 'dropped') IS NULL";
@@ -135,14 +136,10 @@ const definition = (s: string, embedding: string): Record<
   },
 });
 
-/**
- * What a schema holds: each table's columns and their types; whether pgvector is there; and
- * whether its events have `events_action`, the retention sweep's index.
- */
+/** What a schema holds: each table's columns and their types; and whether pgvector is there. */
 type Found = {
   tables: Record<string, Record<string, string>>;
   vector: boolean;
-  payloads: boolean;
 };
 
 const detect = async (db: Session, schema: string): Promise<Found> => {
@@ -152,16 +149,10 @@ const detect = async (db: Session, schema: string): Promise<Found> => {
       `a.attnum > 0 AND NOT a.attisdropped)), '{}'::jsonb) FROM pg_class c JOIN pg_namespace s ` +
       `ON s.oid = c.relnamespace WHERE s.nspname = $1 AND c.relkind = 'r' AND c.relname = ` +
       `ANY($2::text[])) AS tables, EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector') ` +
-      `AS vector, EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = ` +
-      `c.relnamespace WHERE s.nspname = $1 AND c.relkind = 'i' AND c.relname = 'events_action') ` +
-      `AS payloads`,
+      `AS vector`,
     [schema, TABLES],
   );
-  return {
-    tables: row.tables as Found["tables"],
-    vector: Boolean(row.vector),
-    payloads: Boolean(row.payloads),
-  };
+  return { tables: row.tables as Found["tables"], vector: Boolean(row.vector) };
 };
 
 /** Whether the vectors are pgvector's. */
@@ -171,7 +162,7 @@ const vectorType = (found: Found) => found.tables.vectors?.embedding?.startsWith
 const current = (found: Found) =>
   TABLES.every((table) => found.tables[table]?.tenant) &&
   "actor" in found.tables.events && "field" in found.tables.vectors &&
-  (!found.vector || vectorType(found)) && found.payloads;
+  (!found.vector || vectorType(found));
 
 /** What a pool knows of its schemas in this process: their layout, views and indexes. */
 const known = new WeakMap<PostgresPool, Map<string, unknown>>();
@@ -274,15 +265,42 @@ async function setup(pool: PostgresPool, schema: string): Promise<Layout> {
         `ALTER TABLE ${s}.vectors ALTER COLUMN embedding TYPE vector USING embedding::text::vector`,
       );
     }
-    // The retention sweep's index, on a new log and on one made before it (a one-time build).
-    if (!now.payloads) {
-      await tx.query(
-        `CREATE INDEX IF NOT EXISTS events_action ON ${s}.events (tenant, (data ->> 'action'), ` +
-          `at) WHERE ${PAYLOADS}`,
-      );
-    }
     return { vector: vectorType(await detect(tx, schema)) };
   });
+}
+
+/**
+ * The retention sweep's index (`events_action`), once per pool: made where it's missing, and
+ * made again where a build cut short (a crash, a closed connection) left it invalid, which the
+ * planner never uses. Both concurrently, outside a transaction, so the log takes writes while
+ * it's built: a long log's takes a while, and its one connection meanwhile. A failure is
+ * forgotten, and the next sweep asks again.
+ */
+export function indexPayloads(pool: PostgresPool, schema: string): Promise<void> {
+  const schemas = remembered(pool);
+  const key = `${schema}\u0000payloads`;
+  let ready = schemas.get(key) as Promise<void> | undefined;
+  if (!ready) {
+    ready = (async () => {
+      const s = ident(schema);
+      const { rows: [found] } = await pool.writes.query(
+        `SELECT x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid ` +
+          `JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND ` +
+          `c.relname = 'events_action'`,
+        [schema],
+      );
+      if (found?.valid) return;
+      await pool.writes.query(
+        found
+          ? `REINDEX INDEX CONCURRENTLY ${s}.events_action`
+          : `CREATE INDEX CONCURRENTLY IF NOT EXISTS events_action ON ${s}.events ` +
+            `(tenant, (data ->> 'action'), at) WHERE ${PAYLOADS}`,
+      );
+    })();
+    schemas.set(key, ready);
+    ready.catch(() => schemas.delete(key));
+  }
+  return ready;
 }
 
 /**

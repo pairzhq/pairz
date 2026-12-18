@@ -2,10 +2,12 @@
  * A schema in the layout before tenants (one tenant per schema, no `tenant`
  * column: what local databases have) migrates in place when a store opens
  * it: its rows become the tenant "", nothing is renumbered, and the tables
- * end up exactly as a fresh schema's.
+ * end up exactly as a fresh schema's. A declared index a build cut short
+ * left invalid is made again.
  */
 import { assertEquals } from "@std/assert";
 import { type PostgresPool, postgresPool, postgresStore } from "../sql/postgres/mod.ts";
+import { forget } from "../sql/postgres/layout.ts";
 import { env, test } from "../../testing/mod.ts";
 import { schemaName } from "./pooled.ts";
 
@@ -170,3 +172,34 @@ if (POSTGRES) {
     for (const pool of [...pools, setup]) await pool.close();
   });
 }
+
+// Only PGlite: marking an index invalid takes a superuser.
+test("pglite: a declared index a build cut short left invalid is made again", async () => {
+  const pool = await postgresPool({ url: ":memory:" });
+  const schema = schemaName();
+  const valid = async () =>
+    (await pool.reads.query(
+      `SELECT x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid ` +
+        `JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND ` +
+        `c.relname LIKE 'ix\\_%'`,
+      [schema],
+    )).rows.map((row) => row.valid);
+  try {
+    let store = await postgresStore({ pool, schema });
+    await declare(store);
+    assertEquals(await valid(), [true]);
+    await pool.writes.query(
+      `UPDATE pg_index SET indisvalid = false WHERE indrelid = '"${schema}".nodes'::regclass ` +
+        `AND indexrelid::regclass::text LIKE '%ix\\_%'`,
+    );
+    assertEquals(await valid(), [false]);
+    await store.close();
+    forget(pool, schema);
+    store = await postgresStore({ pool, schema });
+    await declare(store);
+    assertEquals(await valid(), [true]);
+    await store.close();
+  } finally {
+    await pool.close();
+  }
+});

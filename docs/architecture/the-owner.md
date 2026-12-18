@@ -142,6 +142,24 @@ Processors stop, nothing more goes to the store, and `runtime.lost` resolves so 
 the process. Run one instance per store: see
 [One instance per store](topology.md#one-instance-per-store).
 
+### Upgrades, before anything runs
+
+A feature that changes how it keeps its data moves what's there with an upgrade: an Action it names
+in `upgrades`. The owner runs each one pending as it starts: after it claims the store and before
+anything else runs, no Processor's delivery (none held back by the last stop included), timer,
+request or executor's work. They run in order, a later feature's after an earlier one's, each to
+completion, called as the system with `{}`. So nothing that runs after them meets data in the old
+shape.
+
+The owner records each one done in `sys.upgrades`, so it runs once per store. A new store's are
+recorded done without running: there's nothing to move. What an upgrade emits is delivered as
+anything is, once they're all done.
+
+One that fails stops the owner from opening: `createRuntime` throws `upgrade_failed`, naming the
+upgrade and its error, and nothing else ran. Those before it stay done. It runs again, as the same
+call, the next time the owner starts, so it must be safe to run again: one may stop in the middle of
+it too. Its Action lets operators in (`allow: isMaintenance`), to try it dry first.
+
 ## The rules, at every op
 
 The owner applies the rules to every op an actor's work makes, whoever sent it. A feature declares a

@@ -348,6 +348,7 @@ A feature is a plain object. `defineFeature` only types it.
 | `resources`   | configuration, by kind and name                                                              |
 | `adapters`    | implementations of a port, by port and name                                                  |
 | `schedules`   | Actions time calls (see [Schedules](#schedules))                                             |
+| `upgrades`    | Actions that move its data once per store, before anything runs (see [Upgrades](#upgrades))  |
 | `check`       | a startup check of the merged configuration it understands                                   |
 | `guard`       | the rules: who reaches which documents                                                       |
 | `labels`      | what reads reveal, carried to what the same job writes                                       |
@@ -1214,9 +1215,10 @@ schedules: {
 - **Run once:** `once: true` runs as soon as the owner starts with it (a deploy) and never again
   while it's declared as it is: its timer stays, without a time, as the record that it ran. Declared
   otherwise (another input), it runs again. One that didn't finish, its retries spent, gets another
-  go each time the owner starts, until it's done. For migrations of what's kept: its Action must be
-  safe to run again, as the owner may stop in the middle of it. Only the owner holding the store
-  runs timers, so instances started together run it once.
+  go each time the owner starts, until it's done. It runs beside what the start delivers, so it's
+  for cleanups the app can run beside: a migration that what runs next must not see half done is an
+  [upgrade](#upgrades). Its Action must be safe to run again, as the owner may stop in the middle of
+  it. Only the owner holding the store runs timers, so instances started together run it once.
 - **From code:** `ctx.schedule(action, input, { at | cron | every, id?, retries? })` sets a timer
   with the call's writes, and `ctx.unschedule(id)` removes it. In a transaction, `tx.schedule`
   commits with the rest. Scheduling an id again replaces its timer. Without an `id`, a timer is
@@ -1245,6 +1247,27 @@ schedules: {
   together: on Node, `t.mock.timers.enable({ apis: ["Date"], now: start })` with
   `manualClock(start)`, then `t.mock.timers.tick(ms)` and `clock.advance(ms)`. Only `Date`: the
   runtime waits on real timers.
+
+## Upgrades
+
+A feature moves the data it keeps in an older shape with upgrades: Actions it names, in order.
+
+```ts
+upgrades: ["notes.upgradeTags", "notes.upgradeLinks"],
+```
+
+- **When:** as the owner starts, after it claims the store, before anything else runs: no
+  Processor's delivery, timer, request or executor's work until every one pending is done. Each runs
+  to completion, in order, a later feature's after an earlier one's, called as the system with `{}`.
+  What one emits is delivered after the last.
+- **Once per store:** each one done is recorded in `sys.upgrades`. A new store's are recorded done
+  without running.
+- **Failing:** one that fails stops the owner from opening. `createRuntime` throws `upgrade_failed`
+  with the upgrade and its error, and nothing else ran. It runs again, as the same call, as the
+  owner next starts: its Action must be safe to run again.
+- **Declared:** an upgrade names an Action a feature declares, once: an unknown one, or one named
+  twice, stops the runtime from starting. Let operators in (`allow: isMaintenance`) to run it again,
+  or dry first.
 
 ## Models and providers
 

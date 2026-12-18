@@ -2771,6 +2771,8 @@ export async function createOwner(
     });
   const sweepNow = async () => {
     try {
+      // What the sweep finds calls by, made the first time (a long log's takes a while).
+      await store.indexPayloads?.();
       await sweep(retaining, clock.now(), dropBatch, { signal: draining.signal });
     } catch (error) {
       // Stopping (lost, or closing): what's left waits for the next owner.

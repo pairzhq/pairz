@@ -138,8 +138,6 @@ const SCHEMA = `
     actor TEXT
   ) STRICT;
   CREATE INDEX IF NOT EXISTS main.events_cause ON events (cause);
-  CREATE INDEX IF NOT EXISTS main.events_action ON events (json_extract(data, '$.action'), at)
-    WHERE ${PAYLOADS};
   CREATE TABLE IF NOT EXISTS main.nodes (
     collection TEXT NOT NULL,
     id TEXT NOT NULL,
@@ -169,6 +167,10 @@ const SCHEMA = `
 `;
 
 const TABLES = new Set(["meta", "events", "nodes", "edges", "vectors", "blobs"]);
+
+/** The retention sweep's index (`Store.indexPayloads`): made only for a log someone sweeps. */
+const INDEX_PAYLOADS = "CREATE INDEX IF NOT EXISTS main.events_action ON events " +
+  `(json_extract(data, '$.action'), at) WHERE ${PAYLOADS}`;
 
 /**
  * Drops the payloads of calls past their time (`Transaction.dropPayloads`):
@@ -924,6 +926,11 @@ export async function sqliteStore(options: {
           });
         }
         return changed;
+      }),
+    indexPayloads: () =>
+      serially(() => {
+        writer.exec(INDEX_PAYLOADS);
+        return Promise.resolve();
       }),
     index(collections) {
       const wanted = new Set<string>();
