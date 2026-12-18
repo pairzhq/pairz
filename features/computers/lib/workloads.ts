@@ -163,7 +163,9 @@ export type TerminalWaitInput = {
  * A command waited on: still running (after the wait), or ended, with how and the end of what it
  * wrote (`…Truncated`: it wrote more). How: on its own (`exited`), by a signal (`killed`: its exit
  * code is 128 and the signal's number, as bash has it), by `interrupt` (`interrupted`), or by the
- * terminal's limits (`timed_out`: too long with no output, or running).
+ * terminal's limits (`timed_out`: too long with no output, or running). `seen`: whose saw it end
+ * already: a terminal answer said it had (one waiting as it ended included), or they interrupted
+ * it.
  */
 export type TerminalWaited =
   & { commandId: string; startedAt: string }
@@ -174,6 +176,7 @@ export type TerminalWaited =
       how: "exited" | "killed" | "interrupted" | "timed_out";
       exitCode: number;
       endedAt: string;
+      seen: boolean;
       stdout: string;
       stderr: string;
       stdoutTruncated: boolean;

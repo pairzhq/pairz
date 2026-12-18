@@ -1,20 +1,24 @@
 /**
- * Jobs an agent's run started (`start_job`) that its agent is told of when
- * they end (`computer.watch`): its `_id` is the tool call's (lib/job-call.ts),
- * and the job's own id on the computer comes from it. It keeps where the job
- * runs and where its agent is told: at home (its run's thread), from the
- * system, replying to the call, for whom its run worked (chat's
- * `chat.notice`). Once it ended (or was stopped: by its agent, or with the
- * run that started it) it says how, and nobody's told again; it stays, so a
- * start asked again answers the job it started. Only the feature's code
- * reads them.
+ * Jobs an agent's run started that its agent is told of when they end
+ * (`computer.watch`): one `start_job` started (lib/job-call.ts), or a
+ * command its `terminal` left running (`kind: "terminal"`). Its `_id` is the
+ * tool call's: a job's own id on the computer comes from it, and a
+ * command's is the computer's `commandId`. It keeps where the job runs and
+ * where its agent is told: at home (its run's thread), from the system,
+ * replying to the call, for whom its run worked (chat's `chat.notice`).
+ * Once it ended (or was stopped: by its agent, or with the run that started
+ * it) it says how, and nobody's told again, nor when its agent saw a
+ * command end itself; it stays, so a start asked again answers the job it
+ * started. Only the feature's code reads them.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface JobFields {
-  // Where it runs: the computer, its id there, what it's called (its name, else its command),
-  // and its scope there (space, folder and whose: `agent:<name>`).
+  // A command in the agent's terminal (`terminal`), else a job (`start_job`).
+  kind?: "terminal";
+  // Where it runs: the computer, its id there (a command's commandId), what it's called (its
+  // name, else its command), and its scope there (space, folder and whose: `agent:<name>`).
   computer: string;
   id: string;
   name: string;

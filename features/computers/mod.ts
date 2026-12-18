@@ -1394,6 +1394,12 @@ export const computers: Feature = defineFeature({
           "in": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "terminal"
+            ]
+          },
           "name": {
             "type": "string"
           },

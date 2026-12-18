@@ -22,6 +22,8 @@ export default tool({
             computer: where.desk.computer,
             id: String(input.id),
             agent: ctx.agent,
+            // Not a command in its terminal, given by its commandId: that's interrupted there.
+            kind: { $ne: "terminal" },
             ended: { $exists: false },
           })
         ) {
