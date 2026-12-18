@@ -1,0 +1,72 @@
+/**
+ * What a run waits on. A step that sent messages in `await` mode (and the
+ * questions its tools asked) keeps, in `awaits`, one entry for each reply
+ * it waits for: the message, and who owes the reply (`awaitOf`). Each reply
+ * checks its entry off (`chat.reply`), and the run resumes once none is
+ * left: one resume, however many replies check off at once (its event's id
+ * is the step's). Entries are strings, so taking one off is a single write
+ * on every store (`$pull` of a value).
+ */
+import type { Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Message } from "../collections/message.ts";
+import type { Step } from "./types.ts";
+
+/** The entry a step keeps for a reply it waits for: to `message`, from `from`. */
+export const awaitOf = (message: string, from: string): string => `${message}\n${from}`;
+
+/** Whose reply an entry waits for. */
+export const owedBy = (entry: string): string => entry.slice(entry.indexOf("\n") + 1);
+
+/**
+ * Who a reply to `sent` answers for: its writer when it was sent to them; else, sent to one, that
+ * one (whoever answers a message to one answers it). None: it's no reply its run waits for.
+ */
+export const owedOf = (sent: Pick<Message, "to">, reply: Pick<Message, "from">) =>
+  sent.to.includes(reply.from) ? reply.from : sent.to.length === 1 ? sent.to[0] : undefined;
+
+/** Where what comes back to a run goes: its thread, what it answers, its hops, whom it works for. */
+export type Home = NonNullable<Message["home"]>;
+
+/**
+ * Of `sent` (messages runs sent), those a run still waits on `person` to answer: questions
+ * still open. One read, of the steps that sent them, as `db` reads them.
+ */
+export async function awaitedOf(
+  db: Pick<ReadContext["db"], "collection">,
+  sent: Message[],
+  person: string,
+): Promise<Message[]> {
+  const asked = sent.filter((m) => m.mode === "await" && m.step);
+  if (!asked.length) return [];
+  const steps = await db.collection<Message>("message").find({
+    _id: { $in: [...new Set(asked.map((m) => m.step!))] },
+  });
+  const open = new Set(steps.flatMap((s) => s.awaits ?? []));
+  return asked.filter((m) => open.has(awaitOf(m._id, person)));
+}
+
+/**
+ * Checks `entries` off `step`'s `awaits`, as the system: once none is left, its run resumes,
+ * at home, for whom it worked. A step not written yet checks nothing off: the run checks the
+ * replies that came meanwhile itself, once its step is (chat.turn).
+ */
+export async function checkOff(system: Context, step: string, entries: string[], home: Home) {
+  const messages = system.db.collection<Message>("message");
+  for (const entry of entries) {
+    await messages.updateOne({ _id: step, awaits: entry }, { $pull: { awaits: entry } });
+  }
+  // Read after its own check-offs: of replies checked off at once, the last sees none left.
+  const parked = await messages.findOne({ _id: step });
+  if (!parked?.turn || parked.awaits?.length !== 0) return;
+  // The calls that asked run again first, as themselves (see chat.turn's `again`).
+  const asked = ((parked.toolCalls ?? []) as Step[]).some((c) => c.asked);
+  await system.emit("turn.requested", {
+    thread: parked.thread,
+    agent: parked.from,
+    trigger: home.trigger,
+    hops: home.hops,
+    turn: parked.turn,
+    ...(asked ? { step } : {}),
+    ...(home.by ? { by: home.by } : {}),
+  }, { id: `${parked.turn}:${step}:resumed` });
+}

@@ -36,6 +36,7 @@ import actionComputerUnpreview from "./actions/computer.unpreview.ts";
 import actionComputerUnpublish from "./actions/computer.unpublish.ts";
 import actionComputerUnshare from "./actions/computer.unshare.ts";
 import actionComputerUpgradeAsks from "./actions/computer.upgradeAsks.ts";
+import actionComputerUpgradeJobs from "./actions/computer.upgradeJobs.ts";
 import actionComputerUpload from "./actions/computer.upload.ts";
 import actionComputerView from "./actions/computer.view.ts";
 import actionComputerWatch from "./actions/computer.watch.ts";
@@ -54,10 +55,11 @@ import collectionDesk from "./collections/desk.ts";
 import collectionDomain from "./collections/domain.ts";
 import collectionEnrollment from "./collections/enrollment.ts";
 import collectionEnvVar from "./collections/envVar.ts";
+import collectionJob from "./collections/job.ts";
 import collectionJobWatch from "./collections/jobWatch.ts";
 import collectionPreview from "./collections/preview.ts";
-import processorComputersJobCancelled from "./processors/computers.job-cancelled.ts";
 import processorComputersLeft from "./processors/computers.left.ts";
+import processorComputersStopped from "./processors/computers.stopped.ts";
 import resourceComputers from "./resources/computers.ts";
 import resourceConnectedPlans from "./resources/connectedPlans.ts";
 import resourceContext from "./resources/context.ts";
@@ -82,6 +84,7 @@ import resourceToolsWriteFile from "./resources/tools/write_file.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import scheduleComputerClaimNames from "./schedules/computer.claimNames.ts";
 import scheduleComputerUpgradeAsks from "./schedules/computer.upgradeAsks.ts";
+import scheduleComputerUpgradeJobs from "./schedules/computer.upgradeJobs.ts";
 import viewContextComputer from "./views/context/computer.ts";
 
 export * from "./contract.ts";
@@ -840,6 +843,18 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "computer.upgradeJobs": {
+      ...actionComputerUpgradeJobs,
+      input: {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "computer.upload": {
       ...actionComputerUpload,
       input: {
@@ -881,13 +896,13 @@ export const computers: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
-          "call": {
-            "type": "string"
-          },
-          "id": {
+          "job": {
             "type": "string"
           }
         },
+        "required": [
+          "job"
+        ],
         "additionalProperties": false
       },
     },
@@ -1335,6 +1350,92 @@ export const computers: Feature = defineFeature({
         ]
       },
     },
+    "job": {
+      ...collectionJob,
+      schema: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind"
+            ]
+          },
+          "call": {
+            "type": "string"
+          },
+          "computer": {
+            "type": "string"
+          },
+          "ended": {
+            "type": "string"
+          },
+          "hops": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "object",
+            "properties": {
+              "folder": {
+                "type": "string"
+              },
+              "space": {
+                "type": "string"
+              },
+              "who": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "folder",
+              "space",
+              "who"
+            ]
+          },
+          "thread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "at",
+          "computer",
+          "hops",
+          "id",
+          "in",
+          "name",
+          "scope",
+          "thread"
+        ]
+      },
+    },
     "jobWatch": {
       ...collectionJobWatch,
       schema: {
@@ -1457,8 +1558,8 @@ export const computers: Feature = defineFeature({
     },
   },
   processors: {
-    "computers.job-cancelled": processorComputersJobCancelled,
     "computers.left": processorComputersLeft,
+    "computers.stopped": processorComputersStopped,
   },
   resources: {
     "computers": resourceComputers,
@@ -2007,6 +2108,7 @@ export const computers: Feature = defineFeature({
   schedules: {
     "computer.claimNames": scheduleComputerClaimNames,
     "computer.upgradeAsks": scheduleComputerUpgradeAsks,
+    "computer.upgradeJobs": scheduleComputerUpgradeJobs,
   },
   views: {
     "context:computer": viewContextComputer,

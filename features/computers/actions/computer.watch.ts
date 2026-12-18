@@ -1,11 +1,10 @@
 /**
- * `computer.watch` `{ call }`: waits for a job's call (chat's `call`, kind
- * `job`; lib/job-call.ts) to end, then writes at home, as the system, how it
- * ended, and settles the call with that notice: `chat.call` wakes its agent,
- * for the person its turn worked for. Settling is conditional on the call
- * still owing, so however many waits end, it's told once. `{ id }`: a watch
- * from before calls (`jobWatch`), told as before (as its person) until none
- * is left; no new one is written.
+ * `computer.watch` `{ job }`: waits for a job its agent is told of
+ * (collections/job.ts) to end, then has chat tell its agent at home, from
+ * the system, how it ended (`chat.notice`, replying to the call that started
+ * it): it wakes there, for whom its run worked. A job that ended already (or
+ * was stopped: by its agent, or with its run) isn't waited on or told; the
+ * notice is said once, however many waits end.
  *
  * Run by its timer: started with the job, and again each time its computer
  * comes (`computer.ready`), so a wait a computer going offline (or a deploy)
@@ -19,10 +18,8 @@
  */
 import { type Context, defineAction } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
-import type { JobWatch } from "../collections/jobWatch.ts";
-import { watchTimer } from "../lib/job-watch.ts";
-import { callTimer, type JobOfCall } from "../lib/job-call.ts";
-import type { Call } from "../../chat/contract.ts";
+import type { Job } from "../collections/job.ts";
+import { jobTimer } from "../lib/job-call.ts";
 import { failed } from "../lib/failed.ts";
 import { type JobsLogs, type JobsWaited, WAIT_MS, WORK } from "../lib/workloads.ts";
 
@@ -39,77 +36,39 @@ const log = (what: string) => (error: unknown) =>
   console.error(`computers: ${what}:`, error instanceof Error ? error.message : error);
 
 export default defineAction({
-  // No `allow`: its timers call it, as the system. `{ call }`: a job's call (lib/job-call.ts);
-  // `{ id }`: a watch from before calls (`jobWatch`), read until none is left.
-  run: async (ctx, input: { id?: string; call?: string }) => {
-    const system = ctx.as();
-    if (input.call) return await watchCall(ctx, input.call);
-    const watches = system.db.collection<JobWatch>("jobWatch");
-    const watch = await watches.findOne({ _id: input.id });
-    if (!watch) return { watching: false };
-    const ended = await waitOn(
-      ctx,
-      watch,
-      watch.job,
-      () => ({ id: watch._id }),
-      watchTimer(watch._id),
-    );
+  // No `allow`: its timers call it, as the system.
+  run: async (ctx, input: { job: string }) => {
+    const jobs = ctx.as().db.collection<Job>("job");
+    const job = await jobs.findOne({ _id: input.job });
+    if (!job || job.ended) return { watching: false };
+    const ended = await waitOn(ctx, job, job.id, () => ({ job: job._id }), jobTimer(job._id));
     if (ended === "waiting") return { watching: true };
-    if (ended === "gone") {
-      await watches.deleteOne({ _id: watch._id });
-      return { watching: false };
-    }
-    // Taken: whichever wait gets here first tells it, once; a job its agent stopped is gone.
-    const { deletedCount } = await watches.deleteOne({ _id: watch._id });
-    if (!deletedCount) return { watching: false };
-    await tell(ctx, watch, ended.waited).catch(
-      log(`telling ${watch.agent} that ${watch.name} ended`),
-    );
+    const waited = ended === "gone" ? undefined : ended.waited;
+    const outcome = !waited
+      ? "unknown"
+      : waited.job.stopped
+      ? "stopped"
+      : waited.job.exitCode === 0
+      ? "succeeded"
+      : "failed";
+    // Stopped while it waited (its agent stopped it, or a stop ended its run): nobody's told.
+    if ((await jobs.findOne({ _id: job._id }))?.ended) return { watching: false };
+    await ctx.call("chat.notice", {
+      of: job._id,
+      ...(job.call ? { replyTo: job.call } : {}),
+      ...(job.run ? { run: job.run } : {}),
+      agent: job.agent,
+      thread: job.thread,
+      in: job.in,
+      hops: job.hops,
+      ...(job.by ? { by: job.by } : {}),
+      text: noticeOf(job.name, job.id, waited),
+      via: { kind: "job", name: job.name.slice(0, 120) },
+    });
+    await jobs.updateOne({ _id: job._id, ended: { $exists: false } }, { $set: { ended: outcome } });
     return { watching: false, told: true };
   },
 });
-
-/**
- * A job's call: once its job ends, the notice of how is written at home, by the system, and
- * the call settles with it, together and once (`chat.call` then wakes its agent, for whom its
- * turn worked). A call already settled (its agent stopped the job, or a stop ended its turn's
- * calls) isn't waited on.
- */
-async function watchCall(ctx: Context, id: string) {
-  const system = ctx.as();
-  const call = await system.db.collection<Call>("call").findOne({ _id: id });
-  const job = call?.job as JobOfCall | undefined;
-  if (!call || !job || !call.pending.length) return { watching: false };
-  const ended = await waitOn(ctx, job, job.id, () => ({ call: id }), callTimer(id));
-  if (ended === "waiting") return { watching: true };
-  const waited = ended === "gone" ? undefined : ended.waited;
-  const outcome = !waited
-    ? "unknown"
-    : waited.job.stopped
-    ? "stopped"
-    : waited.job.exitCode === 0
-    ? "succeeded"
-    : "failed";
-  const notice = `${id}:ended`;
-  await system.transaction(async (tx) => {
-    const { modifiedCount } = await tx.db.collection("call").updateOne(
-      { _id: id, "pending.0": { $exists: true } },
-      { $set: { pending: [], settledBy: notice, outcome } },
-    );
-    if (!modifiedCount) return;
-    await tx.db.collection("message").insertOne({
-      _id: notice,
-      thread: call.thread,
-      in: job.in,
-      from: "system",
-      to: [call.agent],
-      text: noticeOf(job.name, job.id, waited),
-      via: { kind: "job", name: job.name.slice(0, 120) },
-      at: new Date().toISOString(),
-    });
-  });
-  return { watching: false, told: true };
-}
 
 /**
  * Waits on a job a while: `waiting` (asked again later, or when its computer comes), `gone`
@@ -118,7 +77,7 @@ async function watchCall(ctx: Context, id: string) {
  */
 async function waitOn(
   ctx: Context,
-  on: { computer: string; scope: JobWatch["scope"]; name: string },
+  on: Pick<Job, "computer" | "scope" | "name">,
   job: string,
   input: () => Record<string, string>,
   timer: string,
@@ -167,22 +126,6 @@ async function waitOn(
     return "waiting";
   }
   return { waited };
-}
-
-/** Its agent, told in its chat, as the person it worked for. */
-async function tell(ctx: Context, watch: JobWatch, waited?: JobsWaited | JobsLogs) {
-  const person = ctx.as({
-    kind: "person",
-    id: watch.person,
-    in: watch.in,
-    ...(watch.origin ? { origin: watch.origin } : {}),
-  });
-  await person.call("chat.send", {
-    thread: watch.thread,
-    text: noticeOf(watch.name, watch.job, waited),
-    to: [watch.agent],
-    via: { kind: "job", name: watch.name.slice(0, 120) },
-  });
 }
 
 /** What its agent is told: how it ended, how long it ran, and the end of what it wrote. */

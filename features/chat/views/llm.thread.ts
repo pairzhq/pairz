@@ -142,5 +142,18 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
     // What's older than `from` is gone from `history`; the View leaves out its summaries too.
     history: (ctx.show("history", { thread, messages: history, from }) ?? []) as LlmMessage[],
     turn: rendered("turn").filter((c) => last.get(c.name) !== c.text),
+    took: tookIn(history, name),
   };
+}
+
+/**
+ * The replies to the agent in what it's sent that came since its last answer began (that
+ * answer's `knew`): those of them that started no turn yet it reads now. A notification of one
+ * (chat.turn's take-in rule) then has nothing left to tell it.
+ */
+function tookIn(history: Message[], name: string): string[] {
+  const since = history.findLast((m) => m.from === name && m.knew)?.knew ?? "";
+  return history.filter((m) =>
+    m.replyTo !== undefined && m.from !== name && m.to.includes(name) && m.at > since
+  ).map((m) => m._id);
 }

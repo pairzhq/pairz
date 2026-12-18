@@ -966,8 +966,8 @@ each(
   },
 );
 
-// One call model (slice 1): every send_message is one `call` record: the turn that started it, its
-// mode, where its result goes.
+// What comes back is a reply: every send_message is its run's message, with its mode and where its
+// result goes.
 const ana = { kind: "person", id: "ana" } as const;
 
 each("a call in await mode resumes the same logical turn", async (make) => {
@@ -990,11 +990,13 @@ each("a call in await mode resumes the same logical turn", async (make) => {
 });
 
 each(
-  "a call in notify mode returns a receipt, and its one result wakes the caller at home",
+  "a call in notify mode returns a receipt, and its results wake the caller at home, together when they come while it works",
   async (make) => {
     const { runtime, calls, send, history, store } = await start(make, {
       lead: {
         tools: ["send_message"],
+        // Still at work while both answer: their results wake it once, together.
+        delayMs: 150,
         script: ({ turn, messages }) =>
           turn === 0
             ? { send: [{ to: ["a", "b"], text: "Look.", in: "subthread", mode: "notify" }] }
@@ -1009,7 +1011,8 @@ each(
     const said = await history(thread);
     const step = said.find((m) => m.from === "lead" && m.private)!;
     assertMatch(String((step.toolCalls as Step[])[0].output), /I'll tell you when it finishes/);
-    // The caller went on and answered before the results; then one wake, at home, after both.
+    // The caller went on and answered before the results; then each result woke it, at home: the
+    // first took both in, and the second had nothing left to say.
     const lead = said.filter((m) => m.from === "lead" && m._id.endsWith(":reply")).map((m) =>
       m.text
     );
@@ -1020,7 +1023,8 @@ each(
     const woke = (await store.events(0)).filter((e) =>
       e.type === "turn.requested" && e.data.agent === "lead"
     );
-    assertEquals(woke.map((e) => e.data.thread), [thread, thread]);
+    assertEquals(woke.map((e) => e.data.thread), [thread, thread, thread]);
+    assertEquals(woke.filter((e) => e.data.notified).length, 2);
     assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
     await runtime.close();
   },
@@ -1094,7 +1098,7 @@ each("maxHops stops agents from starting each other's turns", async (make) => {
 });
 
 each(
-  "an exchange is a few events: requests, turns, and a call that its reply settles",
+  "an exchange is a few events: requests, turns, and a step its reply checks off",
   async (make) => {
     const { runtime, store, send } = await start(make, {
       lead: {
@@ -1104,23 +1108,24 @@ each(
       helper: { script: () => "!" },
     });
     await send({ text: "go" });
-    const types = (await store.events(0))
-      .map((e) => e.type)
-      .filter((t) => !t.startsWith("action."));
+    const events = (await store.events(0)).filter((e) => !e.type.startsWith("action."));
+    // The lead's step (private: no summary) commits as the helper's turn starts, in either order.
+    const step = events.findIndex((e) =>
+      e.type === "message.created" && (e.data.doc as Message).private
+    );
+    assert(step > 4, String(step));
     // Each shared message after a chat's first moves its summary (count, last line, when).
-    assertEquals(types, [
+    assertEquals(events.filter((_, i) => i !== step).map((e) => e.type), [
       "thread.created", // with its first message's summary
       "message.created", // ana → lead
       "turn.requested",
-      "message.created", // lead's step (private: no summary)
       "thread.updated",
-      "message.created", // lead → helper
-      "call.created", // the message as a call: who sent it, how its result comes back
-      "turn.requested",
+      "message.created", // lead → helper, sent before the step that waits for it
+      "turn.requested", // the helper's turn
       "message.created", // helper's reply
       "thread.updated",
-      "call.updated", // its reply settles the call
-      "turn.requested", // nothing else owed: lead resumes
+      "message.updated", // its reply checks itself off the lead's step: nothing else owed
+      "turn.requested", // lead resumes
       "message.created", // lead's answer
       "thread.updated",
     ]);
@@ -1446,7 +1451,7 @@ for (const [kind, place] of Object.entries(places)) {
     assertMatch(String(results[0].text), /helper says/);
     const wakes = (await second.store.events(0)).filter((e) =>
       e.type === "turn.requested" && e.data.agent === "lead" &&
-      String(e.id ?? "").endsWith(":settled")
+      String(e.id ?? "").endsWith(":notified")
     );
     assertEquals(wakes.length, 1);
     await second.runtime.close();

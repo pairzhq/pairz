@@ -197,7 +197,7 @@ each("a turn stopped mid-tool keeps its step, saying the call never returned", a
   });
   const { thread } = await send(runtime);
   await started.promise;
-  assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 1 });
+  assertEquals((await runtime.call<{ stopped: number }>("chat.stop", { thread })).stopped, 1);
   await runtime.idle();
   // The step's own text stays the step's: the answer doesn't repeat it.
   assertEquals(await said(runtime, thread), [

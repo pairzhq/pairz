@@ -32,7 +32,6 @@ export { notesOf } from "./lib/notes.ts";
 export { handDraft } from "./lib/web/handed.ts";
 /** How a page shows threads, as chats or as channels (the `threads` resource). */
 export type { ThreadsSettings } from "./lib/threads.ts";
-export type { Call } from "./collections/call.ts";
 export type {
   ActionTool,
   Addition,
@@ -76,7 +75,7 @@ export {
   toolsOf,
   toolText,
 } from "./lib/tools.ts";
-export { type Origin, originKey, originOf } from "./lib/origin.ts";
+export { type Origin, originKey, originOf, workingFor } from "./lib/origin.ts";
 /**
  * Asking a person before an agent's work goes on, for every feature that
  * needs a yes (computers: a command; chat itself: a share, an answer handed

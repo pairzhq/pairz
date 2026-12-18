@@ -4,16 +4,30 @@
  * people, in the thread, in a subthread or in a new thread.
  *
  * How a conversation moves:
- * - A message addressed to agents records one `turn.requested` per agent, in
- *   the message's own commit; or, sent with `quiet` (a customer writing in
- *   bursts), once its sender has been quiet that long (`chat.quiet`, by a
- *   timer each message sets again), answering them all at once. Turns run keyed by thread and agent, so
- *   different agents work in parallel and each agent's turns stay in order.
+ * - A message addressed to agents starts one `turn.requested` per agent, just
+ *   after its commit (`chat.reply`); or, sent with `quiet` (a customer writing
+ *   in bursts), once its sender has been quiet that long (`chat.quiet`, by a
+ *   timer each message sets again), answering them all at once. Turns run
+ *   keyed by thread and agent, so different agents work in parallel and each
+ *   agent's turns stay in order.
  * - An agent's final answer goes back to whoever addressed it, as a reply.
- * - An agent that sent messages expecting replies stops, leaving a `wait`
- *   document. Each reply checks itself off; the last one resumes the agent
- *   with every reply in its history. Waiting holds nothing open. One message
- *   to several agents (send_message's `to`, a list) waits on each one's reply.
+ * - What an agent's run sends (`chat.post`: send_message's messages, its
+ *   tools' questions) is its run's, and everything that comes back of it is
+ *   a reply, found by what it replies to (`chat.reply`), wherever it was
+ *   written. Sent in `await` mode, the step that sent it keeps the replies
+ *   it waits for (`awaits`) and the run stops: each reply checks itself off,
+ *   and the last one resumes it, once, with every reply in its history.
+ *   Waiting holds nothing open. One message to several agents (send_message's
+ *   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
+ *   goes on, and a reply wakes its agent at home: a notification, whose turn
+ *   answers nobody, and doesn't run when a turn of that agent there read the
+ *   reply already (`took`, on the first message a turn writes), so replies
+ *   that come together are taken in together, once. A person's reply is
+ *   always a turn of its own. The hop limit is checked as agents send, the
+ *   one place: past it nothing goes to an agent, and the agent is told.
+ * - A job an agent's run started on a computer comes back the same way: a
+ *   notice from the system at home, replying to the call that started it
+ *   (`chat.notice`).
  * - Agents read other conversations (`list_conversations`, `read_conversation`)
  *   and say something in one that's there already (send_message's `thread`):
  *   in their space, or, from their person's Personal space, in any space the
@@ -24,6 +38,10 @@
  *   messages, and resumes with that call run again, as itself, after the
  *   answer. An agent another one asked still answers it, whatever it waited
  *   on meanwhile.
+ * - Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
+ *   cancels it where it runs, with what it started, wherever: nothing that
+ *   comes back goes to a stopped run. It answers the runs it stopped, so
+ *   other features stop what those started (computers: their jobs).
  * - Asking for a yes is chat's, for every feature (its contract's `ask`): what
  *   a call waits on is an `approval` its person answers with `chat.approve`,
  *   only as that kind of ask allows (`answers`: yes this once, in this
@@ -95,7 +113,9 @@
  * - Messages that kept the old marks (`sources`, from before the audience
  *   rule) are moved where only those who could read them see them
  *   (`chat.unmark`), once, as the runtime first starts with this release;
- *   operators run it again, or dry, over maintenance.
+ *   operators run it again, or dry, over maintenance. So are the `call`
+ *   records of releases before rc.106 (`chat.upgradeCalls`): an open one's
+ *   wait becomes its step's `awaits`, its mode and home the message's.
  * - Threads record where they came from (`parent`). A fork (a subthread) sees
  *   its parent's conversation up to the message it started at, through every
  *   level, without copying it; a new thread starts from its first message.

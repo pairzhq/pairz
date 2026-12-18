@@ -49,7 +49,10 @@ test("a person reads, writes in, forks and stops only the conversations they rea
       Error,
       "No conversation",
     );
-    assertEquals(await runtime.call("chat.stop", { thread }, { actor: ana }), { stopped: 0 });
+    assertEquals(await runtime.call("chat.stop", { thread }, { actor: ana }), {
+      stopped: 0,
+      runs: [],
+    });
     await assertRejects(() => runtime.call("chat.fork", { thread, message }, { actor: bob }));
     // Writing into it fails, and writes nothing.
     await assertRejects(() =>

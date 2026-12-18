@@ -4,11 +4,12 @@
  * 1. Stop vs. the last owed reply (memory + PGlite):
  *    - 1A: Stop writes "(stopped)" before setting call.silent=true; last reply's $pull lands in
  *          between -> does the stopped turn wake, call the LLM again, and hit duplicate_key?
- *    - 1B: Last reply's $pull commits right before Stop reads calls; Stop sets call.silent=true
- *          before chat.call reads the park -> does the turn end up neither stopped nor resumed?
- *    - 1C: Last reply's $pull commits and chat.call reads park before Stop runs; Stop finishes
- *          (setting silent=true) before chat.call emits turn.requested -> does the turn wake
- *          after Stop returned?
+ *    - 1B: Last reply's $pull commits right before Stop reads the parked steps; Stop answers the
+ *          run before chat.reply reads the step -> does the turn end up neither stopped nor
+ *          resumed?
+ *    - 1C: Last reply's $pull commits and chat.reply reads the step before Stop runs; Stop
+ *          finishes before chat.reply emits turn.requested -> does the turn wake after Stop
+ *          returned?
  *    - 1D: Un-instrumented concurrent Promise.all([reply, stop]) across repeated trials.
  *
  * 2. Recursive Stop (memory + PGlite):
@@ -219,7 +220,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         text: "Lisbon",
         replyTo: asked._id,
       });
-      // Give chat.call a moment to observe call.updated before Stop finishes updating call.
+      // Give chat.reply a moment to take the reply before Stop finishes.
       await pause(100);
       releaseStop.resolve();
 
@@ -245,17 +246,18 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
     }
   });
 
-  test(`${storeName} [1B]: last reply $pulls before Stop reads calls; Stop sets silent before chat.call reads park`, async () => {
+  test(`${storeName} [1B]: last reply $pulls before Stop reads the parked steps; Stop answers before chat.reply reads the step`, async () => {
     const { app, llmCallsByTurn } = makeReplyRaceApp();
     let armed = false;
+    let step = "";
     let hookFired = false;
     const chatCallAtParkRead = deferred();
     const releaseChatCall = deferred();
 
     const raw = await makeStore();
     const store = hookReads(raw, async (_op, collection, filter, run) => {
-      // chat.call.ts calls calls.find({ turn, parked }) after receiving call.updated.
-      if (armed && !hookFired && collection === "call" && filter?.turn && filter?.parked) {
+      // chat.reply reads the step after checking its reply off (lib/awaits.ts `checkOff`).
+      if (armed && !hookFired && collection === "message" && filter?._id === step) {
         hookFired = true;
         chatCallAtParkRead.resolve();
         await releaseChatCall.promise;
@@ -263,7 +265,8 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       return await run();
     });
 
-    const runtime = await createRuntime({ store, features: [models, chat, app] });
+    // No cache: the step is read by id, which a cache would answer without the store.
+    const runtime = await createRuntime({ store, features: [models, chat, app], cache: false });
     try {
       const { thread, message: firstMsg } = await runtime.call<
         { thread: string; message: string }
@@ -273,11 +276,13 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         text: "Plan a trip",
       });
       const turnId = `${firstMsg}:asker`;
+      // The step that asked: what chat.reply reads after checking the reply off.
+      step = `${turnId}:0`;
       await runtime.idle();
       const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))[0];
       assertEquals(asked.text, "Which city?");
 
-      // Arm hook: pause chat.call right before it reads the park.
+      // Arm hook: pause chat.reply right before it reads the step.
       armed = true;
       await runtime.call("chat.send", {
         thread,
@@ -287,12 +292,13 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       });
       await chatCallAtParkRead.promise;
 
-      // Now Stop runs AFTER reply's $pull committed (pending: []) and BEFORE chat.call reads park.
+      // Now Stop runs AFTER reply's $pull committed (awaits: []) and BEFORE chat.reply reads the
+      // step.
       const stopResult = await runtime.call<{ stopped: number }>("chat.stop", { thread });
       releaseChatCall.resolve();
       await runtime.idle();
 
-      assert(hookFired, "Expected chat.call park read hook to fire");
+      assert(hookFired, "Expected chat.reply's step read hook to fire");
       const history = await runtime.query<Message[]>("message.history", { thread });
       const finalAnswers = history.filter((m) => m._id === `${turnId}:reply`);
       assert(
@@ -306,19 +312,20 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
     }
   });
 
-  test(`${storeName} [1C]: chat.call reads park before Stop sets silent, then emits turn.requested after Stop returns`, async () => {
+  test(`${storeName} [1C]: chat.reply reads the step before Stop, then emits turn.requested after Stop returns`, async () => {
     const { app, llmCallsByTurn } = makeReplyRaceApp();
     let armed = false;
+    let step = "";
     let hookFired = false;
     const chatCallReadPark = deferred();
     const releaseChatCall = deferred();
 
     const raw = await makeStore();
     const store = hookReads(raw, async (_op, collection, filter, run) => {
-      if (armed && !hookFired && collection === "call" && filter?.turn && filter?.parked) {
+      if (armed && !hookFired && collection === "message" && filter?._id === step) {
         hookFired = true;
-        // Let chat.call read the park FIRST (seeing pending: [], silent: undefined),
-        // then pause BEFORE chat.call emits turn.requested.
+        // Let chat.reply read the step FIRST (seeing awaits: []), then pause BEFORE it emits
+        // turn.requested.
         const docs = await run();
         chatCallReadPark.resolve();
         await releaseChatCall.promise;
@@ -327,7 +334,8 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       return await run();
     });
 
-    const runtime = await createRuntime({ store, features: [models, chat, app] });
+    // No cache: the step is read by id, which a cache would answer without the store.
+    const runtime = await createRuntime({ store, features: [models, chat, app], cache: false });
     try {
       const { thread, message: firstMsg } = await runtime.call<
         { thread: string; message: string }
@@ -337,6 +345,8 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         text: "Plan a trip",
       });
       const turnId = `${firstMsg}:asker`;
+      // The step that asked: what chat.reply reads after checking the reply off.
+      step = `${turnId}:0`;
       await runtime.idle();
       const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))[0];
 
@@ -354,7 +364,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       releaseChatCall.resolve();
       await runtime.idle();
 
-      assert(hookFired, "Expected chat.call park read hook to fire");
+      assert(hookFired, "Expected chat.reply's step read hook to fire");
       // Safe invariant: once Stop ran on the thread (and marked call silent=true), the turn must
       // NOT wake and run its LLM after Stop returned.
       const callsForTurn = llmCallsByTurn.get(turnId) ?? 0;

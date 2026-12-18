@@ -249,12 +249,9 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
  * tree and steps in their agent's.
  */
 async function compact(ctx: Context, event: Event, config: Required<HistorySettings>) {
-  const doc = event.data.doc as Pick<Message, "_id" | "thread" | "at" | "turn">;
-  // A message, or a call its turn parked on (it waits for the call's answer).
-  const m = event.type === "message.created" ? event.data.doc as Message : undefined;
-  if (!m && !(event.data.doc as { parked?: string }).parked) return; // A call it goes on past.
-  const turn = doc.turn;
-  const thread = doc.thread;
+  const m = event.data.doc as Message;
+  const turn = m.turn;
+  const thread = m.thread;
   const outlines = ctx.db.collection<Outline>("outline");
   const nodes = ctx.db.collection<Summary>("summary");
   const messages = ctx.db.collection<Message>("message");
@@ -268,9 +265,9 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
     tailAt: [],
     // Made with the thread's first message, it has weighed them all; made later
     // (history added to an app, a thread from before), it hasn't.
-    complete: !await messages.findOne({ thread, at: { $lt: doc.at } }),
+    complete: !await messages.findOne({ thread, at: { $lt: m.at } }),
   };
-  if (m && state.last === m._id) return; // Committed before this delivery was retried.
+  if (state.last === m._id) return; // Committed before this delivery was retried.
   // What's new, read whole (events go without private fields: what it was told, its state), as
   // trusted code: the message, and its turn's steps not in the tail (nor gone from it), oldest
   // first.
@@ -279,11 +276,13 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
   const system = ctx.as().db.collection<Message>("message");
   const read = turn
     ? await system.find({ turn }, { sort: { at: 1 } })
-    : [await system.findOne({ _id: m!._id }) ?? m!];
+    : [await system.findOne({ _id: m._id }) ?? m];
+  // Its turn's steps are this thread's: what it sent elsewhere carries its turn too.
   const batch = read.filter((r) =>
-    !known.has(r._id) && (r.private === true && r.turn ? r.at >= since : r._id === m?._id)
+    !known.has(r._id) && r.thread === thread &&
+    (r.private === true && r.turn ? r.at >= since : r._id === m._id)
   );
-  if (m && !known.has(m._id) && !read.some((r) => r._id === m._id)) batch.push(m);
+  if (!known.has(m._id) && !read.some((r) => r._id === m._id)) batch.push(m);
   if (!batch.length) return;
   const at = new Date().toISOString();
   const made = new Map<string, Summary>();
@@ -423,7 +422,7 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
       tailIds,
       tailSteps,
       ...(Object.keys(steps).length ? { steps } : {}),
-      ...(m ? { last: m._id } : state.last ? { last: state.last } : {}),
+      last: m._id,
       ...(state.complete ? { complete: true } : {}),
       ...(cutAt ? { cutAt } : {}),
     }, { upsert: true, ...w0 });
@@ -433,18 +432,19 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
 /**
  * An agent's steps don't each run it: a turn's steps would be a job each, and
  * an outline written each time. They're weighed with what the turn writes
- * after them: its answer, the calls it parks on, and every tenth step (its id
- * `<turn>:10`, `:20`…), so a long tool loop that takes the tail past its
+ * after them: its answer, the step it parks on (one that waits for replies,
+ * `awaits`), and every tenth step (its id `<turn>:10`, `:20`…), so a long tool loop that takes the tail past its
  * budget has the older conversation cut while it runs, as a prompt built
  * again mid-turn (a retry) reads it. The loop's own steps stay whole, as what
  * comes after the newest shared messages always does.
  */
 export default defineProcessor({
-  on: ["message.created", "call.created"],
+  on: "message.created",
   where: {
     $or: [
       { "doc.private": { $ne: true } },
       { "doc.turn": { $exists: false } },
+      { "doc.awaits.0": { $exists: true } },
       { "doc._id": { $regex: ":[1-9][0-9]*0$" } },
     ],
   },

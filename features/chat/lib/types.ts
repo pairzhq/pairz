@@ -139,8 +139,8 @@ export type ToolContext = Context & {
   callId: string;
   /**
    * In an agent's turn: the logical turn it runs in (the same across the waits it goes through),
-   * and how many agent messages in a row led to it. What a call records as its home
-   * (collections/call.ts), so its outcome comes back to that turn's thread.
+   * and how many agent messages in a row led to it. What a call records as its home (a message
+   * sent, a job started), so what comes back of it comes to that turn's thread.
    */
   turn?: string;
   hops?: number;
@@ -374,13 +374,27 @@ export type Turn = {
   turn?: string;
   /** Whom the turn works for, when it's not whoever's writing woke it. */
   by?: Actor;
+  /**
+   * A notification's turn: when the reply that woke it was written (an answer to what its
+   * agent's run sent without waiting, or a job's end). It answers nobody, and doesn't run when
+   * a turn of its agent here read that reply already (`took`).
+   */
+  notified?: string;
 };
 
 /**
  * What an agent is sent: its tools, then the zones the prompt cache wants
- * (stable, then growing, then new).
+ * (stable, then growing, then new). And the replies to it in there that came
+ * since its last answer began (`took`): a notification of one of them has
+ * nothing left to tell it.
  */
-export type Prompt = { tools: LlmTool[]; system: string[]; history: LlmMessage[]; turn: Told[] };
+export type Prompt = {
+  tools: LlmTool[];
+  system: string[];
+  history: LlmMessage[];
+  turn: Told[];
+  took?: string[];
+};
 
 /**
  * A `turn` context an agent was told: its name and its text. Kept on the
