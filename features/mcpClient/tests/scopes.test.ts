@@ -18,7 +18,8 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
-import models from "../../models/mod.ts";
+import models, { type LlmAdapter } from "../../models/mod.ts";
+import { routines } from "../../routines/mod.ts";
 import { chat, sourcedTools } from "../../chat/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
@@ -116,6 +117,15 @@ type Rt = Awaited<ReturnType<typeof createRuntime>>;
 /** roles false: an app without orgs (nobody holds an org role). */
 async function setup(store: () => Store | Promise<Store>, { roles = true } = {}) {
   const reached: Reached = [];
+  // "runner" calls the org's whoami, then says it's done.
+  let moves = 0;
+  const script: LlmAdapter = {
+    async *generate() {
+      if (moves++ % 2 === 0) {
+        yield { type: "tool_call", call: { id: `c${moves}`, name: "org_whoami", input: {} } };
+      } else yield { type: "text", text: "done" };
+    },
+  };
   const rt = await createRuntime({
     store: await store(),
     fetch: server(reached),
@@ -128,6 +138,7 @@ async function setup(store: () => Store | Promise<Store>, { roles = true } = {})
       accounts,
       webTools,
       mcpClient,
+      routines,
       testWho,
       defineFeature({
         name: "app",
@@ -159,9 +170,14 @@ async function setup(store: () => Store | Promise<Store>, { roles = true } = {})
         },
         resources: {
           shared: { thread: {}, message: {} },
-          agents: { north: { instructions: "Lead.", model: "fake/echo", default: true } },
+          provider: { script: { adapter: "script" } },
+          agents: {
+            north: { instructions: "Lead.", model: "fake/echo", default: true },
+            runner: { instructions: "Run.", model: "script/runner" },
+          },
           mcpClient: { url: "https://app.pairz.test", key: "a-test-key", loopback: true },
         },
+        adapters: { llm: { script } },
       }),
     ],
   });
@@ -266,6 +282,10 @@ for (const [kind, store] of Object.entries(stores)) {
         actor: bob,
       });
       assertEquals(await offered(rt, launch, "bob"), []);
+      assertEquals(
+        await code(use(rt, connected.connection, "whoami", agentFor(bob, launch))),
+        "not_found",
+      );
       await rt.call("mcp.set", { connection: connected.connection, toolsOff: [] }, { actor: bob });
       // Gus's turn never borrows Bob's sign-in.
       assertEquals(await offered(rt, launch, "gus"), [LIST]);
@@ -521,6 +541,41 @@ for (const [kind, store] of Object.entries(stores)) {
       } finally {
         await rt.close();
       }
+    }
+  });
+
+  test(`${kind}: a routine's turn calls with its owner's sign-in, never another's`, async () => {
+    const { rt, reached, launch } = await setup(store);
+    try {
+      const entry = { url: SERVER, name: "org", space: "*", tools: ["*"] };
+      const { server } = await rt.call<{ server: string }>("mcp.add", entry, { actor: ana });
+      for (const [who, token] of [[ana, "anas-token"], [bob, "bobs-token"]] as const) {
+        await rt.call("mcp.connect", { server, token }, { actor: who });
+      }
+      await rt.call("member.set", {
+        space: launch,
+        member: { kind: "agent", id: "runner" },
+        role: "editor",
+      });
+      for (const [who, token] of [[bob, "bobs-token"], [ana, "anas-token"]] as const) {
+        const { routine } = await rt.call<{ routine: string }>("routine.create", {
+          in: launch,
+          agent: "runner",
+          text: "Who am I there?",
+          schedule: { kind: "daily", time: "09:00" },
+        }, { actor: who });
+        reached.length = 0;
+        const ran = await rt.call<{ outcome: string }>("routine.run", { routine }, {
+          actor: who,
+        });
+        await rt.idle();
+        assertEquals(ran.outcome, "sent");
+        // It called the server, and only ever as its owner.
+        assert(reached.length > 0);
+        assertEquals([...new Set(reached.map((r) => r.auth))], [`Bearer ${token}`]);
+      }
+    } finally {
+      await rt.close();
     }
   });
 
