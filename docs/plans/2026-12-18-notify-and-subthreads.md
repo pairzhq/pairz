@@ -1,8 +1,8 @@
 # Plan: notifications like a person's messages, and subthreads by choice
 
-*Drafted 2026-12-18, after the Compass incident of 2026-12-17 (one message from a person grew into
+_Drafted 2026-12-18, after the Compass incident of 2026-12-17 (one message from a person grew into
 hundreds of agent runs across about 200 subthreads). Not started. The decisions at the end are the
-founder's.*
+founder's._
 
 Words used here: a **run** is an agent's whole stretch of work, from what starts it to its answer
 (what the code calls a turn). A **step** is one model call and the tools it calls. A **place** is a
@@ -40,8 +40,8 @@ thread or a subthread.
     own, with its own queue per agent.
 - **Agents can't see where they are.**
   - `views/llm.message.ts` renders every message the same way, wherever it was written.
-  - A subthread's history is the parent's messages up to where it started, then its own (`lib/lineage.ts`),
-    with no marker between them.
+  - A subthread's history is the parent's messages up to where it started, then its own
+    (`lib/lineage.ts`), with no marker between them.
   - Nothing tells the agent it is working in a subthread.
 - **No way back up.** From a subthread, an agent can reach the parent thread only through
   `thread: <id>`. That's the hand-over path, built for other chats, which sends the answer back
@@ -50,6 +50,7 @@ thread or a subthread.
 ## Part A: notifications like a person's messages
 
 **The rule.** A run of agent A in place P reads, when it starts:
+
 - the conversation;
 - every reply to what A sent, wherever it was written (`message.visible` already adds these);
 - every job notice written in P.
@@ -57,22 +58,22 @@ thread or a subthread.
 Anything it read needs no run of its own.
 
 **The mechanism.**
-1. **Mark what a fresh run reads.** A run that isn't resuming from a wait marks every settled
-   notify call of (A, P) not yet read as read by it: `call.read = <run>`. That's one `updateMany`,
-   and the `["thread", "agent"]` index exists.
+
+1. **Mark what a fresh run reads.** A run that isn't resuming from a wait marks every settled notify
+   call of (A, P) not yet read as read by it: `call.read = <run>`. That's one `updateMany`, and the
+   `["thread", "agent"]` index exists.
 2. **A woken run checks its own call first.**
    - It finds the call its trigger settled: `{ thread: P, agent: A, settledBy: trigger }`.
    - If another run already read that call, it exits before doing anything.
    - This needs no new field on the event, so runs queued by rc.105 merge too, and no compatibility
      code is needed.
 3. **A person's message always gets a run of its own (the founder, 2026-12-18).**
-   - A run woken by a notification doesn't count as answering anyone, even if it saw a person's
-     new message. Its answer goes to nobody, as today, so the person's queued run still goes ahead
-     after it, sees what the agent just did, and answers them. `answered()` already works this way;
+   - A run woken by a notification doesn't count as answering anyone, even if it saw a person's new
+     message. Its answer goes to nobody, as today, so the person's queued run still goes ahead after
+     it, sees what the agent just did, and answers them. `answered()` already works this way;
      nothing changes there.
-   - A run started by a person's message is a fresh run, so it marks the notifications it read
-     (step 1): when the person wrote first, their run covers the replies too, and the woken runs
-     exit.
+   - A run started by a person's message is a fresh run, so it marks the notifications it read (step
+     1): when the person wrote first, their run covers the replies too, and the woken runs exit.
 4. **What doesn't change:**
    - `mode: await` (the run waits and resumes as the same run);
    - Stop (a silenced call is never read);
@@ -107,8 +108,8 @@ problem. `maxHops` stays unlimited by default (the founder, 2026-12-18).
      a subthread: `[in subthread "<title>"]`, or `[in the main conversation]`.
    - `send_message` results already say where a message went.
 4. **Queue scope stays one queue per place and agent.**
-   - A subthread an agent opens on purpose is side work that may run beside the conversation;
-     that's the point of opening one.
+   - A subthread an agent opens on purpose is side work that may run beside the conversation; that's
+     the point of opening one.
    - With Part A merging and Part B making subthreads opt-in, copies of an agent exist only where
      agents asked for them. See decision 1.
 
@@ -121,6 +122,7 @@ problem. `maxHops` stays unlimited by default (the founder, 2026-12-18).
 ## Tests (`features/chat/tests`, `features/computers/tests`)
 
 **Part A:**
+
 - Replies to messages sent at different steps, arriving mid-run: one run. The test is on this
   branch; adapt it.
 - Replies to messages from different runs of the same agent in the same place: one run.
@@ -134,8 +136,9 @@ problem. `maxHops` stays unlimited by default (the founder, 2026-12-18).
 - `await`, Stop and stop-race tests stay green.
 
 **Part B:**
-- In channel mode, `send_message`'s description no longer pushes subthreads, and the default goes
-  in the thread.
+
+- In channel mode, `send_message`'s description no longer pushes subthreads, and the default goes in
+  the thread.
 - `in: parent` from a subthread:
   - posts in the parent;
   - the recipient runs there;
