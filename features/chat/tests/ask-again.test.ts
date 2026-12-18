@@ -57,7 +57,12 @@ type Kit = {
   last(thread: string): Promise<string>;
 };
 
-async function kit(make: () => Store | Promise<Store>, fn: (k: Kit) => Promise<void>) {
+async function kit(
+  make: () => Store | Promise<Store>,
+  fn: (k: Kit) => Promise<void>,
+  /** Whether the launch tool's View fails, as the turn shows its result to its model. */
+  failView?: () => boolean,
+) {
   let calls = 0;
   const runs: Record<string, string[]> = { launch: [], check: [] };
   // "launch" and "check" call their tools; told what its tools came to, it says so.
@@ -119,6 +124,12 @@ async function kit(make: () => Store | Promise<Store>, fn: (k: Kit) => Promise<v
             return "asked Ana";
           },
         }),
+      },
+    },
+    views: {
+      "tool:launch": (step: Step) => {
+        if (failView?.()) throw new Error("the view failed after the tool ran");
+        return step.output;
       },
     },
     adapters: { llm: { s: script } },
@@ -222,6 +233,17 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(await k.grants(), []);
       assertEquals(await k.last(thread), "tool said: launched");
     });
+  });
+
+  test(`${store}: a turn that fails for good after its call asked leaves no card to answer`, async () => {
+    let fails = 3;
+    await kit(make, async (k) => {
+      const thread = await k.say("launch");
+      assert((await k.last(thread)).includes("failed"));
+      // Its card went with it: a yes now would run nothing.
+      assertEquals(await k.pending(), []);
+      assertEquals(k.runs.launch.length, 1);
+    }, () => fails-- > 0);
   });
 
   test(`${store}: a no doesn't run the call again, and the agent is told`, async () => {

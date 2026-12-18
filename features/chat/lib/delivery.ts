@@ -170,7 +170,8 @@ const replied = (m: Delivered, sent: Message, owed: string): {
  * answers too, so whoever waits on it resumes; a stopped one starts nothing
  * new. It keeps the step it was taking (`taking`, as its live document showed
  * it): what each call returned, or that it never did, for people and for its
- * later turns to see.
+ * later turns to see. What its tools still asked of people goes from their
+ * cards: nothing runs again on a yes now.
  */
 export const answer = async (
   ctx: Context,
@@ -294,7 +295,23 @@ export const answer = async (
     }
     if (asked) await tx.db.collection("approval").insertOne(asked);
   });
+  // Ended without finishing: what its tools asked people waits on nothing now (as Stop's halt).
+  if (how.failed || how.stopped) await unasked(ctx, run);
 };
+
+/** The cards still asking what `run`'s tools asked people (its questions): gone, as the system. */
+async function unasked(ctx: Context, run: string) {
+  const system = ctx.as().db;
+  const questions = await system.collection<Message>("message").find(
+    { turn: run, mode: "await", step: { $exists: true } },
+    { projection: { _id: 1 } },
+  );
+  if (!questions.length) return;
+  await system.collection("approval").deleteMany({
+    question: { $in: questions.map((m) => m._id) },
+    status: "pending",
+  });
+}
 
 /** What anyone in the chat reads of an answer that came empty. */
 const NOTHING = "its model answered with nothing, so there's no answer. Try again in a moment.";
