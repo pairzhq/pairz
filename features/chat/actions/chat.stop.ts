@@ -79,6 +79,11 @@ async function stop(ctx: Context, thread: string, agent: string | undefined): Pr
  * cancelled where it runs, or, queued, answered ahead of it. Then it waits on nothing, the
  * questions its tools asked go from the cards (a yes now would be new work), and the turns its
  * messages started stop too: each exactly (`<message>:<agent>`), where it runs.
+ *
+ * A running one's answer comes after its cancel, from chat.failed: what it had written is in its
+ * owner's memory (`live`), and it may still be writing. A reply to what it sent in notify mode
+ * that lands in between wakes its agent once, as a reply to a run not over does: a known limit
+ * (stopping again stops that turn), not worth a stop marker every reply reads.
  */
 async function halt(
   ctx: Context,
