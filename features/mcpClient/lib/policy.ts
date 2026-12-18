@@ -17,9 +17,20 @@ const POLICY = "org";
 export const policies = (ctx: Context) =>
   ctx.as().db.collection<{ _id: string; spaces: McpSpacesPolicy }>("mcpPolicy");
 
-/** The org's policy for its spaces' servers: `approval` until it says otherwise. */
-export const policyOf = async (ctx: Context): Promise<McpSpacesPolicy> =>
-  (await policies(ctx).findOne({ _id: POLICY }))?.spaces ?? "approval";
+/**
+ * The org's policy for its spaces' servers. Until its owners or admins say
+ * otherwise, `approval`; but only where someone can give it: an org nobody
+ * runs (or an app without orgs) is `allowed`.
+ */
+export async function policyOf(ctx: Context): Promise<McpSpacesPolicy> {
+  const set = (await policies(ctx).findOne({ _id: POLICY }))?.spaces;
+  if (set) return set;
+  const approver = await ctx.as().db.collection("member").findOne({
+    space: ORG,
+    role: { $in: ["owner", "admin"] },
+  });
+  return approver ? "approval" : "allowed";
+}
 
 export const setPolicy = (ctx: Context, spaces: McpSpacesPolicy) =>
   policies(ctx).updateOne({ _id: POLICY }, { $set: { spaces } }, { upsert: true });

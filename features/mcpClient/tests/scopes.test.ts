@@ -113,7 +113,8 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 
 type Rt = Awaited<ReturnType<typeof createRuntime>>;
 
-async function setup(store: () => Store | Promise<Store>) {
+/** roles false: an app without orgs (nobody holds an org role). */
+async function setup(store: () => Store | Promise<Store>, { roles = true } = {}) {
   const reached: Reached = [];
   const rt = await createRuntime({
     store: await store(),
@@ -164,9 +165,11 @@ async function setup(store: () => Store | Promise<Store>) {
       }),
     ],
   });
-  await rt.call("org.join", { person: "ana", role: "owner" });
-  await rt.call("org.join", { person: "bob" });
-  await rt.call("org.join", { person: "gus", role: "guest" });
+  if (roles) {
+    await rt.call("org.join", { person: "ana", role: "owner" });
+    await rt.call("org.join", { person: "bob" });
+    await rt.call("org.join", { person: "gus", role: "guest" });
+  }
   const { space: launch } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
     actor: ana,
   });
@@ -499,6 +502,25 @@ for (const [kind, store] of Object.entries(stores)) {
       assertEquals(await rt.call("mcp.policy", {}, { actor: ana }), { spaces: "approval" });
     } finally {
       await rt.close();
+    }
+  });
+
+  test(`${kind}: approval waits only where someone can give it: without org roles, a server connects`, async () => {
+    for (const roles of [false, true]) {
+      const { rt, reached, launch } = await setup(store, { roles });
+      try {
+        const policy = roles ? "approval" : "allowed";
+        assertEquals(await rt.call("mcp.policy", {}, { actor: bob }), { spaces: policy });
+        const done = await rt.call<McpConnected | McpPending>("mcp.connect", {
+          url: SERVER,
+          name: "notes",
+          space: launch,
+        }, { actor: bob });
+        assertEquals(done.status, roles ? "pending" : "connected");
+        assertEquals(reached.length > 0, !roles);
+      } finally {
+        await rt.close();
+      }
     }
   });
 
