@@ -7,7 +7,8 @@
  * must, in a transaction under a lock: tables are made when missing, and the
  * layout before tenants (one tenant per schema, no `tenant` column) migrates
  * in place: its rows become the tenant "", their keys are rebuilt to lead
- * with it, and nothing is renumbered. Either way the result is the same.
+ * with it, and nothing is renumbered. A log made before the retention sweep's
+ * index gains it. Either way the result is the same.
  */
 import type { PostgresPool } from "./pool.ts";
 
@@ -29,6 +30,14 @@ export const constant = (value: string) => {
   }
   return `${tag}${value}${tag}`;
 };
+
+/**
+ * The events whose payloads the retention sweep may drop (`Transaction.dropPayloads`): calls'
+ * starts and completions not dropped yet. The index on them (`events_action`) and the sweep's
+ * statement say it alike, so the planner knows the index holds what the statement asks for.
+ */
+export const PAYLOADS =
+  "type IN ('action.started', 'action.completed') AND (data -> 'dropped') IS NULL";
 
 /** The tables, in the order a tenant's rows go: `meta` first, as it holds the fence. */
 export const TABLES = ["meta", "events", "nodes", "edges", "vectors", "blobs"] as const;
@@ -126,8 +135,15 @@ const definition = (s: string, embedding: string): Record<
   },
 });
 
-/** What a schema holds: each table's columns and their types; and whether pgvector is there. */
-type Found = { tables: Record<string, Record<string, string>>; vector: boolean };
+/**
+ * What a schema holds: each table's columns and their types; whether pgvector is there; and
+ * whether its events have `events_action`, the retention sweep's index.
+ */
+type Found = {
+  tables: Record<string, Record<string, string>>;
+  vector: boolean;
+  payloads: boolean;
+};
 
 const detect = async (db: Session, schema: string): Promise<Found> => {
   const { rows: [row] } = await db.query(
@@ -136,10 +152,16 @@ const detect = async (db: Session, schema: string): Promise<Found> => {
       `a.attnum > 0 AND NOT a.attisdropped)), '{}'::jsonb) FROM pg_class c JOIN pg_namespace s ` +
       `ON s.oid = c.relnamespace WHERE s.nspname = $1 AND c.relkind = 'r' AND c.relname = ` +
       `ANY($2::text[])) AS tables, EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector') ` +
-      `AS vector`,
+      `AS vector, EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = ` +
+      `c.relnamespace WHERE s.nspname = $1 AND c.relkind = 'i' AND c.relname = 'events_action') ` +
+      `AS payloads`,
     [schema, TABLES],
   );
-  return { tables: row.tables as Found["tables"], vector: Boolean(row.vector) };
+  return {
+    tables: row.tables as Found["tables"],
+    vector: Boolean(row.vector),
+    payloads: Boolean(row.payloads),
+  };
 };
 
 /** Whether the vectors are pgvector's. */
@@ -149,7 +171,7 @@ const vectorType = (found: Found) => found.tables.vectors?.embedding?.startsWith
 const current = (found: Found) =>
   TABLES.every((table) => found.tables[table]?.tenant) &&
   "actor" in found.tables.events && "field" in found.tables.vectors &&
-  (!found.vector || vectorType(found));
+  (!found.vector || vectorType(found)) && found.payloads;
 
 /** What a pool knows of its schemas in this process: their layout, views and indexes. */
 const known = new WeakMap<PostgresPool, Map<string, unknown>>();
@@ -250,6 +272,13 @@ async function setup(pool: PostgresPool, schema: string): Promise<Layout> {
     if (now.vector && tables.vectors?.embedding === "jsonb") {
       await tx.query(
         `ALTER TABLE ${s}.vectors ALTER COLUMN embedding TYPE vector USING embedding::text::vector`,
+      );
+    }
+    // The retention sweep's index, on a new log and on one made before it (a one-time build).
+    if (!now.payloads) {
+      await tx.query(
+        `CREATE INDEX IF NOT EXISTS events_action ON ${s}.events (tenant, (data ->> 'action'), ` +
+          `at) WHERE ${PAYLOADS}`,
       );
     }
     return { vector: vectorType(await detect(tx, schema)) };

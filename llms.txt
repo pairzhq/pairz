@@ -68,7 +68,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 
 ## Operations
 
-- [Stores](docs/operations/stores.md) (16 kB): Where an app keeps what it keeps: memory, SQLite or PostgreSQL, with the same MongoDB semantics in all three; the record of every change, and how to read it back; and large values, kept once, in the store, in files or in a bucket.
+- [Stores](docs/operations/stores.md) (18 kB): Where an app keeps what it keeps: memory, SQLite or PostgreSQL, with the same MongoDB semantics in all three; the record of every change, and how to read it back; and large values, kept once, in the store, in files or in a bucket.
 - [Maintenance](docs/operations/maintenance.md) (18 kB): SQL over HTTP for an app's operators when they can't reach its database: the endpoints, the key, the record, the limits, and the PostgreSQL role it runs as.
 - [Metrics](docs/operations/metrics.md) (8 kB): What the runtime and the app's features measure, the OpenTelemetry way: the meter, OTLP and Prometheus, and every metric recorded, pairz.transaction.duration included.
 - [Memory](docs/operations/memory.md) (5 kB): Running an app in a container of 512 MiB or less: Deno 2.9 or later, V8's young generation capped, SQLite's cache, each feature from its own entry point, and the read cache, with what each saves.

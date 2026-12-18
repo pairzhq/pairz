@@ -158,8 +158,8 @@ A line each. Each name links the detail and the code.
 - **[Outside effects](docs/reference.md#events):** write the intent, call out with its id as the
   idempotency key (a tool's `callId`), then write the result.
 - **[The record and bytes](docs/operations/stores.md#the-record):** what's written stays on the
-  record, but `private` fields; a string over 16 KiB is a blob, never deleted; a list reads names,
-  not pictures.
+  record, but `private` fields, and calls' input and result past their Action's `retain`; a string
+  over 16 KiB is a blob, never deleted; a list reads names, not pictures.
 - **[Online: `devSignIn` is for this machine only.](docs/guides/serving-on-the-web.md#signing-in)**
   Keep the `links` secret (32 bytes or more) across restarts.
 - **[A tool can be an Action, by name](docs/guides/agents.md#its-tools)** (`{ action }`), not a

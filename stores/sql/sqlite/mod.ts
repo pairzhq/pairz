@@ -118,6 +118,14 @@ import { readApart } from "./apart.ts";
 import { upTo } from "../shared/rows.ts";
 import { connections } from "../shared/capped.ts";
 
+/**
+ * The events whose payloads the retention sweep may drop (`Transaction.dropPayloads`): calls'
+ * starts and completions not dropped yet. The index on them and the sweep's statement say it
+ * alike, as SQLite needs to use it.
+ */
+const PAYLOADS =
+  "type IN ('action.started', 'action.completed') AND json_extract(data, '$.dropped') IS NULL";
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS main.meta (key TEXT PRIMARY KEY, value ANY) STRICT;
   CREATE TABLE IF NOT EXISTS main.events (
@@ -130,6 +138,8 @@ const SCHEMA = `
     actor TEXT
   ) STRICT;
   CREATE INDEX IF NOT EXISTS main.events_cause ON events (cause);
+  CREATE INDEX IF NOT EXISTS main.events_action ON events (json_extract(data, '$.action'), at)
+    WHERE ${PAYLOADS};
   CREATE TABLE IF NOT EXISTS main.nodes (
     collection TEXT NOT NULL,
     id TEXT NOT NULL,
@@ -159,6 +169,18 @@ const SCHEMA = `
 `;
 
 const TABLES = new Set(["meta", "events", "nodes", "edges", "vectors", "blobs"]);
+
+/**
+ * Drops the payloads of calls past their time (`Transaction.dropPayloads`):
+ * ?1 the Actions, as a JSON list; ?2 the time; ?3 how many at most. It finds
+ * them by `events_action`, and answers, for each, its call when its result
+ * was kept whole apart.
+ */
+const DROP = "UPDATE main.events SET data = json_set(json_remove(data, CASE type WHEN " +
+  "'action.started' THEN '$.input' ELSE '$.result' END), '$.dropped', json('true')) WHERE seq IN " +
+  `(SELECT seq FROM main.events WHERE ${PAYLOADS} AND json_extract(data, '$.action') IN (SELECT ` +
+  "value FROM json_each(?1)) AND at < ?2 LIMIT ?3) RETURNING CASE WHEN type = 'action.completed' " +
+  "AND json_extract(data, '$.private') = 1 THEN cause END AS private";
 
 /** Events a page of the actors' migration looks at. */
 const PAGE = 500;
@@ -686,6 +708,13 @@ export async function sqliteStore(options: {
       },
       emit(value) {
         emitted.push({ ...value, id: value.id ?? crypto.randomUUID() });
+      },
+      dropPayloads({ actions, before, limit }) {
+        const rows = all(writer, DROP, [JSON.stringify(actions), before, limit]);
+        return Promise.resolve({
+          dropped: rows.length,
+          private: rows.flatMap((row) => row.private == null ? [] : [String(row.private)]),
+        });
       },
       /**
        * Maintenance SQL, as it is, in a maintenance transaction (the writer

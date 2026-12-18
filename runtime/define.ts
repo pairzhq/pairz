@@ -523,6 +523,19 @@ export type ActionDef = {
    */
   private?: string[];
   /**
+   * How long the record keeps what its calls were given and answered: a
+   * duration ("30d", "12h", "90m") or ms, an hour at least; `false`, for
+   * good. Without it, the app's (`createRuntime`'s `retain`), else for
+   * good. Past it, the owner's sweep drops `input` from each call's
+   * `action.started` and `result` from its `action.completed` (and a result
+   * kept whole apart), marking each `dropped: true`. The events stay, with
+   * the action, the input's hash, when, how long and any error. A call
+   * retried past it answers that it completed, with no result: keep it well
+   * over the time a retry can take. A large value (a blob) stays in the
+   * store: only the event's reference to it goes.
+   */
+  retain?: string | number | false;
+  /**
    * Safe inside another's transaction: it does only what commits with it
    * (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`,
    * and calls of other atomic Actions), so a transaction's `tx.call` runs it

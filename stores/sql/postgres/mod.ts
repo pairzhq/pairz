@@ -53,6 +53,7 @@ import {
   ident,
   type Layout,
   others,
+  PAYLOADS,
   prepare,
   remembered,
   type Row,
@@ -840,6 +841,27 @@ export async function postgresStore(options: {
       },
       emit(value) {
         emitted.push({ ...value, id: value.id ?? crypto.randomUUID() });
+      },
+      /**
+       * One statement, by `events_action`: the tenant's events past their
+       * time, of these Actions, lose their payload and say so. Each answers
+       * its call when its result was kept whole apart.
+       */
+      async dropPayloads({ actions, before, limit }) {
+        await flush();
+        const rows = await run(
+          tx,
+          `UPDATE ${t("events")} SET data = (data - CASE WHEN type = 'action.started' THEN ` +
+            `'input' ELSE 'result' END) || '{"dropped": true}'::jsonb WHERE tenant = ${T} AND ` +
+            `seq IN (SELECT seq FROM ${t("events")} WHERE tenant = ${T} AND ${PAYLOADS} AND ` +
+            `(data ->> 'action') = ANY($1::text[]) AND at < $2 LIMIT $3) RETURNING CASE WHEN ` +
+            `type = 'action.completed' AND data @> '{"private": true}' THEN cause END AS private`,
+          [actions, before, limit],
+        );
+        return {
+          dropped: rows.length,
+          private: rows.flatMap((row) => row.private == null ? [] : [String(row.private)]),
+        };
       },
       /**
        * Maintenance SQL, as it is (runtime/maintain.ts), in a maintenance

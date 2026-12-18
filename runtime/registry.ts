@@ -28,6 +28,7 @@ import type { ScheduleDef } from "./schedules.ts";
 import type { Actor } from "./store.ts";
 import { acting, allows, grant } from "./actor.ts";
 import { failure, invalid } from "./errors.ts";
+import { retention } from "./retain.ts";
 
 /** Everything crossing the runtime boundary is JSON: undefined fields disappear. */
 export const json = <T>(value: T): T =>
@@ -430,6 +431,14 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
     for (const [name, def] of Object.entries(feature.actions ?? {})) {
       if (def.as !== undefined && (typeof def.as !== "string" || !def.as.trim())) {
         throw invalid(`Action "${name}" needs a named grant in as`);
+      }
+      if (def.retain !== undefined && def.retain !== false) {
+        if (def.record === false) {
+          throw invalid(
+            `Action "${name}" isn't recorded (record: false): it has nothing to retain`,
+          );
+        }
+        retention(def.retain, `Action "${name}"`);
       }
       const allow = def.allow ?? feature.defaults?.allow;
       into(registry.actions, { [name]: allow === def.allow ? def : { ...def, allow } }, "action");
