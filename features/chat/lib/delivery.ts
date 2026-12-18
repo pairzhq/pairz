@@ -4,8 +4,8 @@
  */
 import { type Context, grant, personOf } from "../../../runtime/mod.ts";
 import type { LlmState } from "../../models/contract.ts";
-import type { Intent } from "../collections/intent.ts";
 import type { Approval } from "../collections/approval.ts";
+import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { agentsNamed, NO_ANSWER, now, SEND } from "./agents.ts";
@@ -34,8 +34,9 @@ export const quietId = (thread: string, sender: string, agent: string) =>
  * to nobody when that was an agent's answer (no ping-pong), or when the turn
  * is a notification's (`Turn.notified`). A turn that failed or was stopped
  * answers too, so whoever waits on it resumes; a stopped one starts nothing
- * new. It keeps the step it was taking, if its calls were written: what each
- * returned, or that it never did, for people and for its later turns to see.
+ * new. It keeps the step it was taking (`taking`, as its live document showed
+ * it): what each call returned, or that it never did, for people and for its
+ * later turns to see.
  */
 export const answer = async (
   ctx: Context,
@@ -52,6 +53,8 @@ export const answer = async (
     took?: string[];
     /** Its run called tools before this answer: done through them, it may say nothing. */
     acted?: boolean;
+    /** The step it was taking, failed or stopped, as it showed live. */
+    taking?: Live;
   } = {},
   /** The turn's thread, when it has it already. */
   known?: Pick<Thread, "in" | "about" | "parent" | "fork">,
@@ -61,7 +64,7 @@ export const answer = async (
   // An answer says something: one with nothing in it (its model wrote nothing) is a failure,
   // said. Not after tools: a turn that did its work through them may end without a word (a call
   // hung up, a message sent), and calling it failed would have it tried, and its tools run, again.
-  const { acted, ...given } = how;
+  const { acted, taking, ...given } = how;
   how = given;
   if (!text.trim() && !how.failed && !how.stopped && !acted) {
     const { state: _, ...rest } = how;
@@ -69,12 +72,14 @@ export const answer = async (
     how = { ...rest, failed: true };
   }
   const messages = ctx.db.collection<Message>("message");
-  const [trigger, thread, open] = await Promise.all([
+  const [trigger, thread] = await Promise.all([
     messages.findOne({ _id: t.trigger }),
     known ?? ctx.db.collection<Thread>("thread").findOne({ _id: t.thread }),
-    // A turn ending this way may have been taking a step: it's kept.
-    how.failed || how.stopped ? ctx.db.collection<Intent>("intent").findOne({ _id: run }) : null,
   ]);
+  // A turn ending this way may have been taking a step: it's kept.
+  const open = (how.failed || how.stopped) && taking?.calls.length && taking.step !== undefined
+    ? taking
+    : undefined;
   const back = trigger?.back && trigger.expectReply !== false ? trigger.back : undefined;
   // An answer goes back to who asked, whether they wait for it or not: one that didn't wait
   // gets a new turn with it. An agent's answer that started this turn gets none back, so two
@@ -145,10 +150,7 @@ export const answer = async (
   await writer.transaction(async (tx) => {
     // What showed live while it was written becomes the reply.
     await tx.db.collection("live").deleteOne({ _id: run }, NO_ANSWER);
-    if (open) {
-      await tx.db.collection("intent").deleteOne({ _id: run }, NO_ANSWER);
-      await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));
-    }
+    if (open) await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));
     await tx.db.collection("message").insertOne(reply);
     await noted(tx, reply, chat);
     if (there) {
@@ -288,10 +290,11 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
 }
 
 /**
- * The step a turn was taking when it ended without committing it: each call
- * with what it returned, or that it never returned (its messages unsent).
+ * The step a turn was taking when it ended without committing it, as it showed
+ * live: each call with what it returned, or that it never returned (its
+ * messages unsent).
  */
-const stepOf = (open: Intent, run: string, space?: string) => ({
+const stepOf = (open: Live, run: string, space?: string) => ({
   _id: `${run}:${open.step}`,
   thread: open.thread,
   ...(space ? { in: space } : {}),
@@ -299,12 +302,12 @@ const stepOf = (open: Intent, run: string, space?: string) => ({
   to: [],
   private: true,
   ...(open.text ? { text: open.text } : {}),
-  toolCalls: open.calls.map((call, i): Step => ({
-    ...call,
-    output: open.outputs[i] ?? (call.name === SEND ? NOT_SENT : CUT_SHORT),
+  toolCalls: open.calls.map(({ id, name, input, output }): Step => ({
+    id,
+    name,
+    input: input ?? {},
+    output: output ?? (name === SEND ? NOT_SENT : CUT_SHORT),
   })),
-  ...(open.state ? { state: open.state } : {}),
-  ...(open.told ? { told: open.told } : {}),
   turn: run,
   at: open.at,
 });

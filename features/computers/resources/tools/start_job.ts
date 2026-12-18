@@ -101,7 +101,7 @@ async function register(
   id: string,
 ): Promise<"new" | "known" | false> {
   const person = principalOf(ctx.actor);
-  if (!ctx.ask || !ctx.turn || person?.kind !== "person") return false;
+  if (!ctx.turn || person?.kind !== "person") return false;
   const by = workingFor(ctx.actor);
   const job: Omit<Kept, "_id"> = {
     computer: where.desk.computer,

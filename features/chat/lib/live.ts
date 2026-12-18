@@ -7,7 +7,8 @@
  * When the model's call breaks and is tried again (`retry`), it says when,
  * and keeps what it showed until the new attempt writes something. While
  * the model waits for its computer to wake (`waking`), it says so, until
- * whatever the model sends next. A turn
+ * whatever the model sends next. A step that failed is written as it was
+ * (`flush`): a turn that fails for good, or is stopped, keeps it. A turn
  * that offers no tools only answers: its documents say so (`open`), and a
  * contact reads their words as they come (see collections/live.ts).
  */
@@ -20,8 +21,8 @@ import type { Turn } from "./types.ts";
 export const LIVE_MS = 150;
 
 export type LiveWriter = {
-  /** A step starts: the document shows the agent at work. */
-  begin(): void;
+  /** Step `step` starts: the document shows the agent at work. */
+  begin(step: number): void;
   /** Tokens of the step's answer. */
   text(delta: string): void;
   /** The model's call broke: it's tried again in `wait` ms. */
@@ -30,11 +31,20 @@ export type LiveWriter = {
   waking(about: { seconds?: number; slower?: true }): void;
   /** The model sent something else: its computer is awake. */
   awake(): void;
-  /** A tool call starting, then what it returned. */
-  call(call: LiveCall): void;
+  /**
+   * A step's calls, about to run, with its words (as its model wrote them, or as the record
+   * answered for it: a retried turn): written at once, and waited for, so a turn stopped while
+   * they run finds them. Then what each returned.
+   */
+  calls(calls: LiveCall[], text: string): Promise<void>;
   result(id: string, output: string): void;
   /** Stops writing and waits for what's on its way: the step's commit comes next. */
   settle(): Promise<void>;
+  /**
+   * Writes what it shows now, and waits for it: a step that failed leaves it as it was, which
+   * the turn keeps if it fails for good (chat.failed).
+   */
+  flush(): Promise<void>;
   /** In the step's commit: removes the document. The next step starts a new one. */
   done(tx: TransactionScope): Promise<unknown>;
 };
@@ -92,7 +102,10 @@ export function liveWriter(
   };
 
   return {
-    begin: soon,
+    begin(step) {
+      doc.step = step;
+      soon();
+    },
     text(delta) {
       over();
       const first = !doc.text;
@@ -117,10 +130,12 @@ export function liveWriter(
       delete doc.waking;
       soon();
     },
-    call(call) {
+    async calls(calls, text) {
       over();
-      doc.calls.push(call);
-      soon();
+      doc.text = text;
+      doc.calls.push(...calls);
+      atOnce();
+      await writing;
     },
     result(id, output) {
       const call = doc.calls.find((c) => c.id === id);
@@ -131,6 +146,10 @@ export function liveWriter(
       clearTimeout(timer);
       timer = undefined;
       dirty = false;
+      await writing;
+    },
+    async flush() {
+      atOnce();
       await writing;
     },
     done(tx) {

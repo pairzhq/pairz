@@ -73,7 +73,7 @@ export const answersFor = (work: string, routine: boolean, staff = false): Answe
  * says what it waits for).
  */
 export async function allowed(
-  ctx: Context & Partial<Pick<ToolContext, "callId" | "ask" | "answer">>,
+  ctx: Context & Partial<Omit<ToolContext, keyof Context>>,
   a: Ask,
 ): Promise<true | string> {
   const { desk } = a;

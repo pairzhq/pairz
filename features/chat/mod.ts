@@ -23,10 +23,13 @@ import actionChatRename from "./actions/chat.rename.ts";
 import actionChatSay from "./actions/chat.say.ts";
 import actionChatSend from "./actions/chat.send.ts";
 import actionChatShown from "./actions/chat.shown.ts";
+import actionChatStep from "./actions/chat.step.ts";
 import actionChatStop from "./actions/chat.stop.ts";
 import actionChatTold from "./actions/chat.told.ts";
+import actionChatTool from "./actions/chat.tool.ts";
 import actionChatUnmark from "./actions/chat.unmark.ts";
 import actionChatUpgradeCalls from "./actions/chat.upgradeCalls.ts";
+import actionChatUpgradeIntents from "./actions/chat.upgradeIntents.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
 import collectionCall from "./collections/call.ts";
@@ -51,6 +54,7 @@ import scheduleChatKeep from "./schedules/chat.keep.ts";
 import scheduleChatPrune from "./schedules/chat.prune.ts";
 import scheduleChatUnmark from "./schedules/chat.unmark.ts";
 import scheduleChatUpgradeCalls from "./schedules/chat.upgradeCalls.ts";
+import scheduleChatUpgradeIntents from "./schedules/chat.upgradeIntents.ts";
 import viewContext from "./views/context.ts";
 import viewHistory from "./views/history.ts";
 import viewLlmMessage from "./views/llm.message.ts";
@@ -95,10 +99,13 @@ export * from "./contract.ts";
  *   person reaches, as that person may (design/work.md, "Authority").
  * - People are reached the same way: a question to a person waits until they
  *   reply to it. So does a tool that needs a person's answer to go on (a yes
- *   to run a command, `ctx.ask`): its turn waits with the step's other
- *   messages, and resumes with that call run again, as itself, after the
- *   answer. An agent another one asked still answers it, whatever it waited
- *   on meanwhile.
+ *   to run a command): it sends its question as the run's (`question`, a
+ *   message `chat.post` sends, naming its call: `again`) and says it asked;
+ *   its turn waits with the step's other messages, and, resumed, runs that
+ *   call again with the same input (`<callId>:again`) before its model goes
+ *   on: on a yes, or any answer to a plain question; on a no, or a reply to
+ *   a card that isn't a yes, it's told so instead. An agent another one
+ *   asked still answers it, whatever it waited on meanwhile.
  * - Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
  *   cancels it where it runs, with what it started, wherever: nothing that
  *   comes back goes to a stopped run. It answers the runs it stopped, so
@@ -117,11 +124,13 @@ export * from "./contract.ts";
  *   alone, in their Personal space.
  * - What an agent is writing shows as it comes: a `live` document per running
  *   turn, kept in memory, swapped for the step or reply it became in one commit.
- * - A step's tool calls are written (an `intent`) before any of them runs, and
- *   what each returns as it does: a retried turn goes on with those calls
- *   instead of asking its model again, so a call that returned never runs
+ * - A step's model call and each of its tool calls are on the record
+ *   (`chat.step`, `chat.tool`, as its agent): a retried turn makes the same
+ *   calls, and the log answers those that returned, so its model isn't
+ *   asked again for a step it answered, a call that returned never runs
  *   twice, and one cut short runs again as itself (`ctx.callId`, the key for
- *   what it does outside).
+ *   what it does outside), told it's a retry. A turn that fails for good, or
+ *   is stopped, keeps the step it was taking as it showed live.
  * - A file goes in on its own before the message that sends it
  *   (`chat.attach`: one a call, kept as its sender's draft, which nobody
  *   else reads), and the message names it by id (`chat.send`): no call
@@ -176,7 +185,9 @@ export * from "./contract.ts";
  *   (`chat.unmark`), once, as the runtime first starts with this release;
  *   operators run it again, or dry, over maintenance. So are the `call`
  *   records of releases before rc.106 (`chat.upgradeCalls`): an open one's
- *   wait becomes its step's `awaits`, its mode and home the message's.
+ *   wait becomes its step's `awaits`, its mode and home the message's; and
+ *   their `intent` records (`chat.upgradeIntents`): an open one becomes the
+ *   step it was, and its run goes on from the next.
  * - Threads record where they came from (`parent`). A fork (a subthread) sees
  *   its parent's conversation up to the message it started at, through every
  *   level, without copying it; a new thread starts from its first message.
@@ -708,6 +719,9 @@ export const chat: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "again": {
+            "type": "string"
+          },
           "agent": {
             "type": "string"
           },
@@ -717,20 +731,8 @@ export const chat: Feature = defineFeature({
               "type": "string"
             }
           },
-          "by": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "kind"
-            ]
+          "call": {
+            "type": "string"
           },
           "chat": {
             "type": "string"
@@ -740,9 +742,6 @@ export const chat: Feature = defineFeature({
           },
           "in": {
             "type": "string"
-          },
-          "index": {
-            "type": "integer"
           },
           "message": {
             "type": "object"
@@ -780,7 +779,6 @@ export const chat: Feature = defineFeature({
           "agent",
           "chat",
           "hops",
-          "index",
           "run",
           "step",
           "thread",
@@ -1073,6 +1071,33 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.step": {
+      ...actionChatStep,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "step": {
+            "type": "integer"
+          },
+          "thread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "run",
+          "step",
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.stop": {
       ...actionChatStop,
       input: {
@@ -1110,6 +1135,73 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.tool": {
+      ...actionChatTool,
+      input: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "approved": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "callId": {
+                "type": "string"
+              },
+              "chat": {
+                "type": "string"
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "in": {
+                "type": "string"
+              },
+              "retry": {
+                "type": "boolean"
+              },
+              "step": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string"
+              },
+              "turn": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "callId",
+              "thread",
+              "trigger"
+            ],
+            "additionalProperties": false
+          },
+          "input": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.unmark": {
       ...actionChatUnmark,
       input: {
@@ -1129,6 +1221,18 @@ export const chat: Feature = defineFeature({
     },
     "chat.upgradeCalls": {
       ...actionChatUpgradeCalls,
+      input: {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "chat.upgradeIntents": {
+      ...actionChatUpgradeIntents,
       input: {
         "type": "object",
         "properties": {
@@ -1184,6 +1288,9 @@ export const chat: Feature = defineFeature({
             "type": "string"
           },
           "detail": {
+            "type": "string"
+          },
+          "doing": {
             "type": "string"
           },
           "for": {
@@ -1645,6 +1752,9 @@ export const chat: Feature = defineFeature({
               "attempt",
               "reason"
             ]
+          },
+          "step": {
+            "type": "integer"
           },
           "text": {
             "type": "string"
@@ -2195,6 +2305,7 @@ export const chat: Feature = defineFeature({
     "chat.prune": scheduleChatPrune,
     "chat.unmark": scheduleChatUnmark,
     "chat.upgradeCalls": scheduleChatUpgradeCalls,
+    "chat.upgradeIntents": scheduleChatUpgradeIntents,
   },
   views: {
     "context": viewContext,

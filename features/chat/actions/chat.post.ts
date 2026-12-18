@@ -1,22 +1,25 @@
 /**
  * `chat.post`: what an agent's run sends: a `send_message` call's message
  * (to agents or people; here, in a subthread or a new thread, in another chat
- * or space), or a question one of its tools asks (`ToolContext.ask`). It
- * checks the call, the hop limit too (the one place it's checked: past it,
- * nothing goes to an agent, and the agent is told), and writes the message,
- * its run's (`turn`); sent with a mode, with how what comes back goes
- * (`mode`, `step`, `home`), which `chat.reply` takes from there. It answers
- * at once: what the agent reads ("Sent…", or why not), and the replies the
- * sending step waits for (`awaits`), which the step keeps as it commits.
+ * or space), or a question one of its tools asks its person (`question`,
+ * naming the call that asks: `again`). It checks the call, the hop limit too
+ * (the one place it's checked: past it, nothing goes to an agent, and the
+ * agent is told), and writes the message, its run's (`turn`); sent with a
+ * mode, with how what comes back goes (`mode`, `step`, `home`, whom the run
+ * works for as its actor says), which `chat.reply` takes from there. It
+ * answers at once: what the agent reads ("Sent…", or why not), and the
+ * replies the sending step waits for (`awaits`), which the step keeps as it
+ * commits.
  *
- * Its id is the call's (`<step>:<i>`; a question, `<step>:<i>:question`): a
- * retried step sends nothing twice, and finds what it sent. Internal and
- * unrecorded: a run calls it inline, as its agent.
+ * Its id is the call's (`call`; a question, `<again>:question`): a retried
+ * step sends nothing twice, and finds what it sent. Internal and unrecorded:
+ * the call that sends is on the record (`chat.tool`), as its agent.
  */
-import { type Actor, type Context, defineAction, grant } from "../../../runtime/mod.ts";
+import { type Context, defineAction, grant } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { agentsNamed, now, peopleIn, teamOf } from "../lib/agents.ts";
 import { awaitOf } from "../lib/awaits.ts";
+import { workingFor } from "../lib/origin.ts";
 import { limitReached, prepare, type Send } from "../lib/send.ts";
 import type { Refused } from "../lib/share.ts";
 import { noted, revived, startedWith } from "../lib/summary.ts";
@@ -25,22 +28,24 @@ import type { Integer, Turn } from "../lib/types.ts";
 // What a run sends with. Its comments are `//`: a doc comment would be a description its schema
 // never had.
 type Post = {
-  // The run, its step, and the call's place in the step: the message's id.
+  // The run, and the step it sends from.
   run: string;
   step: string;
-  index: Integer;
   agent: string;
-  // The run's home: its thread (in space `in`), what it answers, its hops, whom it works for.
+  // The run's home: its thread (in space `in`), what it answers, its hops.
   thread: string;
   in?: string;
   trigger: string;
   hops: Integer;
-  by?: { kind: string; id: string; [field: string]: unknown };
   // The chat its thread belongs to (lib/chat-of.ts): what it says there brings it back.
   chat: string;
-  // A `send_message` call's input; or a question a tool asks.
+  // A `send_message` call's input, and the call (the message's id).
   message?: Record<string, unknown>;
+  call?: string;
+  // Or a question a tool asks, and the call that asks (`<again>:question` is its id): once it's
+  // answered, the call runs again.
   question?: { to: string; text: string };
+  again?: string;
   // Where its person said yes to this call going, beyond what the work's bound shows.
   approved?: string[];
 };
@@ -50,6 +55,8 @@ export type Posted = {
   output: string;
   /** The message, when it was sent. */
   message?: string;
+  /** The question, when one was asked: the call that asked runs again once it's answered. */
+  asked?: string;
   /** The replies its step waits for (lib/awaits.ts). */
   awaits?: string[];
   /** Not sent: where it would go, which its person says yes to first (lib/share.ts). */
@@ -65,20 +72,23 @@ export default defineAction({
       trigger: input.trigger,
       hops: input.hops,
     };
-    const id = `${input.step}:${input.index}`;
-    const sent = input.question ? asked(t, id, input.question, input.in) : await prepare(
-      ctx,
-      t,
-      input.step,
-      id,
-      input.message ?? {},
-      () => teamOf(ctx, input.in),
-      () => known(ctx, t),
-      input.in,
-      input.approved ?? [],
-      limitReached(ctx, t.hops + 1),
-    );
+    const sent = input.question
+      ? asked(t, `${input.again}:question`, input.question, input.in)
+      : await prepare(
+        ctx,
+        t,
+        input.step,
+        input.call!,
+        input.message ?? {},
+        () => teamOf(ctx, input.in),
+        () => known(ctx, t),
+        input.in,
+        input.approved ?? [],
+        limitReached(ctx, t.hops + 1),
+      );
     if (!sent.message) return { output: sent.output, ...(sent.share ? { share: sent.share } : {}) };
+    // Whom the run works for, as its agent's actor says: what comes back works for them again.
+    const by = workingFor(ctx.actor);
     const message = {
       ...sent.message,
       turn: input.run,
@@ -90,7 +100,7 @@ export default defineAction({
             thread: input.thread,
             trigger: input.trigger,
             hops: input.hops,
-            ...(input.by ? { by: input.by as Actor } : {}),
+            ...(by ? { by } : {}),
           },
         }
         : {}),
@@ -102,16 +112,23 @@ export default defineAction({
       // Sent already, by an attempt of this step before this one: what it sent stands.
       const was = await ctx.as().db.collection<Message>("message").findOne({ _id: message._id });
       if (!was) throw error;
-      return posted(sent.output, was);
+      return posted(sent.output, was, !!input.question);
     }
-    return posted(sent.output, message);
+    return posted(sent.output, message, !!input.question);
   },
 });
 
-/** What the run reads of a message it sent: the words, its id, and the replies it waits for. */
-const posted = (output: string, m: Pick<Message, "_id" | "to" | "mode">): Posted => ({
+/**
+ * What the run reads of a message it sent: the words, its id (a question's, as `asked`), and the
+ * replies it waits for.
+ */
+const posted = (
+  output: string,
+  m: Pick<Message, "_id" | "to" | "mode">,
+  question: boolean,
+): Posted => ({
   output,
-  message: m._id,
+  ...(question ? { asked: m._id } : { message: m._id }),
   ...(m.mode === "await" ? { awaits: m.to.map((to) => awaitOf(m._id, to)) } : {}),
 });
 
@@ -125,7 +142,7 @@ const asked = (
   output: "",
   mode: "await",
   message: {
-    _id: `${id}:question`,
+    _id: id,
     thread: t.thread,
     ...(where ? { in: where } : {}),
     from: t.agent,

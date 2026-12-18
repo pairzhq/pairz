@@ -187,7 +187,7 @@ test("a step's first words are written at once; what follows waits for the next 
     },
   } as unknown as Context;
   const live = liveWriter(ctx, { thread: "t", agent: "lead" } as Turn, "run");
-  live.begin();
+  live.begin(0);
   live.text("It is");
   live.text(" sunny");
   // Stopped before its timer: only the first words went, and with no wait.

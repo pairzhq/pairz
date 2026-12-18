@@ -11,7 +11,8 @@
  *   it returns is kept small (`kept`): its files, and the rest of a long one,
  *   become the conversation's files. What
  *   input doesn't fit says is about the caller's own input: public (see the
- *   runtime's `failure`).
+ *   runtime's `failure`). An agent's turn and an MCP server's call run it
+ *   on the record, as `chat.tool` (`ranOf`: what the record keeps of it).
  * - `toolText`: what a call's result reads as to a model: its tool's
  *   `tool:<name>` View (`llm`), else the result's own text.
  */
@@ -22,8 +23,10 @@ import {
   type Resources,
   type Viewer,
 } from "../../../runtime/mod.ts";
+import type { Posted } from "../actions/chat.post.ts";
 import { check } from "./agents.ts";
 import { kept } from "./kept.ts";
+import { type Refused, refusedShare } from "./share.ts";
 import type { ActionTool, Step, Tool, ToolContext, ToolSource } from "./types.ts";
 
 /** Each `tools` resource's tools, made once: an Action's entry as the tool it is. */
@@ -134,8 +137,27 @@ export const toldOf = (error: unknown): string =>
  */
 export type ToolRun = { output: string; error?: unknown; unchecked?: true };
 
-/** Where a call runs: who calls it, in which thread, for what message, and the call's own id. */
-export type ToolAt = Omit<ToolContext, keyof Context> & { retry: boolean };
+/**
+ * Where a call runs (`chat.tool`'s `at`): who calls it, in which thread, for
+ * what message, and the call's own id; in an agent's turn, its turn, hops,
+ * step and chat (see `ToolContext`). `retry`: run again as itself after it
+ * was cut short where nothing recorded it (MCP's receipt), else the call's
+ * own `retry`. `approved`: the places its person said yes to sharing into,
+ * which its agent's work carries for this call. `in`: its thread's space,
+ * where what it sends is written (the tool itself works where its agent's
+ * work is: `ctx.in`).
+ */
+export type ToolAt = Omit<ToolContext, keyof Context> & {
+  retry?: boolean;
+  approved?: string[];
+  in?: string;
+};
+
+/** What a tool's context says of where it runs (`ToolContext`'s own fields), from `at`. */
+export function placeOf(at: ToolAt): Omit<ToolContext, keyof Context> {
+  const { retry: _, approved: __, in: ___, ...place } = at;
+  return place;
+}
 
 /** Runs the tool `name` with `input`, as `ctx` (whose reach it has), where `at` says. */
 export async function runTool(
@@ -144,6 +166,7 @@ export async function runTool(
   input: unknown,
   at: ToolAt,
 ): Promise<ToolRun> {
+  const place = placeOf(at);
   const tools = toolsOf(ctx);
   let tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
   if (!tool) {
@@ -164,7 +187,11 @@ export async function runTool(
     return { output: failed(told), error: told, unchecked: true };
   }
   try {
-    const result = await tool.run(input as Record<string, unknown>, { ...ctx, ...at });
+    const result = await tool.run(input as Record<string, unknown>, {
+      ...ctx,
+      ...place,
+      retry: at.retry ?? ctx.retry,
+    });
     const output = typeof result === "string" ? result : JSON.stringify(result);
     // Kept small: its files and the rest of a long one are the conversation's files.
     return { output: await kept(ctx, { thread: at.thread, in: ctx.in }, at.callId, output) };
@@ -172,6 +199,55 @@ export async function runTool(
     return { output: failed(error), error };
   }
 }
+
+/**
+ * What the record keeps of a call (`chat.tool`'s answer), as plain data: its
+ * output; failed, what its caller is told of it, and whether those words are
+ * for anyone (`public`); input that didn't fit (`unchecked`); a write refused
+ * as a share, where it would go (`share`, which its person is asked about);
+ * and what it sent through `chat.post`: its message (`send_message`'s,
+ * `sent`), its question (`asked`), and the replies its step waits for
+ * (`awaits`).
+ */
+export type Ran = {
+  output: string;
+  failed?: { told: string; public?: true };
+  unchecked?: true;
+  share?: Refused;
+  sent?: string;
+  asked?: string;
+  awaits?: string[];
+};
+
+/** A run, as the record keeps it, with what it sent (`posts`: `chat.post`'s answers). */
+export function ranOf(ran: ToolRun, posts: Posted[] = []): Ran {
+  const share = refusedShare(ran.error);
+  const asked = posts.findLast((p) => p.asked)?.asked;
+  const awaits = posts.flatMap((p) => p.awaits ?? []);
+  return {
+    output: ran.output,
+    ...(ran.error !== undefined
+      ? { failed: { told: toldOf(ran.error), ...(isPublic(ran.error) ? { public: true } : {}) } }
+      : {}),
+    ...(ran.unchecked ? { unchecked: true } : {}),
+    ...(share ? { share } : {}),
+    ...(asked ? { asked } : {}),
+    ...(awaits.length ? { awaits: [...new Set(awaits)] } : {}),
+  };
+}
+
+/**
+ * A tool's context that keeps what its code sends with `chat.post` (a question to its person,
+ * which its turn waits on), for its step: `posts`, in the order sent.
+ */
+export const posting = <C extends Context>(ctx: C, posts: Posted[]): C => ({
+  ...ctx,
+  call: async <R>(action: Parameters<Context["call"]>[0], input?: unknown) => {
+    const result = await ctx.call<R>(action, input);
+    if (action === "chat.post") posts.push(result as Posted);
+    return result;
+  },
+});
 
 /** What a call's result reads as to a model (`viewer`): its tool's View, else its output. */
 export async function toolText(

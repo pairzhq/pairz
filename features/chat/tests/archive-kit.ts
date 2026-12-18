@@ -30,7 +30,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Message, type Thread, tool } from "../mod.ts";
+import { chat, type Message, question, ranAgain, type Thread, tool } from "../mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
@@ -166,9 +166,9 @@ export async function archiveKit(
         note: tool({ description: "Takes a note.", run: () => "noted" }),
         check: tool({
           description: "Checks with Ana first.",
-          run: (_, ctx) => {
-            if (ctx.answer) return `ana said ${ctx.answer.text}`;
-            ctx.ask?.({ to: "ana", text: "Sure?" });
+          run: async (_, ctx) => {
+            if (ranAgain(ctx)) return "ana answered";
+            await question(ctx, { to: "ana", text: "Sure?" });
             return "asked";
           },
         }),

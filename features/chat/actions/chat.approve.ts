@@ -9,12 +9,12 @@
  * conversation, or always, answers the agent's other asks it covers too,
  * each turn waiting on them carrying on. An answer handed back that waits
  * on its asker goes where they say: back where it came from, or to them
- * alone. Asked as an agent's step ran, it's answered once that step is
- * written (the card shows then): a moment before, it's refused (`busy`).
+ * alone. Asked as an agent's step runs, its question is written first: an
+ * answer before the step is, its turn takes once it is.
  */
-import { defineAction, failure, inPerson, invalid } from "../../../runtime/mod.ts";
+import { defineAction, inPerson, invalid } from "../../../runtime/mod.ts";
 import { type Answer, type Approval, ASKED } from "../collections/approval.ts";
-import { asking, letOrigin, said, told } from "../lib/asks.ts";
+import { letOrigin, said, told } from "../lib/asks.ts";
 import { BACK, handBack } from "../lib/delivery.ts";
 
 /** What the asking feature keeps of its own on an ask (computers: `computer`), for its grants too. */
@@ -36,11 +36,6 @@ export default defineAction({
           ? "This is asked every time: allow it once, or not."
           : `This takes ${asked.answers.join(", ")}.`,
       );
-    }
-    if (!await asking(ctx, asked)) {
-      throw failure("busy", "It's still finishing what it was doing: answer in a moment.", {
-        public: true,
-      });
     }
     const now = new Date().toISOString();
     if (asked.work === BACK) {
@@ -89,11 +84,8 @@ export default defineAction({
         ...(answer === "thread" ? { thread: asked.thread } : {}),
       });
       for (const other of covered) {
-        // One whose step isn't written yet is answered on its own card, by this yes already; one
-        // asked every time (staff's agent on someone else's computer) waits for its own.
-        if (
-          other._id === asked._id || !other.answers.includes(answer) || !await asking(ctx, other)
-        ) continue;
+        // One asked every time (staff's agent on someone else's computer) waits for its own.
+        if (other._id === asked._id || !other.answers.includes(answer)) continue;
         const { modifiedCount } = await approvals.updateOne(
           { _id: other._id, status: "pending" },
           { $set: { status: "allowed", grant: answer, decided: now } },

@@ -4,15 +4,18 @@
  * agent's own sees). The feature that asks says whom (`owner`), about what
  * (`work`, `on`, `detail`), in its words, and which answers it takes
  * (`answers`); chat keeps what was asked (`approval`) and what was let
- * (`grant`), puts the question to the person in the conversation, and holds
- * the turn until they answer (see `ToolContext.ask`).
+ * (`grant`), puts the question to the person in the conversation (`question`:
+ * a message `chat.post` sends, which the turn waits on), and its turn goes on
+ * once they answer.
  *
  * - **Let already.** A yes in this conversation, always, for what set the
  *   work going (a routine, at its version), or once for this very thing,
  *   lets it go without asking. A yes once is used up by what it let.
  * - **Asked in a turn.** The call asks its person (a question to `for`, its
- *   own request, by its `callId`) and the turn waits for the answer; run
- *   again once answered, it goes on if this call was let, or says no.
+ *   own request, by its `callId`) and the turn waits for the answer. On a
+ *   yes, the turn runs the call again (`<callId>:again`), which the yes now
+ *   lets; on a no, or a reply that isn't a yes, it doesn't run, and the
+ *   agent is told so (chat.turn, from what the request keeps: `doing`).
  * - **Asked elsewhere** (a model outside, over MCP): it says what it waits
  *   for, one request for the same thing however often it's asked.
  */
@@ -20,6 +23,7 @@ import { type Context, principalOf } from "../../../runtime/mod.ts";
 import { nameOf, namesFor } from "../../spaces/contract.ts";
 import type { Answer, Approval } from "../collections/approval.ts";
 import type { Grant } from "../collections/grant.ts";
+import type { Posted } from "../actions/chat.post.ts";
 import { type Origin, originKey, originOf } from "./origin.ts";
 import type { ToolContext } from "./types.ts";
 
@@ -79,26 +83,21 @@ function inWords(answers: Answer[], origin?: Origin): string {
  * Elsewhere (a model outside), it says what it waits for: one request for
  * the same thing, however often it's asked.
  */
-export async function ask<A extends Ask>(
-  ctx: Context & Partial<Pick<ToolContext, "callId" | "ask" | "answer">>,
-  a: A,
-): Promise<true | string> {
+export async function ask<A extends Ask>(ctx: Asker, a: A): Promise<true | string> {
   const { doing, question: words, ...asking } = a;
   const origin = originOf(ctx.actor);
   const system = ctx.as();
   const grants = system.db.collection<Grant>("grant");
   const approvals = system.db.collection<Omit<Approval, "_id">>("approval");
-  const turn = ctx.ask && ctx.callId ? { ask: ctx.ask, call: ctx.callId } : undefined;
+  const turn = inTurn(ctx) ? ctx : undefined;
   const scope = { owner: a.owner, on: a.on, agent: a.agent, work: a.work };
-  // This call's own request about this, answered: a yes lets it go (a yes once is used up by it).
-  // A call may ask about more than one thing (a share to two places): each is its own.
-  const mine = turn ? await approvals.findOne({ call: turn.call, on: a.on, work: a.work }) : null;
-  if (mine?.status === "allowed") {
-    await grants.deleteOne({ ...scope, once: a.detail, thread: a.thread });
-    return true;
-  }
+  // This call's own request about this, still waiting (a retried call asking again): asked
+  // already. A call may ask about more than one thing (a share to two places): each is its own.
+  const mine = turn
+    ? await approvals.findOne({ call: turn.callId, on: a.on, work: a.work, status: "pending" })
+    : null;
   const only = a.answers.every((answer) => answer === "once" || answer === "deny");
-  const found = mine?.status === "denied" ? null : await grants.findOne({
+  const found = mine ? null : await grants.findOne({
     ...scope,
     $or: only ? [{ once: a.detail, thread: a.thread }] : [
       ...(a.answers.includes("always")
@@ -114,29 +113,22 @@ export async function ask<A extends Ask>(
     return true;
   }
   // People by name.
-  const names = await namesFor(ctx, [a.owner, a.for, ...(ctx.answer ? [ctx.answer.from] : [])]);
+  const names = await namesFor(ctx, [a.owner, a.for]);
   const owner = nameOf(a.owner, names);
-  if (mine?.status === "denied") return `No: ${owner} said no to ${doing}: ${a.detail}`;
   // What it waits for, with what set it going (a routine): its answer goes on as part of that run;
-  // and whether it's for staff, so it goes on as theirs (see `told`).
+  // and whether it's for staff, so it goes on as theirs (see `told`). What a yes lets, in the
+  // agent's words: what it's told when the answer isn't one.
   const staff = principalOf(ctx.actor)?.staff === true;
-  const kept = { ...asking, ...(origin ? { origin } : {}), ...(staff ? { staff } : {}) };
+  const kept = { ...asking, doing, ...(origin ? { origin } : {}), ...(staff ? { staff } : {}) };
   if (turn) {
-    if (mine && ctx.answer) {
-      // Answered, but not with a yes (a reply typed to the question): it doesn't run.
-      await approvals.deleteOne({ _id: (mine as Approval)._id, status: "pending" });
-      return `Not run: ${nameOf(ctx.answer.from, names)} answered "${ctx.answer.text}", ` +
-        `without allowing you to ${doing}: ${a.detail}`;
-    }
     // Asked as itself: what it asks, the person sees as the agent's question, and answers on its
-    // card; the turn waits for that answer.
-    const question = turn.ask({ to: a.for, text: words });
-    if (mine) await approvals.updateOne({ _id: (mine as Approval)._id }, { $set: { question } });
-    else {
+    // card; the turn waits for that answer, then runs this call again.
+    const asked = await question(turn, { to: a.for, text: words });
+    if (!mine) {
       await approvals.insertOne({
         ...kept,
-        call: turn.call,
-        question,
+        call: turn.callId,
+        question: asked,
         status: "pending",
         at: new Date().toISOString(),
       });
@@ -159,6 +151,48 @@ export async function ask<A extends Ask>(
     `request where they talk with you, and answers there (${inWords(a.answers, origin)}). ` +
     "Tell them what you want to do and why, then wait: don't try again until it's answered.";
 }
+
+/** Who asks: a call's context, in an agent's turn (`ToolContext`), or code elsewhere. */
+type Asker = Context & Partial<Omit<ToolContext, keyof Context>>;
+
+/** Whether a call asks in an agent's turn, which waits for the answer: its run's step and chat. */
+const inTurn = (ctx: Asker): ctx is ToolContext & Required<Pick<ToolContext, "turn" | "step">> =>
+  !!ctx.turn && !!ctx.step && !!ctx.chat && !!ctx.callId;
+
+/**
+ * Asks a person (`to`) something a call can't go on without, in its agent's turn: the agent's
+ * message to them (`chat.post`), which the turn waits on with the rest of its step. Once they
+ * answer, the turn runs the call again, with the same input, as `<callId>:again`, before its
+ * model goes on: what it returns then is what the agent reads. The question's id (asked again
+ * in the same call, the same question); none where no turn waits (a model outside, over MCP):
+ * there, a tool says in its output what it waits for.
+ */
+export async function question(
+  ctx: Asker,
+  q: { to: string; text: string },
+): Promise<string | undefined> {
+  if (!inTurn(ctx)) return undefined;
+  const posted = await ctx.call<Posted>("chat.post", {
+    run: ctx.turn,
+    step: ctx.step,
+    agent: ctx.agent,
+    thread: ctx.thread,
+    ...(ctx.in ? { in: ctx.in } : {}),
+    trigger: ctx.trigger,
+    hops: ctx.hops ?? 0,
+    chat: ctx.chat,
+    question: q,
+    again: ctx.callId,
+  });
+  return posted.asked;
+}
+
+/**
+ * Whether a call runs again once the question it asked was answered (its id is `<callId>:again`):
+ * what it asked for is there now (a sign-in), or it isn't, and asking again would only loop.
+ */
+export const ranAgain = (ctx: Pick<ToolContext, "callId">): boolean =>
+  ctx.callId.endsWith(":again");
 
 /**
  * The answer, in the conversation, as part of what set it going: a reply to
@@ -190,15 +224,6 @@ export async function told(ctx: Context, asked: Approval, text: string): Promise
 }
 
 /**
- * Whether what was asked can be answered now: asked in an agent's turn, its
- * question is written (the step that asked it is); asked elsewhere, always.
- */
-export async function asking(ctx: Context, asked: Approval): Promise<boolean> {
-  return !asked.question ||
-    !!await ctx.as().db.collection("message").findOne({ _id: asked.question });
-}
-
-/**
  * What's asked about something that's gone (a computer forgotten): each
  * turn waiting on it is told no (`No: <detail>`), as its person would, and
  * goes on without it; the asks go.
@@ -210,9 +235,7 @@ export async function withdraw(ctx: Context, filter: Record<string, unknown>): P
     status: "pending",
     question: { $exists: true },
   });
-  for (const asked of waiting) {
-    if (await asking(ctx, asked)) await told(ctx, asked, `No: ${asked.detail}`);
-  }
+  for (const asked of waiting) await told(ctx, asked, `No: ${asked.detail}`);
   await approvals.deleteMany(filter);
 }
 
@@ -256,7 +279,7 @@ export async function letOrigin(ctx: Context, l: Letting): Promise<void> {
     // Only what can be let for its routine (not what's asked every time).
     if (
       !asked.origin || originKey(asked.origin) !== key || asked.origin.rev !== l.origin.rev ||
-      !asked.answers.includes("origin") || !await asking(ctx, asked)
+      !asked.answers.includes("origin")
     ) continue;
     await approvals.updateOne({ _id: asked._id }, {
       $set: { status: "allowed", grant: "origin", decided: now },

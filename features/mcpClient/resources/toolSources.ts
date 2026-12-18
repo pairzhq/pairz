@@ -2,10 +2,18 @@
  * Connections' tools, as a chat tool source: asked each turn, from what's
  * stored (never the network). A person's connections are theirs in turns that
  * work for them; a shared one is anyone's in its space. When a call needs a
- * sign-in (or more access), its person is asked to, and the call runs again.
+ * sign-in (or more access), its person is asked to (chat's `question`), and
+ * the call runs again once they answer; asked once: run again, it fails as
+ * it is.
  */
 import { personOf } from "../../../runtime/mod.ts";
-import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
+import {
+  question,
+  ranAgain,
+  type Tool,
+  type ToolContext,
+  type ToolSource,
+} from "../../chat/contract.ts";
 import type { McpTool } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import { usable } from "../lib/usable.ts";
@@ -23,11 +31,11 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
     } catch (error) {
       const code = (error as { code?: string }).code;
       const asks = code === "mcp_signin" || code === "mcp_scope";
-      if (!asks || !ctx.ask || ctx.answer || personOf(ctx.actor) !== doc.person) throw error;
+      if (!asks || !ctx.step || ranAgain(ctx) || personOf(ctx.actor) !== doc.person) throw error;
       const { authorize } = await ctx.call<{ authorize: string }>("mcp.authorize", {
         connection: doc._id,
       });
-      ctx.ask({
+      await question(ctx, {
         to: doc.person,
         text: `${(error as Error).message}. Sign in here, then answer: ${authorize}`,
       });

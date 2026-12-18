@@ -1,13 +1,15 @@
 /**
  * Turns cut short: a step failing after its tools ran, a turn stopped or
  * failing for good mid-step, an executor crashing mid-tool, a runtime
- * closing mid-turn. A retried turn goes on with the step it was taking (its
- * model isn't asked for that step again); a call that returned never runs
- * twice; one cut short runs again as itself (the same `callId`, `retry`
- * true, its recorded Actions answering from the log); a turn that ends
- * without its step keeps it, saying which calls never returned. Closing
- * lets running turns finish for a while, and the next runtime finishes the
- * rest, answering once.
+ * closing mid-turn. A step's model call and its tools' calls are on the
+ * record (`chat.step`, `chat.tool`): a retried turn goes on with the step it
+ * was taking (its model isn't asked for that step again); a call that
+ * returned never runs twice; one cut short runs again as itself (the same
+ * `callId`, `retry` true, its recorded Actions answering from the log); a
+ * turn that ends without its step keeps it as it showed live, saying which
+ * calls never returned (not after an owner restart: the live document is in
+ * its memory). Closing lets running turns finish for a while, and the next
+ * runtime finishes the rest, answering once.
  */
 import { assert, assertEquals } from "@std/assert";
 import { fileURLToPath } from "node:url";
@@ -101,7 +103,7 @@ const until = async (ready: () => boolean | Promise<boolean>, ms = 20_000) => {
 };
 
 each(
-  "a turn that runs a tool writes its step's calls first, and keeps nothing of them",
+  "a turn that runs a tool keeps its step's model call and tool call on the record",
   async (place) => {
     const { runtime, store, asked } = await open(place);
     const { thread, message } = await send(runtime);
@@ -115,10 +117,17 @@ each(
     assertEquals(asked(), 2);
     // Its call has an id of its own, and never ran before.
     assertEquals(await runsOf(store), [{ callId: `${turn}:0:0`, retry: false, seat: 1 }]);
-    // What was written of the step went with its commit, and recorded no events.
+    // Nothing of the step is written before its commit; its calls are on the record: the
+    // model's for the step and for the answer, and the tool's (its own Action under it).
     assertEquals(await store.find("intent"), []);
+    const events = await store.events(0);
     assertEquals(
-      (await store.events(0)).map((e) => e.type).filter((t) => !t.startsWith("action.")),
+      events.filter((e) => e.type === "action.completed").map((e) => String(e.data.action))
+        .filter((action) => ["chat.step", "chat.tool", "booking.charge"].includes(action)),
+      ["chat.step", "booking.charge", "chat.tool", "chat.step"],
+    );
+    assertEquals(
+      events.map((e) => e.type).filter((t) => !t.startsWith("action.")),
       [
         "thread.created",
         "message.created", // ana → clerk
@@ -286,13 +295,13 @@ each("a turn cut short at every start stops after its third try, and says so", a
     await started.promise;
     await it.runtime.close({ drain: 0 });
   }
-  // A fourth start doesn't try again: the turn answers that it was interrupted.
+  // A fourth start doesn't try again: the turn answers that it was interrupted. The step it was
+  // taking showed live, in an owner that's gone: it isn't kept (its calls are on the record).
   const next = await open(place);
   await next.runtime.idle();
   assertEquals(next.asked(), 0);
   assertEquals(await said(next.runtime, thread), [
     "ana: A seat, please.",
-    `clerk (step) Booking it.: book 1 → ${CUT_SHORT}`,
     "clerk (failed): clerk failed: it was interrupted before it could finish, so it stopped. " +
     "Try again.",
   ]);

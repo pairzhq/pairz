@@ -47,6 +47,9 @@ interface ApprovalFields {
   text?: string;
   // What a yes beyond this once lets, likewise: "run commands on laptop".
   covers?: string;
+  // What a yes lets, as the agent is told it: "run this on their computer". Asked in a turn, the
+  // agent reads it when the answer isn't a yes.
+  doing?: string;
   // Where, as it's shown: the computer's name; the place a share goes.
   name?: string;
   // How many people would see it (a share).
@@ -66,8 +69,8 @@ interface ApprovalFields {
     path?: string;
     [field: string]: unknown;
   };
-  // Asked in an agent's turn: the call that asked (its `callId`: it runs again as itself once
-  // answered), and its question, the agent's message the answer replies to.
+  // Asked in an agent's turn: the call that asked (its `callId`: on a yes it runs again, as
+  // `<callId>:again`), and its question, the agent's message the answer replies to.
   call?: string;
   question?: string;
   // An answer handed back (`back`): the answer, where it was written, waiting to go.
@@ -112,6 +115,7 @@ export const ASKED = new Set([
   "detail",
   "text",
   "covers",
+  "doing",
   "name",
   "people",
   "preview",

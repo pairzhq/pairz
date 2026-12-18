@@ -108,12 +108,15 @@ A tool's `run` gets the input and a context: the feature code's `Context`
 - **`agent`**, **`thread`** and **`trigger`**: the agent calling it, the chat it works in, and the
   message it answers.
 - **`callId`**: the call's id, the same however many times it runs. It's the idempotency key for
-  what the tool does outside (a payment, an email). A call that already returned isn't run again;
-  one cut short runs again as itself, with `ctx.retry` true, and the recorded Actions it called
-  answer from the log.
-- **`ask({ to, text })`**, in an agent's turn: a question the call can't go on without (a person's
-  yes). The turn waits for the reply, then the call runs again with `answer` (`{ from, text }`).
-  Over MCP there's no turn to wait, and `ask` is absent.
+  what the tool does outside (a payment, an email). Every call is on the record (`chat.tool`): one
+  that already returned isn't run again; one cut short runs again as itself, with `ctx.retry` true,
+  and the recorded Actions it called answer from the log.
+- **`step`** and **`chat`**, in an agent's turn: where what it sends goes from. A call that can't go
+  on without a person's answer asks with chat's `question(ctx, { to, text })` (or `ask`, for a yes
+  on a card) and returns that it asked. The turn waits for the reply, then runs the call again, with
+  the same input, as `<callId>:again` (`ranAgain(ctx)`), before its model goes on; what it returns
+  then is what the agent reads. Over MCP there's no turn to wait: `question` asks nothing, and the
+  tool says in its output what it waits for.
 
 An Action as a tool is the way to offer it: don't write its schema twice. A tool that only saves
 writes the collection itself, with `ctx.db`, as its agent for its person, under the rules

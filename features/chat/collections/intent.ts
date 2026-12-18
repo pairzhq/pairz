@@ -1,18 +1,17 @@
 /**
- * A turn's step before it commits: the tool calls its model asked for,
- * written before any of them runs, and what each returned as soon as it did.
- * A retried turn finds it and goes on with these same calls instead of asking
- * the model again: a call that returned isn't run again, one cut short runs
- * again as itself (the same `callId`). It goes in the commit that writes the
- * step; a turn that ends without that (failed for good, or stopped) keeps it
- * as its step, saying which calls never returned. One per running turn, by
- * the turn's id; trusted code's only, and no events.
+ * A turn's step before it committed, as releases before 1.0.0-rc.106 kept it:
+ * the tool calls its model asked for, written before any of them ran, and what
+ * each returned as soon as it did. Nothing writes or reads them now: a step's
+ * model call and each of its tool calls are on the record (`chat.step`,
+ * `chat.tool`), which a retried turn answers from. They're here only for the
+ * migration that commits each open one as its step, once, and deletes them all
+ * (`chat.upgradeIntents`). The collection goes in a later release.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 import type { LlmState, ToolCall } from "../../models/contract.ts";
 import type { Integer, Told } from "../lib/types.ts";
 
-// What its schema says: `Intent`, below, is how chat writes one. Its fields' comments are `//`: a
+// What its schema says: `Intent`, below, is how chat wrote one. Its fields' comments are `//`: a
 // doc comment would be a description its schema never had.
 interface IntentFields {
   thread: string;

@@ -58,7 +58,7 @@ export async function checkOff(system: Context, step: string, entries: string[],
   // Read after its own check-offs: of replies checked off at once, the last sees none left.
   const parked = await messages.findOne({ _id: step });
   if (!parked?.turn || parked.awaits?.length !== 0) return;
-  // The calls that asked run again first, as themselves (see chat.turn's `again`).
+  // The calls that asked run again first, as `<callId>:again` (see chat.turn's `againOf`).
   const asked = ((parked.toolCalls ?? []) as Step[]).some((c) => c.asked);
   await system.emit("turn.requested", {
     thread: parked.thread,

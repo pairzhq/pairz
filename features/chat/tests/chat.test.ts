@@ -1602,11 +1602,14 @@ each("a step's tool calls run together, and keep the model's order", async (make
     calls[1].messages.filter((m) => m.role === "tool").map(text),
     ["slow: slow", "fast: fast"],
   );
-  // Each call's nested calls are numbered in a branch of its own.
-  const nested = (await store.events(0)).filter((e) =>
+  // Each call is on the record (`chat.tool`), and its nested calls under it.
+  const events = await store.events(0);
+  const tools = events.filter((e) => e.type === "action.started" && e.data.action === "chat.tool");
+  const nested = events.filter((e) =>
     e.type === "action.started" && e.data.action === "probe.echo"
-  ).map((e) => e.id.replace(/^.*\//, "").split(".").slice(0, 2).join("."));
-  assertEquals(nested.sort(), ["0.0", "0.1"]);
+  );
+  assertEquals(tools.length, 2);
+  assertEquals(nested.map((e) => e.cause).sort(), tools.map((e) => e.id).sort());
   await runtime.close();
 });
 

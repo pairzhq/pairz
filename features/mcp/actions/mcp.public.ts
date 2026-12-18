@@ -2,11 +2,13 @@
  * `mcp.public`: one call to one of a public server's tools (`public: true`),
  * called by the MCP route as the public (`{ kind: "public", id: "", mcp:
  * <server>, in }`), and kept nowhere: no contact, no chat, no step, no
- * receipt, no counter, and, unrecorded, no event. Its tool runs through
- * chat's runner as the public, in the server's space (`ctx.in`), its
- * `ctx.agent` the server's client, in no chat (`ctx.thread` is empty), its
- * `ctx.callId` new each call (no call is run again as itself: there's
- * nothing to find it by). The answer is what the app's own agents read of it
+ * receipt, no counter, and, unrecorded, no event: its tool's call isn't on
+ * the record either (an agent's, or a contact's, is: `chat.tool`), so the
+ * public can't fill the log. Its tool runs through chat's runner as the
+ * public, in the server's space (`ctx.in`), its `ctx.agent` the server's
+ * client, in no chat (`ctx.thread` is empty), its `ctx.callId` new each call
+ * (no call is run again as itself: there's nothing to find it by). The
+ * answer is what the app's own agents read of it
  * (its `tool:<name>` View, read as the public), and a failure says its
  * message only when it's for any caller.
  *

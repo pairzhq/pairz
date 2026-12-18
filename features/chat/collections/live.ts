@@ -2,7 +2,8 @@
  * What agents are writing right now: one document per running turn, its
  * current step's answer so far and the tools it is calling. Kept in memory
  * only. It goes in the same commit that writes what it became (the step, or
- * the reply), so a View never shows both, or neither. A contact reads one
+ * the reply), so a View never shows both, or neither; a turn stopped, or
+ * failing for good, keeps the step it shows (chat.failed). A contact reads one
  * only while it shows nothing private: no tool call, no broken call's
  * reason, and words only when its turn offers no tools (`open`: every step
  * an answer); else, only that the agent is at work.
@@ -24,8 +25,9 @@ export type LiveCall = {
 export interface LiveFields {
   thread: string;
   agent: string;
-  // The turn writing it (its `_id` too).
+  // The turn writing it (its `_id` too), and the step it shows (its message is `<turn>:<step>`).
   turn: string;
+  step?: Integer;
   // The step's answer so far.
   text: string;
   // The step's tool calls, each with what it returned once it has.

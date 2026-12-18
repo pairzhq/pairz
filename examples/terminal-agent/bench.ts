@@ -41,7 +41,7 @@ import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { withLatency } from "../../stores/latency/mod.ts";
-import chat, { type Message, tool } from "../../features/chat/mod.ts";
+import chat, { type Message, question, ranAgain, tool } from "../../features/chat/mod.ts";
 import models, { fake, type LlmAdapter, type LlmMessage } from "../../features/models/mod.ts";
 import usage from "../../features/usage/mod.ts";
 
@@ -59,38 +59,30 @@ const WARMUP = 5;
  * in this file runs on rc.105 and rc.106 alike, the person's answer included
  * (`approval` below: a reply to the question, `replyTo`).
  *
- * rc.105: the tool asks with `ctx.ask`, and its run waits; once the person
- * answers, chat runs the call again, told the answer (`ctx.answer`).
+ * rc.105: the tool asked with `ctx.ask`, and its run waited; once the person
+ * answered, chat ran the call again, told the answer (`ctx.answer`):
  *
- * rc.106: `ctx.ask` and `ctx.answer` go. The tool sends the question itself,
- * through chat's send action (the one `send_message` calls): to the person,
- * `await`, naming its own call (`again`), and returns that it asked. On their
- * answer to a plain question (or a yes to an approval card), chat calls it
- * again with the same input, as `<callId>:again`, before the model goes on.
- * To switch: delete rc.105's `approve`, and uncomment rc.106's, with the send
- * action's name as rc.106 ships it.
+ *   run: (_input, ctx) =>
+ *     ctx.answer ? `${ctx.answer.from}: ${ctx.answer.text}` : (
+ *       ctx.ask?.({ to: "user", text: "May I?" }), "asked"
+ *     ),
+ *
+ * rc.106: `ctx.ask` and `ctx.answer` go. The tool sends the question itself
+ * (chat's `question`: a message `chat.post` sends, to the person, `await`,
+ * naming its own call, `again`), and returns that it asked. On their answer
+ * to a plain question (or a yes to an approval card), chat calls it again
+ * with the same input, as `<callId>:again` (`ranAgain`), before the model
+ * goes on.
  */
 const approve = tool({
   description: "Asks the person before going on.",
-  run: (_input, ctx) =>
-    ctx.answer ? `${ctx.answer.from}: ${ctx.answer.text}` : (
-      ctx.ask?.({ to: "user", text: "May I?" }), "asked"
-    ),
+  run: async (_input, ctx) => {
+    // Called again once they answered: the same input, as `<callId>:again`.
+    if (ranAgain(ctx)) return "approved";
+    await question(ctx, { to: "user", text: "May I?" });
+    return "asked";
+  },
 });
-// const approve = tool({
-//   description: "Asks the person before going on.",
-//   run: async (_input, ctx) => {
-//     // Called again once they answered: the same input, as `<callId>:again`.
-//     if (ctx.callId.endsWith(":again")) return "approved";
-//     await ctx.call("chat.message", {
-//       to: ["user"],
-//       text: "May I?",
-//       mode: "await",
-//       again: ctx.callId,
-//     });
-//     return "asked";
-//   },
-// });
 
 /** Model calls in this process, by agent: the scripted adapter counts each. */
 const modelCalls = new Map<string, number>();
