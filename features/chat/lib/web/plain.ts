@@ -1,7 +1,7 @@
 /**
  * A message's text as one plain line, for a title or a preview (markdown's
  * marks left out), as words for someone who reads it plain (its lines
- * kept), and a title cut short enough to name a step.
+ * kept), a title cut short enough to name a step, and its first words.
  */
 
 /** A message's text as one plain line: markdown's marks left out. */
@@ -18,6 +18,19 @@ export const plain = (text = ""): string =>
 /** A title short enough to say in a step's name ("Move “Plan the…” to…"). */
 export const shortened = (title: string, most = 40): string =>
   title.length > most ? `${title.slice(0, most - 1).trimEnd()}…` : title;
+
+/**
+ * The first words of a text, as one plain line of up to `most` characters
+ * (a thread called by the message it hangs from): cut after a whole word
+ * when one ends past halfway, with "…".
+ */
+export function firstWords(text = "", most = 40): string {
+  const line = plain(text);
+  if (line.length <= most) return line;
+  const cut = line.slice(0, most - 1);
+  const word = cut.lastIndexOf(" ");
+  return `${(word > most / 2 ? cut.slice(0, word) : cut).trimEnd()}…`;
+}
 
 /**
  * A message's text as words to send on to someone who reads it plain (a

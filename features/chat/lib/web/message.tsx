@@ -8,9 +8,13 @@
  * show as previews, players or chips (each a `file` part; a
  * voice message alone has no bubble); one an agent waits on you to answer
  * says so (`hints.asked`); one from a side thread (not `hints.thread`) sits
- * indented. One of yours that waits for agents at work on an earlier one
- * says so, with a way to send it now (`hints.queued`: their ids; see
- * queued.tsx).
+ * indented. Where threads fold under their messages (`hints.folded`), one
+ * says its thread's replies, opening it, and offers one (`hints.reply`):
+ * beside the conversation whose address is `hints.beside` (`?thread=`), else
+ * as a page; the message a thread hangs from, shown first in it
+ * (`hints.hung`), says nothing of that thread. One of yours that waits for
+ * agents at work on an earlier one says so, with a way to send it now
+ * (`hints.queued`: their ids; see queued.tsx).
  * One standing where a reply went that not everyone here could read
  * (`held`) says where it went, in the reader's words, and nothing more.
  * One sent for someone by what they set up (`via`: a routine) says so. One
@@ -29,6 +33,7 @@ import {
   Badge,
   Chip,
   CopyButton,
+  go,
   Icon,
   IconButton,
   Markdown,
@@ -37,6 +42,7 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Step } from "../types.ts";
+import { subthreadOf } from "../chat-of.ts";
 import { heldSaid } from "../held.ts";
 import { agentPath, type Shown } from "./agents.ts";
 import { unmarked } from "./plain.ts";
@@ -47,7 +53,7 @@ import type { Work } from "./work.ts";
 import { toolView } from "./tool-view.ts";
 import { byAgent } from "./who.ts";
 import { say } from "./words.ts";
-import { openReplies, type Replies, RepliesButton, rootOf } from "./replies.tsx";
+import { type Replies, RepliesButton, repliesPath, rootOf } from "./replies.tsx";
 import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
 
 /**
@@ -112,6 +118,11 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
   const channel = typeof ctx.hints.thread === "string" ? ctx.hints.thread : undefined;
   const folded = ctx.hints.folded === true && !!channel;
   const replies = folded ? ctx.hints.replies as Replies | undefined : undefined;
+  // The thread under a message: beside the conversation whose address this is, else as a page.
+  const beside = typeof ctx.hints.beside === "string" ? ctx.hints.beside : undefined;
+  const openThread = (message: string) => go(repliesPath(subthreadOf(message), beside, m.in));
+  // The message the thread shown hangs from: nothing under it opens that thread again.
+  const hung = ctx.hints.hung === true;
   const threaded = folded && ctx.hints.reply === true && !m.subthread
     ? (
       <IconButton
@@ -119,7 +130,7 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
         size="sm"
         label={say("replyInThread")}
         className="msg-reply"
-        onClick={() => openReplies(channel!, m._id)}
+        onClick={() => openThread(m._id)}
       />
     )
     : null;
@@ -249,18 +260,18 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
             <button
               type="button"
               className="msg-note msg-also"
-              onClick={() => openReplies(channel!, from)}
+              onClick={() => openThread(from)}
             >
               <Icon name="branch" size={14} />
               {say("repliedInThread")}
             </button>
           )
           : null}
-        {replies || (folded && m.subthread)
+        {hung ? null : replies || (folded && m.subthread)
           ? (
             <RepliesButton
               replies={replies ?? { count: 0, who: [], writing: false }}
-              open={() => openReplies(channel!, m._id)}
+              open={() => openThread(m._id)}
             />
           )
           : m.subthread

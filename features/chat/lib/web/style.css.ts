@@ -481,6 +481,18 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .thread-also input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
 .thread-banner { border-bottom-color: var(--border); background: var(--card); }
 .thread-banner .notes-mark { background: var(--muted); color: var(--muted-foreground); }
+/* The way down to a thread, in the lane's head and over its page: each step but the last a link */
+.thread-trail { min-width: 0; }
+.thread-banner .thread-trail { flex: 1; }
+.thread-trail ol { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none;
+  color: var(--muted-foreground); font-size: 12.5px; line-height: 1.35; }
+.thread-banner .thread-trail ol { font-size: 13.5px; line-height: 1.4; }
+.thread-trail li { display: flex; min-width: 0; white-space: nowrap; }
+.thread-trail li + li::before { content: "›"; flex: none; margin: 0 6px; }
+.thread-trail a, .thread-trail [aria-current] { overflow: hidden; text-overflow: ellipsis; }
+.thread-trail a { color: inherit; text-decoration: none; }
+.thread-trail a:hover, .thread-trail a:focus-visible { color: var(--foreground); text-decoration: underline; }
+.thread-trail [aria-current] { color: var(--foreground); font-weight: 560; }
 @container chat-split (max-width: 880px) {
   .notes-lane { position: absolute; z-index: 6; inset: 0 0 0 auto; width: min(100%, 420px); box-shadow: var(--shadow-lg); }
 }
