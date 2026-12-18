@@ -76,16 +76,18 @@ const wordsOf = (m: Message) => m.text || m.files?.find((f) => f.transcript)?.tr
 
 /**
  * What a thread under a message is called: its title, else the first words
- * of the message it hangs from (up to `most` characters), else "Thread".
+ * of what the message it hangs from says (up to `most` characters), else
+ * "Thread".
  */
-export function threadName(
+export const calledBy = (title: string | undefined, said: string | undefined, most = 40): string =>
+  firstWords(title, most) || firstWords(said, most) || say("threadTitle");
+
+/** What a thread under a message is called, by its document and that message (`calledBy`). */
+export const threadName = (
   thread: Pick<Thread, "title"> | null | undefined,
   root: Message | null | undefined,
   most = 40,
-): string {
-  return firstWords(thread?.title, most) || firstWords(root ? wordsOf(root) : "", most) ||
-    say("threadTitle");
-}
+): string => calledBy(thread?.title, root ? wordsOf(root) : undefined, most);
 
 /** A thread on the way down to the one open, and what it's called. */
 export type Step = { thread: string; name: string };

@@ -15,6 +15,7 @@ import viewChatMoving from "./views/web/chat.moving.ts";
 import viewChatNotes from "./views/web/chat.notes.ts";
 import viewChatPalette from "./views/web/chat.palette.ts";
 import viewChatReplies from "./views/web/chat.replies.ts";
+import viewChatThreads from "./views/web/chat.threads.ts";
 import viewChatWaitingRail from "./views/web/chat.waiting.rail.ts";
 import viewChatWaiting from "./views/web/chat.waiting.ts";
 import viewChatsArchived from "./views/web/chats.archived.ts";
@@ -50,6 +51,10 @@ export * from "./contract.ts";
  * beside it (`chat.notes`: its team's alone, in a lane opened from its
  * header, or a switch on a phone), where agents look things up and draft
  * replies that go on to the chat, reviewed, as the person's own.
+ *
+ * Where threads fold under their messages (channels'), the one the address
+ * names opens beside the conversation (`chat.replies`), and its header's
+ * "Threads" lists them all, at every depth, latest first (`chat.threads`).
  *
  * In a chat, what agents wait on you for shows over where you type, once
  * their turn is over (`chat.asks`): a card each, with only the answers it
@@ -118,6 +123,7 @@ export const chatWeb: Feature = defineFeature({
     "chat.notes": viewChatNotes,
     "chat.palette": viewChatPalette,
     "chat.replies": viewChatReplies,
+    "chat.threads": viewChatThreads,
     "chat.waiting.rail": viewChatWaitingRail,
     "chat.waiting": viewChatWaiting,
     "chats.archived": viewChatsArchived,

@@ -493,6 +493,19 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .thread-trail a { color: inherit; text-decoration: none; }
 .thread-trail a:hover, .thread-trail a:focus-visible { color: var(--foreground); text-decoration: underline; }
 .thread-trail [aria-current] { color: var(--foreground); font-weight: 560; }
+/* Every thread in a conversation, beside it: the header's button, then a row each, latest first */
+.threads-toggle { flex: none; gap: 6px; border-radius: var(--radius-full); }
+.threads-toggle[aria-expanded=true] { border-color: var(--border); background: var(--muted); }
+.threads-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.threads-list ul { display: grid; gap: 2px; margin: 0; padding: 8px; list-style: none; }
+.threads-row { display: grid; gap: 2px; min-width: 0; padding: 9px 10px; border-radius: var(--radius-md); color: inherit;
+  text-decoration: none; transition: background-color .15s; }
+.threads-row:hover, .threads-row:focus-visible { background: var(--muted); }
+.threads-path { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--muted-foreground); font-size: 12px; }
+.threads-path > span, .threads-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.threads-name { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.threads-meta { display: flex; gap: 6px; color: var(--muted-foreground); font-size: 12.5px; }
+.threads-list .pairz-empty { padding: 36px 24px; }
 @container chat-split (max-width: 880px) {
   .notes-lane { position: absolute; z-index: 6; inset: 0 0 0 auto; width: min(100%, 420px); box-shadow: var(--shadow-lg); }
 }
@@ -566,6 +579,7 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
   .thread-close { display: none; }
   .thread-lane .notes-head h2 { display: block; }
   .thread-lane .notes-head p { display: none; }
+  .threads-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .notes-banner { align-items: flex-start; flex-wrap: wrap; padding: 8px 10px 8px 14px; }
   .notes-banner p { flex-basis: calc(100% - 40px); }
   .notes-banner .pairz-button { margin-left: auto; }

@@ -78,6 +78,12 @@ export const say = defineWords("chat", {
   threadTrail: "Where this thread is",
   threadClose: "Close thread",
   threadAsPage: "Open the thread as a page",
+  // Every thread in a conversation, listed beside it
+  threadsTitle: "Threads",
+  threadsClose: "Close threads",
+  threadsNoneTitle: "No threads yet",
+  threadsNoneBody:
+    "Reply in a thread under any message, or let an agent take something aside: every thread shows here, nested ones too.",
   replyPlaceholder: "Reply…",
   alsoSendTo: "Also send to {name}",
   alsoSendToThread: "Also send to “{name}”",

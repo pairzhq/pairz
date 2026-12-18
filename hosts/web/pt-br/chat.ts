@@ -65,6 +65,11 @@ export const chat: Words = {
   "chat.threadTrail": "Onde esta conversa está",
   "chat.threadClose": "Fechar a conversa",
   "chat.threadAsPage": "Abrir a conversa como página",
+  "chat.threadsTitle": "Conversas",
+  "chat.threadsClose": "Fechar as conversas",
+  "chat.threadsNoneTitle": "Nenhuma conversa ainda",
+  "chat.threadsNoneBody":
+    "Responda numa conversa sob qualquer mensagem, ou deixe um agente tratar algo à parte: toda conversa aparece aqui, as de dentro também.",
   "chat.replyPlaceholder": "Responder…",
   "chat.alsoSendTo": "Enviar também em {name}",
   "chat.alsoSendToThread": "Enviar também em “{name}”",
