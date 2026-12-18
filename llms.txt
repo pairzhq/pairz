@@ -84,12 +84,12 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [api-web](docs/reference/features/api-web.md) (2 kB): The developer API's web front end, for the browser.
 - [boards](docs/reference/features/boards.md) (8 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
 - [boards-web](docs/reference/features/boards-web.md) (2 kB): Boards' web front end, for the browser.
-- [chat](docs/reference/features/chat.md) (29 kB): Chat: threads where people and agents talk.
+- [chat](docs/reference/features/chat.md) (36 kB): Chat: threads where people and agents talk.
 - [chat-channels](docs/reference/features/chat-channels.md) (3 kB): Channels, ready made: a feature for the page that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like).
 - [chat-channels-pt-br](docs/reference/features/chat-channels-pt-br.md) (2 kB): Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 - [chat-terminal](docs/reference/features/chat-terminal.md) (2 kB): Chat's terminal front end, for the process that draws the terminal.
 - [chat-web](docs/reference/features/chat-web.md) (5 kB): Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one.
-- [computers](docs/reference/features/computers.md) (34 kB): Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it.
+- [computers](docs/reference/features/computers.md) (35 kB): Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it.
 - [computers-terminal](docs/reference/features/computers-terminal.md) (1 kB): Computers' terminal front end: `/computers` and `/computer`.
 - [computers-web](docs/reference/features/computers-web.md) (4 kB): Computers' web front end, for the browser.
 - [contacts](docs/reference/features/contacts.md) (5 kB): Contacts: people outside the org who talk to its agents, such as a WhatsApp customer writing to a business's number.

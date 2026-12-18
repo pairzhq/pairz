@@ -26,6 +26,8 @@ type ActionDef = {
   record?: boolean;
   /** Fields its calls are recorded without, as dot paths (as a collection's `private`), in its input and its result alike: personal data (`["buyer", "passengers"]`) stays out of the log. A call's id still hashes the whole input, so a retry with the same input finds the call, and a changed one is a new call. A result that had any is kept whole apart (`sys.results`, no events), so a retry answers with all of it. */
   private?: string[];
+  /** How long the record keeps what its calls were given and answered: a duration ("30d", "12h", "90m") or ms, an hour at least; `false`, for good. Without it, the app's (`createRuntime`'s `retain`), else for good. Past it, the owner's sweep drops `input` from each call's `action.started` and `result` from its `action.completed` (and a result kept whole apart), marking each `dropped: true`. The events stay, with the action, the input's hash, when, how long and any error. A call retried past it answers that it completed, with no result: keep it well over the time a retry can take. A large value (a blob) stays in the store: only the event's reference to it goes. */
+  retain?: string | number | false;
   /** Safe inside another's transaction: it does only what commits with it (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`, and calls of other atomic Actions), so a transaction's `tx.call` runs it there (see `TransactionScope.call`). Called so, its `ctx.transaction` joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers` and `ctx.cancel` throw, and `ctx.disconnect` waits for the commit. Called any other way, it runs as any Action does. */
   atomic?: boolean;
   /** Run as this named system grant after checking the caller. Writes record the grant via the caller. */
@@ -760,6 +762,8 @@ type Feature = {
   adapters?: Adapters;
   /** Actions time calls, by name: by a cron expression (in a timezone) or every so long. Like resources, a later feature patches an entry (or removes it with `null`), and the owner keeps the timers as declared. */
   schedules?: Record<string, ScheduleDef | SchedulePatch | null>;
+  /** Actions that bring what older releases stored to what this one reads, in order, a later feature's after an earlier one's. Each runs once per store, as the owner starts with it: after it claims the store, before anything else runs (no Processor delivery, timer or request until every one is done), so nothing reads or writes what's half upgraded. Called as the system, with `{}`. The owner records each one done (`sys.upgrades`); a new store, with nothing on its record, has nothing an older release wrote, and its upgrades are recorded done without running. One that fails stops the owner from opening, with the Action and its error: it runs again as the owner next starts, as the same call (one that completed answers from the record), so it must be safe to run again. */
+  upgrades?: string[];
   /** Who reaches what (see `Guard`). One feature, the access feature, usually declares it; several restrict together. */
   guard?: Guard;
   /** What reads reveal, carried to what the same job writes (see `Labels`). */
@@ -1155,7 +1159,7 @@ type Owner<Action extends string = AppName<"actions">, Query extends string = Ap
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): their resume credentials go and each connection closes (one let in but not yet ready is never ready); one comes back only with a new ticket, which only a cookie that's still someone gets. How many connections it ended. */
   disconnect(actor: Actor): number;
-  /** Resolves when no Processor delivery or timer occurrence is pending, and observed Views caught up. */
+  /** Resolves when no Processor delivery, timer occurrence or retention sweep is pending, and observed Views caught up. */
   idle(): Promise<void>;
   /** Fires the timers now due and arms the clock for the next. The clock does this itself; a host whose clock only rings (a Durable Object's alarm) calls it. */
   wake(): Promise<void>;
@@ -1613,6 +1617,8 @@ type Store = Reader & {
   inspect?(sql: string, params?: unknown[], options?: { limit?: number; timeout?: number; bytes?: number }): Promise<Inspected>;
   /** Makes the declared indexes (and drops ones no longer declared). A field's type is what its schema guarantees, so a filter on it may compare it as that type alone. */
   index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
+  /** Optional, for the owner's retention sweep (retain.ts): makes what `Transaction.dropPayloads` finds calls by (a SQL store's index on them), where it's missing or a build cut short left it unusable. The owner asks before it first sweeps, and only when some Action has `retain`: a log no one sweeps never pays for it. Asked again, once it's there, it does nothing. */
+  indexPayloads?(): Promise<void>;
   /** Optional, for the owner as it starts (actor-migration.ts): rewrites the actors on the record made before actors kept their facts (1.0.0-rc.100 and older: one that came `via` someone and says no `behalf`, or works `for` someone who did; a store may hand `rewrite` more, it says which are). Each such event's `actor`, and a `processor.failed` event's `data.actor`, becomes what `rewrite` answers for it (undefined: it stays; it never throws). A batch at a time, so a long log and its largest actors are never held at once, each fenced as a commit is (by `owner`, the epoch `open` gave). It keeps the last event it looked at, and asked again looks only after it: what an owner wrote since, one of before rolled back to included. Answers how many events it changed. */
   migrateActors?(owner: number, rewrite: (actor: Actor) => Actor | undefined): Promise<number>;
   /** Round trips to the backing database (0 for memory), for measurement. */
@@ -2260,6 +2266,10 @@ function createOwner(options: {
   warn?: ((message: string) => void) | false;
   /** How often an owner that hasn't committed since makes sure it still holds its store, in ms (5 000 by default): an empty fenced transaction, which another owner's `open` makes fail, so an idle owner finds out it was taken over (`lost`) without waiting for its next write. On the `clock`. `false` never checks: a store no other process can open. */
   fenceCheck?: number | false;
+  /** How long the record keeps what Actions' calls were given and answered, for those that don't say (`ActionDef.retain`): a duration ("30d", "12h") or ms, an hour at least. Without it, for good. See retain.ts. */
+  retain?: string | number;
+  /** How often, in ms, the owner drops what's past `retain` (an hour by default), on the `clock`: at start, then so often, a batch at a time. */
+  retainSweep?: number;
   /** Test mode, for a server an app's end-to-end tests drive on this machine (see fetch.ts): it answers this machine's requests alone, and lifts what keeps one person from asking too much: tickets a minute, browsers at once, and what features count (`ctx.testMode`: sign-in's tries). It doesn't start where the app's `links` origin is public. */
   testMode?: boolean;
 }): Promise<Owner>
@@ -2296,6 +2306,10 @@ function createRuntime(options: {
   warn?: ((message: string) => void) | false;
   /** How often, in ms, an owner that hasn't committed lately makes sure it still holds its store (5 000 by default), so an idle one finds out another took it over (`runtime.lost`); `false` never checks, for a store no other process can open. */
   fenceCheck?: number | false;
+  /** How long the record keeps what Actions' calls were given and answered, for those that don't say (`ActionDef.retain`): a duration ("30d", "12h", "90m") or ms, an hour at least. Without it, for good. Past it, `input` and `result` go from their events, which stay. */
+  retain?: string | number;
+  /** How often, in ms, the owner drops what's past `retain` (an hour by default), on the `clock`: at start, then so often, a batch at a time. */
+  retainSweep?: number;
   /** Test mode, for a server an app's end-to-end tests drive on this machine: it answers this machine's requests alone (anything else is refused, 403), and lifts what keeps one person from asking too much: tickets a minute (`browsers.tickets`), browsers at once (`browsers.sockets`), and what features count (`ctx.testMode`: sign-in's tries). It doesn't start where the app's `links` origin is public, and `listen` and `serve` serve it on a loopback address only. It trusts loopback: a proxy or a forwarder on this machine makes whoever it passes on this machine's, so it's never for a machine that has one passing outside traffic to the app. */
   testMode?: boolean;
 }): Promise<Runtime>
@@ -3912,29 +3926,53 @@ const chat: Feature
 
 Chat: threads where people and agents talk. Agents reply with an LLM and
 tools; with the `send_message` tool they also message each other and
-people, in the thread, in a subthread or in a new thread.
+people: in the thread by default, in a subthread when they choose, from a
+subthread in the thread it hangs from, or in a new thread.
 
 How a conversation moves:
-- A message addressed to agents records one `turn.requested` per agent, in
-  the message's own commit; or, sent with `quiet` (a customer writing in
-  bursts), once its sender has been quiet that long (`chat.quiet`, by a
-  timer each message sets again), answering them all at once. Turns run keyed by thread and agent, so
-  different agents work in parallel and each agent's turns stay in order.
+- A message addressed to agents starts one `turn.requested` per agent, in
+  its own commit (lib/delivery.ts `deliver`, which every writer of a
+  message calls); or, sent with `quiet` (a customer writing in bursts),
+  once its sender has been quiet that long (`chat.quiet`, by a timer each
+  message sets again), answering them all at once. Turns run keyed by
+  thread and agent, so different agents work in parallel and each agent's
+  turns stay in order.
 - An agent's final answer goes back to whoever addressed it, as a reply.
-- An agent that sent messages expecting replies stops, leaving a `wait`
-  document. Each reply checks itself off; the last one resumes the agent
-  with every reply in its history. Waiting holds nothing open. One message
-  to several agents (send_message's `to`, a list) waits on each one's reply.
+- What an agent's run sends (`chat.post`: send_message's messages, its
+  tools' questions) is its run's, and everything that comes back of it is
+  a reply, found by what it replies to, wherever it was written, and
+  taken back to its run in the reply's own commit (`chat.replied`). Sent
+  in `await` mode, the step that sent it keeps the replies it waits for
+  (`awaits`) and the run stops: each reply checks itself off, and the
+  last one resumes it, once, with every reply in its history.
+  Waiting holds nothing open. One message to several agents (send_message's
+  `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
+  goes on, and a reply wakes its agent at home: a notification, whose turn
+  answers nobody, and doesn't run when a turn of that agent there read the
+  reply already (`took`, on the first message a turn writes), so replies
+  that come together are taken in together, once. A person's reply is
+  always a turn of its own. The hop limit is checked as agents send, the
+  one place: past it nothing goes to an agent, and the agent is told.
+- A job an agent's run started on a computer comes back the same way: a
+  notice from the system at home, replying to the call that started it
+  (`chat.notice`).
 - Agents read other conversations (`list_conversations`, `read_conversation`)
   and say something in one that's there already (send_message's `thread`):
   in their space, or, from their person's Personal space, in any space the
   person reaches, as that person may (design/work.md, "Authority").
 - People are reached the same way: a question to a person waits until they
   reply to it. So does a tool that needs a person's answer to go on (a yes
-  to run a command, `ctx.ask`): its turn waits with the step's other
-  messages, and resumes with that call run again, as itself, after the
-  answer. An agent another one asked still answers it, whatever it waited
-  on meanwhile.
+  to run a command): it sends its question as the run's (`question`, a
+  message `chat.post` sends, naming its call: `again`) and says it asked;
+  its turn waits with the step's other messages, and, resumed, runs that
+  call again with the same input (`<callId>:again`) before its model goes
+  on: on a yes, or any answer to a plain question; on a no, or a reply to
+  a card that isn't a yes, it's told so instead. An agent another one
+  asked still answers it, whatever it waited on meanwhile.
+- Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
+  cancels it where it runs, with what it started, wherever: nothing that
+  comes back goes to a stopped run. It answers the runs it stopped, so
+  other features stop what those started (computers: their jobs).
 - Asking for a yes is chat's, for every feature (its contract's `ask`): what
   a call waits on is an `approval` its person answers with `chat.approve`,
   only as that kind of ask allows (`answers`: yes this once, in this
@@ -3949,11 +3987,13 @@ How a conversation moves:
   alone, in their Personal space.
 - What an agent is writing shows as it comes: a `live` document per running
   turn, kept in memory, swapped for the step or reply it became in one commit.
-- A step's tool calls are written (an `intent`) before any of them runs, and
-  what each returns as it does: a retried turn goes on with those calls
-  instead of asking its model again, so a call that returned never runs
+- A step's model call and each of its tool calls are on the record
+  (`chat.step`, `chat.tool`, as its agent): a retried turn makes the same
+  calls, and the log answers those that returned, so its model isn't
+  asked again for a step it answered, a call that returned never runs
   twice, and one cut short runs again as itself (`ctx.callId`, the key for
-  what it does outside).
+  what it does outside), told it's a retry. A turn that fails for good, or
+  is stopped, keeps the step it was taking as it showed live.
 - A file goes in on its own before the message that sends it
   (`chat.attach`: one a call, kept as its sender's draft, which nobody
   else reads), and the message names it by id (`chat.send`): no call
@@ -4006,10 +4046,23 @@ How a conversation moves:
 - Messages that kept the old marks (`sources`, from before the audience
   rule) are moved where only those who could read them see them
   (`chat.unmark`), once, as the runtime first starts with this release;
-  operators run it again, or dry, over maintenance.
+  operators run it again, or dry, over maintenance. So are the `call`
+  records of releases before rc.106 (`chat.upgradeCalls`): an open one's
+  wait becomes its step's `awaits`, its mode and home the message's; and
+  their `intent` records (`chat.upgradeIntents`): an open one becomes the
+  step it was, and its run goes on from the next.
 - Threads record where they came from (`parent`). A fork (a subthread) sees
   its parent's conversation up to the message it started at, through every
   level, without copying it; a new thread starts from its first message.
+- Agents talk in the conversation: `send_message` goes there unless the
+  agent asks for a subthread (`in: subthread`, side work hanging from its
+  message). From a subthread, `in: parent` posts in the thread it hangs
+  from, as any send (the hop limit, `await` or `notify`); elsewhere it's
+  refused. An agent always knows where it is: working in a subthread, its
+  prompt says so (the thread it hangs from, the message that opened it),
+  and a marker shows where the subthread starts; a reply written elsewhere
+  than where it works says where (`[in subthread "…"]`, `[in the main
+  conversation]`). Runs still queue per thread or subthread, and agent.
 
 - Agents are the app's (its `agents` resource). Three optional hooks widen
   that, each an unrecorded Action called as the asker, and cost nothing
@@ -4354,15 +4407,6 @@ const CONTACT_TEXT: 4096
 
 The most a contact's message says: WhatsApp's own most, 4,096 characters.
 
-### Call
-
-```ts
-import type { Call } from "pairz/features/chat/contract";
-type Call = CallFields & {
-  _id: string;
-}
-```
-
 ### ChatSettings
 
 ```ts
@@ -4372,7 +4416,7 @@ type ChatSettings = {
   maxHops?: number;
   /** How many steps (model calls) one agent turn may take before it fails, so a runaway agent stops. Off by default: a turn goes on until it answers, waits, or someone stops it (`chat.stop`). */
   maxSteps?: number;
-  /** The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default. */
+  /** The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and start a new thread only when asked for one. Off by default. */
   channels?: boolean;
   /** The model that transcribes audio sent with a message (default: the `transcribe` alias, from `resources.model`). */
   transcriber?: ModelRef;
@@ -4696,11 +4740,40 @@ type Prompt = {
   system: string[];
   history: LlmMessage[];
   turn: Told[];
+  took?: string[];
 }
 ```
 
 What an agent is sent: its tools, then the zones the prompt cache wants
-(stable, then growing, then new).
+(stable, then growing, then new). And the replies to it in there that came
+since its last answer began (`took`): a notification of one of them has
+nothing left to tell it.
+
+### Ran
+
+```ts
+import type { Ran } from "pairz/features/chat/contract";
+type Ran = {
+  output: string;
+  failed?: {
+    told: string;
+    public?: true;
+  };
+  unchecked?: true;
+  share?: Refused;
+  sent?: string;
+  asked?: string;
+  awaits?: string[];
+}
+```
+
+What the record keeps of a call (`chat.tool`'s answer), as plain data: its
+output; failed, what its caller is told of it, and whether those words are
+for anyone (`public`); input that didn't fit (`unchecked`); a write refused
+as a share, where it would go (`share`, which its person is asked about);
+and what it sent through `chat.post`: its message (`send_message`'s,
+`sent`), its question (`asked`), and the replies its step waits for
+(`awaits`).
 
 ### RefusalView
 
@@ -4820,7 +4893,8 @@ type Step = ToolCall & {
 ```
 
 A tool call in an agent's step, with what it returned: the message it sent
-(`send_message`'s), or the question it asked and waited on (`ToolContext.ask`).
+(`send_message`'s), or the question it asked and waited on (`<callId>:question`,
+see `question`): the call runs again once it's answered.
 
 ### Team
 
@@ -4905,11 +4979,20 @@ Hints, not rules: what it may do is still what its caller may.
 ```ts
 import type { ToolAt } from "pairz/features/chat/contract";
 type ToolAt = Omit<ToolContext, keyof Context> & {
-  retry: boolean;
+  retry?: boolean;
+  approved?: string[];
+  in?: string;
 }
 ```
 
-Where a call runs: who calls it, in which thread, for what message, and the call's own id.
+Where a call runs (`chat.tool`'s `at`): who calls it, in which thread, for
+what message, and the call's own id; in an agent's turn, its turn, hops,
+step and chat (see `ToolContext`). `retry`: run again as itself after it
+was cut short where nothing recorded it (MCP's receipt), else the call's
+own `retry`. `approved`: the places its person said yes to sharing into,
+which its agent's work carries for this call. `in`: its thread's space,
+where what it sends is written (the tool itself works where its agent's
+work is: `ctx.in`).
 
 ### ToolContext
 
@@ -4920,18 +5003,14 @@ type ToolContext = Context & {
   agent: string;
   thread: string;
   trigger: string;
-  /** This call's id, the same however many times it runs: the idempotency key for what it does outside (a payment, an email). A call returns once: a retried turn reuses what it returned. One cut short (its executor lost, the runtime closed) runs again as itself, with `retry` true, and the recorded Actions it called answer from the log; `retry` is false when the call never ran before. */
+  /** This call's id, the same however many times it runs: the idempotency key for what it does outside (a payment, an email). An agent's call (and a contact's, over MCP) is on the record (`chat.tool`), and returns once: a retried turn answers it from the log. One cut short (its executor lost, the runtime closed) runs again as itself, with `retry` true, and the recorded Actions it called answer from the log; so is every call of a retried turn (one that ran without writing leaves nothing to tell it from one that never ran). Run again once the question it asked was answered, it's `<callId>:again`. */
   callId: string;
-  /** In an agent's turn: the logical turn it runs in (the same across the waits it goes through), and how many agent messages in a row led to it. What a call records as its home (collections/call.ts), so its outcome comes back to that turn's thread. */
+  /** In an agent's turn: the logical turn it runs in (the same across the waits it goes through), and how many agent messages in a row led to it. What it starts keeps them as its home (a message sent, a job started), so what comes back of it comes to that turn's thread. */
   turn?: string;
   hops?: number;
-  /** In an agent's turn: a question this call can't go on without (a person's yes), to `to`. It's written with the call's step, as the agent's message to them, and the turn waits for its reply as it does for the messages it sends, other questions and messages of the step too. Then the call runs again, as itself, in a step of its own after the answer, with `answer`; what it returns then is what the agent reads. It returns the question's id: what an answer replies to (`chat.send`'s `replyTo`). Asked again in the same call, it's the same question. Absent where no turn waits (a model outside, over MCP): there, a tool says in its output what it waits for. */
-  ask?: (question: { to: string; text: string }) => string;
-  /** On a call run again once its question was answered: who answered, and what they said. */
-  answer?: {
-    from: string;
-    text: string;
-  };
+  /** In an agent's turn: the step this call is in (`<turn>:<n>`), and the chat its thread belongs to: where what it sends goes from. A call that can't go on without a person's answer (a yes) asks them with chat's `question` (or `ask`, for a yes), a message `chat.post` sends: the turn waits for the reply as it does for what it sends, and the call runs again, the same input, as `<callId>:again`, before its model goes on. Absent where no turn waits (a model outside, over MCP): there, a tool says in its output what it waits for. */
+  step?: string;
+  chat?: string;
 }
 ```
 
@@ -4990,12 +5069,15 @@ type Turn = {
   turn?: string;
   /** Whom the turn works for, when it's not whoever's writing woke it. */
   by?: Actor;
+  /** A notification's turn: when the reply that woke it was written (an answer to what its agent's run sent without waiting, or a job's end). It answers nobody, and doesn't run when a turn of its agent here read that reply already (`took`). */
+  notified?: string;
 }
 ```
 
 A turn: its thread, its agent, the message it answers and how many agent
 messages in a row led to it. Resumed from a wait whose step asked
-questions, `step` is that step's message: its asked calls run again first.
+questions, `step` is that step's message: its calls that asked run again
+first, on a yes or an answer.
 
 ### WelcomeStep
 
@@ -5064,7 +5146,7 @@ reads. A front end's Views run without the app's `agents` and
 
 ```ts
 import { ask } from "pairz/features/chat/contract";
-function ask<A extends Ask>(ctx: Context & Partial<Pick<ToolContext, "callId" | "ask" | "answer">>, a: A): Promise<true | string>
+function ask<A extends Ask>(ctx: Asker, a: A): Promise<true | string>
 ```
 
 True: go ahead. A string: what the agent is told instead. In an agent's
@@ -5196,6 +5278,34 @@ function originOf(actor: Actor | undefined): Origin | undefined
 What set this actor's work going: theirs, or that of whom an agent works
 for (`for`, kept as they are: see the runtime's actor.ts).
 
+### question
+
+```ts
+import { question } from "pairz/features/chat/contract";
+function question(ctx: Asker, q: {
+  to: string;
+  text: string;
+}): Promise<string | undefined>
+```
+
+Asks a person (`to`) something a call can't go on without, in its agent's turn: the agent's
+message to them (`chat.post`), which the turn waits on with the rest of its step. Once they
+answer, the turn runs the call again, with the same input, as `<callId>:again`, before its
+model goes on: what it returns then is what the agent reads. The question's id (asked again
+in the same call, the same question); none where no turn waits (a model outside, over MCP):
+there, a tool says in its output what it waits for.
+
+### ranAgain
+
+```ts
+import { ranAgain } from "pairz/features/chat/contract";
+function ranAgain(ctx: Pick<ToolContext, "callId">): boolean
+```
+
+Whether a call runs again once the question it asked was answered (its id is `<callId>:again`):
+a reply came, whatever it says. What it asked for is there now (a sign-in), or it isn't, and
+asking again would only loop. Never a yes: a call that needs one asks with `ask`, which says.
+
 ### runTool
 
 ```ts
@@ -5292,6 +5402,17 @@ The app's tools: the `tools` resource, each entry that names an Action
 input `closed`. Wherever the app's tools are listed or run (a
 turn, a prompt, MCP, a startup check), they're these. An entry naming an Action no feature declares throws.
 
+### unfit
+
+```ts
+import { unfit } from "pairz/features/chat/contract";
+function unfit(name: string, tool: Tool, input: unknown): Ran | undefined
+```
+
+What the record would keep of a call to `tool` whose input doesn't fit it, without running it
+or recording it: for a caller that keeps a stranger's input that doesn't fit off the record (an
+MCP server's call). Undefined when it fits.
+
 ### withdraw
 
 ```ts
@@ -5314,6 +5435,19 @@ function workIn(ctx: Context & {
 
 `{ in }`: where the tool works, the space named or its conversation's. A
 string: why it can't, for the tool to return as it is.
+
+### workingFor
+
+```ts
+import { workingFor } from "pairz/features/chat/contract";
+function workingFor(actor: Actor | undefined): Actor | undefined
+```
+
+Whom an agent's run works for, as what comes back to it works for them
+again (a reply that resumes it, a notification, a job's end): the person
+as they are (staff, a key's limit), with what set the work going (a
+routine's run), never where they asked from nor who acted before them.
+None when the run works for nobody (it runs as the system).
 
 ## `pairz/features/chat-channels`
 
@@ -5342,7 +5476,7 @@ import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
 import { chatWeb } from "pairz/features/chat/web";
 await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
 // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
-// the server, so agents keep side work in subthreads
+// the server, so agents start new threads only when asked
 chat: { channels: true }
 ```
 
@@ -6038,6 +6172,8 @@ const WORK: {
   info: string;
   /** A command in whose's shell (its own working directory, environment, history). */
   terminal: string;
+  /** Answers once a terminal command ends, or after a while still running: `TerminalWaitInput`. */
+  terminalWait: string;
   jobsStart: string;
   jobsList: string;
   jobsLogs: string;
