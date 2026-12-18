@@ -4,7 +4,8 @@
  * its thread at it, in its space), with the agent who wrote it, else its
  * thread's agents; the message says it has one. `also` says the reply in the
  * message's thread too, to nobody there, so no agent answers it twice. Who
- * may is who writes in the space; a contact replies under nothing.
+ * may is who writes in the space; a contact replies under nothing. The
+ * thread goes where its conversation goes: moved with it, never alone.
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Store } from "../../../runtime/mod.ts";
@@ -86,6 +87,27 @@ for (const [store, make] of Object.entries(stores)) {
       const ids = read.map((m) => m._id);
       assertEquals(ids.length, new Set(ids).size);
       assert(ids.includes(asked._id) && there.every((m) => ids.includes(m._id)));
+    }, { store: make });
+  });
+
+  test(`${store}: a thread under a message moves with its conversation, never alone`, async () => {
+    await archiveKit(async (k) => {
+      const channel = await k.send({ in: k.shop, text: "plan" }, ana);
+      const [said] = await k.messages(channel);
+      const sub = await k.send({ under: said._id, text: "details?" }, ana);
+      const nested = (await k.messages(sub)).find((m) => m.from === "lead")!;
+      const deeper = await k.send({ under: nested._id, text: "and more?" }, ana);
+      for (const thread of [sub, deeper]) {
+        assertEquals(
+          await code(k.runtime.call("chat.move", { thread, to: k.personal }, { actor: ana })),
+          "invalid",
+        );
+        assertEquals((await k.thread(thread))?.in, k.shop);
+      }
+      await k.runtime.call("chat.move", { thread: channel, to: k.personal }, { actor: ana });
+      for (const thread of [channel, sub, deeper]) {
+        assertEquals((await k.thread(thread))?.in, k.personal);
+      }
     }, { store: make });
   });
 
