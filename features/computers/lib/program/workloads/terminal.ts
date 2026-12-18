@@ -5,7 +5,8 @@
  * and `interrupt` stops it (SIGINT, then SIGKILL after a grace). Each shell
  * keeps its working directory, environment and history while it lives, and
  * goes after 30 minutes unused. A wait (`computer.terminal.wait`) answers
- * once a command ends, with how and the end of what it wrote.
+ * once a command ends, with how, the end of what it wrote, and whether its
+ * who saw it end already (`seen`).
  *
  * A shell is this computer's (bash, or PowerShell on Windows: see shell.ts),
  * running each command's script as it's sent its id: commands can be
@@ -82,6 +83,13 @@ type Command = {
   running: boolean;
   timedOut: boolean;
   interrupted?: boolean;
+  /** Terminal answers waiting on it now: one that's waiting as it ends says so. */
+  answering: number;
+  /**
+   * Its who saw it end: a terminal answer said it had (or was waiting as it did), or they
+   * interrupted it. A wait says so, so whoever watches it tells them nothing they know.
+   */
+  seen?: true;
   lastActivity: number;
   started: number;
   ended?: number;
@@ -155,6 +163,9 @@ export function createShells(
     if (command.shell.active === command) command.shell.active = undefined;
     command.shell.lastUsed = Date.now();
     void rm(command.script, { force: true }).catch(() => {});
+    // Set before anyone's woken: a wait woken with a terminal answer says it was seen, whichever
+    // of them answers first.
+    if (command.answering) command.seen = true;
     for (const wake of command.waiters) wake();
     prune();
   }
@@ -401,6 +412,7 @@ export function createShells(
           exitCode: null,
           running: true,
           timedOut: false,
+          answering: 0,
           started,
           lastActivity: started,
           markers: 0,
@@ -426,14 +438,19 @@ export function createShells(
         }, Math.max(5, Math.min(1000, idleMs / 4, runtimeMs / 4)));
         timed.timer.unref();
       } else if (input.operation === "interrupt") {
-        if (!stop(command, false)) command.interrupted = false;
+        if (stop(command, false)) command.seen = true;
+        else command.interrupted = false;
       } else if (input.stdin) {
         if (!command.running) fail("That command has finished; stdin wasn't sent", "not_found");
         command.lastActivity = Date.now();
         command.shell.lastUsed = Date.now();
         command.shell.child.stdin!.write(input.stdin);
       }
+      command.answering++;
       await until(command, yieldMs);
+      command.answering--;
+      // Answered done: its who sees how it ended.
+      if (!command.running) command.seen = true;
       const stdout = unread(command, "stdout");
       const stderr = unread(command, "stderr");
       return {
@@ -451,9 +468,10 @@ export function createShells(
       };
     },
     /**
-     * Answers once a command of whose's ends (how, and the end of what it wrote), or after `ms`
-     * with it still running: who waits on it asks again. One that ended answers at once while
-     * it's kept. It answers nothing of the terminal's: its next answer is as it would have been.
+     * Answers once a command of whose's ends (how, the end of what it wrote, and whether whose
+     * saw that already), or after `ms` with it still running: who waits on it asks again. One
+     * that ended answers at once while it's kept. It answers nothing of the terminal's: its next
+     * answer is as it would have been.
      */
     async wait(input: TerminalWaitInput, signal?: AbortSignal): Promise<TerminalWaited> {
       if (closed) fail("The computer is stopping", "stopping");
@@ -480,6 +498,7 @@ export function createShells(
         how: how(command),
         exitCode: command.exitCode ?? 0,
         endedAt: new Date(command.ended!).toISOString(),
+        seen: !!command.seen,
         stdout,
         stderr,
         stdoutTruncated: stdout.length < command.written.stdout,

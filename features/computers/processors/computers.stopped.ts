@@ -1,6 +1,7 @@
 /**
  * Runs stopped (`chat.stop` answers which): the jobs they started that their
- * agents were to be told of stop too, on their computers, told to nobody.
+ * agents were to be told of stop too, on their computers, told to nobody (a
+ * command their terminals left running is interrupted, as its agent would).
  * A computer that isn't there, or no longer has the job, has nothing to stop.
  */
 import type { ProcessorDef } from "../../../runtime/mod.ts";
@@ -24,10 +25,10 @@ export default {
       );
       if (!modifiedCount) continue;
       await system.unschedule(jobTimer(job._id));
-      await ctx.workers.call("computer", job.computer, WORK.jobsStop, {
-        scope: job.scope,
-        id: job.id,
-      }).catch(() => {});
+      const [work, input] = job.kind === "terminal"
+        ? [WORK.terminal, { scope: job.scope, commandId: job.id, operation: "interrupt" }]
+        : [WORK.jobsStop, { scope: job.scope, id: job.id }];
+      await ctx.workers.call("computer", job.computer, work, input).catch(() => {});
     }
   },
 } satisfies ProcessorDef;

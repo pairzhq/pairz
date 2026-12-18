@@ -190,6 +190,8 @@ posix(
       assert(ended.state === "ended");
       // Whole, by default: everything it wrote, not only what the terminal hadn't answered yet.
       assertEquals([ended.stdout, ended.stdoutTruncated], ["one\ntwo\n", false]);
+      // Nobody's terminal answer said it ended: whoever waits tells them.
+      assertEquals(ended.seen, false);
       // Ended and kept: asked again, it answers at once, with how and the end of each stream.
       const started = Date.now();
       const again = await work<TerminalWaited>(WORK.terminalWait, {
@@ -213,6 +215,41 @@ posix(
         commandId: slow.commandId,
       });
       assertEquals([polled.state, polled.stdout, polled.stderr], ["idle", "two\n", "oops\n"]);
+      // Answered done since: its who saw how it ended, and a wait says so.
+      const after = await work<TerminalWaited>(WORK.terminalWait, {
+        scope: scope("agent:a"),
+        commandId: slow.commandId,
+      });
+      assert(after.state === "ended");
+      assertEquals(after.seen, true);
+    });
+  },
+);
+
+posix(
+  "a terminal answer waiting as a command ends: a wait woken first still says it was seen",
+  async () => {
+    await setup(async ({ work }) => {
+      const slow = await work<TerminalResult>(WORK.terminal, {
+        scope: scope("agent:a"),
+        stdin: "sleep 1.5; echo done",
+      });
+      assertEquals(slow.state, "running");
+      // The wait first, as whoever watches it waits from the start; then its who looks, and the
+      // command ends while both wait.
+      const waiting = work<TerminalWaited>(WORK.terminalWait, {
+        scope: scope("agent:a"),
+        commandId: slow.commandId,
+      });
+      const looked = await work<TerminalResult>(WORK.terminal, {
+        scope: scope("agent:a"),
+        stdin: "",
+        commandId: slow.commandId,
+      });
+      assertEquals([looked.state, looked.stdout], ["idle", "done\n"]);
+      const ended = await waiting;
+      assert(ended.state === "ended");
+      assertEquals(ended.seen, true);
     });
   },
 );
@@ -292,13 +329,18 @@ posix("a wait says how a command ended: interrupted, timed out, killed", async (
     });
     const interrupted = await waiting;
     assert(interrupted.state === "ended");
-    assertEquals([interrupted.how, interrupted.exitCode], ["interrupted", 130]);
+    // Its who interrupted it: they know how it ended.
+    assertEquals([interrupted.how, interrupted.exitCode, interrupted.seen], [
+      "interrupted",
+      130,
+      true,
+    ]);
 
     // Past the terminal's limit on running (`runtimeMs`).
     const slow = await run("sleep 5");
     const timedOut = await wait(slow.commandId);
     assert(timedOut.state === "ended");
-    assertEquals([timedOut.how, timedOut.exitCode], ["timed_out", 143]);
+    assertEquals([timedOut.how, timedOut.exitCode, timedOut.seen], ["timed_out", 143, false]);
 
     // A program it ran ended by a signal (its own, here): killed, with 128 and the signal's number.
     const killed = await wait((await run("bash -c 'kill -9 $$'")).commandId);
