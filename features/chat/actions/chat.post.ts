@@ -1,15 +1,15 @@
 /**
  * `chat.post`: what an agent's run sends: a `send_message` call's message
- * (to agents or people; here, in a subthread or a new thread, in another chat
- * or space), or a question one of its tools asks its person (`question`,
- * naming the call that asks: `again`). It checks the call, the hop limit too
- * (the one place it's checked: past it, nothing goes to an agent, and the
- * agent is told), and writes the message, its run's (`turn`); sent with a
- * mode, with how what comes back goes (`mode`, `step`, `home`, whom the run
- * works for as its actor says), which `chat.reply` takes from there. It
- * answers at once: what the agent reads ("Sent…", or why not), and the
- * replies the sending step waits for (`awaits`), which the step keeps as it
- * commits.
+ * (to agents or people; here, in a subthread, in the thread a subthread hangs
+ * from, in a new thread, in another chat or space), or a question one of its
+ * tools asks its person (`question`, naming the call that asks: `again`). It
+ * checks the call, the hop limit too (the one place it's checked: past it,
+ * nothing goes to an agent, and the agent is told), and writes the message,
+ * its run's (`turn`); sent with a mode, with how what comes back goes
+ * (`mode`, `step`, `home`, whom the run works for as its actor says), which
+ * `chat.reply` takes from there. It answers at once: what the agent reads
+ * ("Sent…", or why not), and the replies the sending step waits for
+ * (`awaits`), which the step keeps as it commits.
  *
  * Its id is the call's (`call`; a question, `<again>:question`): a retried
  * step sends nothing twice, and finds what it sent. Internal and unrecorded:

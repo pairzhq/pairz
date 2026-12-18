@@ -197,11 +197,18 @@ call. It's `{ tools, system, history, turn }`, in the order providers cache them
 - **`tools`**: what it may call: those its `tools` lists, those offered to it, and those its tool
   sources give it there (a person's connected MCP servers, say).
 - **`system`**: its `instructions`, then the app's own instructions (contexts with
-  `instructions: true`), then who's in the conversation, then the other `system` contexts. It's the
-  same from turn to turn, so the provider's prompt cache keeps it.
+  `instructions: true`), then who's in the conversation and where, then the other `system` contexts.
+  It's the same from turn to turn, so the provider's prompt cache keeps it.
 - **`history`**: the conversation, each message through its own View, from a summary when the
   `history` feature made one. It only grows at its end, so the cache keeps it too.
 - **`turn`**: `turn` contexts that say something new.
+
+An agent always knows where it works. `send_message` goes in the conversation unless the agent asks
+for a subthread (`in: "subthread"`), and from a subthread `in: "parent"` posts in the thread it
+hangs from. In a subthread, `system` says so, with the thread it hangs from and the message that
+opened it, and `history` marks where it starts (`[subthread starts here]`). A reply written
+elsewhere says where: `[in subthread "…"]`, `[in the main conversation]` or
+`[in another conversation "…"]`.
 
 ## Contexts
 

@@ -15,6 +15,10 @@ export const subthreadOf = (message: string): string => `${message}:sub`;
 /** What a thread says of where it hangs from. */
 export type Hangs = Pick<Thread, "_id" | "about" | "parent" | "fork">;
 
+/** Whether a thread is a subthread: a fork hanging from a message (`<message>:sub`). */
+export const isSubthread = (thread: Pick<Thread, "_id" | "parent" | "fork">): boolean =>
+  !!thread.fork && !!thread.parent?.message && thread._id === subthreadOf(thread.parent.message);
+
 type Reads = { collection<T>(name: string): Pick<Collection<T>, "findOne"> };
 
 /** The most levels of subthreads it goes up (a thread whose parents loop stops there). */
@@ -30,9 +34,7 @@ export async function chatOf(db: Reads, thread: Hangs): Promise<string> {
   let at = thread;
   for (let level = 0; level < DEEPEST; level++) {
     if (at.about) return at.about;
-    const parent = at.fork && at.parent?.message && at._id === subthreadOf(at.parent.message)
-      ? at.parent.thread
-      : undefined;
+    const parent = isSubthread(at) ? at.parent!.thread : undefined;
     if (!parent) return at._id;
     const up = await db.collection<Thread>("thread").findOne({ _id: parent });
     if (!up) return parent;

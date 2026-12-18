@@ -232,7 +232,8 @@ test("north asks east, east waits for ana's yes, and east's answer goes back to 
     const main = await s.history(thread);
     const last = main.at(-1)!;
     assertEquals([last.from, last.to], ["north", ["ana"]]);
-    assertStringIncludes(last.text!, "north heard: east");
+    // East answered in its subthread, and north is told so.
+    assertStringIncludes(last.text!, 'north heard: [in subthread "run df"] east');
     // One model call each to start, one each to go on: the yes started no turn of its own.
     assertEquals([s.calls.north, s.calls.east], [2, 2]);
   });
