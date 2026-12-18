@@ -179,13 +179,8 @@ export async function runTool(
     }
     return `Error: ${toldOf(error)}`;
   };
-  try {
-    if (!tool) throw new Error(`Unknown tool "${name}"`);
-    check(name, tool)(input);
-  } catch (error) {
-    const told = Object.assign(error as Error, { public: true as const });
-    return { output: failed(told), error: told, unchecked: true };
-  }
+  const misfit = unchecked(name, tool, input);
+  if (misfit || !tool) return misfit!;
   try {
     const result = await tool.run(input as Record<string, unknown>, {
       ...ctx,
@@ -199,6 +194,30 @@ export async function runTool(
     return { output: failed(error), error };
   }
 }
+
+/**
+ * A call to an unknown tool, or with input its schema refuses, as it comes to without running:
+ * what's wrong, public (it's about the caller's own input), and `unchecked`. Else undefined.
+ */
+function unchecked(name: string, tool: Tool | undefined, input: unknown): ToolRun | undefined {
+  try {
+    if (!tool) throw new Error(`Unknown tool "${name}"`);
+    check(name, tool)(input);
+  } catch (error) {
+    const told = Object.assign(error as Error, { public: true as const });
+    return { output: `Error: ${toldOf(told)}`, error: told, unchecked: true };
+  }
+}
+
+/**
+ * What the record would keep of a call to `tool` whose input doesn't fit it, without running it
+ * or recording it: for a caller that keeps a stranger's input that doesn't fit off the record (an
+ * MCP server's call). Undefined when it fits.
+ */
+export const unfit = (name: string, tool: Tool, input: unknown): Ran | undefined => {
+  const misfit = unchecked(name, tool, input);
+  return misfit && ranOf(misfit);
+};
 
 /**
  * What the record keeps of a call (`chat.tool`'s answer), as plain data: its

@@ -34,7 +34,8 @@
  *    shared with it on its own (`contact.chat`). Its opening is noted with
  *    the call's counts (`mcp_opening`), and goes once the chat is shared.
  * 6. **The tool runs** as an agent's call does, on the record
- *    (`chat.tool`), as the contact: its input checked, its `ctx.agent` the
+ *    (`chat.tool`), as the contact: its input checked first (input that
+ *    doesn't fit is answered so, unrun and unrecorded), its `ctx.agent` the
  *    client (`ChatGPT`), its `ctx.thread` the chat, its `ctx.callId` and
  *    `ctx.trigger` the step (the same however often a call cut short runs
  *    again: the key for what it does outside; a new call, the same request
@@ -68,7 +69,7 @@
  */
 import { type Context, defineAction, failure, linksOf, secretsOf } from "../../../runtime/mod.ts";
 import type { Ran, Step, Thread } from "../../chat/contract.ts";
-import { toolsOf } from "../../chat/contract.ts";
+import { toolsOf, unfit } from "../../chat/contract.ts";
 import { sameCallOf, threadOf } from "../lib/keys.ts";
 import { appOnly, hintsOf, READ, type Server, serverOf } from "../lib/settings.ts";
 import { FAILED, shown } from "../lib/shown.ts";
@@ -222,11 +223,14 @@ export default defineAction({
     // people moved its chat.
     const here = there?.in ?? line.in;
     const placed = here === ctx.in ? ctx : ctx.as({ ...ctx.actor!, in: here });
-    const ran = await placed.call<Ran>("chat.tool", {
-      name: input.tool,
-      input: input.input,
-      at: { agent: line.client, thread, trigger: step, callId: step, retry: !!cut },
-    });
+    // Input that doesn't fit the tool never runs, nor reaches the record: only its step's short
+    // note of it is kept.
+    const ran = unfit(input.tool, tool, input.input) ??
+      await placed.call<Ran>("chat.tool", {
+        name: input.tool,
+        input: input.input,
+        at: { agent: line.client, thread, trigger: step, callId: step, retry: !!cut },
+      });
     // Only input that fit the tool's schema is kept as its input: anything else, as text.
     const given = ran.unchecked
       ? { unchecked: JSON.stringify(input.input).slice(0, 1_000) }

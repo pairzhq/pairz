@@ -64,7 +64,9 @@ export { tool } from "./lib/types.ts";
  * outside, over MCP): a tool's input checked, run, and its result read as
  * agents read it, exactly as a turn does (`runTool`, `toolText`), and of a
  * failure only a public one's words (`toldOf`). On the record, a call is
- * `chat.tool`'s, which answers what the record keeps of it (`Ran`).
+ * `chat.tool`'s, which answers what the record keeps of it (`Ran`); one whose
+ * input doesn't fit its tool comes to the same without running or being
+ * recorded (`unfit`).
  */
 export {
   FAILED,
@@ -76,6 +78,7 @@ export {
   type ToolRun,
   toolsOf,
   toolText,
+  unfit,
 } from "./lib/tools.ts";
 export { type Origin, originKey, originOf, workingFor } from "./lib/origin.ts";
 /**
