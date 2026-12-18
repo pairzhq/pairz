@@ -2,7 +2,9 @@
  * What a person let an agent do without asking again: one kind of work
  * (`work`) on one thing (`on`: a computer's desk, a place a share goes), in
  * one conversation (`thread`), always, one exact thing once (`once`, the
- * detail it was for; used up when it's done), or whenever what they set up
+ * detail it was for, and, asked in an agent's turn, the call that asked:
+ * `call`, which only that call's run again takes; used up when it's done),
+ * or whenever what they set up
  * runs (`origin` and `rev`: a routine, as it was when they said yes). It's
  * theirs (`owner`): it lets only what they'd be asked. The feature that
  * asks adds what it needs of its own (computers: `computer`).
@@ -21,8 +23,9 @@ interface GrantFields {
   on: string;
   // Only in this conversation.
   thread?: string;
-  // Only this, once.
+  // Only this, once; asked in an agent's turn, by the call that asked (its run again takes it).
   once?: string;
+  call?: string;
   // Only when this runs (chat's `originKey`), at this version of it.
   origin?: string;
   rev?: Integer;

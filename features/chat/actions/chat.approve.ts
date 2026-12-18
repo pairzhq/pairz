@@ -52,13 +52,15 @@ export default defineAction({
       await letOrigin(ctx, { ...asked, origin: asked.origin, also });
       return { answered: true };
     }
-    await approvals.updateOne({ _id: asked._id }, {
+    // Answered once: a second click (or two tabs) finds it answered, and lets nothing more.
+    const { modifiedCount } = await approvals.updateOne({ _id: asked._id, status: "pending" }, {
       $set: {
         status: answer === "deny" ? "denied" : "allowed",
         ...(answer === "deny" ? {} : { grant: answer }),
         decided: now,
       },
     });
+    if (!modifiedCount) return { answered: false };
     if (answer !== "deny") {
       await ctx.db.collection("grant").insertOne({
         ...also,
@@ -67,7 +69,10 @@ export default defineAction({
         agent: asked.agent,
         work: asked.work,
         ...(answer === "always" ? {} : { thread: asked.thread }),
-        ...(answer === "once" ? { once: asked.detail } : {}),
+        // A yes once is for the call that asked, when one did: its run again uses it up.
+        ...(answer === "once"
+          ? { once: asked.detail, ...(asked.call ? { call: asked.call } : {}) }
+          : {}),
         at: now,
       });
     }

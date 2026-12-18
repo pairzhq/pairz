@@ -50,6 +50,8 @@ type Kit = {
   runs: Record<string, string[]>;
   say(said: string): Promise<string>;
   pending(): Promise<Approval[]>;
+  /** What Ana let agents do, still there to use. */
+  grants(): Promise<Record<string, unknown>[]>;
   history(thread: string): Promise<Message[]>;
   /** What the agent said last, to Ana. */
   last(thread: string): Promise<string>;
@@ -69,7 +71,12 @@ async function kit(make: () => Store | Promise<Store>, fn: (k: Kit) => Promise<v
         return;
       }
       const name = text(last).match(/(launch|check)$/)?.[1];
-      if (name) yield { type: "tool_call", call: { id: `c${calls}`, name, input: {} } };
+      // "launch twice": the same call, twice, in one step.
+      if (/launch twice$/.test(text(last))) {
+        for (const n of ["a", "b"]) {
+          yield { type: "tool_call", call: { id: `c${calls}${n}`, name: "launch", input: {} } };
+        }
+      } else if (name) yield { type: "tool_call", call: { id: `c${calls}`, name, input: {} } };
       else yield { type: "text", text: "ok" };
     },
   };
@@ -137,6 +144,7 @@ async function kit(make: () => Store | Promise<Store>, fn: (k: Kit) => Promise<v
         return thread;
       },
       pending: () => rt.query<Approval[]>("approval.pending", {}, { actor: ana }),
+      grants: () => rt.query<Record<string, unknown>[]>("grant.mine", {}, { actor: ana }),
       history,
       last: async (thread) =>
         (await history(thread)).filter((m) => m.from === "north" && !m.private).at(-1)?.text ?? "",
@@ -171,6 +179,48 @@ for (const [store, make] of Object.entries(stores)) {
         (m.toolCalls as Step[] | undefined)?.some((c) => c.id === "c1:again")
       )!;
       assertEquals((again.toolCalls as Step[])[0].output, "launched");
+    });
+  });
+
+  test(`${store}: two calls asking the same in one step: each yes once is its own call's`, async () => {
+    await kit(make, async (k) => {
+      const thread = await k.say("launch twice");
+      const asked = await k.pending();
+      assertEquals(asked.length, 2);
+      for (const a of asked) {
+        await k.rt.call("chat.approve", { approval: a._id, answer: "once" }, { actor: ana });
+      }
+      await k.rt.idle();
+      // Each ran again on its own yes, which it used up: none is left for a later launch.
+      assertEquals(
+        k.runs.launch.toSorted(),
+        [...asked.map((a) => a.call!), ...asked.map((a) => `${a.call}:again`)].toSorted(),
+      );
+      assertEquals(await k.grants(), []);
+      assertEquals(await k.last(thread), "tool said: launched | launched");
+      // A later launch asks again.
+      await k.say("launch");
+      assertEquals((await k.pending()).length, 1);
+    });
+  });
+
+  test(`${store}: a yes once clicked twice is one yes`, async () => {
+    await kit(make, async (k) => {
+      const thread = await k.say("launch");
+      const [asked] = await k.pending();
+      const answered = await Promise.all(
+        [1, 2].map(() =>
+          k.rt.call<{ answered: boolean }>("chat.approve", {
+            approval: asked._id,
+            answer: "once",
+          }, { actor: ana })
+        ),
+      );
+      assertEquals(answered.map((a) => a.answered).toSorted(), [false, true]);
+      await k.rt.idle();
+      assertEquals(k.runs.launch, [asked.call, `${asked.call}:again`]);
+      assertEquals(await k.grants(), []);
+      assertEquals(await k.last(thread), "tool said: launched");
     });
   });
 

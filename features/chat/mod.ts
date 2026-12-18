@@ -1635,6 +1635,9 @@ export const chat: Feature = defineFeature({
           "at": {
             "type": "string"
           },
+          "call": {
+            "type": "string"
+          },
           "on": {
             "type": "string"
           },

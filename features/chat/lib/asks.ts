@@ -10,7 +10,10 @@
  *
  * - **Let already.** A yes in this conversation, always, for what set the
  *   work going (a routine, at its version), or once for this very thing,
- *   lets it go without asking. A yes once is used up by what it let.
+ *   lets it go without asking. A yes once is used up by what it let: asked
+ *   in a turn, it's the asking call's, and only that call's run again
+ *   (`<callId>:again`) takes it; two calls asking the same thing are two
+ *   yeses.
  * - **Asked in a turn.** The call asks its person (a question to `for`, its
  *   own request, by its `callId`) and the turn waits for the answer. On a
  *   yes, the turn runs the call again (`<callId>:again`), which the yes now
@@ -97,21 +100,26 @@ export async function ask<A extends Ask>(ctx: Asker, a: A): Promise<true | strin
     ? await approvals.findOne({ call: turn.callId, on: a.on, work: a.work, status: "pending" })
     : null;
   const only = a.answers.every((answer) => answer === "once" || answer === "deny");
-  const found = mine ? null : await grants.findOne({
-    ...scope,
-    $or: only ? [{ once: a.detail, thread: a.thread }] : [
-      ...(a.answers.includes("always")
-        ? [{ thread: { $exists: false }, once: { $exists: false }, origin: { $exists: false } }]
-        : []),
-      { thread: a.thread, once: { $exists: false } },
-      { once: a.detail, thread: a.thread },
-      ...(origin ? [{ origin: originKey(origin), rev: origin.rev }] : []),
-    ],
-  });
-  if (found) {
-    if (found.once !== undefined) await grants.deleteOne({ _id: found._id });
-    return true;
-  }
+  // A yes once, in a turn: the one its own call asked for, taken by its run again. Elsewhere
+  // (a model outside), one no call asked for.
+  const asker = turn && ranAgain(turn) ? turn.callId.slice(0, -":again".length) : undefined;
+  const once = turn
+    ? asker ? [{ once: a.detail, thread: a.thread, call: asker }] : []
+    : [{ once: a.detail, thread: a.thread, call: { $exists: false } }];
+  const lets = only ? once : [
+    ...(a.answers.includes("always")
+      ? [{ thread: { $exists: false }, once: { $exists: false }, origin: { $exists: false } }]
+      : []),
+    { thread: a.thread, once: { $exists: false } },
+    ...once,
+    ...(origin ? [{ origin: originKey(origin), rev: origin.rev }] : []),
+  ];
+  const found = mine || !lets.length ? null : await grants.findOne({ ...scope, $or: lets });
+  // A yes once lets what takes it: used meanwhile, it lets nothing more.
+  if (
+    found &&
+    (found.once === undefined || (await grants.deleteOne({ _id: found._id })).deletedCount === 1)
+  ) return true;
   // People by name.
   const names = await namesFor(ctx, [a.owner, a.for]);
   const owner = nameOf(a.owner, names);
@@ -281,9 +289,9 @@ export async function letOrigin(ctx: Context, l: Letting): Promise<void> {
       !asked.origin || originKey(asked.origin) !== key || asked.origin.rev !== l.origin.rev ||
       !asked.answers.includes("origin")
     ) continue;
-    await approvals.updateOne({ _id: asked._id }, {
+    const { modifiedCount } = await approvals.updateOne({ _id: asked._id, status: "pending" }, {
       $set: { status: "allowed", grant: "origin", decided: now },
     });
-    await told(ctx, asked, `${said("origin", asked)}: ${asked.detail}`);
+    if (modifiedCount) await told(ctx, asked, `${said("origin", asked)}: ${asked.detail}`);
   }
 }
