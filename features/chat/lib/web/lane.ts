@@ -5,6 +5,9 @@
  * phone's switch, the lane's close and "Ask in staff notes" all change it,
  * wherever they are on the page, and everything showing it follows. Opened
  * by hand, the notes' box is where you type next; kept open, the chat's is.
+ *
+ * The lane shows one thing: a conversation's threads, listed (threads-lane),
+ * take it from the notes until either is chosen again, on this page only.
  */
 import { useSyncExternalStore } from "react";
 import { keep, kept } from "../../../../hosts/web/mod.ts";
@@ -14,6 +17,8 @@ const listeners = new Set<() => void>();
 const page = new Map<string, boolean>();
 /** Opened by someone just now (not as kept from before): where they type goes there. */
 let asked = false;
+/** The conversation whose threads are listed beside it, if any. */
+let listing: string | undefined;
 
 const keyOf = (who: string) => `pairz-chat-notes:${who}`;
 
@@ -29,7 +34,21 @@ export function setNotesOpen(who: string, open: boolean): void {
   page.set(who, open);
   asked = open;
   keep(keyOf(who), open ? "open" : "closed");
+  listing = undefined;
   for (const listener of listeners) listener();
+}
+
+/** List `chat`'s threads in the lane, or put them away; `who`'s notes, kept open, make way. */
+export function setThreadsOpen(chat: string, open: boolean, who?: string): void {
+  listing = open ? chat : undefined;
+  if (open && who) page.set(who, false);
+  for (const listener of listeners) listener();
+}
+
+/** Whether `chat`'s threads are listed beside it, for a component. */
+export function useThreadsOpen(chat: string): boolean {
+  const get = () => listing === chat;
+  return useSyncExternalStore(subscribe, get, get);
 }
 
 /** Whether `who` has the lane open, for a component: it draws again when that changes. */

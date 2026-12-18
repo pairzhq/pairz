@@ -82,6 +82,7 @@ import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
 import { DELEGATED } from "../types.ts";
 import { channels, threadsOf } from "../threads.ts";
 import { rememberLast } from "./add.tsx";
+import { ThreadsToggle } from "./threads-lane.tsx";
 import {
   hangs,
   openIn,
@@ -115,7 +116,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
   }
   // A thread under a message, where they fold (channels'): that message first, the way down over it.
   if (folded && (thread ? hangs(thread) : !!root)) {
-    return <ThreadPage ctx={ctx} id={t._id} thread={thread} />;
+    return threadPage(ctx, t._id, thread);
   }
   if (thread === null) {
     return (
@@ -199,7 +200,16 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         hangs={hangs(thread)}
         peopleOnly={!!thread.peopleOnly}
         call={ctx.call}
-        tools={lane ? <NotesToggle who={me} count={notes?.messages} /> : undefined}
+        tools={folded || lane
+          ? (
+            <>
+              {folded
+                ? <ThreadsToggle chat={t._id} who={me} {...(open ? { leave: page } : {})} />
+                : null}
+              {lane ? <NotesToggle who={me} count={notes?.messages} /> : null}
+            </>
+          )
+          : undefined}
         archive={{
           archived,
           // With a notes' lane, which may open after it's drawn: asked as it's archived.
@@ -231,6 +241,14 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
             name: hashed(title, thread),
             ...(open ? { open } : {}),
             steps: trail?.steps ?? [],
+          }
+          : undefined}
+        threads={folded
+          ? {
+            chat: t._id,
+            ...(thread.in ? { in: thread.in } : {}),
+            beside: page,
+            name: hashed(title, thread),
           }
           : undefined}
       >
@@ -558,11 +576,15 @@ const hashed = (title: string, thread: Thread): string => thread.channel ? `#${t
 /**
  * A thread under a message opened as a page (made, or not yet): called by
  * its name, the way down to it over that message and its replies, and
- * whether its conversation is archived, with Restore. It goes where its
- * conversation goes: its menu neither renames nor moves it.
+ * whether its conversation is archived, with Restore; its conversation's
+ * threads listed beside it, as there, each opening as a page. It goes where
+ * its conversation goes: its menu neither renames nor moves it. Part of the
+ * View, not a component: what it reads and shows, it does while the View runs.
  */
-function ThreadPage(
-  { ctx, id, thread }: { ctx: ViewContext<ReactNode>; id: string; thread: Thread | null },
+function threadPage(
+  ctx: ViewContext<ReactNode>,
+  id: string,
+  thread: Thread | null,
 ): ReactNode {
   const root = rootOf(id)!;
   const message = ctx.db.collection<Message>("message").findOne({ _id: root }).value;
@@ -589,15 +611,19 @@ function ThreadPage(
         people={people}
         hangs
         call={ctx.call}
+        {...(top ? { tools: <ThreadsToggle chat={top} who={ctx.viewer?.name ?? ""} /> } : {})}
       />
       <ThreadBanner
         chat={{ name, href: top ? pathOf(top, within) : "/" }}
         steps={steps.map((step) => ({ ...step, href: pathOf(step.thread, within) }))}
       />
       {chat?.archived ? <ArchivedNote thread={chat._id} call={ctx.call} /> : null}
-      <div className="chat-split">
-        <div className="chat-main">{main}</div>
-      </div>
+      <WithNotes
+        who={ctx.viewer?.name ?? ""}
+        {...(top ? { threads: { chat: top, ...(within ? { in: within } : {}), name } } : {})}
+      >
+        {main}
+      </WithNotes>
     </section>
   );
 }

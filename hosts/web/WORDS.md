@@ -305,6 +305,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.thisWeek` | This week |
 | `chat.threadAsPage` | Open the thread as a page |
 | `chat.threadClose` | Close thread |
+| `chat.threadsClose` | Close threads |
+| `chat.threadsNoneBody` | Reply in a thread under any message, or let an agent take something aside: every thread shows here, nested ones too. |
+| `chat.threadsNoneTitle` | No threads yet |
+| `chat.threadsTitle` | Threads |
 | `chat.threadTitle` | Thread |
 | `chat.threadTrail` | Where this thread is |
 | `chat.timeLeft` | {time} left |
