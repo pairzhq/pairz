@@ -1,5 +1,7 @@
 /**
- * A connection to an MCP server: whose it is, where it works, its server, how
+ * A person's connection to an MCP server, with their own sign-in: whose it
+ * is, where it works (a space, or the whole org: `in` is `ORG`), its server
+ * and its catalog entry (`server`; none for one from before the catalog), how
  * it stands, and its tools as the server last listed them. Its tokens (and a
  * client secret, when it has one) are private fields, sealed with the feature's
  * key. Its changes record no events (a lifecycle event copies the document).
@@ -16,6 +18,10 @@ interface ConnectionFields {
   status: McpStatus;
   shared?: boolean;
   off?: string[];
+  // Its catalog entry.
+  server?: string;
+  // Its tools its person switched off, beyond what the entry allows.
+  toolsOff?: string[];
   tools?: Json[];
   era?: "modern" | "legacy";
   version?: string;
@@ -41,7 +47,7 @@ interface ConnectionFields {
 export default defineCollection<ConnectionFields>({
   events: false,
   private: ["tokens", "secret"],
-  indexes: [["in"], ["person"]],
+  indexes: [["in"], ["person"], ["server"]],
 });
 
 export type Connection = {
@@ -53,6 +59,8 @@ export type Connection = {
   status: McpStatus;
   shared?: boolean;
   off?: string[];
+  server?: string;
+  toolsOff?: string[];
   tools?: McpTool[];
   era?: "modern" | "legacy";
   version?: string;

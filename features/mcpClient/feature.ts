@@ -12,9 +12,17 @@ import { failure, type Feature, type Guard } from "../../runtime/mod.ts";
 
 const NOBODY = { _id: { $in: [] } };
 
-/** People read their own connections; sign-ins and registrations are the feature's alone. */
+/** People read their own connections; sign-ins, registrations, the catalog and its policy are the feature's alone (read through its Actions). */
 const rules: Guard = (actor, { collection, access, direct }) => {
   if (collection === "mcpFlow" || collection === "mcpRegistration") return NOBODY;
+  if (collection === "mcpServer" || collection === "mcpPolicy") {
+    if (direct && access === "write") {
+      throw failure("forbidden", "The catalog and its policy change through their Actions.", {
+        public: true,
+      });
+    }
+    return NOBODY;
+  }
   if (collection !== "mcpConnection") return undefined;
   if (direct && access === "write") {
     throw failure("forbidden", "Connections change through their Actions.", { public: true });

@@ -3,16 +3,24 @@
 // file, and run `pairz gen --package --runtime runtime/mod.ts` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
+import actionMcpAdd from "./actions/mcp.add.ts";
+import actionMcpApprove from "./actions/mcp.approve.ts";
 import actionMcpAuthorize from "./actions/mcp.authorize.ts";
 import actionMcpCallback from "./actions/mcp.callback.ts";
 import actionMcpConnect from "./actions/mcp.connect.ts";
 import actionMcpDisconnect from "./actions/mcp.disconnect.ts";
+import actionMcpPending from "./actions/mcp.pending.ts";
+import actionMcpPolicy from "./actions/mcp.policy.ts";
 import actionMcpRefresh from "./actions/mcp.refresh.ts";
+import actionMcpRemove from "./actions/mcp.remove.ts";
+import actionMcpServers from "./actions/mcp.servers.ts";
 import actionMcpSet from "./actions/mcp.set.ts";
 import actionMcpUse from "./actions/mcp.use.ts";
 import collectionMcpConnection from "./collections/mcpConnection.ts";
 import collectionMcpFlow from "./collections/mcpFlow.ts";
+import collectionMcpPolicy from "./collections/mcpPolicy.ts";
 import collectionMcpRegistration from "./collections/mcpRegistration.ts";
+import collectionMcpServer from "./collections/mcpServer.ts";
 import resourceMcpClient from "./resources/mcpClient.ts";
 import resourceToolSources from "./resources/toolSources.ts";
 import routeMcpClientCallback from "./routes/mcp-client/callback.ts";
@@ -34,6 +42,80 @@ export const mcpClient: Feature = defineFeature({
   name: "mcpClient",
   ...feature,
   actions: {
+    "mcp.add": {
+      ...actionMcpAdd,
+      input: {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "clientSecret": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,23}$"
+          },
+          "space": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 500
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "space",
+          "tools",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcp.approve": {
+      ...actionMcpApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "connection": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 500
+          },
+          "yes": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "yes"
+        ],
+        "additionalProperties": false
+      },
+    },
     "mcp.authorize": {
       ...actionMcpAuthorize,
       input: {
@@ -92,6 +174,10 @@ export const mcpClient: Feature = defineFeature({
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,23}$"
           },
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          },
           "shared": {
             "type": "boolean"
           },
@@ -103,16 +189,19 @@ export const mcpClient: Feature = defineFeature({
             "type": "string",
             "maxLength": 8000
           },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 500
+          },
           "url": {
             "type": "string",
             "maxLength": 2000
           }
         },
-        "required": [
-          "name",
-          "space",
-          "url"
-        ],
         "additionalProperties": false
       },
     },
@@ -132,6 +221,31 @@ export const mcpClient: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "mcp.pending": {
+      ...actionMcpPending,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "mcp.policy": {
+      ...actionMcpPolicy,
+      input: {
+        "type": "object",
+        "properties": {
+          "spaces": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "approval",
+              "off"
+            ],
+            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "mcp.refresh": {
       ...actionMcpRefresh,
       input: {
@@ -145,6 +259,29 @@ export const mcpClient: Feature = defineFeature({
         "required": [
           "connection"
         ],
+        "additionalProperties": false
+      },
+    },
+    "mcp.remove": {
+      ...actionMcpRemove,
+      input: {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "server"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcp.servers": {
+      ...actionMcpServers,
+      input: {
+        "type": "object",
         "additionalProperties": false
       },
     },
@@ -167,6 +304,14 @@ export const mcpClient: Feature = defineFeature({
           },
           "shared": {
             "type": "boolean"
+          },
+          "toolsOff": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 500
           }
         },
         "required": [
@@ -261,6 +406,9 @@ export const mcpClient: Feature = defineFeature({
               "type": "string"
             }
           },
+          "server": {
+            "type": "string"
+          },
           "shared": {
             "type": "boolean"
           },
@@ -280,6 +428,12 @@ export const mcpClient: Feature = defineFeature({
           },
           "tools": {
             "type": "array"
+          },
+          "toolsOff": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "url": {
             "type": "string"
@@ -359,6 +513,27 @@ export const mcpClient: Feature = defineFeature({
         ]
       },
     },
+    "mcpPolicy": {
+      ...collectionMcpPolicy,
+      schema: {
+        "type": "object",
+        "properties": {
+          "spaces": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "approval",
+              "off"
+            ],
+            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+          }
+        },
+        "required": [
+          "spaces"
+        ],
+        "additionalProperties": false
+      },
+    },
     "mcpRegistration": {
       ...collectionMcpRegistration,
       schema: {
@@ -374,6 +549,70 @@ export const mcpClient: Feature = defineFeature({
         "required": [
           "clientId",
           "issuer"
+        ]
+      },
+    },
+    "mcpServer": {
+      ...collectionMcpServer,
+      schema: {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by"
+            ],
+            "additionalProperties": false
+          },
+          "asked": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "pending"
+            ],
+            "description": "A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "in",
+          "name",
+          "status",
+          "tools",
+          "url"
         ]
       },
     },
