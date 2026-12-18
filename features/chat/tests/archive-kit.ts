@@ -30,7 +30,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Message, type Thread, tool } from "../mod.ts";
+import { chat, type Message, question, ranAgain, type Thread, tool } from "../mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
@@ -105,6 +105,8 @@ export type Kit = {
   /** Carla's chat in the shop, shared with her alone. */
   carlas: string;
   holds: Holds;
+  /** How many model calls each agent has started: one that has is at its hold. */
+  calls: Record<string, number>;
   outputs: string[];
   /** Every event committed since the runtime started. */
   events: Event[];
@@ -127,11 +129,14 @@ export async function archiveKit(
   options: { store?: () => Store | Promise<Store>; features?: Feature[] } = {},
 ) {
   const holds: Holds = {};
+  const calls: Record<string, number> = {};
   const outputs: string[] = [];
   const script: LlmAdapter = {
     async *generate({ connection, messages }) {
       const agent = connection.model;
-      await holds[agent];
+      const held = holds[agent];
+      calls[agent] = (calls[agent] ?? 0) + 1;
+      await held;
       const seen = messages.filter((m) => !text(m).startsWith("<context"));
       const last = seen.at(-1)!;
       if (last.role === "tool") outputs.push(text(last));
@@ -166,9 +171,9 @@ export async function archiveKit(
         note: tool({ description: "Takes a note.", run: () => "noted" }),
         check: tool({
           description: "Checks with Ana first.",
-          run: (_, ctx) => {
-            if (ctx.answer) return `ana said ${ctx.answer.text}`;
-            ctx.ask?.({ to: "ana", text: "Sure?" });
+          run: async (_, ctx) => {
+            if (ranAgain(ctx)) return "ana answered";
+            await question(ctx, { to: "ana", text: "Sure?" });
             return "asked";
           },
         }),
@@ -241,6 +246,7 @@ export async function archiveKit(
       personal,
       carlas,
       holds,
+      calls,
       outputs,
       events,
       send: async (input, actor = ana) => {

@@ -10,7 +10,7 @@ npx pairz docs RecordDialog           # an export: its import, signature, doc, w
 npx pairz docs a record in a dialog   # a section, by its heading (or <page>#<heading>, as linked)
 ```
 
-It goes with `pairz@1.0.0-rc.105` and ships in the package (`node_modules/pairz/AGENTS.md`) with
+It goes with `pairz@1.0.0-rc.106` and ships in the package (`node_modules/pairz/AGENTS.md`) with
 every page it links (`node_modules/pairz/docs/`, listed with their sizes in [llms.txt](llms.txt)).
 Unsure of a name or an option? `npx pairz docs <name>`. Don't guess. As an Agent Skill:
 `npx skills add pairzhq/pairz`.
@@ -56,7 +56,7 @@ it keeps one contract for every caller:
 ## Start a project
 
 ```sh
-npx pairz@1.0.0-rc.105 init orders && cd orders     # Node 24 or newer
+npx pairz@1.0.0-rc.106 init orders && cd orders     # Node 24 or newer
 npm run check && npm run dev
 ```
 
@@ -72,7 +72,7 @@ line `@AGENTS.md` (Claude Code reads `CLAUDE.md`, and follows the import). Keep 
 ```markdown
 # AGENTS.md
 
-This app runs on Pairz (pairz@1.0.0-rc.105). Read node_modules/pairz/AGENTS.md first, then
+This app runs on Pairz (pairz@1.0.0-rc.106). Read node_modules/pairz/AGENTS.md first, then
 node_modules/pairz/docs/digest.md; `npx pairz docs <topic or name>` looks up the rest.
 
 - `npm test` runs offline. Run `npm run build` after editing declarations. `npm run check` checks
@@ -158,8 +158,8 @@ A line each. Each name links the detail and the code.
 - **[Outside effects](docs/reference.md#events):** write the intent, call out with its id as the
   idempotency key (a tool's `callId`), then write the result.
 - **[The record and bytes](docs/operations/stores.md#the-record):** what's written stays on the
-  record, but `private` fields; a string over 16 KiB is a blob, never deleted; a list reads names,
-  not pictures.
+  record, but `private` fields, and calls' input and result past their Action's `retain`; a string
+  over 16 KiB is a blob, never deleted; a list reads names, not pictures.
 - **[Online: `devSignIn` is for this machine only.](docs/guides/serving-on-the-web.md#signing-in)**
   Keep the `links` secret (32 bytes or more) across restarts.
 - **[A tool can be an Action, by name](docs/guides/agents.md#its-tools)** (`{ action }`), not a

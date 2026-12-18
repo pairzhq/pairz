@@ -67,9 +67,11 @@ keeps each apart. A tenant's rows copy elsewhere unchanged with `copyTenant`. Se
 ## The record
 
 Every store keeps the record the same way. Each commit appends its events, in order, to the store's
-`events` table (in memory, a list), and the runtime never changes or deletes one. Nothing prunes it:
-it grows with every write, for as long as the store lasts. [Events](../architecture/events.md) says
-what kinds there are.
+`events` table (in memory, a list), and the runtime never deletes one or moves its `seq`. It grows
+with every write, for as long as the store lasts. What it changes is only what an Action's `retain`
+asks: past it, a call's events lose their input and result
+([how long they stay](#how-long-a-calls-input-and-result-stay)). [Events](../architecture/events.md)
+says what kinds there are.
 
 | Column  | What it holds                                                                      |
 | ------- | ---------------------------------------------------------------------------------- |
@@ -86,8 +88,9 @@ before 1.0 made in `copilotz`, the default then, stays there), with a `tenant` c
 counts each tenant's events.
 
 What a call records: `action.started` holds `{ action, input, inputHash, startedAt, attempt }`, then
-`action.completed` its `result` and `ms`, or `action.failed` its `error`. A collection's write
-records `{ _id, doc }`, and for an update the fields `changed` and `removed`.
+`action.completed` its `result` and `ms`, or `action.failed` its `error`. Past the Action's
+`retain`, `input` and `result` go, and each of those events says `dropped: true`. A collection's
+write records `{ _id, doc }`, and for an update the fields `changed` and `removed`.
 
 What stays out is what the app declares out:
 
@@ -100,17 +103,43 @@ What stays out is what the app declares out:
   recorded, as any write is, with no call as its cause.
 - **Collections with `events: false`**, `records: true` ledgers (their documents are their own
   record) and `durable: false` collections (in memory only).
+- **A call's input and result, past its Action's `retain`:** the sweep drops them (see below).
+  They're on the record until then, so `retain` is no place for a secret.
 
-Everything else an Action is given is on the record for good: a key or a password never goes in an
-input, and never in a field that isn't `private`.
+Everything else an Action is given is on the record, for good unless its `retain` says: a key or a
+password never goes in an input, and never in a field that isn't `private`.
+
+### How long a call's input and result stay
+
+For good, by default. An Action's `retain` says how long: a duration (`"30d"`, `"12h"`, `"90m"`) or
+ms, an hour at least. `createRuntime({ retain })` says it for the Actions that don't, and an
+Action's `retain: false` keeps its calls' for good past that.
+
+- **What goes:** `input` from the call's `action.started`, `result` from its `action.completed`, and
+  a result kept whole apart (`sys.results`). Each event then says `dropped: true`. Everything else
+  stays: every event, with its `seq`, `id`, `cause`, actor and `at`, and its `action`, `inputHash`,
+  `startedAt`, `attempt` and `ms`. An `action.failed` keeps its `error`.
+- **When:** the owner sweeps as it starts, then every hour (`createRuntime({ retainSweep })`, in
+  ms), 500 events a commit. SQLite and PostgreSQL find them by an index of the calls' events not
+  dropped yet (`events_action`: the action and `at`), so a sweep never reads the whole log. It's
+  made as the owner first sweeps, only when some Action has `retain` (or the app's default does): a
+  log no one sweeps never pays for it. A long log's takes a while: on PostgreSQL it's built
+  concurrently, so the log takes writes meanwhile, and one a build cut short left invalid is built
+  again; on SQLite it holds the log's writes while it runs.
+- **Retries:** a call retried past it answers that it completed, with no result, and doesn't run
+  again. Keep `retain` well over the time a retry can take: a Processor's delivery after downtime, a
+  timer's next attempt (up to an hour later).
+- **Limits:** a value over 16 KiB is a [blob](#blobs), shared with the document that holds the same
+  value: the event's reference goes, and the blob stays. The calls of an Action no longer declared
+  keep theirs. A Processor that replays the log (renamed, say) reads old calls without them.
 
 ### Reading it back
 
 - **From code that holds the store** (a test, a script, the server that opened it):
   `store.events(afterSeq, limit)` gives the events after that `seq`, 1,000 at most unless `limit`
-  says, as they're stored: a large value is still a reference. `store.related(id, types)` gives the
-  event with that id and the events it caused, of those types: a call's start, its writes and its
-  end.
+  says, as they're stored: a large value is still a reference, and a call past its Action's `retain`
+  has no `input` or `result`, but `dropped: true`. `store.related(id, types)` gives the event with
+  that id and the events it caused, of those types: a call's start, its writes and its end.
 - **As it happens:** `runtime.subscribe(listener)` hears each event as it commits,
   `{ kind: "event", event, full }`, where `full()` loads its large values. It hears nothing from
   before, and holds nothing: a Processor is what reacts to events durably.
@@ -217,8 +246,9 @@ A blob is a large value, kept once.
 - **Not searched:** a `$regex` doesn't match a value kept as a blob, since the store holds its
   reference.
 - **Never deleted:** nothing in the runtime deletes a blob. A document deleted or changed leaves its
-  blobs, which its earlier events still refer to. Only `dropTenant` removes an org's blobs, when
-  they're in its PostgreSQL store, with the rest of its rows.
+  blobs, which its earlier events still refer to, and so does a call past its Action's `retain`.
+  Only `dropTenant` removes an org's blobs, when they're in its PostgreSQL store, with the rest of
+  its rows.
 - **Limits:** a call carries at most 16 MiB to the owner, and the REST API takes a body of 16 MB at
   most. A file of more than a few MB goes in a call of its own, as chat's `chat.attach` takes one of
   about 10 MB.

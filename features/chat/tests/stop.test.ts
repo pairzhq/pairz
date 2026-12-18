@@ -91,7 +91,7 @@ for (const [name, make] of Object.entries(stores)) {
       );
       await runtime.call("chat.send", { thread, from: "ana", text: "Weather?" });
       await started;
-      assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 1 });
+      assertEquals((await runtime.call<{ stopped: number }>("chat.stop", { thread })).stopped, 1);
       await runtime.idle();
 
       const said = await runtime.query<Message[]>("message.history", { thread });
@@ -105,7 +105,7 @@ for (const [name, make] of Object.entries(stores)) {
       assertEquals(writing.get(), { status: "ready", value: [] });
       await pause(400);
       assertEquals((await runtime.query<Message[]>("message.history", { thread })).length, 2);
-      assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 0 });
+      assertEquals((await runtime.call<{ stopped: number }>("chat.stop", { thread })).stopped, 0);
       writing.close();
     } finally {
       await runtime.close();
@@ -124,7 +124,8 @@ for (const [name, make] of Object.entries(stores)) {
       const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))[0];
       assertEquals(asked.text, "Which city?");
 
-      assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 1 });
+      // It says which run it stopped: other features stop what that run started.
+      assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 1, runs: [asked.turn] });
       await runtime.idle();
       const said = await runtime.query<Message[]>("message.history", { thread });
       const answer = said.at(-1)!;
@@ -176,7 +177,7 @@ for (const [name, make] of Object.entries(stores)) {
       );
       await runtime.call("chat.send", { thread, from: "ana", text: "And now?" });
       await started;
-      assertEquals(await runtime.call("chat.stop", { thread }), { stopped: 1 });
+      assertEquals((await runtime.call<{ stopped: number }>("chat.stop", { thread })).stopped, 1);
       await runtime.idle();
       writing.close();
 

@@ -95,12 +95,16 @@ export type Timer = {
 
 const UNITS: Record<string, number> = { ms: 1, s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
+/** A duration in milliseconds: a number, or "30s", "15m", "2h", "1d"; NaN for anything else. */
+export function duration(value: unknown): number {
+  if (typeof value === "number") return value;
+  const m = /^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)$/.exec(String(value).trim());
+  return m ? Number(m[1]) * UNITS[m[2]] : NaN;
+}
+
 /** `every` in milliseconds: a number, or "30s", "15m", "2h", "1d". */
 export function interval(every: number | string): number {
-  const ms = typeof every === "number" ? every : (() => {
-    const m = /^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)$/.exec(String(every).trim());
-    return m ? Number(m[1]) * UNITS[m[2]] : NaN;
-  })();
+  const ms = duration(every);
   if (!(ms >= 1_000)) throw invalid(`every must be at least a second ("30s", "15m", 60000…)`);
   return ms;
 }

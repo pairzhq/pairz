@@ -7,7 +7,8 @@
  * must, in a transaction under a lock: tables are made when missing, and the
  * layout before tenants (one tenant per schema, no `tenant` column) migrates
  * in place: its rows become the tenant "", their keys are rebuilt to lead
- * with it, and nothing is renumbered. Either way the result is the same.
+ * with it, and nothing is renumbered. A log made before the retention sweep's
+ * index gains it. Either way the result is the same.
  */
 import type { PostgresPool } from "./pool.ts";
 
@@ -29,6 +30,15 @@ export const constant = (value: string) => {
   }
   return `${tag}${value}${tag}`;
 };
+
+/**
+ * The events whose payloads the retention sweep may drop (`Transaction.dropPayloads`): calls'
+ * starts and completions not dropped yet. The index on them (`events_action`, `indexPayloads`)
+ * and the sweep's statement say it alike, so the planner knows the index holds what the
+ * statement asks for.
+ */
+export const PAYLOADS =
+  "type IN ('action.started', 'action.completed') AND (data -> 'dropped') IS NULL";
 
 /** The tables, in the order a tenant's rows go: `meta` first, as it holds the fence. */
 export const TABLES = ["meta", "events", "nodes", "edges", "vectors", "blobs"] as const;
@@ -127,7 +137,10 @@ const definition = (s: string, embedding: string): Record<
 });
 
 /** What a schema holds: each table's columns and their types; and whether pgvector is there. */
-type Found = { tables: Record<string, Record<string, string>>; vector: boolean };
+type Found = {
+  tables: Record<string, Record<string, string>>;
+  vector: boolean;
+};
 
 const detect = async (db: Session, schema: string): Promise<Found> => {
   const { rows: [row] } = await db.query(
@@ -254,6 +267,40 @@ async function setup(pool: PostgresPool, schema: string): Promise<Layout> {
     }
     return { vector: vectorType(await detect(tx, schema)) };
   });
+}
+
+/**
+ * The retention sweep's index (`events_action`), once per pool: made where it's missing, and
+ * made again where a build cut short (a crash, a closed connection) left it invalid, which the
+ * planner never uses. Both concurrently, outside a transaction, so the log takes writes while
+ * it's built: a long log's takes a while, and its one connection meanwhile. A failure is
+ * forgotten, and the next sweep asks again.
+ */
+export function indexPayloads(pool: PostgresPool, schema: string): Promise<void> {
+  const schemas = remembered(pool);
+  const key = `${schema}\u0000payloads`;
+  let ready = schemas.get(key) as Promise<void> | undefined;
+  if (!ready) {
+    ready = (async () => {
+      const s = ident(schema);
+      const { rows: [found] } = await pool.writes.query(
+        `SELECT x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid ` +
+          `JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND ` +
+          `c.relname = 'events_action'`,
+        [schema],
+      );
+      if (found?.valid) return;
+      await pool.writes.query(
+        found
+          ? `REINDEX INDEX CONCURRENTLY ${s}.events_action`
+          : `CREATE INDEX CONCURRENTLY IF NOT EXISTS events_action ON ${s}.events ` +
+            `(tenant, (data ->> 'action'), at) WHERE ${PAYLOADS}`,
+      );
+    })();
+    schemas.set(key, ready);
+    ready.catch(() => schemas.delete(key));
+  }
+  return ready;
 }
 
 /**

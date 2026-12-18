@@ -14,7 +14,7 @@ feature Pairz ships has [a page of its own](reference/features.md), read from th
 
 ## Install
 
-Start a new app with `npx pairz@1.0.0-rc.105 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.106 init orders`. The starter includes the compiler, a
 feature, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder,
 and pins `pairz` to the exact version that made it.
 [Start an app](guides/the-compiler.md#start-an-app).
@@ -24,18 +24,18 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.105   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.106   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
 `deno add jsr:@pairz/pairz` gets an older version. At 1.0, stable installs drop `@next` and the
 version.
 
-On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.105"`), and the imports
+On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.106"`), and the imports
 read the same everywhere. 3 pieces need a package of their own, installed beside it: `esbuild` to
 bundle the page's code on Node (`bundle`), `@electric-sql/pglite` for PostgreSQL in the process, and
 `@types/react` for the front ends' types. A product's features are packages of their own too, at
-Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.105`): see
+Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.106`): see
 [Product packages](#product-packages).
 
 ## Entry points
@@ -106,7 +106,7 @@ that feature and what it imports, and nothing else. By what they're for:
 ## Product packages
 
 What a product does its own way, rather than what every app needs, is a package of its own, released
-with Pairz at its version: `@pairz/work@1.0.0-rc.105` goes with `pairz@1.0.0-rc.105`. Each has the
+with Pairz at its version: `@pairz/work@1.0.0-rc.106` goes with `pairz@1.0.0-rc.106`. Each has the
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
@@ -348,6 +348,7 @@ A feature is a plain object. `defineFeature` only types it.
 | `resources`   | configuration, by kind and name                                                              |
 | `adapters`    | implementations of a port, by port and name                                                  |
 | `schedules`   | Actions time calls (see [Schedules](#schedules))                                             |
+| `upgrades`    | Actions that move its data once per store, before anything runs (see [Upgrades](#upgrades))  |
 | `check`       | a startup check of the merged configuration it understands                                   |
 | `guard`       | the rules: who reaches which documents                                                       |
 | `labels`      | what reads reveal, carried to what the same job writes                                       |
@@ -487,6 +488,7 @@ hand-written `input` always wins. With a hand-written `mod.ts`, supply `input` y
 | `description` | what it does, for people and for tools that list Actions                                                               |
 | `record`      | `false`: unrecorded, for reads and working state: inline in its caller's job, no events/commit                         |
 | `private`     | fields its calls are recorded without, as dot paths, in its input and its result                                       |
+| `retain`      | how long its calls' input and result stay on the record (`"30d"`, an hour at least); `false`, for good                 |
 | `atomic`      | `true`: it does only what commits with a transaction, so another's `tx.call` runs it there                             |
 | `as`          | a named system grant for `run`, e.g. `"inventory-adjust"`                                                              |
 | `transaction` | `true` runs the whole Action in one transaction and allows `tx.call` to join it                                        |
@@ -1070,6 +1072,7 @@ const runtime = await createRuntime({ store, features });
 | `fetch`      | what `ctx.fetch` calls outside services with                                                                                      |
 | `browsers`   | how much browsers may hold: sockets, tickets a minute, contacts' together                                                         |
 | `fenceCheck` | how often an idle owner checks it still holds its store (5 000 ms); `false`, never                                                |
+| `retain`     | how long calls' input and result stay on the record, for Actions that don't say (for good); `retainSweep`: how often (an hour)    |
 | `testMode`   | a test server on this machine: it answers this machine alone, and lifts sign-in, ticket and browser limits ([tests](#tests))      |
 
 | Method                                              | What it does                                                                                                |
@@ -1170,13 +1173,15 @@ The log records what happened, with no bookkeeping tables beside it. Every event
 - **Collection writes:** the document after the write, the last version for a delete, without
   private fields. A write that changes nothing records nothing. `sys.` collections never record.
 - **Action calls:** `started` costs no commit of its own: it lands in the call's earliest commit,
-  ahead of all its effects. An Action's `private` fields stay out of both `input` and `result`.
+  ahead of all its effects. An Action's `private` fields stay out of both `input` and `result`. Past
+  its `retain`, both go, and the events say `dropped: true`
+  ([how long they stay](operations/stores.md#how-long-a-calls-input-and-result-stay)).
 - **Retries:** `runtime.call(action, input, { id })` is retryable. An id that completed answers its
-  recorded result without running. One still running is joined. Otherwise the call runs again. An id
-  reused for another action or input is refused (`id_conflict`). A call whose executor died fails
-  with `executor_lost`. A nested call's id names its caller, the Action, its number among identical
-  calls and its input, so a retry finds it wherever it's made
-  ([nested calls and retries](#nested-calls-and-retries)).
+  recorded result without running (none, past the Action's `retain`). One still running is joined.
+  Otherwise the call runs again. An id reused for another action or input is refused
+  (`id_conflict`). A call whose executor died fails with `executor_lost`. A nested call's id names
+  its caller, the Action, its number among identical calls and its input, so a retry finds it
+  wherever it's made ([nested calls and retries](#nested-calls-and-retries)).
 - **Timers:** an occurrence is the call `<timer>@<due time>`, and a failed one runs again as that
   same call.
 - **Causes:** every event names its cause, so the log is a tree you walk from any event back to the
@@ -1210,9 +1215,10 @@ schedules: {
 - **Run once:** `once: true` runs as soon as the owner starts with it (a deploy) and never again
   while it's declared as it is: its timer stays, without a time, as the record that it ran. Declared
   otherwise (another input), it runs again. One that didn't finish, its retries spent, gets another
-  go each time the owner starts, until it's done. For migrations of what's kept: its Action must be
-  safe to run again, as the owner may stop in the middle of it. Only the owner holding the store
-  runs timers, so instances started together run it once.
+  go each time the owner starts, until it's done. It runs beside what the start delivers, so it's
+  for cleanups the app can run beside: a migration that what runs next must not see half done is an
+  [upgrade](#upgrades). Its Action must be safe to run again, as the owner may stop in the middle of
+  it. Only the owner holding the store runs timers, so instances started together run it once.
 - **From code:** `ctx.schedule(action, input, { at | cron | every, id?, retries? })` sets a timer
   with the call's writes, and `ctx.unschedule(id)` removes it. In a transaction, `tx.schedule`
   commits with the rest. Scheduling an id again replaces its timer. Without an `id`, a timer is
@@ -1241,6 +1247,27 @@ schedules: {
   together: on Node, `t.mock.timers.enable({ apis: ["Date"], now: start })` with
   `manualClock(start)`, then `t.mock.timers.tick(ms)` and `clock.advance(ms)`. Only `Date`: the
   runtime waits on real timers.
+
+## Upgrades
+
+A feature moves the data it keeps in an older shape with upgrades: Actions it names, in order.
+
+```ts
+upgrades: ["notes.upgradeTags", "notes.upgradeLinks"],
+```
+
+- **When:** as the owner starts, after it claims the store, before anything else runs: no
+  Processor's delivery, timer, request or executor's work until every one pending is done. Each runs
+  to completion, in order, a later feature's after an earlier one's, called as the system with `{}`.
+  What one emits is delivered after the last.
+- **Once per store:** each one done is recorded in `sys.upgrades`. A new store's are recorded done
+  without running.
+- **Failing:** one that fails stops the owner from opening. `createRuntime` throws `upgrade_failed`
+  with the upgrade and its error, and nothing else ran. It runs again, as the same call, as the
+  owner next starts: its Action must be safe to run again.
+- **Declared:** an upgrade names an Action a feature declares, once: an unknown one, or one named
+  twice, stops the runtime from starting. Let operators in (`allow: isMaintenance`) to run it again,
+  or dry first.
 
 ## Models and providers
 
@@ -1787,6 +1814,9 @@ What an app needs, a line each: the job, the API that does it, and the page that
   `durableStore` → [Stores](operations/stores.md).
 - Keep files and large values in files or a bucket → `fileBlobs`, `httpBlobs`, `gcsBlobs`, `r2Blobs`
   → [Blobs](operations/stores.md#blobs).
+- Keep calls' input and result on the record only so long → an Action's `retain`,
+  `createRuntime({ retain })` →
+  [How long they stay](operations/stores.md#how-long-a-calls-input-and-result-stay).
 - Run one instance per store, and deploy without losing requests → `runtime.lost`, `serve` →
   [One instance per store](architecture/topology.md#one-instance-per-store).
 - Serve many stores behind one address, a unit each (a project, a shop) →

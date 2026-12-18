@@ -164,7 +164,8 @@ export async function outcome(reader: Reader, call: string): Promise<Outcome> {
   const done = events.find((e) => e.type === "action.completed");
   const started = events.find((e) => e.id === call);
   const attempts = started ? 1 + count("action.retried") : 0;
-  // One with private fields is kept whole apart; erased there, the log's is what's left.
+  // One with private fields is kept whole apart; erased there, the log's is what's left. Past
+  // its Action's `retain` (retain.ts), neither is: a retry learns it completed, with no result.
   const result = done?.data.private
     ? (await reader.findOne(RESULTS, { _id: call }))?.result ?? done.data.result
     : done?.data.result;

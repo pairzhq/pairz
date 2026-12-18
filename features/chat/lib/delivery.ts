@@ -1,23 +1,22 @@
-/** Delivering a message: the turns it starts and the waits it checks off; and agents' answers. */
-import {
-  type Context,
-  grant,
-  personOf,
-  type Resources,
-  type TransactionScope,
-} from "../../../runtime/mod.ts";
+/**
+ * Delivering a message, in the commit that writes it: the turns it starts and the waits it
+ * checks off (`deliver`). And agents' answers: to what started their turn, back where work
+ * handed over came from, and what a turn that ended without finishing leaves.
+ */
+import { type Context, grant, personOf, type TransactionScope } from "../../../runtime/mod.ts";
 import type { LlmState } from "../../models/contract.ts";
-import type { Intent } from "../collections/intent.ts";
 import type { Approval } from "../collections/approval.ts";
+import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import type { Call } from "../collections/call.ts";
 import { agentsNamed, NO_ANSWER, now, SEND } from "./agents.ts";
+import { awaitOf, checkOff, type Home, owedOf } from "./awaits.ts";
 import { originOf } from "./origin.ts";
+import { limitReached } from "./send.ts";
 import { chatOf, chatOfId } from "./chat-of.ts";
 import { noted, startedWith } from "./summary.ts";
 import { beyond } from "../../spaces/contract.ts";
-import { DELEGATED, settingsOf, type Step, type Told, type Turn } from "./types.ts";
+import { DELEGATED, type Step, type Told, type Turn } from "./types.ts";
 
 /** What a call that never returned says, in the step a turn keeps when it ends without it. */
 export const CUT_SHORT = "Interrupted before it returned: it may or may not have taken effect. " +
@@ -27,97 +26,152 @@ export const CUT_SHORT = "Interrupted before it returned: it may or may not have
 export const NOT_SENT = "Not sent: the turn ended before it was.";
 
 /**
- * The timer a sender's quiet window is (see `delivery`'s `quiet`): each of
- * their messages sets it again, and nobody else's does.
+ * The timer a sender's quiet window is (`chat.send`'s `quiet`, see `deliver`): each of their
+ * messages sets it again, and nobody else's does.
  */
 export const quietId = (thread: string, sender: string, agent: string) =>
   `quiet:${thread}:${sender}:${agent}`;
 
-/** Whether a message after `hops` agent messages in a row may still start a turn. */
-export const starts = (ctx: { resources: Resources }, hops: number) => {
-  const { maxHops } = settingsOf(ctx);
-  return maxHops === undefined || hops <= maxHops;
-};
+/** A message, as delivering it reads it. */
+type Delivered = Pick<Message, "_id" | "thread" | "from" | "to" | "at"> & Partial<Message>;
+
+/** What writing a message does to one agent: a turn of its own, or what goes back to a run. */
+type Done =
+  | { start: { thread: string; agent: string; trigger: string; hops: number }; quiet?: number }
+  | { back: ReturnType<typeof replied> };
 
 /**
- * What delivering a message does, decided before its transaction: each
- * agent it is addressed to either settles a call (a reply its turn waits
- * for) or gets a turn. People get nothing here; they see it in the thread.
+ * Writes a message (`write`, the writer's own writes) and delivers it, in one commit: what it
+ * does to agents goes in with it, so no Processor runs for it. Every writer of a message to
+ * someone calls it: people's and contacts' `chat.send` (routines', WhatsApp's and voice's go
+ * through it, and an answer to a card), a run's `chat.post`, an agent's answer, a hand-back.
+ *
+ * - **A reply to what a run sent with a mode** (found by `replyTo`) goes back to that run,
+ *   whoever wrote it and wherever (`chat.replied`, as the system): in `await` mode it checks
+ *   its entry off the step that sent it, and the run resumes once nothing is left
+ *   (lib/awaits.ts); in `notify` mode it wakes the run's agent at home (a notification: its run
+ *   answers nobody, and doesn't run if a run of that agent there already read the reply:
+ *   chat.turn's take-in rule). A person's reply that wakes it is a turn of its own, answered as
+ *   theirs. Nothing goes back to a stopped run, but a person's message is still a turn of its
+ *   own.
+ * - **Anything else** starts a turn for each agent it's to, in its thread (or the subthread
+ *   hanging from it): `<message>:<agent>`, or, sent with `quiet`, once its sender has been
+ *   quiet that long (`chat.quiet`). An agent doesn't start itself where it is; handed between
+ *   spaces, it's other work. A stopped answer starts nothing. People get no turns. Nor does a
+ *   step, a message to nobody, one with no hops (an imported conversation) or the system's (a
+ *   job's end wakes its agent itself: `chat.notice`).
+ *
+ * What it needs to know is read before the commit, as rc.105's delivery was. A reply that
+ * lands before the step it checks off is written finds nothing to check off there: it checks
+ * again once its commit is in, and the run checks the replies that came meanwhile itself once
+ * its step is (chat.turn's `early`), so whichever commits last sees the other.
+ *
+ * The hop limit is checked as agents send (`chat.post`), the one place a message to an agent
+ * is refused: here, a reply past it still checks off what waits on it, but wakes nobody, as in
+ * rc.105.
  */
-export const delivery = async (
+export async function deliver<R>(
   ctx: Context,
-  m: {
-    _id: string;
-    thread: string;
-    from: string;
-    to: string[];
-    replyTo?: string;
-    hops: number;
-    via?: { kind: string };
-  },
-  /** Where the turns it starts run: its thread, or the subthread hanging from it. */
-  where = m.thread,
-  /** False: it settles calls but starts no turn (an answer to a stop). */
-  start = true,
-  /**
-   * Ms its sender may write on before agents answer (a customer who writes in
-   * bursts): each turn it starts waits that long, and a message sent meanwhile
-   * waits again in its place, so the agent answers them all, once.
-   */
-  quiet = 0,
-) => {
-  const agents = await agentsNamed(ctx, m.to);
-  // A reply to a message an agent's turn sent, or to a question its tools asked, settles its call,
-  // which starts the turn again (chat.call): at home, the thread it sent from, never where the
-  // reply was written.
-  const call = m.replyTo ? await ctx.db.collection<Call>("call").findOne({ _id: m.replyTo }) : null;
-  const steps: ((tx: TransactionScope) => Promise<unknown> | void)[] = [];
-  for (const name of m.to) {
-    // An agent doesn't start itself, where it is; handed between spaces, it's other work.
-    if (!agents[name] || (name === m.from && m.via?.kind !== DELEGATED)) continue;
-    if (call && call.agent === name) {
-      // Whoever it was sent to: one recipient's reply, whoever gave it; several, each their own.
-      const owed = call.pending.includes(m.from) ? m.from : call.to.length === 1 ? call.to[0] : "";
-      if (owed && call.pending.includes(owed)) {
-        const silent = !start || (call.mode === "notify" && !starts(ctx, m.hops));
-        steps.push((tx) =>
-          tx.db.collection("call").updateOne(
-            // Not once a Stop silenced it: a reply then wakes nobody.
-            { _id: call._id, pending: owed, silent: { $ne: true } },
-            {
-              $pull: { pending: owed },
-              $set: { settledBy: m._id, replyHops: m.hops, ...(silent ? { silent: true } : {}) },
-            },
-            NO_ANSWER,
-          )
-        );
-        continue;
-      }
-      // Not owed any more (stopped, or answered): this is new work, a turn of its own.
+  m: Delivered,
+  write: (tx: TransactionScope) => Promise<R>,
+): Promise<R> {
+  const done = await doneBy(ctx, m);
+  let missed: ReturnType<typeof replied> | undefined;
+  const result = await ctx.transaction(async (tx) => {
+    const written = await write(tx);
+    for (const d of done) {
+      if ("back" in d) {
+        // As the system, for whom the run worked: only it may say whom a run works for.
+        const { missed: miss } = await tx.call<{ missed?: true }>("chat.replied", d.back);
+        if (miss) missed = d.back;
+      } else if (d.quiet) {
+        // Its sender may write on a while (a customer who writes in bursts): each of their
+        // messages sets the timer again, in its place, so the agent answers them all, once.
+        tx.schedule("chat.quiet", d.start, {
+          at: Date.parse(m.at) + d.quiet,
+          id: quietId(d.start.thread, m.from, d.start.agent),
+        });
+      } else tx.emit("turn.requested", d.start, { id: `${m._id}:${d.start.agent}` });
     }
-    if (start && starts(ctx, m.hops)) {
-      const turn = { thread: where, agent: name, trigger: m._id, hops: m.hops };
-      steps.push((tx) =>
-        quiet > 0
-          ? void tx.schedule("chat.quiet", turn, {
-            at: Date.now() + quiet,
-            id: quietId(where, m.from, name),
-          })
-          : tx.emit("turn.requested", turn, { id: `${m._id}:${name}` })
-      );
-    }
+    return written;
+  });
+  // Its step wasn't written when it was checked off: again, now that the reply is in.
+  if (missed?.step && missed.entry) {
+    await checkOff(ctx.as(), missed.step, [missed.entry], missed.home);
   }
-  return async (tx: TransactionScope) => {
-    for (const step of steps) await step(tx);
+  return result;
+}
+
+/** What writing `m` does to each agent it's to, read before its commit. */
+async function doneBy(ctx: Context, m: Delivered): Promise<Done[]> {
+  // What people and agents say to someone, from now on.
+  if (m.private || m.hops === undefined || m.from === "system" || !m.to.length) return [];
+  const agents = await agentsNamed(ctx, m.to);
+  const named = m.to.filter((name) => agents[name]);
+  if (!named.length) return [];
+  const system = ctx.as().db.collection<Message>("message");
+  // What it replies to, sent by a run with a mode, to its agent: it goes back to that run.
+  const sent = m.replyTo ? await system.findOne({ _id: m.replyTo }) : null;
+  const owed = sent?.mode && sent.home && sent.turn && named.includes(sent.from)
+    ? owedOf(sent, m)
+    : undefined;
+  const over = sent && owed ? await system.findOne({ _id: `${sent.turn}:reply` }) : null;
+  const done: Done[] = [];
+  const start = (agent: string) => {
+    const where = m.subthread ?? m.thread;
+    done.push({
+      start: { thread: where, agent, trigger: m._id, hops: m.hops ?? 0 },
+      ...(m.quiet ? { quiet: m.quiet } : {}),
+    });
   };
-};
+  for (const name of named) {
+    if (sent && owed && name === sent.from) {
+      // Nothing goes back to a stopped run; a person's message is still a turn of its own.
+      if (over?.stopped) {
+        if (m.hops === 0) start(name);
+      } else if (sent.mode === "await" || (!m.stopped && !limitReached(ctx, m.hops ?? 0))) {
+        // A stopped answer still checks off what waits on it, but wakes nobody: its run was
+        // stopped, and so was what it was asked. Nor does a reply past the hop limit: agents
+        // would wake each other on forever.
+        done.push({ back: replied(m, sent, owed) });
+      }
+      continue;
+    }
+    if (m.stopped || (name === m.from && m.via?.kind !== DELEGATED)) continue;
+    start(name);
+  }
+  return done;
+}
+
+/** What goes back to the run that sent `sent`, of `m`, its reply that `owed` owed it. */
+const replied = (m: Delivered, sent: Message, owed: string): {
+  reply: string;
+  hops: number;
+  at: string;
+  mode: "await" | "notify";
+  agent: string;
+  step?: string;
+  entry?: string;
+  home: Home;
+} => ({
+  reply: m._id,
+  hops: m.hops ?? 0,
+  at: m.at,
+  mode: sent.mode === "await" ? "await" : "notify",
+  agent: sent.from,
+  ...(sent.mode === "await" ? { step: sent.step!, entry: awaitOf(sent._id, owed) } : {}),
+  home: sent.home!,
+});
 
 /**
- * An agent's answer to what started its turn, addressed back to its sender.
- * A turn that failed or was stopped answers too, so whoever waits on it
- * resumes; a stopped one starts no new turn (Stop settles its calls). It keeps
- * the step it was taking, if its calls were written: what each returned, or
- * that it never did, for people and for its later turns to see.
+ * An agent's answer to what started its turn, addressed back to its sender:
+ * to nobody when that was an agent's answer (no ping-pong), or when the turn
+ * is a notification's (`Turn.notified`). A turn that failed or was stopped
+ * answers too, so whoever waits on it resumes; a stopped one starts nothing
+ * new. It keeps the step it was taking (`taking`, as its live document showed
+ * it): what each call returned, or that it never did, for people and for its
+ * later turns to see. What its tools still asked of people goes from their
+ * cards: nothing runs again on a yes now.
  */
 export const answer = async (
   ctx: Context,
@@ -130,8 +184,12 @@ export const answer = async (
     told?: Told[];
     state?: LlmState;
     knew?: string;
+    /** The replies to it the turn read, when this is the first message it writes. */
+    took?: string[];
     /** Its run called tools before this answer: done through them, it may say nothing. */
     acted?: boolean;
+    /** The step it was taking, failed or stopped, as it showed live. */
+    taking?: Live;
   } = {},
   /** The turn's thread, when it has it already. */
   known?: Pick<Thread, "in" | "about" | "parent" | "fork">,
@@ -141,7 +199,7 @@ export const answer = async (
   // An answer says something: one with nothing in it (its model wrote nothing) is a failure,
   // said. Not after tools: a turn that did its work through them may end without a word (a call
   // hung up, a message sent), and calling it failed would have it tried, and its tools run, again.
-  const { acted, ...given } = how;
+  const { acted, taking, ...given } = how;
   how = given;
   if (!text.trim() && !how.failed && !how.stopped && !acted) {
     const { state: _, ...rest } = how;
@@ -149,18 +207,21 @@ export const answer = async (
     how = { ...rest, failed: true };
   }
   const messages = ctx.db.collection<Message>("message");
-  const [trigger, thread, open] = await Promise.all([
+  const [trigger, thread] = await Promise.all([
     messages.findOne({ _id: t.trigger }),
     known ?? ctx.db.collection<Thread>("thread").findOne({ _id: t.thread }),
-    // A turn ending this way may have been taking a step: it's kept.
-    how.failed || how.stopped ? ctx.db.collection<Intent>("intent").findOne({ _id: run }) : null,
   ]);
+  // A turn ending this way may have been taking a step: it's kept.
+  const open = (how.failed || how.stopped) && taking?.calls.length && taking.step !== undefined
+    ? taking
+    : undefined;
   const back = trigger?.back && trigger.expectReply !== false ? trigger.back : undefined;
   // An answer goes back to who asked, whether they wait for it or not: one that didn't wait
   // gets a new turn with it. An agent's answer that started this turn gets none back, so two
-  // agents can't answer each other's answers forever.
-  const echo = trigger?.replyTo !== undefined &&
-    !!(await agentsNamed(ctx, [trigger.from]))[trigger.from];
+  // agents can't answer each other's answers forever; nor does a notification (what an agent's
+  // run sent came back), which was no one's question.
+  const echo = !!t.notified || (trigger?.replyTo !== undefined &&
+    !!(await agentsNamed(ctx, [trigger.from]))[trigger.from]);
   const reply = {
     _id: `${run}:reply`,
     thread: t.thread,
@@ -178,8 +239,9 @@ export const answer = async (
     ...(how.told?.length ? { told: how.told } : {}),
     // Its model's state (its thinking), for that model's next calls: private, like `told`.
     ...(how.state ? { state: how.state } : {}),
-    // How far its turn had read this thread.
+    // How far its turn had read this thread, and the replies to it it read.
     ...(how.knew ? { knew: how.knew } : {}),
+    ...(how.took?.length ? { took: how.took } : {}),
     at: now(),
   };
   // Handed over from another space: the answer goes back there too, where its sender waits, when
@@ -215,19 +277,16 @@ export const answer = async (
   // Back where it came from, which the agent doesn't work in: a grant of its own, on the record.
   const there = returned ?? kept;
   const writer = there ? ctx.as(grant("chat.hand-back")) : ctx;
-  const deliver = await delivery(writer, there ?? reply, (there ?? reply).thread, !how.stopped);
   // The chats they're said in (each the conversation's own, its notes', a subthread's): archived,
   // they come back with them. Most often none is read for it (see chatOf).
   const system = ctx.as().db;
   const chat = knownChat ?? await chatOf(system, { _id: t.thread, ...thread });
   const home = there ? await chatOfId(system, there.thread) : undefined;
-  await writer.transaction(async (tx) => {
+  // What it starts, or checks off, is where it goes: back where it came from, or here.
+  await deliver(writer, there ?? reply, async (tx) => {
     // What showed live while it was written becomes the reply.
     await tx.db.collection("live").deleteOne({ _id: run }, NO_ANSWER);
-    if (open) {
-      await tx.db.collection("intent").deleteOne({ _id: run }, NO_ANSWER);
-      await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));
-    }
+    if (open) await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));
     await tx.db.collection("message").insertOne(reply);
     await noted(tx, reply, chat);
     if (there) {
@@ -235,9 +294,24 @@ export const answer = async (
       await noted(tx, there, home);
     }
     if (asked) await tx.db.collection("approval").insertOne(asked);
-    await deliver(tx);
   });
+  // Ended without finishing: what its tools asked people waits on nothing now (as Stop's halt).
+  if (how.failed || how.stopped) await unasked(ctx, run);
 };
+
+/** The cards still asking what `run`'s tools asked people (its questions): gone, as the system. */
+async function unasked(ctx: Context, run: string) {
+  const system = ctx.as().db;
+  const questions = await system.collection<Message>("message").find(
+    { turn: run, mode: "await", step: { $exists: true } },
+    { projection: { _id: 1 } },
+  );
+  if (!questions.length) return;
+  await system.collection("approval").deleteMany({
+    question: { $in: questions.map((m) => m._id) },
+    status: "pending",
+  });
+}
 
 /** What anyone in the chat reads of an answer that came empty. */
 const NOTHING = "its model answered with nothing, so there's no answer. Try again in a moment.";
@@ -264,7 +338,7 @@ type Back = NonNullable<Message["back"]>;
 /**
  * An answer, as it goes back where its work was handed over from (`back`):
  * the same words, to whoever handed it over, saying where it came from. It
- * replies to the message that handed it over: its sender's wait is checked off.
+ * replies to the message that handed it over: it goes back to its sender's run.
  */
 const backOf = (
   reply: Message & { hops: number },
@@ -272,7 +346,7 @@ const backOf = (
   back: Back,
   space?: string,
 ): Message & { hops: number } => {
-  const { told: _, state: __, knew: ___, in: ____, ...copy } = reply;
+  const { told: _, state: __, knew: ___, in: ____, took: _____, ...copy } = reply;
   return {
     ...copy,
     _id: `${reply.turn}:back`,
@@ -328,12 +402,10 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
   const writer = ctx.as(grant("chat.hand-back"));
   if (to === "here") {
     const returned = backOf(reply, trigger, back, reply.in);
-    const deliver = await delivery(writer, returned, returned.thread);
     const chat = await chatOfId(ctx.as().db, returned.thread);
-    await writer.transaction(async (tx) => {
+    await deliver(writer, returned, async (tx) => {
       await tx.db.collection("message").insertOne(returned);
       await noted(tx, returned, chat);
-      await deliver(tx);
     });
     return;
   }
@@ -343,9 +415,9 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
   const at = now();
   const mine = `${reply.turn}:mine`;
   const word = keptOf(reply, trigger, back, reply.in, { for: person });
-  const deliver = await delivery(writer, word, word.thread);
   const chat = await chatOfId(ctx.as().db, word.thread);
-  await writer.transaction(async (tx) => {
+  // The word goes back where its work was handed over from: whoever waits on it there goes on.
+  await deliver(writer, word, async (tx) => {
     const message = {
       _id: `${mine}:answer`,
       thread: mine,
@@ -367,15 +439,15 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
     await tx.db.collection("message").insertOne(message);
     await tx.db.collection("message").insertOne(word);
     await noted(tx, word, chat);
-    await deliver(tx);
   });
 }
 
 /**
- * The step a turn was taking when it ended without committing it: each call
- * with what it returned, or that it never returned (its messages unsent).
+ * The step a turn was taking when it ended without committing it, as it showed
+ * live: each call with what it returned, or that it never returned (its
+ * messages unsent).
  */
-const stepOf = (open: Intent, run: string, space?: string) => ({
+const stepOf = (open: Live, run: string, space?: string) => ({
   _id: `${run}:${open.step}`,
   thread: open.thread,
   ...(space ? { in: space } : {}),
@@ -383,12 +455,12 @@ const stepOf = (open: Intent, run: string, space?: string) => ({
   to: [],
   private: true,
   ...(open.text ? { text: open.text } : {}),
-  toolCalls: open.calls.map((call, i): Step => ({
-    ...call,
-    output: open.outputs[i] ?? (call.name === SEND ? NOT_SENT : CUT_SHORT),
+  toolCalls: open.calls.map(({ id, name, input, output }): Step => ({
+    id,
+    name,
+    input: input ?? {},
+    output: output ?? (name === SEND ? NOT_SENT : CUT_SHORT),
   })),
-  ...(open.state ? { state: open.state } : {}),
-  ...(open.told ? { told: open.told } : {}),
   turn: run,
   at: open.at,
 });

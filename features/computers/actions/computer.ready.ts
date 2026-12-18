@@ -4,14 +4,14 @@
  * what its person called it, here or on it (`connect --name`), else after
  * the machine. When the app's release (`downloads`) is newer than its
  * program, and has its platform's binary, it's offered that: it updates
- * itself, and comes again as it. The jobs watched on it are waited on again
- * (`computer.watch`), and the calls of jobs on it: a wait it went offline during, or a deploy cut, goes on.
+ * itself, and comes again as it. The jobs on it whose agents are told when
+ * they end are waited on again (`computer.watch`): a wait it went offline
+ * during, or a deploy cut, goes on.
  */
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
-import type { JobWatch } from "../collections/jobWatch.ts";
-import { watchTimer } from "../lib/job-watch.ts";
-import { callTimer } from "../lib/job-call.ts";
+import type { Job } from "../collections/job.ts";
+import { jobTimer } from "../lib/job-call.ts";
 import { mirror } from "../lib/desks.ts";
 import { failed } from "../lib/failed.ts";
 import { offerUpdate } from "../lib/update.ts";
@@ -47,23 +47,14 @@ export default defineAction({
     // Every space it's in shows it.
     await mirror(ctx, input.id, now);
     for (
-      const watch of await ctx.db.collection<JobWatch>("jobWatch").find({ computer: input.id })
-    ) {
-      await ctx.schedule("computer.watch", { id: watch._id }, {
-        at: Date.now(),
-        id: watchTimer(watch._id),
-      });
-    }
-    for (
-      const call of await ctx.as().db.collection("call").find({
-        kind: "job",
-        "job.computer": input.id,
-        "pending.0": { $exists: true },
+      const job of await ctx.db.collection<Job>("job").find({
+        computer: input.id,
+        ended: { $exists: false },
       })
     ) {
-      await ctx.schedule("computer.watch", { call: call._id }, {
+      await ctx.schedule("computer.watch", { job: job._id }, {
         at: Date.now(),
-        id: callTimer(String(call._id)),
+        id: jobTimer(job._id),
       });
     }
     // Older than the app's release: offered it, it updates itself and comes again as it.

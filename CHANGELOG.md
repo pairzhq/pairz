@@ -1,3 +1,105 @@
+## 1.0.0-rc.106 — 2026-12-18
+
+One mechanism for everything that comes back to an agent. Tools are actions, and every call is on
+the record. Whatever comes back (a reply, a person's answer, a job's end) is a message replying to
+what was sent. Replies that land while an agent works are taken in together, once.
+
+### Changed
+
+- **Replies that come while an agent works are taken in together, once.**
+  - rc.105 woke an agent once per `notify` reply. Two agents notifying each other woke each other
+    turn after turn, each round in a new subthread.
+  - Now a turn takes in every reply and notification waiting for it in its place, and a wake for
+    something already taken in exits.
+  - A turn woken by a notification answers nobody. A person's message always gets its own turn,
+    which answers them.
+- **Everything that comes back is a reply.**
+  - Another agent's answer, a person's reply or yes, a hand-over's result and a job's end are each a
+    message replying to what was sent (`replyTo`). Every writer of a message delivers it in its own
+    commit (`deliver()`), so a reply costs no processor run.
+  - The last reply to an `await` send resumes the turn once.
+  - A reply to a `notify` send wakes the agent at home.
+  - The `call` record is gone. `chat.upgradeCalls` migrates open calls (see Upgrading).
+- **Every tool call and every step's model call is on the record.**
+  - Tool calls run as `chat.tool` and model calls as `chat.step`, both recorded actions.
+  - A retried turn answers them from the log: the model isn't asked twice, and a tool that returned
+    never runs again.
+  - The model's `state` (thinking, reasoning, engine sessions) stays off the log, as before.
+  - `intent` is gone. `chat.upgradeIntents` commits open intents as their steps.
+  - The MCP server's `tools/call` is recorded, with its input checked first. `mcp.public` calls stay
+    unrecorded, so anonymous callers can't fill the log.
+- **Everything a run sends goes through one action, `chat.post`.** Messages, questions and
+  hand-overs all go through it, and the hop limit is checked there, and only there.
+- **Agents talk in the conversation by default, channels included.**
+  - A subthread opens only with `in: "subthread"`.
+  - In a subthread, the agent's prompt says so: the thread it hangs from, the message that opened
+    it, and a marker where it starts.
+  - Replies written elsewhere are labelled `[in subthread "…"]`, `[in the main conversation]` or
+    `[in another conversation "…"]`.
+- **Stop:**
+  - clears what a turn waits on;
+  - answers it "(stopped)";
+  - stops its computer jobs and interrupts its terminal commands;
+  - returns `{ stopped, runs }`.
+
+  Replies to a stopped turn start nothing.
+- **A job's end is a system notice at home,** replying to the call that started it, and noted in the
+  thread. The `jobWatch` record is gone; `computer.upgradeJobs` migrates open jobs.
+
+### Added
+
+- **Upgrades that run before anything else.** A feature names its one-time data migrations in
+  `upgrades`, in order. The owner runs each pending one to completion as it starts, before any
+  processor, timer or request, and records it in `sys.upgrades`, so it runs once per store. One that
+  fails stops the app from starting (`upgrade_failed`), naming it and its error, so nothing runs on
+  half-migrated data.
+- **`send_message`'s `in: "parent"`:** from a subthread, posts in the thread it hangs from. It's
+  refused anywhere else.
+- **A terminal command still running when its call answers** comes back as a notice when it ends,
+  with how it ended, its exit code and the end of its output.
+  - There's no notice if the agent saw the end itself.
+  - The computer program's new `computer.terminal.wait` does the waiting. Older programs poll by
+    `commandId`, as before.
+- **Retention for calls' input and result.**
+  - An action's `retain` (`"30d"`, an hour at least; `false` keeps it for good), or
+    `createRuntime({ retain })` for the rest, sets how long the record keeps what calls were given
+    and answered.
+  - The owner sweeps at start and hourly (`retainSweep`), 500 events a commit, using a new
+    `events_action` index. The index is built only when something retains; on PostgreSQL it's built
+    concurrently, and rebuilt if left invalid.
+  - Events stay, marked `dropped: true`, and errors stay. Blobs aren't collected.
+- **`deno task bench` counts per exchange:** model calls, writes, events, processor runs and bytes,
+  with `--compare` against a baseline (`docs/plans/perf/`).
+
+### Fixed
+
+- **A "yes, this once" is used once, by the call that asked.** Two identical calls each need their
+  own yes, and a double-clicked yes makes one grant: `chat.approve` answers an ask only while it's
+  pending.
+- **No card is left to answer after its turn fails or is stopped.**
+- **Notify replies past `maxHops` wake nobody,** as in rc.105.
+
+### Breaking
+
+- **`ctx.ask` and `ctx.answer` are removed.** A tool asks with chat's `question()` (or `ask()` for a
+  yes). The call runs again as `<callId>:again` once answered, before the model goes on.
+- **The `call` collection and the `Call` type are removed** from chat's contract. The `call`,
+  `jobWatch` and `intent` collections stay declared only for their migrations, until the next
+  release.
+- **`chat.stop` returns `{ stopped, runs }`.**
+- **Notification turns' ids end in `:notified`** (they were `:settled`).
+- **`send_message` no longer suggests subthreads in channels;** see above.
+
+### Upgrading
+
+- **The first start runs chat's and computers' upgrades** (`chat.upgradeIntents`,
+  `chat.upgradeCalls`, `computer.upgradeJobs`) before serving anything. They need nothing from you.
+  - Turns waiting on replies keep waiting, and replies that came in meanwhile are checked off.
+  - Notify and job wakes rc.105 still owed are sent.
+- **It also builds chat's new `message` index on `home.thread`.** On PostgreSQL that's a
+  `CREATE INDEX` on `nodes`, which holds the schema's writes while it runs, once.
+- **Unused rc.105 "yes, this once" grants are not taken by turns;** the person is asked again.
+
 ## 1.0.0-rc.105 — 2026-12-17
 
 ### Fixed

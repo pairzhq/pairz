@@ -4,11 +4,15 @@
  * 1. Stop vs. the last owed reply (memory + PGlite):
  *    - 1A: Stop writes "(stopped)" before setting call.silent=true; last reply's $pull lands in
  *          between -> does the stopped turn wake, call the LLM again, and hit duplicate_key?
- *    - 1B: Last reply's $pull commits right before Stop reads calls; Stop sets call.silent=true
- *          before chat.call reads the park -> does the turn end up neither stopped nor resumed?
- *    - 1C: Last reply's $pull commits and chat.call reads park before Stop runs; Stop finishes
- *          (setting silent=true) before chat.call emits turn.requested -> does the turn wake
- *          after Stop returned?
+ *    - 1B: Stop reads the parked steps; the last reply commits (its check-off and the run's
+ *          resume with it) and the run answers before Stop goes on -> does the turn end up
+ *          answered once, neither stopped twice nor stuck?
+ *    - 1C: The last reply reads whether its run was stopped before Stop runs, and commits (its
+ *          check-off, with the resume) after Stop returned -> does the turn wake after Stop
+ *          returned?
+ *    Since rc.106's integration a reply's check-off, its read of the step and the resume are
+ *    one commit (lib/delivery.ts `deliver`): there's no gap between them to race in, so 1B and
+ *    1C race the commit as a whole.
  *    - 1D: Un-instrumented concurrent Promise.all([reply, stop]) across repeated trials.
  *
  * 2. Recursive Stop (memory + PGlite):
@@ -219,7 +223,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         text: "Lisbon",
         replyTo: asked._id,
       });
-      // Give chat.call a moment to observe call.updated before Stop finishes updating call.
+      // Give what the reply started a moment to run before Stop finishes.
       await pause(100);
       releaseStop.resolve();
 
@@ -245,89 +249,107 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
     }
   });
 
-  test(`${storeName} [1B]: last reply $pulls before Stop reads calls; Stop sets silent before chat.call reads park`, async () => {
-    const { app, llmCallsByTurn } = makeReplyRaceApp();
+  test(`${storeName} [1B]: Stop reads the parked steps; the last reply commits, and its run answers, before Stop goes on`, async () => {
+    const { app, llmCallsByTurn, unexpectedErrors } = makeReplyRaceApp();
     let armed = false;
     let hookFired = false;
-    const chatCallAtParkRead = deferred();
-    const releaseChatCall = deferred();
+    let targetThread = "";
+    const stopReadParked = deferred();
+    const releaseStop = deferred();
 
     const raw = await makeStore();
     const store = hookReads(raw, async (_op, collection, filter, run) => {
-      // chat.call.ts calls calls.find({ turn, parked }) after receiving call.updated.
-      if (armed && !hookFired && collection === "call" && filter?.turn && filter?.parked) {
+      // chat.stop reads the steps parked in the thread first (`awaits` set): let it read them
+      // (the run still waits), then hold it there.
+      if (
+        armed && !hookFired && collection === "message" && filter?.thread === targetThread &&
+        filter && "awaits" in filter
+      ) {
         hookFired = true;
-        chatCallAtParkRead.resolve();
-        await releaseChatCall.promise;
-      }
-      return await run();
-    });
-
-    const runtime = await createRuntime({ store, features: [models, chat, app] });
-    try {
-      const { thread, message: firstMsg } = await runtime.call<
-        { thread: string; message: string }
-      >("chat.send", {
-        from: "ana",
-        to: ["asker"],
-        text: "Plan a trip",
-      });
-      const turnId = `${firstMsg}:asker`;
-      await runtime.idle();
-      const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))[0];
-      assertEquals(asked.text, "Which city?");
-
-      // Arm hook: pause chat.call right before it reads the park.
-      armed = true;
-      await runtime.call("chat.send", {
-        thread,
-        from: "ana",
-        text: "Lisbon",
-        replyTo: asked._id,
-      });
-      await chatCallAtParkRead.promise;
-
-      // Now Stop runs AFTER reply's $pull committed (pending: []) and BEFORE chat.call reads park.
-      const stopResult = await runtime.call<{ stopped: number }>("chat.stop", { thread });
-      releaseChatCall.resolve();
-      await runtime.idle();
-
-      assert(hookFired, "Expected chat.call park read hook to fire");
-      const history = await runtime.query<Message[]>("message.history", { thread });
-      const finalAnswers = history.filter((m) => m._id === `${turnId}:reply`);
-      assert(
-        finalAnswers.length === 1,
-        `Turn ${turnId} ended up neither stopped nor resumed (finalAnswers=${finalAnswers.length}, stopResult=${
-          JSON.stringify(stopResult)
-        }, llmCalls=${llmCallsByTurn.get(turnId)})`,
-      );
-    } finally {
-      await runtime.close();
-    }
-  });
-
-  test(`${storeName} [1C]: chat.call reads park before Stop sets silent, then emits turn.requested after Stop returns`, async () => {
-    const { app, llmCallsByTurn } = makeReplyRaceApp();
-    let armed = false;
-    let hookFired = false;
-    const chatCallReadPark = deferred();
-    const releaseChatCall = deferred();
-
-    const raw = await makeStore();
-    const store = hookReads(raw, async (_op, collection, filter, run) => {
-      if (armed && !hookFired && collection === "call" && filter?.turn && filter?.parked) {
-        hookFired = true;
-        // Let chat.call read the park FIRST (seeing pending: [], silent: undefined),
-        // then pause BEFORE chat.call emits turn.requested.
         const docs = await run();
-        chatCallReadPark.resolve();
-        await releaseChatCall.promise;
+        stopReadParked.resolve();
+        await releaseStop.promise;
         return docs;
       }
       return await run();
     });
 
-    const runtime = await createRuntime({ store, features: [models, chat, app] });
+    // No cache: Stop's reads go to the store, where the hook is.
+    const runtime = await createRuntime({ store, features: [models, chat, app], cache: false });
+    try {
+      const { thread, message: firstMsg } = await runtime.call<
+        { thread: string; message: string }
+      >("chat.send", {
+        from: "ana",
+        to: ["asker"],
+        text: "Plan a trip",
+      });
+      targetThread = thread;
+      const turnId = `${firstMsg}:asker`;
+      await runtime.idle();
+      const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))[0];
+      assertEquals(asked.text, "Which city?");
+
+      armed = true;
+      const stopping = runtime.call<{ stopped: number }>("chat.stop", { thread });
+      await stopReadParked.promise;
+      // The last reply commits now: its check-off, and the run's resume with it.
+      await runtime.call("chat.send", {
+        thread,
+        from: "ana",
+        text: "Lisbon",
+        replyTo: asked._id,
+      });
+      // The resumed run answers while Stop waits.
+      for (let i = 0; i < 200; i++) {
+        if (await raw.findOne("message", { _id: `${turnId}:reply` })) break;
+        await pause(10);
+      }
+      releaseStop.resolve();
+      const stopResult = await stopping;
+      await runtime.idle();
+
+      assert(hookFired, "Expected Stop's read of the parked steps to be held");
+      const history = await runtime.query<Message[]>("message.history", { thread });
+      const answers = history.filter((m) => m._id === `${turnId}:reply`);
+      assertEquals(
+        answers.map((m) => ({ text: m.text, stopped: m.stopped ?? false })),
+        [{ text: "Resumed after reply.", stopped: false }],
+        `Turn ${turnId} wasn't answered once (stopResult=${JSON.stringify(stopResult)}, llmCalls=${
+          llmCallsByTurn.get(turnId)
+        })`,
+      );
+      assertEquals(llmCallsByTurn.get(turnId), 2);
+      assertEquals(unexpectedErrors, []);
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  test(`${storeName} [1C]: the last reply reads its run's state before Stop, then commits after Stop returns`, async () => {
+    const { app, llmCallsByTurn } = makeReplyRaceApp();
+    let armed = false;
+    let answer = "";
+    let hookFired = false;
+    const replyRead = deferred();
+    const releaseReply = deferred();
+
+    const raw = await makeStore();
+    const store = hookReads(raw, async (_op, collection, filter, run) => {
+      // The reply reads whether the run it goes back to was stopped (its answer), before its
+      // commit: let it read (not stopped yet), then hold it there.
+      if (armed && !hookFired && collection === "message" && filter?._id === answer) {
+        hookFired = true;
+        const docs = await run();
+        replyRead.resolve();
+        await releaseReply.promise;
+        return docs;
+      }
+      return await run();
+    });
+
+    // No cache: the answer is read by id, which a cache would answer without the store.
+    const runtime = await createRuntime({ store, features: [models, chat, app], cache: false });
     try {
       const { thread, message: firstMsg } = await runtime.call<
         { thread: string; message: string }
@@ -337,26 +359,27 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         text: "Plan a trip",
       });
       const turnId = `${firstMsg}:asker`;
+      answer = `${turnId}:reply`;
       await runtime.idle();
       const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))[0];
 
       armed = true;
-      await runtime.call("chat.send", {
+      const replying = runtime.call("chat.send", {
         thread,
         from: "ana",
         text: "Lisbon",
         replyTo: asked._id,
       });
-      await chatCallReadPark.promise;
+      await replyRead.promise;
 
-      // Stop runs and finishes (marks call silent=true).
+      // Stop runs and finishes: the run answers "(stopped)", and waits on nothing.
       const stopResult = await runtime.call<{ stopped: number }>("chat.stop", { thread });
-      releaseChatCall.resolve();
+      releaseReply.resolve();
+      await replying;
       await runtime.idle();
 
-      assert(hookFired, "Expected chat.call park read hook to fire");
-      // Safe invariant: once Stop ran on the thread (and marked call silent=true), the turn must
-      // NOT wake and run its LLM after Stop returned.
+      assert(hookFired, "Expected the reply's read of its run's answer to be held");
+      // Safe invariant: once Stop returned, the turn must NOT wake and run its LLM.
       const callsForTurn = llmCallsByTurn.get(turnId) ?? 0;
       assertEquals(
         callsForTurn,
@@ -365,6 +388,9 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
           JSON.stringify(stopResult)
         })`,
       );
+      const history = await runtime.query<Message[]>("message.history", { thread });
+      const answers = history.filter((m) => m._id === answer);
+      assertEquals(answers.map((m) => m.stopped), [true]);
     } finally {
       await runtime.close();
     }
@@ -422,6 +448,94 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         }
       }
       assertEquals(badOutcomes, [], `Natural concurrent race failures: ${badOutcomes.join("; ")}`);
+    } finally {
+      await runtime.close();
+    }
+  });
+}
+
+// A fan-out's last replies at once: each checks itself off the step (a `$pull` of its own entry,
+// one statement on PostgreSQL), and its run resumes once, however they interleave.
+for (const [storeName, makeStore] of Object.entries(stores)) {
+  test(`${storeName} [1E]: concurrent last replies to a fan-out resume its run once, across 8 trials`, async () => {
+    const llmCalls = new Map<string, number>();
+    const adapter: LlmAdapter = {
+      async *generate({ messages, tags }) {
+        const run = tags?.turn ?? "unknown";
+        llmCalls.set(run, (llmCalls.get(run) ?? 0) + 1);
+        if (messages.some((m) => m.role === "tool")) {
+          yield { type: "text", text: "Both in." };
+          return;
+        }
+        for (const [i, to] of ["ana", "bob"].entries()) {
+          yield {
+            type: "tool_call",
+            call: {
+              id: `q${i}`,
+              name: "send_message",
+              input: { to, text: `${to}?`, in: "subthread" },
+            },
+          };
+        }
+      },
+    };
+    const app = defineFeature({
+      name: "app",
+      resources: {
+        provider: { m: { adapter: "m" } },
+        agents: {
+          asker: { instructions: "Hi.", model: "m/asker", tools: ["send_message"], default: true },
+        },
+      },
+      adapters: { llm: { m: adapter } },
+    });
+    const runtime = await createRuntime({
+      store: await makeStore(),
+      features: [models, chat, app],
+    });
+    try {
+      const bad: string[] = [];
+      for (let i = 0; i < 8; i++) {
+        // Ana and Bob both in the conversation, so the asker can ask each.
+        const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+          from: "ana",
+          to: [],
+          text: `Trip ${i}`,
+        });
+        await runtime.call("chat.send", { thread, from: "bob", to: [], text: "I'm in." });
+        const { message } = await runtime.call<{ message: string }>("chat.send", {
+          thread,
+          from: "ana",
+          to: ["asker"],
+          text: "Ask us.",
+        });
+        const run = `${message}:asker`;
+        await runtime.idle();
+        const asked: Message[] = [];
+        for (const person of ["ana", "bob"]) {
+          asked.push(
+            ...(await runtime.query<Message[]>("message.questions", { person }))
+              .filter((m) => m.turn === run),
+          );
+        }
+        await Promise.all(asked.map((m) =>
+          runtime.call("chat.send", {
+            thread,
+            from: m.to[0],
+            text: "yes",
+            replyTo: m._id,
+          })
+        ));
+        await runtime.idle();
+        const answer = await runtime.query<Message[]>("message.history", { thread })
+          .then((h) => h.find((m) => m._id === `${run}:reply`));
+        if (asked.length !== 2 || answer?.text !== "Both in." || llmCalls.get(run) !== 2) {
+          bad.push(
+            `trial ${i}: asked=${asked.length} calls=${llmCalls.get(run)} answer=${answer?.text}`,
+          );
+        }
+      }
+      assertEquals(bad, []);
     } finally {
       await runtime.close();
     }

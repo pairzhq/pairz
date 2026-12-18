@@ -130,35 +130,33 @@ export type ToolContext = Context & {
   trigger: string;
   /**
    * This call's id, the same however many times it runs: the idempotency key
-   * for what it does outside (a payment, an email). A call returns once: a
-   * retried turn reuses what it returned. One cut short (its executor lost,
+   * for what it does outside (a payment, an email). An agent's call (and a
+   * contact's, over MCP) is on the record (`chat.tool`), and returns once: a
+   * retried turn answers it from the log. One cut short (its executor lost,
    * the runtime closed) runs again as itself, with `retry` true, and the
-   * recorded Actions it called answer from the log; `retry` is false when the
-   * call never ran before.
+   * recorded Actions it called answer from the log; so is every call of a
+   * retried turn (one that ran without writing leaves nothing to tell it
+   * from one that never ran). Run again once the question it asked was
+   * answered, it's `<callId>:again`.
    */
   callId: string;
   /**
    * In an agent's turn: the logical turn it runs in (the same across the waits it goes through),
-   * and how many agent messages in a row led to it. What a call records as its home
-   * (collections/call.ts), so its outcome comes back to that turn's thread.
+   * and how many agent messages in a row led to it. What it starts keeps them as its home (a
+   * message sent, a job started), so what comes back of it comes to that turn's thread.
    */
   turn?: string;
   hops?: number;
   /**
-   * In an agent's turn: a question this call can't go on without (a person's
-   * yes), to `to`. It's written with the call's step, as the agent's message
-   * to them, and the turn waits for its reply as it does for the messages it
-   * sends, other questions and messages of the step too. Then the call runs
-   * again, as itself, in a step of its own after the answer, with `answer`;
-   * what it returns then is what the agent reads. It returns the question's
-   * id: what an answer replies to (`chat.send`'s `replyTo`). Asked again in
-   * the same call, it's the same question. Absent where no turn waits (a
-   * model outside, over MCP): there, a tool says in its output what it waits
-   * for.
+   * In an agent's turn: the step this call is in (`<turn>:<n>`), and the chat its thread belongs
+   * to: where what it sends goes from. A call that can't go on without a person's answer (a yes)
+   * asks them with chat's `question` (or `ask`, for a yes), a message `chat.post` sends: the turn
+   * waits for the reply as it does for what it sends, and the call runs again, the same input, as
+   * `<callId>:again`, before its model goes on. Absent where no turn waits (a model outside, over
+   * MCP): there, a tool says in its output what it waits for.
    */
-  ask?: (question: { to: string; text: string }) => string;
-  /** On a call run again once its question was answered: who answered, and what they said. */
-  answer?: { from: string; text: string };
+  step?: string;
+  chat?: string;
 };
 
 /**
@@ -205,8 +203,7 @@ export type ChatSettings = {
   /**
    * The app shows a space's threads as channels (chat's web front end's
    * `threads` resource, named and few, as `chatChannels` sets it): agents are
-   * told so, and keep side work in subthreads, starting a new thread only when
-   * asked for one. Off by default.
+   * told so, and start a new thread only when asked for one. Off by default.
    */
   channels?: boolean;
   /**
@@ -218,7 +215,8 @@ export type ChatSettings = {
 
 /**
  * A tool call in an agent's step, with what it returned: the message it sent
- * (`send_message`'s), or the question it asked and waited on (`ToolContext.ask`).
+ * (`send_message`'s), or the question it asked and waited on (`<callId>:question`,
+ * see `question`): the call runs again once it's answered.
  */
 export type Step = ToolCall & { output: string; sent?: string; asked?: string };
 
@@ -362,7 +360,8 @@ export type ShownCall = {
 /**
  * A turn: its thread, its agent, the message it answers and how many agent
  * messages in a row led to it. Resumed from a wait whose step asked
- * questions, `step` is that step's message: its asked calls run again first.
+ * questions, `step` is that step's message: its calls that asked run again
+ * first, on a yes or an answer.
  */
 export type Turn = {
   thread: string;
@@ -374,13 +373,27 @@ export type Turn = {
   turn?: string;
   /** Whom the turn works for, when it's not whoever's writing woke it. */
   by?: Actor;
+  /**
+   * A notification's turn: when the reply that woke it was written (an answer to what its
+   * agent's run sent without waiting, or a job's end). It answers nobody, and doesn't run when
+   * a turn of its agent here read that reply already (`took`).
+   */
+  notified?: string;
 };
 
 /**
  * What an agent is sent: its tools, then the zones the prompt cache wants
- * (stable, then growing, then new).
+ * (stable, then growing, then new). And the replies to it in there that came
+ * since its last answer began (`took`): a notification of one of them has
+ * nothing left to tell it.
  */
-export type Prompt = { tools: LlmTool[]; system: string[]; history: LlmMessage[]; turn: Told[] };
+export type Prompt = {
+  tools: LlmTool[];
+  system: string[];
+  history: LlmMessage[];
+  turn: Told[];
+  took?: string[];
+};
 
 /**
  * A `turn` context an agent was told: its name and its text. Kept on the

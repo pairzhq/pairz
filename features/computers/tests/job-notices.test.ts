@@ -1,10 +1,12 @@
 /**
  * A job an agent starts in a chat tells it when it ends: by the system, in
- * that chat (its call settles, and its agent takes a turn for its person), with how it ended and the end of its output, and the agent
- * takes a turn. Not when it stopped the job itself, nor when it said not to;
- * when its person stops it from the panel, it's told it was stopped; and a
- * computer that went offline meanwhile, once back, says the job is gone.
- * The real computer program, over the web host's socket.
+ * that chat (a notice replying to the call that started it), with how it
+ * ended and the end of its output, and the agent takes a turn for its
+ * person. Not when it stopped the job itself, nor when it said not to; when
+ * its person stops it from the panel, it's told it was stopped; a stop of
+ * the run that started it stops it, telling nobody; and a computer that went
+ * offline meanwhile, once back, says the job is gone. The real computer
+ * program, over the web host's socket.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { readFile } from "node:fs/promises";
@@ -18,6 +20,7 @@ import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import type { Approval, Message } from "../../chat/mod.ts";
+import { awaitOf } from "../../chat/lib/awaits.ts";
 import { type Computer, computers, type Desk } from "../mod.ts";
 import { tools } from "../lib/tools.ts";
 import { startComputer } from "../lib/program/computer.ts";
@@ -88,7 +91,44 @@ const app = defineFeature({
           at: new Date().toISOString(),
         }),
     }),
-    // What the chat holds, and what's watched, for the test to look at.
+    // A turn waiting on Ana's answer to its question, as a turn's step parks (a stop finds it).
+    "test.parked": defineAction({
+      input: {
+        type: "object",
+        properties: { thread: { type: "string" }, turn: { type: "string" } },
+      },
+      allow: () => true,
+      run: async (ctx, input) => {
+        const messages = ctx.as().db.collection("message");
+        const [thread, turn, at] = [input.thread!, input.turn!, new Date().toISOString()];
+        const step = `${turn}:0`, asked = `${step}:0:question`;
+        await messages.insertOne({
+          _id: asked,
+          thread,
+          from: "assistant",
+          to: ["ana"],
+          text: "Which one?",
+          turn,
+          mode: "await",
+          step,
+          home: { thread, trigger: "test", hops: 0 },
+          at,
+        });
+        await messages.insertOne({
+          _id: step,
+          thread,
+          from: "assistant",
+          to: [],
+          text: "",
+          private: true,
+          turn,
+          toolCalls: [],
+          awaits: [awaitOf(asked, "ana")],
+          at,
+        });
+      },
+    }),
+    // What the chat holds, and the jobs kept, for the test to look at.
     "test.records": defineAction({
       input: { type: "object", properties: { collection: { type: "string" } } },
       run: (ctx, input) => ctx.as().db.collection(input.collection!).find({}),
@@ -166,7 +206,12 @@ test({
       assertStringIncludes(notice.text!, "with exit code 3.");
       assertStringIncludes(notice.text!, "Its output ended with:\n```\nbuilt\n```");
       assertStringIncludes(notice.text!, "Its errors ended with:\n```\nwarned\n```");
-      // Its turn: the agent answers it.
+      // It replies to the call that started the job; its turn, the agent's at home, answers it.
+      assertEquals(
+        notice.replyTo,
+        (await records<{ _id: string; name: string }>("job"))
+          .find((j) => j.name === "build")?._id,
+      );
       await until(
         async () =>
           (await records<Message>("message")).some((m) =>
@@ -204,8 +249,9 @@ test({
         `Job "server" (${server.id}) was stopped`,
       );
 
-      // Stop: a job of a turn still going stops with it, silently (cancelled, nobody woken); one
-      // of a turn that's over goes on (it has its own stop), as does one kept running.
+      // Stop: a job of a turn still going (waiting on Ana) stops with it, silently (cancelled,
+      // nobody woken); one of a turn that's over goes on (it has its own stop), as does one kept
+      // running.
       const running = crypto.randomUUID(), over = crypto.randomUUID();
       const doomed = await tool<Job>(
         "start_job",
@@ -229,7 +275,9 @@ test({
         running,
       );
       await rt.call("test.over", { thread, turn: over });
-      await rt.call("chat.stop", { thread }, { actor: ana });
+      await rt.call("test.parked", { thread, turn: running });
+      const stopped = await rt.call<{ runs: string[] }>("chat.stop", { thread }, { actor: ana });
+      assertEquals(stopped.runs, [running]);
       const jobs = () =>
         rt.call<Job[]>("computer.work", {
           desk: desk._id,
@@ -276,24 +324,18 @@ test({
       assertEquals(await readFile(runs, "utf8"), "ran\n", "it started once");
       assertStringIncludes((await told("retried"))[0].text!, "is no longer on the computer");
       assertEquals((await told("retried")).length, 1, "told once");
-      // Nothing's watched now, and every call is settled, with how it went.
-      assertEquals(await records("jobWatch"), []);
-      const calls = await records<{ job: { name: string }; pending: string[]; outcome?: string }>(
-        "call",
-      );
-      assertEquals(
-        Object.fromEntries(calls.map((c) => [c.job.name, [c.pending.length, c.outcome]])),
-        {
-          build: [0, "failed"],
-          nap: [0, "stopped"],
-          after: [0, "succeeded"],
-          server: [0, "stopped"],
-          doomed: [0, "cancelled"],
-          kept: [0, "stopped"],
-          long: [0, "unknown"],
-          retried: [0, "unknown"],
-        },
-      );
+      // Every job its agent was to be told of is over, with how it went.
+      const outcomes = await records<{ name: string; ended?: string }>("job");
+      assertEquals(Object.fromEntries(outcomes.map((j) => [j.name, j.ended])), {
+        build: "failed",
+        nap: "stopped",
+        after: "succeeded",
+        server: "stopped",
+        doomed: "cancelled",
+        kept: "stopped",
+        long: "unknown",
+        retried: "unknown",
+      });
     } finally {
       await computer?.stop();
       await listener.shutdown();

@@ -217,6 +217,7 @@ export async function startComputer(options: ComputerOptions): Promise<Computer>
     // Run from source, there's nothing to update: it doesn't take the work.
     ...(program ? { [UPDATE]: answer(update(program)) } : {}),
     [WORK.terminal]: answer(shells.submit),
+    [WORK.terminalWait]: answer(shells.wait),
     [WORK.jobsStart]: answer(jobs.start),
     [WORK.jobsList]: answer(jobs.list),
     [WORK.jobsLogs]: answer(jobs.logs),

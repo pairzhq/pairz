@@ -14,6 +14,8 @@ import { actionInput } from "./action-input.ts";
 import { allows, callIdOf, deliveryActor, inScope, rootless, rootOf } from "./actor.ts";
 import { createApi } from "./api.ts";
 import { migrateActors } from "./actor-migration.ts";
+import { createExecutor, type Executor } from "./executor.ts";
+import { pendingUpgrades, upgradeCall, upgradeFailed, UPGRADES } from "./upgrades.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
 import type {
@@ -65,9 +67,11 @@ import {
   privateIn,
   read,
   type ReadOp,
+  RESULTS,
   type StoreOp,
   type WriteOp,
 } from "./ops.ts";
+import { retained, retention, sweep, SWEEP_MS } from "./retain.ts";
 import {
   applyUpdate,
   check,
@@ -272,7 +276,10 @@ export type Owner<
    * ended.
    */
   disconnect(actor: Actor): number;
-  /** Resolves when no Processor delivery or timer occurrence is pending, and observed Views caught up. */
+  /**
+   * Resolves when no Processor delivery, timer occurrence or retention sweep
+   * is pending, and observed Views caught up.
+   */
   idle(): Promise<void>;
   /**
    * Fires the timers now due and arms the clock for the next. The clock does
@@ -452,6 +459,17 @@ export async function createOwner(
      */
     fenceCheck?: number | false;
     /**
+     * How long the record keeps what Actions' calls were given and answered,
+     * for those that don't say (`ActionDef.retain`): a duration ("30d",
+     * "12h") or ms, an hour at least. Without it, for good. See retain.ts.
+     */
+    retain?: string | number;
+    /**
+     * How often, in ms, the owner drops what's past `retain` (an hour by
+     * default), on the `clock`: at start, then so often, a batch at a time.
+     */
+    retainSweep?: number;
+    /**
      * Test mode, for a server an app's end-to-end tests drive on this machine
      * (see fetch.ts): it answers this machine's requests alone, and lifts
      * what keeps one person from asking too much: tickets a minute, browsers
@@ -466,9 +484,18 @@ export async function createOwner(
   if (fenceCheck !== false && !(typeof fenceCheck === "number" && fenceCheck > 0)) {
     throw invalid("fenceCheck is a number of milliseconds over 0, or false");
   }
+  const sweepEvery = options.retainSweep ?? SWEEP_MS;
+  if (!(typeof sweepEvery === "number" && sweepEvery > 0 && Number.isFinite(sweepEvery))) {
+    throw invalid("retainSweep is a number of milliseconds over 0");
+  }
   const limited = limitsProblem(options.browsers);
   if (limited) throw invalid(limited);
   const registry = merge(options.features);
+  // Recorded Actions by how long the record keeps their calls' payloads: none, nothing to sweep.
+  const retaining = retained(
+    registry.actions,
+    options.retain === undefined ? undefined : retention(options.retain, "createRuntime"),
+  );
   checkHttp(registry);
   const testMode = options.testMode === true;
   const untestable = testMode ? testModeProblem(registry.resources) : undefined;
@@ -731,6 +758,12 @@ export async function createOwner(
         "someone else if anything runs as them.",
     );
   }
+  // The upgrades this store hasn't done (upgrades.ts): they run before anything else (below).
+  const upgrades = await pendingUpgrades(store, epoch, registry.upgrades);
+  /** While upgrades run: what they commit waits for Processors and timers until they're done. */
+  let upgrading = false;
+  /** The first event an upgrade committed: from it on, what recovery reads is new, not retried. */
+  let upgradedFrom = Infinity;
   const listeners = new Set<(item: Feed) => void>();
   const publish = (item: Feed) => {
     for (const listener of listeners) listener(item);
@@ -808,7 +841,8 @@ export async function createOwner(
     // Before the events go out, so anything reacting to them reads the new state.
     for (const [collection, changes] of seen) {
       if (!fleeting.has(collection)) cache?.apply(collection, changes);
-      if (collection === TIMERS) timers.changed(changes);
+      // Timers an upgrade sets are armed with the rest, once upgrades are done (`recover`).
+      if (collection === TIMERS && !upgrading) timers.changed(changes);
     }
     // What the rules worked out from what changed goes, before anything reacting reads it.
     kept?.changed(seen);
@@ -816,7 +850,9 @@ export async function createOwner(
     for (const event of events) {
       measure.events.add(1, { type: event.type });
       publish({ kind: "event", event, full: () => whole(event) });
-      route(event, true);
+      // What an upgrade commits, Processors read from the store once upgrades are done.
+      if (upgrading) upgradedFrom = Math.min(upgradedFrom, event.seq);
+      else route(event, true);
     }
     if (seen.length) observers.changed(seen);
   };
@@ -1978,8 +2014,12 @@ export async function createOwner(
   const ready = new Set<string>();
   /** Every connection that's ready, of any kind, and the worker on it: what a lost owner moves off. */
   const linked = new Map<string, string>();
+  // Upgrades run on an executor of the owner's own, on a transport only it knows (see below).
+  const own: Transport | undefined = upgrades.length
+    ? { type: "in-process", config: { topic: `pairz.upgrades.${crypto.randomUUID()}` } }
+    : undefined;
   const hypervisor = createHypervisor({
-    transports,
+    transports: own ? [...transports, own] : transports,
     // Its own admission: anyone but its in-process executors may connect, over its socket.
     admit,
     // A worker says it's ready as soon as it's welcomed (none starts anything first): one that
@@ -2568,7 +2608,8 @@ export async function createOwner(
    * can be past an event that commits after it.
    */
   function route(event: Event, live = false) {
-    const retry = recovering;
+    // What upgrades committed as the owner started was never delivered: it's not a retry.
+    const retry = recovering && event.seq < upgradedFrom;
     head = Math.max(head, event.seq);
     for (const [name, processor] of Object.entries(registry.processors)) {
       if (!live && event.seq <= (saved.get(name) ?? 0)) continue;
@@ -2618,6 +2659,7 @@ export async function createOwner(
       draining.abort();
       timers.close();
       unarm?.();
+      unsweep?.();
       if (drain > 0 && pending && !lostWith) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
@@ -2692,6 +2734,107 @@ export async function createOwner(
     arm();
   };
 
+  // Retention (retain.ts): at start, then every `retainSweep`, calls past their Action's `retain`
+  // lose what they were given and answered. With no Action retained, nothing is armed.
+  /** Cancels the next sweep (see `armSweep`). */
+  let unsweep: (() => void) | undefined;
+  /** Refused by a store that can't drop payloads: it's told once, and nothing sweeps again. */
+  const cannotDrop = new Error("Transaction.dropPayloads");
+  let sweeping = retaining.size > 0;
+  const armSweep = (at: number) => {
+    if (!sweeping || stopped) return;
+    unsweep = clock.wake(at, () => {
+      unsweep = undefined;
+      // Armed again before it counts as done, so `idle()` returns with the next one set.
+      void track(sweepNow().then(() => armSweep(clock.now() + sweepEvery)));
+    });
+  };
+  /** One batch, a commit of its own; a result kept whole apart goes with its event's. */
+  const dropBatch = (actions: string[], before: string, limit: number) =>
+    commit(async (tx, seen) => {
+      if (!tx.dropPayloads) throw cannotDrop;
+      const { dropped, private: apart } = await tx.dropPayloads({ actions, before, limit });
+      if (apart.length) {
+        await performEach(
+          tx,
+          [{
+            op: "delete",
+            collection: RESULTS,
+            filter: { _id: { $in: apart } },
+            options: { many: true },
+          }],
+          {},
+          seen,
+        );
+      }
+      return dropped;
+    });
+  const sweepNow = async () => {
+    try {
+      // What the sweep finds calls by, made the first time (a long log's takes a while).
+      await store.indexPayloads?.();
+      await sweep(retaining, clock.now(), dropBatch, { signal: draining.signal });
+    } catch (error) {
+      // Stopping (lost, or closing): what's left waits for the next owner.
+      if (stopped) return;
+      if (error === cannotDrop) {
+        sweeping = false;
+        warn(
+          "this store can't drop calls' payloads (Transaction.dropPayloads): `retain` is " +
+            "ignored, and the record keeps them for good.",
+        );
+        return;
+      }
+      // The database away a moment: the next sweep goes on from where this one stopped.
+      console.error(
+        `pairz: dropping calls' payloads past their retain failed, and the next sweep tries ` +
+          `again: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
+
+  // Upgrades first, each to completion, in order, before anything else runs: the transports
+  // given aren't served yet (nothing returned the owner), so its own executor runs them. Each
+  // one done is recorded; one failing stops the owner from opening.
+  if (own) {
+    upgrading = true;
+    const id = `upgrades-${crypto.randomUUID()}`;
+    const executor: Executor = createExecutor({
+      features: options.features,
+      transport: own,
+      id,
+      key: options.key,
+      metrics,
+      fetch: outside,
+      ...(testMode ? { testMode: true } : {}),
+    });
+    // It's sent nothing more from the moment it goes: what's sent next waits for the others.
+    const retire = async () => {
+      await hypervisor.shutdownWorker(id).catch(() => {});
+      await executor.stop().catch(() => {});
+    };
+    try {
+      await executor.ready;
+      for (const action of upgrades) {
+        try {
+          await begin(action, {}, upgradeCall(action), true);
+        } catch (error) {
+          throw upgradeFailed(action, error);
+        }
+        await commit((tx) =>
+          tx.insert(UPGRADES, [{ _id: action, at: new Date().toISOString() }], { ifAbsent: true })
+        );
+      }
+    } catch (error) {
+      await retire();
+      await stop(0).catch(() => {});
+      throw error;
+    } finally {
+      upgrading = false;
+    }
+    await retire();
+  }
+
   // Recover: resume every Processor from its durable cursor, then every timer.
   for (const [name, seq] of Object.entries(await store.positions())) saved.set(name, seq);
   // One that starts now and has no cursor yet starts at the log's end, saved before anything is
@@ -2729,6 +2872,7 @@ export async function createOwner(
   }
   await timers.recover();
   arm();
+  armSweep(clock.now());
 
   const api: Owner<string, string> = {
     maintenance: createMaintenance({

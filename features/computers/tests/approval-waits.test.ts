@@ -2,12 +2,13 @@
  * A yes an agent's turn waits for: the call that needs it asks its person and
  * the turn pauses, as it does for the messages it sends; once answered (on the
  * card, a reply to the agent's question), the same turn goes on, the call
- * running as itself, after the answer. So an agent another one asked answers
- * it, whatever it needed a yes for; several asks in one step wait together and
- * resume once; a yes in this conversation answers what else it covers; and an
- * answer can't come before the question is written.
+ * running again (`<callId>:again`) after the answer, before its model goes on.
+ * So an agent another one asked answers it, whatever it needed a yes for;
+ * several asks in one step wait together and resume once; a yes in this
+ * conversation answers what else it covers; and an answer while the step that
+ * asked still runs is taken once it's written.
  */
-import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
@@ -218,7 +219,7 @@ test("north asks east, east waits for ana's yes, and east's answer goes back to 
     assertEquals(yes.text, "Yes, this once: df");
     const again = after.find((m) =>
       m.from === "east" &&
-      (m.toolCalls as Step[] | undefined)?.some((c) => c.id.endsWith(":answered"))
+      (m.toolCalls as Step[] | undefined)?.some((c) => c.id.endsWith(":again"))
     )!;
     assert(again.at > yes.at, "it ran after the yes");
     assertStringIncludes((again.toolCalls as Step[])[0].output, "ran df");
@@ -231,7 +232,8 @@ test("north asks east, east waits for ana's yes, and east's answer goes back to 
     const main = await s.history(thread);
     const last = main.at(-1)!;
     assertEquals([last.from, last.to], ["north", ["ana"]]);
-    assertStringIncludes(last.text!, "north heard: east");
+    // East answered in its subthread, and north is told so.
+    assertStringIncludes(last.text!, 'north heard: [in subthread "run df"] east');
     // One model call each to start, one each to go on: the yes started no turn of its own.
     assertEquals([s.calls.north, s.calls.east], [2, 2]);
   });
@@ -315,28 +317,25 @@ test("a reply typed to the question isn't a yes: the call doesn't run, and the t
   });
 });
 
-test("an answer can't come before the question is written: a moment later, it goes", async () => {
+test("an answer while the step that asked still runs is taken once the step is written", async () => {
   await setup(async (s) => {
     await s.rt.call("chat.send", { text: "ask east to run df and hold", in: s.space }, {
       actor: ana,
     });
-    // East's step is still running (it holds): its ask is there, its question not yet.
+    // East's step is still running (it holds): its ask is there, and its question.
     let asked: Approval | undefined;
     for (let i = 0; i < 300 && !asked; i++) {
       [asked] = await s.pending();
       if (!asked) await new Promise((r) => setTimeout(r, 10));
     }
     assert(asked, "it asked");
-    const early = await assertRejects(() =>
-      s.rt.call("chat.approve", { approval: asked!._id, answer: "once" }, { actor: ana })
-    );
-    assertEquals((early as { code?: string }).code, "busy");
-    assertEquals((await s.pending()).length, 1);
+    await s.rt.call("chat.approve", { approval: asked._id, answer: "once" }, { actor: ana });
+    assertEquals(await s.pending(), []);
+    assertEquals(s.ran(), []);
 
-    // Its step written, the answer goes, and the turn goes on.
+    // Its step written, the answer it found checks it off, and the turn goes on: the call runs.
     s.gate.release();
     await s.rt.idle();
-    await s.answer(asked, "once");
     assertEquals(s.ran(), ["df"]);
     assertEquals([s.calls.east, s.calls.north], [2, 2]);
   });

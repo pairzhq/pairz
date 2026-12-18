@@ -32,7 +32,6 @@ export { notesOf } from "./lib/notes.ts";
 export { handDraft } from "./lib/web/handed.ts";
 /** How a page shows threads, as chats or as channels (the `threads` resource). */
 export type { ThreadsSettings } from "./lib/threads.ts";
-export type { Call } from "./collections/call.ts";
 export type {
   ActionTool,
   Addition,
@@ -64,10 +63,14 @@ export { tool } from "./lib/types.ts";
  * Chat's tool runner, for whoever else runs the app's tools (a model
  * outside, over MCP): a tool's input checked, run, and its result read as
  * agents read it, exactly as a turn does (`runTool`, `toolText`), and of a
- * failure only a public one's words (`toldOf`).
+ * failure only a public one's words (`toldOf`). On the record, a call is
+ * `chat.tool`'s, which answers what the record keeps of it (`Ran`); one whose
+ * input doesn't fit its tool comes to the same without running or being
+ * recorded (`unfit`).
  */
 export {
   FAILED,
+  type Ran,
   runTool,
   sourcedTools,
   toldOf,
@@ -75,8 +78,9 @@ export {
   type ToolRun,
   toolsOf,
   toolText,
+  unfit,
 } from "./lib/tools.ts";
-export { type Origin, originKey, originOf } from "./lib/origin.ts";
+export { type Origin, originKey, originOf, workingFor } from "./lib/origin.ts";
 /**
  * Asking a person before an agent's work goes on, for every feature that
  * needs a yes (computers: a command; chat itself: a share, an answer handed
@@ -85,6 +89,8 @@ export { type Origin, originKey, originOf } from "./lib/origin.ts";
  * question in the conversation and holds the turn), `letOrigin` (a yes for a
  * routine, ahead of time), and the words each answer says (`said`). People
  * answer with `chat.approve`, and take a yes back with `chat.forgetGrant`.
+ * A call that needs only an answer asks it (`question`): its turn waits, and
+ * runs it again once answered (`ranAgain`).
  */
 export {
   type Ask,
@@ -92,6 +98,8 @@ export {
   type Asking,
   letOrigin,
   type Letting,
+  question,
+  ranAgain,
   SAID,
   said,
   withdraw,

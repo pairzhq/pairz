@@ -7,6 +7,7 @@ import { heldTold, isAnswer } from "../lib/message.ts";
 import type { AdditionShown } from "../collections/shown.ts";
 import { filesShown, toolFiles } from "../lib/kept.ts";
 import { DELEGATED, type Step, type Told } from "../lib/types.ts";
+import { type Placed, STARTS, type Written } from "../lib/places.ts";
 import { nameOf, namesIn } from "../../spaces/contract.ts";
 
 /** Files a model may be shown as they are: images and PDFs (the models feature decides, by model). */
@@ -58,6 +59,18 @@ function shownAfter(m: Message, ctx: ViewContext): string {
     .map((s) => `\n[then shown: ${s.note}${s.fallback ? " (as text)" : ""}]`).join("");
 }
 
+/** Where a message written elsewhere than the run's place was, before it (lib/places.ts). */
+function labelOf(written: Written | undefined): string {
+  if (!written) return "";
+  if ("subthread" in written) {
+    return written.subthread ? `[in subthread "${written.subthread}"] ` : "[in a subthread] ";
+  }
+  if ("main" in written) return "[in the main conversation] ";
+  return written.other
+    ? `[in another conversation "${written.other}"] `
+    : "[in another conversation] ";
+}
+
 /**
  * A message as the viewing agent sees it: its own as its turns (after what it
  * was told then), others' as labelled input. So is what it handed between
@@ -65,9 +78,17 @@ function shownAfter(m: Message, ctx: ViewContext): string {
  * choice tapped says what it was (`[tapped: trip:123]`); an answer, what went
  * out after it, and its own message the files it sent (`[sent: logo.png]`).
  * One standing where a reply went elsewhere (`held`) says where, in English.
+ * As the prompt hands it on (`Placed`): one written elsewhere than the run's
+ * place says where first (`[in subthread "…"]`), and the one the run's
+ * subthread starts with comes after the marker that says so.
  */
+export default function messageView(m: Placed, ctx: ViewContext): LlmMessage[] {
+  const shown = rendered(m, ctx);
+  return m.opens ? [{ role: "user", text: STARTS }, ...shown] : shown;
+}
 
-export default function messageView(m: Message, ctx: ViewContext): LlmMessage[] {
+/** The message itself, as `messageView` says. */
+function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   const me = ctx.viewer?.name;
   const handed = m.via?.kind === DELEGATED;
   const then = shownAfter(m, ctx);
@@ -87,7 +108,7 @@ export default function messageView(m: Message, ctx: ViewContext): LlmMessage[] 
     const tapped = m.tap ? ` [tapped: ${m.tap.id}]` : "";
     return [{
       role: "user",
-      text: `${m.from === me ? "You" : nameOf(m.from, names)}${via}${to}: ${
+      text: `${labelOf(m.written)}${m.from === me ? "You" : nameOf(m.from, names)}${via}${to}: ${
         text(names) ?? ""
       }${tapped}${notes}${then}`,
       ...(files.length ? { files } : {}),

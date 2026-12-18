@@ -1,29 +1,53 @@
 /**
  * Chat: threads where people and agents talk. Agents reply with an LLM and
  * tools; with the `send_message` tool they also message each other and
- * people, in the thread, in a subthread or in a new thread.
+ * people: in the thread by default, in a subthread when they choose, from a
+ * subthread in the thread it hangs from, or in a new thread.
  *
  * How a conversation moves:
- * - A message addressed to agents records one `turn.requested` per agent, in
- *   the message's own commit; or, sent with `quiet` (a customer writing in
- *   bursts), once its sender has been quiet that long (`chat.quiet`, by a
- *   timer each message sets again), answering them all at once. Turns run keyed by thread and agent, so
- *   different agents work in parallel and each agent's turns stay in order.
+ * - A message addressed to agents starts one `turn.requested` per agent, in
+ *   its own commit (lib/delivery.ts `deliver`, which every writer of a
+ *   message calls); or, sent with `quiet` (a customer writing in bursts),
+ *   once its sender has been quiet that long (`chat.quiet`, by a timer each
+ *   message sets again), answering them all at once. Turns run keyed by
+ *   thread and agent, so different agents work in parallel and each agent's
+ *   turns stay in order.
  * - An agent's final answer goes back to whoever addressed it, as a reply.
- * - An agent that sent messages expecting replies stops, leaving a `wait`
- *   document. Each reply checks itself off; the last one resumes the agent
- *   with every reply in its history. Waiting holds nothing open. One message
- *   to several agents (send_message's `to`, a list) waits on each one's reply.
+ * - What an agent's run sends (`chat.post`: send_message's messages, its
+ *   tools' questions) is its run's, and everything that comes back of it is
+ *   a reply, found by what it replies to, wherever it was written, and
+ *   taken back to its run in the reply's own commit (`chat.replied`). Sent
+ *   in `await` mode, the step that sent it keeps the replies it waits for
+ *   (`awaits`) and the run stops: each reply checks itself off, and the
+ *   last one resumes it, once, with every reply in its history.
+ *   Waiting holds nothing open. One message to several agents (send_message's
+ *   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
+ *   goes on, and a reply wakes its agent at home: a notification, whose turn
+ *   answers nobody, and doesn't run when a turn of that agent there read the
+ *   reply already (`took`, on the first message a turn writes), so replies
+ *   that come together are taken in together, once. A person's reply is
+ *   always a turn of its own. The hop limit is checked as agents send, the
+ *   one place: past it nothing goes to an agent, and the agent is told.
+ * - A job an agent's run started on a computer comes back the same way: a
+ *   notice from the system at home, replying to the call that started it
+ *   (`chat.notice`).
  * - Agents read other conversations (`list_conversations`, `read_conversation`)
  *   and say something in one that's there already (send_message's `thread`):
  *   in their space, or, from their person's Personal space, in any space the
  *   person reaches, as that person may (design/work.md, "Authority").
  * - People are reached the same way: a question to a person waits until they
  *   reply to it. So does a tool that needs a person's answer to go on (a yes
- *   to run a command, `ctx.ask`): its turn waits with the step's other
- *   messages, and resumes with that call run again, as itself, after the
- *   answer. An agent another one asked still answers it, whatever it waited
- *   on meanwhile.
+ *   to run a command): it sends its question as the run's (`question`, a
+ *   message `chat.post` sends, naming its call: `again`) and says it asked;
+ *   its turn waits with the step's other messages, and, resumed, runs that
+ *   call again with the same input (`<callId>:again`) before its model goes
+ *   on: on a yes, or any answer to a plain question; on a no, or a reply to
+ *   a card that isn't a yes, it's told so instead. An agent another one
+ *   asked still answers it, whatever it waited on meanwhile.
+ * - Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
+ *   cancels it where it runs, with what it started, wherever: nothing that
+ *   comes back goes to a stopped run. It answers the runs it stopped, so
+ *   other features stop what those started (computers: their jobs).
  * - Asking for a yes is chat's, for every feature (its contract's `ask`): what
  *   a call waits on is an `approval` its person answers with `chat.approve`,
  *   only as that kind of ask allows (`answers`: yes this once, in this
@@ -38,11 +62,13 @@
  *   alone, in their Personal space.
  * - What an agent is writing shows as it comes: a `live` document per running
  *   turn, kept in memory, swapped for the step or reply it became in one commit.
- * - A step's tool calls are written (an `intent`) before any of them runs, and
- *   what each returns as it does: a retried turn goes on with those calls
- *   instead of asking its model again, so a call that returned never runs
+ * - A step's model call and each of its tool calls are on the record
+ *   (`chat.step`, `chat.tool`, as its agent): a retried turn makes the same
+ *   calls, and the log answers those that returned, so its model isn't
+ *   asked again for a step it answered, a call that returned never runs
  *   twice, and one cut short runs again as itself (`ctx.callId`, the key for
- *   what it does outside).
+ *   what it does outside), told it's a retry. A turn that fails for good, or
+ *   is stopped, keeps the step it was taking as it showed live.
  * - A file goes in on its own before the message that sends it
  *   (`chat.attach`: one a call, kept as its sender's draft, which nobody
  *   else reads), and the message names it by id (`chat.send`): no call
@@ -95,10 +121,23 @@
  * - Messages that kept the old marks (`sources`, from before the audience
  *   rule) are moved where only those who could read them see them
  *   (`chat.unmark`), once, as the runtime first starts with this release;
- *   operators run it again, or dry, over maintenance.
+ *   operators run it again, or dry, over maintenance. So are the `call`
+ *   records of releases before rc.106 (`chat.upgradeCalls`): an open one's
+ *   wait becomes its step's `awaits`, its mode and home the message's; and
+ *   their `intent` records (`chat.upgradeIntents`): an open one becomes the
+ *   step it was, and its run goes on from the next.
  * - Threads record where they came from (`parent`). A fork (a subthread) sees
  *   its parent's conversation up to the message it started at, through every
  *   level, without copying it; a new thread starts from its first message.
+ * - Agents talk in the conversation: `send_message` goes there unless the
+ *   agent asks for a subthread (`in: subthread`, side work hanging from its
+ *   message). From a subthread, `in: parent` posts in the thread it hangs
+ *   from, as any send (the hop limit, `await` or `notify`); elsewhere it's
+ *   refused. An agent always knows where it is: working in a subthread, its
+ *   prompt says so (the thread it hangs from, the message that opened it),
+ *   and a marker shows where the subthread starts; a reply written elsewhere
+ *   than where it works says where (`[in subthread "…"]`, `[in the main
+ *   conversation]`). Runs still queue per thread or subthread, and agent.
  *
  * - Agents are the app's (its `agents` resource). Three optional hooks widen
  *   that, each an unrecorded Action called as the asker, and cost nothing
@@ -150,6 +189,9 @@ const OWNED = ["approval", "grant"];
 
 export default {
   requires: ["models"],
+  // What releases before rc.106 kept, kept as chat keeps it now, once per store, before anything
+  // runs: a turn's uncommitted step (`intent`), then what its runs waited on (`call`).
+  upgrades: ["chat.upgradeIntents", "chat.upgradeCalls"],
   // Every agent's model can be called as configured (the models feature says); a window by age
   // is in ms.
   async check(merged) {

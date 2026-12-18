@@ -14,16 +14,23 @@ import actionChatImport from "./actions/chat.import.ts";
 import actionChatKeep from "./actions/chat.keep.ts";
 import actionChatMove from "./actions/chat.move.ts";
 import actionChatNotes from "./actions/chat.notes.ts";
+import actionChatNotice from "./actions/chat.notice.ts";
 import actionChatOpen from "./actions/chat.open.ts";
+import actionChatPost from "./actions/chat.post.ts";
 import actionChatPrune from "./actions/chat.prune.ts";
 import actionChatQuiet from "./actions/chat.quiet.ts";
 import actionChatRename from "./actions/chat.rename.ts";
+import actionChatReplied from "./actions/chat.replied.ts";
 import actionChatSay from "./actions/chat.say.ts";
 import actionChatSend from "./actions/chat.send.ts";
 import actionChatShown from "./actions/chat.shown.ts";
+import actionChatStep from "./actions/chat.step.ts";
 import actionChatStop from "./actions/chat.stop.ts";
 import actionChatTold from "./actions/chat.told.ts";
+import actionChatTool from "./actions/chat.tool.ts";
 import actionChatUnmark from "./actions/chat.unmark.ts";
+import actionChatUpgradeCalls from "./actions/chat.upgradeCalls.ts";
+import actionChatUpgradeIntents from "./actions/chat.upgradeIntents.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
 import collectionCall from "./collections/call.ts";
@@ -36,7 +43,6 @@ import collectionShown from "./collections/shown.ts";
 import collectionThread from "./collections/thread.ts";
 import collectionWelcome from "./collections/welcome.ts";
 import eventTurnRequested from "./events/turn.requested.ts";
-import processorChatCall from "./processors/chat.call.ts";
 import processorChatFailed from "./processors/chat.failed.ts";
 import processorChatTurn from "./processors/chat.turn.ts";
 import resourceShared from "./resources/shared.ts";
@@ -58,29 +64,53 @@ export * from "./contract.ts";
 /**
  * Chat: threads where people and agents talk. Agents reply with an LLM and
  * tools; with the `send_message` tool they also message each other and
- * people, in the thread, in a subthread or in a new thread.
+ * people: in the thread by default, in a subthread when they choose, from a
+ * subthread in the thread it hangs from, or in a new thread.
  *
  * How a conversation moves:
- * - A message addressed to agents records one `turn.requested` per agent, in
- *   the message's own commit; or, sent with `quiet` (a customer writing in
- *   bursts), once its sender has been quiet that long (`chat.quiet`, by a
- *   timer each message sets again), answering them all at once. Turns run keyed by thread and agent, so
- *   different agents work in parallel and each agent's turns stay in order.
+ * - A message addressed to agents starts one `turn.requested` per agent, in
+ *   its own commit (lib/delivery.ts `deliver`, which every writer of a
+ *   message calls); or, sent with `quiet` (a customer writing in bursts),
+ *   once its sender has been quiet that long (`chat.quiet`, by a timer each
+ *   message sets again), answering them all at once. Turns run keyed by
+ *   thread and agent, so different agents work in parallel and each agent's
+ *   turns stay in order.
  * - An agent's final answer goes back to whoever addressed it, as a reply.
- * - An agent that sent messages expecting replies stops, leaving a `wait`
- *   document. Each reply checks itself off; the last one resumes the agent
- *   with every reply in its history. Waiting holds nothing open. One message
- *   to several agents (send_message's `to`, a list) waits on each one's reply.
+ * - What an agent's run sends (`chat.post`: send_message's messages, its
+ *   tools' questions) is its run's, and everything that comes back of it is
+ *   a reply, found by what it replies to, wherever it was written, and
+ *   taken back to its run in the reply's own commit (`chat.replied`). Sent
+ *   in `await` mode, the step that sent it keeps the replies it waits for
+ *   (`awaits`) and the run stops: each reply checks itself off, and the
+ *   last one resumes it, once, with every reply in its history.
+ *   Waiting holds nothing open. One message to several agents (send_message's
+ *   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
+ *   goes on, and a reply wakes its agent at home: a notification, whose turn
+ *   answers nobody, and doesn't run when a turn of that agent there read the
+ *   reply already (`took`, on the first message a turn writes), so replies
+ *   that come together are taken in together, once. A person's reply is
+ *   always a turn of its own. The hop limit is checked as agents send, the
+ *   one place: past it nothing goes to an agent, and the agent is told.
+ * - A job an agent's run started on a computer comes back the same way: a
+ *   notice from the system at home, replying to the call that started it
+ *   (`chat.notice`).
  * - Agents read other conversations (`list_conversations`, `read_conversation`)
  *   and say something in one that's there already (send_message's `thread`):
  *   in their space, or, from their person's Personal space, in any space the
  *   person reaches, as that person may (design/work.md, "Authority").
  * - People are reached the same way: a question to a person waits until they
  *   reply to it. So does a tool that needs a person's answer to go on (a yes
- *   to run a command, `ctx.ask`): its turn waits with the step's other
- *   messages, and resumes with that call run again, as itself, after the
- *   answer. An agent another one asked still answers it, whatever it waited
- *   on meanwhile.
+ *   to run a command): it sends its question as the run's (`question`, a
+ *   message `chat.post` sends, naming its call: `again`) and says it asked;
+ *   its turn waits with the step's other messages, and, resumed, runs that
+ *   call again with the same input (`<callId>:again`) before its model goes
+ *   on: on a yes, or any answer to a plain question; on a no, or a reply to
+ *   a card that isn't a yes, it's told so instead. An agent another one
+ *   asked still answers it, whatever it waited on meanwhile.
+ * - Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
+ *   cancels it where it runs, with what it started, wherever: nothing that
+ *   comes back goes to a stopped run. It answers the runs it stopped, so
+ *   other features stop what those started (computers: their jobs).
  * - Asking for a yes is chat's, for every feature (its contract's `ask`): what
  *   a call waits on is an `approval` its person answers with `chat.approve`,
  *   only as that kind of ask allows (`answers`: yes this once, in this
@@ -95,11 +125,13 @@ export * from "./contract.ts";
  *   alone, in their Personal space.
  * - What an agent is writing shows as it comes: a `live` document per running
  *   turn, kept in memory, swapped for the step or reply it became in one commit.
- * - A step's tool calls are written (an `intent`) before any of them runs, and
- *   what each returns as it does: a retried turn goes on with those calls
- *   instead of asking its model again, so a call that returned never runs
+ * - A step's model call and each of its tool calls are on the record
+ *   (`chat.step`, `chat.tool`, as its agent): a retried turn makes the same
+ *   calls, and the log answers those that returned, so its model isn't
+ *   asked again for a step it answered, a call that returned never runs
  *   twice, and one cut short runs again as itself (`ctx.callId`, the key for
- *   what it does outside).
+ *   what it does outside), told it's a retry. A turn that fails for good, or
+ *   is stopped, keeps the step it was taking as it showed live.
  * - A file goes in on its own before the message that sends it
  *   (`chat.attach`: one a call, kept as its sender's draft, which nobody
  *   else reads), and the message names it by id (`chat.send`): no call
@@ -152,10 +184,23 @@ export * from "./contract.ts";
  * - Messages that kept the old marks (`sources`, from before the audience
  *   rule) are moved where only those who could read them see them
  *   (`chat.unmark`), once, as the runtime first starts with this release;
- *   operators run it again, or dry, over maintenance.
+ *   operators run it again, or dry, over maintenance. So are the `call`
+ *   records of releases before rc.106 (`chat.upgradeCalls`): an open one's
+ *   wait becomes its step's `awaits`, its mode and home the message's; and
+ *   their `intent` records (`chat.upgradeIntents`): an open one becomes the
+ *   step it was, and its run goes on from the next.
  * - Threads record where they came from (`parent`). A fork (a subthread) sees
  *   its parent's conversation up to the message it started at, through every
  *   level, without copying it; a new thread starts from its first message.
+ * - Agents talk in the conversation: `send_message` goes there unless the
+ *   agent asks for a subthread (`in: subthread`, side work hanging from its
+ *   message). From a subthread, `in: parent` posts in the thread it hangs
+ *   from, as any send (the hop limit, `await` or `notify`); elsewhere it's
+ *   refused. An agent always knows where it is: working in a subthread, its
+ *   prompt says so (the thread it hangs from, the message that opened it),
+ *   and a marker shows where the subthread starts; a reply written elsewhere
+ *   than where it works says where (`[in subthread "…"]`, `[in the main
+ *   conversation]`). Runs still queue per thread or subthread, and agent.
  *
  * - Agents are the app's (its `agents` resource). Three optional hooks widen
  *   that, each an unrecorded Action called as the asker, and cost nothing
@@ -565,6 +610,78 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.notice": {
+      ...actionChatNotice,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "by": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind"
+            ]
+          },
+          "hops": {
+            "type": "integer"
+          },
+          "in": {
+            "type": "string"
+          },
+          "of": {
+            "type": "string"
+          },
+          "replyTo": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "thread": {
+            "type": "string"
+          },
+          "via": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "agent",
+          "hops",
+          "of",
+          "text",
+          "thread",
+          "via"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.open": {
       ...actionChatOpen,
       input: {
@@ -603,6 +720,79 @@ export const chat: Feature = defineFeature({
         },
         "required": [
           "in"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "chat.post": {
+      ...actionChatPost,
+      input: {
+        "type": "object",
+        "properties": {
+          "again": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "approved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "call": {
+            "type": "string"
+          },
+          "chat": {
+            "type": "string"
+          },
+          "hops": {
+            "type": "integer"
+          },
+          "in": {
+            "type": "string"
+          },
+          "message": {
+            "type": "object"
+          },
+          "question": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "run": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          },
+          "thread": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "chat",
+          "hops",
+          "run",
+          "step",
+          "thread",
+          "trigger"
         ],
         "additionalProperties": false
       },
@@ -662,6 +852,82 @@ export const chat: Feature = defineFeature({
         "required": [
           "thread",
           "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "chat.replied": {
+      ...actionChatReplied,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "entry": {
+            "type": "string"
+          },
+          "home": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind"
+                ]
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "hops",
+              "thread",
+              "trigger"
+            ]
+          },
+          "hops": {
+            "type": "integer"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "await",
+              "notify"
+            ]
+          },
+          "reply": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "at",
+          "home",
+          "hops",
+          "mode",
+          "reply"
         ],
         "additionalProperties": false
       },
@@ -891,6 +1157,33 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.step": {
+      ...actionChatStep,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "step": {
+            "type": "integer"
+          },
+          "thread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "run",
+          "step",
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.stop": {
       ...actionChatStop,
       input: {
@@ -928,6 +1221,73 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.tool": {
+      ...actionChatTool,
+      input: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "approved": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "callId": {
+                "type": "string"
+              },
+              "chat": {
+                "type": "string"
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "in": {
+                "type": "string"
+              },
+              "retry": {
+                "type": "boolean"
+              },
+              "step": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string"
+              },
+              "turn": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "callId",
+              "thread",
+              "trigger"
+            ],
+            "additionalProperties": false
+          },
+          "input": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.unmark": {
       ...actionChatUnmark,
       input: {
@@ -938,6 +1298,30 @@ export const chat: Feature = defineFeature({
             "minimum": 1,
             "maximum": 500
           },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "chat.upgradeCalls": {
+      ...actionChatUpgradeCalls,
+      input: {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "chat.upgradeIntents": {
+      ...actionChatUpgradeIntents,
+      input: {
+        "type": "object",
+        "properties": {
           "dryRun": {
             "type": "boolean"
           }
@@ -990,6 +1374,9 @@ export const chat: Feature = defineFeature({
             "type": "string"
           },
           "detail": {
+            "type": "string"
+          },
+          "doing": {
             "type": "string"
           },
           "for": {
@@ -1122,40 +1509,12 @@ export const chat: Feature = defineFeature({
             "type": "number"
           },
           "job": {
-            "type": "object",
-            "properties": {
-              "computer": {
-                "type": "string"
-              },
-              "id": {
-                "type": "string"
-              },
-              "in": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "origin": {
-                "type": "object"
-              },
-              "scope": {
-                "type": "object"
-              }
-            },
-            "required": [
-              "computer",
-              "id"
-            ],
-            "additionalProperties": false
+            "type": "object"
           },
           "kind": {
             "type": "string"
           },
           "mode": {
-            "type": "string"
-          },
-          "outcome": {
             "type": "string"
           },
           "parked": {
@@ -1166,12 +1525,6 @@ export const chat: Feature = defineFeature({
             "items": {
               "type": "string"
             }
-          },
-          "replyHops": {
-            "type": "number"
-          },
-          "settledBy": {
-            "type": "string"
           },
           "silent": {
             "type": "boolean"
@@ -1278,6 +1631,9 @@ export const chat: Feature = defineFeature({
             "type": "string"
           },
           "at": {
+            "type": "string"
+          },
+          "call": {
             "type": "string"
           },
           "on": {
@@ -1486,6 +1842,9 @@ export const chat: Feature = defineFeature({
               "reason"
             ]
           },
+          "step": {
+            "type": "integer"
+          },
           "text": {
             "type": "string"
           },
@@ -1533,6 +1892,12 @@ export const chat: Feature = defineFeature({
           },
           "at": {
             "type": "string"
+          },
+          "awaits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "back": {
             "type": "object",
@@ -1617,6 +1982,40 @@ export const chat: Feature = defineFeature({
               }
             }
           },
+          "home": {
+            "type": "object",
+            "properties": {
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind"
+                ]
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "hops",
+              "thread",
+              "trigger"
+            ]
+          },
           "hops": {
             "type": "integer"
           },
@@ -1626,14 +2025,23 @@ export const chat: Feature = defineFeature({
           "knew": {
             "type": "string"
           },
+          "mode": {
+            "type": "string"
+          },
           "private": {
             "type": "boolean"
+          },
+          "quiet": {
+            "type": "integer"
           },
           "replyTo": {
             "type": "string"
           },
           "state": {
             "type": "object"
+          },
+          "step": {
+            "type": "string"
           },
           "stopped": {
             "type": "boolean"
@@ -1686,6 +2094,12 @@ export const chat: Feature = defineFeature({
                 "name",
                 "text"
               ]
+            }
+          },
+          "took": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "toolCalls": {
@@ -1886,7 +2300,6 @@ export const chat: Feature = defineFeature({
     },
   },
   processors: {
-    "chat.call": processorChatCall,
     "chat.failed": processorChatFailed,
     "chat.turn": processorChatTurn,
   },

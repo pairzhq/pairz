@@ -51,8 +51,10 @@ import {
   constant,
   forget,
   ident,
+  indexPayloads,
   type Layout,
   others,
+  PAYLOADS,
   prepare,
   remembered,
   type Row,
@@ -842,6 +844,27 @@ export async function postgresStore(options: {
         emitted.push({ ...value, id: value.id ?? crypto.randomUUID() });
       },
       /**
+       * One statement, by `events_action`: the tenant's events past their
+       * time, of these Actions, lose their payload and say so. Each answers
+       * its call when its result was kept whole apart.
+       */
+      async dropPayloads({ actions, before, limit }) {
+        await flush();
+        const rows = await run(
+          tx,
+          `UPDATE ${t("events")} SET data = (data - CASE WHEN type = 'action.started' THEN ` +
+            `'input' ELSE 'result' END) || '{"dropped": true}'::jsonb WHERE tenant = ${T} AND ` +
+            `seq IN (SELECT seq FROM ${t("events")} WHERE tenant = ${T} AND ${PAYLOADS} AND ` +
+            `(data ->> 'action') = ANY($1::text[]) AND at < $2 LIMIT $3) RETURNING CASE WHEN ` +
+            `type = 'action.completed' AND data @> '{"private": true}' THEN cause END AS private`,
+          [actions, before, limit],
+        );
+        return {
+          dropped: rows.length,
+          private: rows.flatMap((row) => row.private == null ? [] : [String(row.private)]),
+        };
+      },
+      /**
        * Maintenance SQL, as it is (runtime/maintain.ts), in a maintenance
        * transaction: alone, so no other write holds numbers for events it
        * might add to the log. The rows it changed are what this
@@ -1628,6 +1651,10 @@ export async function postgresStore(options: {
             if (options.maintenance) await discard();
           }
         }),
+    indexPayloads() {
+      if (closed) return Promise.reject(new Error("This store is closed."));
+      return indexPayloads(pool, schema);
+    },
     async index(collections) {
       const wanted = new Map<string, string>();
       for (const [collection, specs] of Object.entries(collections)) {
@@ -1650,16 +1677,25 @@ export async function postgresStore(options: {
       const key = `${schema}\u0000indexes`;
       const signature = [...wanted.keys()].sort().join(",");
       if (known.get(key) === signature) return;
-      // Making an index that exists still locks the table against writes: only missing ones.
-      const existing = new Set(
-        (await run(
-          writer,
-          `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = 'nodes' ` +
-            `AND indexname LIKE 'ix\\_%'`,
-          [schema],
-        )).map((row) => String(row.indexname)),
+      // Making an index that exists still locks the table against writes: only missing ones,
+      // and one a build cut short left invalid (made concurrently by hand), which goes first.
+      const found = await run(
+        writer,
+        `SELECT c.relname AS name, x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON ` +
+          `c.oid = x.indexrelid JOIN pg_class r ON r.oid = x.indrelid JOIN pg_namespace n ON ` +
+          `n.oid = c.relnamespace WHERE n.nspname = $1 AND r.relname = 'nodes' AND ` +
+          `c.relname LIKE 'ix\\_%'`,
+        [schema],
       );
-      for (const [name, ddl] of wanted) if (!existing.has(name)) await run(writer, ddl);
+      const existing = new Set(found.map((row) => String(row.name)));
+      const invalid = new Set(found.filter((row) => !row.valid).map((row) => String(row.name)));
+      for (const [name, ddl] of wanted) {
+        if (existing.has(name) && !invalid.has(name)) continue;
+        if (invalid.has(name)) {
+          await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+        }
+        await run(writer, ddl);
+      }
       // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
       // other versions of the app, which still declare them.
       const stale = [...existing].filter((name) => !wanted.has(name));

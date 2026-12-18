@@ -6,7 +6,6 @@ import {
   type Event,
   principalOf,
 } from "../../../runtime/mod.ts";
-import type { Intent } from "../collections/intent.ts";
 import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import { turnOf } from "../lib/agents.ts";
@@ -21,10 +20,12 @@ export default defineProcessor({
 
 /**
  * Writes an answer for a turn that failed for good, so whoever waits on it
- * resumes. A stopped turn (`chat.stop`) answers with what it had written,
- * when that was surely an answer (its turn offered no tools). A refusal
- * written for people (a failure made public: the org's spending check, a
- * web line's budget) answers in its own words.
+ * resumes, keeping the step it was taking as its live document showed it
+ * (kept in the owner's memory: after a restart, there's none). A stopped turn
+ * (`chat.stop`) answers with what it had written, when that was surely an
+ * answer (its turn offered no tools). A refusal written for people (a failure
+ * made public: the org's spending check, a web line's budget) answers in its
+ * own words.
  *
  * Its answer is its agent's, working for whom its turn did (the failed
  * event's actor), as an answer that came is: an agent waiting on it goes on
@@ -47,27 +48,27 @@ const failed = async (system: Context, event: Event) => {
   const ctx = asAgent(system, t.agent, t.thread, where, [], by);
   const messages = ctx.db.collection<Message>("message");
   if (await messages.findOne({ _id: `${run}:reply` })) return;
+  // The step it was taking, as it showed live: its calls, and what those that returned said.
+  const written = await ctx.db.collection<Live>("live").findOne({ _id: run });
+  const taking = written?.calls.length ? written : undefined;
   if (error.code === "cancelled") {
-    const [written, taking] = await Promise.all([
-      ctx.db.collection<Live>("live").findOne({ _id: run }),
-      ctx.db.collection<Intent>("intent").findOne({ _id: run }),
-    ]);
     // Text of a step it was taking stays that step's (the answer keeps it); so do words not yet
     // known to be an answer (its turn offers tools: they may have been a step's), which everyone in
     // the chat, a contact too, would read.
     const text = written?.text && written.open && !taking
       ? `${written.text} (stopped)`
       : "(stopped)";
-    return await answer(ctx, t, run, text, { stopped: true });
+    return await answer(ctx, t, run, text, { stopped: true, taking });
   }
   // A limit isn't the agent failing (the org's spending, a line's budget): it says what happened,
   // and who can change it, in words written for whoever's there.
   if (error.public || error.code === "credits" || error.code === "budget") {
     return await answer(ctx, t, run, error.message || "This org can't spend right now.", {
       failed: true,
+      taking,
     });
   }
-  await answer(ctx, t, run, `${t.agent} failed: ${toldOf(error)}`, { failed: true });
+  await answer(ctx, t, run, `${t.agent} failed: ${toldOf(error)}`, { failed: true, taking });
 };
 
 /** What anyone in the chat reads of a failure, a customer too. */

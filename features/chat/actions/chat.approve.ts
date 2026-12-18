@@ -9,12 +9,12 @@
  * conversation, or always, answers the agent's other asks it covers too,
  * each turn waiting on them carrying on. An answer handed back that waits
  * on its asker goes where they say: back where it came from, or to them
- * alone. Asked as an agent's step ran, it's answered once that step is
- * written (the card shows then): a moment before, it's refused (`busy`).
+ * alone. Asked as an agent's step runs, its question is written first: an
+ * answer before the step is, its turn takes once it is.
  */
-import { defineAction, failure, inPerson, invalid } from "../../../runtime/mod.ts";
+import { defineAction, inPerson, invalid } from "../../../runtime/mod.ts";
 import { type Answer, type Approval, ASKED } from "../collections/approval.ts";
-import { asking, letOrigin, said, told } from "../lib/asks.ts";
+import { letOrigin, said, told } from "../lib/asks.ts";
 import { BACK, handBack } from "../lib/delivery.ts";
 
 /** What the asking feature keeps of its own on an ask (computers: `computer`), for its grants too. */
@@ -37,11 +37,6 @@ export default defineAction({
           : `This takes ${asked.answers.join(", ")}.`,
       );
     }
-    if (!await asking(ctx, asked)) {
-      throw failure("busy", "It's still finishing what it was doing: answer in a moment.", {
-        public: true,
-      });
-    }
     const now = new Date().toISOString();
     if (asked.work === BACK) {
       // Answered once: whichever answer gets there first is where it goes.
@@ -57,13 +52,15 @@ export default defineAction({
       await letOrigin(ctx, { ...asked, origin: asked.origin, also });
       return { answered: true };
     }
-    await approvals.updateOne({ _id: asked._id }, {
+    // Answered once: a second click (or two tabs) finds it answered, and lets nothing more.
+    const { modifiedCount } = await approvals.updateOne({ _id: asked._id, status: "pending" }, {
       $set: {
         status: answer === "deny" ? "denied" : "allowed",
         ...(answer === "deny" ? {} : { grant: answer }),
         decided: now,
       },
     });
+    if (!modifiedCount) return { answered: false };
     if (answer !== "deny") {
       await ctx.db.collection("grant").insertOne({
         ...also,
@@ -72,7 +69,10 @@ export default defineAction({
         agent: asked.agent,
         work: asked.work,
         ...(answer === "always" ? {} : { thread: asked.thread }),
-        ...(answer === "once" ? { once: asked.detail } : {}),
+        // A yes once is for the call that asked, when one did: its run again uses it up.
+        ...(answer === "once"
+          ? { once: asked.detail, ...(asked.call ? { call: asked.call } : {}) }
+          : {}),
         at: now,
       });
     }
@@ -89,11 +89,8 @@ export default defineAction({
         ...(answer === "thread" ? { thread: asked.thread } : {}),
       });
       for (const other of covered) {
-        // One whose step isn't written yet is answered on its own card, by this yes already; one
-        // asked every time (staff's agent on someone else's computer) waits for its own.
-        if (
-          other._id === asked._id || !other.answers.includes(answer) || !await asking(ctx, other)
-        ) continue;
+        // One asked every time (staff's agent on someone else's computer) waits for its own.
+        if (other._id === asked._id || !other.answers.includes(answer)) continue;
         const { modifiedCount } = await approvals.updateOne(
           { _id: other._id, status: "pending" },
           { $set: { status: "allowed", grant: answer, decided: now } },

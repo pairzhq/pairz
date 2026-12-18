@@ -3,11 +3,12 @@
  * to approve. It drafts the agent (a name, an emoji, what it does, its
  * instructions, its kind of work) and where it would work: this space, or the
  * whole org's team. The person is asked as chat asks for everything (its
- * `ask`: a card in the conversation, Allow or No), and the turn waits. Only
- * what the person could do themselves goes: a space they manage, the org's
- * team if they run the org. Allowed, it's made (`agent.create`, as the app,
- * on the person's yes) and works there at once; the agent can hand it the
- * work. Never made without that yes.
+ * `ask`: a card in the conversation, Allow or No), and the turn waits; on
+ * their yes, it runs the call again (`<callId>:again`), which the yes lets.
+ * Only what the person could do themselves goes: a space they manage, the
+ * org's team if they run the org. Allowed, it's made (`agent.create`, as the
+ * app, on the person's yes) and works there at once; the agent can hand it
+ * the work. Never made without that yes.
  */
 import { type Context, personOf } from "pairz";
 import { ask, tool, type ToolContext } from "pairz/features/chat/contract";

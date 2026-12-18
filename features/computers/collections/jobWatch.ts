@@ -1,9 +1,9 @@
 /**
- * Jobs watched for their end (`computer.watch`): one an agent started in a
- * chat, for a person, its `_id` `<computer>:<job>` (lib/job-watch.ts). When
- * it ends, its agent is told there, as that person (as a routine's message
- * is theirs), and takes a turn; the watch goes. Only the feature's code
- * reads them.
+ * Jobs watched for their end, as releases before 1.0.0-rc.106 kept those
+ * started before calls: its `_id` `<computer>:<job>`. Nothing writes them
+ * now: a job its agent is told of is a `job`. They're here only for the
+ * migration that takes them into jobs, once, and deletes them
+ * (`computer.upgradeJobs`). The collection goes in a later release.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 
@@ -27,6 +27,7 @@ interface JobWatchFields {
   [field: string]: unknown;
 }
 
-export default defineCollection<JobWatchFields>({ indexes: [["computer"]] });
+// Nothing listens to them any more: deleting them logs nothing.
+export default defineCollection<JobWatchFields>({ events: false });
 
 export type JobWatch = JobWatchFields & { _id: string };

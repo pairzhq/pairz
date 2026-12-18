@@ -12,6 +12,7 @@ import { short } from "../../../../hosts/terminal/mod.ts";
 import type { Message } from "../../collections/message.ts";
 import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import { heldSaid } from "../held.ts";
+import { awaitOf } from "../awaits.ts";
 
 const size = (bytes: number) =>
   bytes < 1024
@@ -27,8 +28,10 @@ export const messageLine = (m: Message, ctx: ViewContext<ReactNode>) => {
     return <Text dimColor>{`  ⚙ ${m.from}: ${calls.join("; ")}`}</Text>;
   }
   const n = typeof ctx.hints.n === "number" ? `${`[${ctx.hints.n}]`.padStart(4)} ` : "";
-  const asked = m.to.includes(ctx.viewer?.name ?? "") && !m.replyTo && m.expectReply !== false
-    ? ctx.db.collection<{ pending?: string[] }>("call").findOne({ _id: m._id })
+  // Asked of the viewer: still awaited while the step that asked waits for their reply.
+  const viewer = ctx.viewer?.name ?? "";
+  const asked = m.to.includes(viewer) && !m.replyTo && m.mode === "await" && m.step
+    ? ctx.db.collection<Message>("message").findOne({ _id: m.step })
     : undefined;
   // A reply that went elsewhere: where, its person by name.
   const held = m.held
@@ -47,7 +50,7 @@ export const messageLine = (m: Message, ctx: ViewContext<ReactNode>) => {
           <Text dimColor>📎 {f.name} ({size(f.size)})</Text>
         </Box>
       ))}
-      {asked?.value?.pending?.includes(ctx.viewer?.name ?? "")
+      {asked?.value?.awaits?.includes(awaitOf(m._id, viewer))
         ? (
           <Box paddingLeft={2}>
             <Text dimColor>(your next message answers this)</Text>

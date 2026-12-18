@@ -1,12 +1,14 @@
-/** `send_message`: checking a call, building what it writes, and the tool as agents see it. */
-import { type Context, principalOf } from "../../../runtime/mod.ts";
+/**
+ * `send_message`: checking a call and building what it writes (`chat.post` writes it), and the
+ * tool as agents see it.
+ */
+import { type Context, principalOf, type Resources } from "../../../runtime/mod.ts";
 import type { LlmTool } from "../../models/contract.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { beyond, nameOf, namesFor } from "../../spaces/contract.ts";
 import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
-import { chatOf, subthreadOf } from "./chat-of.ts";
-import { starts } from "./delivery.ts";
+import { chatOf, isSubthread, subthreadOf } from "./chat-of.ts";
 import { previewOf, type Refused } from "./share.ts";
 import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
 
@@ -32,6 +34,19 @@ const RECEIPT = {
     "turn here.",
 };
 
+/**
+ * Whether a message after `hops` agent messages in a row may still go to an agent (the app's
+ * `maxHops`): past it, `chat.post` refuses it, and says so (`limitOf`).
+ */
+export const limitReached = (ctx: { resources: Resources }, hops: number) => {
+  const { maxHops } = settingsOf(ctx);
+  return maxHops !== undefined && hops > maxHops;
+};
+
+/** What a message refused at the hop limit says. */
+const limitOf = (ctx: { resources: Resources }) =>
+  `this conversation reached its limit of ${settingsOf(ctx).maxHops} agent messages in a row.`;
+
 export type Send = {
   output: string;
   message?: Message & { hops: number };
@@ -41,7 +56,7 @@ export type Send = {
    * (`chatOf`): archived, it comes back with it.
    */
   chat?: string;
-  /** How its result comes back (a call is recorded for it): absent, it's only a message. */
+  /** How its result comes back (to its run: see lib/delivery.ts): absent, it's only a message. */
   mode?: "await" | "notify";
   /** It goes to another space: trusted code writes it, once its person may. */
   across?: true;
@@ -90,6 +105,7 @@ async function handOver(
   space: string,
   where: string | undefined,
   approved: string[],
+  limited: boolean,
 ): Promise<Send> {
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
   const principal = principalOf(ctx.actor);
@@ -105,11 +121,7 @@ async function handOver(
   if (!roster.here.includes(to)) {
     return fail(`nobody called "${to}" answers there. You can message: ${roster.here.join(", ")}.`);
   }
-  if (!starts(ctx, t.hops + 1)) {
-    return fail(
-      `this conversation reached its limit of ${settingsOf(ctx).maxHops} agent messages in a row.`,
-    );
-  }
+  if (limited) return fail(limitOf(ctx));
   const text = String(input.text ?? "");
   if (!text) return fail("the message is empty.");
   // Its members would read it: what this work may read beyond them, its person says yes to first.
@@ -162,6 +174,7 @@ async function toChat(
   thread: string,
   where: string | undefined,
   approved: string[],
+  limited: boolean,
 ): Promise<Send> {
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
   const principal = principalOf(ctx.actor);
@@ -187,11 +200,7 @@ async function toChat(
   if (!roster.open && !roster.here.includes(to)) {
     return fail(`nobody called "${to}" answers there. You can message: ${roster.here.join(", ")}.`);
   }
-  if (!starts(ctx, t.hops + 1)) {
-    return fail(
-      `this conversation reached its limit of ${settingsOf(ctx).maxHops} agent messages in a row.`,
-    );
-  }
+  if (limited) return fail(limitOf(ctx));
   const text = String(input.text ?? "");
   if (!text) return fail("the message is empty.");
   // Whoever reads that chat would read it: beyond what they reach, its person says yes first.
@@ -241,7 +250,10 @@ const recipientsOf = (to: unknown): string[] => [
   ),
 ];
 
-/** Checks a `send_message` call and builds what it writes; nothing is written yet. */
+/**
+ * Checks a `send_message` call and builds what it writes; nothing is written yet. `limited`: the
+ * hop limit is reached, so it goes to no agent.
+ */
 export const prepare = async (
   ctx: Context,
   t: Turn,
@@ -255,6 +267,7 @@ export const prepare = async (
   where?: string,
   /** Where its person said yes to this call going, beyond what this work's bound shows. */
   approved: string[] = [],
+  limited = false,
 ): Promise<Send> => {
   const asked = recipientsOf(input.to);
   // A chat that's there already, other than this one, or another space: one agent at a time.
@@ -265,9 +278,11 @@ export const prepare = async (
     return { output: "Not sent: to another chat or space, send to one agent at a time." };
   }
   const one = { ...input, to: asked[0] };
-  if (chat && chat !== t.thread) return await toChat(ctx, t, id, one, chat, where, approved);
+  if (chat && chat !== t.thread) {
+    return await toChat(ctx, t, id, one, chat, where, approved, limited);
+  }
   if (space && space !== where) {
-    return await handOver(ctx, t, step, id, one, space, where, approved);
+    return await handOver(ctx, t, step, id, one, space, where, approved, limited);
   }
   if (space && !asked.length) return { output: "Not sent: you're working in that space already." };
   const team = await here();
@@ -276,9 +291,17 @@ export const prepare = async (
     ? { ...team.agents, ...await agentsNamed(ctx, unknown) }
     : team.agents;
   const text = String(input.text ?? "");
-  const place = (input.in ?? "thread") as "thread" | "subthread" | "new_thread";
+  const place = (input.in ?? "thread") as "thread" | "subthread" | "parent" | "new_thread";
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
   if (!text) return fail("the message is empty.");
+  // From a subthread, the thread it hangs from: the same send, said there.
+  const parent = place === "parent" ? await parentOf(ctx, t.thread) : undefined;
+  if (place === "parent" && !parent) {
+    return fail(
+      "you're not in a subthread, and in: parent posts in the thread a subthread hangs from. " +
+        "To post here, leave in out.",
+    );
+  }
   if (asked.includes(t.agent)) return fail("you can't message yourself.");
   const others = Object.keys(agents).filter((n) => n !== t.agent);
   let to = asked;
@@ -304,11 +327,7 @@ export const prepare = async (
     called = found.name;
   }
   const agent = !!agents[to[0]];
-  if (agent && !starts(ctx, t.hops + 1)) {
-    return fail(
-      `this conversation reached its limit of ${settingsOf(ctx).maxHops} agent messages in a row.`,
-    );
-  }
+  if (agent && limited) return fail(limitOf(ctx));
   const at = now();
   const inSpace = where ? { in: where } : {};
   // A person in this chat answers here, when they're back: what they say starts the agent's next
@@ -375,8 +394,21 @@ export const prepare = async (
       },
     };
   }
+  if (parent) {
+    return {
+      output: `Sent to ${called} in the thread this subthread hangs from${waits}`,
+      message: { ...base, thread: parent },
+      mode,
+    };
+  }
   return { output: `Sent to ${called}${waits}`, message: { ...base, thread: t.thread }, mode };
 };
+
+/** The thread a subthread hangs from; none when `thread` isn't a subthread. */
+async function parentOf(ctx: Context, thread: string): Promise<string | undefined> {
+  const found = await ctx.db.collection<Thread>("thread").findOne({ _id: thread });
+  return found && isSubthread(found) ? found.parent!.thread : undefined;
+}
 
 /** A name or an id, the same however it's spaced or capitalized (and without a leading `@`). */
 const plain = (s: string) =>
@@ -446,18 +478,20 @@ export function sendTool(
       "reply, and it shows once, with everyone it's for.",
       "To a person in this chat, it's said at once and your turn goes on: for word while you " +
       "work. To ask them something and stop until they answer, set mode await (or ask " +
-      "in your answer, which ends your turn). To an agent, or elsewhere " +
-      "(a subthread, a new thread, another chat or space), unless mode is notify, your " +
+      "in your answer, which ends your turn). To an agent, or elsewhere (a subthread or " +
+      "its parent, a new thread, another chat or space), unless mode is notify, your " +
       "turn pauses once this step's tools run, and resumes when every message you sent in it " +
       "has a reply: send several in one step to work in parallel. With mode notify, " +
-      "your turn goes on, and once every reply is in, they start your next turn here. Replies come " +
-      "back to you wherever they were written.",
-      "in: thread (here, for everyone), subthread (a side conversation hanging from your " +
-      "message, where the recipient also sees this conversation so far), new_thread (a " +
-      "separate conversation that starts from your message alone)." +
+      "your turn goes on, and a reply starts a turn of yours here (replies that come " +
+      "while you work, one turn). Replies come back to you wherever they were written.",
+      "in: where it goes. Left out, it's thread: here, in this conversation, for everyone in " +
+      "it. subthread, only if you choose to: a side conversation hanging from your message, " +
+      "where the recipient also sees this conversation so far. parent, from a subthread: the " +
+      "thread it hangs from. new_thread: a separate conversation that starts from your " +
+      "message alone." +
       (channels
-        ? " Here, conversations are a space's channels, few and long-lived: keep side " +
-          "work in a subthread, and start a new_thread only when someone asks for one."
+        ? " Here, conversations are a space's channels, few and long-lived: start a " +
+          "new_thread only when someone asks for one."
         : ""),
       "thread: a conversation that's there already, by its id (list_conversations lists them): another of " +
       "this space's, or one in another space where the person you work for can write. Who " +
@@ -481,14 +515,18 @@ export function sendTool(
             "conversations). Left out, the one person in this chat.",
         },
         text: { type: "string" },
-        in: { type: "string", enum: ["thread", "subthread", "new_thread"] },
+        in: {
+          type: "string",
+          enum: ["thread", "subthread", "parent", "new_thread"],
+          description: "Where it goes: thread (the default), subthread, parent or new_thread.",
+        },
         thread: { type: "string", description: "A chat that's there already, by its id." },
         space: { type: "string", description: "Another space's id, to hand work to its agents." },
         mode: {
           type: "string",
           enum: ["await", "notify"],
           description: "await (the default): your turn stops until they answer. notify: your " +
-            "turn goes on, and you're told, in a later turn here, once every reply is in. " +
+            "turn goes on, and you're told of each reply in a later turn here. " +
             "To a person in this chat, notify unless you say await.",
         },
         waitForReply: {

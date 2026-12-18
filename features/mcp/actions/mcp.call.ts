@@ -33,14 +33,17 @@
  *    (`contact.start`, `via: "mcp"`) and its chat in the line's space,
  *    shared with it on its own (`contact.chat`). Its opening is noted with
  *    the call's counts (`mcp_opening`), and goes once the chat is shared.
- * 6. **The tool runs** through chat's runner, as the contact: its input
- *    checked, its `ctx.agent` the client (`ChatGPT`), its `ctx.thread` the
- *    chat, its `ctx.callId` and `ctx.trigger` the step (the same however
- *    often a call cut short runs again: the key for what it does outside; a
- *    new call, the same request asked again later, has a new one). The
- *    route waits for it the line's `timeout`, and stops it past `stop` (its
- *    `ctx.signal` aborts): a tool that changes things, stopped, isn't done,
- *    and asked again runs again as itself, with `retry`.
+ * 6. **The tool runs** as an agent's call does, on the record
+ *    (`chat.tool`), as the contact: its input checked first (input that
+ *    doesn't fit is answered so, unrun and unrecorded), its `ctx.agent` the
+ *    client (`ChatGPT`), its `ctx.thread` the chat, its `ctx.callId` and
+ *    `ctx.trigger` the step (the same however often a call cut short runs
+ *    again: the key for what it does outside; a new call, the same request
+ *    asked again later, has a new one). The route waits for it the line's
+ *    `timeout`, and stops it past `stop` (its `ctx.signal` aborts): a tool
+ *    that changes things, stopped, isn't done, and asked again runs again
+ *    as itself, with `retry`. No turn waits here: a tool that would ask its
+ *    person something says in its output what it waits for.
  * 7. **The step** is written, as an agent's step is: a private message from
  *    the client in the chat (where the chat is now), with the call, what it
  *    was given (only input that fit the tool's schema; else a short note of
@@ -61,22 +64,15 @@
  * counts. The route then calls the Action, or answers the reads, as the
  * contact: its `allow` and the rules decide, as a browser's call.
  *
- * It isn't recorded: the step is the call's record, and a tool's own
- * Actions are recorded as they are.
+ * It isn't recorded itself: the tool's call is (`chat.tool`, under the
+ * receipt's step), and the step keeps it for the chat.
  */
-import {
-  type Context,
-  defineAction,
-  failure,
-  isPublic,
-  linksOf,
-  secretsOf,
-} from "../../../runtime/mod.ts";
-import type { Step, Thread } from "../../chat/contract.ts";
-import { runTool, toolsOf } from "../../chat/contract.ts";
+import { type Context, defineAction, failure, linksOf, secretsOf } from "../../../runtime/mod.ts";
+import type { Ran, Step, Thread } from "../../chat/contract.ts";
+import { toolsOf, unfit } from "../../chat/contract.ts";
 import { sameCallOf, threadOf } from "../lib/keys.ts";
 import { appOnly, hintsOf, READ, type Server, serverOf } from "../lib/settings.ts";
-import { FAILED, shown, toldOf } from "../lib/shown.ts";
+import { FAILED, shown } from "../lib/shown.ts";
 import { type Called, type Offering, RERUN_MS, RESEND_MS } from "../lib/called.ts";
 
 /** The most of a tool's output a widget is handed. */
@@ -227,19 +223,20 @@ export default defineAction({
     // people moved its chat.
     const here = there?.in ?? line.in;
     const placed = here === ctx.in ? ctx : ctx.as({ ...ctx.actor!, in: here });
-    const ran = await runTool(placed, input.tool, input.input, {
-      agent: line.client,
-      thread,
-      trigger: step,
-      callId: step,
-      retry: !!cut,
-    });
+    // Input that doesn't fit the tool never runs, nor reaches the record: only its step's short
+    // note of it is kept.
+    const ran = unfit(input.tool, tool, input.input) ??
+      await placed.call<Ran>("chat.tool", {
+        name: input.tool,
+        input: input.input,
+        at: { agent: line.client, thread, trigger: step, callId: step, retry: !!cut },
+      });
     // Only input that fit the tool's schema is kept as its input: anything else, as text.
     const given = ran.unchecked
       ? { unchecked: JSON.stringify(input.input).slice(0, 1_000) }
       : input.input;
     const call: Step = { id: input.call, name: input.tool, input: given, output: ran.output };
-    const told = ran.error === undefined ? undefined : toldOf(ran.error);
+    const told = ran.failed?.told;
     // What it answers, before it's written: the receipt keeps it, for the same call asked again.
     const text = told ?? await shown(ctx, line, call);
     await system.transaction(async (tx) => {
@@ -255,7 +252,7 @@ export default defineAction({
       }, UPSERT);
       // Done, unless it failed by accident (not a refusal it meant: those are its answer): then
       // the receipt stays begun, and the retry the model was told to make runs it again, as itself.
-      if (!readOnly && (ran.error === undefined || isPublic(ran.error))) {
+      if (!readOnly && (!ran.failed || ran.failed.public)) {
         await tx.db.collection("mcp_receipt").replaceOne({ _id: same }, {
           step,
           at: Date.now(),

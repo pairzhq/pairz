@@ -1,6 +1,7 @@
 /** Messages: what people and agents said, and agents' private steps (their tool calls). */
 import { defineCollection, type Json, people } from "../../../runtime/mod.ts";
 import { HISTORY } from "../lib/agents.ts";
+import { awaitedOf } from "../lib/awaits.ts";
 import { lineage } from "../lib/lineage.ts";
 import type { Integer, Step } from "../lib/types.ts";
 
@@ -25,8 +26,30 @@ interface MessageFields {
   also?: string;
   // Agent messages since the last person's message.
   hops?: Integer;
-  // The turn that wrote it.
+  // The turn that wrote it: its steps, its answer, and what it sent.
   turn?: string;
+  // Sent by a run with a mode (send_message's, a tool's question): `await`, its run waits for
+  // the reply (its step's `awaits`); `notify`, its run goes on, and a reply wakes its agent at
+  // home. `step` is the step that sent it.
+  mode?: string;
+  step?: string;
+  // Where what comes back to it goes: its run's thread, what the run answers, how many agent
+  // messages in a row led to it, and whom it works for. Only trusted code reads it.
+  home?: {
+    thread: string;
+    trigger: string;
+    hops: Integer;
+    by?: { kind: string; id: string; [field: string]: unknown };
+    [field: string]: unknown;
+  };
+  // A step's: the replies its run waits for, each `<message>\n<who owes it>` (lib/awaits.ts).
+  // Checked off as they come; empty, the run resumes.
+  awaits?: string[];
+  // The first message a run writes as it starts or resumes: the replies to its agent it read
+  // (lib/awaits.ts). A notification of one it read has nothing left to tell it.
+  took?: string[];
+  // Ms its sender may write on before agents answer it (`chat.send`'s `quiet`).
+  quiet?: Integer;
   failed?: boolean;
   // The space its thread is in.
   in?: string;
@@ -89,12 +112,14 @@ interface MessageFields {
 }
 
 export default defineCollection<MessageFields>({
-  // What it was told and its model's state are the agent's: people's reads and events go without.
-  private: ["told", "state"],
+  // What it was told, its model's state and whom its run works for are the agent's: people's reads
+  // and events go without.
+  private: ["told", "state", "home"],
   // A thread's messages by when they were written: every read of a conversation, an agent's
   // window, its history's. The answer to a question, by what it answers; a turn's own, when its
-  // turn runs again.
-  indexes: [["thread", "at"], ["replyTo"], ["turn"]],
+  // turn runs again; what runs working in a thread sent (a person's next message there may answer
+  // one of them).
+  indexes: [["thread", "at"], ["replyTo"], ["turn"], ["home.thread", "at"]],
   queries: {
     /**
      * Everything in a thread, oldest first, agents' private steps included.
@@ -144,10 +169,11 @@ export default defineCollection<MessageFields>({
      * What an agent sees in a thread, oldest first: the thread through its
      * lineage (shared messages and its own steps), and the replies to what it
      * sent elsewhere, in place of the messages it sent (its steps show them).
+     * A reply written in another thread says so (`elsewhere`: see `Visible`).
      */
     visible: {
       description: "What an agent sees in a thread, oldest first, with replies to what it sent",
-      run: async (messages, asked, ctx) => {
+      run: async (messages, asked, ctx): Promise<Visible[]> => {
         const params = asked as { thread: string; agent: string; since?: string };
         // Summarized (another feature's), from where it says; else a window that moves in batches.
         const recent = await lineage(ctx.db, params.thread, {
@@ -167,6 +193,7 @@ export default defineCollection<MessageFields>({
             .sort({ at: -1 })
             .limit(HISTORY))
             .filter((m) => m.thread !== params.thread)
+            .map((m) => ({ ...m, elsewhere: true as const }))
           : [];
         return [...recent, ...elsewhere]
           .filter((m) => !sent.has(m._id))
@@ -193,14 +220,8 @@ export default defineCollection<MessageFields>({
           },
           { sort: { at: -1 }, limit: 20 },
         );
-        if (!asked.length) return [];
-        // The calls still waiting on any of them (a message's, a tool's question), in one read.
-        const ids = asked.map((m) => m._id);
-        const open = new Set(
-          (await ctx.db.collection("call")
-            .find({ _id: { $in: ids }, mode: "await", "pending.0": { $exists: true } }))
-            .map((c) => c._id),
-        );
+        // Those a run still waits on them for (a message's, a tool's question), in one read.
+        const open = new Set((await awaitedOf(ctx.db, asked, params.person)).map((m) => m._id));
         return asked.filter((m) => open.has(m._id));
       },
     },
@@ -208,3 +229,10 @@ export default defineCollection<MessageFields>({
 });
 
 export type Message = MessageFields & { _id: string };
+
+/**
+ * A message as the `visible` query answers it: a reply it brings in from
+ * another thread than the one asked about says so (`elsewhere`), so the
+ * agent's prompt can say where it was written. Never stored.
+ */
+export type Visible = Message & { elsewhere?: true };

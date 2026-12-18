@@ -17,7 +17,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { type Approval, chat, type Message, tool } from "../mod.ts";
+import { type Approval, chat, type Message, type Step, tool } from "../mod.ts";
 import { routines } from "../../routines/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
@@ -29,9 +29,13 @@ const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
 const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
 
+/** The model's calls, in this test. */
+let thought = 0;
+
 /** "post <words> to <space>" (or "into <thread>") posts a note; told what came of it, it says so. */
 const script: LlmAdapter = {
   async *generate({ messages }) {
+    thought++;
     const last = messages.at(-1)!;
     if (last.role === "tool") {
       yield { type: "text", text: `tool said: ${text(last)}` };
@@ -124,6 +128,7 @@ const reader = defineFeature({
 });
 
 async function setup(fn: (s: Setup) => Promise<void>) {
+  thought = 0;
   const rt = await createRuntime({
     store: memoryStore(),
     features: [models, chat, spaces, identity, contacts, routines, app, reader],
@@ -185,12 +190,20 @@ test("yes, this once: the post goes, and the next one asks again", async () => {
   await setup(async (s) => {
     const thread = await s.say("post hello team to launch", { in: s.personal });
     const [asked] = await s.pending();
+    assertEquals(thought, 1);
     await s.answer(asked, "once");
     assertEquals(await s.notes("launch"), ["hello team"]);
     assertEquals(await s.pending(), []);
     const said = await s.history(thread);
     assert(said.some((m) => m.from === "ana" && m.text === "Yes, this once: Launch"));
     assertStringIncludes(await lastSaid(s, thread), "posted in launch");
+    // The call ran again on the yes (the grant it made lets it), in a step of its own, and the
+    // model went on once.
+    const again = said.flatMap((m) => (m.toolCalls ?? []) as Step[]).find((c) =>
+      c.id.endsWith(":again")
+    );
+    assertEquals(again?.output, "posted in launch");
+    assertEquals(thought, 2);
 
     // Used up: the same conversation's next post asks again.
     await s.say("post second to launch", { thread });

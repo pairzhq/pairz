@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtime": "1.0.0-rc.105",
+  "runtime": "1.0.0-rc.106",
   "features": [
     {
       "format": 1,
@@ -9,9 +9,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -698,9 +698,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -765,9 +765,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -1110,9 +1110,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -1199,9 +1199,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [
         {
@@ -2089,9 +2089,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -2178,9 +2178,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -2195,6 +2195,7 @@
             "covers",
             "decided",
             "detail",
+            "doing",
             "for",
             "grant",
             "in",
@@ -2246,6 +2247,9 @@
                 "type": "string"
               },
               "detail": {
+                "type": "string"
+              },
+              "doing": {
                 "type": "string"
               },
               "for": {
@@ -2397,11 +2401,8 @@
             "job",
             "kind",
             "mode",
-            "outcome",
             "parked",
             "pending",
-            "replyHops",
-            "settledBy",
             "silent",
             "thread",
             "to",
@@ -2436,40 +2437,12 @@
                 "type": "number"
               },
               "job": {
-                "type": "object",
-                "properties": {
-                  "computer": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "in": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "origin": {
-                    "type": "object"
-                  },
-                  "scope": {
-                    "type": "object"
-                  }
-                },
-                "required": [
-                  "computer",
-                  "id"
-                ],
-                "additionalProperties": false
+                "type": "object"
               },
               "kind": {
                 "type": "string"
               },
               "mode": {
-                "type": "string"
-              },
-              "outcome": {
                 "type": "string"
               },
               "parked": {
@@ -2480,12 +2453,6 @@
                 "items": {
                   "type": "string"
                 }
-              },
-              "replyHops": {
-                "type": "number"
-              },
-              "settledBy": {
-                "type": "string"
               },
               "silent": {
                 "type": "boolean"
@@ -2519,24 +2486,11 @@
             ]
           },
           "durable": true,
-          "recorded": true,
+          "recorded": false,
           "private": [],
           "shared": false,
           "vectors": [],
-          "indexes": [
-            [
-              "thread",
-              "agent"
-            ],
-            [
-              "kind",
-              "job.computer"
-            ],
-            [
-              "turn",
-              "parked"
-            ]
-          ],
+          "indexes": [],
           "queries": []
         },
         {
@@ -2651,6 +2605,7 @@
           "fields": [
             "agent",
             "at",
+            "call",
             "on",
             "once",
             "origin",
@@ -2666,6 +2621,9 @@
                 "type": "string"
               },
               "at": {
+                "type": "string"
+              },
+              "call": {
                 "type": "string"
               },
               "on": {
@@ -2892,6 +2850,7 @@
             "in",
             "open",
             "retry",
+            "step",
             "text",
             "thread",
             "turn",
@@ -2955,6 +2914,9 @@
                   "reason"
                 ]
               },
+              "step": {
+                "type": "integer"
+              },
               "text": {
                 "type": "string"
               },
@@ -3006,6 +2968,7 @@
           "fields": [
             "also",
             "at",
+            "awaits",
             "back",
             "drew",
             "expectReply",
@@ -3013,12 +2976,16 @@
             "files",
             "from",
             "held",
+            "home",
             "hops",
             "in",
             "knew",
+            "mode",
             "private",
+            "quiet",
             "replyTo",
             "state",
+            "step",
             "stopped",
             "subthread",
             "tap",
@@ -3026,6 +2993,7 @@
             "thread",
             "to",
             "told",
+            "took",
             "toolCalls",
             "turn",
             "via"
@@ -3038,6 +3006,12 @@
               },
               "at": {
                 "type": "string"
+              },
+              "awaits": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "back": {
                 "type": "object",
@@ -3122,6 +3096,40 @@
                   }
                 }
               },
+              "home": {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind"
+                    ]
+                  },
+                  "hops": {
+                    "type": "integer"
+                  },
+                  "thread": {
+                    "type": "string"
+                  },
+                  "trigger": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hops",
+                  "thread",
+                  "trigger"
+                ]
+              },
               "hops": {
                 "type": "integer"
               },
@@ -3131,14 +3139,23 @@
               "knew": {
                 "type": "string"
               },
+              "mode": {
+                "type": "string"
+              },
               "private": {
                 "type": "boolean"
+              },
+              "quiet": {
+                "type": "integer"
               },
               "replyTo": {
                 "type": "string"
               },
               "state": {
                 "type": "object"
+              },
+              "step": {
+                "type": "string"
               },
               "stopped": {
                 "type": "boolean"
@@ -3193,6 +3210,12 @@
                   ]
                 }
               },
+              "took": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "toolCalls": {
                 "type": "array"
               },
@@ -3228,6 +3251,7 @@
           "durable": true,
           "recorded": true,
           "private": [
+            "home",
             "state",
             "told"
           ],
@@ -3243,6 +3267,10 @@
             ],
             [
               "turn"
+            ],
+            [
+              "home.thread",
+              "at"
             ]
           ],
           "queries": [
@@ -4136,6 +4164,82 @@
           "helper": "people"
         },
         {
+          "name": "chat.notice",
+          "summary": "",
+          "input": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind"
+                ]
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "in": {
+                "type": "string"
+              },
+              "of": {
+                "type": "string"
+              },
+              "replyTo": {
+                "type": "string"
+              },
+              "run": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "via": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "agent",
+              "hops",
+              "of",
+              "text",
+              "thread",
+              "via"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "chat.open",
           "summary": "Opens an empty chat in a space",
           "input": {
@@ -4189,6 +4293,83 @@
             "maintenance": "no"
           },
           "helper": "people"
+        },
+        {
+          "name": "chat.post",
+          "summary": "",
+          "input": {
+            "type": "object",
+            "properties": {
+              "again": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string"
+              },
+              "approved": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "call": {
+                "type": "string"
+              },
+              "chat": {
+                "type": "string"
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "in": {
+                "type": "string"
+              },
+              "message": {
+                "type": "object"
+              },
+              "question": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "run": {
+                "type": "string"
+              },
+              "step": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "chat",
+              "hops",
+              "run",
+              "step",
+              "thread",
+              "trigger"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
         },
         {
           "name": "chat.prune",
@@ -4269,6 +4450,87 @@
             "maintenance": "no"
           },
           "helper": "inPerson"
+        },
+        {
+          "name": "chat.replied",
+          "summary": "",
+          "input": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "entry": {
+                "type": "string"
+              },
+              "home": {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind"
+                    ]
+                  },
+                  "hops": {
+                    "type": "integer"
+                  },
+                  "thread": {
+                    "type": "string"
+                  },
+                  "trigger": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "hops",
+                  "thread",
+                  "trigger"
+                ]
+              },
+              "hops": {
+                "type": "integer"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "await",
+                  "notify"
+                ]
+              },
+              "reply": {
+                "type": "string"
+              },
+              "step": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "at",
+              "home",
+              "hops",
+              "mode",
+              "reply"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "atomic": true,
+          "internal": true
         },
         {
           "name": "chat.say",
@@ -4516,6 +4778,39 @@
           "internal": true
         },
         {
+          "name": "chat.step",
+          "summary": "A step's model call, on the record",
+          "input": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "run": {
+                "type": "string"
+              },
+              "step": {
+                "type": "integer"
+              },
+              "thread": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "run",
+              "step",
+              "thread"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [
+            "state"
+          ],
+          "internal": true
+        },
+        {
           "name": "chat.stop",
           "summary": "Stops agents' turns in a conversation (and its subthreads)",
           "input": {
@@ -4570,6 +4865,77 @@
           "internal": true
         },
         {
+          "name": "chat.tool",
+          "summary": "One tool call, on the record",
+          "input": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "callId": {
+                    "type": "string"
+                  },
+                  "chat": {
+                    "type": "string"
+                  },
+                  "hops": {
+                    "type": "integer"
+                  },
+                  "in": {
+                    "type": "string"
+                  },
+                  "retry": {
+                    "type": "boolean"
+                  },
+                  "step": {
+                    "type": "string"
+                  },
+                  "thread": {
+                    "type": "string"
+                  },
+                  "trigger": {
+                    "type": "string"
+                  },
+                  "turn": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent",
+                  "callId",
+                  "thread",
+                  "trigger"
+                ],
+                "additionalProperties": false
+              },
+              "input": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "chat.unmark",
           "summary": "Takes the old marks off messages: each goes where only those who could read it see it",
           "input": {
@@ -4580,6 +4946,56 @@
                 "minimum": 1,
                 "maximum": 500
               },
+              "dryRun": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "no",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "yes"
+          },
+          "helper": "isMaintenance"
+        },
+        {
+          "name": "chat.upgradeCalls",
+          "summary": "Keeps the old calls as chat keeps what comes back now, then deletes them",
+          "input": {
+            "type": "object",
+            "properties": {
+              "dryRun": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "no",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "yes"
+          },
+          "helper": "isMaintenance"
+        },
+        {
+          "name": "chat.upgradeIntents",
+          "summary": "Keeps the old intents as the steps they were, then deletes them",
+          "input": {
+            "type": "object",
+            "properties": {
               "dryRun": {
                 "type": "boolean"
               }
@@ -4760,7 +5176,7 @@
         {
           "kind": "setting",
           "path": "chat.channels",
-          "summary": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default.",
+          "summary": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and start a new thread only when asked for one. Off by default.",
           "required": false,
           "type": "boolean"
         },
@@ -4806,9 +5222,6 @@
         "approval.created",
         "approval.updated",
         "approval.deleted",
-        "call.created",
-        "call.updated",
-        "call.deleted",
         "file.created",
         "file.updated",
         "file.deleted",
@@ -4826,24 +5239,10 @@
         "welcome.deleted"
       ],
       "listens": [
-        "call.updated",
         "processor.failed",
         "turn.requested"
       ],
       "processors": [
-        {
-          "name": "chat.call",
-          "on": [
-            "call.updated"
-          ],
-          "where": {
-            "changed": "pending",
-            "doc.pending.0": {
-              "$exists": false
-            }
-          },
-          "keyed": true
-        },
         {
           "name": "chat.failed",
           "on": [
@@ -5012,7 +5411,7 @@
               "name": "channels",
               "type": "boolean",
               "optional": true,
-              "doc": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and keep side work in subthreads, starting a new thread only when asked for one. Off by default.",
+              "doc": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and start a new thread only when asked for one. Off by default.",
               "secret": false
             },
             {
@@ -5041,9 +5440,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5138,9 +5537,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5231,9 +5630,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5365,9 +5764,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5523,9 +5922,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -6003,6 +6402,130 @@
           ]
         },
         {
+          "name": "job",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "agent",
+            "at",
+            "by",
+            "call",
+            "computer",
+            "ended",
+            "hops",
+            "id",
+            "in",
+            "kind",
+            "name",
+            "run",
+            "scope",
+            "thread"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind"
+                ]
+              },
+              "call": {
+                "type": "string"
+              },
+              "computer": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "hops": {
+                "type": "number"
+              },
+              "id": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "terminal"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "run": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "object",
+                "properties": {
+                  "folder": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "who": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "folder",
+                  "space",
+                  "who"
+                ]
+              },
+              "thread": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "at",
+              "computer",
+              "hops",
+              "id",
+              "in",
+              "name",
+              "scope",
+              "thread"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "computer"
+            ],
+            [
+              "run"
+            ]
+          ],
+          "queries": []
+        },
+        {
           "name": "jobWatch",
           "summary": "",
           "kind": "documents",
@@ -6081,15 +6604,11 @@
             ]
           },
           "durable": true,
-          "recorded": true,
+          "recorded": false,
           "private": [],
           "shared": false,
           "vectors": [],
-          "indexes": [
-            [
-              "computer"
-            ]
-          ],
+          "indexes": [],
           "queries": []
         },
         {
@@ -7266,6 +7785,31 @@
           "helper": "isMaintenance"
         },
         {
+          "name": "computer.upgradeJobs",
+          "summary": "Keeps the jobs agents are told of, kept the old ways, as jobs",
+          "input": {
+            "type": "object",
+            "properties": {
+              "dryRun": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "no",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "yes"
+          },
+          "helper": "isMaintenance"
+        },
+        {
           "name": "computer.upload",
           "summary": "Puts a file on a space's computer, in its folder there: where its bytes go",
           "input": {
@@ -7333,13 +7877,13 @@
           "input": {
             "type": "object",
             "properties": {
-              "call": {
-                "type": "string"
-              },
-              "id": {
+              "job": {
                 "type": "string"
               }
             },
+            "required": [
+              "job"
+            ],
             "additionalProperties": false
           },
           "recorded": true,
@@ -8088,7 +8632,7 @@
         },
         {
           "name": "terminal",
-          "summary": "Runs a command in your own shell on your person's computer, in this space's folder: bash on macOS and Linux, PowerShell on Windows (your context says which this computer has). Give it in command. Your working directory and environment persist between calls. It answers within about a second: if the command is still \"running\", call again with its commandId to see more, with its commandId and stdin to answer a prompt, or with its commandId and operation interrupt to stop it. For servers and other long-running commands (a long build, a test suite), use start_job instead: you're told in the chat when it ends.",
+          "summary": "Runs a command in your own shell on your person's computer, in this space's folder: bash on macOS and Linux, PowerShell on Windows (your context says which this computer has). Give it in command. Your working directory and environment persist between calls. It answers within about a second. A command still \"running\" then goes on, and you're told in this chat when it ends (its answer says so): don't call again only to see whether it's done. Meanwhile, call with its commandId to see more, with its commandId and stdin to answer a prompt, or with its commandId and operation interrupt to stop it. For servers and other commands that should keep running, use start_job.",
           "input": {
             "type": "object",
             "properties": {
@@ -8278,36 +8822,38 @@
         "envVar.created",
         "envVar.updated",
         "envVar.deleted",
-        "jobWatch.created",
-        "jobWatch.updated",
-        "jobWatch.deleted",
+        "job.created",
+        "job.updated",
+        "job.deleted",
         "preview.created",
         "preview.updated",
         "preview.deleted"
       ],
       "listens": [
-        "call.updated",
+        "action.completed",
         "member.deleted"
       ],
       "processors": [
-        {
-          "name": "computers.job-cancelled",
-          "on": [
-            "call.updated"
-          ],
-          "where": {
-            "changed": "outcome",
-            "doc.kind": "job",
-            "doc.outcome": "cancelled"
-          },
-          "keyed": false
-        },
         {
           "name": "computers.left",
           "on": [
             "member.deleted"
           ],
           "keyed": false
+        },
+        {
+          "name": "computers.stopped",
+          "on": [
+            "action.completed"
+          ],
+          "where": {
+            "action": "chat.stop",
+            "result.runs.0": {
+              "$exists": true
+            }
+          },
+          "keyed": false,
+          "start": "now"
         }
       ],
       "schedules": [
@@ -8409,7 +8955,7 @@
               "description": "Stops one of your background jobs (you aren't told it ended: you stopped it)."
             },
             "terminal": {
-              "description": "Runs a command in your own shell on your person's computer, in this space's folder: bash on macOS and Linux, PowerShell on Windows (your context says which this computer has). Give it in command. Your working directory and environment persist between calls. It answers within about a second: if the command is still \"running\", call again with its commandId to see more, with its commandId and stdin to answer a prompt, or with its commandId and operation interrupt to stop it. For servers and other long-running commands (a long build, a test suite), use start_job instead: you're told in the chat when it ends."
+              "description": "Runs a command in your own shell on your person's computer, in this space's folder: bash on macOS and Linux, PowerShell on Windows (your context says which this computer has). Give it in command. Your working directory and environment persist between calls. It answers within about a second. A command still \"running\" then goes on, and you're told in this chat when it ends (its answer says so): don't call again only to see whether it's done. Meanwhile, call with its commandId to see more, with its commandId and stdin to answer a prompt, or with its commandId and operation interrupt to stop it. For servers and other commands that should keep running, use start_job."
             },
             "web_search": {
               "description": "Searches the web: the top results, each a title, link and snippet. Open one with the browser to read it."
@@ -8509,6 +9055,7 @@
             "computer.enrolled",
             "computer.info",
             "computer.terminal",
+            "computer.terminal.wait",
             "computer.jobs.start",
             "computer.jobs.list",
             "computer.jobs.logs",
@@ -8606,9 +9153,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8657,9 +9204,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -8822,9 +9369,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -9056,9 +9603,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -9101,9 +9648,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [
         {
@@ -10192,9 +10739,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -10265,9 +10812,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -10353,9 +10900,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [
         {
@@ -11584,9 +12131,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11668,9 +12215,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -11745,9 +12292,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [
         {
@@ -12544,9 +13091,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -12631,9 +13178,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -12905,9 +13452,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -13708,9 +14255,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -13834,9 +14381,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -14090,7 +14637,6 @@
         "summary.deleted"
       ],
       "listens": [
-        "call.created",
         "message.created",
         "thread.deleted"
       ],
@@ -14098,7 +14644,6 @@
         {
           "name": "history.compact",
           "on": [
-            "call.created",
             "message.created"
           ],
           "where": {
@@ -14111,6 +14656,11 @@
               {
                 "doc.turn": {
                   "$exists": false
+                }
+              },
+              {
+                "doc.awaits.0": {
+                  "$exists": true
                 }
               },
               {
@@ -14209,9 +14759,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -14552,9 +15102,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -14850,9 +15400,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -15435,9 +15985,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -16161,9 +16711,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -16649,9 +17199,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16746,9 +17296,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16799,9 +17349,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -16863,9 +17413,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -17470,9 +18020,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17721,9 +18271,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -18101,9 +18651,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -18544,9 +19094,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -18595,9 +19145,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -19427,9 +19977,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19504,9 +20054,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -19960,9 +20510,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -20037,9 +20587,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -21394,9 +21944,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21486,9 +22036,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -21641,9 +22191,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21872,9 +22422,9 @@
       "requires": [],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -21964,9 +22514,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [
         {
@@ -22606,9 +23156,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -22685,9 +23235,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -22941,9 +23491,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -22996,9 +23546,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [
         {
@@ -23619,9 +24169,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -23709,9 +24259,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -24430,9 +24980,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24483,9 +25033,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -24538,9 +25088,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -25426,9 +25976,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -25951,9 +26501,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26140,9 +26690,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26194,9 +26744,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26474,9 +27024,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [
         {
@@ -28007,9 +28557,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.105"
+        "version": "1.0.0-rc.106"
       },
-      "runtime": "1.0.0-rc.105",
+      "runtime": "1.0.0-rc.106",
       "layer": "standard",
       "keeps": [],
       "indexes": [],

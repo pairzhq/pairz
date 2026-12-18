@@ -37,10 +37,11 @@ export function foldWork(
     steps.set(key, [...steps.get(key) ?? [], m]);
   }
   if (!steps.size) return { shown: said, work: {} };
-  // A turn's answer: its own message, in its thread, that isn't a step.
+  // A turn's answer: its own message, in its thread (`<turn>:reply`; what it sent carries its turn
+  // too).
   const answers = new Map<string, Message>();
   for (const m of said) {
-    if (step(m) || !m.turn) continue;
+    if (!m.turn || m._id !== `${m.turn}:reply`) continue;
     const key = `${m.thread}\n${m.turn}`;
     const own = steps.get(key);
     if (own && own[0].from === m.from && !answers.has(key)) answers.set(key, m);

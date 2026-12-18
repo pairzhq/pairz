@@ -230,7 +230,8 @@ test("errors: only a public one says its message; any other, coded or not, that 
   });
 });
 
-test("input that doesn't fit the tool's schema is kept as text, never as the tool's input", async () => {
+test("input that doesn't fit the tool's schema is kept as short text, never as the tool's input", async () => {
+  const store = memoryStore();
   await setup(async (s) => {
     // Input the schema refuses (`to` an object, a field it doesn't take): kept only as text.
     const odd = { to: { as: "an object" }, extra: { deep: [1, 2, 3] } };
@@ -240,7 +241,16 @@ test("input that doesn't fit the tool's schema is kept as text, never as the too
     const { input } = (step.toolCalls as Step[])[0];
     assertEquals(Object.keys(input ?? {}), ["unchecked"]);
     assertEquals((input as { unchecked: unknown }).unchecked, JSON.stringify(odd));
-  });
+    // A long one: its first 1,000 characters, and nothing of it on the record (no call ran).
+    const long = { to: "x".repeat(5_000), extra: "y".repeat(5_000) };
+    const wrong = await s.call("search", long, { session: "c" });
+    assertMatch(said(wrong), /search input/);
+    const kept = (await s.steps(thread)).flatMap((m) => m.toolCalls as Step[]).at(-1)!.input;
+    assertEquals((kept as { unchecked: string }).unchecked.length, 1_000);
+    const events = await store.events(0, 10_000_000);
+    assertEquals(events.filter((e) => JSON.stringify(e).includes("y".repeat(1_000))), []);
+    assertEquals(runs.search, undefined);
+  }, { store });
 });
 
 test("arguments holding a blob reference are refused: only the app writes those", async () => {

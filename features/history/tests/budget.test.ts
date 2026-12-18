@@ -8,7 +8,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createRuntime, defineAction, defineFeature, type Store } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat, type Prompt, tool } from "../../chat/mod.ts";
+import { chat, type Prompt, question, ranAgain, tool } from "../../chat/mod.ts";
 import { history, type Summary } from "../mod.ts";
 import { IMAGE, PAGE, pagesOf, weigh } from "../lib/weight.ts";
 import { windowStart } from "../../chat/lib/lineage.ts";
@@ -370,10 +370,10 @@ test("summarized: a turn's steps are weighed once, with its wait or its answer",
         fetch: tool({ description: "Fetches.", run: () => "page" }),
         approve: tool({
           description: "Asks first.",
-          run: (_input, ctx) =>
-            ctx.answer
-              ? `yes from ${ctx.answer.from}`
-              : (ctx.ask?.({ to: "ana", text: "May I?" }), "asked"),
+          run: async (_input, ctx) =>
+            ranAgain(ctx)
+              ? "answered"
+              : (await question(ctx, { to: "ana", text: "May I?" }), "asked"),
         }),
       },
       history: { summarizer: "script/cheap" },
