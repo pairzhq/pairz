@@ -919,6 +919,215 @@ each(
   },
 );
 
+/** Waits until `ready` says so (a few seconds at most). */
+const until = async (ready: () => Promise<boolean>, what: string) => {
+  for (let i = 0; i < 400 && !await ready(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert(await ready(), what);
+};
+
+each(
+  "a reply, then a person's message: two turns, the reply's answering nobody, then theirs",
+  async (make) => {
+    // The reply's turn is held until Ana has written: hers waits behind it, and is her own.
+    const holding = Promise.withResolvers<void>(), held = Promise.withResolvers<void>();
+    let n = 0;
+    const { runtime, calls, history } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        hold: () => n++ === 2 ? (holding.resolve(), held.promise) : undefined,
+        script: ({ turn }) =>
+          turn === 0
+            ? { send: [{ to: "helper", text: "Check.", in: "subthread", mode: "notify" }] }
+            : turn === 1
+            ? "Asked."
+            : turn === 2
+            ? "Noted the check."
+            : "Hello, Ana.",
+      },
+      helper: { script: () => "checked" },
+    });
+    const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+      text: "go",
+      from: "ana",
+    });
+    await holding.promise;
+    const { message } = await runtime.call<{ message: string }>("chat.send", {
+      thread,
+      text: "and?",
+      from: "ana",
+    });
+    held.resolve();
+    await runtime.idle();
+    const answers = (await history(thread)).filter((m) =>
+      m.from === "lead" && m._id.endsWith(":reply")
+    );
+    assertEquals(answers.map((m) => [m.text, m.to]), [
+      ["Asked.", ["ana"]],
+      ["Noted the check.", []],
+      ["Hello, Ana.", ["ana"]],
+    ]);
+    assertEquals(answers[2].replyTo, message);
+    assertEquals(calls.filter((c) => c.agent === "lead").length, 4);
+    await runtime.close();
+  },
+);
+
+each(
+  "a person's message, then a reply: one turn answers them, the reply taken in",
+  async (make) => {
+    // The lead's turn is held until Ana has written and then the helper replied: Ana's turn,
+    // queued first, takes the reply in, and the reply's own wake finds it taken.
+    const holding = Promise.withResolvers<void>(), held = Promise.withResolvers<void>();
+    const helped = Promise.withResolvers<void>();
+    let n = 0;
+    const { runtime, calls, history, store } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        hold: () => n++ === 1 ? (holding.resolve(), held.promise) : undefined,
+        script: ({ turn, messages }) =>
+          turn === 0
+            ? { send: [{ to: "helper", text: "Check.", in: "subthread", mode: "notify" }] }
+            : turn === 1
+            ? "Asked."
+            : `Hello, Ana (${
+              messages.some((m) => text(m).includes("checked")) ? "" : "un"
+            }checked).`,
+      },
+      helper: { hold: () => helped.promise, script: () => "checked" },
+    });
+    const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+      text: "go",
+      from: "ana",
+    });
+    await holding.promise;
+    const { message } = await runtime.call<{ message: string }>("chat.send", {
+      thread,
+      text: "and?",
+      from: "ana",
+    });
+    helped.resolve();
+    await until(
+      async () =>
+        (await store.find("message", { from: "helper" })).some((m) =>
+          String(m._id).endsWith(":reply")
+        ),
+      "the helper replied",
+    );
+    held.resolve();
+    await runtime.idle();
+    const answers = (await history(thread)).filter((m) =>
+      m.from === "lead" && m._id.endsWith(":reply")
+    );
+    assertEquals(answers.map((m) => [m.text, m.to, m.replyTo]), [
+      ["Asked.", ["ana"], answers[0].replyTo],
+      ["Hello, Ana (checked).", ["ana"], message],
+    ]);
+    // The reply's wake came, and went without a model call.
+    const woke = (await store.events(0)).filter((e) =>
+      e.type === "turn.requested" && e.data.agent === "lead" && e.data.notified
+    );
+    assertEquals(woke.length, 1);
+    assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
+    await runtime.close();
+  },
+);
+
+each(
+  "a turn waiting on two replies resumes once, however close together they come",
+  async (make) => {
+    // Each in its own subthread, so each reply is taken in by itself, at the same moment.
+    const both = Promise.withResolvers<void>();
+    let waiting = 0;
+    const gate = () => (++waiting === 2 && both.resolve(), both.promise);
+    const { runtime, calls, send, history, store } = await start(make, {
+      lead: {
+        tools: ["send_message"],
+        script: ({ turn, messages }) =>
+          turn === 0
+            ? {
+              send: [
+                { to: "a", text: "A?", in: "subthread" },
+                { to: "b", text: "B?", in: "subthread" },
+              ],
+            }
+            : `Both: ${messages.map(text).join(" | ")}`,
+      },
+      a: { hold: gate, script: () => "from a" },
+      b: { hold: gate, script: () => "from b" },
+    });
+    const { thread } = await send({ text: "go", from: "ana" });
+    const resumed = (await store.events(0)).filter((e) =>
+      e.type === "turn.requested" && e.data.agent === "lead" && e.data.turn
+    );
+    assertEquals(resumed.length, 1);
+    assertEquals(calls.filter((c) => c.agent === "lead").length, 2);
+    const answer = String((await history(thread)).at(-1)!.text);
+    assertMatch(answer, /from a/);
+    assertMatch(answer, /from b/);
+    await runtime.close();
+  },
+);
+
+each("replies to a stopped run start nothing", async (make) => {
+  // The helper never answers by itself: its replies come later, written as an agent's.
+  const { runtime, calls, store } = await start(
+    make,
+    {
+      lead: {
+        tools: ["send_message"],
+        script: () => ({
+          send: [
+            { to: "helper", text: "Check.", in: "subthread" },
+            { to: "helper", text: "Tell me.", in: "subthread", mode: "notify" },
+          ],
+        }),
+      },
+      helper: { hold: () => new Promise(() => {}), script: () => "late" },
+    },
+    {},
+    [forge],
+  );
+  const { thread, message } = await runtime.call<{ thread: string; message: string }>(
+    "chat.send",
+    { text: "go", from: "ana" },
+  );
+  const run = `${message}:lead`;
+  await until(
+    async () => (await store.find("message", { _id: `${run}:0` })).length === 1,
+    "the lead waits",
+  );
+  const { runs } = await runtime.call<{ runs: string[] }>("chat.stop", { thread });
+  assertEquals(runs[0], run);
+  await runtime.idle();
+  const before = (await store.events(0)).length;
+  const sent = (await store.find("message", { turn: run, step: `${run}:0` })) as Message[];
+  assertEquals(sent.length, 2);
+  for (const [i, m] of sent.entries()) {
+    await runtime.call("test.write", {
+      collection: "message",
+      doc: {
+        _id: `late-${i}`,
+        thread: m.subthread,
+        from: "helper",
+        to: ["lead"],
+        text: "late",
+        replyTo: m._id,
+        hops: 1,
+        at: new Date().toISOString(),
+      },
+    });
+  }
+  await runtime.idle();
+  const after = (await store.events(0)).slice(before).filter((e) =>
+    e.type === "turn.requested" && e.data.agent === "lead"
+  );
+  assertEquals(after, []);
+  assertEquals(calls.filter((c) => c.agent === "lead").length, 1);
+  const [step] = (await store.find("message", { _id: `${run}:0` })) as Message[];
+  assertEquals(step.awaits, []);
+  await runtime.close();
+});
+
 each(
   "a turn has a home: an answer from a subthread starts the asker's next turn where it asked",
   async (make) => {

@@ -139,8 +139,8 @@ export type ToolContext = Context & {
   callId: string;
   /**
    * In an agent's turn: the logical turn it runs in (the same across the waits it goes through),
-   * and how many agent messages in a row led to it. What a call records as its home (a message
-   * sent, a job started), so what comes back of it comes to that turn's thread.
+   * and how many agent messages in a row led to it. What it starts keeps them as its home (a
+   * message sent, a job started), so what comes back of it comes to that turn's thread.
    */
   turn?: string;
   hops?: number;

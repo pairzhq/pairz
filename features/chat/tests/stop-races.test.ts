@@ -438,6 +438,94 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
   });
 }
 
+// A fan-out's last replies at once: each checks itself off the step (a `$pull` of its own entry,
+// one statement on PostgreSQL), and its run resumes once, however they interleave.
+for (const [storeName, makeStore] of Object.entries(stores)) {
+  test(`${storeName} [1E]: concurrent last replies to a fan-out resume its run once, across 8 trials`, async () => {
+    const llmCalls = new Map<string, number>();
+    const adapter: LlmAdapter = {
+      async *generate({ messages, tags }) {
+        const run = tags?.turn ?? "unknown";
+        llmCalls.set(run, (llmCalls.get(run) ?? 0) + 1);
+        if (messages.some((m) => m.role === "tool")) {
+          yield { type: "text", text: "Both in." };
+          return;
+        }
+        for (const [i, to] of ["ana", "bob"].entries()) {
+          yield {
+            type: "tool_call",
+            call: {
+              id: `q${i}`,
+              name: "send_message",
+              input: { to, text: `${to}?`, in: "subthread" },
+            },
+          };
+        }
+      },
+    };
+    const app = defineFeature({
+      name: "app",
+      resources: {
+        provider: { m: { adapter: "m" } },
+        agents: {
+          asker: { instructions: "Hi.", model: "m/asker", tools: ["send_message"], default: true },
+        },
+      },
+      adapters: { llm: { m: adapter } },
+    });
+    const runtime = await createRuntime({
+      store: await makeStore(),
+      features: [models, chat, app],
+    });
+    try {
+      const bad: string[] = [];
+      for (let i = 0; i < 8; i++) {
+        // Ana and Bob both in the conversation, so the asker can ask each.
+        const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+          from: "ana",
+          to: [],
+          text: `Trip ${i}`,
+        });
+        await runtime.call("chat.send", { thread, from: "bob", to: [], text: "I'm in." });
+        const { message } = await runtime.call<{ message: string }>("chat.send", {
+          thread,
+          from: "ana",
+          to: ["asker"],
+          text: "Ask us.",
+        });
+        const run = `${message}:asker`;
+        await runtime.idle();
+        const asked: Message[] = [];
+        for (const person of ["ana", "bob"]) {
+          asked.push(
+            ...(await runtime.query<Message[]>("message.questions", { person }))
+              .filter((m) => m.turn === run),
+          );
+        }
+        await Promise.all(asked.map((m) =>
+          runtime.call("chat.send", {
+            thread,
+            from: m.to[0],
+            text: "yes",
+            replyTo: m._id,
+          })
+        ));
+        await runtime.idle();
+        const answer = await runtime.query<Message[]>("message.history", { thread })
+          .then((h) => h.find((m) => m._id === `${run}:reply`));
+        if (asked.length !== 2 || answer?.text !== "Both in." || llmCalls.get(run) !== 2) {
+          bad.push(
+            `trial ${i}: asked=${asked.length} calls=${llmCalls.get(run)} answer=${answer?.text}`,
+          );
+        }
+      }
+      assertEquals(bad, []);
+    } finally {
+      await runtime.close();
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Group 2: Recursive Stop
 // ---------------------------------------------------------------------------

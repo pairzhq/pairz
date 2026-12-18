@@ -1,12 +1,15 @@
 /**
  * `chat.upgradeCalls`: the `call` records of releases before rc.106, kept as
- * chat keeps what comes back now (lib/awaits.ts), then deleted. Of a run not
- * over, an open call (still owed a reply, not silenced by a stop) becomes
- * its message's `mode`, `step` and `home`; in `await` mode, its entries on
- * its step's `awaits` too, so a reply after the deploy checks it off and
- * resumes the run. A park whose replies were all in, its run not over, is
- * resumed (its resume's id is the one `chat.call` gave it: once, if it went
- * already). A job's call is computers' to take (`computer.upgradeJobs`).
+ * chat keeps what comes back now (lib/awaits.ts), then deleted. An open call
+ * (still owed a reply, not silenced by a stop) becomes its message's `turn`,
+ * `mode`, `step` and `home`, so a reply after the deploy goes back to its
+ * run: in `await` mode, while the run waits, its entries go on its step's
+ * `awaits` too, and the last reply resumes it; in `notify` mode, unless the
+ * run was stopped, a reply wakes its agent at home. A park whose replies were
+ * all in, its run not over, is resumed (its resume's id is the one
+ * `chat.call` gave it: once, if it went already). Its notify replies that
+ * came in already woke their agents then, and don't again. A job's call is
+ * computers' to take (`computer.upgradeJobs`).
  *
  * It runs by itself once, as the runtime first starts with it (chat's
  * `chat.upgradeCalls` schedule: a deploy), and operators call it
@@ -67,11 +70,14 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
     after = batch[batch.length - 1]._id;
     done.calls += batch.length;
     const runs = [...new Set(batch.map((c) => c.turn))];
-    const over = new Set(
-      (await messages.find({ _id: { $in: runs.map((run) => `${run}:reply`) } })).map((m) => m._id),
+    const answers = new Map(
+      (await messages.find({ _id: { $in: runs.map((run) => `${run}:reply`) } }))
+        .map((m) => [m._id, m]),
     );
     for (const call of batch) {
-      if (over.has(`${call.turn}:reply`)) continue;
+      // Nothing goes back to a stopped run, and a run that answered waits on nothing.
+      const answer = answers.get(`${call.turn}:reply`);
+      if (answer?.stopped || (answer && call.mode === "await")) continue;
       const open = call.pending.length > 0 && !call.silent;
       if (call.mode === "await" && call.parked) {
         const park = parks.get(call.parked) ?? { settled: true, asked: false, call };
