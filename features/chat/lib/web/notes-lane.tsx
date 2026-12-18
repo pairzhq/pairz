@@ -23,9 +23,10 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import type { Mentioned } from "./composer.tsx";
 import { handDraft } from "./handed.ts";
-import { setNotesOpen, useNotesOpen } from "./lane.ts";
+import { setNotesOpen, useNotesOpen, useThreadsOpen } from "./lane.ts";
 import { names } from "./who.ts";
-import { RepliesLane, useReplies } from "./replies.tsx";
+import { RepliesLane, type Step } from "./replies.tsx";
+import { ThreadsLane } from "./threads-lane.tsx";
 import { say } from "./words.ts";
 
 /** The one lane on the page, for the buttons that open it to name. */
@@ -90,31 +91,65 @@ export function NotesSwitch({ who, count }: { who: string; count?: number }): Re
   );
 }
 
+/** Where threads fold under their messages: the conversation's address, and the thread open. */
+export type Aside = {
+  /** The conversation's address, with no thread open. */
+  page: string;
+  in?: string;
+  /** The conversation, as the way down to a thread says it ("#launch"). */
+  name: string;
+  /** The thread the address opens beside it (`?thread=`), and the way down to it. */
+  open?: string;
+  steps: Step[];
+};
+
+/** A conversation's threads, listed beside it (see threads-lane.tsx). */
+export type Listing = {
+  chat: string;
+  in?: string;
+  /** The conversation's address threads open beside; without it, they open as pages. */
+  beside?: string;
+  name: string;
+};
+
 /**
  * The conversation, and beside it the notes' lane while it's open; or, where
- * threads fold under their messages (`aside`), the thread open, in its place.
+ * threads fold under their messages, the thread open (`aside`), else their
+ * list while it's open (`threads`), in its place.
  */
 export function WithNotes(
-  { who, lane, aside, children }: {
+  { who, lane, aside, threads, children }: {
     who: string;
     lane?: Lane;
-    aside?: { conversation: string; in?: string; name: string };
+    aside?: Aside;
+    threads?: Listing;
     children: ReactNode;
   },
 ): ReactNode {
   const notes = useNotesOpen(who) && !!lane;
-  const thread = useReplies(aside?.conversation ?? "");
-  const open = notes || (!!aside && !!thread);
+  const listed = useThreadsOpen(threads?.chat ?? "") && !!threads;
+  const thread = aside?.open;
+  const open = notes || listed || !!thread;
   return (
     <div className="chat-split" data-notes={open ? "open" : undefined}>
       <div className="chat-main">{children}</div>
       {aside && thread
         ? (
           <RepliesLane
-            conversation={aside.conversation}
-            message={thread}
+            page={aside.page}
+            open={thread}
             {...(aside.in ? { space: aside.in } : {})}
             name={aside.name}
+            steps={aside.steps}
+          />
+        )
+        : listed && threads
+        ? (
+          <ThreadsLane
+            chat={threads.chat}
+            {...(threads.in ? { space: threads.in } : {})}
+            {...(threads.beside ? { beside: threads.beside } : {})}
+            name={threads.name}
           />
         )
         : notes && lane

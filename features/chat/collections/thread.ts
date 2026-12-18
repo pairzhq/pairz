@@ -1,6 +1,7 @@
 /** Threads: conversations, which may fork from another at a message. */
 import type { Message } from "./message.ts";
 import { teamOf } from "../lib/agents.ts";
+import { isSubthread } from "../lib/chat-of.ts";
 import { conversationOf } from "../lib/notes.ts";
 import { said } from "../lib/summary.ts";
 import type { Integer } from "../lib/types.ts";
@@ -143,7 +144,8 @@ export default defineCollection<ThreadFields>({
      * go with them, unlisted).
      */
     recent: {
-      description: "The latest conversations the asker reads, newest first, or the archived ones",
+      description: "The latest conversations the asker reads, newest first, the archived ones, " +
+        "or the subthreads hanging from one's messages, at every depth",
       allow: people,
       run: async (threads, asked, ctx) => {
         const params = (asked === undefined ? {} : asked) as {
@@ -151,7 +153,10 @@ export default defineCollection<ThreadFields>({
           in?: string;
           archived?: boolean;
           channel?: boolean;
+          // The subthreads hanging from this thread's messages instead, at every depth.
+          under?: string;
         };
+        if (params.under) return await subthreads(threads, ctx, params.under, params.limit ?? 20);
         const shelved = params.archived === true;
         const found = await threads.find(
           {
@@ -166,13 +171,7 @@ export default defineCollection<ThreadFields>({
           { sort: { at: -1 }, limit: params.limit ?? 20 },
         );
         const recent = shelved ? found : await notesOut(threads, found);
-        // What they open and end with, read as whoever asks: what they may read, nothing more.
-        const ids = [...new Set(recent.flatMap((t) => [t.opened, t.latest]))]
-          .filter((id): id is string => !!id);
-        const read = ids.length
-          ? await ctx.db.collection<Message>("message").find({ _id: { $in: ids } })
-          : [];
-        const by = new Map(read.map((m) => [m._id, m]));
+        const by = await saying(ctx, recent.flatMap((t) => [t.opened, t.latest]));
         return recent.map((t) => ({
           ...t,
           first: said(by.get(t.opened ?? "")),
@@ -186,6 +185,72 @@ export default defineCollection<ThreadFields>({
 export type Thread = ThreadFields & { _id: string };
 
 type Finds = Pick<Collection<Thread>, "find">;
+
+/** A subthread as listed: what it opens and ends with, what it hangs from, and the way down. */
+export type Listed = Thread & {
+  first?: string;
+  last?: string;
+  // The message it hangs from.
+  root?: string;
+  // The subthreads it's in, from the one under the conversation down (none: right under it).
+  path?: { thread: string; title?: string; root?: string }[];
+};
+
+/** What messages say, by id, read as whoever asks: what they may read, nothing more. */
+async function saying(
+  ctx: { db: { collection<T>(name: string): Pick<Collection<T>, "find"> } },
+  ids: (string | undefined)[],
+): Promise<Map<string, Message>> {
+  const wanted = [...new Set(ids)].filter((id): id is string => !!id);
+  const read = wanted.length
+    ? await ctx.db.collection<Message>("message").find({ _id: { $in: wanted } })
+    : [];
+  return new Map(read.map((m) => [m._id, m]));
+}
+
+/**
+ * The subthreads hanging from `under`'s messages, at every depth, latest
+ * first: a read for each level down (another fork, `chat.fork`'s, isn't one).
+ * Each says what it hangs from, and the subthreads it's in (`path`).
+ */
+async function subthreads(
+  threads: Finds,
+  ctx: { db: { collection<T>(name: string): Pick<Collection<T>, "find"> } },
+  under: string,
+  limit: number,
+): Promise<Listed[]> {
+  const all = new Map<string, Thread>();
+  for (let level = [under]; level.length;) {
+    const found = (await threads.find({ "parent.thread": { $in: level }, fork: true }))
+      .filter(isSubthread)
+      .filter((t) => !all.has(t._id));
+    for (const t of found) all.set(t._id, t);
+    level = found.map((t) => t._id);
+  }
+  const latest = [...all.values()].sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0)
+    .slice(0, limit);
+  const above = (t: Thread): Thread[] => {
+    const up: Thread[] = [];
+    for (let at = all.get(t.parent!.thread); at; at = all.get(at.parent!.thread)) up.unshift(at);
+    return up;
+  };
+  const paths = new Map(latest.map((t) => [t._id, above(t)]));
+  const by = await saying(ctx, [
+    ...latest.flatMap((t) => [t.opened, t.latest, t.parent!.message]),
+    ...[...paths.values()].flat().map((t) => t.parent!.message),
+  ]);
+  return latest.map((t) => ({
+    ...t,
+    first: said(by.get(t.opened ?? "")),
+    last: said(by.get(t.latest ?? "")),
+    root: said(by.get(t.parent!.message)),
+    path: paths.get(t._id)!.map((p) => ({
+      thread: p._id,
+      ...(p.title ? { title: p.title } : {}),
+      ...(said(by.get(p.parent!.message)) ? { root: said(by.get(p.parent!.message)) } : {}),
+    })),
+  }));
+}
 
 /**
  * A page of chats as listed, without the staff notes of a chat that's

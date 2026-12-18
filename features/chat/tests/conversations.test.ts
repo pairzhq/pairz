@@ -6,11 +6,11 @@
  * conversations stay out; from the person's Personal space, which reaches
  * every space they do, another space's are listed with `in` and read by id.
  */
-import { assertMatch, assertNotMatch } from "@std/assert";
+import { assert, assertMatch, assertNotMatch } from "@std/assert";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { chat } from "../mod.ts";
+import { chat, type Message } from "../mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
@@ -126,6 +126,74 @@ test("an agent lists and reads conversations: its space's from anywhere, others'
     const [there] = outputs.splice(0);
     assertMatch(there, new RegExp(`Conversation ${pricing} \\(in space ${launch}\\)`));
     assertMatch(there, /Pricing: we settled on 12 a month/);
+  } finally {
+    await rt.close();
+  }
+});
+
+test("an agent lists this conversation's subthreads, by id, before the space's other conversations", async () => {
+  outputs = [];
+  const rt = await createRuntime({
+    store: memoryStore(),
+    features: [
+      models,
+      chat,
+      spaces,
+      identity,
+      contacts,
+      defineFeature({
+        name: "app",
+        resources: {
+          provider: { s: { adapter: "s" } },
+          agents: {
+            lead: {
+              instructions: "I lead.",
+              model: "s/one",
+              default: true,
+              tools: ["list_conversations"],
+            },
+          },
+        },
+        adapters: { llm: { s: script } },
+      }),
+    ],
+  });
+  try {
+    const { space: launch } = await rt.call<{ space: string }>("space.create", {
+      name: "Launch",
+    }, { actor: ana });
+    const sent = (input: Record<string, unknown>) =>
+      rt.call<{ thread: string }>("chat.send", input, { actor: ana }).then(async (r) => {
+        await rt.idle();
+        return r.thread;
+      });
+    const here = await sent({ in: launch, text: "Pricing first" });
+    const other = await sent({ in: launch, text: "Hiring next" });
+    const said = await rt.query<Message[]>("message.history", { thread: here }, { actor: ana });
+    const answer = said.find((m) => m.from === "lead")!;
+    // A reply under the lead's answer opens a subthread there.
+    const sub = await sent({ under: answer._id, text: "Why 12?" });
+    // A fork of it hangs from a message too, but it's another conversation, not a subthread.
+    const { thread: fork } = await rt.call<{ thread: string }>("chat.fork", {
+      thread: here,
+      message: answer._id,
+    }, { actor: ana });
+    // And one in it, under the reply that opened it.
+    const why = (await rt.query<Message[]>("message.history", { thread: sub }, { actor: ana }))
+      .find((m) => m.text === "Why 12?")!;
+    const nested = await sent({ under: why._id, text: "And 13?" });
+    await sent({ thread: here, text: "list" });
+    const [listed] = outputs.splice(0);
+    // Every level, latest first: each says what it hangs from, and the nested one where it is.
+    assertMatch(listed, new RegExp(`^Subthreads of this conversation:\n- ${nested} · `));
+    assertMatch(
+      listed,
+      new RegExp(`\n  hangs from: Why 12\\?\n  inside: “[^”\n]+”\n  opened: And 13\\?\n`),
+    );
+    assertMatch(listed, new RegExp(`\n- ${sub} · 2 messages[^\n]*\n  hangs from: `));
+    assertMatch(listed, /\n  opened: Why 12\?\n/);
+    assertMatch(listed, new RegExp(`Other conversations:\n- ${other}`));
+    assert(!listed.split("Other conversations:")[0].includes(fork), listed);
   } finally {
     await rt.close();
   }

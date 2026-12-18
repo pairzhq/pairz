@@ -10,7 +10,8 @@ import { WORK, type Written } from "../../lib/workloads.ts";
 export default tool({
   description: "Saves a file sent in this chat into this space's folder on a computer, where " +
     "commands and the other tools reach it (a zip to unpack, data to work on, an image to edit). " +
-    "file: its id, as its message shows it ([file … id file-…]). path: where in the folder " +
+    "file: its id, as its message shows it ([file … id …], or [sent: …, id …] for one you sent: " +
+    "from one computer to another, say). path: where in the folder " +
     "(default: its name, at the top); a file there is replaced.",
   run: async (input: {
     /**

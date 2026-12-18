@@ -53,6 +53,7 @@ import {
   ident,
   indexPayloads,
   type Layout,
+  making,
   others,
   PAYLOADS,
   prepare,
@@ -1672,39 +1673,62 @@ export async function postgresStore(options: {
           );
         }
       }
-      // A schema's indexes serve all its tenants: this process makes them once.
+      // A schema's indexes serve all its tenants: this process makes them once, and stores of
+      // it starting together (a runtime per tenant) wait on the one making them.
       const known = remembered(pool);
       const key = `${schema}\u0000indexes`;
       const signature = [...wanted.keys()].sort().join(",");
       if (known.get(key) === signature) return;
-      // Making an index that exists still locks the table against writes: only missing ones,
-      // and one a build cut short left invalid (made concurrently by hand), which goes first.
-      const found = await run(
-        writer,
-        `SELECT c.relname AS name, x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON ` +
-          `c.oid = x.indexrelid JOIN pg_class r ON r.oid = x.indrelid JOIN pg_namespace n ON ` +
-          `n.oid = c.relnamespace WHERE n.nspname = $1 AND r.relname = 'nodes' AND ` +
-          `c.relname LIKE 'ix\\_%'`,
-        [schema],
-      );
-      const existing = new Set(found.map((row) => String(row.name)));
-      const invalid = new Set(found.filter((row) => !row.valid).map((row) => String(row.name)));
-      for (const [name, ddl] of wanted) {
-        if (existing.has(name) && !invalid.has(name)) continue;
-        if (invalid.has(name)) {
-          await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+      const flights = making(pool);
+      const flight = `${key}\u0000${signature}`;
+      const already = flights.get(flight);
+      if (already) return await already;
+      /** The schema's indexes on its nodes, each with whether it's valid. */
+      const indexesOf = () =>
+        run(
+          writer,
+          `SELECT c.relname AS name, x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON ` +
+            `c.oid = x.indexrelid JOIN pg_class r ON r.oid = x.indrelid JOIN pg_namespace n ON ` +
+            `n.oid = c.relnamespace WHERE n.nspname = $1 AND r.relname = 'nodes' AND ` +
+            `c.relname LIKE 'ix\\_%'`,
+          [schema],
+        );
+      const work = (async () => {
+        // Making an index that exists still locks the table against writes: only missing ones,
+        // and one a build cut short left invalid (made concurrently by hand), which goes first.
+        const found = await indexesOf();
+        const existing = new Set(found.map((row) => String(row.name)));
+        const invalid = new Set(found.filter((row) => !row.valid).map((row) => String(row.name)));
+        for (const [name, ddl] of wanted) {
+          if (existing.has(name) && !invalid.has(name)) continue;
+          if (invalid.has(name)) {
+            await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+          }
+          try {
+            await run(writer, ddl);
+          } catch (error) {
+            // Another process sharing the schema made it at the same moment: Postgres says so
+            // as a duplicate in its own catalog, not as "already exists". There now, it's made.
+            const now = await indexesOf();
+            if (!now.some((row) => String(row.name) === name && row.valid)) throw error;
+          }
         }
-        await run(writer, ddl);
-      }
-      // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
-      // other versions of the app, which still declare them.
-      const stale = [...existing].filter((name) => !wanted.has(name));
-      if (stale.length && !(await others(counted(writer), schema, tenant))) {
-        for (const name of stale) {
-          await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+        // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
+        // other versions of the app, which still declare them.
+        const stale = [...existing].filter((name) => !wanted.has(name));
+        if (stale.length && !(await others(counted(writer), schema, tenant))) {
+          for (const name of stale) {
+            await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+          }
         }
+        known.set(key, signature);
+      })();
+      flights.set(flight, work);
+      try {
+        await work;
+      } finally {
+        flights.delete(flight);
       }
-      known.set(key, signature);
     },
     /**
      * One view per collection for the schema, showing the rows of one tenant:

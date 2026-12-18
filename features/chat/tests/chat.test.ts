@@ -421,7 +421,8 @@ each(
     // answered there.
     assertEquals(
       main.at(-1)!.text,
-      `Summary: [in subthread "Look into it."] researcher: saw ana → lead: Investigate | ` +
+      `Summary: [in subthread ${request.subthread} "Look into it."] researcher: saw ana → lead: ` +
+        `Investigate | ` +
         `${STARTS} | lead: Look into it.`,
     );
     assertEquals(calls.map((c) => c.agent), ["lead", "researcher", "lead"]);
@@ -451,8 +452,16 @@ each("a fork sees its parent only up to where it started, through every level", 
   // Three levels: the main thread, mid's subthread, deep's subthread inside it.
   assertEquals(
     calls.find((c) => c.agent === "deep")!.messages.map(text),
-    // Messages to someone else show who they were for; its subthread starts with the last.
-    ["ana → lead: first", "lead → mid: Ask about first", STARTS, "mid: Go deeper."],
+    // Messages to someone else show who they were for, and the subthread hanging from one; its
+    // subthread starts with the last.
+    [
+      "ana → lead: first",
+      `lead → mid: Ask about first [subthread ${
+        (await history(thread)).find((m) => m.text === "Ask about first")!.subthread
+      }]`,
+      STARTS,
+      "mid: Go deeper.",
+    ],
   );
   // Later messages in the main thread stay out of the first fork.
   await send({ thread, text: "second", from: "ana" });
@@ -1227,7 +1236,7 @@ each(
     assertEquals([last.thread, last.from, last.text], [
       thread,
       "lead",
-      'Got it: [in subthread "Check the numbers."] helper: numbers ok',
+      `Got it: [in subthread ${ask.subthread} "Check the numbers."] helper: numbers ok`,
     ]);
     assert(!sub.some((m) => m.from === "lead" && m.text?.startsWith("Got it")));
     assertEquals(calls.filter((c) => c.agent === "lead").length, 3);

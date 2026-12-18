@@ -4,7 +4,9 @@
  * chat offers beside it (`tools`: its staff notes' button); its menu, to
  * rename it, move it to another space (the command palette's space picker,
  * then who'll see it there), archive or restore it (given `archive`), or
- * start another chat there. On a phone, a way to start another (the
+ * start another chat there; a thread under a message (`hangs`) goes where
+ * its chat goes, so it's neither renamed nor moved alone, and with nothing
+ * to offer, there's no menu. On a phone, a way to start another (the
  * sidebar is tucked away there). Its end keeps clear of what
  * the shell puts at the page's top right (`--pairz-inset-end`: the side
  * panel's button).
@@ -44,6 +46,7 @@ export function Header(
     named = false,
     channel = false,
     starter = false,
+    hangs = false,
     peopleOnly,
   }: {
     title: string;
@@ -58,6 +61,8 @@ export function Header(
     channel?: boolean;
     /** It's its space's starter: it stays, neither moved nor archived. */
     starter?: boolean;
+    /** It's a thread under a message: it goes with its chat, neither renamed nor moved alone. */
+    hangs?: boolean;
     /**
      * Whether people talk here (no agent answers what names none): its menu switches it
      * (`chat.answering`). Without it, it doesn't.
@@ -75,6 +80,33 @@ export function Header(
 ): ReactNode {
   const shown = people.slice(0, 4);
   const personal = space?.kind === "personal";
+  const items = [
+    ...(hangs ? [] : [
+      {
+        label: say("rename"),
+        icon: "pencil" as const,
+        onSelect: () => openPalette(renameStep({ thread, title, call, channel: named })),
+      },
+    ]),
+    ...(starter || hangs ? [] : [
+      {
+        label: say("moveToSpace"),
+        icon: "move" as const,
+        onSelect: () =>
+          openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
+      },
+    ]),
+    ...(peopleOnly === undefined ? [] : [
+      {
+        label: peopleOnly ? say("agentsAnswerHere") : say("peopleOnlyChoose"),
+        icon: peopleOnly ? "sparkles" as const : "users" as const,
+        onSelect: () =>
+          void call("chat.answering", { thread, by: peopleOnly ? "agents" : "people" }),
+      },
+    ]),
+    ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),
+    ...(fresh ? [{ label: say("newChat"), icon: "compose" as const, href: fresh }] : []),
+  ];
   return (
     <header className="chat-head">
       <Title text={title} />
@@ -137,35 +169,7 @@ export function Header(
           />
         )
         : null}
-      <Menu
-        label={say("chatMore")}
-        align="end"
-        items={[
-          {
-            label: say("rename"),
-            icon: "pencil",
-            onSelect: () => openPalette(renameStep({ thread, title, call, channel: named })),
-          },
-          ...(starter ? [] : [
-            {
-              label: say("moveToSpace"),
-              icon: "move" as const,
-              onSelect: () =>
-                openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
-            },
-          ]),
-          ...(peopleOnly === undefined ? [] : [
-            {
-              label: peopleOnly ? say("agentsAnswerHere") : say("peopleOnlyChoose"),
-              icon: peopleOnly ? "sparkles" as const : "users" as const,
-              onSelect: () =>
-                void call("chat.answering", { thread, by: peopleOnly ? "agents" : "people" }),
-            },
-          ]),
-          ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),
-          ...(fresh ? [{ label: say("newChat"), icon: "compose" as const, href: fresh }] : []),
-        ]}
-      />
+      {items.length ? <Menu label={say("chatMore")} align="end" items={items} /> : null}
     </header>
   );
 }

@@ -191,7 +191,7 @@ export default {
   requires: ["models"],
   // What releases before rc.106 kept, kept as chat keeps it now, once per store, before anything
   // runs: a turn's uncommitted step (`intent`), then what its runs waited on (`call`).
-  upgrades: ["chat.upgradeIntents", "chat.upgradeCalls"],
+  upgrades: ["chat.upgradeIntents", "chat.upgradeCalls", "chat.upgradeFirstReplies"],
   // Every agent's model can be called as configured (the models feature says); a window by age
   // is in ms.
   async check(merged) {

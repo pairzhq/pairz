@@ -63,7 +63,9 @@ function shownAfter(m: Message, ctx: ViewContext): string {
 function labelOf(written: Written | undefined): string {
   if (!written) return "";
   if ("subthread" in written) {
-    return written.subthread ? `[in subthread "${written.subthread}"] ` : "[in a subthread] ";
+    return written.subthread
+      ? `[in subthread ${written.id} "${written.subthread}"] `
+      : `[in subthread ${written.id}] `;
   }
   if ("main" in written) return "[in the main conversation] ";
   return written.other
@@ -76,11 +78,14 @@ function labelOf(written: Written | undefined): string {
  * was told then), others' as labelled input. So is what it handed between
  * spaces itself: that was other work, in another chat, not this turn's. A
  * choice tapped says what it was (`[tapped: trip:123]`); an answer, what went
- * out after it, and its own message the files it sent (`[sent: logo.png]`).
+ * out after it, and its own message the files it sent (`[sent: logo.png, id …]`).
  * One standing where a reply went elsewhere (`held`) says where, in English.
  * As the prompt hands it on (`Placed`): one written elsewhere than the run's
- * place says where first (`[in subthread "…"]`), and the one the run's
- * subthread starts with comes after the marker that says so.
+ * place says where first (`[in subthread <id> "…"]`), and the one the run's
+ * subthread starts with comes after the marker that says so. One a subthread
+ * was opened with says which, after it (`[subthread <id>]`). What it sent
+ * itself from another run of its own (`self`) it reads as sent to it:
+ * `You → yourself: …`.
  */
 export default function messageView(m: Placed, ctx: ViewContext): LlmMessage[] {
   const shown = rendered(m, ctx);
@@ -90,18 +95,28 @@ export default function messageView(m: Placed, ctx: ViewContext): LlmMessage[] {
 /** The message itself, as `messageView` says. */
 function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   const me = ctx.viewer?.name;
+  // The reply that opened a subthread here, later: that it's there, and who opened it. What's
+  // said there stays there (staff's, under a chat shared with a contact, too).
+  if (m.opened) {
+    const who = nameOf(m.from, namesIn(ctx, [m.from]));
+    return [{ role: "user", text: `${labelOf(m.written)}${who} started this subthread.` }];
+  }
   const handed = m.via?.kind === DELEGATED;
   const then = shownAfter(m, ctx);
   // A reply held elsewhere: where it went, its person by name.
   const held = m.held?.for ? [m.held.for] : [];
   const text = (names: Record<string, string>) =>
     m.held ? heldTold(m, held.length ? nameOf(held[0], names) : undefined) : m.text;
-  if (m.from !== me || handed) {
+  if (m.from !== me || handed || m.self) {
     // People by name (an agent's own name is as it is).
     const names = namesIn(ctx, [m.from, ...m.to, ...held]);
-    const to = !me || m.to.includes(me) || !m.to.length
+    const to = m.self
+      ? ` → ${m.to.map((who) => who === me ? "yourself" : nameOf(who, names)).join(", ")}`
+      : !me || m.to.includes(me) || !m.to.length
       ? ""
       : ` → ${m.to.map((who) => nameOf(who, names)).join(", ")}`;
+    // The subthread it opened: by its id, to say something there or read it.
+    const hangs = m.hangs ? ` [subthread ${m.hangs}]` : "";
     const { text: notes, files } = attached(m, ctx);
     // Sent for them, not typed now: they may not be there to answer.
     const via = m.via ? ` (via ${m.via.kind} "${m.via.name}")` : "";
@@ -110,7 +125,7 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
       role: "user",
       text: `${labelOf(m.written)}${m.from === me ? "You" : nameOf(m.from, names)}${via}${to}: ${
         text(names) ?? ""
-      }${tapped}${notes}${then}`,
+      }${hangs}${tapped}${notes}${then}`,
       ...(files.length ? { files } : {}),
     }];
   }
@@ -121,8 +136,10 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   // Its model's state goes back with it: thinking, signatures (only to the model that wrote them).
   const state = m.state ? { state: m.state as LlmState } : {};
   if (!m.toolCalls?.length) {
-    // Files it sent (`chat.say`'s), as it's told them: `[sent: logo.png]`.
-    const sent = m.files?.length ? `[sent: ${m.files.map((f) => f.name).join(", ")}]` : "";
+    // Files it sent (`chat.say`'s), as it's told them, with their ids: `[sent: logo.png, id …]`.
+    const sent = m.files?.length
+      ? `[sent: ${m.files.map((f) => `${f.name}, id ${f.id}`).join("; ")}]`
+      : "";
     const said = [text(held.length ? namesIn(ctx, held) : {}), sent].filter(Boolean).join("\n");
     return [...told, { role: "assistant", text: `${said}${then}`, ...state }];
   }

@@ -32,6 +32,10 @@ A chat shared with someone outside its space (a contact) has staff notes beside 
 its team's alone, in a lane opened from its header, or a switch on a phone), where agents look
 things up and draft replies that go on to the chat, reviewed, as the person's own.
 
+Where threads fold under their messages (channels'), the one the address names opens beside the
+conversation (`chat.replies`), and its header's "Threads" lists them all, at every depth, latest
+first (`chat.threads`).
+
 In a chat, what agents wait on you for shows over where you type, once their turn is over
 (`chat.asks`): a card each, with only the answers it takes (`chat.approve`), and keys for them (the
 arrows move between its answers; 1, 2, 3… answer); in other chats, at the top of the sidebar
@@ -88,8 +92,9 @@ Nobody calls it: it has no Actions, tools or routes.
 Its Views show on the web.
 
 - **On the web:** `chat.asks`, `chat.moving`, `chat.notes`, `chat.palette`, `chat.replies`,
-  `chat.waiting`, `chat.waiting.rail`, `chats`, `chats.archived`, `chats.others`, `chats.recent`,
-  `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`, `web.message`, `web.thread`.
+  `chat.threads`, `chat.waiting`, `chat.waiting.rail`, `chats`, `chats.archived`, `chats.others`,
+  `chats.recent`, `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`, `web.message`,
+  `web.thread`.
 - **What it adds to resources:** `conversation` (`asks`), `palette` (`chats`), `sidebar` (`asks`,
   `start`), `spaceSidebar` (`chats`), `spaceTabs` (`chats`), `suggestions` (`draft`, `explain`,
   `names`, `week`), `threads` (`create`, `landing`, `named`, `replies`).
@@ -102,7 +107,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`chat`](chat.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.106`.
+It ships with `pairz@1.0.0-rc.107`.
 
 ## Listing
 

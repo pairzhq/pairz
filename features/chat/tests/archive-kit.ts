@@ -51,7 +51,8 @@ type Move =
   };
 
 /** What the last message an agent saw said, past who said it ("ana → lead: x" is "x"). */
-const words = (m: LlmMessage) => text(m).replace(/^[^:]*: /, "");
+// Without where it was written (`[in subthread <id> "…"] `), nor who said it.
+const words = (m: LlmMessage) => text(m).replace(/^\[in [^\]]*\] /, "").replace(/^[^:]*: /, "");
 
 const moves: Record<string, (last: LlmMessage) => Move> = {
   lead: (last) => {

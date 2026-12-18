@@ -53,7 +53,7 @@ Nothing to set. It reads `billing` and `org`, resource kinds the app and other f
 
 It builds on no other feature.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.106`, for `pairz` `1.0.0-rc.106`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.107`, for `pairz` `1.0.0-rc.107`: install
 it beside `pairz`.
 
 ## Listing

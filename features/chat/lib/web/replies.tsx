@@ -2,22 +2,29 @@
  * Threads under a message, as channels show them (`threads.replies:
  * "folded"`): the message says "3 replies · Ana, Maya · 10:42" and opens
  * them in a lane beside the conversation (over it on a phone, with a way
- * back), the staff notes' lane's place. The lane (kind `chat.replies`, item
- * the message `{ _id }`, hints `{ in, channel, name }`) shows the message, its
- * replies, what agents write there, and where you type: the first reply makes
- * the thread (`chat.send`'s `under`), and "Also send to #name" says it in the
- * channel too. Opened as a page (a notification's tap), a thread says what
- * it's in, with the way back. Which thread is open is the page's, per
- * conversation: nothing is kept.
+ * back), the staff notes' lane's place. Which thread is open is the page's
+ * address (`?thread=<message>:sub`), so a reload keeps it, a link opens it,
+ * and Back closes it. The lane (kind `chat.replies`, item the message
+ * `{ _id }`, hints `{ in, name, nested, beside }`) shows the message, its
+ * replies, what agents write there, and where you type: the first reply
+ * makes the thread (`chat.send`'s `under`), and "Also send to #name" says it
+ * where the thread hangs too. Its messages work as the channel's: each
+ * offers "Reply in thread", and says its own thread's replies. There's one
+ * lane: a thread opened from it takes its place, and the lane's head says
+ * the way down to it (`#launch › Can you check… › The numbers…`), each step
+ * opening there, the channel's closing the lane. Opened as a page (a
+ * notification's tap, the lane's "open as a page"), a thread says the same
+ * way down, and a thread opened from it is a page too.
  */
 import { type ReactNode, useSyncExternalStore } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Button, Icon, IconButton, LazyView } from "../../../../hosts/web/mod.ts";
+import { go, Icon, IconButton, LazyView } from "../../../../hosts/web/mod.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import { subthreadOf } from "../chat-of.ts";
 import { talk } from "./conversation.tsx";
 import { NotesLoading, pathOf } from "./notes-lane.tsx";
+import { firstWords } from "./plain.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
@@ -30,26 +37,11 @@ const changed = () => {
   for (const listener of listeners) listener();
 };
 
-/** The message whose thread is open beside each conversation, by the conversation's id. */
-const open = new Map<string, string>();
-/** Threads whose next reply goes to their channel too ("Also send to #name"). */
+/** Threads whose next reply goes where they hang too ("Also send to #name"). */
 const also = new Set<string>();
 
-export function openReplies(conversation: string, message: string): void {
-  open.set(conversation, message);
-  changed();
-}
-
-export function closeReplies(conversation: string): void {
-  open.delete(conversation);
-  changed();
-}
-
-/** The message whose thread is open beside `conversation`, for a component. */
-export function useReplies(conversation: string): string | undefined {
-  const get = () => open.get(conversation);
-  return useSyncExternalStore(subscribe, get, get);
-}
+/** The address's parameter that says which thread is open beside a conversation. */
+const OPEN = "thread";
 
 /** The message a thread hangs from, by the thread's id (`<message>:sub`). */
 export const rootOf = (thread: string): string | undefined =>
@@ -59,10 +51,79 @@ export const rootOf = (thread: string): string | undefined =>
 export const hangs = (thread: Pick<Thread, "_id" | "fork" | "parent">): boolean =>
   !!thread.fork && !!thread.parent && thread._id === subthreadOf(thread.parent.message);
 
+/** The thread the address says is open beside the conversation (`hints.query`), if it's one. */
+export function openIn(query: unknown): string | undefined {
+  const asked = (query as Record<string, unknown> | undefined)?.[OPEN];
+  return typeof asked === "string" && rootOf(asked) ? asked : undefined;
+}
+
+/** A conversation's address (`page`), with `thread` open beside it, or none. */
+export function besideOf(page: string, thread?: string): string {
+  const [path, search = ""] = page.split("?");
+  const query = new URLSearchParams(search);
+  if (thread) query.set(OPEN, thread);
+  else query.delete(OPEN);
+  const said = query.toString();
+  return said ? `${path}?${said}` : path;
+}
+
+/** Where the thread `sub` opens: beside the conversation whose address is `beside`, else as a page. */
+export const repliesPath = (sub: string, beside?: string, space?: string): string =>
+  beside ? besideOf(beside, sub) : pathOf(sub, space);
+
+/** What a message says, in words: its text, or a voice message's transcript. */
+const wordsOf = (m: Message) => m.text || m.files?.find((f) => f.transcript)?.transcript;
+
+/**
+ * What a thread under a message is called: its title, else the first words
+ * of what the message it hangs from says (up to `most` characters), else
+ * "Thread".
+ */
+export const calledBy = (title: string | undefined, said: string | undefined, most = 40): string =>
+  firstWords(title, most) || firstWords(said, most) || say("threadTitle");
+
+/** What a thread under a message is called, by its document and that message (`calledBy`). */
+export const threadName = (
+  thread: Pick<Thread, "title"> | null | undefined,
+  root: Message | null | undefined,
+  most = 40,
+): string => calledBy(thread?.title, root ? wordsOf(root) : undefined, most);
+
+/** A thread on the way down to the one open, and what it's called. */
+export type Step = { thread: string; name: string };
+
+/** The most levels of threads read up from one (where messages loop, it stops there). */
+const DEEPEST = 16;
+
+/**
+ * The way down to a thread under a message, from the conversation it's all
+ * in (`chat`): each thread, outermost first, with its name, read up through
+ * the messages they hang from. Undefined while it's read; `chat` left out
+ * when a message on the way isn't there to see.
+ */
+export function trailOf(
+  ctx: ViewContext<ReactNode>,
+  sub: string,
+): { chat?: string; steps: Step[] } | undefined {
+  const steps: Step[] = [];
+  let at = sub;
+  for (let level = 0; level < DEEPEST; level++) {
+    const root = rootOf(at);
+    if (!root) return { chat: at, steps };
+    const message = ctx.db.collection<Message>("message").findOne({ _id: root }).value;
+    if (message === undefined) return undefined;
+    const thread = ctx.db.collection<Thread>("thread").findOne({ _id: at }).value;
+    steps.unshift({ thread: at, name: threadName(thread, message) });
+    if (!message) return { steps };
+    at = message.thread;
+  }
+  return { steps };
+}
+
 /** Under a message: how many replies, who wrote them, when last, and whether an agent writes. */
 export type Replies = { count: number; at?: string; who: string[]; writing: boolean };
 
-/** What a message with a thread shows under it, opening it beside. */
+/** What a message with a thread shows under it, opening it. */
 export function RepliesButton(
   { replies, open: show }: { replies: Replies; open(): void },
 ): ReactNode {
@@ -78,15 +139,51 @@ export function RepliesButton(
   );
 }
 
-/** The conversation's lane with the thread open: its head, then the thread. */
-export function RepliesLane(
-  { conversation, message, space, name }: {
-    conversation: string;
-    message: string;
-    space?: string;
-    name: string;
+/**
+ * Where a thread is: its conversation, then each thread down to it, each but
+ * the last a link there (`href`).
+ */
+export function Trail(
+  { chat, steps }: {
+    chat: { name: string; href: string };
+    steps: (Step & { href: string })[];
   },
 ): ReactNode {
+  return (
+    <nav className="thread-trail" aria-label={say("threadTrail")}>
+      <ol>
+        <li>
+          <a href={chat.href}>{chat.name}</a>
+        </li>
+        {steps.map((step, i) => (
+          <li key={step.thread}>
+            {i < steps.length - 1
+              ? <a href={step.href}>{step.name}</a>
+              : <span aria-current="page">{step.name}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** The conversation's lane with a thread open: its head, with the way down to it, then the thread. */
+export function RepliesLane(
+  { page, open, space, name, steps }: {
+    /** The conversation's address, with no thread open: where closing the lane goes. */
+    page: string;
+    /** The thread open (`<message>:sub`). */
+    open: string;
+    space?: string;
+    /** The conversation, as the way down says it ("#launch"). */
+    name: string;
+    /** The threads down to the one open, outermost first (none while they're read). */
+    steps: Step[];
+  },
+): ReactNode {
+  const close = () => go(page);
+  // A thread inside another sends there too, by its name; a thread in the conversation, there.
+  const above = steps.length > 1 ? steps[steps.length - 2].name : name;
   return (
     <aside className="notes-lane thread-lane" aria-label={say("threadTitle")}>
       <header className="notes-head">
@@ -95,32 +192,40 @@ export function RepliesLane(
           size="sm"
           label={say("threadClose")}
           className="thread-back"
-          onClick={() => closeReplies(conversation)}
+          onClick={close}
         />
         <div className="notes-head-text">
           <h2>{say("threadTitle")}</h2>
-          <p>{say("threadIn", { name })}</p>
+          <Trail
+            chat={{ name, href: page }}
+            steps={steps.map((step) => ({ ...step, href: besideOf(page, step.thread) }))}
+          />
         </div>
         <IconButton
           icon="external"
           size="sm"
           label={say("threadAsPage")}
-          href={pathOf(subthreadOf(message), space)}
+          href={pathOf(open, space)}
         />
         <IconButton
           icon="close"
           size="sm"
           label={say("threadClose")}
           className="thread-close"
-          onClick={() => closeReplies(conversation)}
+          onClick={close}
         />
       </header>
       <div className="notes-body">
         <LazyView
-          key={message}
+          key={open}
           kind="chat.replies"
-          item={{ _id: message }}
-          hints={{ ...(space ? { in: space } : {}), name }}
+          item={{ _id: rootOf(open) }}
+          hints={{
+            ...(space ? { in: space } : {}),
+            name: above,
+            ...(steps.length > 1 ? { nested: true } : {}),
+            beside: page,
+          }}
           fallback={<NotesLoading />}
         />
       </div>
@@ -128,8 +233,10 @@ export function RepliesLane(
   );
 }
 
-/** Under where you type in a thread: whether the reply goes to the channel too. */
-function AlsoSend({ thread, name }: { thread: string; name: string }): ReactNode {
+/** Under where you type in a thread: whether the reply goes where it hangs too. */
+function AlsoSend(
+  { thread, name, nested }: { thread: string; name: string; nested?: boolean },
+): ReactNode {
   const get = () => also.has(thread);
   const on = useSyncExternalStore(subscribe, get, get);
   return (
@@ -143,12 +250,12 @@ function AlsoSend({ thread, name }: { thread: string; name: string }): ReactNode
           changed();
         }}
       />
-      {say("alsoSendTo", { name })}
+      {say(nested ? "alsoSendToThread" : "alsoSendTo", { name })}
     </label>
   );
 }
 
-/** What a thread under `root` sends with each reply: under it, and to its channel once if asked. */
+/** What a thread under `root` sends with each reply: under it, and where it hangs once if asked. */
 const sendingUnder = (root: string, thread: string) => () => {
   const once = also.delete(thread);
   if (once) changed();
@@ -157,13 +264,26 @@ const sendingUnder = (root: string, thread: string) => () => {
 
 /**
  * A thread, from the message it hangs from (`talk`'s, with that message
- * first): for the lane, and for the thread opened as a page.
+ * first, folded: its own messages' threads under them): for the lane, and
+ * for the thread opened as a page. `name` is where it hangs (the
+ * conversation, or the thread it's in: `nested`), which "Also send to" says;
+ * threads opened from it open beside the conversation whose address is
+ * `beside`, else as pages.
  */
 export function threadTalk(
   ctx: ViewContext<ReactNode>,
-  o: { root: string; thread: Thread | null; in?: string; name: string; autoFocus?: boolean },
+  o: {
+    root: string;
+    thread: Thread | null;
+    in?: string;
+    name: string;
+    nested?: boolean;
+    beside?: string;
+    autoFocus?: boolean;
+  },
 ) {
   const id = subthreadOf(o.root);
+  // Before its first reply: the message alone, where the thread will be.
   const first = o.thread
     ? undefined
     : ctx.db.collection<Message>("message").findOne({ _id: o.root }).value;
@@ -171,11 +291,13 @@ export function threadTalk(
     id,
     thread: o.thread,
     ...(o.in ? { in: o.in } : {}),
+    folded: true,
     root: o.root,
+    ...(first ? { first } : {}),
+    ...(o.beside ? { beside: o.beside } : {}),
     placeholder: say("replyPlaceholder"),
-    note: <AlsoSend thread={id} name={o.name} />,
-    // Before its first reply: the message alone, where the thread will be.
-    empty: first ? ctx.show("web.message", first, { thread: first.thread }) : <NotesLoading />,
+    note: <AlsoSend thread={id} name={o.name} nested={o.nested} />,
+    ...(!o.thread && first === undefined ? { empty: <NotesLoading /> } : {}),
     made: () => Promise.resolve(id),
     sendWith: sendingUnder(o.root, id),
     ...(o.autoFocus !== undefined ? { autoFocus: o.autoFocus } : {}),
@@ -189,11 +311,14 @@ export const repliesView = (m: { _id?: string }, ctx: ViewContext<ReactNode>): R
   if (thread === undefined) return <NotesLoading />;
   const space = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const name = typeof ctx.hints.name === "string" ? ctx.hints.name : say("thisChat");
+  const beside = typeof ctx.hints.beside === "string" ? ctx.hints.beside : undefined;
   const { main } = threadTalk(ctx, {
     root: m._id,
     thread,
     ...(space ? { in: space } : {}),
     name,
+    ...(ctx.hints.nested === true ? { nested: true } : {}),
+    ...(beside ? { beside } : {}),
     autoFocus: true,
   });
   return (
@@ -204,17 +329,19 @@ export const repliesView = (m: { _id?: string }, ctx: ViewContext<ReactNode>): R
   );
 };
 
-/** Over a thread opened as a page: what it's in, and the way back. */
-export function ThreadBanner({ name, href }: { name: string; href: string }): ReactNode {
+/** Over a thread opened as a page: the way down to it, each step the way back there. */
+export function ThreadBanner(
+  { chat, steps }: {
+    chat: { name: string; href: string };
+    steps: (Step & { href: string })[];
+  },
+): ReactNode {
   return (
-    <div className="notes-banner thread-banner" role="note">
+    <div className="notes-banner thread-banner">
       <span className="notes-mark">
         <Icon name="branch" size={14} />
       </span>
-      <p>
-        <b>{say("threadIn", { name })}</b>
-      </p>
-      <Button size="sm" iconEnd="chevron" href={href}>{say("openParent", { name })}</Button>
+      <Trail chat={chat} steps={steps} />
     </div>
   );
 }

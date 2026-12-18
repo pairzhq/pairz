@@ -122,7 +122,7 @@ It also reads `agents`, `caller` and `org`, resource kinds the app and other fea
 
 The runtime doesn't start without [`contacts`](contacts.md): add it too.
 
-It ships with `pairz@1.0.0-rc.106`.
+It ships with `pairz@1.0.0-rc.107`.
 
 ## What it does on its own
 

@@ -165,8 +165,8 @@ Kept simple on purpose:
   there, or it's archived from where that message shows (the notes, the subthread's page).
 - **An archived chat's notes aren't listed with it.** Open the chat: its notes are beside it (in the
   terminal, `/open` it, then `/notes`).
-- **A subthread opened as a page doesn't say its chat is archived.** Archiving from there archives
-  the chat, and restoring it is on the chat's page.
+- **A subthread opened as a page says its chat is archived only where threads fold (channels').** In
+  chats, archiving from there archives the chat, and restoring it is on the chat's page.
 - **Subthreads are known by their ids.** A thread is a subthread of the one it hangs from when its
   id is `<message>:sub`, as `send_message` makes them; one an app makes otherwise is a chat of its
   own, archived and listed as one.

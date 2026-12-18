@@ -8,7 +8,7 @@
  * conversation answers what else it covers; and an answer while the step that
  * asked still runs is taken once it's written.
  */
-import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
@@ -233,7 +233,7 @@ test("north asks east, east waits for ana's yes, and east's answer goes back to 
     const last = main.at(-1)!;
     assertEquals([last.from, last.to], ["north", ["ana"]]);
     // East answered in its subthread, and north is told so.
-    assertStringIncludes(last.text!, 'north heard: [in subthread "run df"] east');
+    assertMatch(last.text!, /north heard: \[in subthread \S+:sub "run df"\] east/);
     // One model call each to start, one each to go on: the yes started no turn of its own.
     assertEquals([s.calls.north, s.calls.east], [2, 2]);
   });

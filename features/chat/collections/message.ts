@@ -1,9 +1,10 @@
 /** Messages: what people and agents said, and agents' private steps (their tool calls). */
-import { defineCollection, type Json, people } from "../../../runtime/mod.ts";
+import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
 import { HISTORY } from "../lib/agents.ts";
 import { awaitedOf } from "../lib/awaits.ts";
+import { rootOf } from "../lib/chat-of.ts";
 import { lineage } from "../lib/lineage.ts";
-import type { Integer, Step } from "../lib/types.ts";
+import { DELEGATED, type Integer, type Step } from "../lib/types.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MessageFields {
@@ -22,6 +23,9 @@ interface MessageFields {
   expectReply?: boolean;
   // The subthread that hangs from this message.
   subthread?: string;
+  // The reply that opened it, when one did after this message was written (a person's, under
+  // it): agents read the subthread there, where it came. Without it, it opened with this message.
+  firstReply?: string;
   // Said in a subthread first, this one ("Also send to the channel"): its copy here.
   also?: string;
   // Agent messages since the last person's message.
@@ -176,10 +180,18 @@ export default defineCollection<MessageFields>({
       run: async (messages, asked, ctx): Promise<Visible[]> => {
         const params = asked as { thread: string; agent: string; since?: string };
         // Summarized (another feature's), from where it says; else a window that moves in batches.
-        const recent = await lineage(ctx.db, params.thread, {
+        const read = await lineage(ctx.db, params.thread, {
           agent: params.agent,
           ...(params.since !== undefined ? { since: params.since } : { batched: true }),
         });
+        // A subthread inherits the conversation up to the step that opened it: not that step, nor
+        // what it sent beside the message it hangs from. Those commit as the step's calls end,
+        // maybe after a run here first read this, so what it reads doesn't depend on when.
+        const root = rootOf(params.thread);
+        const opener = root ? read.find((m) => m._id === root)?.step : undefined;
+        const recent = opener
+          ? read.filter((m) => m._id !== opener && (m.step !== opener || m._id === root))
+          : read;
         const sent = new Set(
           recent.flatMap((m) =>
             m.from === params.agent
@@ -195,8 +207,20 @@ export default defineCollection<MessageFields>({
             .filter((m) => m.thread !== params.thread)
             .map((m) => ({ ...m, elsewhere: true as const }))
           : [];
-        return [...recent, ...elsewhere]
-          .filter((m) => !sent.has(m._id))
+        const { hangs, opened } = await subthreadsIn(ctx.db, recent, params.thread);
+        const got = new Set(elsewhere.map((m) => m._id));
+        return [
+          ...recent.map((m) => hangs.has(m._id) ? { ...m, hangs: hangs.get(m._id) } : m),
+          ...elsewhere,
+          ...opened.filter((m) => !got.has(m._id)).map((m) => ({
+            ...m,
+            elsewhere: true as const,
+            opened: true as const,
+          })),
+        ]
+          .map((m): Visible => fromItself(m, params) ? { ...m, self: true } : m)
+          // What it sent, its steps show; what it sent itself from elsewhere, it reads as sent to it.
+          .filter((m) => m.self || !sent.has(m._id))
           .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
       },
     },
@@ -233,6 +257,41 @@ export type Message = MessageFields & { _id: string };
 /**
  * A message as the `visible` query answers it: a reply it brings in from
  * another thread than the one asked about says so (`elsewhere`), so the
- * agent's prompt can say where it was written. Never stored.
+ * agent's prompt can say where it was written; one a subthread was opened
+ * with says which (`hangs`), and so does the reply that opened one later
+ * (`opened`), which the prompt shows only as that; one the agent sent itself
+ * from elsewhere, which it reads as sent to it, says so (`self`). Never
+ * stored.
  */
-export type Visible = Message & { elsewhere?: true };
+export type Visible = Message & { elsewhere?: true; hangs?: string; self?: true; opened?: true };
+
+/**
+ * Whether the agent sent `m` itself, from another run of its own, to the thread asked about: a
+ * message a run sent with a mode, there (or opening the subthread that's there), or what it
+ * answered there, brought in as a reply. Not what it handed to another space: that reads as
+ * handed over (`via`).
+ */
+const fromItself = (m: Visible, asked: { thread: string; agent: string }) =>
+  m.from === asked.agent && m.to.includes(asked.agent) && m.via?.kind !== DELEGATED &&
+  (m.elsewhere === true || (m.mode !== undefined && (m.subthread ?? m.thread) === asked.thread));
+
+/**
+ * The subthreads hanging from what an agent sees (`recent`), but the one it's in. One opened
+ * with its message (an agent's `in: "subthread"`) is said on that message (`hangs`, by message);
+ * one opened later, by a reply under a message it had read (`firstReply`), by that reply
+ * (`opened`), where it came: what the agent was sent before stays as it was, so the provider's
+ * prompt cache keeps it. One read, only when a subthread there opened later.
+ */
+async function subthreadsIn(
+  db: { collection<T>(name: string): Pick<Collection<T>, "find"> },
+  recent: Message[],
+  here: string,
+): Promise<{ hangs: Map<string, string>; opened: Message[] }> {
+  const roots = recent.filter((m) => m.subthread && m.subthread !== here);
+  const hangs = new Map(roots.flatMap((m) => m.firstReply ? [] : [[m._id, m.subthread!]]));
+  const later = roots.flatMap((m) => m.firstReply ? [m.firstReply] : []);
+  const opened = later.length
+    ? await db.collection<Message>("message").find({ _id: { $in: later }, private: { $ne: true } })
+    : [];
+  return { hangs, opened };
+}

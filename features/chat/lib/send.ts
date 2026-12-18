@@ -8,7 +8,7 @@ import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { beyond, nameOf, namesFor } from "../../spaces/contract.ts";
 import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
-import { chatOf, isSubthread, subthreadOf } from "./chat-of.ts";
+import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
 import { previewOf, type Refused } from "./share.ts";
 import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
 
@@ -268,17 +268,23 @@ export const prepare = async (
   /** Where its person said yes to this call going, beyond what this work's bound shows. */
   approved: string[] = [],
   limited = false,
+  /** The chat the turn's thread belongs to (lib/chat-of.ts): its subthreads are said in as here. */
+  home?: string,
 ): Promise<Send> => {
   const asked = recipientsOf(input.to);
-  // A chat that's there already, other than this one, or another space: one agent at a time.
+  // A chat that's there already, other than this one, or another space: one agent at a time. A
+  // subthread of this chat is here, though: it goes there as in this conversation.
   const chat = typeof input.thread === "string" && input.thread.trim() ? input.thread : undefined;
+  const into = chat && chat !== t.thread
+    ? await subthreadHere(ctx, chat, t.thread, home)
+    : undefined;
   const space = typeof input.space === "string" ? input.space : undefined;
-  const elsewhere = (chat && chat !== t.thread) || (space && space !== where);
+  const elsewhere = (chat && chat !== t.thread && !into) || (space && space !== where);
   if (elsewhere && asked.length > 1) {
     return { output: "Not sent: to another chat or space, send to one agent at a time." };
   }
   const one = { ...input, to: asked[0] };
-  if (chat && chat !== t.thread) {
+  if (chat && chat !== t.thread && !into) {
     return await toChat(ctx, t, id, one, chat, where, approved, limited);
   }
   if (space && space !== where) {
@@ -291,7 +297,10 @@ export const prepare = async (
     ? { ...team.agents, ...await agentsNamed(ctx, unknown) }
     : team.agents;
   const text = String(input.text ?? "");
-  const place = (input.in ?? "thread") as "thread" | "subthread" | "parent" | "new_thread";
+  // Into a subthread that's there already, wherever `in` says.
+  const place = into
+    ? "thread"
+    : (input.in ?? "thread") as "thread" | "subthread" | "parent" | "new_thread";
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
   if (!text) return fail("the message is empty.");
   // From a subthread, the thread it hangs from: the same send, said there.
@@ -302,10 +311,18 @@ export const prepare = async (
         "To post here, leave in out.",
     );
   }
-  if (asked.includes(t.agent)) return fail("you can't message yourself.");
+  // To itself in another thread of this conversation: a subthread, new or there already, or the
+  // thread one hangs from. Another run of it works there, beside this one (runs are by thread and
+  // agent; one waiting on replies holds none). Here, it would only answer itself.
+  if (asked.includes(t.agent) && (place === "thread" || place === "new_thread") && !into) {
+    return fail(
+      "you can't message yourself here. To have yourself work on something beside this, " +
+        "send it to yourself in a subthread (in: subthread, or a subthread's id as thread).",
+    );
+  }
   const others = Object.keys(agents).filter((n) => n !== t.agent);
   let to = asked;
-  let called = asked.join(", ");
+  let called = asked.map((name) => name === t.agent ? "yourself" : name).join(", ");
   if (asked.length > 1) {
     // Several at once: agents, as listed. A person gets a message of their own.
     const not = asked.filter((name) => !agents[name]);
@@ -332,7 +349,7 @@ export const prepare = async (
   const inSpace = where ? { in: where } : {};
   // A person in this chat answers here, when they're back: what they say starts the agent's next
   // turn, with this chat before it.
-  const inChat = !agent && place === "thread";
+  const inChat = !agent && place === "thread" && !into;
   // Word to a person here goes on unless the agent asks to wait (waitForReply true): then it stops
   // until they answer, as anywhere else. Elsewhere, it waits unless told not to.
   const waiting = inChat ? waitOf(input) === true : waitOf(input) !== false;
@@ -359,10 +376,17 @@ export const prepare = async (
       message: { ...base, thread: t.thread },
     };
   }
+  if (into) {
+    return {
+      output: `Sent to ${called} in subthread ${into}${waits}`,
+      message: { ...base, thread: into },
+      mode,
+    };
+  }
   if (place === "subthread") {
     const sub = subthreadOf(id);
     return {
-      output: `Sent to ${called} in a subthread${waits}`,
+      output: `Sent to ${called} in a new subthread, ${sub}${waits}`,
       message: { ...base, thread: t.thread, subthread: sub },
       mode,
       // A fork: whoever is messaged there sees this conversation up to the message.
@@ -403,6 +427,26 @@ export const prepare = async (
   }
   return { output: `Sent to ${called}${waits}`, message: { ...base, thread: t.thread }, mode };
 };
+
+/**
+ * `id`, when it's a subthread of the chat the turn's thread belongs to (`chat`, as the turn worked
+ * it out; else read): said in as here. Read as the system, as `chatOf` reads.
+ */
+async function subthreadHere(
+  ctx: Context,
+  id: string,
+  thread: string,
+  chat?: string,
+): Promise<string | undefined> {
+  const system = ctx.as().db;
+  const found = await system.collection<Thread>("thread").findOne({ _id: id });
+  if (!found || !isSubthread(found)) return undefined;
+  const [theirs, ours] = await Promise.all([
+    chatOf(system, found),
+    chat ?? chatOfId(system, thread),
+  ]);
+  return theirs === ours ? id : undefined;
+}
 
 /** The thread a subthread hangs from; none when `thread` isn't a subthread. */
 async function parentOf(ctx: Context, thread: string): Promise<string | undefined> {
@@ -486,17 +530,21 @@ export function sendTool(
       "while you work, one turn). Replies come back to you wherever they were written.",
       "in: where it goes. Left out, it's thread: here, in this conversation, for everyone in " +
       "it. subthread, only if you choose to: a side conversation hanging from your message, " +
-      "where the recipient also sees this conversation so far. parent, from a subthread: the " +
-      "thread it hangs from. new_thread: a separate conversation that starts from your " +
-      "message alone." +
+      "where the recipient also sees this conversation so far. To yourself too: another run " +
+      "of you takes it on there, and its answer comes back to you; send several in one step " +
+      "to work on them in parallel. parent, from a subthread: the thread it hangs from. " +
+      "new_thread: a separate conversation that starts from your message alone." +
       (channels
         ? " Here, conversations are a space's channels, few and long-lived: start a " +
           "new_thread only when someone asks for one."
         : ""),
-      "thread: a conversation that's there already, by its id (list_conversations lists them): another of " +
-      "this space's, or one in another space where the person you work for can write. Who " +
-      "answers there gets it (to, or the chat's own agent), it says where it came from, and " +
-      "the answer comes back here. Say everything needed: this conversation doesn't go along.",
+      "thread: a conversation that's there already, by its id. A subthread of this " +
+      "conversation (its id shows where it hangs: [subthread <id>]; list_conversations lists " +
+      "them too): it goes there as in: subthread would, to anyone, yourself too. Another " +
+      "conversation (list_conversations lists them), of this space or of another where the " +
+      "person you work for can write: who answers there gets it (to, or the chat's own " +
+      "agent), it says where it came from, and the answer comes back here. Say everything " +
+      "needed: this conversation doesn't go along.",
       "space: to hand work that belongs to another space to who answers there, the id of one " +
       "your context lists: a new chat opens there, which its members see. to is optional, and " +
       "that may be you: you then work there as anyone there would, with that space's memories " +
@@ -520,7 +568,11 @@ export function sendTool(
           enum: ["thread", "subthread", "parent", "new_thread"],
           description: "Where it goes: thread (the default), subthread, parent or new_thread.",
         },
-        thread: { type: "string", description: "A chat that's there already, by its id." },
+        thread: {
+          type: "string",
+          description: "A conversation that's there already, by its id: a subthread of this " +
+            "one, or another.",
+        },
         space: { type: "string", description: "Another space's id, to hand work to its agents." },
         mode: {
           type: "string",

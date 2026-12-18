@@ -6,12 +6,14 @@
  * so it's a share, and front ends say first who'll see it and what it drew
  * on (`thread.moving`). Its answers' record of what they drew on (`drew`)
  * goes with them; its notes (`chat.notes`) go too, beside it still; forks
- * stay where they are. Not while agents are writing in it: a running turn
+ * stay where they are. Its notes and subthreads go only with it, never on
+ * their own. Not while agents are writing in it: a running turn
  * writes where the conversation was when it started (a waiting one,
  * resumed, reads it again).
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
+import { isSubthread } from "../lib/chat-of.ts";
 import { conversationOf } from "../lib/notes.ts";
 
 const refused = (message: string, code = "forbidden") =>
@@ -26,6 +28,13 @@ export default defineAction({
     // A chat's notes stay beside it: they go where it goes.
     if (found.about) {
       throw refused("Staff notes go wherever their chat goes: move the chat.", "invalid");
+    }
+    // So does a thread under one of its messages.
+    if (isSubthread(found)) {
+      throw refused(
+        "A thread under a message goes wherever its conversation goes: move the conversation.",
+        "invalid",
+      );
     }
     if (found.starter && found.in !== input.to) {
       throw refused(

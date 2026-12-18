@@ -18,6 +18,10 @@
  * header, or a switch on a phone), where agents look things up and draft
  * replies that go on to the chat, reviewed, as the person's own.
  *
+ * Where threads fold under their messages (channels'), the one the address
+ * names opens beside the conversation (`chat.replies`), and its header's
+ * "Threads" lists them all, at every depth, latest first (`chat.threads`).
+ *
  * In a chat, what agents wait on you for shows over where you type, once
  * their turn is over (`chat.asks`): a card each, with only the answers it
  * takes (`chat.approve`), and keys for them (the arrows move between its
