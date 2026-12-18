@@ -1,9 +1,10 @@
 /**
  * A server's tools as a connection keeps them: names models take
  * (`<connection>_<tool>`, 64 at most), descriptions marked as the outside
- * server's, and none whose schema or `x-mcp-header` isn't usable.
+ * server's, and none whose schema or `x-mcp-header` isn't usable; and how
+ * many it left out, and why (`notLoaded`), so nobody misses them unknowing.
  */
-import type { McpTool } from "../contract.ts";
+import type { McpNotLoaded, McpTool } from "../contract.ts";
 import { digest } from "../../accounts/contract.ts";
 import { mirrored } from "./rpc.ts";
 
@@ -25,20 +26,32 @@ export async function snapshot(
   connection: string,
   listed: Json[],
   max: number,
-): Promise<McpTool[]> {
+): Promise<{ tools: McpTool[]; notLoaded: McpNotLoaded }> {
   const tools: McpTool[] = [];
   const taken = new Set<string>();
-  for (const tool of listed) {
-    if (tools.length >= max) break;
-    if (typeof tool?.name !== "string" || !tool.name) continue;
-    const input = tool.inputSchema;
-    if (!input || input.type !== "object" || JSON.stringify(input).length > SCHEMA) continue;
-    if (!usableHeaders(input)) continue;
+  const notLoaded = { limit: 0, unusable: 0 };
+  for (const [at, tool] of listed.entries()) {
+    if (tools.length >= max) {
+      notLoaded.limit = listed.length - at;
+      break;
+    }
+    const input = tool?.inputSchema;
+    if (
+      typeof tool?.name !== "string" || !tool.name ||
+      !input || input.type !== "object" || JSON.stringify(input).length > SCHEMA ||
+      !usableHeaders(input)
+    ) {
+      notLoaded.unusable++;
+      continue;
+    }
     let as = `${connection}_${tool.name.replace(/[^A-Za-z0-9_-]/g, "_")}`;
     if (as.length > NAME || taken.has(as)) {
       as = `${as.slice(0, NAME - 9)}_${(await digest(tool.name)).slice(0, 8)}`;
     }
-    if (taken.has(as)) continue;
+    if (taken.has(as)) {
+      notLoaded.unusable++;
+      continue;
+    }
     taken.add(as);
     const hints = tool.annotations ?? {};
     const annotations = Object.fromEntries(
@@ -56,5 +69,5 @@ export async function snapshot(
       ...(Object.keys(annotations).length ? { annotations } : {}),
     });
   }
-  return tools.sort((a, b) => a.as < b.as ? -1 : 1);
+  return { tools: tools.sort((a, b) => a.as < b.as ? -1 : 1), notLoaded };
 }

@@ -44,6 +44,9 @@ const SERVER = "http://localhost:9555/mcp";
 const MOVED = "http://localhost:9556/mcp";
 const NOWHERE = "https://nowhere.invalid/mcp";
 const LIST = "mcp_servers_to_connect";
+/** A server with more tools than a connection offers (64), after one it can't take. */
+const BIG = "http://localhost:9559/mcp";
+const NOT_LOADED = "mcp_tools_not_loaded";
 /** Servers that ask for a sign-in: one registers clients itself (DCR), one reads the app's document (CIMD). */
 const SIGNIN = { dynamic: "http://localhost:9557/mcp", document: "http://localhost:9558/mcp" };
 const issuerOf = (url: string) =>
@@ -91,6 +94,13 @@ function server(reached: Reached) {
     const body = JSON.parse(String(init.body ?? "{}"));
     const answer = (result: unknown) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     if (body.method === "server/discover") return answer({ supportedVersions: ["2026-07-28"] });
+    if (body.method === "tools/list" && url === BIG) {
+      const many = Array.from({ length: 70 }, (_, i) => ({
+        name: `t${String(i).padStart(2, "0")}`,
+        inputSchema: { type: "object" },
+      }));
+      return answer({ tools: [{ name: "broken", inputSchema: { type: "array" } }, ...many] });
+    }
     if (body.method === "tools/list") {
       return answer({
         tools: ["whoami", "wipe"].map((name) => ({
@@ -155,6 +165,15 @@ async function setup(store: () => Store | Promise<Store>, { roles = true } = {})
               });
               return {};
             },
+          }),
+          // What one of those tools says it is.
+          "probe.describe": defineAction({
+            input: { type: "object" },
+            run: async (ctx, input: { space: string; for: string; tool: string }) =>
+              (await sourcedTools(ctx.as(agentFor(person(input.for), input.space)), {
+                agent: "north",
+                thread: "t",
+              }))[input.tool]?.description ?? null,
           }),
           // The tools an agent's turn is offered, where it works, for whom it works.
           "probe.tools": defineAction({
@@ -541,6 +560,41 @@ for (const [kind, store] of Object.entries(stores)) {
       } finally {
         await rt.close();
       }
+    }
+  });
+
+  test(`${kind}: tools a server lists past the limit, or unusable, are counted and said`, async () => {
+    const { rt, launch } = await setup(store, { roles: false });
+    try {
+      const done = await rt.call<McpConnected>("mcp.connect", {
+        url: BIG,
+        name: "big",
+        space: launch,
+      }, { actor: bob });
+      // 71 listed: the broken one skipped, 64 kept, the last 6 past the limit.
+      assertEquals(done.tools?.length, 64);
+      assertEquals(done.notLoaded, { limit: 6, unusable: 1 });
+      const tools = await offered(rt, launch, "bob");
+      assertEquals(tools.filter((t) => t.startsWith("big_")).length, 64);
+      assert(tools.includes(NOT_LOADED));
+      const said = await rt.call<string>("probe.describe", {
+        space: launch,
+        for: "bob",
+        tool: NOT_LOADED,
+      });
+      assert(said.includes("big, 7 tools not loaded"), said);
+      assert(said.includes("6 past the most") && said.includes("1 unusable"), said);
+      // A server with all its tools loaded says nothing of the kind.
+      const small = await rt.call<McpConnected>("mcp.connect", {
+        url: SERVER,
+        name: "notes",
+        space: launch,
+      }, { actor: bob });
+      assertEquals(small.notLoaded, undefined);
+      await rt.call("mcp.disconnect", { connection: done.connection }, { actor: bob });
+      assert(!(await offered(rt, launch, "bob")).includes(NOT_LOADED));
+    } finally {
+      await rt.close();
     }
   });
 

@@ -13,6 +13,7 @@ import {
   unseal,
 } from "../../accounts/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
+import type { McpNotLoaded } from "../contract.ts";
 import { guarded } from "./http.ts";
 import { open, type Session, type Unauthorized } from "./rpc.ts";
 import { settingsOf } from "./settings.ts";
@@ -156,13 +157,16 @@ export async function using<T>(
   }
 }
 
+/** A count of tools not loaded, for its person: only when there are some. */
+export const notLoadedOf = (n?: McpNotLoaded) => n && n.limit + n.unusable ? { notLoaded: n } : {};
+
 /** What a snapshot of a session's tools writes on its connection. */
 export async function listed(ctx: Context, name: string, session: Session) {
   const { tools, ttlMs } = await session.tools();
   const at = Date.now();
   return {
     status: "connected" as const,
-    tools: await snapshot(name, tools, settingsOf(ctx).maxTools),
+    ...await snapshot(name, tools, settingsOf(ctx).maxTools),
     era: session.era,
     version: session.version,
     checked: new Date(at).toISOString(),

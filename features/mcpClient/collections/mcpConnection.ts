@@ -7,7 +7,7 @@
  * key. Its changes record no events (a lifecycle event copies the document).
  */
 import { defineCollection, type Json } from "../../../runtime/mod.ts";
-import type { McpStatus, McpTool } from "../contract.ts";
+import type { McpNotLoaded, McpStatus, McpTool } from "../contract.ts";
 
 // Its document as the schema says it; `Connection` below is how code reads one.
 interface ConnectionFields {
@@ -23,6 +23,8 @@ interface ConnectionFields {
   // Its tools its person switched off, beyond what the entry allows.
   toolsOff?: string[];
   tools?: Json[];
+  // Tools the server listed that weren't loaded: past the limit, or unusable.
+  notLoaded?: { limit: number; unusable: number };
   era?: "modern" | "legacy";
   version?: string;
   checked?: string;
@@ -62,6 +64,7 @@ export type Connection = {
   server?: string;
   toolsOff?: string[];
   tools?: McpTool[];
+  notLoaded?: McpNotLoaded;
   era?: "modern" | "legacy";
   version?: string;
   checked?: string;

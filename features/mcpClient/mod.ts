@@ -376,6 +376,22 @@ export const mcpClient: Feature = defineFeature({
           "name": {
             "type": "string"
           },
+          "notLoaded": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "number"
+              },
+              "unusable": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "limit",
+              "unusable"
+            ],
+            "additionalProperties": false
+          },
           "off": {
             "type": "array",
             "items": {

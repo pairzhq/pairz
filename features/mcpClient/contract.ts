@@ -54,6 +54,13 @@ export type McpTool = {
   };
 };
 
+/**
+ * Tools a server listed that a connection didn't load: past the most it
+ * offers (`limit`: `maxTools`, never read), or `unusable` (no name, a schema
+ * or header it can't take, a name already taken).
+ */
+export type McpNotLoaded = { limit: number; unusable: number };
+
 export type McpStatus = "signing_in" | "connected" | "needs_reconnect";
 
 /** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */
@@ -83,4 +90,6 @@ export type McpConnected = {
   /** How the app got its client id at the authorization server. */
   registration?: "preregistered" | "metadata-document" | "dynamic" | "typed";
   tools?: string[];
+  /** Tools the server listed that weren't loaded, when there are any. */
+  notLoaded?: McpNotLoaded;
 };

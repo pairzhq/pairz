@@ -16,7 +16,15 @@ import type { Registration } from "../collections/mcpRegistration.ts";
 import { discover, register } from "./auth.ts";
 import { guarded } from "./http.ts";
 import { open, type Unauthorized } from "./rpc.ts";
-import { clientSecretOf, connections, listed, provider, secretOf, using } from "./session.ts";
+import {
+  clientSecretOf,
+  connections,
+  listed,
+  notLoadedOf,
+  provider,
+  secretOf,
+  using,
+} from "./session.ts";
 import { appAddress, CALLBACK_PATH, METADATA_PATH, type Settings, settingsOf } from "./settings.ts";
 
 const FLOW_MS = 10 * 60_000;
@@ -243,5 +251,6 @@ export async function check(ctx: Context, id: string): Promise<McpConnected> {
     version: found.version,
     ...(doc.registration ? { registration: doc.registration as McpConnected["registration"] } : {}),
     tools: found.tools.map((t) => t.as),
+    ...notLoadedOf(found.notLoaded),
   };
 }

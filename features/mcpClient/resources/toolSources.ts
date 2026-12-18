@@ -8,7 +8,8 @@
  * nothing reaches them until they do. When a call needs a
  * sign-in (or more access), its person is asked to (chat's `question`), and
  * the call runs again once they answer; asked once: run again, it fails as
- * it is.
+ * it is. Tools a connection's server listed but it didn't load (past the
+ * limit, or unusable) are one tool too, saying so: none goes missing unsaid.
  */
 import { personOf } from "../../../runtime/mod.ts";
 import {
@@ -67,6 +68,25 @@ const unconnected = (entries: Server[], app: string): Tool => ({
     ),
 });
 
+/** The one tool saying which connections' servers listed tools that weren't loaded, and why. */
+export const NOT_LOADED = "mcp_tools_not_loaded";
+
+const notLoaded = (docs: Connection[]): Tool => {
+  const text = "Some MCP servers listed tools you weren't given: " + docs.map((doc) => {
+    const { limit, unusable } = doc.notLoaded!;
+    const why = [
+      limit && `${limit} past the most a connection offers`,
+      unusable && `${unusable} unusable (no name, or a schema or name this app can't take)`,
+    ].filter(Boolean).join(", ");
+    return `${doc.name}, ${limit + unusable} tools not loaded (${why})`;
+  }).join("; ") + ". If the person needs one of them, tell them it isn't available here.";
+  return {
+    description: text,
+    input: { type: "object", properties: {} },
+    run: () => Promise.resolve(text),
+  };
+};
+
 const connectionTools: ToolSource = {
   async tools({ agent }, ctx) {
     const mine = personOf(ctx.actor);
@@ -83,11 +103,13 @@ const connectionTools: ToolSource = {
     );
     const tools: Record<string, Tool> = {};
     const reached = new Set<string>();
+    const short: Connection[] = [];
     for (const doc of found) {
       const entry = doc.server ? entries.get(doc.server) ?? null : undefined;
       if (doc.off?.includes(agent) || !await usable(ctx, doc, entry)) continue;
       if (doc.server) reached.add(doc.server);
       if (doc.status === "signing_in") continue;
+      if (doc.notLoaded && doc.notLoaded.limit + doc.notLoaded.unusable) short.push(doc);
       for (const tool of doc.tools ?? []) {
         if (offers(entry, doc, tool.name)) tools[tool.as] ??= toolOf(doc, tool);
       }
@@ -100,6 +122,7 @@ const connectionTools: ToolSource = {
     }
     const app = settingsOf(ctx).url;
     if (left.length && app) tools[UNCONNECTED] = unconnected(left, new URL(app).origin);
+    if (short.length) tools[NOT_LOADED] = notLoaded(short);
     return tools;
   },
 };

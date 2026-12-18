@@ -16,7 +16,7 @@ import { add, open, servers, visible } from "../lib/catalog.ts";
 import { reachable } from "../lib/http.ts";
 import { ORG } from "../lib/policy.ts";
 import { open as session, type Unauthorized } from "../lib/rpc.ts";
-import { clientSecretOf, connections, listed } from "../lib/session.ts";
+import { clientSecretOf, connections, listed, notLoadedOf } from "../lib/session.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { guarded } from "../lib/http.ts";
 import { begin } from "../lib/signin.ts";
@@ -119,6 +119,7 @@ export default defineAction({
         status: "connected",
         version: found.version,
         tools: found.tools.map((t) => t.as),
+        ...notLoadedOf(found.notLoaded),
       };
     } catch (error) {
       if ((error as Unauthorized).code !== "mcp_unauthorized") throw error;
