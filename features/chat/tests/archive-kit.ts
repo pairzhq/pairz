@@ -105,6 +105,8 @@ export type Kit = {
   /** Carla's chat in the shop, shared with her alone. */
   carlas: string;
   holds: Holds;
+  /** How many model calls each agent has started: one that has is at its hold. */
+  calls: Record<string, number>;
   outputs: string[];
   /** Every event committed since the runtime started. */
   events: Event[];
@@ -127,11 +129,14 @@ export async function archiveKit(
   options: { store?: () => Store | Promise<Store>; features?: Feature[] } = {},
 ) {
   const holds: Holds = {};
+  const calls: Record<string, number> = {};
   const outputs: string[] = [];
   const script: LlmAdapter = {
     async *generate({ connection, messages }) {
       const agent = connection.model;
-      await holds[agent];
+      const held = holds[agent];
+      calls[agent] = (calls[agent] ?? 0) + 1;
+      await held;
       const seen = messages.filter((m) => !text(m).startsWith("<context"));
       const last = seen.at(-1)!;
       if (last.role === "tool") outputs.push(text(last));
@@ -241,6 +246,7 @@ export async function archiveKit(
       personal,
       carlas,
       holds,
+      calls,
       outputs,
       events,
       send: async (input, actor = ana) => {

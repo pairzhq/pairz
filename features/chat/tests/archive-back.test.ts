@@ -303,6 +303,8 @@ test("an agent's private step doesn't bring it back; its answer does", async () 
     k.holds.lead = first.opened;
     const { thread } = await post(k, { in: k.shop, text: "note" });
     await archive(k, thread);
+    // Its first model call is at the first gate before the second takes its place.
+    await until(async () => (k.calls.lead ?? 0) >= 1, "lead's first call");
     first.open();
     k.holds.lead = second.opened;
     await until(
