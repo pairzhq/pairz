@@ -22,6 +22,9 @@ interface MessageFields {
   expectReply?: boolean;
   // The subthread that hangs from this message.
   subthread?: string;
+  // The reply that opened it, when one did after this message was written (a person's, under
+  // it): agents read the subthread there, where it came. Without it, it opened with this message.
+  firstReply?: string;
   // Said in a subthread first, this one ("Also send to the channel"): its copy here.
   also?: string;
   // Agent messages since the last person's message.
@@ -260,9 +263,9 @@ const fromItself = (m: Visible, asked: { thread: string; agent: string }) =>
 /**
  * The subthreads hanging from what an agent sees (`recent`), but the one it's in. One opened
  * with its message (an agent's `in: "subthread"`) is said on that message (`hangs`, by message);
- * one opened later, by a reply under a message it had read, by that first reply (`opened`),
- * where it came: what the agent was sent before stays as it was, so the provider's prompt cache
- * keeps it. Two reads, only when something there has a subthread.
+ * one opened later, by a reply under a message it had read (`firstReply`), by that reply
+ * (`opened`), where it came: what the agent was sent before stays as it was, so the provider's
+ * prompt cache keeps it. One read, only when a subthread there opened later.
  */
 async function subthreadsIn(
   db: { collection<T>(name: string): Pick<Collection<T>, "find"> },
@@ -270,19 +273,8 @@ async function subthreadsIn(
   here: string,
 ): Promise<{ hangs: Map<string, string>; opened: Message[] }> {
   const roots = recent.filter((m) => m.subthread && m.subthread !== here);
-  if (!roots.length) return { hangs: new Map(), opened: [] };
-  const threads = await db.collection<{ _id: string; opened?: string }>("thread").find(
-    { _id: { $in: roots.map((m) => m.subthread!) } },
-    { projection: { _id: 1, opened: 1 } },
-  );
-  const first = new Map(threads.map((t) => [t._id, t.opened]));
-  const hangs = new Map<string, string>();
-  const later: string[] = [];
-  for (const m of roots) {
-    const opening = first.get(m.subthread!);
-    if (opening === m._id) hangs.set(m._id, m.subthread!);
-    else if (opening) later.push(opening);
-  }
+  const hangs = new Map(roots.flatMap((m) => m.firstReply ? [] : [[m._id, m.subthread!]]));
+  const later = roots.flatMap((m) => m.firstReply ? [m.firstReply] : []);
   const opened = later.length
     ? await db.collection<Message>("message").find({ _id: { $in: later }, private: { $ne: true } })
     : [];

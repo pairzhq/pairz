@@ -479,11 +479,13 @@ export default defineAction({
         await tx.db.collection("message").insertOne(copy);
       }
     });
-    // The message it hangs from says it has a thread now (the system's word: it may be anyone's).
+    // The message it hangs from says it has a thread now, and the reply that opened it (the
+    // system's word: it may be anyone's). Agents read that reply where it came: the message they
+    // were sent before stays as it was.
     if (root && !root.subthread) {
       await ctx.as().db.collection("message").updateOne(
         { _id: root._id, subthread: { $exists: false } },
-        { $set: { subthread: threadId } },
+        { $set: { subthread: threadId, firstReply: sent._id } },
         NO_ANSWER,
       );
     }
