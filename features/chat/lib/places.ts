@@ -12,7 +12,7 @@ import type { ViewContext } from "../../../runtime/mod.ts";
 import type { Message, Visible } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { nameOf, namesIn } from "../../spaces/contract.ts";
-import { isSubthread } from "./chat-of.ts";
+import { isSubthread, rootOf } from "./chat-of.ts";
 import { gist } from "./conversations.ts";
 import { said } from "./summary.ts";
 
@@ -34,9 +34,6 @@ export const STARTS = "[subthread starts here]";
 
 /** A message's first words, as a subthread is named by what opened it. */
 const opening = (m: Message | undefined) => gist(said(m), 60);
-
-/** The message a subthread's id says it hangs from (`<message>:sub`). */
-const rootOf = (thread: string) => thread.endsWith(":sub") ? thread.slice(0, -4) : undefined;
 
 /**
  * The run's place said: its line (in a subthread), and its messages with

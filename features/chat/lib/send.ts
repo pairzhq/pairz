@@ -311,9 +311,10 @@ export const prepare = async (
         "To post here, leave in out.",
     );
   }
-  // To itself only in a subthread, new or there already: another run of it works there, beside
-  // this one (runs are by thread and agent). Here, it would only wait on itself.
-  if (asked.includes(t.agent) && place !== "subthread" && !into) {
+  // To itself in another thread of this conversation: a subthread, new or there already, or the
+  // thread one hangs from. Another run of it works there, beside this one (runs are by thread and
+  // agent; one waiting on replies holds none). Here, it would only answer itself.
+  if (asked.includes(t.agent) && (place === "thread" || place === "new_thread") && !into) {
     return fail(
       "you can't message yourself here. To have yourself work on something beside this, " +
         "send it to yourself in a subthread (in: subthread, or a subthread's id as thread).",

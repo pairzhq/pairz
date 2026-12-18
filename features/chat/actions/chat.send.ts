@@ -462,6 +462,10 @@ export default defineAction({
         }
       }
       await tx.db.collection("message").insertOne(sent);
+      // The message it hangs from says it has a thread now, and the reply that opened it, with it.
+      if (root && !root.subthread) {
+        await tx.call("chat.hung", { message: root._id, subthread: threadId, reply: sent._id });
+      }
       // Said where it hangs from too, to nobody there: everyone reads it, no agent answers it.
       if (root && input.also && said.trim()) {
         const copy = {
@@ -479,16 +483,6 @@ export default defineAction({
         await tx.db.collection("message").insertOne(copy);
       }
     });
-    // The message it hangs from says it has a thread now, and the reply that opened it (the
-    // system's word: it may be anyone's). Agents read that reply where it came: the message they
-    // were sent before stays as it was.
-    if (root && !root.subthread) {
-      await ctx.as().db.collection("message").updateOne(
-        { _id: root._id, subthread: { $exists: false } },
-        { $set: { subthread: threadId, firstReply: sent._id } },
-        NO_ANSWER,
-      );
-    }
     return { thread: threadId, message: sent._id };
   },
 });

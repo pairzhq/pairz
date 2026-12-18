@@ -1,6 +1,7 @@
 /** Threads: conversations, which may fork from another at a message. */
 import type { Message } from "./message.ts";
 import { teamOf } from "../lib/agents.ts";
+import { isSubthread } from "../lib/chat-of.ts";
 import { conversationOf } from "../lib/notes.ts";
 import { said } from "../lib/summary.ts";
 import type { Integer } from "../lib/types.ts";
@@ -170,7 +171,12 @@ export default defineCollection<ThreadFields>({
           },
           { sort: { at: -1 }, limit: params.limit ?? 20 },
         );
-        const recent = shelved ? found : await notesOut(threads, found);
+        // Hanging from a message only: another fork (`chat.fork`) isn't a subthread.
+        const recent = params.under
+          ? found.filter(isSubthread)
+          : shelved
+          ? found
+          : await notesOut(threads, found);
         // What they open and end with, read as whoever asks: what they may read, nothing more.
         const ids = [...new Set(recent.flatMap((t) => [t.opened, t.latest]))]
           .filter((id): id is string => !!id);

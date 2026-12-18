@@ -12,6 +12,10 @@ import type { Thread } from "../collections/thread.ts";
 /** A subthread's id: the message that opened it, `<message>:sub` (see send.ts). */
 export const subthreadOf = (message: string): string => `${message}:sub`;
 
+/** The message a subthread's id says it hangs from; none for another thread. */
+export const rootOf = (thread: string): string | undefined =>
+  thread.endsWith(":sub") ? thread.slice(0, -":sub".length) : undefined;
+
 /** What a thread says of where it hangs from. */
 export type Hangs = Pick<Thread, "_id" | "about" | "parent" | "fork">;
 

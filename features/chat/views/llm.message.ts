@@ -95,6 +95,12 @@ export default function messageView(m: Placed, ctx: ViewContext): LlmMessage[] {
 /** The message itself, as `messageView` says. */
 function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   const me = ctx.viewer?.name;
+  // The reply that opened a subthread here, later: that it's there, and who opened it. What's
+  // said there stays there (staff's, under a chat shared with a contact, too).
+  if (m.opened) {
+    const who = nameOf(m.from, namesIn(ctx, [m.from]));
+    return [{ role: "user", text: `${labelOf(m.written)}${who} started this subthread.` }];
+  }
   const handed = m.via?.kind === DELEGATED;
   const then = shownAfter(m, ctx);
   // A reply held elsewhere: where it went, its person by name.

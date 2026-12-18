@@ -159,6 +159,7 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
 function tookIn(history: Visible[], name: string): string[] {
   const since = history.findLast((m) => m.from === name && !m.self && m.knew)?.knew ?? "";
   return history.filter((m) =>
-    m.replyTo !== undefined && (m.from !== name || m.self) && m.to.includes(name) && m.at > since
+    m.replyTo !== undefined && (m.from !== name || m.self) && !m.opened && m.to.includes(name) &&
+    m.at > since
   ).map((m) => m._id);
 }

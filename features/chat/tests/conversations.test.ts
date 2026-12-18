@@ -6,7 +6,7 @@
  * conversations stay out; from the person's Personal space, which reaches
  * every space they do, another space's are listed with `in` and read by id.
  */
-import { assertMatch, assertNotMatch } from "@std/assert";
+import { assert, assertMatch, assertNotMatch } from "@std/assert";
 import { type Actor, createRuntime, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
@@ -173,11 +173,17 @@ test("an agent lists this conversation's subthreads, by id, before the space's o
     const answer = said.find((m) => m.from === "lead")!;
     // A reply under the lead's answer opens a subthread there.
     const sub = await sent({ under: answer._id, text: "Why 12?" });
+    // A fork of it hangs from a message too, but it's another conversation, not a subthread.
+    const { thread: fork } = await rt.call<{ thread: string }>("chat.fork", {
+      thread: here,
+      message: answer._id,
+    }, { actor: ana });
     await sent({ thread: here, text: "list" });
     const [listed] = outputs.splice(0);
     assertMatch(listed, new RegExp(`^Subthreads of this conversation:\n- ${sub} · 2 messages`));
     assertMatch(listed, /\n  opened: Why 12\?\n/);
     assertMatch(listed, new RegExp(`Other conversations:\n- ${other}`));
+    assert(!listed.split("Other conversations:")[0].includes(fork), listed);
   } finally {
     await rt.close();
   }

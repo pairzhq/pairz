@@ -219,11 +219,12 @@ agent was sent it, so `history` still only grows. `list_conversations` lists the
 subthreads first. `send_message` with a subthread's id as `thread` says something there, as
 `in: "subthread"` would, to anyone.
 
-An agent may send itself work in a subthread, new or there already: runs are by thread and agent, so
-another run of it takes the work on there, beside this one, with the conversation so far; several
-sent in one step run in parallel, and each answer comes back to it. The run there reads the task as
-sent to it (`You → yourself: …`), and so does the run back home with each answer. Where it runs
-already, or in the thread its subthread hangs from, it can't message itself: it would only wait on
+An agent may send itself work in another thread of its conversation: a subthread, new or there
+already, or a thread its subthread hangs from (`in: "parent"`, or its id). Runs are by thread and
+agent, and one waiting on replies holds none, so another run of it takes the work on there, beside
+this one, with the conversation so far; several sent in one step run in parallel, and each answer
+comes back to it. The run there reads the task as sent to it (`You → yourself: …`), and so does the
+run back home with each answer. Where it runs already, it can't message itself: it would only answer
 itself.
 
 ## Contexts

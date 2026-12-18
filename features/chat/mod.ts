@@ -10,6 +10,7 @@ import actionChatAttach from "./actions/chat.attach.ts";
 import actionChatErase from "./actions/chat.erase.ts";
 import actionChatForgetGrant from "./actions/chat.forgetGrant.ts";
 import actionChatFork from "./actions/chat.fork.ts";
+import actionChatHung from "./actions/chat.hung.ts";
 import actionChatImport from "./actions/chat.import.ts";
 import actionChatKeep from "./actions/chat.keep.ts";
 import actionChatMove from "./actions/chat.move.ts";
@@ -30,6 +31,7 @@ import actionChatTold from "./actions/chat.told.ts";
 import actionChatTool from "./actions/chat.tool.ts";
 import actionChatUnmark from "./actions/chat.unmark.ts";
 import actionChatUpgradeCalls from "./actions/chat.upgradeCalls.ts";
+import actionChatUpgradeFirstReplies from "./actions/chat.upgradeFirstReplies.ts";
 import actionChatUpgradeIntents from "./actions/chat.upgradeIntents.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
@@ -419,6 +421,29 @@ export const chat: Feature = defineFeature({
         "required": [
           "message",
           "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "chat.hung": {
+      ...actionChatHung,
+      input: {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "subthread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "reply",
+          "subthread"
         ],
         "additionalProperties": false
       },
@@ -1317,6 +1342,18 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.upgradeFirstReplies": {
+      ...actionChatUpgradeFirstReplies,
+      input: {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "chat.upgradeIntents": {
       ...actionChatUpgradeIntents,
       input: {
@@ -1970,6 +2007,9 @@ export const chat: Feature = defineFeature({
                 "type"
               ]
             }
+          },
+          "firstReply": {
+            "type": "string"
           },
           "from": {
             "type": "string"

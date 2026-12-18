@@ -2,6 +2,7 @@
 import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
 import { HISTORY } from "../lib/agents.ts";
 import { awaitedOf } from "../lib/awaits.ts";
+import { rootOf } from "../lib/chat-of.ts";
 import { lineage } from "../lib/lineage.ts";
 import { DELEGATED, type Integer, type Step } from "../lib/types.ts";
 
@@ -179,10 +180,18 @@ export default defineCollection<MessageFields>({
       run: async (messages, asked, ctx): Promise<Visible[]> => {
         const params = asked as { thread: string; agent: string; since?: string };
         // Summarized (another feature's), from where it says; else a window that moves in batches.
-        const recent = await lineage(ctx.db, params.thread, {
+        const read = await lineage(ctx.db, params.thread, {
           agent: params.agent,
           ...(params.since !== undefined ? { since: params.since } : { batched: true }),
         });
+        // A subthread inherits the conversation up to the step that opened it: not that step, nor
+        // what it sent beside the message it hangs from. Those commit as the step's calls end,
+        // maybe after a run here first read this, so what it reads doesn't depend on when.
+        const root = rootOf(params.thread);
+        const opener = root ? read.find((m) => m._id === root)?.step : undefined;
+        const recent = opener
+          ? read.filter((m) => m._id !== opener && (m.step !== opener || m._id === root))
+          : read;
         const sent = new Set(
           recent.flatMap((m) =>
             m.from === params.agent
@@ -203,7 +212,11 @@ export default defineCollection<MessageFields>({
         return [
           ...recent.map((m) => hangs.has(m._id) ? { ...m, hangs: hangs.get(m._id) } : m),
           ...elsewhere,
-          ...opened.filter((m) => !got.has(m._id)).map((m) => ({ ...m, elsewhere: true as const })),
+          ...opened.filter((m) => !got.has(m._id)).map((m) => ({
+            ...m,
+            elsewhere: true as const,
+            opened: true as const,
+          })),
         ]
           .map((m): Visible => fromItself(m, params) ? { ...m, self: true } : m)
           // What it sent, its steps show; what it sent itself from elsewhere, it reads as sent to it.
@@ -245,10 +258,12 @@ export type Message = MessageFields & { _id: string };
  * A message as the `visible` query answers it: a reply it brings in from
  * another thread than the one asked about says so (`elsewhere`), so the
  * agent's prompt can say where it was written; one a subthread was opened
- * with says which (`hangs`); one the agent sent itself from elsewhere, which
- * it reads as sent to it, says so (`self`). Never stored.
+ * with says which (`hangs`), and so does the reply that opened one later
+ * (`opened`), which the prompt shows only as that; one the agent sent itself
+ * from elsewhere, which it reads as sent to it, says so (`self`). Never
+ * stored.
  */
-export type Visible = Message & { elsewhere?: true; hangs?: string; self?: true };
+export type Visible = Message & { elsewhere?: true; hangs?: string; self?: true; opened?: true };
 
 /**
  * Whether the agent sent `m` itself, from another run of its own, to the thread asked about: a
