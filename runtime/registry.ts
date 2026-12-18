@@ -223,6 +223,8 @@ export type Registry = {
   resources: Resources;
   adapters: Adapters;
   schedules: Record<string, ScheduleDef>;
+  /** The Actions that upgrade a store as the owner starts, in the order they run (`Feature.upgrades`). */
+  upgrades: string[];
   /** The features' startup checks, run by `checked` once the runtime has what they ask. */
   checks: { name: string; check: NonNullable<Feature["check"]> }[];
   /** Who reaches what: every feature's rules, which restrict together. */
@@ -351,7 +353,8 @@ function distance(a: string, b: string): number {
 
 /**
  * Features merge in order. Collections, Actions and Processors are unique: two
- * of one name are a mistake. Everything else is configuration a later feature
+ * of one name are a mistake, as is an upgrade named twice (upgrades run in
+ * features' order, each list's in its order). Everything else is configuration a later feature
  * may change: resources and schedules patch entry by entry (see `patch`), and
  * a later View, adapter or route replaces an earlier one of its name; `null`
  * removes any of them. Each feature's `who` is kept, in order. What each feature `requires` must be there, except in a
@@ -369,6 +372,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
     resources: {},
     adapters: {},
     schedules: {},
+    upgrades: [],
     checks: [],
     guards: [],
     guardFeatures: [],
@@ -483,6 +487,10 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
       if (entry === null) delete registry.schedules[name];
       else registry.schedules[name] = patch(registry.schedules[name], entry) as ScheduleDef;
     }
+    for (const name of feature.upgrades ?? []) {
+      if (registry.upgrades.includes(name)) throw invalid(`Duplicate upgrade "${name}"`);
+      registry.upgrades.push(name);
+    }
   }
   // The runtime's own events aren't anyone's to declare.
   for (const type of Object.keys(registry.events)) {
@@ -504,6 +512,12 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
       if (action && !registry.actions[action]) {
         throw invalid(`Worker kind "${kind}" names "${action}", which no feature declares`);
       }
+    }
+  }
+  // An upgrade is an Action that's there (where the owner runs it).
+  for (const name of options.elsewhere ? [] : registry.upgrades) {
+    if (!registry.actions[name]) {
+      throw invalid(`Upgrade "${name}" names no Action a feature declares`);
     }
   }
   // What each feature builds on is there.

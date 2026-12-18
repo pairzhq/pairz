@@ -14,6 +14,8 @@ import { actionInput } from "./action-input.ts";
 import { allows, callIdOf, deliveryActor, inScope, rootless, rootOf } from "./actor.ts";
 import { createApi } from "./api.ts";
 import { migrateActors } from "./actor-migration.ts";
+import { createExecutor, type Executor } from "./executor.ts";
+import { pendingUpgrades, upgradeCall, upgradeFailed, UPGRADES } from "./upgrades.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
 import type {
@@ -756,6 +758,12 @@ export async function createOwner(
         "someone else if anything runs as them.",
     );
   }
+  // The upgrades this store hasn't done (upgrades.ts): they run before anything else (below).
+  const upgrades = await pendingUpgrades(store, epoch, registry.upgrades);
+  /** While upgrades run: what they commit waits for Processors and timers until they're done. */
+  let upgrading = false;
+  /** The first event an upgrade committed: from it on, what recovery reads is new, not retried. */
+  let upgradedFrom = Infinity;
   const listeners = new Set<(item: Feed) => void>();
   const publish = (item: Feed) => {
     for (const listener of listeners) listener(item);
@@ -833,7 +841,8 @@ export async function createOwner(
     // Before the events go out, so anything reacting to them reads the new state.
     for (const [collection, changes] of seen) {
       if (!fleeting.has(collection)) cache?.apply(collection, changes);
-      if (collection === TIMERS) timers.changed(changes);
+      // Timers an upgrade sets are armed with the rest, once upgrades are done (`recover`).
+      if (collection === TIMERS && !upgrading) timers.changed(changes);
     }
     // What the rules worked out from what changed goes, before anything reacting reads it.
     kept?.changed(seen);
@@ -841,7 +850,9 @@ export async function createOwner(
     for (const event of events) {
       measure.events.add(1, { type: event.type });
       publish({ kind: "event", event, full: () => whole(event) });
-      route(event, true);
+      // What an upgrade commits, Processors read from the store once upgrades are done.
+      if (upgrading) upgradedFrom = Math.min(upgradedFrom, event.seq);
+      else route(event, true);
     }
     if (seen.length) observers.changed(seen);
   };
@@ -2003,8 +2014,12 @@ export async function createOwner(
   const ready = new Set<string>();
   /** Every connection that's ready, of any kind, and the worker on it: what a lost owner moves off. */
   const linked = new Map<string, string>();
+  // Upgrades run on an executor of the owner's own, on a transport only it knows (see below).
+  const own: Transport | undefined = upgrades.length
+    ? { type: "in-process", config: { topic: `pairz.upgrades.${crypto.randomUUID()}` } }
+    : undefined;
   const hypervisor = createHypervisor({
-    transports,
+    transports: own ? [...transports, own] : transports,
     // Its own admission: anyone but its in-process executors may connect, over its socket.
     admit,
     // A worker says it's ready as soon as it's welcomed (none starts anything first): one that
@@ -2593,7 +2608,8 @@ export async function createOwner(
    * can be past an event that commits after it.
    */
   function route(event: Event, live = false) {
-    const retry = recovering;
+    // What upgrades committed as the owner started was never delivered: it's not a retry.
+    const retry = recovering && event.seq < upgradedFrom;
     head = Math.max(head, event.seq);
     for (const [name, processor] of Object.entries(registry.processors)) {
       if (!live && event.seq <= (saved.get(name) ?? 0)) continue;
@@ -2774,6 +2790,41 @@ export async function createOwner(
       );
     }
   };
+
+  // Upgrades first, each to completion, in order, before anything else runs: the transports
+  // given aren't served yet (nothing returned the owner), so its own executor runs them. Each
+  // one done is recorded; one failing stops the owner from opening.
+  if (own) {
+    upgrading = true;
+    const executor: Executor = createExecutor({
+      features: options.features,
+      transport: own,
+      id: "upgrades",
+      key: options.key,
+      metrics,
+      fetch: outside,
+      ...(testMode ? { testMode: true } : {}),
+    });
+    try {
+      await executor.ready;
+      for (const action of upgrades) {
+        try {
+          await begin(action, {}, upgradeCall(action), true);
+        } catch (error) {
+          throw upgradeFailed(action, error);
+        }
+        await commit((tx) =>
+          tx.insert(UPGRADES, [{ _id: action, at: new Date().toISOString() }], { ifAbsent: true })
+        );
+      }
+    } catch (error) {
+      await executor.stop().catch(() => {});
+      await stop(0).catch(() => {});
+      throw error;
+    }
+    await executor.stop();
+    upgrading = false;
+  }
 
   // Recover: resume every Processor from its durable cursor, then every timer.
   for (const [name, seq] of Object.entries(await store.positions())) saved.set(name, seq);
