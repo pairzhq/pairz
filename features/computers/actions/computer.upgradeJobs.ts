@@ -14,7 +14,6 @@
  */
 import { type Context, defineAction } from "../../../runtime/mod.ts";
 import { isMaintenance } from "../../maintenance/contract.ts";
-import type { Call } from "../../chat/collections/call.ts";
 import type { Job } from "../collections/job.ts";
 import type { JobWatch } from "../collections/jobWatch.ts";
 import { jobTimer } from "../lib/job-call.ts";
@@ -22,6 +21,25 @@ import { jobTimer } from "../lib/job-call.ts";
 /** Where a job's call kept its job (`call.job`). */
 type JobOfCall = Pick<Job, "computer" | "id" | "name" | "scope" | "in"> & {
   origin?: Record<string, unknown>;
+};
+
+/**
+ * A job's call, as chat kept it before rc.106 (its `call` collection, read by name: chat's own
+ * type is no other feature's to import): the fields this reads.
+ */
+type Call = {
+  _id: string;
+  kind?: string;
+  // The run that started the job, its agent, home thread and hops, and whom it worked for.
+  turn: string;
+  agent: string;
+  thread: string;
+  hops: number;
+  by?: { kind: string; id: string; [field: string]: unknown };
+  // Whom it still owed word of the job's end: none, it's settled.
+  pending: string[];
+  job?: JobOfCall;
+  at: string;
 };
 
 /** What it did, or would: open calls and watches kept as jobs; all the old records deleted. */
@@ -56,7 +74,7 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
   const done: Upgraded = { calls: 0, watches: 0, deleted: 0 };
   const kept: { job: Job; timer: string }[] = [];
   for (const call of await calls.find({ kind: "job", "pending.0": { $exists: true } })) {
-    const job = call.job as JobOfCall | undefined;
+    const job = call.job;
     if (!job) continue;
     kept.push({
       job: {
