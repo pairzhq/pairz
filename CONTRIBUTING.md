@@ -172,7 +172,8 @@ deno task chat --executors=4                  # more executors in this process
 deno task chat --listen=8787 --executors=0    # owner only; executors connect remotely…
 deno task executor --port=8787                # …from other terminals (as many as you like)
 
-deno task bench [--rtt=1.74] [--remote] [--sqlite | --postgres=URL]   # overhead per turn
+deno task bench [--rtt=1.74] [--remote] [--sqlite | --pglite | --postgres=URL]   # overhead per turn
+deno task bench --out=now.json --compare=docs/plans/perf/rc105-memory.json   # counts per exchange, held
 
 deno task web [--sqlite]                      # the same app in a browser: http://localhost:8790
 BRAND=harbor deno task web                    # …rebranded by one theme resource (/gallery: the toolkit)
