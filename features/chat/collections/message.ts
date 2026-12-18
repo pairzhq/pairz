@@ -169,10 +169,11 @@ export default defineCollection<MessageFields>({
      * What an agent sees in a thread, oldest first: the thread through its
      * lineage (shared messages and its own steps), and the replies to what it
      * sent elsewhere, in place of the messages it sent (its steps show them).
+     * A reply written in another thread says so (`elsewhere`: see `Visible`).
      */
     visible: {
       description: "What an agent sees in a thread, oldest first, with replies to what it sent",
-      run: async (messages, asked, ctx) => {
+      run: async (messages, asked, ctx): Promise<Visible[]> => {
         const params = asked as { thread: string; agent: string; since?: string };
         // Summarized (another feature's), from where it says; else a window that moves in batches.
         const recent = await lineage(ctx.db, params.thread, {
@@ -192,6 +193,7 @@ export default defineCollection<MessageFields>({
             .sort({ at: -1 })
             .limit(HISTORY))
             .filter((m) => m.thread !== params.thread)
+            .map((m) => ({ ...m, elsewhere: true as const }))
           : [];
         return [...recent, ...elsewhere]
           .filter((m) => !sent.has(m._id))
@@ -227,3 +229,10 @@ export default defineCollection<MessageFields>({
 });
 
 export type Message = MessageFields & { _id: string };
+
+/**
+ * A message as the `visible` query answers it: a reply it brings in from
+ * another thread than the one asked about says so (`elsewhere`), so the
+ * agent's prompt can say where it was written. Never stored.
+ */
+export type Visible = Message & { elsewhere?: true };

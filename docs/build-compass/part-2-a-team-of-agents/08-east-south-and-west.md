@@ -116,7 +116,7 @@ instead of asking people to repeat themselves), and, in the Personal space parag
 ```ts
 /**
  * Chat, as Compass has it: a space's threads are channels, named, few and long-lived (the browser
- * shows them so: `chatChannels`, front.ts). Agents are told, and keep side work in subthreads.
+ * shows them so: `chatChannels`, front.ts). Agents are told, and open new ones only when asked.
  */
 export default { channels: true };
 ```

@@ -8,7 +8,7 @@ import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { beyond, nameOf, namesFor } from "../../spaces/contract.ts";
 import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
-import { chatOf, subthreadOf } from "./chat-of.ts";
+import { chatOf, isSubthread, subthreadOf } from "./chat-of.ts";
 import { previewOf, type Refused } from "./share.ts";
 import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
 
@@ -291,9 +291,17 @@ export const prepare = async (
     ? { ...team.agents, ...await agentsNamed(ctx, unknown) }
     : team.agents;
   const text = String(input.text ?? "");
-  const place = (input.in ?? "thread") as "thread" | "subthread" | "new_thread";
+  const place = (input.in ?? "thread") as "thread" | "subthread" | "parent" | "new_thread";
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
   if (!text) return fail("the message is empty.");
+  // From a subthread, the thread it hangs from: the same send, said there.
+  const parent = place === "parent" ? await parentOf(ctx, t.thread) : undefined;
+  if (place === "parent" && !parent) {
+    return fail(
+      "you're not in a subthread, and in: parent posts in the thread a subthread hangs from. " +
+        "To post here, leave in out.",
+    );
+  }
   if (asked.includes(t.agent)) return fail("you can't message yourself.");
   const others = Object.keys(agents).filter((n) => n !== t.agent);
   let to = asked;
@@ -386,8 +394,21 @@ export const prepare = async (
       },
     };
   }
+  if (parent) {
+    return {
+      output: `Sent to ${called} in the thread this subthread hangs from${waits}`,
+      message: { ...base, thread: parent },
+      mode,
+    };
+  }
   return { output: `Sent to ${called}${waits}`, message: { ...base, thread: t.thread }, mode };
 };
+
+/** The thread a subthread hangs from; none when `thread` isn't a subthread. */
+async function parentOf(ctx: Context, thread: string): Promise<string | undefined> {
+  const found = await ctx.db.collection<Thread>("thread").findOne({ _id: thread });
+  return found && isSubthread(found) ? found.parent!.thread : undefined;
+}
 
 /** A name or an id, the same however it's spaced or capitalized (and without a leading `@`). */
 const plain = (s: string) =>
@@ -457,18 +478,20 @@ export function sendTool(
       "reply, and it shows once, with everyone it's for.",
       "To a person in this chat, it's said at once and your turn goes on: for word while you " +
       "work. To ask them something and stop until they answer, set mode await (or ask " +
-      "in your answer, which ends your turn). To an agent, or elsewhere " +
-      "(a subthread, a new thread, another chat or space), unless mode is notify, your " +
+      "in your answer, which ends your turn). To an agent, or elsewhere (a subthread or " +
+      "its parent, a new thread, another chat or space), unless mode is notify, your " +
       "turn pauses once this step's tools run, and resumes when every message you sent in it " +
       "has a reply: send several in one step to work in parallel. With mode notify, " +
       "your turn goes on, and a reply starts a turn of yours here (replies that come " +
       "while you work, one turn). Replies come back to you wherever they were written.",
-      "in: thread (here, for everyone), subthread (a side conversation hanging from your " +
-      "message, where the recipient also sees this conversation so far), new_thread (a " +
-      "separate conversation that starts from your message alone)." +
+      "in: where it goes. Left out, it's thread: here, in this conversation, for everyone in " +
+      "it. subthread, only if you choose to: a side conversation hanging from your message, " +
+      "where the recipient also sees this conversation so far. parent, from a subthread: the " +
+      "thread it hangs from. new_thread: a separate conversation that starts from your " +
+      "message alone." +
       (channels
-        ? " Here, conversations are a space's channels, few and long-lived: keep side " +
-          "work in a subthread, and start a new_thread only when someone asks for one."
+        ? " Here, conversations are a space's channels, few and long-lived: start a " +
+          "new_thread only when someone asks for one."
         : ""),
       "thread: a conversation that's there already, by its id (list_conversations lists them): another of " +
       "this space's, or one in another space where the person you work for can write. Who " +
@@ -492,7 +515,11 @@ export function sendTool(
             "conversations). Left out, the one person in this chat.",
         },
         text: { type: "string" },
-        in: { type: "string", enum: ["thread", "subthread", "new_thread"] },
+        in: {
+          type: "string",
+          enum: ["thread", "subthread", "parent", "new_thread"],
+          description: "Where it goes: thread (the default), subthread, parent or new_thread.",
+        },
         thread: { type: "string", description: "A chat that's there already, by its id." },
         space: { type: "string", description: "Another space's id, to hand work to its agents." },
         mode: {

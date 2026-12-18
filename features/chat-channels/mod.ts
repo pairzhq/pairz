@@ -26,7 +26,7 @@ import resourceWords from "./resources/words.ts";
  * import { chatWeb } from "pairz/features/chat/web";
  * await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
  * // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
- * // the server, so agents keep side work in subthreads
+ * // the server, so agents start new threads only when asked
  * chat: { channels: true }
  * ```
  *

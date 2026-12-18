@@ -30,6 +30,7 @@ import {
   type Step,
   tool,
 } from "../mod.ts";
+import { STARTS } from "../lib/places.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 
 type Move = string | { text?: string; send?: Record<string, unknown>[]; use?: string[] };
@@ -356,18 +357,20 @@ each(
     const request = main.find((m) => m.subthread)!;
     assertEquals({ from: request.from, to: request.to }, { from: "lead", to: ["researcher"] });
     // The researcher worked in the subthread, seeing the conversation up to the request
-    // (not the lead's private step).
+    // (not the lead's private step), and where the subthread starts: with the request.
     const side = await history(request.subthread!);
     assertEquals(side.map((m) => [m.from, m.to, m.text]), [
-      ["researcher", ["lead"], "saw ana → lead: Investigate | lead: Look into it."],
+      ["researcher", ["lead"], `saw ana → lead: Investigate | ${STARTS} | lead: Look into it.`],
     ]);
     const sub = (await runtime.query<{ _id: string; fork?: boolean }[]>("thread.recent", {}))
       .find((t) => t._id === request.subthread);
     assertEquals(sub, undefined, "forks list under their message, not as conversations");
-    // The lead resumed in the main thread with the reply and answered there.
+    // The lead resumed in the main thread with the reply, which says where it was written, and
+    // answered there.
     assertEquals(
       main.at(-1)!.text,
-      "Summary: researcher: saw ana → lead: Investigate | lead: Look into it.",
+      `Summary: [in subthread "Look into it."] researcher: saw ana → lead: Investigate | ` +
+        `${STARTS} | lead: Look into it.`,
     );
     assertEquals(calls.map((c) => c.agent), ["lead", "researcher", "lead"]);
     await runtime.close();
@@ -396,8 +399,8 @@ each("a fork sees its parent only up to where it started, through every level", 
   // Three levels: the main thread, mid's subthread, deep's subthread inside it.
   assertEquals(
     calls.find((c) => c.agent === "deep")!.messages.map(text),
-    // Messages to someone else show who they were for.
-    ["ana → lead: first", "lead → mid: Ask about first", "mid: Go deeper."],
+    // Messages to someone else show who they were for; its subthread starts with the last.
+    ["ana → lead: first", "lead → mid: Ask about first", STARTS, "mid: Go deeper."],
   );
   // Later messages in the main thread stay out of the first fork.
   await send({ thread, text: "second", from: "ana" });
@@ -405,7 +408,7 @@ each("a fork sees its parent only up to where it started, through every level", 
   await send({ thread: first.subthread, text: "@mid anything else?", from: "ana" });
   const seen = calls.filter((c) => c.agent === "mid").at(-1)!.messages.map(text);
   assert(!seen.some((m) => m.includes("second")), seen.join(" | "));
-  assertEquals(seen.slice(0, 2), ["ana → lead: first", "lead: Ask about first"]);
+  assertEquals(seen.slice(0, 3), ["ana → lead: first", STARTS, "lead: Ask about first"]);
   assertEquals(seen.at(-1), "ana: @mid anything else?");
   await runtime.close();
 });
@@ -425,7 +428,7 @@ each("a fork still sees where it started after its parent moves far ahead", asyn
   const request = (await history(thread)).find((m) => m.subthread)!;
   await send({ thread: request.subthread, text: "@helper again?", from: "ana" });
   const seen = calls.filter((c) => c.agent === "helper").at(-1)!.messages.map(text);
-  assertEquals(seen.slice(0, 2), ["ana → lead: first", "lead: Check this."]);
+  assertEquals(seen.slice(0, 3), ["ana → lead: first", STARTS, "lead: Check this."]);
   assertEquals(seen.at(-1), "ana: @helper again?");
   assert(!seen.some((m) => m.includes("note")), seen.join(" | "));
   await runtime.close();
@@ -507,9 +510,11 @@ each("a new thread starts from the message alone, and records where it came from
     "Plan the trip.",
     "trip planned (saw lead: Plan the trip.)",
   ]);
+  // The reply says where it was written.
   assertEquals(
     (await history(thread)).at(-1)!.text,
-    "Got: helper: trip planned (saw lead: Plan the trip.)",
+    'Got: [in another conversation "Plan the trip."] helper: trip planned (saw lead: Plan the ' +
+      "trip.)",
   );
   void calls;
   await runtime.close();
@@ -616,7 +621,10 @@ each(
     });
     // The lead's turn resumed, once, and answered what started it.
     const final = (await history(thread)).at(-1)!;
-    assertEquals([final.text, final.replyTo], ["Got: ana: Blue", message]);
+    assertEquals([final.text, final.replyTo], [
+      'Got: [in another conversation "Which color?"] ana: Blue',
+      message,
+    ]);
     assertEquals(calls.filter((c) => c.agent === "lead").length, 2);
     await runtime.close();
   },
@@ -1167,7 +1175,7 @@ each(
     assertEquals([last.thread, last.from, last.text], [
       thread,
       "lead",
-      "Got it: helper: numbers ok",
+      'Got it: [in subthread "Check the numbers."] helper: numbers ok',
     ]);
     assert(!sub.some((m) => m.from === "lead" && m.text?.startsWith("Got it")));
     assertEquals(calls.filter((c) => c.agent === "lead").length, 3);

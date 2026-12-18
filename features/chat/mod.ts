@@ -62,7 +62,8 @@ export * from "./contract.ts";
 /**
  * Chat: threads where people and agents talk. Agents reply with an LLM and
  * tools; with the `send_message` tool they also message each other and
- * people, in the thread, in a subthread or in a new thread.
+ * people: in the thread by default, in a subthread when they choose, from a
+ * subthread in the thread it hangs from, or in a new thread.
  *
  * How a conversation moves:
  * - A message addressed to agents starts one `turn.requested` per agent, just
@@ -180,6 +181,15 @@ export * from "./contract.ts";
  * - Threads record where they came from (`parent`). A fork (a subthread) sees
  *   its parent's conversation up to the message it started at, through every
  *   level, without copying it; a new thread starts from its first message.
+ * - Agents talk in the conversation: `send_message` goes there unless the
+ *   agent asks for a subthread (`in: subthread`, side work hanging from its
+ *   message). From a subthread, `in: parent` posts in the thread it hangs
+ *   from, as any send (the hop limit, `await` or `notify`); elsewhere it's
+ *   refused. An agent always knows where it is: working in a subthread, its
+ *   prompt says so (the thread it hangs from, the message that opened it),
+ *   and a marker shows where the subthread starts; a reply written elsewhere
+ *   than where it works says where (`[in subthread "…"]`, `[in the main
+ *   conversation]`). Runs still queue per thread or subthread, and agent.
  *
  * - Agents are the app's (its `agents` resource). Three optional hooks widen
  *   that, each an unrecorded Action called as the asker, and cost nothing

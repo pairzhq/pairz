@@ -1,7 +1,8 @@
 /**
  * `chat.post`: what an agent's run sends: a `send_message` call's message
- * (to agents or people; here, in a subthread or a new thread, in another chat
- * or space), or a question one of its tools asks (`ToolContext.ask`). It
+ * (to agents or people; here, in a subthread, in the thread a subthread hangs
+ * from, in a new thread, in another chat or space), or a question one of its
+ * tools asks (`ToolContext.ask`). It
  * checks the call, the hop limit too (the one place it's checked: past it,
  * nothing goes to an agent, and the agent is told), and writes the message,
  * its run's (`turn`); sent with a mode, with how what comes back goes
