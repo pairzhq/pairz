@@ -56,7 +56,7 @@ export type Send = {
    * (`chatOf`): archived, it comes back with it.
    */
   chat?: string;
-  /** How its result comes back (to its run: see `chat.reply`): absent, it's only a message. */
+  /** How its result comes back (to its run: see lib/delivery.ts): absent, it's only a message. */
   mode?: "await" | "notify";
   /** It goes to another space: trusted code writes it, once its person may. */
   across?: true;

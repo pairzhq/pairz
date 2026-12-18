@@ -19,6 +19,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat, type Message } from "../mod.ts";
+import { deliver } from "../lib/delivery.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
 const maintainer: Actor = { kind: "maintenance", id: "maintenance" };
@@ -57,10 +58,11 @@ const seed = defineFeature({
           await tx.db.collection("call").insertMany(input.calls);
         }),
     }),
+    // A reply, written as a message writer writes one: with what it does to agents, in its commit.
     "test.write": defineAction({
       input: { type: "object" },
-      run: (ctx, input: { doc: Record<string, unknown> }) =>
-        ctx.as().db.collection("message").insertOne(input.doc),
+      run: (ctx, input: { doc: Message }) =>
+        deliver(ctx.as(), input.doc, (tx) => tx.db.collection("message").insertOne(input.doc)),
     }),
   },
 });

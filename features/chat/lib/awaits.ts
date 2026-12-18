@@ -2,13 +2,15 @@
  * What a run waits on. A step that sent messages in `await` mode (and the
  * questions its tools asked) keeps, in `awaits`, one entry for each reply
  * it waits for: the message, and who owes the reply (`awaitOf`). Each reply
- * checks its entry off (`chat.reply`), and the run resumes once none is
+ * checks its entry off in the commit that writes it (lib/delivery.ts
+ * `deliver`, through `chat.replied`), and the run resumes once none is
  * left: one resume, however many replies check off at once (its event's id
  * is the step's). Entries are strings, so taking one off is a single write
  * on every store (`$pull` of a value).
  */
 import type { Context, ReadContext } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
+import { NO_ANSWER } from "./agents.ts";
 import type { Step } from "./types.ts";
 
 /** The entry a step keeps for a reply it waits for: to `message`, from `from`. */
@@ -47,17 +49,30 @@ export async function awaitedOf(
 
 /**
  * Checks `entries` off `step`'s `awaits`, as the system: once none is left, its run resumes,
- * at home, for whom it worked. A step not written yet checks nothing off: the run checks the
- * replies that came meanwhile itself, once its step is (chat.turn).
+ * at home, for whom it worked. In a reply's commit (`chat.replied`), the check-offs and the read
+ * after them are one call, and the resume commits with the reply.
+ *
+ * False: it may have missed the step, not written yet, or written after its check-offs ran
+ * (on PostgreSQL, a read in a transaction sees what committed since its writes): checked
+ * nothing off, the entries are still there. Its caller checks again once its commit is in, and
+ * the run checks the replies that came meanwhile itself once its step is (chat.turn's `early`):
+ * whichever commits last sees the other.
  */
-export async function checkOff(system: Context, step: string, entries: string[], home: Home) {
+export async function checkOff(
+  system: Context,
+  step: string,
+  entries: string[],
+  home: Home,
+): Promise<boolean> {
   const messages = system.db.collection<Message>("message");
   for (const entry of entries) {
-    await messages.updateOne({ _id: step, awaits: entry }, { $pull: { awaits: entry } });
+    await messages.updateOne({ _id: step, awaits: entry }, { $pull: { awaits: entry } }, NO_ANSWER);
   }
-  // Read after its own check-offs: of replies checked off at once, the last sees none left.
+  // Read after its own check-offs: of replies checked off at once, the last sees none left (on
+  // PostgreSQL, a check-off waits for one before it on the same step to commit, then applies).
   const parked = await messages.findOne({ _id: step });
-  if (!parked?.turn || parked.awaits?.length !== 0) return;
+  if (!parked || entries.some((entry) => parked.awaits?.includes(entry))) return false;
+  if (!parked.turn || parked.awaits?.length !== 0) return true;
   // The calls that asked run again first, as `<callId>:again` (see chat.turn's `againOf`).
   const asked = ((parked.toolCalls ?? []) as Step[]).some((c) => c.asked);
   await system.emit("turn.requested", {
@@ -69,4 +84,5 @@ export async function checkOff(system: Context, step: string, entries: string[],
     ...(asked ? { step } : {}),
     ...(home.by ? { by: home.by } : {}),
   }, { id: `${parked.turn}:${step}:resumed` });
+  return true;
 }

@@ -295,6 +295,58 @@ each("an agent waits for every reply, then resumes once with all of them", async
 });
 
 each(
+  "a reply that lands before the step waiting on it is written still resumes its run, once",
+  async (make) => {
+    // The lead's step sends (await) and runs a tool that returns only once the reply is in: the
+    // reply finds no step to check off, and the run checks it off itself as its step commits.
+    let store: Store | undefined;
+    const replied = async () => {
+      for (let i = 0; i < 300; i++) {
+        if ((await store!.find("message", { from: "helper" })).length) return "in";
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      return "never";
+    };
+    const slow = defineFeature({
+      name: "slow",
+      resources: { tools: { wait: tool({ description: "Waits.", run: replied }) } },
+    });
+    const started = await start(
+      make,
+      {
+        lead: {
+          tools: ["send_message", "wait"],
+          script: ({ turn, messages }) =>
+            turn === 0
+              ? { send: [{ to: "helper", text: "Find the facts." }], use: ["wait"] }
+              : `Done with: ${messages.slice(-1).map(text).join(" | ")}`,
+        },
+        helper: { description: "Finds facts.", script: () => "facts" },
+      },
+      {},
+      [slow],
+    );
+    store = started.store;
+    const { runtime, calls, send, history } = started;
+    const { thread, message } = await send({ text: "Write me a report", from: "ana" });
+    assertEquals(calls.map((c) => c.agent), ["lead", "helper", "lead"]);
+    const said = await history(thread);
+    const step = said.find((m) => m._id === `${message}:lead:0`)!;
+    assertEquals((step.toolCalls as Step[]).map((c) => [c.name, c.output]).at(-1), [
+      "wait",
+      "in",
+    ]);
+    assertEquals(said.at(-1)!.text, "Done with: helper: facts");
+    // One resume, by the run itself: the reply's own check-off found no step.
+    const resumes = (await store.events(0)).filter((e) =>
+      e.type === "turn.requested" && e.data.turn !== undefined
+    );
+    assertEquals(resumes.map((e) => e.id), [`${message}:lead:${message}:lead:0:resumed`]);
+    await runtime.close();
+  },
+);
+
+each(
   "one message to several agents: each replies, and its sender resumes once, with every reply",
   async (make) => {
     const { runtime, calls, send, history } = await start(make, {
@@ -1311,6 +1363,29 @@ each("maxHops stops agents from starting each other's turns", async (make) => {
   const { thread } = await send({ text: "go" });
   assertEquals(calls.map((c) => c.agent), ["lead", "lead"]);
   assertMatch((await history(thread)).at(-1)!.text!, /^Then: Not sent: .*limit of 0/);
+  await runtime.close();
+});
+
+each("a reply past maxHops to what an agent sent in notify mode wakes nobody", async (make) => {
+  const { runtime, calls, send, history } = await start(make, {
+    lead: {
+      tools: ["send_message"],
+      script: ({ turn, last }) =>
+        turn === 0
+          ? { send: [{ to: "helper", text: "Look into it.", mode: "notify" }] }
+          : turn === 1
+          ? "Asked."
+          : `Woke: ${text(last)}`,
+    },
+    helper: { script: () => "Found it." },
+  }, { maxHops: 1 });
+  const { thread } = await send({ text: "go" });
+  // The helper's reply is the second agent message in a row: past the limit, it's said, and
+  // wakes no one (as in rc.105).
+  assertEquals(calls.map((c) => c.agent).sort(), ["helper", "lead", "lead"]);
+  const said = await history(thread);
+  assert(said.some((m) => m.from === "helper" && m.text === "Found it."));
+  assert(!said.some((m) => m.text?.startsWith("Woke")));
   await runtime.close();
 });
 

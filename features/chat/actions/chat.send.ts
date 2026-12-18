@@ -64,6 +64,7 @@ import {
 import { CONTACT_TEXT, letIn } from "../lib/contact-send.ts";
 import { chatOf, subthreadOf } from "../lib/chat-of.ts";
 import { awaitedOf } from "../lib/awaits.ts";
+import { deliver } from "../lib/delivery.ts";
 import { movedBy, revived, startedWith } from "../lib/summary.ts";
 import { type Integer, settingsOf } from "../lib/types.ts";
 
@@ -425,13 +426,14 @@ export default defineAction({
       ...(replied ? { replyTo: replied._id } : {}),
       ...(input.via && !contact ? { via: input.via } : {}),
       ...(input.tap ? { tap: input.tap } : {}),
-      // Agents answer once its sender has been quiet that long (chat.reply).
+      // Agents answer once its sender has been quiet that long (lib/delivery.ts).
       ...(input.quiet ? { quiet: input.quiet } : {}),
       at: now(),
     };
     // The chat it belongs to, when it's notes or a subthread: archived, it comes back with this.
     const chat = existing ? await chatOf(ctx.as().db, existing) : threadId;
-    await ctx.transaction(async (tx) => {
+    // The turns it starts, or the run it goes back to, commit with it (lib/delivery.ts).
+    await deliver(ctx, sent, async (tx) => {
       // The chat's summary moves with the write that touches it anyway (and an archived one is back).
       if (existing) {
         await tx.db.collection("thread").updateOne({ _id: threadId }, movedBy(sent), NO_ANSWER);

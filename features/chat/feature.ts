@@ -5,19 +5,21 @@
  * subthread in the thread it hangs from, or in a new thread.
  *
  * How a conversation moves:
- * - A message addressed to agents starts one `turn.requested` per agent, just
- *   after its commit (`chat.reply`); or, sent with `quiet` (a customer writing
- *   in bursts), once its sender has been quiet that long (`chat.quiet`, by a
- *   timer each message sets again), answering them all at once. Turns run
- *   keyed by thread and agent, so different agents work in parallel and each
- *   agent's turns stay in order.
+ * - A message addressed to agents starts one `turn.requested` per agent, in
+ *   its own commit (lib/delivery.ts `deliver`, which every writer of a
+ *   message calls); or, sent with `quiet` (a customer writing in bursts),
+ *   once its sender has been quiet that long (`chat.quiet`, by a timer each
+ *   message sets again), answering them all at once. Turns run keyed by
+ *   thread and agent, so different agents work in parallel and each agent's
+ *   turns stay in order.
  * - An agent's final answer goes back to whoever addressed it, as a reply.
  * - What an agent's run sends (`chat.post`: send_message's messages, its
  *   tools' questions) is its run's, and everything that comes back of it is
- *   a reply, found by what it replies to (`chat.reply`), wherever it was
- *   written. Sent in `await` mode, the step that sent it keeps the replies
- *   it waits for (`awaits`) and the run stops: each reply checks itself off,
- *   and the last one resumes it, once, with every reply in its history.
+ *   a reply, found by what it replies to, wherever it was written, and
+ *   taken back to its run in the reply's own commit (`chat.replied`). Sent
+ *   in `await` mode, the step that sent it keeps the replies it waits for
+ *   (`awaits`) and the run stops: each reply checks itself off, and the
+ *   last one resumes it, once, with every reply in its history.
  *   Waiting holds nothing open. One message to several agents (send_message's
  *   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
  *   goes on, and a reply wakes its agent at home: a notification, whose turn

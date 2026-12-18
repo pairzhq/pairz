@@ -5,11 +5,12 @@
  * tools asks its person (`question`, naming the call that asks: `again`). It
  * checks the call, the hop limit too (the one place it's checked: past it,
  * nothing goes to an agent, and the agent is told), and writes the message,
- * its run's (`turn`); sent with a mode, with how what comes back goes
- * (`mode`, `step`, `home`, whom the run works for as its actor says), which
- * `chat.reply` takes from there. It answers at once: what the agent reads
- * ("Sent…", or why not), and the replies the sending step waits for
- * (`awaits`), which the step keeps as it commits.
+ * its run's (`turn`), with the turns it starts (lib/delivery.ts `deliver`);
+ * sent with a mode, with how what comes back goes (`mode`, `step`, `home`,
+ * whom the run works for as its actor says), which a reply takes from
+ * there. It answers at once: what the agent reads ("Sent…", or why not),
+ * and the replies the sending step waits for (`awaits`), which the step
+ * keeps as it commits.
  *
  * Its id is the call's (`call`; a question, `<again>:question`): a retried
  * step sends nothing twice, and finds what it sent. Internal and unrecorded:
@@ -19,6 +20,7 @@ import { type Context, defineAction, grant } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { agentsNamed, now, peopleIn, teamOf } from "../lib/agents.ts";
 import { awaitOf } from "../lib/awaits.ts";
+import { deliver } from "../lib/delivery.ts";
 import { workingFor } from "../lib/origin.ts";
 import { limitReached, prepare, type Send } from "../lib/send.ts";
 import type { Refused } from "../lib/share.ts";
@@ -162,9 +164,9 @@ async function known(ctx: Context, t: Turn): Promise<Set<string>> {
 }
 
 /**
- * The message, with the thread it opens, or its chat's summary moved, in one commit. Handed to
- * another space, trusted code writes it: a grant of its own, on the record, for whom the agent
- * works, from where it works (the agent doesn't work there).
+ * The message, with the thread it opens, or its chat's summary moved, and the turns it starts,
+ * in one commit. Handed to another space, trusted code writes it: a grant of its own, on the
+ * record, for whom the agent works, from where it works (the agent doesn't work there).
  */
 async function written(
   ctx: Context,
@@ -174,7 +176,7 @@ async function written(
   chat: string,
 ) {
   const writer = sent.across ? ctx.as(grant("chat.hand-over")) : ctx;
-  await writer.transaction(async (tx) => {
+  await deliver(writer, message, async (tx) => {
     // A new thread starts with its message's summary; an existing one moves.
     if (sent.thread) {
       await tx.db.collection("thread").insertOne({ ...sent.thread, ...startedWith(message) });

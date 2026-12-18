@@ -482,7 +482,7 @@ async function read(ctx: Context, t: Turn): Promise<boolean> {
 
 /**
  * The replies to what a step sent and asked that came before it was written (they found no
- * step to check off, see `chat.reply`), checked off now: if they were all, its run resumes.
+ * step to check off, see lib/delivery.ts), checked off now: if they were all, its run resumes.
  */
 async function early(ctx: Context, agent: string, step: string, awaits: string[], home: Home) {
   const system = ctx.as();
