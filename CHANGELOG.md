@@ -1,9 +1,10 @@
 ## 1.0.0-rc.107 — 2026-12-18
 
 Agents see the subthreads in their conversation and go back to them, and an agent can send itself
-work in a subthread, several at once. Nothing an agent was already sent changes: its prompt only
-grows, so the provider's cache keeps it. In the web chat, threads open by their address, in one lane
-with the way back, and replies inside a thread open threads of their own.
+work in another thread of it, several at once. Nothing an agent was already sent changes: its prompt
+only grows, so the provider's cache keeps it. In the web chat, threads open by their address, in one
+lane with the way back, replies inside a thread open threads of their own, and a channel lists all
+its threads. And an agent can put a file it sent into the chat on a computer.
 
 ### Added
 
@@ -36,6 +37,12 @@ with the way back, and replies inside a thread open threads of their own.
   - Messages inside a thread have "Reply in thread" and reply counts; a nested thread's messages
     stay in it (they used to stream into the lane, then vanish).
   - The thread's message shows who's writing before the first reply.
+- **Web chat: a channel's Threads.** A button in the channel header lists every thread in it, at any
+  depth, latest activity first: each by its name or the first words of the message it hangs from, a
+  nested one with the threads it's inside, with its replies and when. One opens in the lane; on a
+  thread's page, as a page. The list and the staff notes take turns in the lane. It reads
+  `thread.recent` with `under`, which now lists subthreads at every depth (`Listed`: `root`,
+  `path`).
 
 ### Changed
 
