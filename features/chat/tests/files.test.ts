@@ -140,7 +140,10 @@ test("an agent's message with files: another feature's document, or one given; e
     ]);
     // Its next turn, the agent knows what it sent.
     const prompt = await runtime.query<Prompt>("thread.prompt", { thread, agent: "lead" });
-    assertStringIncludes(JSON.stringify(prompt.history), "[sent: image.png, brief.txt]");
+    assertStringIncludes(
+      JSON.stringify(prompt.history),
+      `[sent: image.png, id ${id}:file.0; brief.txt, id ${id}:file.1]`,
+    );
     // Refused before anything's said: what isn't there to read, what isn't a file, saying nothing.
     const refused = await Promise.all([
       { files: [{ id: "nope", collection: "picture" }] },

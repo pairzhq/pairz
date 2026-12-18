@@ -251,10 +251,11 @@ test("an agent is told each file's id, and saves one sent in its chat into the s
 
 test("an agent sends a file from the folder into the chat, read in parts, said once", async () => {
   const report = encoder.encode("%PDF-1.7 a report");
-  await setup(async ({ rt, thread, tool }) => {
+  await setup(async ({ rt, thread, asked, tool }) => {
     const answer = await tool("send_file", { path: "out/report.pdf", text: "Here it is." }) as {
       sent: string;
       size: number;
+      file: string;
     };
     assertEquals([answer.sent, answer.size], ["report.pdf", report.length]);
     // Run again as itself (a retried turn), it says nothing more.
@@ -279,6 +280,23 @@ test("an agent sends a file from the folder into the chat, read in parts, said o
     );
     assertEquals(served.status, 200);
     assertEquals(new Uint8Array(await served.arrayBuffer()), report);
+
+    // The agent knows its id, from the call and from its message, and saves it back: on another
+    // computer, say (a file from one computer to another, through the chat).
+    assertEquals(answer.file, message.files![0].id);
+    const prompt = await rt.query<Prompt>("thread.prompt", { thread, agent: "assistant" }, {
+      actor: ana,
+    });
+    assertStringIncludes(
+      JSON.stringify(prompt.history),
+      `[sent: report.pdf, id ${message.files![0].id}]`,
+    );
+    const saved = await tool("save_file", { file: answer.file, path: "in/report.pdf" }) as {
+      file: string;
+    };
+    assertEquals(saved.file, "report.pdf");
+    const write = asked.findLast((a) => a.work === WORK.filesWrite)!;
+    assertEquals([write.input.path, write.input.content], ["in/report.pdf", base64(report)]);
 
     // Not there: it says so, as the computer's other tools do, and nothing is sent.
     assertStringIncludes(

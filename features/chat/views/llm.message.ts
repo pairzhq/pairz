@@ -78,7 +78,7 @@ function labelOf(written: Written | undefined): string {
  * was told then), others' as labelled input. So is what it handed between
  * spaces itself: that was other work, in another chat, not this turn's. A
  * choice tapped says what it was (`[tapped: trip:123]`); an answer, what went
- * out after it, and its own message the files it sent (`[sent: logo.png]`).
+ * out after it, and its own message the files it sent (`[sent: logo.png, id …]`).
  * One standing where a reply went elsewhere (`held`) says where, in English.
  * As the prompt hands it on (`Placed`): one written elsewhere than the run's
  * place says where first (`[in subthread <id> "…"]`), and the one the run's
@@ -136,8 +136,10 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   // Its model's state goes back with it: thinking, signatures (only to the model that wrote them).
   const state = m.state ? { state: m.state as LlmState } : {};
   if (!m.toolCalls?.length) {
-    // Files it sent (`chat.say`'s), as it's told them: `[sent: logo.png]`.
-    const sent = m.files?.length ? `[sent: ${m.files.map((f) => f.name).join(", ")}]` : "";
+    // Files it sent (`chat.say`'s), as it's told them, with their ids: `[sent: logo.png, id …]`.
+    const sent = m.files?.length
+      ? `[sent: ${m.files.map((f) => `${f.name}, id ${f.id}`).join("; ")}]`
+      : "";
     const said = [text(held.length ? namesIn(ctx, held) : {}), sent].filter(Boolean).join("\n");
     return [...told, { role: "assistant", text: `${said}${then}`, ...state }];
   }

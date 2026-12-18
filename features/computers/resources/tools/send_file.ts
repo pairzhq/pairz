@@ -1,6 +1,7 @@
 /**
  * `send_file`: a file from the space's folder sent into the chat
- * (`chat.say`), for its people to open, up to a chat file's size.
+ * (`chat.say`), for its people to open, up to a chat file's size. The agent
+ * is told its id, as `save_file` takes it.
  */
 import { FILE_DATA, tool } from "../../../chat/contract.ts";
 import { type Computer, nameAsPath, on } from "../../lib/on.ts";
@@ -104,14 +105,15 @@ export default tool({
     }
     const name = nameAsPath(path);
     // Said once, whatever runs it again: its id is the call's.
-    const said = await ctx.call<{ message: string }>("chat.say", {
+    const said = await ctx.call<{ message: string; files: string[] }>("chat.say", {
       id: `send_file:${ctx.callId}`,
       thread: ctx.thread,
       from: ctx.agent,
       ...(text?.trim() ? { text } : {}),
       files: [{ name, type: typeOf(name), data: encode(whole) }],
     });
-    return { sent: name, path, size, message: said.message };
+    // Its id too: `save_file` puts it on a computer (another, say) from the chat.
+    return { sent: name, file: said.files[0], path, size, message: said.message };
   },
 });
 

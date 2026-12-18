@@ -15,7 +15,8 @@ with the way back, and replies inside a thread open threads of their own.
     message it hangs from stays as they were sent it, and what's said there stays there. The message
     records the reply (`firstReply`), in the reply's own commit.
   - Replies written in a subthread say its id: `[in subthread <id> "…"]`.
-  - `list_conversations` lists the conversation's subthreads first (forks aren't among them).
+  - `list_conversations` lists the conversation's subthreads first, at every depth, each with what
+    it hangs from and the subthreads it's inside (forks aren't among them).
 - **Agents go back to subthreads.** `send_message` with a subthread's id as `thread` says something
   there, as `in: "subthread"` would, to anyone in the space; who it's for answers there, and the
   reply comes back.
@@ -46,6 +47,12 @@ with the way back, and replies inside a thread open threads of their own.
 
 ### Fixed
 
+- **An agent can put a file it sent into the chat on a computer.** `send_file` now tells the agent
+  the file's id, and the agent's own message with files shows each one's
+  (`[sent: report.pdf, id
+  …]`), as `save_file` takes it: a file goes from one computer to another
+  through the chat. Before, the agent had no id to give for a file it had sent. Files sent before
+  show theirs too.
 - **Questions from agents working in a subthread wait for the turn to end**, as the channel's own
   do, and a question shows once with a thread open, in the thread.
 - **A thread page under an archived channel says so**, with Restore.
