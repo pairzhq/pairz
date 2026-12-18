@@ -65,9 +65,11 @@ import {
   privateIn,
   read,
   type ReadOp,
+  RESULTS,
   type StoreOp,
   type WriteOp,
 } from "./ops.ts";
+import { retained, retention, sweep, SWEEP_MS } from "./retain.ts";
 import {
   applyUpdate,
   check,
@@ -272,7 +274,10 @@ export type Owner<
    * ended.
    */
   disconnect(actor: Actor): number;
-  /** Resolves when no Processor delivery or timer occurrence is pending, and observed Views caught up. */
+  /**
+   * Resolves when no Processor delivery, timer occurrence or retention sweep
+   * is pending, and observed Views caught up.
+   */
   idle(): Promise<void>;
   /**
    * Fires the timers now due and arms the clock for the next. The clock does
@@ -452,6 +457,17 @@ export async function createOwner(
      */
     fenceCheck?: number | false;
     /**
+     * How long the record keeps what Actions' calls were given and answered,
+     * for those that don't say (`ActionDef.retain`): a duration ("30d",
+     * "12h") or ms, an hour at least. Without it, for good. See retain.ts.
+     */
+    retain?: string | number;
+    /**
+     * How often, in ms, the owner drops what's past `retain` (an hour by
+     * default), on the `clock`: at start, then so often, a batch at a time.
+     */
+    retainSweep?: number;
+    /**
      * Test mode, for a server an app's end-to-end tests drive on this machine
      * (see fetch.ts): it answers this machine's requests alone, and lifts
      * what keeps one person from asking too much: tickets a minute, browsers
@@ -466,9 +482,18 @@ export async function createOwner(
   if (fenceCheck !== false && !(typeof fenceCheck === "number" && fenceCheck > 0)) {
     throw invalid("fenceCheck is a number of milliseconds over 0, or false");
   }
+  const sweepEvery = options.retainSweep ?? SWEEP_MS;
+  if (!(typeof sweepEvery === "number" && sweepEvery > 0 && Number.isFinite(sweepEvery))) {
+    throw invalid("retainSweep is a number of milliseconds over 0");
+  }
   const limited = limitsProblem(options.browsers);
   if (limited) throw invalid(limited);
   const registry = merge(options.features);
+  // Recorded Actions by how long the record keeps their calls' payloads: none, nothing to sweep.
+  const retaining = retained(
+    registry.actions,
+    options.retain === undefined ? undefined : retention(options.retain, "createRuntime"),
+  );
   checkHttp(registry);
   const testMode = options.testMode === true;
   const untestable = testMode ? testModeProblem(registry.resources) : undefined;
@@ -2618,6 +2643,7 @@ export async function createOwner(
       draining.abort();
       timers.close();
       unarm?.();
+      unsweep?.();
       if (drain > 0 && pending && !lostWith) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
@@ -2692,6 +2718,63 @@ export async function createOwner(
     arm();
   };
 
+  // Retention (retain.ts): at start, then every `retainSweep`, calls past their Action's `retain`
+  // lose what they were given and answered. With no Action retained, nothing is armed.
+  /** Cancels the next sweep (see `armSweep`). */
+  let unsweep: (() => void) | undefined;
+  /** Refused by a store that can't drop payloads: it's told once, and nothing sweeps again. */
+  const cannotDrop = new Error("Transaction.dropPayloads");
+  let sweeping = retaining.size > 0;
+  const armSweep = (at: number) => {
+    if (!sweeping || stopped) return;
+    unsweep = clock.wake(at, () => {
+      unsweep = undefined;
+      // Armed again before it counts as done, so `idle()` returns with the next one set.
+      void track(sweepNow().then(() => armSweep(clock.now() + sweepEvery)));
+    });
+  };
+  /** One batch, a commit of its own; a result kept whole apart goes with its event's. */
+  const dropBatch = (actions: string[], before: string, limit: number) =>
+    commit(async (tx, seen) => {
+      if (!tx.dropPayloads) throw cannotDrop;
+      const { dropped, private: apart } = await tx.dropPayloads({ actions, before, limit });
+      if (apart.length) {
+        await performEach(
+          tx,
+          [{
+            op: "delete",
+            collection: RESULTS,
+            filter: { _id: { $in: apart } },
+            options: { many: true },
+          }],
+          {},
+          seen,
+        );
+      }
+      return dropped;
+    });
+  const sweepNow = async () => {
+    try {
+      await sweep(retaining, clock.now(), dropBatch, { signal: draining.signal });
+    } catch (error) {
+      // Stopping (lost, or closing): what's left waits for the next owner.
+      if (stopped) return;
+      if (error === cannotDrop) {
+        sweeping = false;
+        warn(
+          "this store can't drop calls' payloads (Transaction.dropPayloads): `retain` is " +
+            "ignored, and the record keeps them for good.",
+        );
+        return;
+      }
+      // The database away a moment: the next sweep goes on from where this one stopped.
+      console.error(
+        `pairz: dropping calls' payloads past their retain failed, and the next sweep tries ` +
+          `again: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
+
   // Recover: resume every Processor from its durable cursor, then every timer.
   for (const [name, seq] of Object.entries(await store.positions())) saved.set(name, seq);
   // One that starts now and has no cursor yet starts at the log's end, saved before anything is
@@ -2729,6 +2812,7 @@ export async function createOwner(
   }
   await timers.recover();
   arm();
+  armSweep(clock.now());
 
   const api: Owner<string, string> = {
     maintenance: createMaintenance({

@@ -24,6 +24,9 @@ import { checkBlobId } from "./blobs.ts";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** The field of a call's event that retention drops (`Transaction.dropPayloads`), by its type. */
+const PAYLOADS = new Map([["action.started", "input"], ["action.completed", "result"]]);
+
 const edgeKey = (e: { from: string; type: string; to: string }) =>
   `${e.from}\u0000${e.type}\u0000${e.to}`;
 
@@ -85,6 +88,8 @@ export function memoryStore(): Store {
     blobs: Map<string, Blob>;
     vectors: Map<string, Vector | null>;
     events: Omit<Event, "seq" | "at">[];
+    /** Committed events as `dropPayloads` leaves them, by `seq`. */
+    dropped: Map<number, Event>;
   };
 
   const reader = (layer?: Layer): Reader => {
@@ -290,6 +295,27 @@ export function memoryStore(): Store {
       emit(event) {
         layer.events.push({ ...event, id: event.id ?? crypto.randomUUID() });
       },
+      dropPayloads({ actions, before, limit }) {
+        const named = new Set(actions);
+        const apart: string[] = [];
+        let dropped = 0;
+        // The whole log, in order: memory has no index, and needs none.
+        for (const event of log) {
+          if (dropped >= limit) break;
+          const field = PAYLOADS.get(event.type);
+          if (
+            !field || event.at >= before || event.data.dropped !== undefined ||
+            layer.dropped.has(event.seq) || !named.has(event.data.action as string)
+          ) continue;
+          const { [field]: _, ...data } = event.data;
+          layer.dropped.set(event.seq, { ...event, data: { ...data, dropped: true } });
+          if (field === "result" && event.data.private === true && event.cause) {
+            apart.push(event.cause);
+          }
+          dropped++;
+        }
+        return Promise.resolve({ dropped, private: apart });
+      },
     };
   };
 
@@ -309,6 +335,7 @@ export function memoryStore(): Store {
           blobs: new Map(),
           vectors: new Map(),
           events: [],
+          dropped: new Map(),
         };
         const result = await work(transaction(layer));
         if (owner !== epoch) throw fenced(undefined, epoch);
@@ -336,6 +363,8 @@ export function memoryStore(): Store {
           value ? vectors.set(key, value) : vectors.delete(key);
         }
         for (const [name, seq] of Object.entries(options.positions ?? {})) positions.set(name, seq);
+        // A new object in its place: one read before keeps what it said.
+        for (const [seq, event] of layer.dropped) log[seq - 1] = event;
         const at = new Date().toISOString();
         // An event id already in the log was committed by an earlier attempt.
         const committed = layer.events

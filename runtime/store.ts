@@ -151,6 +151,20 @@ export type Transaction = Reader & {
   /** Appends an event; it gets its `seq` when the transaction commits. */
   emit(event: Emitted): void;
   /**
+   * Optional, for the owner's retention sweep (retain.ts): drops what calls
+   * of these Actions recorded before `before` (a time as `at` holds it)
+   * were given and answered: `data.input` of each `action.started`, and
+   * `data.result` of each `action.completed`, each then marked `dropped:
+   * true`. Nothing else changes: every other field stays, no event goes and
+   * no `seq` moves. At most `limit` events, none already dropped. Answers
+   * how many, and the calls among them whose result had private fields
+   * (`data.private`), kept whole apart for the owner to drop too. A SQL
+   * store finds them by an index that holds only what's left to drop.
+   */
+  dropPayloads?(
+    drop: { actions: string[]; before: string; limit: number },
+  ): Promise<{ dropped: number; private: string[] }>;
+  /**
    * Optional, for maintenance only (runtime/maintain.ts): runs one SQL
    * statement as it is, in this transaction, and says how many rows it
    * changed. It bypasses schemas and per-document events, so it runs only in

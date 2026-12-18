@@ -58,6 +58,18 @@ export async function createRuntime(
      */
     fenceCheck?: number | false;
     /**
+     * How long the record keeps what Actions' calls were given and
+     * answered, for those that don't say (`ActionDef.retain`): a duration
+     * ("30d", "12h", "90m") or ms, an hour at least. Without it, for good.
+     * Past it, `input` and `result` go from their events, which stay.
+     */
+    retain?: string | number;
+    /**
+     * How often, in ms, the owner drops what's past `retain` (an hour by
+     * default), on the `clock`: at start, then so often, a batch at a time.
+     */
+    retainSweep?: number;
+    /**
      * Test mode, for a server an app's end-to-end tests drive on this
      * machine: it answers this machine's requests alone (anything else is
      * refused, 403), and lifts what keeps one person from asking too much:
@@ -93,6 +105,8 @@ export async function createRuntime(
     fetch: options.fetch,
     ...(options.warn !== undefined ? { warn: options.warn } : {}),
     ...(options.fenceCheck !== undefined ? { fenceCheck: options.fenceCheck } : {}),
+    ...(options.retain !== undefined ? { retain: options.retain } : {}),
+    ...(options.retainSweep !== undefined ? { retainSweep: options.retainSweep } : {}),
     ...(options.testMode ? { testMode: true } : {}),
   });
   const executors = Array.from(
