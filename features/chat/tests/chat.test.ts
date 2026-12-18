@@ -1351,6 +1351,56 @@ each(
 
 const personOfActor = (actor: unknown) => principalOf(actor as never)?.id;
 
+each(
+  "a model's state (its thinking) is kept with its step and answer, never in the log",
+  async (make) => {
+    // A provider's opaque state: signed thinking, encrypted reasoning, an engine's session.
+    const secret = "sk-thinking-7f3a";
+    const thinker: LlmAdapter = {
+      async *generate({ messages }) {
+        const after = messages.some((m) => m.role === "tool");
+        yield { type: "state", state: { by: "t/m", data: { secret, after } } };
+        if (after) return yield { type: "text", text: "Noted." };
+        yield { type: "tool_call", call: { id: "n0", name: "note", input: {} } };
+      },
+    };
+    const store = await make();
+    const app = defineFeature({
+      name: "app",
+      resources: {
+        provider: { t: { adapter: "t" } },
+        agents: {
+          thinker: { instructions: "Think.", model: "t/m", tools: ["note"], default: true },
+        },
+        tools: { note: tool({ description: "Takes a note.", run: () => "noted" }) },
+      },
+      adapters: { llm: { t: thinker } },
+    });
+    const runtime = await createRuntime({ store, features: [models, chat, app] });
+    const { thread, message } = await runtime.call<{ thread: string; message: string }>(
+      "chat.send",
+      { text: "think", from: "ana" },
+    );
+    await runtime.idle();
+    // The step and the answer keep it, for the model's next calls.
+    const step = await store.findOne("message", { _id: `${message}:thinker:0` }) as Message;
+    const answer = await store.findOne("message", { _id: `${message}:thinker:reply` }) as Message;
+    assertEquals([step.state?.data, answer.state?.data], [
+      { secret, after: false },
+      { secret, after: true },
+    ]);
+    assertEquals(
+      (await runtime.query<Message[]>("message.history", { thread })).at(-1)?.text,
+      "Noted.",
+    );
+    // The record of its model calls has their words and calls, not their state.
+    const events = await store.events(0);
+    assert(events.some((e) => e.type === "action.completed" && e.data.action === "chat.step"));
+    assertEquals(events.filter((e) => JSON.stringify(e).includes(secret)).map((e) => e.type), []);
+    await runtime.close();
+  },
+);
+
 each("maxHops stops agents from starting each other's turns", async (make) => {
   const { runtime, calls, send, history } = await start(make, {
     lead: {
