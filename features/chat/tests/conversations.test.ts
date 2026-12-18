@@ -178,9 +178,19 @@ test("an agent lists this conversation's subthreads, by id, before the space's o
       thread: here,
       message: answer._id,
     }, { actor: ana });
+    // And one in it, under the reply that opened it.
+    const why = (await rt.query<Message[]>("message.history", { thread: sub }, { actor: ana }))
+      .find((m) => m.text === "Why 12?")!;
+    const nested = await sent({ under: why._id, text: "And 13?" });
     await sent({ thread: here, text: "list" });
     const [listed] = outputs.splice(0);
-    assertMatch(listed, new RegExp(`^Subthreads of this conversation:\n- ${sub} · 2 messages`));
+    // Every level, latest first: each says what it hangs from, and the nested one where it is.
+    assertMatch(listed, new RegExp(`^Subthreads of this conversation:\n- ${nested} · `));
+    assertMatch(
+      listed,
+      new RegExp(`\n  hangs from: Why 12\\?\n  inside: “[^”\n]+”\n  opened: And 13\\?\n`),
+    );
+    assertMatch(listed, new RegExp(`\n- ${sub} · 2 messages[^\n]*\n  hangs from: `));
     assertMatch(listed, /\n  opened: Why 12\?\n/);
     assertMatch(listed, new RegExp(`Other conversations:\n- ${other}`));
     assert(!listed.split("Other conversations:")[0].includes(fork), listed);

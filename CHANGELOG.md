@@ -1,3 +1,69 @@
+## 1.0.0-rc.107 — 2026-12-18
+
+Agents see the subthreads in their conversation and go back to them, and an agent can send itself
+work in a subthread, several at once. Nothing an agent was already sent changes: its prompt only
+grows, so the provider's cache keeps it. In the web chat, threads open by their address, in one lane
+with the way back, and replies inside a thread open threads of their own.
+
+### Added
+
+- **Agents see subthreads.**
+  - A message an agent opened a subthread with says which in other agents' prompts
+    (`[subthread <id>]`), and the send's result says it too.
+  - A subthread a person opens later, by replying under a message, shows in agents' prompts where
+    that reply came, as who started it (`[in subthread <id> "…"] ana started this subthread.`): the
+    message it hangs from stays as they were sent it, and what's said there stays there. The message
+    records the reply (`firstReply`), in the reply's own commit.
+  - Replies written in a subthread say its id: `[in subthread <id> "…"]`.
+  - `list_conversations` lists the conversation's subthreads first (forks aren't among them).
+- **Agents go back to subthreads.** `send_message` with a subthread's id as `thread` says something
+  there, as `in: "subthread"` would, to anyone in the space; who it's for answers there, and the
+  reply comes back.
+- **An agent may send itself work in another thread of its conversation**: a subthread, new or there
+  already, or a thread its subthread hangs from (`in: "parent"`, or its id). Runs are by thread and
+  agent, and one waiting on replies holds none, so another run of it takes the work on there, with
+  the conversation so far; several sent in one step run in parallel, and each answer comes back to
+  it. Both runs read the message as sent to them (`You → yourself: …`). A run in a subthread an
+  agent opened inherits the conversation up to the step that opened it, not that step: what it reads
+  doesn't depend on when the step committed. Where it runs already, an agent still can't message
+  itself.
+- **Web chat: threads by address, one lane, nested replies.**
+  - The open thread is in the channel page's address (`?thread=<message>:sub`): a reload or a shared
+    link opens it, and Back closes it.
+  - One lane, with breadcrumbs (`#launch › first words › nested`); opening a nested thread replaces
+    the lane's content. The thread page has the same breadcrumbs in its banner.
+  - Messages inside a thread have "Reply in thread" and reply counts; a nested thread's messages
+    stay in it (they used to stream into the lane, then vanish).
+  - The thread's message shows who's writing before the first reply.
+
+### Changed
+
+- **`chat.move` refuses a subthread on its own** (`invalid`): it goes wherever its conversation
+  goes, as staff notes do. The web chat no longer offers Rename or Move for one; a thread page's
+  title is the thread's title, else the first words of the message it hangs from.
+- **Web words:** `chat.threadTrail` and `chat.alsoSendToThread` are new; `chat.threadIn` and
+  `chat.openParent` are gone (nothing uses them). An app that overrode them can drop the override.
+
+### Fixed
+
+- **Questions from agents working in a subthread wait for the turn to end**, as the channel's own
+  do, and a question shows once with a thread open, in the thread.
+- **A thread page under an archived channel says so**, with Restore.
+- **A subthread page doesn't badge the messages it inherited** as written in a side thread.
+- **Postgres: runtimes starting together make their schema's indexes once.** Stores sharing a pool
+  wait on the one making them, and an index another process made at the same moment (Postgres
+  answers with a duplicate in its catalog, `pg_class_relname_nsp_index`) counts as made. rc.106's
+  first start on Compass hit this once.
+
+### Upgrading
+
+- `chat.upgradeFirstReplies` runs once as the owner first starts with rc.107 (one of chat's
+  `upgrades`): each message a person opened a subthread under before gets the reply that opened it.
+  Operators can call it (`POST /maintenance/actions/chat.upgradeFirstReplies`, `dryRun` to see
+  first).
+- Prompts change once, where they now say subthreads' ids: each agent's prompt cache is written
+  again once after the upgrade, as with any release that changes a tool's description.
+
 ## 1.0.0-rc.106 — 2026-12-18
 
 One mechanism for everything that comes back to an agent. Tools are actions, and every call is on
