@@ -1,13 +1,21 @@
 /**
  * The computer's terminal, as the feature uses it: a shell per space's folder
- * and who, answering within about a second, polled until done, interrupted.
+ * and who, answering within about a second, polled until done, interrupted;
+ * and a wait for a command's end (`computer.terminal.wait`).
  */
 import { assert, assertEquals, assertMatch } from "@std/assert";
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { test } from "../../../testing/mod.ts";
-import { type Scope, type TerminalResult, WORK } from "../lib/workloads.ts";
+import {
+  type Failed,
+  type Info,
+  type Scope,
+  type TerminalResult,
+  type TerminalWaited,
+  WORK,
+} from "../lib/workloads.ts";
 import { setup } from "./program-setup.ts";
 
 const scope = (who: string, folder = "alpha"): Scope => ({ space: `space-${folder}`, folder, who });
@@ -161,4 +169,163 @@ posix("children see the person's environment, not the program's own settings", a
     delete env.PAIRZ_TEST_HIDDEN;
     delete env.PERSON_TEST_SHOWN;
   }
+});
+
+posix(
+  "a wait answers once a command ends, at once when it had, and leaves the terminal's answers",
+  async () => {
+    await setup(async ({ work }) => {
+      // The app knows to ask for it: the program says it serves it.
+      const info = await work<Info>(WORK.info, {});
+      assert(info.serves?.includes(WORK.terminalWait), "it serves the wait");
+      const slow = await work<TerminalResult>(WORK.terminal, {
+        scope: scope("agent:a"),
+        stdin: "echo one; sleep 1.5; echo two; echo oops >&2; exit 3",
+      });
+      assertEquals([slow.state, slow.stdout], ["running", "one\n"]);
+      const ended = await work<TerminalWaited>(WORK.terminalWait, {
+        scope: scope("agent:a"),
+        commandId: slow.commandId,
+      });
+      assert(ended.state === "ended");
+      // Whole, by default: everything it wrote, not only what the terminal hadn't answered yet.
+      assertEquals([ended.stdout, ended.stdoutTruncated], ["one\ntwo\n", false]);
+      // Ended and kept: asked again, it answers at once, with how and the end of each stream.
+      const started = Date.now();
+      const again = await work<TerminalWaited>(WORK.terminalWait, {
+        scope: scope("agent:a"),
+        commandId: slow.commandId,
+        ms: 60_000,
+        tail: 4,
+      });
+      assert(Date.now() - started < 1000, "it answered at once");
+      assert(again.state === "ended");
+      assertEquals(
+        [again.how, again.exitCode, again.stdout, again.stderr],
+        ["exited", 3, "two\n", "ops\n"],
+      );
+      assertEquals([again.stdoutTruncated, again.stderrTruncated], [true, true]);
+      assert(again.endedAt >= again.startedAt);
+      // The terminal's next answer is what it would have been: what it wrote since the last.
+      const polled = await work<TerminalResult>(WORK.terminal, {
+        scope: scope("agent:a"),
+        stdin: "",
+        commandId: slow.commandId,
+      });
+      assertEquals([polled.state, polled.stdout, polled.stderr], ["idle", "two\n", "oops\n"]);
+    });
+  },
+);
+
+posix("a wait on a running command answers when it ends, or `running` at its cap", async () => {
+  await setup(async ({ work }) => {
+    const build = await work<TerminalResult>(WORK.terminal, {
+      scope: scope("agent:a"),
+      stdin: "sleep 1.5; echo built",
+    });
+    assertEquals(build.state, "running");
+    // Its cap passed first: still running, and nothing of its output.
+    const still = await work<TerminalWaited>(WORK.terminalWait, {
+      scope: scope("agent:a"),
+      commandId: build.commandId,
+      ms: 50,
+    });
+    assertEquals(still, {
+      state: "running",
+      commandId: build.commandId,
+      startedAt: still.startedAt,
+    });
+    // It ends while waited on: the answer comes then, well before the cap.
+    const started = Date.now();
+    const ended = await work<TerminalWaited>(WORK.terminalWait, {
+      scope: scope("agent:a"),
+      commandId: build.commandId,
+    });
+    assert(Date.now() - started < 10_000, "it answered when the command ended");
+    assert(ended.state === "ended");
+    assertEquals([ended.how, ended.exitCode, ended.stdout, ended.stderr], [
+      "exited",
+      0,
+      "built\n",
+      "",
+    ]);
+  });
+});
+
+posix("a wait on an unknown command, or another's, is refused", async () => {
+  await setup(async ({ work }) => {
+    const unknown = await work<Failed>(WORK.terminalWait, {
+      scope: scope("agent:a"),
+      commandId: "no-such-command",
+    });
+    assertEquals(unknown.error, {
+      code: "not_found",
+      message: 'Unknown or expired commandId "no-such-command"',
+    });
+    const mine = await work<TerminalResult>(WORK.terminal, {
+      scope: scope("agent:a"),
+      stdin: "echo mine",
+    });
+    const theirs = await work<Failed>(WORK.terminalWait, {
+      scope: scope("agent:b"),
+      commandId: mine.commandId,
+    });
+    assertEquals(theirs.error.code, "not_found");
+    const none = await work<Failed>(WORK.terminalWait, { scope: scope("agent:a") });
+    assertEquals(none.error, { code: "invalid", message: "commandId is required" });
+  });
+});
+
+posix("a wait says how a command ended: interrupted, timed out, killed", async () => {
+  await setup(async ({ work }) => {
+    const run = (stdin: string) =>
+      work<TerminalResult>(WORK.terminal, { scope: scope("agent:a"), stdin });
+    const wait = (commandId: string) =>
+      work<TerminalWaited>(WORK.terminalWait, { scope: scope("agent:a"), commandId });
+
+    const sleeping = await run("sleep 30");
+    const waiting = wait(sleeping.commandId);
+    await work(WORK.terminal, {
+      scope: scope("agent:a"),
+      operation: "interrupt",
+      commandId: sleeping.commandId,
+    });
+    const interrupted = await waiting;
+    assert(interrupted.state === "ended");
+    assertEquals([interrupted.how, interrupted.exitCode], ["interrupted", 130]);
+
+    // Past the terminal's limit on running (`runtimeMs`).
+    const slow = await run("sleep 5");
+    const timedOut = await wait(slow.commandId);
+    assert(timedOut.state === "ended");
+    assertEquals([timedOut.how, timedOut.exitCode], ["timed_out", 143]);
+
+    // A program it ran ended by a signal (its own, here): killed, with 128 and the signal's number.
+    const killed = await wait((await run("bash -c 'kill -9 $$'")).commandId);
+    assert(killed.state === "ended");
+    assertEquals([killed.how, killed.exitCode], ["killed", 137]);
+  }, { shells: { yieldMs: 100, runtimeMs: 1000 } });
+});
+
+posix("output past what's kept: an answer has its end and says so, as a wait does", async () => {
+  await setup(async ({ work }) => {
+    const long = await work<TerminalResult>(WORK.terminal, {
+      scope: scope("agent:a"),
+      stdin: "printf 0123456789; sleep 1.5; printf abc",
+    });
+    assertEquals([long.state, long.stdout, long.stdoutTruncated], ["running", "23456789", true]);
+    const ended = await work<TerminalWaited>(WORK.terminalWait, {
+      scope: scope("agent:a"),
+      commandId: long.commandId,
+    });
+    assert(ended.state === "ended");
+    assertEquals([ended.stdout, ended.stdoutTruncated], ["56789abc", true]);
+    // The terminal's next answer: only what's new since its last, whole.
+    const polled = await work<TerminalResult>(WORK.terminal, {
+      scope: scope("agent:a"),
+      stdin: "",
+      commandId: long.commandId,
+    });
+    assertEquals([polled.stdout, polled.stdoutTruncated], ["abc", false]);
+  }, { shells: { outputChars: 8 } });
 });

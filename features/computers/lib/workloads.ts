@@ -41,6 +41,8 @@ export const WORK = {
   info: "computer.info",
   /** A command in whose's shell (its own working directory, environment, history). */
   terminal: "computer.terminal",
+  /** Answers once a terminal command ends, or after a while still running: `TerminalWaitInput`. */
+  terminalWait: "computer.terminal.wait",
   jobsStart: "computer.jobs.start",
   jobsList: "computer.jobs.list",
   jobsLogs: "computer.jobs.logs",
@@ -142,6 +144,43 @@ export type TerminalResult = {
   cwd: string;
 };
 
+/**
+ * `computer.terminal.wait`: waits for a command in whose's shell (a `TerminalResult.commandId`)
+ * to end, for `ms` at most (default and most: `WAIT_MS`). One that ended answers at once while
+ * the terminal keeps it (10 minutes after, the last 32 on the computer); one it no longer has
+ * fails `not_found`. It only looks: the terminal's next answer still has what the command wrote
+ * since its last. A program older than it doesn't list it in `Info.serves`.
+ */
+export type TerminalWaitInput = {
+  scope: Scope;
+  commandId: string;
+  ms?: number;
+  /** Characters from the end of each stream, answered once it ended (default 2,000). */
+  tail?: number;
+};
+
+/**
+ * A command waited on: still running (after the wait), or ended, with how and the end of what it
+ * wrote (`…Truncated`: it wrote more). How: on its own (`exited`), by a signal (`killed`: its exit
+ * code is 128 and the signal's number, as bash has it), by `interrupt` (`interrupted`), or by the
+ * terminal's limits (`timed_out`: too long with no output, or running).
+ */
+export type TerminalWaited =
+  & { commandId: string; startedAt: string }
+  & (
+    | { state: "running" }
+    | {
+      state: "ended";
+      how: "exited" | "killed" | "interrupted" | "timed_out";
+      exitCode: number;
+      endedAt: string;
+      stdout: string;
+      stderr: string;
+      stdoutTruncated: boolean;
+      stderrTruncated: boolean;
+    }
+  );
+
 /** A background job: a command that keeps running, with its output kept. */
 export type Job = {
   id: string;
@@ -206,7 +245,7 @@ export type JobsKeepInput = { scope: Scope; id: string; keep: boolean };
 export type JobsWaitInput = { scope: Scope; id: string; ms?: number; tail?: number };
 /** A job waited on: still running (after the wait), or ended, with the end of its output. */
 export type JobsWaited = { job: Job; stdout?: string; stderr?: string };
-/** The longest a wait for a job lasts before it answers that it's still running. */
+/** The longest a wait for a job (or a terminal command) lasts before it answers it's still running. */
 export const WAIT_MS = 10 * 60_000;
 
 /** A path under the space's folder: relative, never escaping it (`..`, absolute, symlinks out). */
