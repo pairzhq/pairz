@@ -7,6 +7,8 @@ import { type Computer, on, preview } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  // Used most turns: offered as itself even where tools are many (chat's toolSearch).
+  always: true,
   description: "Writes a whole file in this space's folder, making its directories.",
   run: (input: {
     /** @minLength 1 */

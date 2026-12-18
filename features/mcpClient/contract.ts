@@ -36,11 +36,6 @@ export type McpClientSettings = {
   maxResult?: number;
   /** The most tools one connection offers (500). */
   maxTools?: number;
-  /**
-   * Past this many tools in a turn (16), agents find them with `mcp_search`
-   * and call them with `mcp_call` instead of being given each.
-   */
-  searchThreshold?: number;
 };
 
 /** A tool as a connection's server last listed it. */

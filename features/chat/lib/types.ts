@@ -67,6 +67,8 @@ export type ActionTool = {
   title?: string;
   offer?: Offer;
   annotations?: ToolAnnotations;
+  always?: boolean;
+  group?: string;
 };
 
 export type Tool<I = Record<string, unknown>> = {
@@ -91,6 +93,17 @@ export type Tool<I = Record<string, unknown>> = {
    * written (`live.open`), as with no tools at all.
    */
   aside?: boolean;
+  /**
+   * Offered as itself even where a turn's tools are many (past `toolSearch.above`): the
+   * others are found with `search_tools` and called with `call_tool` (lib/tool-search.ts).
+   * For what most turns use. Its `offer` still decides first.
+   */
+  always?: boolean;
+  /**
+   * What it's listed under where it's found by search ("board", a server's name): else the
+   * word its name ends with (`create_card`: card).
+   */
+  group?: string;
 };
 
 /**
@@ -171,6 +184,11 @@ export type ToolSource = {
     at: { agent: string; thread: string },
     ctx: Context,
   ): Promise<Record<string, Tool>>;
+  /**
+   * What an agent should know of what it doesn't offer here (a server's tools that weren't
+   * loaded, and why): said where tools are found (`search_tools`).
+   */
+  notes?(at: { agent: string; thread: string }, ctx: Context): Promise<string[]>;
 };
 
 type ToolOptions<I> = Omit<Tool, "input" | "run"> & { run(input: I, ctx: ToolContext): unknown };
@@ -189,6 +207,13 @@ export function tool(def: ToolOptions<never> & { input?: JSONSchema }): Tool {
 
 /** Chat's settings: the `chat` resource, which an app patches (`resources: { chat: { maxHops: 3 } }`). */
 export type ChatSettings = {
+  /**
+   * Past `above` tools in a turn (16), only those that are `always` (and the ones named in
+   * `always` here: an app's choice of another feature's) are offered as themselves; the rest
+   * are found with `search_tools` and called with `call_tool`, the same tools every turn, so
+   * the prompt's cache holds. At `above` or under, every tool is offered as itself.
+   */
+  toolSearch?: { above?: number; always?: string[] };
   /**
    * How many agent messages in a row, after a person's, may start another
    * agent's turn. Replies still resume agents waiting for them. Off by default.

@@ -9,15 +9,12 @@
  * sign-in (or more access), its person is asked to (chat's `question`), and
  * the call runs again once they answer; asked once: run again, it fails as
  * it is. Tools a connection's server listed but it didn't load (past the
- * limit, or unusable) are said: none goes missing unsaid.
- *
- * Up to `searchThreshold` tools (16), they're offered as they are. Past it,
- * two tools stand for all of them, the same every turn (so the prompt's cache
- * holds): `mcp_search`, finding tools by what they do (lib/search.ts), with
- * their schemas, and `mcp_call`, calling one found, its arguments checked
- * here first; the call itself goes through `mcp.use` as any other.
+ * limit, or unusable) are said (`notes`, where tools are found): none goes
+ * missing unsaid. Each tool's group is its server: past a turn's threshold,
+ * chat finds and calls them with the app's own (chat's lib/tool-search.ts).
  */
-import { failure, personOf, validator } from "../../../runtime/mod.ts";
+import { personOf } from "../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import {
   question,
   ranAgain,
@@ -33,10 +30,10 @@ import type { Server } from "../collections/mcpServer.ts";
 import { offers, open, servers, visible } from "../lib/catalog.ts";
 import { ORG } from "../lib/policy.ts";
 import { settingsOf } from "../lib/settings.ts";
-import { search } from "../lib/search.ts";
 
 const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   description: tool.description,
+  group: doc.name,
   input: tool.input,
   ...(tool.annotations ? { annotations: tool.annotations } : {}),
   run: async (args: Record<string, unknown>, ctx: ToolContext) => {
@@ -64,6 +61,7 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
 export const UNCONNECTED = "mcp_servers_to_connect";
 
 const unconnected = (entries: Server[], app: string): Tool => ({
+  group: "mcp",
   description: "Lists MCP servers this person may connect but hasn't, each with a link where " +
     "they connect it with their own account. Use it when they need one of these servers' tools.",
   input: { type: "object", properties: {} },
@@ -75,170 +73,72 @@ const unconnected = (entries: Server[], app: string): Tool => ({
     ),
 });
 
-/** The one tool saying which connections' servers listed tools that weren't loaded, and why. */
-export const NOT_LOADED = "mcp_tools_not_loaded";
-
-/** What the servers that left tools out say, for the tool that says it. */
-const shortOf = (docs: Connection[]) =>
-  "Some MCP servers listed tools you weren't given: " + docs.map((doc) => {
-    const { limit, unusable } = doc.notLoaded!;
-    const why = [
-      limit && `${limit} past the most a connection offers`,
-      unusable && `${unusable} unusable (no name, or a schema or name this app can't take)`,
-    ].filter(Boolean).join(", ");
-    return `${doc.name}, ${limit + unusable} tools not loaded (${why})`;
-  }).join("; ") + ". If the person needs one of them, tell them it isn't available here.";
-
-const notLoaded = (docs: Connection[]): Tool => {
-  const text = shortOf(docs);
-  return {
-    description: text,
-    input: { type: "object", properties: {} },
-    run: () => Promise.resolve(text),
-  };
+/** What a connection's server listed that wasn't loaded, and why, said where tools are found. */
+const noteOf = (doc: Connection) => {
+  const { limit, unusable } = doc.notLoaded!;
+  const why = [
+    limit && `${limit} past the most a connection offers`,
+    unusable && `${unusable} unusable (no name, or a schema or name this app can't take)`,
+  ].filter(Boolean).join(", ");
+  return `The MCP server ${doc.name} listed ${limit + unusable} tools not loaded (${why}): ` +
+    "if the person needs one of them, tell them it isn't available here.";
 };
 
-/** Past this many tools, `mcp_search` and `mcp_call` stand for them. */
-export const SEARCH = "mcp_search";
-export const CALL = "mcp_call";
-
-type Offered = { doc: Connection; tool: McpTool; run: Tool };
-
-function searchTool(offered: Map<string, Offered>, short: Connection[]): Tool {
-  const counts = new Map<string, number>();
-  for (const { doc } of offered.values()) counts.set(doc.name, (counts.get(doc.name) ?? 0) + 1);
-  const servers = [...counts].map(([name, n]) => `${name} (${n} tool${n === 1 ? "" : "s"})`).join(
-    ", ",
+/** A person's connections here that their agent may use, theirs first; and the catalog's entries. */
+async function usableHere(ctx: Context, agent: string) {
+  const mine = personOf(ctx.actor);
+  if (!ctx.in || !mine) return undefined;
+  const found = [
+    ...await connections(ctx).find({ in: ctx.in }),
+    ...await connections(ctx).find({ in: ORG, person: mine }),
+  ];
+  // Their own first, then the space's shared ones, then the org's: a wider one doesn't take their names.
+  const rank = (doc: Connection) => doc.in === ORG ? 2 : doc.person === mine ? 0 : 1;
+  found.sort((a, b) => rank(a) - rank(b) || (a._id < b._id ? -1 : 1));
+  const entries = new Map(
+    (await servers(ctx).find({ in: { $in: [ctx.in, ORG] } })).map((e) => [e._id, e]),
   );
-  return {
-    description: `Finds tools of this person's connected MCP servers: ${servers}. ` +
-      "Describe the job in words (what it does, not a guessed name); it answers the best " +
-      `matching tools, each with its input schema. Then call one with ${CALL}.` +
-      (short.length ? ` ${shortOf(short)}` : ""),
-    input: {
-      type: "object",
-      properties: {
-        query: { type: "string", maxLength: 500, description: "The job, in words." },
-        server: { type: "string", description: "Only this server's tools." },
-        limit: { type: "integer", minimum: 1, maximum: 10, description: "How many (5)." },
-      },
-      required: ["query"],
-    },
-    run: (args: { query: string; server?: string; limit?: number }) => {
-      // Each offered tool as an entry any source could give; its connection along.
-      const entries = [...offered].map(([as, { doc, tool }]) => ({
-        name: tool.name,
-        description: tool.description,
-        input: tool.input,
-        source: doc.name,
-        as,
-        doc,
-        tool,
-      })).filter((e) => !args.server || e.source === args.server);
-      const found = search(entries, args.query, Math.min(args.limit ?? 5, 10));
-      if (!found.length) return Promise.resolve("No tool matched: try other words, or no server.");
-      return Promise.resolve(JSON.stringify(
-        found.map(({ as, doc, tool }) => ({
-          tool: as,
-          server: doc.name,
-          description: tool.description,
-          input: tool.input,
-          ...(tool.annotations ? { annotations: tool.annotations } : {}),
-        })),
-      ));
-    },
-  };
-}
-
-function callTool(offered: Map<string, Offered>): Tool {
-  return {
-    description: `Calls a tool ${SEARCH} found, by its name there, with arguments as its ` +
-      "input schema says.",
-    input: {
-      type: "object",
-      properties: {
-        tool: { type: "string", maxLength: 64, description: `Its name, as ${SEARCH} gave it.` },
-        arguments: { description: "Its arguments: an object, as its input schema says." },
-      },
-      required: ["tool"],
-    },
-    run: async (args: { tool: string; arguments?: unknown }, ctx: ToolContext) => {
-      const found = offered.get(args.tool);
-      if (!found) {
-        throw failure("not_found", `No tool ${args.tool} here: find one with ${SEARCH}`, {
-          public: true,
-        });
-      }
-      let given = args.arguments ?? {};
-      if (typeof given === "string") {
-        try {
-          given = JSON.parse(given);
-        } catch {
-          throw failure("invalid", "Its arguments aren't JSON: give them as an object", {
-            public: true,
-          });
-        }
-      }
-      try {
-        validator(found.tool.input, `${args.tool} arguments`)(given);
-      } catch (error) {
-        throw failure(
-          "invalid",
-          `${(error as Error).message}. Its input schema: ${JSON.stringify(found.tool.input)}`,
-          { public: true },
-        );
-      }
-      return await found.run.run(given as Record<string, unknown>, ctx);
-    },
-  };
+  const kept: { doc: Connection; entry: Server | null | undefined }[] = [];
+  for (const doc of found) {
+    const entry = doc.server ? entries.get(doc.server) ?? null : undefined;
+    if (doc.off?.includes(agent) || !await usable(ctx, doc, entry)) continue;
+    kept.push({ doc, entry });
+  }
+  return { kept, entries };
 }
 
 const connectionTools: ToolSource = {
   async tools({ agent }, ctx) {
-    const mine = personOf(ctx.actor);
-    if (!ctx.in || !mine) return {};
-    const found = [
-      ...await connections(ctx).find({ in: ctx.in }),
-      ...await connections(ctx).find({ in: ORG, person: mine }),
-    ];
-    // Their own first, then the space's shared ones, then the org's: a wider one doesn't take their names.
-    const rank = (doc: Connection) => doc.in === ORG ? 2 : doc.person === mine ? 0 : 1;
-    found.sort((a, b) => rank(a) - rank(b) || (a._id < b._id ? -1 : 1));
-    const entries = new Map(
-      (await servers(ctx).find({ in: { $in: [ctx.in, ORG] } })).map((e) => [e._id, e]),
-    );
-    const offered = new Map<string, Offered>();
+    const here = await usableHere(ctx, agent);
+    if (!here) return {};
+    const tools: Record<string, Tool> = {};
     const reached = new Set<string>();
-    const short: Connection[] = [];
-    for (const doc of found) {
-      const entry = doc.server ? entries.get(doc.server) ?? null : undefined;
-      if (doc.off?.includes(agent) || !await usable(ctx, doc, entry)) continue;
+    for (const { doc, entry } of here.kept) {
       if (doc.server) reached.add(doc.server);
       if (doc.status === "signing_in") continue;
-      if (doc.notLoaded && doc.notLoaded.limit + doc.notLoaded.unusable) short.push(doc);
       for (const tool of doc.tools ?? []) {
-        if (offers(entry, doc, tool.name) && !offered.has(tool.as)) {
-          offered.set(tool.as, { doc, tool, run: toolOf(doc, tool) });
-        }
+        if (offers(entry, doc, tool.name)) tools[tool.as] ??= toolOf(doc, tool);
       }
     }
+    const entries = here.entries;
     const left: Server[] = [];
     for (const entry of entries.values()) {
       if (!reached.has(entry._id) && await open(ctx, entry) && await visible(ctx, entry)) {
         left.push(entry);
       }
     }
-    const { url: app, searchThreshold } = settingsOf(ctx);
-    const tools: Record<string, Tool> = {};
-    if (offered.size > searchThreshold) {
-      tools[SEARCH] = searchTool(offered, short);
-      tools[CALL] = callTool(offered);
-    } else {
-      for (const [as, { run }] of offered) tools[as] = run;
-      if (short.length) tools[NOT_LOADED] = notLoaded(short);
-    }
+    const { url: app } = settingsOf(ctx);
     if (left.length && app) tools[UNCONNECTED] = unconnected(left, new URL(app).origin);
     return tools;
+  },
+  async notes({ agent }, ctx) {
+    const here = await usableHere(ctx, agent);
+    return (here?.kept ?? [])
+      .filter(({ doc }) =>
+        doc.status !== "signing_in" && doc.notLoaded &&
+        doc.notLoaded.limit + doc.notLoaded.unusable > 0
+      )
+      .map(({ doc }) => noteOf(doc));
   },
 };
 

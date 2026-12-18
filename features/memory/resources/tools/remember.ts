@@ -6,6 +6,8 @@ import { keep } from "../../lib/search.ts";
 import { applies } from "../../lib/settings.ts";
 
 export default tool({
+  // Used most turns: offered as itself even where tools are many (chat's toolSearch).
+  always: true,
   offer: (agent, _thread, ctx) => applies(ctx, agent),
   description:
     "Remember something worth knowing in later conversations: one self-contained statement " +

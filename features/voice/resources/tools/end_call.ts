@@ -9,6 +9,8 @@ import { tool } from "../../../chat/contract.ts";
 import type { VoiceCall } from "../../collections/voice_call.ts";
 
 export default tool({
+  // Used most turns: offered as itself even where tools are many (chat's toolSearch).
+  always: true,
   description: "Ends the phone call once the caller has what they need and you've said goodbye. " +
     "What you answer now is said first; then the call ends.",
   // It tells the model nothing: the words with it are the goodbye, said as they're written.

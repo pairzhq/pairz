@@ -7,7 +7,6 @@ export type Settings = McpClientSettings & {
   maxBytes: number;
   maxResult: number;
   maxTools: number;
-  searchThreshold: number;
 };
 
 export const settingsOf = (ctx: { resources: Resources }): Settings => {
@@ -19,7 +18,6 @@ export const settingsOf = (ctx: { resources: Resources }): Settings => {
     maxBytes: given.maxBytes ?? 1_000_000,
     maxResult: given.maxResult ?? 100_000,
     maxTools: given.maxTools ?? 500,
-    searchThreshold: given.searchThreshold ?? 16,
   };
 };
 

@@ -29,6 +29,8 @@ type Line = {
 
 // Agents' own: opening a summary line.
 export default tool({
+  // Used most turns: offered as itself even where tools are many (chat's toolSearch).
+  always: true,
   annotations: { readOnly: true },
   // Only where there is a summary to open.
   offer: (_agent, thread, ctx) =>

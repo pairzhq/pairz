@@ -4,7 +4,7 @@
  * words (`createIssue`, `create_issue` and "create issue" are the same).
  * In the process, from what's given: no network, no embeddings. It knows
  * nothing of MCP: any tool that has a name, a description and an input
- * schema can be searched (MCP connections are its only source for now).
+ * schema can be searched (tools of the app and of tool sources (MCP servers) alike).
  */
 
 const STOP = new Set(
@@ -35,7 +35,8 @@ export function words(text: string): string[] {
 export type ToolEntry = {
   name: string;
   description?: string;
-  input?: { properties?: Record<string, unknown> };
+  /** Its input schema: its top-level property names count. */
+  input?: unknown;
   source: string;
 };
 /** How much each part of an entry counts. */
@@ -54,7 +55,10 @@ export function search<T extends ToolEntry>(entries: T[], query: string, limit: 
     add(item.source, WEIGHT.source);
     add(item.name, WEIGHT.name);
     add(item.description ?? "", WEIGHT.description);
-    for (const p of Object.keys(item.input?.properties ?? {})) add(p, WEIGHT.params);
+    const props = (item.input as { properties?: unknown } | undefined)?.properties;
+    if (props && typeof props === "object") {
+      for (const p of Object.keys(props)) add(p, WEIGHT.params);
+    }
     let length = 0;
     for (const n of counts.values()) length += n;
     return { item, counts, length };
