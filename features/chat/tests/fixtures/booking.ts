@@ -11,6 +11,8 @@ import type { LlmAdapter } from "../../../models/mod.ts";
 import { type Step, tool } from "../../mod.ts";
 
 export type Booking = {
+  /** Each run of the tool waits on this before it does anything (cut short before it starts). */
+  start?: (run: { callId: string; retry: boolean }) => Promise<unknown> | void;
   /** Each run of the tool waits on this before it answers (a call cut short, if it never does). */
   hold?: (run: { callId: string; retry: boolean }) => Promise<unknown> | void;
   /** True while the tool's `llm` View should fail: a step failing after its tools ran. */
@@ -61,6 +63,7 @@ export function booking(options: Booking = {}) {
           description: "Books a seat, and charges for it.",
           input: { type: "object", properties: { seat: { type: "number" } }, required: ["seat"] },
           run: async ({ seat }, ctx) => {
+            await options.start?.({ callId: ctx.callId, retry: ctx.retry });
             await ctx.db.collection("run").insertOne({
               callId: ctx.callId,
               retry: ctx.retry,

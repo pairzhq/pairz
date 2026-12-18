@@ -20,7 +20,7 @@ import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models from "../../models/mod.ts";
 import { chat, type Message, type Prompt, type Step } from "../mod.ts";
 import { CUT_SHORT } from "../lib/delivery.ts";
-import { env, host, spawn, tempFile, test } from "../../../testing/mod.ts";
+import { env, host, spawn, tempDir, tempFile, test } from "../../../testing/mod.ts";
 import { type Booking, booking, type Run } from "./fixtures/booking.ts";
 
 /** Where a store's data lives, so a later runtime can open it again. */
@@ -35,6 +35,10 @@ const places: Record<string, () => Place> = {
   sqlite: () => {
     const path = tempFile(".sqlite");
     return { open: () => sqliteStore({ path }), done: () => Promise.resolve() };
+  },
+  pglite: () => {
+    const path = tempDir();
+    return { open: () => postgresStore({ url: `file://${path}` }), done: () => Promise.resolve() };
   },
   ...(POSTGRES
     ? {
@@ -174,6 +178,73 @@ for (const keeps of [true, false]) {
     },
   );
 }
+
+/** Each of the turn's model and tool calls started on the record (`chat.step`, `chat.tool`). */
+const started = async (store: Store) =>
+  (await store.events(0)).filter((e) =>
+    e.type === "action.started" && ["chat.step", "chat.tool"].includes(String(e.data.action))
+  ).map((e) => {
+    const input = e.data.input as { step?: number; at?: { callId: string } };
+    return `${e.data.action} ${
+      input.step ?? input.at?.callId.replace(/^.*:clerk:/, "")
+    } #${e.data.attempt}`;
+  });
+
+each(
+  "a crash after its tool returned: the retry runs it from the record, not again",
+  async (place) => {
+    let fails = 1;
+    const { runtime, store, asked } = await open(place, { failView: () => fails-- > 0 });
+    const { thread, message } = await send(runtime);
+    await runtime.idle();
+    assertEquals(
+      (await store.events(0)).filter((e) => e.type === "processor.retried").length,
+      1,
+    );
+    // Each call started once: the retry found the model's step and the tool's result on the record.
+    assertEquals((await started(store)).sort(), [
+      "chat.step 0 #1",
+      "chat.step 1 #1",
+      "chat.tool 0:0 #1",
+    ]);
+    assertEquals(asked(), 2);
+    assertEquals(await runsOf(store), [{ callId: `${message}:clerk:0:0`, retry: false, seat: 1 }]);
+    assertEquals(await said(runtime, thread), [
+      "ana: A seat, please.",
+      "clerk (step) Booking it.: book 1 → booked 1",
+      "clerk: done: booked 1",
+    ]);
+    await runtime.close();
+  },
+);
+
+each("a crash after its model answered: the retry doesn't ask it again", async (place) => {
+  // The tool is cut short before it does anything: the model's answer is all that's on record.
+  const began = Promise.withResolvers<void>();
+  const first = await open(place, { start: () => (began.resolve(), new Promise(() => {})) });
+  const { thread, message } = await send(first.runtime);
+  await began.promise;
+  await first.runtime.close({ drain: 0 });
+  assertEquals(first.asked(), 1);
+  const next = await open(place);
+  await next.runtime.idle();
+  // Asked only for the answer; the step's call runs, told it may have run before.
+  assertEquals(next.asked(), 1);
+  assertEquals(await runsOf(next.store), [{
+    callId: `${message}:clerk:0:0`,
+    retry: true,
+    seat: 1,
+  }]);
+  assertEquals((await started(next.store)).filter((s) => s.startsWith("chat.step 0")), [
+    "chat.step 0 #1",
+  ]);
+  assertEquals(await said(next.runtime, thread), [
+    "ana: A seat, please.",
+    "clerk (step) Booking it.: book 1 → booked 1",
+    "clerk: done: booked 1",
+  ]);
+  await next.runtime.close();
+});
 
 each(
   "a turn failing for good after its tools ran keeps its step, for its later turns",

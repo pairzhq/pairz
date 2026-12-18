@@ -72,6 +72,8 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
   const messages = system.db.collection("message");
   const approvals = system.db.collection<Approval>("approval");
   const done: Upgraded = { intents: 0, steps: 0, withdrawn: 0, told: 0, deleted: 0 };
+  // The calls whose requests go: their questions never went with a step.
+  const gone = new Set<string>();
   for (let after = "";;) {
     const batch = await intents.find({ _id: { $gt: after } }, { sort: { _id: 1 }, limit: BATCH });
     if (!batch.length) break;
@@ -94,6 +96,7 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
       if (there.has(`${open._id}:reply`) || there.has(stepId(open))) continue;
       // Its calls that asked: their questions never went with a step, and their requests go.
       const asked = Object.keys(open.asks ?? {}).map((i) => `${stepId(open)}:${i}`);
+      for (const call of asked) gone.add(call);
       done.steps++;
       done.withdrawn += asked.length;
       if (dryRun) continue;
@@ -109,11 +112,11 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
     }
   }
   // Requests asked in a turn, still waiting: what a no tells the agent.
-  const unsaid = await approvals.find({
+  const unsaid = (await approvals.find({
     status: "pending",
     call: { $exists: true },
     doing: { $exists: false },
-  });
+  })).filter((a) => !gone.has(a.call!));
   done.told = unsaid.length;
   if (!dryRun) {
     if (unsaid.length) {
