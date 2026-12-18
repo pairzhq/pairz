@@ -14,6 +14,7 @@ import {
   createRuntime,
   defineAction,
   defineFeature,
+  failure,
   type Store,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
@@ -44,15 +45,46 @@ const SERVER = "http://localhost:9555/mcp";
 const MOVED = "http://localhost:9556/mcp";
 const NOWHERE = "https://nowhere.invalid/mcp";
 const LIST = "mcp_servers_to_connect";
-/** A server with more tools than a connection offers (64), after one it can't take. */
+/**
+ * A server with 70 tools after one it can't take, its refund tool the 65th
+ * (past the old limit of 64); `?n=<count>` lists that many of the others only.
+ */
 const BIG = "http://localhost:9559/mcp";
 const NOT_LOADED = "mcp_tools_not_loaded";
+const SEARCH = "mcp_search";
+const CALL = "mcp_call";
+const REFUND = {
+  name: "refund_payment",
+  description: "Returns money to a customer for a charge they disputed.",
+  inputSchema: {
+    type: "object",
+    properties: { charge_id: { type: "string" }, amount_cents: { type: "integer", minimum: 1 } },
+    required: ["charge_id"],
+    additionalProperties: false,
+  },
+};
+function bigTools(url: string) {
+  const n = new URL(url).searchParams.get("n");
+  const others = Array.from({ length: n ? Number(n) : 69 }, (_, i) => ({
+    name: `list_kind_${i}`,
+    description: `Lists the records of kind ${i}.`,
+    inputSchema: { type: "object", properties: { page: { type: "integer" } } },
+  }));
+  if (n) return others;
+  return [
+    { name: "broken", inputSchema: { type: "array" } },
+    ...others.slice(0, 64),
+    REFUND,
+    ...others.slice(64),
+  ];
+}
 /** Servers that ask for a sign-in: one registers clients itself (DCR), one reads the app's document (CIMD). */
 const SIGNIN = { dynamic: "http://localhost:9557/mcp", document: "http://localhost:9558/mcp" };
 const issuerOf = (url: string) =>
   Object.values(SIGNIN).map((u) => new URL(u).origin).find((o) => url.startsWith(o));
 
-type Reached = { url: string; auth: string | null }[];
+/** Each request: where, with which sign-in, and for a tool call, which tool. */
+type Reached = { url: string; auth: string | null; call?: string }[];
 
 /** A 2026-07-28 MCP server with two tools; each request noted, with its sign-in. */
 function server(reached: Reached) {
@@ -94,12 +126,8 @@ function server(reached: Reached) {
     const body = JSON.parse(String(init.body ?? "{}"));
     const answer = (result: unknown) => Response.json({ jsonrpc: "2.0", id: body.id, result });
     if (body.method === "server/discover") return answer({ supportedVersions: ["2026-07-28"] });
-    if (body.method === "tools/list" && url === BIG) {
-      const many = Array.from({ length: 70 }, (_, i) => ({
-        name: `t${String(i).padStart(2, "0")}`,
-        inputSchema: { type: "object" },
-      }));
-      return answer({ tools: [{ name: "broken", inputSchema: { type: "array" } }, ...many] });
+    if (body.method === "tools/list" && url.startsWith(BIG)) {
+      return answer({ tools: bigTools(url) });
     }
     if (body.method === "tools/list") {
       return answer({
@@ -111,7 +139,11 @@ function server(reached: Reached) {
       });
     }
     if (body.method === "tools/call") {
-      return answer({ content: [{ type: "text", text: `ran ${body.params.name}` }] });
+      reached.at(-1)!.call = body.params.name;
+      const args = Object.keys(body.params.arguments ?? {}).length
+        ? ` ${JSON.stringify(body.params.arguments)}`
+        : "";
+      return answer({ content: [{ type: "text", text: `ran ${body.params.name}${args}` }] });
     }
     return Response.json({ jsonrpc: "2.0", id: body.id, error: { code: -32601, message: "no" } });
   }) as typeof fetch;
@@ -124,16 +156,24 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 
 type Rt = Awaited<ReturnType<typeof createRuntime>>;
 
-/** roles false: an app without orgs (nobody holds an org role). */
-async function setup(store: () => Store | Promise<Store>, { roles = true } = {}) {
+type Step = { name: string; input: Record<string, unknown> };
+
+/**
+ * roles false: an app without orgs (nobody holds an org role). mcp: the
+ * client's settings, over the test's. plan: what "runner" calls in a turn,
+ * in order, before it says it's done (the org's whoami unless said).
+ */
+async function setup(
+  store: () => Store | Promise<Store>,
+  { roles = true, mcp = {}, plan = [{ name: "org_whoami", input: {} }] as Step[] } = {},
+) {
   const reached: Reached = [];
-  // "runner" calls the org's whoami, then says it's done.
   let moves = 0;
   const script: LlmAdapter = {
     async *generate() {
-      if (moves++ % 2 === 0) {
-        yield { type: "tool_call", call: { id: `c${moves}`, name: "org_whoami", input: {} } };
-      } else yield { type: "text", text: "done" };
+      const at = moves++ % (plan.length + 1);
+      if (at < plan.length) yield { type: "tool_call", call: { id: `c${moves}`, ...plan[at] } };
+      else yield { type: "text", text: "done" };
     },
   };
   const rt = await createRuntime({
@@ -175,6 +215,19 @@ async function setup(store: () => Store | Promise<Store>, { roles = true } = {})
                 thread: "t",
               }))[input.tool]?.description ?? null,
           }),
+          // One of those tools, run as an agent's turn would.
+          "probe.run": defineAction({
+            input: { type: "object" },
+            run: async (
+              ctx,
+              input: { space: string; for: string; tool: string; args?: unknown },
+            ) => {
+              const as = ctx.as(agentFor(person(input.for), input.space));
+              const tool = (await sourcedTools(as, { agent: "north", thread: "t" }))[input.tool];
+              if (!tool) throw failure("not_offered", `no ${input.tool}`, { public: true });
+              return await tool.run((input.args ?? {}) as Record<string, unknown>, as as never);
+            },
+          }),
           // The tools an agent's turn is offered, where it works, for whom it works.
           "probe.tools": defineAction({
             input: { type: "object" },
@@ -194,7 +247,7 @@ async function setup(store: () => Store | Promise<Store>, { roles = true } = {})
             north: { instructions: "Lead.", model: "fake/echo", default: true },
             runner: { instructions: "Run.", model: "script/runner" },
           },
-          mcpClient: { url: "https://app.pairz.test", key: "a-test-key", loopback: true },
+          mcpClient: { url: "https://app.pairz.test", key: "a-test-key", loopback: true, ...mcp },
         },
         adapters: { llm: { script } },
       }),
@@ -231,6 +284,15 @@ const outside = (rt: Rt, who: Actor, path: string, init: RequestInit = {}) =>
       headers: { [TEST_ACTOR]: JSON.stringify(who), "content-type": "application/json" },
     }),
   );
+const run = (rt: Rt, space: string, who: string, tool: string, args?: unknown) =>
+  rt.call<string>("probe.run", { space, for: who, tool, args });
+/** What `mcp_search` finds, by name. */
+const find = async (rt: Rt, space: string, who: string, query: string) => {
+  const said = await run(rt, space, who, SEARCH, { query });
+  return said.startsWith("[") ? (JSON.parse(said) as { tool: string }[]).map((t) => t.tool) : [];
+};
+const calls = (reached: Reached) => reached.flatMap((r) => r.call ? [r.call] : []);
+const TASK = "give the customer their money back for a charge";
 const use = (rt: Rt, connection: string, tool: string, actor: Actor) =>
   rt.call<string>("mcp.use", { connection, tool }, { actor });
 
@@ -563,36 +625,231 @@ for (const [kind, store] of Object.entries(stores)) {
     }
   });
 
-  test(`${kind}: tools a server lists past the limit, or unusable, are counted and said`, async () => {
-    const { rt, launch } = await setup(store, { roles: false });
+  for (const mode of ["direct", "search"] as const) {
+    test(`${kind}: tools a server lists past the limit, or unusable, are counted and said (${mode})`, async () => {
+      const { rt, launch } = await setup(store, {
+        roles: false,
+        mcp: { maxTools: 64, searchThreshold: mode === "direct" ? 100 : 16 },
+      });
+      try {
+        const done = await rt.call<McpConnected>("mcp.connect", {
+          url: BIG,
+          name: "big",
+          space: launch,
+        }, { actor: bob });
+        // 71 listed: the broken one skipped, 64 kept, the last 6 past the limit.
+        assertEquals(done.tools?.length, 64);
+        assertEquals(done.notLoaded, { limit: 6, unusable: 1 });
+        const tools = await offered(rt, launch, "bob");
+        const says = mode === "direct" ? NOT_LOADED : SEARCH;
+        assertEquals(tools.filter((t) => t.startsWith("big_")).length, mode === "direct" ? 64 : 0);
+        assertEquals(tools.includes(NOT_LOADED), mode === "direct");
+        const said = await rt.call<string>("probe.describe", {
+          space: launch,
+          for: "bob",
+          tool: says,
+        });
+        assert(said.includes("big, 7 tools not loaded"), said);
+        assert(said.includes("6 past the most") && said.includes("1 unusable"), said);
+        // A server with all its tools loaded says nothing of the kind.
+        const small = await rt.call<McpConnected>("mcp.connect", {
+          url: SERVER,
+          name: "notes",
+          space: launch,
+        }, { actor: bob });
+        assertEquals(small.notLoaded, undefined);
+        await rt.call("mcp.disconnect", { connection: done.connection }, { actor: bob });
+        // Its entry stays, as one to connect again; the notice goes.
+        assertEquals(await offered(rt, launch, "bob"), [LIST, "notes_whoami", "notes_wipe"]);
+      } finally {
+        await rt.close();
+      }
+    });
+  }
+
+  test(`${kind}: past the threshold, a tool past the old limit is found by its job and called`, async () => {
+    const { rt, reached, launch } = await setup(store, { roles: false });
     try {
       const done = await rt.call<McpConnected>("mcp.connect", {
         url: BIG,
         name: "big",
         space: launch,
       }, { actor: bob });
-      // 71 listed: the broken one skipped, 64 kept, the last 6 past the limit.
-      assertEquals(done.tools?.length, 64);
-      assertEquals(done.notLoaded, { limit: 6, unusable: 1 });
-      const tools = await offered(rt, launch, "bob");
-      assertEquals(tools.filter((t) => t.startsWith("big_")).length, 64);
-      assert(tools.includes(NOT_LOADED));
+      // All 70 loaded now (500 at most); the broken one said.
+      assertEquals(done.tools?.length, 70);
+      assertEquals(done.notLoaded, { limit: 0, unusable: 1 });
+      assertEquals(await offered(rt, launch, "bob"), [CALL, SEARCH]);
       const said = await rt.call<string>("probe.describe", {
         space: launch,
         for: "bob",
-        tool: NOT_LOADED,
+        tool: SEARCH,
       });
-      assert(said.includes("big, 7 tools not loaded"), said);
-      assert(said.includes("6 past the most") && said.includes("1 unusable"), said);
-      // A server with all its tools loaded says nothing of the kind.
-      const small = await rt.call<McpConnected>("mcp.connect", {
-        url: SERVER,
-        name: "notes",
+      assert(said.includes("big (70 tools)"), said);
+      // Searching reaches no server; it finds the refund by what it does.
+      reached.length = 0;
+      const hits = JSON.parse(await run(rt, launch, "bob", SEARCH, { query: TASK }));
+      assertEquals(reached, []);
+      assertEquals(hits[0].tool, "big_refund_payment");
+      assertEquals(hits[0].input, REFUND.inputSchema);
+      // A broad ask: 5 unless said, 10 at most.
+      assertEquals((await find(rt, launch, "bob", "list the records")).length, 5);
+      const most = await run(rt, launch, "bob", SEARCH, { query: "list the records", limit: 50 });
+      assertEquals(JSON.parse(most).length, 10);
+      assertEquals(await find(rt, launch, "bob", "refund"), ["big_refund_payment"]);
+      // Called, as an object or as JSON in a string.
+      assertEquals(
+        await run(rt, launch, "bob", CALL, {
+          tool: "big_refund_payment",
+          arguments: { charge_id: "ch_1", amount_cents: 500 },
+        }),
+        'ran refund_payment {"charge_id":"ch_1","amount_cents":500}',
+      );
+      assertEquals(
+        await run(rt, launch, "bob", CALL, {
+          tool: "big_refund_payment",
+          arguments: '{"charge_id":"ch_2"}',
+        }),
+        'ran refund_payment {"charge_id":"ch_2"}',
+      );
+      assertEquals(calls(reached), ["refund_payment", "refund_payment"]);
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: arguments its schema refuses are stopped here, and never reach the server`, async () => {
+    const { rt, reached, launch } = await setup(store, { roles: false });
+    try {
+      await rt.call("mcp.connect", { url: BIG, name: "big", space: launch }, { actor: bob });
+      reached.length = 0;
+      for (
+        const args of [
+          { amount_cents: 500 },
+          { charge_id: 7 },
+          { charge_id: "c", extra: 1 },
+          "{not json",
+        ]
+      ) {
+        assertEquals(
+          await code(run(rt, launch, "bob", CALL, { tool: "big_refund_payment", arguments: args })),
+          "invalid",
+        );
+      }
+      assertEquals(
+        await code(run(rt, launch, "bob", CALL, { tool: "big_no_such", arguments: {} })),
+        "not_found",
+      );
+      assertEquals(reached, []);
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: a tool switched off, by its person or the catalog, is neither found nor called`, async () => {
+    const { rt, reached, launch } = await setup(store);
+    try {
+      const some = Array.from({ length: 20 }, (_, i) => `list_kind_${i}`);
+      const entry = { url: BIG, name: "pay", space: "*", tools: ["refund_payment", ...some] };
+      const { server } = await rt.call<{ server: string }>("mcp.add", entry, { actor: ana });
+      const mine = await rt.call<McpConnected>("mcp.connect", { server, token: "bobs-token" }, {
+        actor: bob,
+      });
+      const refund = { tool: "pay_refund_payment", arguments: { charge_id: "ch_1" } };
+      assertEquals((await find(rt, launch, "bob", TASK))[0], "pay_refund_payment");
+      // Its person switches it off.
+      await rt.call("mcp.set", { connection: mine.connection, toolsOff: ["refund_payment"] }, {
+        actor: bob,
+      });
+      reached.length = 0;
+      assert(!(await find(rt, launch, "bob", TASK)).includes("pay_refund_payment"));
+      assertEquals(await code(run(rt, launch, "bob", CALL, refund)), "not_found");
+      assertEquals(calls(reached), []);
+      await rt.call("mcp.set", { connection: mine.connection, toolsOff: [] }, { actor: bob });
+      assertEquals(
+        await run(rt, launch, "bob", CALL, refund),
+        'ran refund_payment {"charge_id":"ch_1"}',
+      );
+      // The catalog leaves it out.
+      await rt.call("mcp.add", { ...entry, tools: some }, { actor: ana });
+      reached.length = 0;
+      assert(!(await find(rt, launch, "bob", TASK)).includes("pay_refund_payment"));
+      assertEquals(await code(run(rt, launch, "bob", CALL, refund)), "not_found");
+      assertEquals(calls(reached), []);
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: search and call use each person's own connection; a routine's, its owner's`, async () => {
+    const plan = [
+      { name: SEARCH, input: { query: TASK } },
+      { name: CALL, input: { tool: "pay_refund_payment", arguments: { charge_id: "ch_r" } } },
+    ];
+    const { rt, reached, launch } = await setup(store, { plan });
+    try {
+      const entry = { url: BIG, name: "pay", space: "*", tools: ["*"] };
+      const { server } = await rt.call<{ server: string }>("mcp.add", entry, { actor: ana });
+      const tokens = [[ana, "anas-token"], [bob, "bobs-token"]] as const;
+      for (const [who, token] of tokens) {
+        await rt.call("mcp.connect", { server, token }, { actor: who });
+      }
+      for (const [who, token] of tokens) {
+        reached.length = 0;
+        assertEquals((await find(rt, launch, who.id, TASK))[0], "pay_refund_payment");
+        await run(rt, launch, who.id, CALL, {
+          tool: "pay_refund_payment",
+          arguments: { charge_id: "c" },
+        });
+        assertEquals(calls(reached), ["refund_payment"]);
+        assertEquals([...new Set(reached.map((r) => r.auth))], [`Bearer ${token}`]);
+      }
+      // A guest has none of it.
+      assertEquals(
+        await code(run(rt, launch, "gus", CALL, { tool: "pay_refund_payment" })),
+        "not_offered",
+      );
+      await rt.call("member.set", {
         space: launch,
-      }, { actor: bob });
-      assertEquals(small.notLoaded, undefined);
-      await rt.call("mcp.disconnect", { connection: done.connection }, { actor: bob });
-      assert(!(await offered(rt, launch, "bob")).includes(NOT_LOADED));
+        member: { kind: "agent", id: "runner" },
+        role: "editor",
+      });
+      for (const [who, token] of tokens) {
+        const { routine } = await rt.call<{ routine: string }>("routine.create", {
+          in: launch,
+          agent: "runner",
+          text: "Refund charge ch_r.",
+          schedule: { kind: "daily", time: "09:00" },
+        }, { actor: who });
+        reached.length = 0;
+        const ran = await rt.call<{ outcome: string }>("routine.run", { routine }, { actor: who });
+        await rt.idle();
+        assertEquals(ran.outcome, "sent");
+        assertEquals(calls(reached), ["refund_payment"]);
+        assertEquals([...new Set(reached.map((r) => r.auth))], [`Bearer ${token}`]);
+      }
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: at the threshold or under, tools are offered as they always were`, async () => {
+    const { rt, launch } = await setup(store, { roles: false });
+    try {
+      await rt.call("mcp.connect", { url: `${BIG}?n=16`, name: "sixteen", space: launch }, {
+        actor: bob,
+      });
+      const sixteen = Array.from({ length: 16 }, (_, i) => `sixteen_list_kind_${i}`).sort();
+      assertEquals(await offered(rt, launch, "bob"), sixteen);
+      await rt.call("mcp.connect", { url: `${BIG}?n=1`, name: "one", space: launch }, {
+        actor: bob,
+      });
+      assertEquals(await offered(rt, launch, "bob"), [CALL, SEARCH]);
+      const said = await rt.call<string>("probe.describe", {
+        space: launch,
+        for: "bob",
+        tool: SEARCH,
+      });
+      assert(said.includes("sixteen (16 tools)") && said.includes("one (1 tool)"), said);
     } finally {
       await rt.close();
     }
