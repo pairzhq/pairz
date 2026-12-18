@@ -4,7 +4,8 @@
  * an empty `stdin` polls for more, other `stdin` goes to the command running,
  * and `interrupt` stops it (SIGINT, then SIGKILL after a grace). Each shell
  * keeps its working directory, environment and history while it lives, and
- * goes after 30 minutes unused.
+ * goes after 30 minutes unused. A wait (`computer.terminal.wait`) answers
+ * once a command ends, with how and the end of what it wrote.
  *
  * A shell is this computer's (bash, or PowerShell on Windows: see shell.ts),
  * running each command's script as it's sent its id: commands can be
@@ -15,10 +16,16 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { constants, tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { setInterval } from "node:timers";
-import type { TerminalInput, TerminalResult } from "../../workloads.ts";
+import {
+  type TerminalInput,
+  type TerminalResult,
+  type TerminalWaited,
+  type TerminalWaitInput,
+  WAIT_MS,
+} from "../../workloads.ts";
 import { fail } from "./answer.ts";
 import type { Spaces } from "./spaces.ts";
 import { childEnv, exitCode, givenEnv, OWN, signalGroup } from "./processes.ts";
@@ -31,7 +38,7 @@ export type ShellLimits = {
   idleMs?: number;
   /** A command running this long times out. */
   runtimeMs?: number;
-  /** Output kept per stream between answers; older output is dropped (and said so). */
+  /** The end of each stream kept (an answer past it drops older output, and says so). */
   outputChars?: number;
   /** After a signal, how long until SIGKILL. */
   killGraceMs?: number;
@@ -59,14 +66,18 @@ type Shell = {
   drained: Promise<void>;
 };
 
+type Stream = "stdout" | "stderr";
+
 type Command = {
   id: string;
   owner: string;
   shell: Shell;
+  /** The end of what it wrote to each stream (`outputChars` at most), answered or not. */
   stdout: string;
   stderr: string;
-  stdoutTruncated: boolean;
-  stderrTruncated: boolean;
+  /** How much it wrote to each stream, and how much of that the terminal's answers covered. */
+  written: Record<Stream, number>;
+  answered: Record<Stream, number>;
   exitCode: number | null;
   running: boolean;
   timedOut: boolean;
@@ -88,6 +99,25 @@ function where(folder: string, cwd: string) {
   if (path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path)) return cwd;
   // With "/" between its parts, as everywhere in the contract (Windows' paths too).
   return path.split(sep).join("/");
+}
+
+/** Signals' numbers: a command one ended exits 128 and its number (bash's `$?`, `exitCode`'s). */
+const SIGNALS = new Set<number>(Object.values(constants.signals));
+
+/** How a command ended (`TerminalWaited`'s `how`). */
+function how(command: Command): "exited" | "killed" | "interrupted" | "timed_out" {
+  if (command.interrupted) return "interrupted";
+  if (command.timedOut) return "timed_out";
+  const code = command.exitCode ?? 0;
+  return code > 128 && SIGNALS.has(code - 128) ? "killed" : "exited";
+}
+
+/** What a stream wrote since the terminal's last answer (its end, past what's kept), now answered. */
+function unread(command: Command, stream: Stream) {
+  const count = command.written[stream] - command.answered[stream];
+  command.answered[stream] = command.written[stream];
+  const kept = command[stream];
+  return { text: count ? kept.slice(-count) : "", truncated: count > kept.length };
 }
 
 /**
@@ -141,17 +171,16 @@ export function createShells(
     }
   }
 
-  function append(shell: Shell, stream: "stdout" | "stderr", text: string) {
+  function append(shell: Shell, stream: Stream, text: string) {
     const command = shell.active;
     if (!command || !text) return;
     command.lastActivity = Date.now();
-    const combined = command[stream] + text;
-    if (combined.length > outputChars) command[`${stream}Truncated`] = true;
-    command[stream] = combined.slice(-outputChars);
+    command[stream] = (command[stream] + text).slice(-outputChars);
+    command.written[stream] += text.length;
   }
 
   /** Reads a stream, taking out this shell's markers. */
-  function pump(shell: Shell, stream: "stdout" | "stderr") {
+  function pump(shell: Shell, stream: Stream) {
     const prefix = `\x1e${shell.token}:`;
     let pending = "";
     const lines = newlines(program);
@@ -266,17 +295,19 @@ export function createShells(
     return sent;
   }
 
-  /** Until the command is done, or the answer is due. */
-  async function wait(command: Command) {
-    if (!command.running) return;
+  /** Until the command is done, `ms` passed, or who waits is gone (`signal`). */
+  async function until(command: Command, ms: number, signal?: AbortSignal) {
+    if (!command.running || ms <= 0 || signal?.aborted) return;
     await new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timer);
         command.waiters.delete(done);
+        signal?.removeEventListener("abort", done);
         resolve();
       };
-      const timer = setTimeout(done, yieldMs);
+      const timer = setTimeout(done, ms);
       command.waiters.add(done);
+      signal?.addEventListener("abort", done, { once: true });
       if (!command.running) done();
     });
   }
@@ -365,8 +396,8 @@ export function createShells(
           shell,
           stdout: "",
           stderr: "",
-          stdoutTruncated: false,
-          stderrTruncated: false,
+          written: { stdout: 0, stderr: 0 },
+          answered: { stdout: 0, stderr: 0 },
           exitCode: null,
           running: true,
           timedOut: false,
@@ -402,23 +433,58 @@ export function createShells(
         command.shell.lastUsed = Date.now();
         command.shell.child.stdin!.write(input.stdin);
       }
-      await wait(command);
-      const result: TerminalResult = {
+      await until(command, yieldMs);
+      const stdout = unread(command, "stdout");
+      const stderr = unread(command, "stderr");
+      return {
         state: command.running ? "running" : "idle",
         commandId: command.id,
-        stdout: command.stdout,
-        stderr: command.stderr,
-        stdoutTruncated: command.stdoutTruncated,
-        stderrTruncated: command.stderrTruncated,
+        stdout: stdout.text,
+        stderr: stderr.text,
+        stdoutTruncated: stdout.truncated,
+        stderrTruncated: stderr.truncated,
         exitCode: command.running ? null : command.exitCode,
         timedOut: command.timedOut,
         ...(command.interrupted === undefined ? {} : { interrupted: command.interrupted }),
         durationMs: Date.now() - started,
         cwd: where(folder, command.shell.cwd),
       };
-      command.stdout = command.stderr = "";
-      command.stdoutTruncated = command.stderrTruncated = false;
-      return result;
+    },
+    /**
+     * Answers once a command of whose's ends (how, and the end of what it wrote), or after `ms`
+     * with it still running: who waits on it asks again. One that ended answers at once while
+     * it's kept. It answers nothing of the terminal's: its next answer is as it would have been.
+     */
+    async wait(input: TerminalWaitInput, signal?: AbortSignal): Promise<TerminalWaited> {
+      if (closed) fail("The computer is stopping", "stopping");
+      const key = spaces.key(input.scope);
+      if (typeof input.commandId !== "string" || !input.commandId) fail("commandId is required");
+      prune();
+      const command = commands.get(input.commandId);
+      if (!command || command.owner !== key) {
+        fail(`Unknown or expired commandId "${input.commandId}"`, "not_found");
+      }
+      const ms = typeof input.ms === "number" && input.ms >= 0
+        ? Math.min(input.ms, WAIT_MS)
+        : WAIT_MS;
+      await until(command, ms, signal);
+      const which = { commandId: command.id, startedAt: new Date(command.started).toISOString() };
+      if (command.running) return { ...which, state: "running" };
+      const tail = typeof input.tail === "number" && input.tail >= 0 ? input.tail : 2_000;
+      const cut = (stream: Stream) => tail === 0 ? "" : command[stream].slice(-tail);
+      const stdout = cut("stdout");
+      const stderr = cut("stderr");
+      return {
+        ...which,
+        state: "ended",
+        how: how(command),
+        exitCode: command.exitCode ?? 0,
+        endedAt: new Date(command.ended!).toISOString(),
+        stdout,
+        stderr,
+        stdoutTruncated: stdout.length < command.written.stdout,
+        stderrTruncated: stderr.length < command.written.stderr,
+      };
     },
     /** Every shell ends (the computer is stopping). */
     async stopAll() {
