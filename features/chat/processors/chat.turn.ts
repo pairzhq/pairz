@@ -15,7 +15,7 @@ import { asAgent, spaceOf } from "../lib/acting.ts";
 import { type AgentModel, agentsNamed, modelOf, now, SEND, turnOf } from "../lib/agents.ts";
 import { ask, inCode } from "../lib/asks.ts";
 import { envVar } from "../../../runtime/legacy-env.ts";
-import { runCode } from "../lib/run-code.ts";
+import { CODE_LIMITS, codeMs, runCode } from "../lib/run-code.ts";
 import { early, type Home } from "../lib/awaits.ts";
 import { answer } from "../lib/delivery.ts";
 import { type LiveWriter, liveWriter } from "../lib/live.ts";
@@ -184,7 +184,7 @@ async function perform(
   const { found } = plan;
   if (found && call.name === SEARCH_TOOLS) return { output: searched(found, call.input) };
   if (plan.code && call.name === RUN_CODE) {
-    return await coded(ctx, acting, call.input, at, plan.code);
+    return await coded(ctx, acting, call.input, at, plan.code, plan.codeMs);
   }
   if (found && call.name === CALL_TOOL) {
     const inner = unwrapped(
@@ -217,6 +217,7 @@ async function coded(
   input: unknown,
   at: ToolAt,
   callable: Set<string>,
+  ms = CODE_LIMITS.ms,
 ): Promise<Ran & { calls: Step[] }> {
   const calls: Step[] = [];
   const { code } = (input ?? {}) as { code?: unknown };
@@ -252,7 +253,7 @@ async function coded(
   // A call still going when the run ended has no entry.
   const made = () => calls.filter(Boolean);
   try {
-    const { result, logs } = await runCode(code, call, undefined, ctx.signal);
+    const { result, logs } = await runCode(code, call, { ...CODE_LIMITS, ms }, ctx.signal);
     return { output: JSON.stringify(logs.length ? { result, logs } : { result }), calls: made() };
   } catch (error) {
     return {
@@ -357,8 +358,10 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
     }),
     toolSearch?.above ?? 16,
     notes,
-    // run_code: on, unless the app or the server's environment (each turn) turns it off.
-    toolSearch?.code !== false && envVar("PAIRZ_RUN_CODE", undefined, { quiet: true }) !== "off",
+    // run_code: on, unless the app or the server's environment (each turn) turns it off; its
+    // time, the app's (2 min, within 5 s and 10 min).
+    toolSearch?.code !== false && envVar("PAIRZ_RUN_CODE", undefined, { quiet: true }) !== "off" &&
+      codeMs(toolSearch?.codeMs),
   );
   const offered = [...plan.offered];
   // Built once a run, as its tools are: the prompt's cache holds the whole turn.

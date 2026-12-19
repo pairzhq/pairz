@@ -4426,11 +4426,12 @@ The most a contact's message says: WhatsApp's own most, 4,096 characters.
 ```ts
 import type { ChatSettings } from "pairz/features/chat/contract";
 type ChatSettings = {
-  /** Past `above` tools in a turn (16), only those that are `always` (and the ones named in `always` here: an app's choice of another feature's) are offered as themselves; the rest are found with `search_tools` and called with `call_tool`, the same tools every turn, so the prompt's cache holds. At `above` or under, every tool is offered as itself. Past it, `run_code` too, which runs JavaScript calling the tools marked `code` (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the server's environment (read each turn: off without a release). */
+  /** Past `above` tools in a turn (16), only those that are `always` (and the ones named in `always` here: an app's choice of another feature's) are offered as themselves; the rest are found with `search_tools` and called with `call_tool`, the same tools every turn, so the prompt's cache holds. At `above` or under, every tool is offered as itself. Past it, `run_code` too, which runs JavaScript calling the tools marked `code` (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the server's environment (read each turn: off without a release). A run may take `codeMs` milliseconds (120,000: 2 min), kept within 5,000–600,000; its description says how long. */
   toolSearch?: {
     above?: number;
     always?: string[];
     code?: boolean;
+    codeMs?: number;
   };
   /** How many agent messages in a row, after a person's, may start another agent's turn. Replies still resume agents waiting for them. Off by default. */
   maxHops?: number;
@@ -5072,6 +5073,8 @@ type ToolPlan = {
   told?: string[];
   /** What `run_code`'s code may call, where it's offered. */
   code?: Set<string>;
+  /** How long its run may take, in ms, as its description says. */
+  codeMs?: number;
 }
 ```
 
@@ -5357,7 +5360,7 @@ for (`for`, kept as they are: see the runtime's actor.ts).
 
 ```ts
 import { planTools } from "pairz/features/chat/contract";
-function planTools(given: Listed[], above: number, notes?: string[], code?: boolean): ToolPlan
+function planTools(given: Listed[], above: number, notes?: string[], code?: number | false): ToolPlan
 ```
 
 Which of `all` a turn offers as themselves, past `above`; the rest are found.

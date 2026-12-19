@@ -225,9 +225,10 @@ export type ChatSettings = {
    * the prompt's cache holds. At `above` or under, every tool is offered as itself.
    * Past it, `run_code` too, which runs JavaScript calling the tools marked `code`
    * (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the
-   * server's environment (read each turn: off without a release).
+   * server's environment (read each turn: off without a release). A run may take `codeMs`
+   * milliseconds (120,000: 2 min), kept within 5,000–600,000; its description says how long.
    */
-  toolSearch?: { above?: number; always?: string[]; code?: boolean };
+  toolSearch?: { above?: number; always?: string[]; code?: boolean; codeMs?: number };
   /**
    * How many agent messages in a row, after a person's, may start another
    * agent's turn. Replies still resume agents waiting for them. Off by default.

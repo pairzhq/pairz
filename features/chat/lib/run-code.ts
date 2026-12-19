@@ -23,7 +23,7 @@ import release from "@jitl/quickjs-wasmfile-release-sync";
 const base = release as unknown as QuickJSSyncVariant;
 
 export type CodeLimits = {
-  /** Wall time, in ms (30 s). */
+  /** Wall time, in ms (2 min: `codeMs`). */
   ms: number;
   /** Its memory, in bytes (64 MB). */
   memory: number;
@@ -34,11 +34,20 @@ export type CodeLimits = {
 };
 
 export const CODE_LIMITS: CodeLimits = {
-  ms: 30_000,
+  ms: 120_000,
   memory: 64 << 20,
   calls: 50,
   maxResult: 100_000,
 };
+
+/**
+ * A run's time, in ms: an app's (`chat.toolSearch.codeMs`), kept within 5 s and 10 min, or
+ * 2 min without one.
+ */
+export const codeMs = (ms?: unknown): number =>
+  typeof ms === "number" && Number.isFinite(ms)
+    ? Math.min(600_000, Math.max(5_000, ms))
+    : CODE_LIMITS.ms;
 
 /** What a run comes to: what its code returned, and what it logged. */
 export type CodeRan = { result: unknown; logs: string[] };

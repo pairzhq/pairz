@@ -17,6 +17,7 @@
  * is an entry with its group (`group`, a server's name, else the word its
  * name ends with), which `search_tools` lists, with what's missing (`notes`).
  */
+import { CODE_LIMITS } from "./run-code.ts";
 import type { LlmTool } from "../../models/contract.ts";
 import { search } from "./search.ts";
 import type { ToolAnnotations } from "./types.ts";
@@ -43,6 +44,8 @@ export type ToolPlan = {
   told?: string[];
   /** What `run_code`'s code may call, where it's offered. */
   code?: Set<string>;
+  /** How long its run may take, in ms, as its description says. */
+  codeMs?: number;
 };
 
 /** The word a tool's name ends with, as what it works on: `create_card`, card; `browser`, itself. */
@@ -56,7 +59,7 @@ export function planTools(
   given: Listed[],
   above: number,
   notes: string[] = [],
-  code = true,
+  code: number | false = CODE_LIMITS.ms,
 ): ToolPlan {
   // One tool to a name, the first: never two `web_search`es offered or found.
   const all = [...new Map(given.toReversed().map((t) => [t.name, t])).values()].toReversed();
@@ -64,16 +67,18 @@ export function planTools(
     return { offered: all.map(bare), ...(notes.length ? { told: notes } : {}) };
   }
   const found = new Map(all.filter((t) => !t.always).map((t) => [t.name, t]));
-  const coded = code ? all.filter((t) => t.code).map((t) => t.name) : [];
+  const coded = code !== false ? all.filter((t) => t.code).map((t) => t.name) : [];
   return {
     offered: [
       ...all.filter((t) => t.always).map(bare),
       searchTool(found, notes),
       CALL,
-      ...(coded.length ? [runTool(all.filter((t) => t.always && t.code).map((t) => t.name))] : []),
+      ...(coded.length && code !== false
+        ? [runTool(all.filter((t) => t.always && t.code).map((t) => t.name), code)]
+        : []),
     ],
     found,
-    ...(coded.length ? { code: new Set(coded) } : {}),
+    ...(coded.length && code !== false ? { code: new Set(coded), codeMs: code } : {}),
   };
 }
 
@@ -120,15 +125,15 @@ const CALL: LlmTool = {
   },
 };
 
-/** `run_code`, naming the tools offered as themselves it can call too (`mine`). */
-const runTool = (mine: string[]): LlmTool => ({
+/** `run_code`, naming the tools offered as themselves it can call too (`mine`), and its time (`ms`). */
+const runTool = (mine: string[], ms: number): LlmTool => ({
   name: RUN_CODE,
   description: "Runs JavaScript (an async function's body) that calls tools as " +
     "`await tools.<name>(args)`, and answers only what it returns: for chaining calls and " +
     "filtering what they find, without each result coming back to you. It can call the tools " +
     `${SEARCH_TOOLS} marks code: true` + (mine.length ? `, and ${mine.join(", ")}` : "") +
     "; nothing else is reachable (no fetch, files or imports). A tool that would need " +
-    `someone's yes fails there: use ${CALL_TOOL}. At most 30 s, 50 calls and 100,000 ` +
+    `someone's yes fails there: use ${CALL_TOOL}. At most ${ms / 1000} s, 50 calls and 100,000 ` +
     "characters back; what it console.logs comes back too.",
   input: {
     type: "object",
