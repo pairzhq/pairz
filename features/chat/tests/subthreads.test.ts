@@ -427,13 +427,18 @@ each(
     // The answers went to it, back home, labelled with where they were written.
     const answers = (await history(a.subthread!)).filter((m) => m.replyTo === a._id);
     assertEquals(answers.map((m) => [m.from, m.to, m.text]), [["lead", ["lead"], "A done"]]);
-    assertEquals(
+    // Both came back, each labelled with where it was written, in the order they finished: the
+    // two runs go beside each other, so either may be first.
+    const both = String(
       main.length < (await history(thread)).length
         ? (await history(thread)).at(-1)!.text
         : main.at(-1)!.text,
-      `Both: [in subthread ${a.subthread} "Research A"] You → yourself: A done | ` +
-        `[in subthread ${b.subthread} "Research B"] You → yourself: B done`,
     );
+    assertMatch(both, /^Both: /);
+    assertEquals(both.slice("Both: ".length).split(" | ").sort(), [
+      `[in subthread ${a.subthread} "Research A"] You → yourself: A done`,
+      `[in subthread ${b.subthread} "Research B"] You → yourself: B done`,
+    ]);
     // Its first run's prompt only grew: what it had been sent stayed as it was.
     const first = calls.filter((c) =>
       c.agent === "lead" && c.instructions === calls[0].instructions
