@@ -1,3 +1,20 @@
+## 1.0.0-rc.111 — 2026-12-19
+
+### Fixed
+
+- **A page no longer bundles Code Mode's sandbox.** Since rc.109, chat's contract, which every page
+  with chat's front end loads, reached `run_code`'s runner for its limits, so every app's browser
+  bundle carried QuickJS's chunks (5 files, about 52 KB, never fetched; one of them the
+  `module-asyncify` chunk behind rc.109's blank page). Code Mode's limits are in a file of their
+  own, and QuickJS is the server's alone. A test bundles a page with chat's front end and checks.
+
+### Changed
+
+- **The computer program says why a connection dropped.** It logs the error that ended it (a
+  socket's close code and reason, when there is one), once per drop, and a pool VM's connection says
+  when it's back. It reconnects as before: from 250 ms, doubling, 30 s at most. On cloud computers
+  whose VMs keep their serial port's output, a drop can be traced after the VM is gone.
+
 ## 1.0.0-rc.110 — 2026-12-19
 
 A hotfix: on Node, a bundled page could load the wrong file and stay blank.
