@@ -47,6 +47,7 @@ import { findShell, type Shell } from "./workloads/shell.ts";
 import { createSockets } from "./workloads/sockets.ts";
 import { createShells, type ShellLimits } from "./workloads/terminal.ts";
 import { envVar } from "../../../../runtime/legacy-env.ts";
+import { reconnects } from "./reconnect.ts";
 
 export type ComputerOptions = {
   /** The app's URL (`http(s)://host`), or its socket (`ws(s)://…`). */
@@ -284,8 +285,6 @@ export async function startComputer(options: ComputerOptions): Promise<Computer>
           quiet();
           log(connected ? "connected again" : `connected to ${url}`);
           connected = true;
-        } else if (state === "reconnecting" && was === "ready") {
-          log("connection lost; reconnecting…");
         } else if (state === "reconnecting" && !connected && unreachable === undefined) {
           unreachable = setTimeout(() => {
             if (!connected && !stopping) log(`can't reach ${url} yet; retrying…`);
@@ -325,6 +324,10 @@ export async function startComputer(options: ComputerOptions): Promise<Computer>
         },
         capacity: 256,
         workloads,
+        // A drop says why (the reconnect itself says "connected again").
+        reconnectDelay: reconnects((why) => {
+          if (connected) log(`connection lost (${why}); reconnecting…`);
+        }),
       });
       void watch(worker);
       worker.ready.then(() => {
