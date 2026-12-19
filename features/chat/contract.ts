@@ -72,6 +72,7 @@ export {
   FAILED,
   type Ran,
   runTool,
+  sourcedNotes,
   sourcedTools,
   toldOf,
   type ToolAt,
@@ -96,6 +97,7 @@ export {
   type Ask,
   ask,
   type Asking,
+  inCode,
   letOrigin,
   type Letting,
   question,
@@ -129,3 +131,17 @@ export { agentsNamed, agentsOf, agentsShown, defaults, modelOf, SEND } from "./l
  * (`lineage`): what chat's entry exported beside its contract.
  */
 export { lineage } from "./lib/lineage.ts";
+
+/**
+ * A turn's tools when they're many: those offered as themselves, `search_tools` and `call_tool`
+ * for the rest (lib/tool-search.ts).
+ */
+export {
+  CALL_TOOL,
+  type Listed,
+  planTools,
+  SEARCH_TOOLS,
+  searched,
+  type ToolPlan,
+  unwrapped,
+} from "./lib/tool-search.ts";

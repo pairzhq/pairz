@@ -4225,6 +4225,8 @@ type ActionTool = {
   title?: string;
   offer?: Offer;
   annotations?: ToolAnnotations;
+  always?: boolean;
+  group?: string;
 }
 ```
 
@@ -4403,6 +4405,13 @@ const BACK: "back"
 
 An ask about an answer handed back (`approval.work`): post it where it came from, or not.
 
+### CALL_TOOL
+
+```ts
+import { CALL_TOOL } from "pairz/features/chat/contract";
+const CALL_TOOL: "call_tool"
+```
+
 ### CONTACT_TEXT
 
 ```ts
@@ -4417,6 +4426,12 @@ The most a contact's message says: WhatsApp's own most, 4,096 characters.
 ```ts
 import type { ChatSettings } from "pairz/features/chat/contract";
 type ChatSettings = {
+  /** Past `above` tools in a turn (16), only those that are `always` (and the ones named in `always` here: an app's choice of another feature's) are offered as themselves; the rest are found with `search_tools` and called with `call_tool`, the same tools every turn, so the prompt's cache holds. At `above` or under, every tool is offered as itself. Past it, `run_code` too, which runs JavaScript calling the tools marked `code` (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the server's environment (read each turn: off without a release). */
+  toolSearch?: {
+    above?: number;
+    always?: string[];
+    code?: boolean;
+  };
   /** How many agent messages in a row, after a person's, may start another agent's turn. Replies still resume agents waiting for them. Off by default. */
   maxHops?: number;
   /** How many steps (model calls) one agent turn may take before it fails, so a runaway agent stops. Off by default: a turn goes on until it answers, waits, or someone stops it (`chat.stop`). */
@@ -4626,6 +4641,20 @@ type Letting = {
 ```
 
 A yes for what a person set up to run, for one agent's kind of work on one thing.
+
+### Listed
+
+```ts
+import type { Listed } from "pairz/features/chat/contract";
+type Listed = LlmTool & {
+  always?: boolean;
+  group?: string;
+  annotations?: ToolAnnotations;
+  code?: boolean;
+}
+```
+
+One of a turn's tools, with what decides where it's offered.
 
 ### Live
 
@@ -4837,6 +4866,13 @@ const SAID: Record<Answer, string>
 What each answer says, on the person's card and in the conversation as
 theirs (`origin` names what set the work going: "Yes, for this routine").
 
+### SEARCH_TOOLS
+
+```ts
+import { SEARCH_TOOLS } from "pairz/features/chat/contract";
+const SEARCH_TOOLS: "search_tools"
+```
+
 ### SEND
 
 ```ts
@@ -4894,12 +4930,11 @@ type Step = ToolCall & {
   output: string;
   sent?: string;
   asked?: string;
+  calls?: Step[];
 }
 ```
 
-A tool call in an agent's step, with what it returned: the message it sent
-(`send_message`'s), or the question it asked and waited on (`<callId>:question`,
-see `question`): the call runs again once it's answered.
+A call as its step keeps it; `run_code`'s, with the calls its code made (`calls`), each one's own.
 
 ### Team
 
@@ -4954,6 +4989,12 @@ type Tool<I = Record<string, unknown>> = {
   annotations?: ToolAnnotations;
   /** Called beside an answer, never for what it tells the model (hanging up a call once the answer is said): a turn offered no tools but these is all answers, so a contact reads (and a caller hears) its words as they're written (`live.open`), as with no tools at all. */
   aside?: boolean;
+  /** Offered as itself even where a turn's tools are many (past `toolSearch.above`): the others are found with `search_tools` and called with `call_tool` (lib/tool-search.ts). For what most turns use. Its `offer` still decides first. */
+  always?: boolean;
+  /** What it's listed under where it's found by search ("board", a server's name): else the word its name ends with (`create_card`: card). */
+  group?: string;
+  /** Callable from `run_code`'s code, past the threshold: for what never waits on anyone or sends anything (reading, a plain change, a server's tool). One that asks for a yes all the same, at run time, fails there without running: its agent calls it with `call_tool`. */
+  code?: boolean;
   run(input: I, ctx: ToolContext): unknown;
 }
 ```
@@ -5016,8 +5057,26 @@ type ToolContext = Context & {
   /** In an agent's turn: the step this call is in (`<turn>:<n>`), and the chat its thread belongs to: where what it sends goes from. A call that can't go on without a person's answer (a yes) asks them with chat's `question` (or `ask`, for a yes), a message `chat.post` sends: the turn waits for the reply as it does for what it sends, and the call runs again, the same input, as `<callId>:again`, before its model goes on. Absent where no turn waits (a model outside, over MCP): there, a tool says in its output what it waits for. */
   step?: string;
   chat?: string;
+  /** Called from `run_code`'s code, which waits on nobody: what would ask its person (a yes, a question) fails instead, before doing anything, telling its agent to use `call_tool`. */
+  code?: boolean;
 }
 ```
+
+### ToolPlan
+
+```ts
+import type { ToolPlan } from "pairz/features/chat/contract";
+type ToolPlan = {
+  offered: LlmTool[];
+  found?: Map<string, Listed>;
+  told?: string[];
+  /** What `run_code`'s code may call, where it's offered. */
+  code?: Set<string>;
+}
+```
+
+A turn's tools: those it's offered, and, past the threshold, those it finds. At the threshold
+or under there's no `search_tools` to say what's missing: `told`, for its instructions.
 
 ### ToolRun
 
@@ -5039,6 +5098,8 @@ thrown, if anything, and whether its input didn't fit the tool's schema.
 import type { ToolSource } from "pairz/features/chat/contract";
 type ToolSource = {
   tools(at: { agent: string; thread: string }, ctx: Context): Promise<Record<string, Tool>>;
+  /** What an agent should know of what it doesn't offer here (a server's tools that weren't loaded, and why): said where tools are found (`search_tools`). */
+  notes?(at: { agent: string; thread: string }, ctx: Context): Promise<string[]>;
 }
 ```
 
@@ -5197,6 +5258,15 @@ What stands where a reply went elsewhere (`held`), as agents are told it:
 in English, as they're told everything, with its person by `name`. People
 read it in their own words (lib/held.ts).
 
+### inCode
+
+```ts
+import { inCode } from "pairz/features/chat/contract";
+function inCode(why: string): Error
+```
+
+Why a call from `run_code`'s code can't go on (`why`): public, so its agent reads it.
+
 ### isAnswer
 
 ```ts
@@ -5283,6 +5353,15 @@ function originOf(actor: Actor | undefined): Origin | undefined
 What set this actor's work going: theirs, or that of whom an agent works
 for (`for`, kept as they are: see the runtime's actor.ts).
 
+### planTools
+
+```ts
+import { planTools } from "pairz/features/chat/contract";
+function planTools(given: Listed[], above: number, notes?: string[], code?: boolean): ToolPlan
+```
+
+Which of `all` a turn offers as themselves, past `above`; the rest are found.
+
 ### question
 
 ```ts
@@ -5328,6 +5407,28 @@ function said(answer: Answer, asked: Pick<Approval, "origin">): string
 ```
 
 An answer, as it's said for this ask.
+
+### searched
+
+```ts
+import { searched } from "pairz/features/chat/contract";
+function searched(found: Map<string, Listed>, input: unknown): string
+```
+
+What `search_tools` answers: the best matches, with their schemas, as JSON; or why none.
+
+### sourcedNotes
+
+```ts
+import { sourcedNotes } from "pairz/features/chat/contract";
+function sourcedNotes(ctx: Context, at: {
+  agent: string;
+  thread: string;
+}): Promise<string[]>
+```
+
+What the app's `toolSources` say an agent should know here of what they don't offer (`notes`):
+a source that fails says nothing this time.
 
 ### sourcedTools
 
@@ -5417,6 +5518,16 @@ function unfit(name: string, tool: Tool, input: unknown): Ran | undefined
 What the record would keep of a call to `tool` whose input doesn't fit it, without running it
 or recording it: for a caller that keeps a stranger's input that doesn't fit off the record (an
 MCP server's call). Undefined when it fits.
+
+### unwrapped
+
+```ts
+import { unwrapped } from "pairz/features/chat/contract";
+function unwrapped(input: unknown, has: (name: string) => boolean): { name: string; input: Record<string, unknown> } | string
+```
+
+The call `call_tool` stands for: the tool it names, one this turn has, and its arguments (an
+object, or JSON of one); else what's wrong, for the model.
 
 ### withdraw
 
@@ -7458,7 +7569,7 @@ type McpClientSettings = {
   maxBytes?: number;
   /** The most of a tool's result an agent is given (100 KB). */
   maxResult?: number;
-  /** The most tools one connection offers (64). */
+  /** The most tools one connection offers (500). */
   maxTools?: number;
 }
 ```
@@ -7469,6 +7580,8 @@ type McpClientSettings = {
 import type { McpConnected } from "pairz/features/mcpClient/contract";
 type McpConnected = {
   connection: string;
+  /** Its catalog entry. */
+  server?: string;
   status: McpStatus;
   /** Where the person signs in, when the server asks them to. */
   authorize?: string;
@@ -7477,10 +7590,59 @@ type McpConnected = {
   /** How the app got its client id at the authorization server. */
   registration?: "preregistered" | "metadata-document" | "dynamic" | "typed";
   tools?: string[];
+  /** Tools the server listed that weren't loaded, when there are any. */
+  notLoaded?: McpNotLoaded;
 }
 ```
 
 What `mcp.connect` and `mcp.authorize` answer.
+
+### McpNotLoaded
+
+```ts
+import type { McpNotLoaded } from "pairz/features/mcpClient/contract";
+type McpNotLoaded = {
+  limit: number;
+  unusable: number;
+}
+```
+
+Tools a server listed that a connection didn't load: past the most it
+offers (`limit`: `maxTools`, never read), or `unusable` (no name, a schema
+or header it can't take, a name already taken).
+
+### McpPending
+
+```ts
+import type { McpPending } from "pairz/features/mcpClient/contract";
+type McpPending = {
+  server: string;
+  status: "pending";
+}
+```
+
+What `mcp.connect` answers for a server that waits for the org's yes: nothing reached.
+
+### McpServerStatus
+
+```ts
+import type { McpServerStatus } from "pairz/features/mcpClient/contract";
+type McpServerStatus = "pending" | "approved"
+```
+
+A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`.
+
+### McpSpacesPolicy
+
+```ts
+import type { McpSpacesPolicy } from "pairz/features/mcpClient/contract";
+type McpSpacesPolicy = "allowed" | "approval" | "off"
+```
+
+Whether a space's servers may be connected: by anyone who may there
+(`allowed`), once an org owner or admin says yes (`approval`, the default),
+or not at all (`off`: only the org's own servers).
+Personal spaces included.
 
 ### McpStatus
 

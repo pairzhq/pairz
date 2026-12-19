@@ -10,6 +10,7 @@ import { ELSEWHERE, type In, inSpace, link, named, when } from "../../lib/tools.
 import { agentNamer, nameOf, peopleOf } from "../../lib/who.ts";
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   offer: inSpace,
   description: "Read a document of this space, by its title or id: its text (Markdown), with " +

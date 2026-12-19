@@ -34,7 +34,7 @@ export type McpClientSettings = {
   maxBytes?: number;
   /** The most of a tool's result an agent is given (100 KB). */
   maxResult?: number;
-  /** The most tools one connection offers (64). */
+  /** The most tools one connection offers (500). */
   maxTools?: number;
 };
 
@@ -54,11 +54,34 @@ export type McpTool = {
   };
 };
 
+/**
+ * Tools a server listed that a connection didn't load: past the most it
+ * offers (`limit`: `maxTools`, never read), or `unusable` (no name, a schema
+ * or header it can't take, a name already taken).
+ */
+export type McpNotLoaded = { limit: number; unusable: number };
+
 export type McpStatus = "signing_in" | "connected" | "needs_reconnect";
+
+/** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */
+export type McpServerStatus = "pending" | "approved";
+
+/**
+ * Whether a space's servers may be connected: by anyone who may there
+ * (`allowed`), once an org owner or admin says yes (`approval`, the default),
+ * or not at all (`off`: only the org's own servers).
+ * Personal spaces included.
+ */
+export type McpSpacesPolicy = "allowed" | "approval" | "off";
+
+/** What `mcp.connect` answers for a server that waits for the org's yes: nothing reached. */
+export type McpPending = { server: string; status: "pending" };
 
 /** What `mcp.connect` and `mcp.authorize` answer. */
 export type McpConnected = {
   connection: string;
+  /** Its catalog entry. */
+  server?: string;
   status: McpStatus;
   /** Where the person signs in, when the server asks them to. */
   authorize?: string;
@@ -67,4 +90,6 @@ export type McpConnected = {
   /** How the app got its client id at the authorization server. */
   registration?: "preregistered" | "metadata-document" | "dynamic" | "typed";
   tools?: string[];
+  /** Tools the server listed that weren't loaded, when there are any. */
+  notLoaded?: McpNotLoaded;
 };

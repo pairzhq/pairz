@@ -22,6 +22,7 @@ import {
 type Label = string;
 
 export default tool({
+  code: true,
   offer: inSpace,
   description: "Add a card to a board in this space: one real outcome, with its owner " +
     "(assignee), what done looks like and any blocker in its description, and an honest " +

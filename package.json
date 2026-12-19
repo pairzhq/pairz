@@ -1,6 +1,6 @@
 {
   "name": "pairz",
-  "version": "1.0.0-rc.108",
+  "version": "1.0.0-rc.109",
   "private": true,
   "type": "module",
   "description": "One app, for people and for AI.",
@@ -123,6 +123,7 @@
   },
   "dependencies": {
     "@cfworker/json-schema": "4.1.1",
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@inkjs/ui": "2.0.0",
     "@oxian/ominipg": "npm:@jsr/oxian__ominipg@0.11.2",
     "@oxian/oxian-js": "npm:oxianjs@0.23.7",
@@ -132,6 +133,7 @@
     "ink": "8.0.0",
     "json-schema-to-ts": "3.1.1",
     "pg": "8.23.1",
+    "quickjs-emscripten-core": "0.32.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "temml": "0.14.0",

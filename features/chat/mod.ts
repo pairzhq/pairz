@@ -1270,6 +1270,9 @@ export const chat: Feature = defineFeature({
               "chat": {
                 "type": "string"
               },
+              "code": {
+                "type": "boolean"
+              },
               "hops": {
                 "type": "integer"
               },

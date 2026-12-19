@@ -1,6 +1,6 @@
 {
   "name": "@pairz/pairz",
-  "version": "1.0.0-rc.108",
+  "version": "1.0.0-rc.109",
   "exports": {
     ".": "./runtime/mod.ts",
     "./gen": "./cli/mod.ts",
@@ -129,6 +129,8 @@
   },
   "imports": {
     "@cfworker/json-schema": "npm:@cfworker/json-schema@4.1.1",
+    "@jitl/quickjs-wasmfile-release-sync": "npm:@jitl/quickjs-wasmfile-release-sync@0.32.0",
+    "quickjs-emscripten-core": "npm:quickjs-emscripten-core@0.32.0",
     "croner": "npm:croner@10.0.1",
     "json-schema-to-ts": "npm:json-schema-to-ts@3.1.1",
     "@std/assert": "jsr:@std/assert@1.0.19",

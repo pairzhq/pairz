@@ -4,6 +4,7 @@ import { type Computer, on } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   description:
     "Lists a directory in this space's folder (path relative to it; default: the folder).",

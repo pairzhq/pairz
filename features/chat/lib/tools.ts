@@ -118,6 +118,26 @@ export async function sourcedTools(
   return found;
 }
 
+/**
+ * What the app's `toolSources` say an agent should know here of what they don't offer (`notes`):
+ * a source that fails says nothing this time.
+ */
+export async function sourcedNotes(
+  ctx: Context,
+  at: { agent: string; thread: string },
+): Promise<string[]> {
+  const sources = Object.entries((ctx.resources.toolSources ?? {}) as Record<string, ToolSource>);
+  const notes: string[] = [];
+  for (const [key, source] of sources) {
+    try {
+      notes.push(...await source.notes?.(at, ctx) ?? []);
+    } catch (error) {
+      console.warn(`The tool source "${key}" failed:`, (error as Error).message);
+    }
+  }
+  return notes;
+}
+
 /** What a model is told of a failure whose words aren't for it. */
 export const FAILED = "Something went wrong running that tool. Try again in a moment.";
 

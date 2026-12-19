@@ -13,6 +13,7 @@ const size = (chars: number) =>
   chars < 1000 ? `${chars} characters` : `${(chars / 1000).toFixed(1)} KB`;
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   offer: (agent, thread, ctx) => !!skillsShown(ctx, agent, thread)?.length,
   description: "Read one of your skills (listed under Skills in your instructions): what to do, " +

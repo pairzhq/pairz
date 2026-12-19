@@ -5,6 +5,7 @@ import { type In, line, offer, whereFor } from "../../lib/tools.ts";
 import { namesFor } from "../../../spaces/contract.ts";
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   offer,
   description: "The routines in this space: what each sends, to whom, when it runs next. In " +

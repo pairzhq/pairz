@@ -4,6 +4,9 @@ import { type Computer, on } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  code: true,
+  // Used most turns: offered as itself even where tools are many (chat's toolSearch).
+  always: true,
   annotations: { readOnly: true },
   description: "Reads a file in this space's folder (text; base64 when it isn't). Large files " +
     "come in parts: offset and length, in bytes.",

@@ -4,6 +4,7 @@ import { type Computer, on } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   description: "Your background jobs in this space, on one of its computers: running and " +
     "finished. You're told in the chat when one you started ends: there's no need to look " +

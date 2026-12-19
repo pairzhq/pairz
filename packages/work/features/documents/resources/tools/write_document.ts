@@ -14,6 +14,7 @@ import {
 import { create } from "../../lib/write.ts";
 
 export default tool({
+  code: true,
   offer: inSpace,
   description: "Make a new document in this space (title and text), or, naming one with " +
     "document, replace its whole text (and title, if given). To change part of one, prefer " +

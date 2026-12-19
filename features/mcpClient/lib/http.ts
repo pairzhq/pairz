@@ -10,7 +10,7 @@ import type { Settings } from "./settings.ts";
 
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 
-export async function reachable(url: URL, settings: Settings): Promise<void> {
+export async function reachable(url: URL, settings: Settings, lookup = resolve): Promise<void> {
   if (url.username || url.password) {
     throw failure("invalid", "An address can't carry a user name or password", { public: true });
   }
@@ -20,7 +20,20 @@ export async function reachable(url: URL, settings: Settings): Promise<void> {
   if (url.protocol !== "https:") {
     throw failure("invalid", `${url.origin} isn't https`, { public: true });
   }
-  await allowed(url, resolve);
+  await allowed(url, lookup);
+}
+
+/**
+ * `reachable` short of a lookup: what can be said of an address without
+ * reaching for it (a private IP, an internal name), for a server nobody may
+ * reach yet. A name it can't judge without resolving goes through.
+ */
+export async function plausible(url: URL, settings: Settings): Promise<void> {
+  try {
+    await reachable(url, settings, () => Promise.reject(new Error("not looked up")));
+  } catch (error) {
+    if ((error as { code?: string }).code !== "unreachable") throw error;
+  }
 }
 
 export function guarded(ctx: Context, settings: Settings): typeof globalThis.fetch {

@@ -16,7 +16,15 @@ import type { Registration } from "../collections/mcpRegistration.ts";
 import { discover, register } from "./auth.ts";
 import { guarded } from "./http.ts";
 import { open, type Unauthorized } from "./rpc.ts";
-import { clientSecretOf, connections, listed, provider, secretOf, using } from "./session.ts";
+import {
+  clientSecretOf,
+  connections,
+  listed,
+  notLoadedOf,
+  provider,
+  secretOf,
+  using,
+} from "./session.ts";
 import { appAddress, CALLBACK_PATH, METADATA_PATH, type Settings, settingsOf } from "./settings.ts";
 
 const FLOW_MS = 10 * 60_000;
@@ -34,6 +42,8 @@ async function client(
   typed: Typed,
 ): Promise<Typed & { clientId: string; registration: McpConnected["registration"] }> {
   const { server } = found;
+  // A client someone chose (a catalog entry's, a person's) comes before any the server would register.
+  if (typed.clientId) return { ...typed, clientId: typed.clientId, registration: "typed" };
   const given = settings.clients?.[server.issuer];
   if (given) {
     if (!given.servers?.includes(new URL(address).origin)) {
@@ -76,7 +86,6 @@ async function client(
     }, { upsert: true });
     return { ...made, registration: "dynamic" };
   }
-  if (typed.clientId) return { ...typed, clientId: typed.clientId, registration: "typed" };
   throw bad(`${server.issuer} registers no clients by itself: give a client id registered there`);
 }
 
@@ -242,5 +251,6 @@ export async function check(ctx: Context, id: string): Promise<McpConnected> {
     version: found.version,
     ...(doc.registration ? { registration: doc.registration as McpConnected["registration"] } : {}),
     tools: found.tools.map((t) => t.as),
+    ...notLoadedOf(found.notLoaded),
   };
 }

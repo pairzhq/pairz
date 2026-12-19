@@ -4,9 +4,11 @@
  * already made it gets the result back instead of calling twice. Only whom
  * the connection is for may: its person (or an agent working for them),
  * anyone in the space once shared; an agent only where it's connected, and
- * not one it's off for.
+ * not one it's off for (lib/usable.ts). A tool its catalog entry doesn't
+ * allow, or its person switched off, is no tool.
  */
 import { defineAction, failure, personOf } from "../../../runtime/mod.ts";
+import { offers, servers } from "../lib/catalog.ts";
 import { connections, using } from "../lib/session.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { usable } from "../lib/usable.ts";
@@ -33,10 +35,13 @@ export default defineAction({
     arguments?: Record<string, unknown>;
   }): Promise<string> => {
     const doc = await connections(ctx).findOne({ _id: input.connection });
-    if (!doc || !await usable(ctx, doc)) {
+    const entry = doc?.server ? await servers(ctx).findOne({ _id: doc.server }) : undefined;
+    if (!doc || !await usable(ctx, doc, entry)) {
       throw failure("not_found", "No such connection here", { public: true });
     }
-    const tool = doc.tools?.find((t) => t.name === input.tool);
+    const tool = offers(entry, doc, input.tool)
+      ? doc.tools?.find((t) => t.name === input.tool)
+      : undefined;
     if (!tool) throw failure("not_found", "The server lists no such tool", { public: true });
     const result = await using(
       ctx,

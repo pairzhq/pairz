@@ -5,6 +5,7 @@ import { named } from "../../lib/said.ts";
 import { boardsOf, ELSEWHERE, gist, type In, inSpace } from "../../lib/tools.ts";
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   offer: inSpace,
   description: "List the boards in this conversation's space: each one's name, link, and how " +

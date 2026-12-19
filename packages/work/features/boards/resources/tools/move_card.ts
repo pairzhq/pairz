@@ -11,6 +11,7 @@ import {
 } from "../../lib/tools.ts";
 
 export default tool({
+  code: true,
   offer: inSpace,
   description: "Move a card in this space (by its id from read_board, or its title) to a " +
     "column of its board, by the column's name or id: when its state changes, not later. At " +

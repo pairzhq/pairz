@@ -12,6 +12,7 @@ import { gist, kindOf, line, namedIn } from "../../lib/conversations.ts";
 import { namesFor } from "../../../spaces/contract.ts";
 
 export default tool({
+  code: true,
   title: "Read a conversation",
   annotations: { readOnly: true },
   description: "Read what was said in another conversation (by its id, from " +

@@ -1,3 +1,32 @@
+## 1.0.0-rc.109 — 2026-12-19
+
+### Added
+
+- **MCP servers by catalog, each person on their own sign-in.** An org's admins list MCP servers
+  (address, the tools allowed, the client id to sign in with); a space turns each on as `allowed`,
+  `approval` (the default) or `off`. Every person connects with their own account: an agent uses the
+  sign-in of whom it works for (a routine, its owner's), never another's. A tool switched off
+  (`toolsOff`) is neither offered nor callable. Connections made before keep working as "existing"
+  until approved or removed.
+- **Tool search across every tool.** Past 16 tools, an agent gets its always-loaded tools plus
+  `search_tools` and `call_tool`: it finds the rest by name, description and inputs (BM25, top 5),
+  and calls them with the same permissions, approvals and pauses as a direct call. Tools switched
+  off or on someone else's connection are never found. A connection now loads up to 500 tools (was
+  64); tools a server lists but a connection doesn't load are counted and said once. Live on GPT-6.1
+  Terra with 81 Linear tools: 8/8 unnamed tools found and used, tool definitions ~3,000 tokens a
+  turn instead of ~28,800 (−89.5%). Settings: `chat.toolSearch.above`, `.always`.
+- **Code Mode (`run_code`).** Beside search, an agent can run JavaScript that calls tools marked
+  `code: true`, in a fresh QuickJS sandbox (64 MB, 30 s, at most 50 calls; no network, files,
+  environment or imports). Each inner call is its own step in "Show work"; a tool that would need a
+  person (a yes, a question, a sign-in) fails at once; Stop ends the run. Off with
+  `chat.toolSearch.code: false`, or `PAIRZ_RUN_CODE=off` in the server's environment (read every
+  turn).
+
+### Known gaps
+
+- Tool search and Code Mode were checked live on GPT-6.1 Terra only; Anthropic's adapter and
+  engine-run agents (Claude Code, Codex, Cursor) weren't run live.
+
 ## 1.0.0-rc.108 — 2026-12-18
 
 A hotfix for agents that send each other work. An agent in the main conversation is told that what
