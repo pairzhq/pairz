@@ -7,7 +7,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 ## Start here
 
 - [AGENTS.md](AGENTS.md) (16 kB): The map for coding agents: how Pairz works, the loop, the rules, and where each is documented.
-- [The API in brief](docs/digest.md) (47 kB): Every export of every entry point, a line each.
+- [The API in brief](docs/digest.md) (48 kB): Every export of every entry point, a line each.
 - [A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end): Write a feature, from its data to its tests.
 - [Find it, by job](docs/reference.md#find-it-by-job): Find an API by the job it does.
 
@@ -75,7 +75,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 
 ## Reference
 
-- [The API in brief](docs/digest.md) (47 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
+- [The API in brief](docs/digest.md) (48 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
 - [Reference](docs/reference.md) (131 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
 - [Features](docs/reference/features.md) (10 kB): Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/features/accounts.md) (10 kB): Connected accounts: a person connects an outside account once, and agents working for them use it.
@@ -84,7 +84,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [api-web](docs/reference/features/api-web.md) (2 kB): The developer API's web front end, for the browser.
 - [boards](docs/reference/features/boards.md) (8 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
 - [boards-web](docs/reference/features/boards-web.md) (2 kB): Boards' web front end, for the browser.
-- [chat](docs/reference/features/chat.md) (37 kB): Chat: threads where people and agents talk.
+- [chat](docs/reference/features/chat.md) (41 kB): Chat: threads where people and agents talk.
 - [chat-channels](docs/reference/features/chat-channels.md) (3 kB): Channels, ready made: a feature for the page that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like).
 - [chat-channels-pt-br](docs/reference/features/chat-channels-pt-br.md) (2 kB): Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 - [chat-terminal](docs/reference/features/chat-terminal.md) (2 kB): Chat's terminal front end, for the process that draws the terminal.
@@ -109,7 +109,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [identity](docs/reference/features/identity.md) (5 kB): Identity: who people are and what proves it.
 - [maintenance](docs/reference/features/maintenance.md) (8 kB): Maintenance: HTTP endpoints for an app's operators, for when they can't reach its database themselves (a client's network that keeps their database user out).
 - [mcp](docs/reference/features/mcp.md) (23 kB): MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools.
-- [mcpClient](docs/reference/features/mcpClient.md) (8 kB): MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
+- [mcpClient](docs/reference/features/mcpClient.md) (12 kB): MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
 - [memory](docs/reference/features/memory.md) (9 kB): Memory: what agents know across conversations.
 - [memory-extraction](docs/reference/features/memory-extraction.md) (2 kB): Memories that arrive on their own: the extractor model reads every few messages, and what a conversation said before going quiet.
 - [memory-terminal](docs/reference/features/memory-terminal.md) (1 kB): Memory's terminal front end: how a memory looks there, and `/memories`.

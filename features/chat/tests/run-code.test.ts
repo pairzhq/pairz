@@ -2,7 +2,8 @@
  * run_code's sandbox (lib/run-code.ts), alone: what code reaches, and what ends it.
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import { CODE_LIMITS, runCode } from "../lib/run-code.ts";
+import { CODE_LIMITS, codeMs, runCode } from "../lib/run-code.ts";
+import { test } from "../../../testing/mod.ts";
 
 const rows = [{ id: 1, v: 5 }, { id: 2, v: 50 }, { id: 3, v: 500 }];
 const made: string[] = [];
@@ -14,7 +15,7 @@ const call = (name: string, input: Record<string, unknown>) => {
 };
 const quick = { ...CODE_LIMITS, ms: 1000 };
 
-Deno.test("run_code chains calls and answers only what it returns", async () => {
+test("run_code chains calls and answers only what it returns", async () => {
   made.length = 0;
   const ran = await runCode(
     `const big = (await tools.list()).filter((r) => r.v > 10);
@@ -27,7 +28,7 @@ Deno.test("run_code chains calls and answers only what it returns", async () => 
   assertEquals(made, ["list", "get", "get"]);
 });
 
-Deno.test("run_code reaches no network, files or environment", async () => {
+test("run_code reaches no network, files or environment", async () => {
   const ran = await runCode(
     `return [typeof fetch, typeof Deno, typeof process, typeof require, typeof XMLHttpRequest,
       typeof setTimeout, typeof os, typeof std, typeof __call].join(" ")`,
@@ -46,7 +47,7 @@ Deno.test("run_code reaches no network, files or environment", async () => {
   );
 });
 
-Deno.test("run_code: a tool's failure is thrown in the code", async () => {
+test("run_code: a tool's failure is thrown in the code", async () => {
   const ran = await runCode(
     `try { await tools.nope(); } catch (e) { return e.message; }`,
     call,
@@ -54,7 +55,7 @@ Deno.test("run_code: a tool's failure is thrown in the code", async () => {
   assertEquals(ran.result, 'No tool "nope"');
 });
 
-Deno.test("run_code's limits end a runaway", async () => {
+test("run_code's limits end a runaway", async () => {
   // A loop that never awaits: interrupted.
   await assertRejects(() => runCode(`while (true) {}`, call, quick), Error, "ran past 1 s");
   // One that awaits forever: its time runs out all the same.
@@ -85,7 +86,7 @@ Deno.test("run_code's limits end a runaway", async () => {
   );
 });
 
-Deno.test("run_code: stopped, it ends at once, and no call it asks for after runs", async () => {
+test("run_code: stopped, it ends at once, and no call it asks for after runs", async () => {
   made.length = 0;
   const stop = new AbortController();
   const slow = (name: string) => {
@@ -104,3 +105,101 @@ Deno.test("run_code: stopped, it ends at once, and no call it asks for after run
   assertEquals(made.length, calls);
   assertEquals(Date.now() - started < 1000, true);
 });
+
+test("run_code's time: 2 min unless an app says, kept within 5 s and 10 min", () => {
+  assertEquals(CODE_LIMITS.ms, 120_000);
+  assertEquals(codeMs(undefined), 120_000);
+  assertEquals(codeMs(45_000), 45_000);
+  assertEquals(codeMs(1), 5_000);
+  assertEquals(codeMs(-3), 5_000);
+  assertEquals(codeMs(3_600_000), 600_000);
+  assertEquals(codeMs(Number.NaN), 120_000);
+  assertEquals(codeMs("60000"), 120_000);
+});
+
+test("run_code: waiting past 30 s, within its time, it finishes", async () => {
+  await onClock(async (clock) => {
+    const waits = clock.calledOnce();
+    const run = runCode(`await tools.wait({}); return "done"`, () => {
+      waits.called();
+      return new Promise((ok) => setTimeout(() => ok(1), 60_000));
+    });
+    await waits.done;
+    await clock.advance(60_000);
+    assertEquals((await run).result, "done");
+  });
+});
+
+test("run_code: its time, the default's or an app's, ends it there and not before", async () => {
+  for (
+    const [limits, said] of [[CODE_LIMITS, "120 s"], [
+      { ...CODE_LIMITS, ms: codeMs(45_000) },
+      "45 s",
+    ]] as const
+  ) {
+    await onClock(async (clock) => {
+      const waits = clock.calledOnce();
+      let ended = false;
+      const run = runCode(`await tools.hang({})`, () => {
+        waits.called();
+        return new Promise(() => {});
+      }, limits);
+      run.catch(() => {}).finally(() => ended = true);
+      await waits.done;
+      await clock.advance(limits.ms - 1000);
+      assertEquals(ended, false);
+      await clock.advance(1001);
+      await assertRejects(() => run, Error, `It ran past ${said}.`);
+    });
+  }
+});
+
+/**
+ * A clock the test moves (`advance`): `Date.now` and timers, swapped while `fn` runs. Each step
+ * fires what's due in order, and lets what it started settle.
+ */
+async function onClock(
+  fn: (clock: {
+    advance(ms: number): Promise<void>;
+    calledOnce(): { called(): void; done: Promise<void> };
+  }) => Promise<void>,
+) {
+  const real = { now: Date.now, set: globalThis.setTimeout, clear: globalThis.clearTimeout };
+  let now = real.now();
+  let next = 1;
+  const timers = new Map<number, { at: number; fire: () => void }>();
+  const settle = () => new Promise<void>((ok) => real.set(ok, 0));
+  Date.now = () => now;
+  globalThis.setTimeout = ((fire: () => void, ms = 0) => {
+    timers.set(next, { at: now + ms, fire });
+    return next++;
+  }) as typeof setTimeout;
+  globalThis.clearTimeout = ((id: number) => void timers.delete(id)) as typeof clearTimeout;
+  try {
+    await fn({
+      async advance(ms) {
+        const until = now + ms;
+        for (;;) {
+          await settle();
+          const [id, due] = [...timers].filter(([, t]) => t.at <= until)
+            .sort(([, a], [, b]) => a.at - b.at)[0] ?? [];
+          if (!due) break;
+          timers.delete(id!);
+          now = due.at;
+          due.fire();
+        }
+        now = until;
+        await settle();
+      },
+      calledOnce() {
+        let called = () => {};
+        const done = new Promise<void>((ok) => called = ok);
+        return { called: () => called(), done };
+      },
+    });
+  } finally {
+    Date.now = real.now;
+    globalThis.setTimeout = real.set;
+    globalThis.clearTimeout = real.clear;
+  }
+}

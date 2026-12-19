@@ -15,6 +15,7 @@ import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
+import process from "node:process";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
@@ -37,6 +38,7 @@ const CODE: Record<string, string> = {
     return said;`,
   loop: `for (;;) await tools.check({});`,
   stop: `for (;;) await tools.tick({});`,
+  spin: `while (true) {}`,
 };
 
 for (const [store, make] of Object.entries(stores)) {
@@ -50,8 +52,9 @@ for (const [store, make] of Object.entries(stores)) {
         "call_tool",
         "run_code",
       ]);
-      // It names the always-offered tool it can call too.
+      // It names the always-offered tool it can call too, and its time: 2 min by default.
       assertStringIncludes(s.sent[0].tools!.at(-1)!.description, "and check");
+      assertStringIncludes(s.sent[0].tools!.at(-1)!.description, "At most 120 s,");
       const step = await s.step(thread);
       const [run] = step.toolCalls as Step[];
       assertEquals(run.name, "run_code");
@@ -116,18 +119,47 @@ for (const [store, make] of Object.entries(stores)) {
     });
   });
 
-  test(`${store}: PAIRZ_RUN_CODE=off takes run_code away, at the next turn`, async () => {
+  test(`${store}: run_code's time is the app's codeMs, kept within 5 s and 10 min`, async () => {
+    // Too short: 5 s, said and kept (a loop that never awaits, cut off there).
     await setup(make, async (s) => {
-      Deno.env.set("PAIRZ_RUN_CODE", "off");
-      try {
-        await s.say("chain");
-        assertEquals(s.sent[0].tools?.map((t) => t.name), ["check", "search_tools", "call_tool"]);
-        assertStringIncludes(s.said(), 'Unknown tool "run_code"');
-        assertEquals(s.moons, 0);
-      } finally {
-        Deno.env.delete("PAIRZ_RUN_CODE");
-      }
-    });
+      const started = Date.now();
+      const thread = await s.say("spin");
+      assertStringIncludes(s.sent[0].tools!.at(-1)!.description, "At most 5 s,");
+      const [run] = (await s.step(thread)).toolCalls as Step[];
+      assertEquals(run.output, "Error: It ran past 5 s.");
+      const took = Date.now() - started;
+      assert(took >= 5000 && took < 15000, `took ${took} ms`);
+    }, { codeMs: 1000 });
+    // Too long: 10 min.
+    await setup(make, async (s) => {
+      await s.say("hi");
+      assertStringIncludes(s.sent[0].tools!.at(-1)!.description, "At most 600 s,");
+    }, { codeMs: 3_600_000 });
+  });
+
+  test(`${store}: PAIRZ_RUN_CODE=off takes run_code away, at the next turn, codeMs or not`, async () => {
+    for (const toolSearch of [{}, { codeMs: 60_000 }]) {
+      await setup(make, async (s) => {
+        process.env.PAIRZ_RUN_CODE = "off";
+        try {
+          await s.say("chain");
+          assertEquals(s.sent[0].tools?.map((t) => t.name), ["check", "search_tools", "call_tool"]);
+          assertStringIncludes(s.said(), 'Unknown tool "run_code"');
+          assertEquals(s.moons, 0);
+        } finally {
+          delete process.env.PAIRZ_RUN_CODE;
+        }
+      }, toolSearch);
+    }
+  });
+
+  test(`${store}: toolSearch.code: false takes run_code away, codeMs or not`, async () => {
+    await setup(make, async (s) => {
+      await s.say("chain");
+      assertEquals(s.sent[0].tools?.map((t) => t.name), ["check", "search_tools", "call_tool"]);
+      assertStringIncludes(s.said(), 'Unknown tool "run_code"');
+      assertEquals(s.moons, 0);
+    }, { code: false, codeMs: 60_000 });
   });
 }
 
@@ -145,7 +177,11 @@ type Setup = {
   pending(): Promise<Approval[]>;
 };
 
-async function setup(make: () => Store | Promise<Store>, fn: (s: Setup) => Promise<void>) {
+async function setup(
+  make: () => Store | Promise<Store>,
+  fn: (s: Setup) => Promise<void>,
+  toolSearch: { code?: boolean; codeMs?: number } = {},
+) {
   const sent: LlmRequest[] = [];
   const s = { sent, notes: [], fired: [], ticks: [], moons: 0 } as unknown as Setup;
   let words = "";
@@ -177,7 +213,7 @@ async function setup(make: () => Store | Promise<Store>, fn: (s: Setup) => Promi
     name: "app",
     resources: {
       provider: { s: { adapter: "s" } },
-      chat: { toolSearch: { above: 2 } },
+      chat: { toolSearch: { above: 2, ...toolSearch } },
       agents: {
         north: {
           instructions: "n",

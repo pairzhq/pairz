@@ -16,11 +16,11 @@
   Terra with 81 Linear tools: 8/8 unnamed tools found and used, tool definitions ~3,000 tokens a
   turn instead of ~28,800 (−89.5%). Settings: `chat.toolSearch.above`, `.always`.
 - **Code Mode (`run_code`).** Beside search, an agent can run JavaScript that calls tools marked
-  `code: true`, in a fresh QuickJS sandbox (64 MB, 30 s, at most 50 calls; no network, files,
-  environment or imports). Each inner call is its own step in "Show work"; a tool that would need a
-  person (a yes, a question, a sign-in) fails at once; Stop ends the run. Off with
-  `chat.toolSearch.code: false`, or `PAIRZ_RUN_CODE=off` in the server's environment (read every
-  turn).
+  `code: true`, in a fresh QuickJS sandbox (64 MB, 2 min by default or `chat.toolSearch.codeMs` from
+  5 s to 10 min, at most 50 calls; no network, files, environment or imports). Each inner call is
+  its own step in "Show work"; a tool that would need a person (a yes, a question, a sign-in) fails
+  at once; Stop ends the run. Off with `chat.toolSearch.code: false`, or `PAIRZ_RUN_CODE=off` in the
+  server's environment (read every turn).
 
 ### Known gaps
 

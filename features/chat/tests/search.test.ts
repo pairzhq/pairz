@@ -1,13 +1,14 @@
 // Search ranks any tool entries: nothing in it is MCP's.
 import { assertEquals } from "@std/assert";
+import { test } from "../../../testing/mod.ts";
 import { search, words } from "../lib/search.ts";
 import { planTools, searched } from "../lib/tool-search.ts";
 
-Deno.test("search: identifiers split into words", () => {
+test("search: identifiers split into words", () => {
   assertEquals(words("createIssue create_issue"), ["create", "issue", "create", "issue"]);
 });
 
-Deno.test("search: ranks entries of any source by what they do", () => {
+test("search: ranks entries of any source by what they do", () => {
   const entries = [
     { name: "send_message", description: "Sends a message to an agent.", source: "pairz" },
     {
@@ -26,7 +27,7 @@ Deno.test("search: ranks entries of any source by what they do", () => {
   assertEquals(search(entries, "nothing like it", 5), []);
 });
 
-Deno.test("search: a name offered twice (web_search, from two features) is one tool, found once", () => {
+test("search: a name offered twice (web_search, from two features) is one tool, found once", () => {
   const web = (description: string) => ({
     name: "web_search",
     description,
