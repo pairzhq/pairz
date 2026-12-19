@@ -38,8 +38,9 @@ How a conversation moves:
   each one's reply. Sent in `notify` mode, the run goes on, and a reply wakes its agent at home: a
   notification, whose turn answers nobody, and doesn't run when a turn of that agent there read the
   reply already (`took`, on the first message a turn writes), so replies that come together are
-  taken in together, once. A person's reply is always a turn of its own. The hop limit is checked as
-  agents send, the one place: past it nothing goes to an agent, and the agent is told.
+  taken in together, once, nor when its prompt wouldn't show it (older than its window). A person's
+  reply is always a turn of its own. The hop limit is checked as agents send, the one place: past it
+  nothing goes to an agent, and the agent is told.
 - A job an agent's run started on a computer comes back the same way: a notice from the system at
   home, replying to the call that started it (`chat.notice`).
 - Agents read other conversations (`list_conversations`, `read_conversation`) and say something in
@@ -319,7 +320,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.107`.
+It ships with `pairz@1.0.0-rc.108`.
 
 ## What it does on its own
 

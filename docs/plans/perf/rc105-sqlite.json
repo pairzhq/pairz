@@ -1,6 +1,6 @@
 {
   "bench": {
-    "version": "1.0.0-rc.107",
+    "version": "1.0.0-rc.108",
     "commit": "437a9d743",
     "store": "sqlite",
     "turns": 50,
