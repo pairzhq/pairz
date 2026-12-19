@@ -1,8 +1,11 @@
 /**
- * run_code's sandbox (lib/run-code.ts), alone: what code reaches, and what ends it.
+ * run_code's sandbox (lib/run-code.ts), alone: what code reaches, and what ends it; and that
+ * only the server has it, not a page with chat's front end.
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import { CODE_LIMITS, codeMs, runCode } from "../lib/run-code.ts";
+import { CODE_LIMITS, codeMs } from "../lib/code-limits.ts";
+import { runCode } from "../lib/run-code.ts";
+import { bundle } from "../../../hosts/web/node/mod.ts";
 import { test } from "../../../testing/mod.ts";
 
 const rows = [{ id: 1, v: 5 }, { id: 2, v: 50 }, { id: 3, v: 500 }];
@@ -115,6 +118,16 @@ test("run_code's time: 2 min unless an app says, kept within 5 s and 10 min", ()
   assertEquals(codeMs(3_600_000), 600_000);
   assertEquals(codeMs(Number.NaN), 120_000);
   assertEquals(codeMs("60000"), 120_000);
+});
+
+test("run_code's sandbox stays on the server: a page with chat's front end bundles no QuickJS", async () => {
+  // In rc.109 and rc.110 a page reached it through chat's contract (lib/tool-search.ts, for
+  // its limits), and every app's bundle had QuickJS's chunks.
+  const code = await bundle(new URL("./fixtures/page.ts", import.meta.url));
+  const quickjs = Object.entries(code.files)
+    .filter(([name, text]) => /quickjs|emscripten/i.test(`${name}\n${text}`))
+    .map(([name]) => name);
+  assertEquals(quickjs, []);
 });
 
 test("run_code: waiting past 30 s, within its time, it finishes", async () => {

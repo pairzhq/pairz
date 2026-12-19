@@ -9,6 +9,9 @@
  * whole when it ends, however it ends: a runaway loop (interrupted at `ms`), a stop (`signal`),
  * too many calls (`calls`), too big a result (`maxResult`), or memory run out. After that, no
  * call it asks for runs.
+ *
+ * Only the server loads it (processors/chat.turn.ts). Nothing chat's contract reaches imports
+ * it, or a page would bundle QuickJS: its limits are in lib/code-limits.ts.
  */
 import {
   newQuickJSWASMModuleFromVariant,
@@ -18,36 +21,10 @@ import {
   type QuickJSSyncVariant,
 } from "quickjs-emscripten-core";
 import release from "@jitl/quickjs-wasmfile-release-sync";
+import { CODE_LIMITS, type CodeLimits } from "./code-limits.ts";
 
 // Its default export is the variant (its types say a module, under Deno's resolution).
 const base = release as unknown as QuickJSSyncVariant;
-
-export type CodeLimits = {
-  /** Wall time, in ms (2 min: `codeMs`). */
-  ms: number;
-  /** Its memory, in bytes (64 MB). */
-  memory: number;
-  /** Tool calls (50). */
-  calls: number;
-  /** Its result's length as JSON, and its logs' (100,000). */
-  maxResult: number;
-};
-
-export const CODE_LIMITS: CodeLimits = {
-  ms: 120_000,
-  memory: 64 << 20,
-  calls: 50,
-  maxResult: 100_000,
-};
-
-/**
- * A run's time, in ms: an app's (`chat.toolSearch.codeMs`), kept within 5 s and 10 min, or
- * 2 min without one.
- */
-export const codeMs = (ms?: unknown): number =>
-  typeof ms === "number" && Number.isFinite(ms)
-    ? Math.min(600_000, Math.max(5_000, ms))
-    : CODE_LIMITS.ms;
 
 /** What a run comes to: what its code returned, and what it logged. */
 export type CodeRan = { result: unknown; logs: string[] };

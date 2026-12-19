@@ -17,7 +17,7 @@
  * is an entry with its group (`group`, a server's name, else the word its
  * name ends with), which `search_tools` lists, with what's missing (`notes`).
  */
-import { CODE_LIMITS } from "./run-code.ts";
+import { CODE_LIMITS } from "./code-limits.ts";
 import type { LlmTool } from "../../models/contract.ts";
 import { search } from "./search.ts";
 import type { ToolAnnotations } from "./types.ts";
