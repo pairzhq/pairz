@@ -36,6 +36,8 @@ export async function bundle(entry: string | URL, options: BundleOptions = {}): 
   const outdir = join(dirname(path), ".bundle");
   const result = await esbuild.build({
     entryPoints: [path],
+    // What the metafile's paths are relative to: the entry's folder, so the entry is its name.
+    absWorkingDir: dirname(path),
     bundle: true,
     splitting: options.split ?? true,
     format: "esm",
@@ -53,7 +55,16 @@ export async function bundle(entry: string | URL, options: BundleOptions = {}): 
   });
   const files: Code["files"] = {};
   for (const file of result.outputFiles) files[relative(outdir, file.path)] = file.text;
-  const out = Object.entries(result.metafile.outputs).find(([, output]) => output.entryPoint);
+  const out = entryOutput(result.metafile.outputs, basename(path));
   if (!out) throw Object.assign(new Error(`bundle: no entry for ${path}`), { code: "no_entry" });
-  return { entry: basename(out[0]), files };
+  return { entry: basename(out), files };
 }
+
+/**
+ * The output the page loads: the one made from its entry (`entry`, as the metafile names it).
+ * Each module imported lazily is an entry point of esbuild's too, and may come first.
+ */
+export const entryOutput = (
+  outputs: Record<string, { entryPoint?: string }>,
+  entry: string,
+): string | undefined => Object.keys(outputs).find((name) => outputs[name].entryPoint === entry);
