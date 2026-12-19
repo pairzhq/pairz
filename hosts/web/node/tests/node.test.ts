@@ -27,6 +27,7 @@ import { identity } from "../../../../features/identity/mod.ts";
 import { test, testWho, ticketFor } from "../../../../testing/mod.ts";
 import { webPage } from "../../server.ts";
 import { bundle, listen } from "../mod.ts";
+import { entryOutput } from "../bundle.ts";
 
 test("bundle: the page's code, split where it imports lazily, named for webPage", async () => {
   const code = await bundle(new URL("./page/page.tsx", import.meta.url));
@@ -37,6 +38,20 @@ test("bundle: the page's code, split where it imports lazily, named for webPage"
   for (const name of Object.keys(code.files)) assertMatch(name, /^[\w.-]+\.js$/);
   const plain = await bundle(new URL("./page/page.tsx", import.meta.url), { minify: false });
   assert(String(plain.files["page.js"]).includes("A page"));
+});
+
+test("bundle: the page loads its entry's output, though a module it imports lazily comes first", () => {
+  // As esbuild listed Compass's on Pairz rc.109: Code Mode's QuickJS, imported lazily, first.
+  const outputs = {
+    "/app/.bundle/module-asyncify-2EFITU5U-5CUQCZ2B.js": {
+      entryPoint: "node_modules/quickjs-emscripten-core/dist/module-asyncify-2EFITU5U.mjs",
+    },
+    "/app/.bundle/chunk-SQE76S5B.js": {},
+    "/app/.bundle/browser.js": { entryPoint: "browser.tsx" },
+    "/app/.bundle/client-P3WVOYQT.js": { entryPoint: "node_modules/react-dom/client.js" },
+  };
+  assertEquals(entryOutput(outputs, "browser.tsx"), "/app/.bundle/browser.js");
+  assertEquals(entryOutput(outputs, "page.tsx"), undefined);
 });
 
 test("bundle: React's DOM client, split off, still draws (its CommonJS names come as a default)", async () => {
