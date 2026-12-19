@@ -11,6 +11,7 @@ import { cutFile, READ } from "../../lib/kept.ts";
 import { type Step, tool } from "../../lib/types.ts";
 
 export default tool({
+  code: true,
   // Used most turns: offered as itself even where tools are many (chat's toolSearch).
   always: true,
   title: "Read a tool result",

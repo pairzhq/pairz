@@ -102,9 +102,11 @@ function Calls(
         </span>
       </Chip>
       <div className="step-calls">
-        {calls.map((c) => (
+        {calls.flatMap((c) => [c, ...(c.calls ?? []).map((i) => ({ ...i, via: c.name }))]).map((
+          c: Step & { via?: string },
+        ) => (
           <Card key={c.id} as="section" padding="none" className="step-call" aria-label={c.name}>
-            <header>{c.name}</header>
+            <header>{c.via ? `${c.via} › ${c.name}` : c.name}</header>
             {c.input && Object.keys(c.input).length
               ? (
                 <div className="step-io">

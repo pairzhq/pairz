@@ -3,6 +3,7 @@ import { tool } from "../../../chat/contract.ts";
 import { search } from "../../lib/search.ts";
 
 export default tool({
+  code: true,
   // Used most turns: offered as itself even where tools are many (chat's toolSearch).
   always: true,
   description: "Searches the web. Returns results with a title, a link and a snippet. " +

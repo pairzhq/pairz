@@ -11,6 +11,7 @@ import { ELSEWHERE, type In, inSpace } from "../../lib/tools.ts";
 type ColumnName = string;
 
 export default tool({
+  code: true,
   offer: inSpace,
   description: "Make a board in this space, for work that takes more than one step. It starts " +
     "with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns." +

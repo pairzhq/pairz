@@ -42,6 +42,8 @@ type At = {
   retry?: boolean;
   // Where its person said yes to this call writing, beyond what the work's bound shows.
   approved?: string[];
+  // Called from run_code's code: what would ask its person fails instead.
+  code?: boolean;
 };
 
 export default defineAction({

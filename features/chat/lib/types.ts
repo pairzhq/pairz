@@ -104,6 +104,12 @@ export type Tool<I = Record<string, unknown>> = {
    * word its name ends with (`create_card`: card).
    */
   group?: string;
+  /**
+   * Callable from `run_code`'s code, past the threshold: for what never waits on anyone or
+   * sends anything (reading, a plain change, a server's tool). One that asks for a yes all the
+   * same, at run time, fails there without running: its agent calls it with `call_tool`.
+   */
+  code?: boolean;
 };
 
 /**
@@ -170,6 +176,11 @@ export type ToolContext = Context & {
    */
   step?: string;
   chat?: string;
+  /**
+   * Called from `run_code`'s code, which waits on nobody: what would ask its person (a yes, a
+   * question) fails instead, before doing anything, telling its agent to use `call_tool`.
+   */
+  code?: boolean;
 };
 
 /**
@@ -212,8 +223,11 @@ export type ChatSettings = {
    * `always` here: an app's choice of another feature's) are offered as themselves; the rest
    * are found with `search_tools` and called with `call_tool`, the same tools every turn, so
    * the prompt's cache holds. At `above` or under, every tool is offered as itself.
+   * Past it, `run_code` too, which runs JavaScript calling the tools marked `code`
+   * (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the
+   * server's environment (read each turn: off without a release).
    */
-  toolSearch?: { above?: number; always?: string[] };
+  toolSearch?: { above?: number; always?: string[]; code?: boolean };
   /**
    * How many agent messages in a row, after a person's, may start another
    * agent's turn. Replies still resume agents waiting for them. Off by default.
@@ -243,7 +257,8 @@ export type ChatSettings = {
  * (`send_message`'s), or the question it asked and waited on (`<callId>:question`,
  * see `question`): the call runs again once it's answered.
  */
-export type Step = ToolCall & { output: string; sent?: string; asked?: string };
+/** A call as its step keeps it; `run_code`'s, with the calls its code made (`calls`), each one's own. */
+export type Step = ToolCall & { output: string; sent?: string; asked?: string; calls?: Step[] };
 
 /**
  * A `conversation` resource: what a front end adds where a conversation is

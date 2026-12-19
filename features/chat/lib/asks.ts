@@ -120,6 +120,8 @@ export async function ask<A extends Ask>(ctx: Asker, a: A): Promise<true | strin
     found &&
     (found.once === undefined || (await grants.deleteOne({ _id: found._id })).deletedCount === 1)
   ) return true;
+  // In run_code's code, nothing waits: it fails here, before anything is done or asked.
+  if (ctx.code) throw inCode(`it needs a yes to ${doing}`);
   // People by name.
   const names = await namesFor(ctx, [a.owner, a.for]);
   const owner = nameOf(a.owner, names);
@@ -160,6 +162,16 @@ export async function ask<A extends Ask>(ctx: Asker, a: A): Promise<true | strin
     "Tell them what you want to do and why, then wait: don't try again until it's answered.";
 }
 
+/** Why a call from `run_code`'s code can't go on (`why`): public, so its agent reads it. */
+export const inCode = (why: string): Error =>
+  Object.assign(
+    new Error(
+      `This can't run inside run_code: ${why}, and run_code waits for nobody. ` +
+        "Call it with call_tool instead.",
+    ),
+    { public: true as const, code: "in_code" },
+  );
+
 /** Who asks: a call's context, in an agent's turn (`ToolContext`), or code elsewhere. */
 type Asker = Context & Partial<Omit<ToolContext, keyof Context>>;
 
@@ -179,6 +191,7 @@ export async function question(
   ctx: Asker,
   q: { to: string; text: string },
 ): Promise<string | undefined> {
+  if (ctx.code) throw inCode("it asks its person something");
   if (!inTurn(ctx)) return undefined;
   const posted = await ctx.call<Posted>("chat.post", {
     run: ctx.turn,

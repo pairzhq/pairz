@@ -11,6 +11,7 @@ import { chatOfId } from "../../lib/chat-of.ts";
 import { idsIn, namesFor, withNames } from "../../../spaces/contract.ts";
 
 export default tool({
+  code: true,
   title: "List conversations",
   annotations: { readOnly: true },
   description: "List the other conversations in this space, latest first, and the subthreads " +

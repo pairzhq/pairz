@@ -16,6 +16,7 @@
 import { personOf } from "../../../runtime/mod.ts";
 import type { Context } from "../../../runtime/mod.ts";
 import {
+  inCode,
   question,
   ranAgain,
   type Tool,
@@ -34,6 +35,8 @@ import { settingsOf } from "../lib/settings.ts";
 const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   description: tool.description,
   group: doc.name,
+  // A server's tool may be called from run_code's code: one that asks for a sign-in fails there.
+  code: true,
   input: tool.input,
   ...(tool.annotations ? { annotations: tool.annotations } : {}),
   run: async (args: Record<string, unknown>, ctx: ToolContext) => {
@@ -45,6 +48,7 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
       const code = (error as { code?: string }).code;
       const asks = code === "mcp_signin" || code === "mcp_scope";
       if (!asks || !ctx.step || ranAgain(ctx) || personOf(ctx.actor) !== doc.person) throw error;
+      if (ctx.code) throw inCode("it needs its person to sign in first");
       const { authorize } = await ctx.call<{ authorize: string }>("mcp.authorize", {
         connection: doc._id,
       });

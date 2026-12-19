@@ -16,6 +16,7 @@ import {
 type Label = string;
 
 export default tool({
+  code: true,
   offer: inSpace,
   description: "Change a card in this space (by its id from read_board, or its title): its " +
     "title, description, assignee, labels (the whole set) or due date. An empty value, or " +

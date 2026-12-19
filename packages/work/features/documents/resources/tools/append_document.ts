@@ -3,6 +3,7 @@ import { tool } from "pairz/features/chat/contract";
 import { change, ELSEWHERE, type In, inSpace } from "../../lib/tools.ts";
 
 export default tool({
+  code: true,
   offer: inSpace,
   description: "Add text to the end of a document of this space (by its title or id), after a " +
     "blank line. Markdown." + ELSEWHERE,

@@ -13,7 +13,9 @@ import type { Thread } from "../collections/thread.ts";
 import type { Posted } from "../actions/chat.post.ts";
 import { asAgent, spaceOf } from "../lib/acting.ts";
 import { type AgentModel, agentsNamed, modelOf, now, SEND, turnOf } from "../lib/agents.ts";
-import { ask } from "../lib/asks.ts";
+import { ask, inCode } from "../lib/asks.ts";
+import { envVar } from "../../../runtime/legacy-env.ts";
+import { runCode } from "../lib/run-code.ts";
 import { early, type Home } from "../lib/awaits.ts";
 import { answer } from "../lib/delivery.ts";
 import { type LiveWriter, liveWriter } from "../lib/live.ts";
@@ -37,6 +39,7 @@ import { cutFile, filesShown, toolFiles } from "../lib/kept.ts";
 import {
   CALL_TOOL,
   planTools,
+  RUN_CODE,
   SEARCH_TOOLS,
   searched,
   type ToolPlan,
@@ -175,11 +178,14 @@ async function perform(
   call: { name: string; input: unknown },
   at: ToolAt,
   { offered, messaging, plan }: { offered: { name: string }[]; messaging: boolean; plan: ToolPlan },
-): Promise<Ran> {
+): Promise<Ran & { calls?: Step[] }> {
   const direct = (name: string) =>
     (messaging && name === SEND) || offered.some((tool) => tool.name === name);
   const { found } = plan;
   if (found && call.name === SEARCH_TOOLS) return { output: searched(found, call.input) };
+  if (plan.code && call.name === RUN_CODE) {
+    return await coded(ctx, acting, call.input, at, plan.code);
+  }
   if (found && call.name === CALL_TOOL) {
     const inner = unwrapped(
       call.input,
@@ -196,6 +202,64 @@ async function perform(
   return direct(call.name)
     ? await runCall(ctx, acting, call, at)
     : { output: `Error: Unknown tool "${call.name}"` };
+}
+
+/**
+ * `run_code`: its code run (lib/run-code.ts), each tool it calls (one of `callable`) a call of
+ * the turn's on the record, as `call_tool`'s would be, with its own id (`<callId>:<n>`, the same
+ * again on a retry) and its own entry in the step (`calls`). None of them waits on anyone
+ * (`code`): what would ask a person fails instead, and so does a write that needs a yes to share.
+ * A stop (the turn's `signal`) ends it at once.
+ */
+async function coded(
+  ctx: Context,
+  acting: Acting,
+  input: unknown,
+  at: ToolAt,
+  callable: Set<string>,
+): Promise<Ran & { calls: Step[] }> {
+  const calls: Step[] = [];
+  const { code } = (input ?? {}) as { code?: unknown };
+  if (typeof code !== "string" || !code.trim()) {
+    return { output: "Error: give it the code to run (code).", calls };
+  }
+  let n = 0;
+  const call = async (name: string, args: Record<string, unknown>) => {
+    // Kept in the order the code made them, whatever order they end in.
+    const slot = n++;
+    const id = `${at.callId}:${n}`;
+    const ran = callable.has(name)
+      ? await acting([]).call<Ran>("chat.tool", {
+        name,
+        input: args,
+        at: { ...at, callId: id, code: true },
+      })
+      : {
+        output: `Error: run_code can't call "${name}": only tools marked code: true. ` +
+          `Call it with ${CALL_TOOL}.`,
+      };
+    const output = ran.share
+      ? `Error: ${inCode("its write needs a yes to share").message}`
+      : ran.output;
+    calls[slot] = { id, name, input: args, output };
+    if (output.startsWith("Error: ")) throw new Error(output.slice("Error: ".length));
+    try {
+      return JSON.parse(output);
+    } catch {
+      return output;
+    }
+  };
+  // A call still going when the run ended has no entry.
+  const made = () => calls.filter(Boolean);
+  try {
+    const { result, logs } = await runCode(code, call, undefined, ctx.signal);
+    return { output: JSON.stringify(logs.length ? { result, logs } : { result }), calls: made() };
+  } catch (error) {
+    return {
+      output: `Error: ${error instanceof Error ? error.message : String(error)}`,
+      calls: made(),
+    };
+  }
 }
 
 /** One run of an agent's turn: started by `turn.requested`, or resumed once its calls are answered. */
@@ -288,10 +352,13 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           (toolSearch?.always ?? []).includes(tool.name),
         ...(made?.group ? { group: made.group } : {}),
         ...(made?.annotations ? { annotations: made.annotations } : {}),
+        ...(made?.code ? { code: true } : {}),
       };
     }),
     toolSearch?.above ?? 16,
     notes,
+    // run_code: on, unless the app or the server's environment (each turn) turns it off.
+    toolSearch?.code !== false && envVar("PAIRZ_RUN_CODE", undefined, { quiet: true }) !== "off",
   );
   const offered = [...plan.offered];
   // Built once a run, as its tools are: the prompt's cache holds the whole turn.
@@ -394,7 +461,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           ...(current.in ? { in: current.in } : {}),
         };
         const told = rerun?.told[i];
-        const done: Ran = told !== undefined
+        const done: Ran & { calls?: Step[] } = told !== undefined
           ? { output: told }
           : await perform(ctx, acting, call, place, { offered, messaging, plan });
         live.result(call.id, done.output);
@@ -403,6 +470,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
           output: done.output,
           ...(done.sent ? { sent: done.sent } : {}),
           ...(done.asked ? { asked: done.asked } : {}),
+          ...(done.calls?.length ? { calls: done.calls } : {}),
         };
         return { made, awaits: done.awaits ?? [] };
       }));

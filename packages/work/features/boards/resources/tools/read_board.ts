@@ -28,6 +28,7 @@ function cardLine(
 }
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   offer: inSpace,
   description: "Read a board in this space (by its name or id; without one, the space's " +

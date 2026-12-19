@@ -7,6 +7,7 @@ import { ELSEWHERE, type In, inSpace, link, when } from "../../lib/tools.ts";
 import { agentNamer, nameOf, peopleOf } from "../../lib/who.ts";
 
 export default tool({
+  code: true,
   annotations: { readOnly: true },
   offer: inSpace,
   description: "List this space's documents, latest saved first: each one's title (a link to " +
