@@ -1,3 +1,14 @@
+## 1.0.0-rc.110 — 2026-12-19
+
+A hotfix: on Node, a bundled page could load the wrong file and stay blank.
+
+### Fixed
+
+- **`bundle` (`pairz/web/node`) names the page's own entry.** It took the first of esbuild's outputs
+  with an entry point, but each module the page imports lazily is one too. With rc.109, Code Mode's
+  QuickJS came first in Compass's bundle: `code.json` named its `module-asyncify` chunk, and every
+  page stayed blank. It now takes the output made from the entry itself.
+
 ## 1.0.0-rc.109 — 2026-12-19
 
 ### Added
