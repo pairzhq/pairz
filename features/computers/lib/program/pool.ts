@@ -42,6 +42,7 @@ import { ownDir } from "./legacy-paths.ts";
 import { newer } from "./release.ts";
 import { connectionOf, loadState, reachable, sameApp, socketUrl, updateState } from "./state.ts";
 import { checkOffer, PROGRAM, updateProgram } from "./update.ts";
+import { reconnects } from "./reconnect.ts";
 import { VERSION } from "./version.ts";
 import { answer, fail } from "./workloads/answer.ts";
 import { WINDOWS } from "./workloads/processes.ts";
@@ -381,6 +382,26 @@ export async function startPool(options: PoolOptions): Promise<Pool> {
   });
   ready.catch(() => {});
 
+  /** Says when a connection that dropped is back (its drop says why: `reconnects`). */
+  const back = async (worker: Worker) => {
+    const reader = worker.events.getReader();
+    let dropped = false;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        if (value.type !== "state") continue;
+        if (value.snapshot.state === "reconnecting") dropped = true;
+        else if (value.snapshot.state === "ready" && dropped) {
+          dropped = false;
+          log("connected again");
+        }
+      }
+    } catch {
+      // The worker went.
+    }
+  };
+
   const closed = (async (): Promise<"updated" | undefined> => {
     for (let failures = 0; !stopping;) {
       const worker = connection = createWorker({
@@ -393,7 +414,9 @@ export async function startPool(options: PoolOptions): Promise<Pool> {
         }),
         capacity: 8,
         workloads,
+        reconnectDelay: reconnects((why) => log(`connection lost (${why}); reconnecting…`)),
       });
+      void back(worker);
       worker.ready.then(() => {
         failures = 0;
         log(`connected to ${url} as pool VM ${vm}`);
