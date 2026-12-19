@@ -414,7 +414,13 @@ export async function startPool(options: PoolOptions): Promise<Pool> {
         }),
         capacity: 8,
         workloads,
-        reconnectDelay: reconnects((why) => log(`connection lost (${why}); reconnecting…`)),
+        reconnectDelay: reconnects((why, attempt) =>
+          log(
+            attempt === 1
+              ? `connection lost (${why}); reconnecting…`
+              : `still reconnecting (${why}), attempt ${attempt}…`,
+          )
+        ),
       });
       void back(worker);
       worker.ready.then(() => {
