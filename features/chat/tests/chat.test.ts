@@ -30,7 +30,7 @@ import {
   type Step,
   tool,
 } from "../mod.ts";
-import { STARTS } from "../lib/places.ts";
+import { MAIN, STARTS } from "../lib/places.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 
 type Move = string | { text?: string; send?: Record<string, unknown>[]; use?: string[] };
@@ -1309,6 +1309,52 @@ each(
 );
 
 each(
+  "a notice older than the window its agent is sent starts no turn: the ones it shows wake it once",
+  async (make) => {
+    // A run long enough that what came in its first steps is out of the window after it.
+    const STEPS = 110;
+    let model = 0;
+    let notice: (of: string) => Promise<void> = async () => {};
+    const { runtime, store, calls, send, history } = await start(make, {
+      lead: {
+        tools: ["note"],
+        script: ({ turn }) =>
+          turn < STEPS ? { use: ["note"] } : turn === STEPS ? "Done." : "Woken.",
+        // Jobs its run started end while it works: two in its first steps, two in its last.
+        hold: () => {
+          const at = model++;
+          return [2, 3, STEPS - 3, STEPS - 2].includes(at) ? notice(`job-${at}`) : undefined;
+        },
+      },
+    });
+    notice = async (of) => {
+      const [step] = (await store.find("message", { from: "lead", private: true })) as Message[];
+      await runtime.call("chat.notice", {
+        of,
+        replyTo: `${step.turn}:0:0`,
+        run: step.turn,
+        agent: "lead",
+        thread: step.thread,
+        hops: 0,
+        text: `Job ${of} ended.`,
+        via: { kind: "job", name: of },
+      });
+    };
+    const { thread } = await send({ text: "go", from: "ana" });
+    const answers = (await history(thread)).filter((m) =>
+      m.from === "lead" && m._id.endsWith(":reply")
+    );
+    // The two newest woke it once, together; the two its window lost woke nothing.
+    assertEquals(answers.map((m) => m.text), ["Done.", "Woken."]);
+    assertEquals(calls.length, STEPS + 2);
+    const woken = calls.at(-1)!.messages.map(text).join("\n");
+    assertMatch(woken, new RegExp(`Job job-${STEPS - 3} ended[^]*Job job-${STEPS - 2} ended`));
+    assert(!woken.includes("Job job-2 ended"));
+    await runtime.close();
+  },
+);
+
+each(
   "a call's result wakes its caller as the person its turn worked for, never as who answered",
   async (make) => {
     const { runtime, calls, history, store } = await start(make, {
@@ -1524,6 +1570,8 @@ each(
       "You are lead, in a conversation.\nOther agents here: researcher (Finds facts.).\n" +
       'People here: ana.\nOthers\' messages read "name: text"; "name → x: text" was ' +
       "addressed to x, not to you. Your answer goes back to whoever addressed you.",
+      // It sends messages, in the main conversation: where its answers stay, and how to reach others.
+      MAIN,
     ]);
     assertEquals(prompt.history.map((m) => [m.role, "text" in m ? m.text : ""]), [
       ["user", "ana: hi"],

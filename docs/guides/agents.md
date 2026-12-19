@@ -208,9 +208,11 @@ call. It's `{ tools, system, history, turn }`, in the order providers cache them
 An agent always knows where it works. `send_message` goes in the conversation unless the agent asks
 for a subthread (`in: "subthread"`), and from a subthread `in: "parent"` posts in the thread it
 hangs from. In a subthread, `system` says so, with the thread it hangs from and the message that
-opened it, and `history` marks where it starts (`[subthread starts here]`). A reply written
-elsewhere says where: `[in subthread <id> "…"]`, `[in the main conversation]` or
-`[in another conversation "…"]`.
+opened it, and `history` marks where it starts (`[subthread starts here]`). In the main
+conversation, an agent with `send_message` is told its answers stay there, unread by agents working
+in a subthread or another conversation, and that it reaches one by sending there (`thread`, its id):
+the same line every turn, so the cache keeps it. A reply written elsewhere says where:
+`[in subthread <id> "…"]`, `[in the main conversation]` or `[in another conversation "…"]`.
 
 Agents see the subthreads they can go back to. A message an agent opened one with says which, after
 it (`[subthread <id>]`), and the send's result does too. One a person opened later, by replying

@@ -20,7 +20,7 @@ import {
   type Tool,
   tool,
 } from "../mod.ts";
-import { STARTS } from "../lib/places.ts";
+import { MAIN, STARTS } from "../lib/places.ts";
 import { sendTool } from "../lib/send.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
@@ -129,6 +129,10 @@ each("a message goes in the conversation by default, in channels too", async (ma
   // No subthread was made, and nobody was told of one.
   assertEquals(await store.find("thread", { fork: true }), []);
   assert(calls.every((c) => !c.instructions?.includes("You're in a subthread")));
+  // Only an agent that sends is told how to reach the others.
+  const told = (agent: string) =>
+    calls.filter((c) => c.agent === agent).map((c) => !!c.instructions?.includes(MAIN));
+  assertEquals([told("lead"), told("helper")], [[true, true], [false]]);
   await runtime.close();
 });
 
@@ -157,9 +161,12 @@ each(
     );
     // What it inherited, then the marker, before the message that opened it.
     assertEquals(first.messages.map(text), ["ana → lead: go", STARTS, "lead: Check the numbers."]);
-    // The lead, back home, isn't in a subthread: no line; the reply says where it was written.
+    // The lead, back home, isn't in a subthread: it's told it's in the main conversation, where
+    // the helper doesn't read; the reply says where it was written. The helper isn't told so.
     const lead = calls.filter((c) => c.agent === "lead");
     assert(lead.every((c) => !c.instructions?.includes("You're in a subthread")));
+    assert(lead.every((c) => c.instructions?.includes(MAIN)));
+    assert(!first.instructions!.includes(MAIN));
     assertEquals(
       text(lead[1].messages.at(-1)!),
       `[in subthread ${asked.subthread} "Check the numbers."] helper: numbers ok (0)`,

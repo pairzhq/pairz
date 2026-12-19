@@ -18,6 +18,7 @@ import { toolsOf } from "../lib/tools.ts";
 import {
   type Agent,
   type ContextEntry,
+  DELEGATED,
   type Prompt,
   settingsOf,
   type Told,
@@ -154,12 +155,14 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
 /**
  * The replies to the agent in what it's sent that came since its last answer began (that
  * answer's `knew`): those of them that started no turn yet it reads now. A notification of one
- * (chat.turn's take-in rule) then has nothing left to tell it.
+ * (chat.turn's take-in rule) then has nothing left to tell it. Its own count as replies when it
+ * reads them as input: sent itself from elsewhere (`self`), or answered in another space it handed
+ * work to (`via` delegated), as `llm.message` shows them.
  */
 function tookIn(history: Visible[], name: string): string[] {
   const since = history.findLast((m) => m.from === name && !m.self && m.knew)?.knew ?? "";
   return history.filter((m) =>
-    m.replyTo !== undefined && (m.from !== name || m.self) && !m.opened && m.to.includes(name) &&
-    m.at > since
+    m.replyTo !== undefined && (m.from !== name || m.self || m.via?.kind === DELEGATED) &&
+    !m.opened && m.to.includes(name) && m.at > since
   ).map((m) => m._id);
 }

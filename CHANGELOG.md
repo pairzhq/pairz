@@ -1,3 +1,24 @@
+## 1.0.0-rc.108 — 2026-12-18
+
+A hotfix for agents that send each other work. An agent in the main conversation is told that what
+it answers there stays there, unread by the agents it sent work to, and how to reach them; and a job
+notice an agent's window no longer shows wakes it no more.
+
+### Fixed
+
+- **An agent in the main conversation knows where it is.** With `send_message`, its `system` says
+  its answers stay in the conversation, that an agent working in a subthread or another conversation
+  doesn't see them, and that it reaches one with `send_message` and the place's id. In Compass, a
+  lead's reply to a helper's report went in the channel, as if the helper read it, and the helper
+  never got its changes. The line is the same every turn, so the provider's cache keeps it (it
+  changes once, with this release).
+- **A notice older than an agent's window starts no turn.** A notification's turn (a reply to what
+  an agent sent without waiting, or a job's end) doesn't run when its prompt wouldn't show the reply
+  that woke it. A run of many steps pushed its first job notices out of the window, and each woke
+  its agent once the run ended, with nothing new to read; the notices the window shows still wake
+  it, once, together. An answer an agent gave in a space it handed work to, which comes back home as
+  its own, counts as read like any reply, so it still wakes it.
+
 ## 1.0.0-rc.107 — 2026-12-18
 
 Agents see the subthreads in their conversation and go back to them, and an agent can send itself
