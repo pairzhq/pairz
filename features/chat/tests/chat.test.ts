@@ -30,7 +30,7 @@ import {
   type Step,
   tool,
 } from "../mod.ts";
-import { STARTS } from "../lib/places.ts";
+import { MAIN, STARTS } from "../lib/places.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 
 type Move = string | { text?: string; send?: Record<string, unknown>[]; use?: string[] };
@@ -1570,6 +1570,8 @@ each(
       "You are lead, in a conversation.\nOther agents here: researcher (Finds facts.).\n" +
       'People here: ana.\nOthers\' messages read "name: text"; "name → x: text" was ' +
       "addressed to x, not to you. Your answer goes back to whoever addressed you.",
+      // It sends messages, in the main conversation: where its answers stay, and how to reach others.
+      MAIN,
     ]);
     assertEquals(prompt.history.map((m) => [m.role, "text" in m ? m.text : ""]), [
       ["user", "ana: hi"],

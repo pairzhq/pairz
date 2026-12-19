@@ -16,7 +16,8 @@ notice an agent's window no longer shows wakes it no more.
   an agent sent without waiting, or a job's end) doesn't run when its prompt wouldn't show the reply
   that woke it. A run of many steps pushed its first job notices out of the window, and each woke
   its agent once the run ended, with nothing new to read; the notices the window shows still wake
-  it, once, together.
+  it, once, together. An answer an agent gave in a space it handed work to, which comes back home as
+  its own, counts as read like any reply, so it still wakes it.
 
 ## 1.0.0-rc.107 — 2026-12-18
 

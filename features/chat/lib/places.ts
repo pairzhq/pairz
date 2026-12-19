@@ -40,8 +40,8 @@ export const STARTS = "[subthread starts here]";
  * the same in every run there, so the prompt's system text stays as it was (and cached).
  */
 export const MAIN = "You're in the main conversation: your answers stay in it. An agent working " +
-  "in a subthread or another conversation doesn't see them; to reach one, send_message with " +
-  "thread: its id.";
+  "in a subthread or another conversation doesn't see them, even one that wrote to you from " +
+  "there; to reach one, send_message with thread: its id.";
 
 /** A message's first words, as a subthread is named by what opened it. */
 const opening = (m: Message | undefined) => gist(said(m), 60);
