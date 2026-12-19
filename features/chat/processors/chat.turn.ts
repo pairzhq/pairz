@@ -168,7 +168,8 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   // it would do now is wanted.
   if (await messages.findOne({ _id: `${run}:reply` })) return;
   // A notification's turn (what its run sent came back while it didn't wait): nothing left to
-  // tell when a turn of its agent here read that reply since it came.
+  // tell when a turn of its agent here read that reply since it came, nor (below) when its prompt
+  // doesn't show it.
   if (t.notified && !t.turn && !ctx.retry && await read(ctx, t)) return;
 
   // A retried or resumed run continues after the steps it committed. Resumed once the questions
@@ -219,6 +220,9 @@ const turn = async (ctx: Context, event: Event, acting: Acting) => {
   const told = composed.turn;
   // The replies to it it reads, kept on its first message too (see `read`).
   const took = composed.took ?? [];
+  // A notification's turn whose reply its prompt doesn't show as new (older than the window it's
+  // sent: many steps of a run came after it) would tell it nothing either.
+  if (t.notified && !t.turn && !ctx.retry && !took.includes(t.trigger)) return;
   const conversation: LlmMessage[] = [
     ...history,
     ...(told.length ? [{ role: "user" as const, text: told.map((c) => c.text).join("\n\n") }] : []),

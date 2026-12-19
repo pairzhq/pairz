@@ -6,7 +6,9 @@
  * (the `visible` query's `elsewhere`) says where (`llm.message`'s label). All
  * of it in two reads a prompt at most, made together: the threads, and the
  * messages subthreads hang from (and, in a subthread, the name of who opened
- * it). A conversation that's neither reads nothing more.
+ * it). A conversation that's neither reads nothing more. In the main
+ * conversation, an agent that sends messages is told where it is too (`MAIN`):
+ * what it answers there, the agents it sent work to elsewhere don't read.
  */
 import type { ViewContext } from "../../../runtime/mod.ts";
 import type { Message, Visible } from "../collections/message.ts";
@@ -32,13 +34,23 @@ export type Placed = Visible & { written?: Written; opens?: true };
 /** What marks where a subthread starts: before the message that opened it. */
 export const STARTS = "[subthread starts here]";
 
+/**
+ * Where an agent that sends messages is, in a conversation that isn't a subthread: what it answers
+ * stays there, unread by the agents it sent work to elsewhere, which it reaches by sending. Said
+ * the same in every run there, so the prompt's system text stays as it was (and cached).
+ */
+export const MAIN = "You're in the main conversation: your answers stay in it. An agent working " +
+  "in a subthread or another conversation doesn't see them; to reach one, send_message with " +
+  "thread: its id.";
+
 /** A message's first words, as a subthread is named by what opened it. */
 const opening = (m: Message | undefined) => gist(said(m), 60);
 
 /**
- * The run's place said: its line (in a subthread), and its messages with
- * where those written elsewhere were, and the marker where it starts.
- * `sends`: the agent has `send_message`, so it's told how to post up.
+ * The run's place said: its line (in a subthread; in the main conversation,
+ * `MAIN`, to an agent that sends), and its messages with where those written
+ * elsewhere were, and the marker where it starts. `sends`: the agent has
+ * `send_message`, so it's told how to post up, or how to reach the others.
  */
 export function placed(
   thread: Thread,
@@ -48,7 +60,8 @@ export function placed(
 ): { line?: string; messages: Placed[] } {
   const sub = isSubthread(thread) ? thread.parent! : undefined;
   const away = [...new Set(messages.flatMap((m) => m.elsewhere ? [m.thread] : []))];
-  if (!sub && !away.length) return { messages };
+  const main = !sub && sends ? { line: MAIN } : {};
+  if (!sub && !away.length) return { messages, ...main };
   // The threads, and the messages subthreads hang from (by their ids): read together.
   const threadIds = [...(sub ? [sub.thread] : []), ...away];
   const rootIds = [...(sub ? [sub.message] : []), ...away.flatMap((id) => rootOf(id) ?? [])];
@@ -75,7 +88,7 @@ export function placed(
   const marked = messages.map((m, i): Placed =>
     m.elsewhere ? { ...m, written: writtenIn(m.thread) } : i === opens ? { ...m, opens: true } : m
   );
-  if (!sub) return { messages: marked };
+  if (!sub) return { messages: marked, ...main };
   const parent = byId.get(sub.thread);
   const root = rootById.get(sub.message);
   // Opened from its own message, the agent working here is another run of it: "your".

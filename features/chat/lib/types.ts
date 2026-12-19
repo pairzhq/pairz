@@ -376,7 +376,8 @@ export type Turn = {
   /**
    * A notification's turn: when the reply that woke it was written (an answer to what its
    * agent's run sent without waiting, or a job's end). It answers nobody, and doesn't run when
-   * a turn of its agent here read that reply already (`took`).
+   * a turn of its agent here read that reply already (`took`), or when its prompt wouldn't show
+   * it (older than its window).
    */
   notified?: string;
 };
