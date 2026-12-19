@@ -37,43 +37,57 @@ features: [
 
 ## What it keeps
 
-It keeps 3 collections.
+It keeps 5 collections.
 
-| Collection        | Kept as                    | Fields                                                                                                                                                                                                                                                                  |
-| ----------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcpConnection`   | documents                  | `checked`, `clientId`, `era`, `expires`, `in`, `issuer`, `name`, `off`, `person`, `problem`, `refreshed`, `registration`, `resource`, `rev`, `scopes`, `shared`, `staleAt`, `status`, `tokenEndpoint`, `tools`, `url`, `version`, `wanted`; private: `secret`, `tokens` |
-| `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `verifier`                                                                                                                   |
-| `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                 |
+| Collection        | Kept as                    | Fields                                                                                                                                                                                                                                                                                                     |
+| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcpConnection`   | documents                  | `checked`, `clientId`, `era`, `expires`, `in`, `issuer`, `name`, `notLoaded`, `off`, `person`, `problem`, `refreshed`, `registration`, `resource`, `rev`, `scopes`, `server`, `shared`, `staleAt`, `status`, `tokenEndpoint`, `tools`, `toolsOff`, `url`, `version`, `wanted`; private: `secret`, `tokens` |
+| `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `verifier`                                                                                                                                                      |
+| `mcpPolicy`       | documents                  | `spaces`                                                                                                                                                                                                                                                                                                   |
+| `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                                                    |
+| `mcpServer`       | documents                  | `approved`, `asked`, `by`, `clientId`, `in`, `name`, `status`, `tools`, `url`; private: `secret`                                                                                                                                                                                                           |
 
 ## What it lets callers do
 
-Of its 7 Actions, people may call all 7; agents may call 2; contacts and someone signed out may call
-none.
+Of its 13 Actions, people may call all 13; agents may call 2; contacts and someone signed out may
+call none.
 
-| Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                  |
-| ---------------- | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------- |
-| `mcp.authorize`  | yes    | yes   | no      | no     | yes | yes     | Starts signing in to a connection's server again, or for more access.         |
-| `mcp.callback`   | yes    | no    | no      | no     | no  | no      | Finishes signing in to an MCP server, once its authorization server answered. |
-| `mcp.connect`    | yes    | no    | no      | no     | no  | no      | Connects an MCP server, so agents in a space can use its tools.               |
-| `mcp.disconnect` | yes    | no    | no      | no     | no  | no      | Removes a connection and its tokens.                                          |
-| `mcp.refresh`    | yes    | no    | no      | no     | no  | no      | Asks a connection's server for its tools again.                               |
-| `mcp.set`        | yes    | no    | no      | no     | no  | no      | Switches a connection off for some agents, or shares it with its space.       |
-| `mcp.use`        | yes    | yes   | no      | no     | yes | yes     | Calls a tool of a connected MCP server.                                       |
+| Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                            |
+| ---------------- | ------ | ----- | ------- | ------ | --- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `mcp.add`        | yes    | no    | no      | no     | no  | no      | Adds an MCP server to the org's catalog, or a space's, for each person to connect.                      |
+| `mcp.approve`    | yes    | no    | no      | no     | no  | no      | Approves (or refuses) a space's MCP server, or an existing connection, that waits for the org's yes.    |
+| `mcp.authorize`  | yes    | yes   | no      | no     | yes | yes     | Starts signing in to a connection's server again, or for more access.                                   |
+| `mcp.callback`   | yes    | no    | no      | no     | no  | no      | Finishes signing in to an MCP server, once its authorization server answered.                           |
+| `mcp.connect`    | yes    | no    | no      | no     | no  | no      | Connects an MCP server with the person's own account, so their agents can use its tools.                |
+| `mcp.disconnect` | yes    | no    | no      | no     | no  | no      | Removes a connection and its tokens.                                                                    |
+| `mcp.pending`    | yes    | no    | no      | no     | no  | no      | Lists the spaces' MCP servers, and connections from before the catalog, that wait for the org's yes.    |
+| `mcp.policy`     | yes    | no    | no      | no     | no  | no      | Reads, or sets, whether the org's spaces may connect MCP servers.                                       |
+| `mcp.refresh`    | yes    | no    | no      | no     | no  | no      | Asks a connection's server for its tools again.                                                         |
+| `mcp.remove`     | yes    | no    | no      | no     | no  | no      | Removes an MCP server from the catalog, and everyone's connections to it.                               |
+| `mcp.servers`    | yes    | no    | no      | no     | no  | no      | Lists the MCP servers in the catalog the person may connect, and which they did.                        |
+| `mcp.set`        | yes    | no    | no      | no     | no  | no      | Switches a connection off for some agents, switches some of its tools off, or shares it with its space. |
+| `mcp.use`        | yes    | yes   | no      | no     | yes | yes     | Calls a tool of a connected MCP server.                                                                 |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action           | Required               | Optional                                      |
-| ---------------- | ---------------------- | --------------------------------------------- |
-| `mcp.authorize`  | `connection`           |                                               |
-| `mcp.callback`   |                        | `code`, `error`, `iss`, `state`               |
-| `mcp.connect`    | `name`, `space`, `url` | `clientId`, `clientSecret`, `shared`, `token` |
-| `mcp.disconnect` | `connection`           |                                               |
-| `mcp.refresh`    | `connection`           |                                               |
-| `mcp.set`        | `connection`           | `off`, `shared`                               |
-| `mcp.use`        | `connection`, `tool`   | `arguments`                                   |
+| Action           | Required                        | Optional                                                                                 |
+| ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`                                                               |
+| `mcp.approve`    | `yes`                           | `connection`, `server`, `tools`                                                          |
+| `mcp.authorize`  | `connection`                    |                                                                                          |
+| `mcp.callback`   |                                 | `code`, `error`, `iss`, `state`                                                          |
+| `mcp.connect`    |                                 | `clientId`, `clientSecret`, `name`, `server`, `shared`, `space`, `token`, `tools`, `url` |
+| `mcp.disconnect` | `connection`                    |                                                                                          |
+| `mcp.pending`    | nothing                         |                                                                                          |
+| `mcp.policy`     |                                 | `spaces`                                                                                 |
+| `mcp.refresh`    | `connection`                    |                                                                                          |
+| `mcp.remove`     | `server`                        |                                                                                          |
+| `mcp.servers`    | nothing                         |                                                                                          |
+| `mcp.set`        | `connection`                    | `off`, `shared`, `toolsOff`                                                              |
+| `mcp.use`        | `connection`, `tool`            | `arguments`                                                                              |
 
 It answers 2 routes over HTTP:
 
@@ -104,14 +118,14 @@ You set it in `resources.mcpClient`, and 1 is a secret, kept out of your code.
 | `mcpClient.timeout`    | `number`                              | no       | How long one request may take (30 s).                                                                                                        |
 | `mcpClient.maxBytes`   | `number`                              | no       | The most one response may be (1 MB).                                                                                                         |
 | `mcpClient.maxResult`  | `number`                              | no       | The most of a tool's result an agent is given (100 KB).                                                                                      |
-| `mcpClient.maxTools`   | `number`                              | no       | The most tools one connection offers (64).                                                                                                   |
+| `mcpClient.maxTools`   | `number`                              | no       | The most tools one connection offers (500).                                                                                                  |
 
 ## What it requires
 
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md),
 [`accounts`](accounts.md) and [`webTools`](webTools.md): add them too.
 
-It ships with `pairz@1.0.0-rc.108`.
+It ships with `pairz@1.0.0-rc.109`.
 
 ## Listing
 

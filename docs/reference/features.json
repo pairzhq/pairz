@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "runtime": "1.0.0-rc.108",
+  "runtime": "1.0.0-rc.109",
   "features": [
     {
       "format": 1,
@@ -9,9 +9,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -698,9 +698,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -765,9 +765,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -1110,9 +1110,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -1199,9 +1199,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [
         {
@@ -2089,9 +2089,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -2178,9 +2178,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -4920,6 +4920,9 @@
                   "chat": {
                     "type": "string"
                   },
+                  "code": {
+                    "type": "boolean"
+                  },
                   "hops": {
                     "type": "integer"
                   },
@@ -5218,6 +5221,13 @@
       "needs": [
         {
           "kind": "setting",
+          "path": "chat.toolSearch",
+          "summary": "Past `above` tools in a turn (16), only those that are `always` (and the ones named in `always` here: an app's choice of another feature's) are offered as themselves; the rest are found with `search_tools` and called with `call_tool`, the same tools every turn, so the prompt's cache holds. At `above` or under, every tool is offered as itself. Past it, `run_code` too, which runs JavaScript calling the tools marked `code` (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the server's environment (read each turn: off without a release).",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "kind": "setting",
           "path": "chat.maxHops",
           "summary": "How many agent messages in a row, after a person's, may start another agent's turn. Replies still resume agents waiting for them. Off by default.",
           "required": false,
@@ -5451,6 +5461,13 @@
           "inContract": true,
           "fields": [
             {
+              "name": "toolSearch",
+              "type": "object",
+              "optional": true,
+              "doc": "Past `above` tools in a turn (16), only those that are `always` (and the ones named in `always` here: an app's choice of another feature's) are offered as themselves; the rest are found with `search_tools` and called with `call_tool`, the same tools every turn, so the prompt's cache holds. At `above` or under, every tool is offered as itself. Past it, `run_code` too, which runs JavaScript calling the tools marked `code` (lib/run-code.ts): `code: false` takes it away, as does `PAIRZ_RUN_CODE=off` in the server's environment (read each turn: off without a release).",
+              "secret": false
+            },
+            {
               "name": "maxHops",
               "type": "number",
               "optional": true,
@@ -5497,9 +5514,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5594,9 +5611,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5687,9 +5704,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5821,9 +5838,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -5983,9 +6000,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -9214,9 +9231,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -9265,9 +9282,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -9430,9 +9447,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -9664,9 +9681,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -9709,9 +9726,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [
         {
@@ -10800,9 +10817,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -10873,9 +10890,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -10961,9 +10978,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [
         {
@@ -12192,9 +12209,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -12276,9 +12293,9 @@
       ],
       "package": {
         "name": "@pairz/directory",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -12353,9 +12370,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [
         {
@@ -13152,9 +13169,9 @@
       ],
       "package": {
         "name": "@pairz/work",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -13239,9 +13256,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -13513,9 +13530,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -14316,9 +14333,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -14442,9 +14459,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -14820,9 +14837,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -15163,9 +15180,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -15461,9 +15478,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -16046,9 +16063,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -16063,6 +16080,7 @@
             "in",
             "issuer",
             "name",
+            "notLoaded",
             "off",
             "person",
             "problem",
@@ -16071,11 +16089,13 @@
             "resource",
             "rev",
             "scopes",
+            "server",
             "shared",
             "staleAt",
             "status",
             "tokenEndpoint",
             "tools",
+            "toolsOff",
             "url",
             "version",
             "wanted"
@@ -16108,6 +16128,22 @@
               "name": {
                 "type": "string"
               },
+              "notLoaded": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "number"
+                  },
+                  "unusable": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "limit",
+                  "unusable"
+                ],
+                "additionalProperties": false
+              },
               "off": {
                 "type": "array",
                 "items": {
@@ -16138,6 +16174,9 @@
                   "type": "string"
                 }
               },
+              "server": {
+                "type": "string"
+              },
               "shared": {
                 "type": "boolean"
               },
@@ -16157,6 +16196,12 @@
               },
               "tools": {
                 "type": "array"
+              },
+              "toolsOff": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "url": {
                 "type": "string"
@@ -16193,6 +16238,9 @@
             ],
             [
               "person"
+            ],
+            [
+              "server"
             ]
           ],
           "queries": []
@@ -16277,6 +16325,39 @@
           "queries": []
         },
         {
+          "name": "mcpPolicy",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "spaces"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "spaces": {
+                "type": "string",
+                "enum": [
+                  "allowed",
+                  "approval",
+                  "off"
+                ],
+                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+              }
+            },
+            "required": [
+              "spaces"
+            ],
+            "additionalProperties": false
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [],
+          "queries": []
+        },
+        {
           "name": "mcpRegistration",
           "summary": "",
           "kind": "documents",
@@ -16308,11 +16389,204 @@
           "vectors": [],
           "indexes": [],
           "queries": []
+        },
+        {
+          "name": "mcpServer",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "approved",
+            "asked",
+            "by",
+            "clientId",
+            "in",
+            "name",
+            "status",
+            "tools",
+            "url"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "approved": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "by"
+                ],
+                "additionalProperties": false
+              },
+              "asked": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "approved",
+                  "pending"
+                ],
+                "description": "A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`."
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "in",
+              "name",
+              "status",
+              "tools",
+              "url"
+            ]
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [
+            "secret"
+          ],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "in"
+            ],
+            [
+              "status"
+            ]
+          ],
+          "queries": []
         }
       ],
       "indexes": [],
       "shared": [],
       "actions": [
+        {
+          "name": "mcp.add",
+          "summary": "Adds an MCP server to the org's catalog, or a space's, for each person to connect",
+          "input": {
+            "type": "object",
+            "properties": {
+              "clientId": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "clientSecret": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,23}$"
+              },
+              "space": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "maxItems": 500
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "name",
+              "space",
+              "tools",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "mcp.approve",
+          "summary": "Approves (or refuses) a space's MCP server, or an existing connection, that waits for the org's yes",
+          "input": {
+            "type": "object",
+            "properties": {
+              "connection": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "server": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "maxItems": 500
+              },
+              "yes": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "yes"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
         {
           "name": "mcp.authorize",
           "summary": "Starts signing in to a connection's server again, or for more access",
@@ -16381,7 +16655,7 @@
         },
         {
           "name": "mcp.connect",
-          "summary": "Connects an MCP server, so agents in a space can use its tools",
+          "summary": "Connects an MCP server with the person's own account, so their agents can use its tools",
           "input": {
             "type": "object",
             "properties": {
@@ -16397,6 +16671,10 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]{0,23}$"
               },
+              "server": {
+                "type": "string",
+                "maxLength": 64
+              },
               "shared": {
                 "type": "boolean"
               },
@@ -16408,16 +16686,19 @@
                 "type": "string",
                 "maxLength": 8000
               },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "maxItems": 500
+              },
               "url": {
                 "type": "string",
                 "maxLength": 2000
               }
             },
-            "required": [
-              "name",
-              "space",
-              "url"
-            ],
             "additionalProperties": false
           },
           "recorded": false,
@@ -16463,6 +16744,57 @@
           "helper": "inPerson"
         },
         {
+          "name": "mcp.pending",
+          "summary": "Lists the spaces' MCP servers, and connections from before the catalog, that wait for the org's yes",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "mcp.policy",
+          "summary": "Reads, or sets, whether the org's spaces may connect MCP servers",
+          "input": {
+            "type": "object",
+            "properties": {
+              "spaces": {
+                "type": "string",
+                "enum": [
+                  "allowed",
+                  "approval",
+                  "off"
+                ],
+                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
           "name": "mcp.refresh",
           "summary": "Asks a connection's server for its tools again",
           "input": {
@@ -16492,8 +16824,57 @@
           "helper": "inPerson"
         },
         {
+          "name": "mcp.remove",
+          "summary": "Removes an MCP server from the catalog, and everyone's connections to it",
+          "input": {
+            "type": "object",
+            "properties": {
+              "server": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "server"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "mcp.servers",
+          "summary": "Lists the MCP servers in the catalog the person may connect, and which they did",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
           "name": "mcp.set",
-          "summary": "Switches a connection off for some agents, or shares it with its space",
+          "summary": "Switches a connection off for some agents, switches some of its tools off, or shares it with its space",
           "input": {
             "type": "object",
             "properties": {
@@ -16511,6 +16892,14 @@
               },
               "shared": {
                 "type": "boolean"
+              },
+              "toolsOff": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "maxItems": 500
               }
             },
             "required": [
@@ -16650,7 +17039,7 @@
         {
           "kind": "setting",
           "path": "mcpClient.maxTools",
-          "summary": "The most tools one connection offers (64).",
+          "summary": "The most tools one connection offers (500).",
           "required": false,
           "type": "number"
         }
@@ -16748,7 +17137,7 @@
               "name": "maxTools",
               "type": "number",
               "optional": true,
-              "doc": "The most tools one connection offers (64).",
+              "doc": "The most tools one connection offers (500).",
               "secret": false
             }
           ]
@@ -16772,9 +17161,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -17260,9 +17649,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17357,9 +17746,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17410,9 +17799,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -17474,9 +17863,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -18081,9 +18470,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -18332,9 +18721,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -18712,9 +19101,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -19155,9 +19544,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -19206,9 +19595,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -20038,9 +20427,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -20115,9 +20504,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -20571,9 +20960,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -20648,9 +21037,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -22005,9 +22394,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -22097,9 +22486,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -22252,9 +22641,9 @@
       ],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -22483,9 +22872,9 @@
       "requires": [],
       "package": {
         "name": "@pairz/billing",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -22575,9 +22964,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [
         {
@@ -23217,9 +23606,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -23296,9 +23685,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -23552,9 +23941,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -23607,9 +23996,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [
         {
@@ -24230,9 +24619,9 @@
       ],
       "package": {
         "name": "@pairz/team",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "package",
       "keeps": [],
       "indexes": [],
@@ -24320,9 +24709,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -25041,9 +25430,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -25094,9 +25483,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -25149,9 +25538,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -26037,9 +26426,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -26562,9 +26951,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26751,9 +27140,9 @@
       "requires": [],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -26805,9 +27194,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
@@ -27085,9 +27474,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [
         {
@@ -28618,9 +29007,9 @@
       ],
       "package": {
         "name": "pairz",
-        "version": "1.0.0-rc.108"
+        "version": "1.0.0-rc.109"
       },
-      "runtime": "1.0.0-rc.108",
+      "runtime": "1.0.0-rc.109",
       "layer": "standard",
       "keeps": [],
       "indexes": [],
