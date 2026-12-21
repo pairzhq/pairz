@@ -16261,6 +16261,7 @@
             "resource",
             "scopes",
             "tokenEndpoint",
+            "url",
             "verifier"
           ],
           "schema": {
@@ -16302,6 +16303,9 @@
               "tokenEndpoint": {
                 "type": "string"
               },
+              "url": {
+                "type": "string"
+              },
               "verifier": {
                 "type": "string"
               }
@@ -16313,6 +16317,7 @@
               "person",
               "redirect",
               "resource",
+              "url",
               "verifier"
             ]
           },
@@ -16341,7 +16346,7 @@
                   "approval",
                   "off"
                 ],
-                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
               }
             },
             "required": [
@@ -16607,13 +16612,14 @@
           "private": [],
           "callers": {
             "person": "yes",
-            "agent": "yes",
+            "agent": "no",
             "contact": "no",
             "anonymous": "no",
-            "key": "yes",
-            "routine": "yes",
+            "key": "no",
+            "routine": "no",
             "maintenance": "no"
-          }
+          },
+          "helper": "inPerson"
         },
         {
           "name": "mcp.callback",
@@ -16776,7 +16782,7 @@
                   "approval",
                   "off"
                 ],
-                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
               }
             },
             "additionalProperties": false
@@ -16859,7 +16865,7 @@
             "type": "object",
             "additionalProperties": false
           },
-          "recorded": true,
+          "recorded": false,
           "private": [],
           "callers": {
             "person": "yes",
@@ -16874,7 +16880,7 @@
         },
         {
           "name": "mcp.set",
-          "summary": "Switches a connection off for some agents, switches some of its tools off, or shares it with its space",
+          "summary": "Switches a connection off for some agents, or switches some of its tools off",
           "input": {
             "type": "object",
             "properties": {
@@ -16944,7 +16950,7 @@
             ],
             "additionalProperties": false
           },
-          "recorded": true,
+          "recorded": false,
           "private": [],
           "callers": {
             "person": "yes",
@@ -17012,6 +17018,13 @@
           "kind": "setting",
           "path": "mcpClient.loopback",
           "summary": "Development only: also reach MCP and authorization servers on this machine (`localhost`, `127.0.0.1`), over plain http. Never in production.",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "kind": "setting",
+          "path": "mcpClient.settingsOnly",
+          "summary": "Disable agent tools and invocation, for apps where chat cannot isolate MCP results.",
           "required": false,
           "type": "boolean"
         },
@@ -17110,6 +17123,13 @@
               "type": "boolean",
               "optional": true,
               "doc": "Development only: also reach MCP and authorization servers on this machine (`localhost`, `127.0.0.1`), over plain http. Never in production.",
+              "secret": false
+            },
+            {
+              "name": "settingsOnly",
+              "type": "boolean",
+              "optional": true,
+              "doc": "Disable agent tools and invocation, for apps where chat cannot isolate MCP results.",
               "secret": false
             },
             {

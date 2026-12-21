@@ -11,7 +11,7 @@
  * once its commit is in. Internal, atomic and unrecorded: the reply is on
  * the record.
  */
-import { defineAction } from "../../../runtime/mod.ts";
+import { defineAction, principalOf } from "../../../runtime/mod.ts";
 import { checkOff, type Home } from "../lib/awaits.ts";
 import type { Integer } from "../lib/types.ts";
 
@@ -50,15 +50,16 @@ export default defineAction({
       return found ? {} : { missed: true };
     }
     // A person's reply is theirs to be answered; an agent's (its answer) is a notification, which
-    // answers nobody. Either works for whom the run worked, never for who replied.
+    // answers nobody and works for whom the run worked. A person’s reply uses their own authority.
     const person = input.hops === 0;
+    const by = person ? principalOf(ctx.actor) : home.by;
     await system.emit("turn.requested", {
       thread: home.thread,
       agent: input.agent,
       trigger: input.reply,
       hops: input.hops,
       ...(person ? {} : { notified: input.at }),
-      ...(home.by ? { by: home.by } : {}),
+      ...(by ? { by } : {}),
     }, { id: person ? `${input.reply}:${input.agent}` : `${input.reply}:${input.agent}:notified` });
     return {};
   },

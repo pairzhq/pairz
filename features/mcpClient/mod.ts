@@ -240,7 +240,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
           }
         },
         "additionalProperties": false
@@ -514,6 +514,9 @@ export const mcpClient: Feature = defineFeature({
           "tokenEndpoint": {
             "type": "string"
           },
+          "url": {
+            "type": "string"
+          },
           "verifier": {
             "type": "string"
           }
@@ -525,6 +528,7 @@ export const mcpClient: Feature = defineFeature({
           "person",
           "redirect",
           "resource",
+          "url",
           "verifier"
         ]
       },
@@ -541,7 +545,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
           }
         },
         "required": [

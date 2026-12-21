@@ -1,35 +1,31 @@
-/**
- * Whether the caller may use a connection: its person (or an agent working
- * for them), or anyone in its space once its space's manager shared it (a
- * service account); an agent only where it's connected, and not one it's off
- * for. One to an org's server is its person's alone, in any space, while
- * they're in the org but not a guest. Its catalog entry must be approved, at
- * the address it was connected at, and a space's servers not `off`
- * (lib/catalog.ts); one from before the catalog, only the last.
- */
+/** The authorization common to discovery and use, including when a turn resumes. */
 import { type Context, personOf } from "../../../runtime/mod.ts";
 import { may } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import { open, servers } from "./catalog.ts";
-import { inTheOrg, ORG, policyOf } from "./policy.ts";
+import { open, servers, visible } from "./catalog.ts";
+import { inTheOrg, ORG, policyOf, SELF } from "./policy.ts";
 
-/** `entry`: the connection's, when the caller has it already (`null`: it has none). */
+/** `entry`: the connection's, when the caller has it already (`null`: missing). */
 export async function usable(
   ctx: Context,
   doc: Connection,
   entry?: Server | null,
 ): Promise<boolean> {
   const actor = ctx.actor;
-  const person = personOf(actor);
-  if (!actor || !person) return false;
-  if (actor.kind === "agent" && doc.off?.includes(actor.id)) return false;
+  if (!actor || (actor.kind !== "person" && actor.kind !== "agent")) return false;
+  if (personOf(actor) !== doc.person) return false;
+  if (actor.kind === "agent" && (!ctx.in || doc.off?.includes(actor.id))) return false;
+  // Do not let a still-live turn use credentials after losing access to where it works.
+  if (ctx.in && !await may(ctx, "write", ctx.in)) return false;
   if (doc.server) {
     if (entry === undefined) entry = await servers(ctx).findOne({ _id: doc.server });
-    if (!await open(ctx, entry) || entry!.url !== doc.url) return false;
-  } else if (await policyOf(ctx) === "off") return false;
-  if (doc.in === ORG) return doc.person === person && await inTheOrg(ctx);
+    if (!entry || entry.in !== doc.in || entry.url !== doc.url || !await open(ctx, entry)) {
+      return false;
+    }
+    if (doc.in === SELF) return await visible(ctx, entry);
+  } else if (doc.in === SELF || await policyOf(ctx) === "off") return false;
+  if (doc.in === ORG) return await inTheOrg(ctx);
   if (actor.kind === "agent" && ctx.in !== doc.in) return false;
-  if (doc.person !== person && !doc.shared) return false;
   return await may(ctx, "read", doc.in);
 }

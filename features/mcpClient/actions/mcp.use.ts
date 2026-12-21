@@ -1,15 +1,12 @@
 /**
  * `mcp.use`: one call of a connection's tool (`mcp.call` is the app's own
- * MCP server's, so an app can have both). Recorded, so a retried turn that
- * already made it gets the result back instead of calling twice. Only whom
- * the connection is for may: its person (or an agent working for them),
- * anyone in the space once shared; an agent only where it's connected, and
- * not one it's off for (lib/usable.ts). A tool its catalog entry doesn't
- * allow, or its person switched off, is no tool.
+ * MCP server's, so an app can have both). Unrecorded: requests and results
+ * can be private and a new use has to recheck authorization, not replay it.
  */
-import { defineAction, failure, personOf } from "../../../runtime/mod.ts";
+import { defineAction, failure, inPerson, personOf } from "../../../runtime/mod.ts";
 import { offers, servers } from "../lib/catalog.ts";
 import { connections, using } from "../lib/session.ts";
+import { SELF } from "../lib/policy.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { usable } from "../lib/usable.ts";
 
@@ -26,6 +23,7 @@ function textOf(result: { content?: Content[]; structuredContent?: unknown }): s
 
 export default defineAction({
   description: "Calls a tool of a connected MCP server",
+  record: false,
   allow: (actor) => !!personOf(actor),
   run: async (ctx, input: {
     /** @maxLength 64 */
@@ -34,11 +32,13 @@ export default defineAction({
     tool: string;
     arguments?: Record<string, unknown>;
   }): Promise<string> => {
-    const doc = await connections(ctx).findOne({ _id: input.connection });
-    const entry = doc?.server ? await servers(ctx).findOne({ _id: doc.server }) : undefined;
-    if (!doc || !await usable(ctx, doc, entry)) {
-      throw failure("not_found", "No such connection here", { public: true });
-    }
+    const { settingsOnly, maxResult } = settingsOf(ctx);
+    const person = personOf(ctx.actor);
+    const doc = person ? await connections(ctx).findOne({ _id: input.connection, person }) : null;
+    const missing = () => failure("not_found", "No such connection here", { public: true });
+    if (!doc || ((doc.in === SELF || settingsOnly) && !inPerson(ctx.actor!))) throw missing();
+    const entry = doc.server ? await servers(ctx).findOne({ _id: doc.server }) : undefined;
+    if (!await usable(ctx, doc, entry)) throw missing();
     const tool = offers(entry, doc, input.tool)
       ? doc.tools?.find((t) => t.name === input.tool)
       : undefined;
@@ -49,7 +49,6 @@ export default defineAction({
       (session) => session.call(tool, (input.arguments ?? {}) as Record<string, unknown>),
     );
     const text = textOf(result);
-    const { maxResult } = settingsOf(ctx);
     if (new TextEncoder().encode(text).byteLength > maxResult) {
       throw failure("too_large", "The result is too large: ask for less", { public: true });
     }

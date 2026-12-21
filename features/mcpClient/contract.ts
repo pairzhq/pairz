@@ -28,6 +28,8 @@ export type McpClientSettings = {
    * machine (`localhost`, `127.0.0.1`), over plain http. Never in production.
    */
   loopback?: boolean;
+  /** Disable agent tools and invocation, for apps where chat cannot isolate MCP results. */
+  settingsOnly?: boolean;
   /** How long one request may take (30 s). */
   timeout?: number;
   /** The most one response may be (1 MB). */
@@ -70,7 +72,7 @@ export type McpServerStatus = "pending" | "approved";
  * Whether a space's servers may be connected: by anyone who may there
  * (`allowed`), once an org owner or admin says yes (`approval`, the default),
  * or not at all (`off`: only the org's own servers).
- * Personal spaces included.
+ * Personal spaces and personal custom servers included.
  */
 export type McpSpacesPolicy = "allowed" | "approval" | "off";
 

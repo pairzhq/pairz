@@ -1,6 +1,6 @@
 /**
  * A person's connection to an MCP server, with their own sign-in: whose it
- * is, where it works (a space, or the whole org: `in` is `ORG`), its server
+ * is, where it works (a space, a personal server `SELF`, or the org `ORG`), its server
  * and its catalog entry (`server`; none for one from before the catalog), how
  * it stands, and its tools as the server last listed them. Its tokens (and a
  * client secret, when it has one) are private fields, sealed with the feature's
@@ -16,6 +16,7 @@ interface ConnectionFields {
   name: string;
   url: string;
   status: McpStatus;
+  // Legacy flag: no longer confers access.
   shared?: boolean;
   off?: string[];
   // Its catalog entry.
@@ -59,6 +60,7 @@ export type Connection = {
   name: string;
   url: string;
   status: McpStatus;
+  // Legacy flag: no longer confers access.
   shared?: boolean;
   off?: string[];
   server?: string;

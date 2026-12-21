@@ -12,6 +12,9 @@ import type { McpSpacesPolicy } from "../contract.ts";
 
 export { ORG };
 
+/** A server added for one person, not a space. The org’s custom-server policy still applies. */
+export const SELF = "@";
+
 const POLICY = "org";
 
 export const policies = (ctx: Context) =>

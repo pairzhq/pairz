@@ -3,6 +3,7 @@ import { defineCollection } from "../../../runtime/mod.ts";
 
 interface FlowFields {
   connection: string;
+  url: string;
   person: string;
   verifier: string;
   redirect: string;
