@@ -141,8 +141,7 @@ test("fresh session on prefixed engines rewrites compacted step lines (s<id>+<n>
   const compacted: LlmMessage[] = [
     {
       role: "user",
-      text:
-        "Earlier in this conversation, summarized, oldest first. Each line is id+n|text.\n" +
+      text: "Earlier in this conversation, summarized, oldest first. Each line is id+n|text.\n" +
         "<chat>\n" +
         "0+1|ana: check the repo\n" +
         's3207+1|terminal({"command":"pwd"}) → /app\n' +
@@ -170,7 +169,11 @@ test("fresh session on prefixed engines rewrites compacted step lines (s<id>+<n>
       failures.push(`${engine}: missing s3208+1|${prefix}start_job(`);
     }
   }
-  assertEquals(failures, [], "prefixed engines should rewrite compacted step lines with their MCP prefix");
+  assertEquals(
+    failures,
+    [],
+    "prefixed engines should rewrite compacted step lines with their MCP prefix",
+  );
 });
 
 test("prefixed engines tell the model their MCP tool prefix in instructions (as antigravity's LEAD does)", async () => {
@@ -235,7 +238,8 @@ test("mcp.ts already serves bare names; Claude Code's prefixing means a bare too
       if (!bare) {
         return {
           is_error: true,
-          content: `<tool_use_error>Error: No such tool available: ${modelToolName}</tool_use_error>`,
+          content:
+            `<tool_use_error>Error: No such tool available: ${modelToolName}</tool_use_error>`,
         };
       }
       const res = await rpc("tools/call", { name: bare, arguments: { command: "echo hi" } });
