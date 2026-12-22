@@ -56,6 +56,7 @@
     "./features/mcp/contract": "./features/mcp/contract.ts",
     "./features/mcpClient": "./features/mcpClient/mod.ts",
     "./features/mcpClient/contract": "./features/mcpClient/contract.ts",
+    "./features/mcpClient/web": "./features/mcpClient/web.ts",
     "./features/memory": "./features/memory/mod.ts",
     "./features/memory/web": "./features/memory/web.ts",
     "./features/memory/terminal": "./features/memory/terminal.ts",
