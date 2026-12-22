@@ -51,7 +51,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.114`.
+It ships with `pairz@1.0.0-rc.115`.
 
 ## Listing
 
