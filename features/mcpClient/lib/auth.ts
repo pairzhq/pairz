@@ -56,6 +56,12 @@ function covers(resource: string, url: URL): boolean {
   return named.origin === url.origin && slash(url.pathname).startsWith(slash(named.pathname));
 }
 
+/** Whether two addresses are the same URL once parsed (`https://a.b` is `https://a.b/`). */
+function sameUrl(a: unknown, b: string): boolean {
+  return typeof a === "string" && URL.canParse(a) && URL.canParse(b) &&
+    new URL(a).href === new URL(b).href;
+}
+
 function metadataAddresses(issuer: URL): string[] {
   const path = issuer.pathname.replace(/\/$/, "");
   return [
@@ -74,8 +80,12 @@ async function metadataOf(
   for (const place of places) {
     const found = await json(fetch, place);
     if (!found) continue;
-    // Metadata that names another issuer isn't this one's.
-    if (found.issuer !== issuer) throw cant("The authorization server's metadata names another");
+    // Metadata that names another issuer isn't this one's. Compared as URLs, so
+    // a bare origin and the same with "/" are one issuer: Google's resource
+    // metadata names "https://accounts.google.com/", its own "…google.com".
+    if (!sameUrl(found.issuer, issuer)) {
+      throw cant("The authorization server's metadata names another");
+    }
     return found;
   }
 }
