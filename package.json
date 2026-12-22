@@ -1,6 +1,6 @@
 {
   "name": "pairz",
-  "version": "1.0.0-rc.111",
+  "version": "1.0.0-rc.112",
   "private": true,
   "type": "module",
   "description": "One app, for people and for AI.",
@@ -56,6 +56,7 @@
     "./features/mcp/contract": "./features/mcp/contract.ts",
     "./features/mcpClient": "./features/mcpClient/mod.ts",
     "./features/mcpClient/contract": "./features/mcpClient/contract.ts",
+    "./features/mcpClient/web": "./features/mcpClient/web.ts",
     "./features/memory": "./features/memory/mod.ts",
     "./features/memory/web": "./features/memory/web.ts",
     "./features/memory/terminal": "./features/memory/terminal.ts",

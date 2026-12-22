@@ -1,12 +1,13 @@
 /**
- * `mcp.set`: a connection off for some agents, some of its tools off (never
- * on beyond what its catalog entry allows), or shared with its space as a
- * service account (its managers only; never the org's servers).
+ * `mcp.set`: a connection of the caller's own off for some agents, some of
+ * its tools off (never on beyond what its catalog entry allows), or shared
+ * with its space as a service account (its managers only; never the org's
+ * servers, nor a personal one).
  */
 import { defineAction, forbidden, inPerson } from "../../../runtime/mod.ts";
 import { must } from "../../spaces/contract.ts";
 import { own } from "../lib/own.ts";
-import { ORG } from "../lib/policy.ts";
+import { ORG, SELF } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
 
 /** @maxLength 100 */
@@ -26,12 +27,13 @@ export default defineAction({
     // Its tools switched off, by what its server calls them: neither offered nor called.
     /** @maxItems 500 */
     toolsOff?: ToolName[];
+    // Anyone's in its space, on this sign-in (a service account): its managers only.
     shared?: boolean;
   }) => {
     const doc = await own(ctx, input.connection);
     if (input.shared) {
-      if (doc.in === ORG) {
-        throw forbidden("The org's servers aren't shared: each person connects their own.");
+      if (doc.in === ORG || doc.in === SELF) {
+        throw forbidden("Only a space's servers are shared: each person connects their own.");
       }
       await must(ctx, "manage", doc.in, "Only who manages the space shares there.");
     }

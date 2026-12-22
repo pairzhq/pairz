@@ -13,7 +13,7 @@ import {
   unseal,
 } from "../../accounts/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
-import type { McpNotLoaded } from "../contract.ts";
+import type { McpNotLoaded, McpReconnectReason } from "../contract.ts";
 import { guarded } from "./http.ts";
 import { open, type Session, type Unauthorized } from "./rpc.ts";
 import { settingsOf } from "./settings.ts";
@@ -49,6 +49,12 @@ export async function secretOf(
   return await clientSecretOf(ctx, id, doc.secret);
 }
 
+const PROBLEMS: Record<McpReconnectReason, (name: string) => string> = {
+  revoked: (name) => `${name} ended this sign-in. Reconnect to keep using it.`,
+  expired_no_refresh: (name) =>
+    `${name}'s sign-in ran out and can't renew itself. Reconnect to keep using it.`,
+};
+
 const refreshing = new Map<string, Promise<string>>();
 
 function refresh(ctx: Context, id: string): Promise<string> {
@@ -64,14 +70,15 @@ async function once(ctx: Context, id: string): Promise<string> {
   const doc = await connections(ctx).findOne({ _id: id });
   if (!doc?.tokens) throw signInAgain(doc?.name ?? id);
   const held = await unseal(settings.key, id, doc.tokens);
-  const lose = async () => {
+  // Renewing can't work: it says why, for its person to see where they reconnect.
+  const lose = async (reason: McpReconnectReason) => {
     await connections(ctx).updateOne({ _id: id, rev: doc.rev }, {
-      $set: { status: "needs_reconnect" },
+      $set: { status: "needs_reconnect", reason, problem: PROBLEMS[reason](doc.name) },
       $unset: { tokens: "" },
     });
     return signInAgain(doc.name);
   };
-  if (!held.refresh || !doc.tokenEndpoint || !doc.clientId) throw await lose();
+  if (!held.refresh || !doc.tokenEndpoint || !doc.clientId) throw await lose("expired_no_refresh");
   let answer;
   try {
     answer = await tokens(
@@ -86,7 +93,7 @@ async function once(ctx: Context, id: string): Promise<string> {
     );
   } catch (error) {
     if ((error as { code?: string }).code !== "account_refused") throw error;
-    throw await lose();
+    throw await lose("revoked");
   }
   const at = Date.now();
   const next = await seal(settings.key, id, {

@@ -1,5 +1,6 @@
 /**
- * The catalog: servers the org (`in` is `ORG`) or a space has approved, each
+ * The catalog: org, space and person-scoped entries (a personal entry has
+ * `in: SELF` and is visible only to `by`, aside from the approval queue), each
  * one an address and a name, and which of its tools may be offered. An entry
  * holds no sign-in: each person connects it with their own account (an
  * `mcpConnection` naming it), and nothing reaches its address until someone

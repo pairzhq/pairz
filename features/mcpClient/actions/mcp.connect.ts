@@ -1,11 +1,10 @@
 /**
- * `mcp.connect`: a person connects a server with their own account: one of
- * the catalog's (`server`), or one by its address, which first becomes the
- * space's entry (lib/catalog.ts: under the org's policy, it may wait for the
- * org's yes, `pending`, and nothing reaches it until then). The org's servers
- * are each member's own connection, in every space; `shared`, a space's
- * managers' service account, its space's. Unrecorded: a pasted token goes
- * through.
+ * Connects with the person's own account. An address without a space is
+ * personal. An address with a space adds to that catalog. Either way the
+ * org's policy can require approval before any request reaches the server.
+ * `shared`: a space's managers lend this sign-in to everyone in that space (a
+ * service account); never the org's servers or a personal one.
+ * Unrecorded: a pasted token or an OAuth link goes through.
  */
 import { defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
 import { digest, seal } from "../../accounts/contract.ts";
@@ -14,7 +13,7 @@ import type { McpConnected, McpPending } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import { add, open, servers, visible } from "../lib/catalog.ts";
 import { reachable } from "../lib/http.ts";
-import { ORG } from "../lib/policy.ts";
+import { ORG, SELF } from "../lib/policy.ts";
 import { open as session, type Unauthorized } from "../lib/rpc.ts";
 import { clientSecretOf, connections, listed, notLoadedOf } from "../lib/session.ts";
 import { settingsOf } from "../lib/settings.ts";
@@ -33,7 +32,7 @@ export default defineAction({
     // One of the catalog's, by its id.
     /** @maxLength 64 */
     server?: string;
-    // Or one by its address, for a space ("*": the org's, for its owners and admins).
+    // Or one by its address. Omit space for a personal server ("*": the org's).
     /** @maxLength 2000 */
     url?: string;
     /** @pattern ^[a-z][a-z0-9-]{0,23}$ */
@@ -62,8 +61,8 @@ export default defineAction({
       }
     } else {
       const { url, name, space, tools, clientId, clientSecret } = input;
-      if (!url || !name || !space) {
-        throw failure("invalid", "Give a server, or its address, a name and a space", {
+      if (!url || !name || space === "") {
+        throw failure("invalid", "Give a server, or its address and a name", {
           public: true,
         });
       }
@@ -77,9 +76,9 @@ export default defineAction({
     const _id = (await digest(`${person}\n${entry.in}\n${entry.name}`)).slice(0, 32);
     const before = await connections(ctx).findOne({ _id });
     const shared = input.shared ?? before?.shared;
-    if (entry.in === ORG) {
+    if (entry.in === ORG || entry.in === SELF) {
       if (shared) {
-        throw forbidden("The org's servers aren't shared: each person connects their own.");
+        throw forbidden("Only a space's servers are shared: each person connects their own.");
       }
     } else {
       await must(ctx, shared ? "manage" : "write", entry.in, "You can't connect servers there.");

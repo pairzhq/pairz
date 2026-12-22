@@ -15,6 +15,7 @@ import type { Flow } from "../collections/mcpFlow.ts";
 import type { Registration } from "../collections/mcpRegistration.ts";
 import { discover, register } from "./auth.ts";
 import { guarded } from "./http.ts";
+import { ready } from "./own.ts";
 import { open, type Unauthorized } from "./rpc.ts";
 import {
   clientSecretOf,
@@ -127,6 +128,7 @@ export async function begin(
   await flows.insertOne({
     _id,
     connection: doc._id,
+    url: doc.url,
     person: doc.person,
     verifier,
     redirect,
@@ -194,8 +196,8 @@ export async function finish(ctx: Context, returned: Returned): Promise<McpConne
     throw bad(`You weren't signed in (${codeWord(returned.error) ?? "error"})`);
   }
   if (!returned.code) throw bad("No sign-in code came back: start again");
-  const doc = await connections(ctx).findOne({ _id: flow.connection });
-  if (!doc) throw bad("That connection is gone");
+  const doc = await ready(ctx, flow.connection);
+  if (doc.url !== flow.url) throw bad("That server changed: start again");
   const secret = await secretOf(ctx, doc._id, flow);
   const answer = await tokens(
     guarded(ctx, settings),
@@ -232,6 +234,7 @@ export async function finish(ctx: Context, returned: Returned): Promise<McpConne
     },
     $unset: {
       problem: "",
+      reason: "",
       ...(expires === undefined ? { expires: "" } : {}),
       ...(flow.secret ? {} : { secret: "" }),
     },

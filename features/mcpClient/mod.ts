@@ -9,6 +9,7 @@ import actionMcpAuthorize from "./actions/mcp.authorize.ts";
 import actionMcpCallback from "./actions/mcp.callback.ts";
 import actionMcpConnect from "./actions/mcp.connect.ts";
 import actionMcpDisconnect from "./actions/mcp.disconnect.ts";
+import actionMcpHere from "./actions/mcp.here.ts";
 import actionMcpPending from "./actions/mcp.pending.ts";
 import actionMcpPolicy from "./actions/mcp.policy.ts";
 import actionMcpRefresh from "./actions/mcp.refresh.ts";
@@ -221,6 +222,19 @@ export const mcpClient: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "mcp.here": {
+      ...actionMcpHere,
+      input: {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "mcp.pending": {
       ...actionMcpPending,
       input: {
@@ -240,7 +254,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
           }
         },
         "additionalProperties": false
@@ -404,6 +418,14 @@ export const mcpClient: Feature = defineFeature({
           "problem": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "expired_no_refresh",
+              "revoked"
+            ],
+            "description": "Why a connection needs its person to sign in again (its `reason`, beside\n`problem`, a sentence to show them): the server ended its sign-in\n(`revoked`), or it ran out with nothing to renew it with (`expired_no_refresh`)."
+          },
           "refreshed": {
             "type": "string"
           },
@@ -514,6 +536,9 @@ export const mcpClient: Feature = defineFeature({
           "tokenEndpoint": {
             "type": "string"
           },
+          "url": {
+            "type": "string"
+          },
           "verifier": {
             "type": "string"
           }
@@ -525,6 +550,7 @@ export const mcpClient: Feature = defineFeature({
           "person",
           "redirect",
           "resource",
+          "url",
           "verifier"
         ]
       },
@@ -541,7 +567,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces included."
+            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
           }
         },
         "required": [

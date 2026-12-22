@@ -19,12 +19,9 @@ export const awaitOf = (message: string, from: string): string => `${message}\n$
 /** Whose reply an entry waits for. */
 export const owedBy = (entry: string): string => entry.slice(entry.indexOf("\n") + 1);
 
-/**
- * Who a reply to `sent` answers for: its writer when it was sent to them; else, sent to one, that
- * one (whoever answers a message to one answers it). None: it's no reply its run waits for.
- */
+/** Only an addressee can check off the reply that they owe. */
 export const owedOf = (sent: Pick<Message, "to">, reply: Pick<Message, "from">) =>
-  sent.to.includes(reply.from) ? reply.from : sent.to.length === 1 ? sent.to[0] : undefined;
+  sent.to.includes(reply.from) ? reply.from : undefined;
 
 /** Where what comes back to a run goes: its thread, what it answers, its hops, whom it works for. */
 export type Home = NonNullable<Message["home"]>;

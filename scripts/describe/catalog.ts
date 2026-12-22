@@ -138,6 +138,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   routinesWeb: standard,
   webTools: standard,
   mcpClient: standard,
+  mcpClientWeb: standard,
   openapi: {
     ...standard,
     name: "openapi",

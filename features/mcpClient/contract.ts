@@ -28,6 +28,8 @@ export type McpClientSettings = {
    * machine (`localhost`, `127.0.0.1`), over plain http. Never in production.
    */
   loopback?: boolean;
+  /** Disable agent tools and invocation, for apps where chat cannot isolate MCP results. */
+  settingsOnly?: boolean;
   /** How long one request may take (30 s). */
   timeout?: number;
   /** The most one response may be (1 MB). */
@@ -63,6 +65,13 @@ export type McpNotLoaded = { limit: number; unusable: number };
 
 export type McpStatus = "signing_in" | "connected" | "needs_reconnect";
 
+/**
+ * Why a connection needs its person to sign in again (its `reason`, beside
+ * `problem`, a sentence to show them): the server ended its sign-in
+ * (`revoked`), or it ran out with nothing to renew it with (`expired_no_refresh`).
+ */
+export type McpReconnectReason = "revoked" | "expired_no_refresh";
+
 /** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */
 export type McpServerStatus = "pending" | "approved";
 
@@ -70,7 +79,7 @@ export type McpServerStatus = "pending" | "approved";
  * Whether a space's servers may be connected: by anyone who may there
  * (`allowed`), once an org owner or admin says yes (`approval`, the default),
  * or not at all (`off`: only the org's own servers).
- * Personal spaces included.
+ * Personal spaces and personal custom servers included.
  */
 export type McpSpacesPolicy = "allowed" | "approval" | "off";
 

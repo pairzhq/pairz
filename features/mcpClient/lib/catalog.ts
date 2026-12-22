@@ -9,7 +9,7 @@ import { digest, seal } from "../../accounts/contract.ts";
 import { may, must } from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import { plausible } from "./http.ts";
-import { inTheOrg, ORG, policyOf, runsTheOrg } from "./policy.ts";
+import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
 import { settingsOf } from "./settings.ts";
 
 export const servers = (ctx: Context) => ctx.as().db.collection<Server>("mcpServer");
@@ -18,7 +18,7 @@ export const servers = (ctx: Context) => ctx.as().db.collection<Server>("mcpServ
 export const ALL = "*";
 
 export type Entry = {
-  space: string;
+  space?: string;
   name: string;
   url: string;
   tools?: string[];
@@ -35,10 +35,13 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
  */
 export async function add(ctx: Context, input: Entry): Promise<Server> {
   const person = personOf(ctx.actor)!;
-  const org = input.space === ORG;
+  const personal = input.space === undefined;
+  const space = input.space ?? SELF;
+  const org = space === ORG;
+  if (!personal && space === SELF) throw forbidden("Omit the space to connect a personal server.");
   const admin = await runsTheOrg(ctx);
   if (org && !admin) throw forbidden("Only the org's owners and admins add its servers.");
-  if (!org) await must(ctx, "write", input.space, "You can't add servers there.");
+  if (!org && !personal) await must(ctx, "write", space, "You can't add servers there.");
   const policy = org ? "allowed" : await policyOf(ctx);
   if (policy === "off") throw forbidden("This org's spaces have no servers: only the org's own.");
   if (!URL.canParse(input.url)) throw failure("invalid", "That isn't an address", { public: true });
@@ -47,14 +50,17 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   const settings = settingsOf(ctx);
   await plausible(address, settings);
   const url = address.toString();
-  const _id = (await digest(`${input.space}\n${input.name}`)).slice(0, 32);
+  const _id = (await digest(`${space}\n${personal ? `${person}\n` : ""}${input.name}`)).slice(
+    0,
+    32,
+  );
   const before = await servers(ctx).findOne({ _id });
   const tools = input.tools ? [...new Set(input.tools)] : before?.tools ?? [ALL];
   if (
     before && before.url === url && same(before.tools, tools) &&
     (input.clientId ?? before.clientId) === before.clientId && input.clientSecret === undefined
   ) return before;
-  if (before && before.by !== person && !admin && !await may(ctx, "manage", input.space)) {
+  if (before && before.by !== person && !admin && !await may(ctx, "manage", space)) {
     throw forbidden(`"${input.name}" is someone else's server there: pick another name.`);
   }
   const now = new Date().toISOString();
@@ -68,7 +74,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     : before?.secret;
   const doc: Server = {
     _id,
-    in: input.space,
+    in: space,
     name: input.name,
     url,
     tools,
@@ -90,7 +96,11 @@ export async function open(ctx: Context, entry: Server | null | undefined): Prom
 
 /** Whether whom the work is for sees an entry: the org's, in the org but not a guest; a space's, there. */
 export const visible = (ctx: Context, entry: Server) =>
-  entry.in === ORG ? inTheOrg(ctx) : may(ctx, "read", entry.in);
+  entry.in === SELF
+    ? Promise.resolve(entry.by === personOf(ctx.actor))
+    : entry.in === ORG
+    ? inTheOrg(ctx)
+    : may(ctx, "read", entry.in);
 
 /** Whether a connection offers a tool: its entry allows it, and its person didn't switch it off. */
 export const offers = (

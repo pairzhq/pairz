@@ -1,13 +1,13 @@
 /**
  * A person's connection to an MCP server, with their own sign-in: whose it
- * is, where it works (a space, or the whole org: `in` is `ORG`), its server
+ * is, where it works (a space, a personal server `SELF`, or the org `ORG`), its server
  * and its catalog entry (`server`; none for one from before the catalog), how
  * it stands, and its tools as the server last listed them. Its tokens (and a
  * client secret, when it has one) are private fields, sealed with the feature's
  * key. Its changes record no events (a lifecycle event copies the document).
  */
 import { defineCollection, type Json } from "../../../runtime/mod.ts";
-import type { McpNotLoaded, McpStatus, McpTool } from "../contract.ts";
+import type { McpNotLoaded, McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
 
 // Its document as the schema says it; `Connection` below is how code reads one.
 interface ConnectionFields {
@@ -16,6 +16,7 @@ interface ConnectionFields {
   name: string;
   url: string;
   status: McpStatus;
+  // Shared with its space by its manager: anyone's there (a service account).
   shared?: boolean;
   off?: string[];
   // Its catalog entry.
@@ -30,6 +31,8 @@ interface ConnectionFields {
   checked?: string;
   staleAt?: string;
   problem?: string;
+  // Why it needs reconnecting, when it does.
+  reason?: McpReconnectReason;
   // Sign-in: what it was granted, where, and as which client.
   issuer?: string;
   resource?: string;
@@ -59,6 +62,7 @@ export type Connection = {
   name: string;
   url: string;
   status: McpStatus;
+  // Shared with its space by its manager: anyone's there (a service account).
   shared?: boolean;
   off?: string[];
   server?: string;
@@ -70,6 +74,8 @@ export type Connection = {
   checked?: string;
   staleAt?: string;
   problem?: string;
+  // Why it needs reconnecting, when it does.
+  reason?: McpReconnectReason;
   issuer?: string;
   resource?: string;
   tokenEndpoint?: string;

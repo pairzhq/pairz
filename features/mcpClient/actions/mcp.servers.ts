@@ -9,6 +9,7 @@ import { connections } from "../lib/session.ts";
 
 export default defineAction({
   description: "Lists the MCP servers in the catalog the person may connect, and which they did",
+  record: false,
   allow: inPerson,
   run: async (ctx, _: Record<string, never>) => {
     const mine = await connections(ctx).find({ person: personOf(ctx.actor)! });

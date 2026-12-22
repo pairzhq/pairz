@@ -639,10 +639,11 @@ Each feature's page, in [features](reference/features.md), says what it keeps an
 - `MCP_LIMITS: McpLimits`: What a server takes, unless it…
 - Types: DeclaredServer, McpLimits, McpSettings, McpTool.
 
-### `pairz/features/mcpClient`, `/contract`
+### `pairz/features/mcpClient`, `/contract`, `/web`
 
 - `mcpClient: Feature` (default): MCP client: people connect…
-- Types: McpClientSettings, McpConnected, McpNotLoaded, McpPending, McpServerStatus, McpSpacesPolicy, McpStatus, McpTool, PreregisteredClient.
+- `mcpClientWeb: Feature` (`/web`, default): MCP client's web front end, for…
+- Types: McpClientSettings, McpConnected, McpNotLoaded, McpPending, McpReconnectReason, McpServerStatus, McpSpacesPolicy, McpStatus, McpTool, PreregisteredClient.
 
 ### `pairz/features/memory`, `/web`, `/terminal`, `/contract`
 
