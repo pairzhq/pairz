@@ -63,8 +63,11 @@ export async function covers(
   ctx: ReadContext,
 ): Promise<boolean> {
   if (!narrows(actor) || whereOf(actor) === undefined) return true;
-  // Its person's own Personal space is theirs to say anywhere they ask: it asks nothing.
-  const own = await ownPersonalOf(actor, ctx);
+  // Asked elsewhere, its person's own Personal space is theirs to say where they asked: it asks
+  // nothing. Work *in* that Personal space reaches all they do, and asks as ever before it goes.
+  const where = whereOf(actor);
+  const mine = await ownPersonalOf(actor, ctx);
+  const own = mine === where ? undefined : mine;
   for (const [key, held] of await reachOf(actor, ctx)) {
     // What the public reads, everyone there reads too.
     if (key === ORG || key === own || held.open || cover.has(key)) continue;
