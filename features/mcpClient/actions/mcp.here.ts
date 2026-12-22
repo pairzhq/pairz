@@ -3,7 +3,9 @@
  * the caller's own connections there and the ones its managers shared there,
  * whether the caller may share (`manage`), and the catalog there. Without:
  * all of the caller's own connections, wherever they work, and the whole
- * catalog they see. Never a token or a secret. Unrecorded.
+ * catalog they see; and `callback`, the redirect URI to register an app's own
+ * client with (for a server that registers none itself). Never a token or a
+ * secret. Unrecorded.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
 import { may, must, namesFor } from "../../spaces/contract.ts";
@@ -11,6 +13,7 @@ import type { Connection } from "../collections/mcpConnection.ts";
 import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
+import { appAddress, CALLBACK_PATH, settingsOf } from "../lib/settings.ts";
 
 export type McpHereRow = {
   connection: string;
@@ -89,10 +92,12 @@ export default defineAction({
     rows.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
     const catalog = (await ctx.call<{ space: string }[]>("mcp.servers", {}))
       .filter((entry) => !space || entry.space === space || entry.space === ORG);
+    const callback = appAddress(settingsOf(ctx), CALLBACK_PATH);
     return {
       connections: rows,
       manage: space ? await may(ctx, "manage", space) : false,
       catalog,
+      ...(callback ? { callback } : {}),
     };
   },
 });

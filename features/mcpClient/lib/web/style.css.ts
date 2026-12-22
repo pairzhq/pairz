@@ -38,6 +38,17 @@ export default `.mcp { display: grid; gap: 16px; min-width: 0; }
 .mcp-catalog-item:disabled { opacity: .6; cursor: default; }
 .mcp-catalog-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .mcp-form { display: grid; gap: 14px; }
+.mcp-advanced { border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.mcp-advanced > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer;
+  list-style: none; color: var(--muted-foreground); font-size: 13.5px; font-weight: 500; }
+.mcp-advanced > summary::-webkit-details-marker { display: none; }
+.mcp-advanced > summary:hover { color: var(--foreground); }
+.mcp-advanced-chevron { transition: transform .15s; }
+.mcp-advanced[open] .mcp-advanced-chevron { transform: rotate(90deg); }
+.mcp-advanced-body { display: grid; gap: 12px; padding: 2px 12px 12px; }
+.mcp-advanced-body > p { margin: 0; font-size: 13.5px; color: var(--muted-foreground); line-height: 1.5; }
+.mcp-callback { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mcp-callback code { overflow-wrap: anywhere; font-size: 12.5px; color: var(--foreground); }
 .mcp-form-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
 .mcp-pick + .pairz-notice, .mcp .pairz-notice { margin: 0; }
 

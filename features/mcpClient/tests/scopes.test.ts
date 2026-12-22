@@ -98,11 +98,14 @@ function bigTools(url: string) {
 }
 /** Servers that ask for a sign-in: one registers clients itself (DCR), one reads the app's document (CIMD). */
 const SIGNIN = { dynamic: "http://localhost:9557/mcp", document: "http://localhost:9558/mcp" };
+/** An authorization server that registers no clients, by either way (Google Workspace's). */
+const NO_REGISTRATION = "http://localhost:9571/mcp";
+const ISSUERS = [...Object.values(SIGNIN), NO_REGISTRATION];
 const issuerOf = (url: string) =>
-  Object.values(SIGNIN).map((u) => new URL(u).origin).find((o) => url.startsWith(o));
+  ISSUERS.map((u) => new URL(u).origin).find((o) => url.startsWith(o));
 
 /** Each request: where, with which sign-in, and for a tool call, which tool. */
-type Reached = { url: string; auth: string | null; call?: string }[];
+type Reached = { url: string; auth: string | null; call?: string; form?: string }[];
 
 /** A 2026-07-28 MCP server with two tools; each request noted, with its sign-in. */
 function server(reached: Reached, plain: ReturnType<typeof plainMcp>) {
@@ -127,10 +130,21 @@ function server(reached: Reached, plain: ReturnType<typeof plainMcp>) {
           code_challenge_methods_supported: ["S256"],
           ...(mcp === SIGNIN.dynamic
             ? { registration_endpoint: `${issuer}/register` }
-            : { client_id_metadata_document_supported: true }),
+            : mcp === SIGNIN.document
+            ? { client_id_metadata_document_supported: true }
+            : {}),
         });
       }
       if (path === "/register") return Response.json({ client_id: "registered" }, { status: 201 });
+      if (path === "/token") {
+        reached.at(-1)!.form = String(init.body ?? "");
+        return Response.json({
+          access_token: "signed-in",
+          token_type: "Bearer",
+          expires_in: 3600,
+          refresh_token: "again",
+        });
+      }
       if (url === mcp && !auth) {
         return new Response(null, {
           status: 401,
@@ -1338,6 +1352,54 @@ for (const [kind, store] of Object.entries(stores)) {
           how,
         );
       }
+      assert(!reached.some((r) => r.url.endsWith("/register")), "registered a client");
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: an app that registers no clients (Google's): a person's own client ID and secret sign in, and the secret never shows again`, async () => {
+    const { rt, reached } = await setup(store);
+    try {
+      const said = await rt.call("mcp.connect", { url: NO_REGISTRATION, name: "gmail" }, {
+        actor: ana,
+      }).then(() => "", (error) => String((error as Error).message));
+      assert(/registers no clients by itself/.test(said), said);
+      const started = await rt.call<McpConnected>("mcp.connect", {
+        url: NO_REGISTRATION,
+        name: "gmail",
+        clientId: "anas-client.apps.example",
+        clientSecret: "anas-client-secret",
+      }, { actor: ana });
+      assertEquals([started.status, started.registration], ["signing_in", "typed"]);
+      const authorize = new URL(started.authorize!);
+      assertEquals(authorize.searchParams.get("client_id"), "anas-client.apps.example");
+      const here = await rt.call<{ callback?: string }>("mcp.here", {}, { actor: ana });
+      assert(here.callback?.endsWith("/mcp-client/callback"), here.callback);
+      assertEquals(authorize.searchParams.get("redirect_uri"), here.callback);
+      await rt.call("mcp.callback", {
+        state: authorize.searchParams.get("state"),
+        code: "from-google",
+      }, { actor: ana });
+      const form = new URLSearchParams(reached.find((r) => r.form !== undefined)?.form);
+      assertEquals(
+        [form.get("client_id"), form.get("client_secret"), form.get("code")],
+        ["anas-client.apps.example", "anas-client-secret", "from-google"],
+      );
+      const after = await rt.call<{ connections: { name: string; status: string }[] }>(
+        "mcp.here",
+        {},
+        { actor: ana },
+      );
+      assertEquals(
+        after.connections.map((c) => [c.name, c.status]),
+        [["gmail", "connected"]],
+      );
+      const servers = await rt.call("mcp.servers", {}, { actor: ana });
+      assert(
+        !JSON.stringify([here, after, servers]).includes("anas-client-secret"),
+        "secret showed",
+      );
       assert(!reached.some((r) => r.url.endsWith("/register")), "registered a client");
     } finally {
       await rt.close();
