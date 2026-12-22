@@ -213,8 +213,9 @@ test("from a shared space, an agent reaches only that space, and says how to get
       got.north[0],
       `You can't read the space "${launch}" from this conversation`,
     );
+    // Her own Personal space it reads, for her, from anywhere (read only).
     await say(`do list_conversations {"in":"${personal}"}`, { in: shared });
-    assertStringIncludes(got.north[1], "You can't read the space");
+    assert(!got.north[1].includes("You can't read the space"), got.north[1]);
   });
 });
 
