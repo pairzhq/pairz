@@ -1,0 +1,98 @@
+/**
+ * `mcp.here`: what a Connected tools screen shows, in one call. With a space:
+ * the caller's own connections there and the ones its managers shared there,
+ * whether the caller may share (`manage`), and the catalog there. Without:
+ * all of the caller's own connections, wherever they work, and the whole
+ * catalog they see. Never a token or a secret. Unrecorded.
+ */
+import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
+import { may, must, namesFor } from "../../spaces/contract.ts";
+import type { Connection } from "../collections/mcpConnection.ts";
+import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
+import { ORG, SELF } from "../lib/policy.ts";
+import { connections } from "../lib/session.ts";
+
+export type McpHereRow = {
+  connection: string;
+  name: string;
+  url: string;
+  status: McpStatus;
+  reason?: McpReconnectReason;
+  /** A sentence for its person, when it needs reconnecting. */
+  problem?: string;
+  shared: boolean;
+  mine: boolean;
+  owner: { id: string; name: string };
+  /** Where it works: a space's id, `@` (personal), or `*` (the org's). */
+  in: string;
+  where: string;
+  tools: { as: string; name: string; title?: string; readOnly?: boolean }[];
+  toolsOff: string[];
+  off: string[];
+};
+
+export default defineAction({
+  description:
+    "Lists connections for a Connected tools screen: yours, those shared in a space, and the catalog",
+  record: false,
+  allow: inPerson,
+  run: async (ctx, input: {
+    /** @maxLength 100 */
+    space?: string;
+  }) => {
+    const me = personOf(ctx.actor)!;
+    const { space } = input;
+    if (space) await must(ctx, "read", space, "You can't see that space.");
+    const found: Connection[] = space
+      ? [
+        ...await connections(ctx).find({ person: me, in: space }),
+        ...(await connections(ctx).find({ in: space, shared: true }))
+          .filter((doc) => doc.person !== me),
+      ]
+      : await connections(ctx).find({ person: me });
+    const spaceIds = [...new Set(found.map((d) => d.in).filter((i) => i !== SELF && i !== ORG))];
+    const spaceNames = new Map(
+      spaceIds.length
+        ? (await ctx.as().db.collection<{ _id: string; name?: string }>("space")
+          .find({ _id: { $in: spaceIds } })).map((s) => [s._id, s.name ?? "A space"])
+        : [],
+    );
+    const owners = [...new Set(found.map((d) => d.person))];
+    const names = await namesFor(ctx, owners).catch(() => ({} as Record<string, string>));
+    const rows: McpHereRow[] = found.map((doc) => ({
+      connection: doc._id,
+      name: doc.name,
+      url: doc.url,
+      status: doc.status,
+      ...(doc.reason ? { reason: doc.reason } : {}),
+      ...(doc.problem ? { problem: doc.problem } : {}),
+      shared: !!doc.shared,
+      mine: doc.person === me,
+      owner: { id: doc.person, name: names[doc.person] ?? doc.person },
+      in: doc.in,
+      where: doc.in === SELF
+        ? "Personal"
+        : doc.in === ORG
+        ? "Your organization"
+        : spaceNames.get(doc.in) ?? "A space",
+      tools: ((doc.tools ?? []) as McpTool[]).map((t) => ({
+        as: t.as,
+        name: t.name,
+        ...(t.description
+          ? { title: t.description.replace(/^From "[^"]*", an outside MCP server: /, "") }
+          : {}),
+        ...(t.annotations?.readOnly !== undefined ? { readOnly: t.annotations.readOnly } : {}),
+      })),
+      toolsOff: doc.toolsOff ?? [],
+      off: doc.off ?? [],
+    }));
+    rows.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
+    const catalog = (await ctx.call<{ space: string }[]>("mcp.servers", {}))
+      .filter((entry) => !space || entry.space === space || entry.space === ORG);
+    return {
+      connections: rows,
+      manage: space ? await may(ctx, "manage", space) : false,
+      catalog,
+    };
+  },
+});

@@ -29,13 +29,10 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
       const code = (error as { code?: string }).code;
       if (code !== "mcp_signin" && code !== "mcp_scope") throw error;
       // An OAuth URL is a private result of the owner's Settings action, not a chat question.
-      throw failure(
-        code,
-        "This server needs your sign-in. Reconnect it in Settings → Connected tools.",
-        {
-          public: true,
-        },
-      );
+      const said = personOf(ctx.actor) === doc.person
+        ? "This server needs your sign-in. Reconnect it in Settings → Connected tools."
+        : `This server needs signing in again by whoever shared "${doc.name}" here.`;
+      throw failure(code, said, { public: true });
     }
   },
 });
@@ -71,13 +68,19 @@ const noteOf = (doc: Connection) => {
 async function usableHere(ctx: Context, agent: string) {
   const mine = personOf(ctx.actor);
   if (!ctx.in || ctx.in === SELF || !mine || settingsOf(ctx).settingsOnly) return undefined;
-  const found = await connections(ctx).find({ person: mine, in: { $in: [ctx.in, ORG] } });
-  // A server for the whole org does not take a space-local name.
-  const rank = (doc: Connection) => doc.in === ORG ? 1 : 0;
+  const theirs = await connections(ctx).find({ person: mine, in: { $in: [ctx.in, SELF, ORG] } });
+  const lent = (await connections(ctx).find({ in: ctx.in, shared: true }))
+    .filter((doc) => doc.person !== mine);
+  const found = [...theirs, ...lent];
+  // Their own first (here, then personal), then the space's shared ones, then the
+  // org's: a wider one doesn't take their names.
+  const rank = (doc: Connection) =>
+    doc.person !== mine ? 2 : doc.in === ORG ? 3 : doc.in === SELF ? 1 : 0;
   found.sort((a, b) => rank(a) - rank(b) || (a._id < b._id ? -1 : 1));
-  // Personal servers stay out of chat until it can keep their results owner-only.
+  const ids = [...new Set(found.flatMap((doc) => doc.server ? [doc.server] : []))];
   const entries = new Map(
-    (await servers(ctx).find({ in: { $in: [ctx.in, ORG] } })).map((e) => [e._id, e]),
+    (await servers(ctx).find({ $or: [{ in: { $in: [ctx.in, ORG] } }, { _id: { $in: ids } }] }))
+      .map((e) => [e._id, e]),
   );
   const kept: { doc: Connection; entry: Server | null | undefined }[] = [];
   for (const doc of found) {

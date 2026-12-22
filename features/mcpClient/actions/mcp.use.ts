@@ -6,7 +6,6 @@
 import { defineAction, failure, inPerson, personOf } from "../../../runtime/mod.ts";
 import { offers, servers } from "../lib/catalog.ts";
 import { connections, using } from "../lib/session.ts";
-import { SELF } from "../lib/policy.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { usable } from "../lib/usable.ts";
 
@@ -33,10 +32,10 @@ export default defineAction({
     arguments?: Record<string, unknown>;
   }): Promise<string> => {
     const { settingsOnly, maxResult } = settingsOf(ctx);
-    const person = personOf(ctx.actor);
-    const doc = person ? await connections(ctx).findOne({ _id: input.connection, person }) : null;
+    const doc = await connections(ctx).findOne({ _id: input.connection });
     const missing = () => failure("not_found", "No such connection here", { public: true });
-    if (!doc || ((doc.in === SELF || settingsOnly) && !inPerson(ctx.actor!))) throw missing();
+    // Whose it is, and where, is lib/usable.ts's: someone else's answers as if it weren't there.
+    if (!doc || (settingsOnly && !inPerson(ctx.actor!))) throw missing();
     const entry = doc.server ? await servers(ctx).findOne({ _id: doc.server }) : undefined;
     if (!await usable(ctx, doc, entry)) throw missing();
     const tool = offers(entry, doc, input.tool)

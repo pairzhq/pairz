@@ -7,7 +7,7 @@
  * key. Its changes record no events (a lifecycle event copies the document).
  */
 import { defineCollection, type Json } from "../../../runtime/mod.ts";
-import type { McpNotLoaded, McpStatus, McpTool } from "../contract.ts";
+import type { McpNotLoaded, McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
 
 // Its document as the schema says it; `Connection` below is how code reads one.
 interface ConnectionFields {
@@ -16,7 +16,7 @@ interface ConnectionFields {
   name: string;
   url: string;
   status: McpStatus;
-  // Legacy flag: no longer confers access.
+  // Shared with its space by its manager: anyone's there (a service account).
   shared?: boolean;
   off?: string[];
   // Its catalog entry.
@@ -31,6 +31,8 @@ interface ConnectionFields {
   checked?: string;
   staleAt?: string;
   problem?: string;
+  // Why it needs reconnecting, when it does.
+  reason?: McpReconnectReason;
   // Sign-in: what it was granted, where, and as which client.
   issuer?: string;
   resource?: string;
@@ -60,7 +62,7 @@ export type Connection = {
   name: string;
   url: string;
   status: McpStatus;
-  // Legacy flag: no longer confers access.
+  // Shared with its space by its manager: anyone's there (a service account).
   shared?: boolean;
   off?: string[];
   server?: string;
@@ -72,6 +74,8 @@ export type Connection = {
   checked?: string;
   staleAt?: string;
   problem?: string;
+  // Why it needs reconnecting, when it does.
+  reason?: McpReconnectReason;
   issuer?: string;
   resource?: string;
   tokenEndpoint?: string;

@@ -9,6 +9,7 @@ import actionMcpAuthorize from "./actions/mcp.authorize.ts";
 import actionMcpCallback from "./actions/mcp.callback.ts";
 import actionMcpConnect from "./actions/mcp.connect.ts";
 import actionMcpDisconnect from "./actions/mcp.disconnect.ts";
+import actionMcpHere from "./actions/mcp.here.ts";
 import actionMcpPending from "./actions/mcp.pending.ts";
 import actionMcpPolicy from "./actions/mcp.policy.ts";
 import actionMcpRefresh from "./actions/mcp.refresh.ts";
@@ -221,6 +222,19 @@ export const mcpClient: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "mcp.here": {
+      ...actionMcpHere,
+      input: {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "mcp.pending": {
       ...actionMcpPending,
       input: {
@@ -403,6 +417,14 @@ export const mcpClient: Feature = defineFeature({
           },
           "problem": {
             "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "expired_no_refresh",
+              "revoked"
+            ],
+            "description": "Why a connection needs its person to sign in again (its `reason`, beside\n`problem`, a sentence to show them): the server ended its sign-in\n(`revoked`), or it ran out with nothing to renew it with (`expired_no_refresh`)."
           },
           "refreshed": {
             "type": "string"

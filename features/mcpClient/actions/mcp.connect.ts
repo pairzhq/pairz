@@ -2,6 +2,8 @@
  * Connects with the person's own account. An address without a space is
  * personal. An address with a space adds to that catalog. Either way the
  * org's policy can require approval before any request reaches the server.
+ * `shared`: a space's managers lend this sign-in to everyone in that space (a
+ * service account); never the org's servers or a personal one.
  * Unrecorded: a pasted token or an OAuth link goes through.
  */
 import { defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
@@ -40,7 +42,7 @@ export default defineAction({
     // Of one by its address: the tools it may offer ("*": all; all, unless said).
     /** @maxItems 500 */
     tools?: ToolName[];
-    // Legacy input: true is refused. A personal sign-in cannot be lent.
+    // Anyone's in its space, on this sign-in (a service account): its managers only.
     shared?: boolean;
     // For a server without OAuth: a token pasted in.
     /** @maxLength 8000 */
@@ -51,7 +53,6 @@ export default defineAction({
     /** @maxLength 2000 */
     clientSecret?: string;
   }): Promise<McpConnected | McpPending> => {
-    if (input.shared) throw forbidden("A connection is only for its owner.");
     const person = ctx.actor!.id;
     let entry = input.server ? await servers(ctx).findOne({ _id: input.server }) : undefined;
     if (input.server) {
@@ -74,8 +75,13 @@ export default defineAction({
     }
     const _id = (await digest(`${person}\n${entry.in}\n${entry.name}`)).slice(0, 32);
     const before = await connections(ctx).findOne({ _id });
-    if (entry.in !== ORG && entry.in !== SELF) {
-      await must(ctx, "write", entry.in, "You can't connect servers there.");
+    const shared = input.shared ?? before?.shared;
+    if (entry.in === ORG || entry.in === SELF) {
+      if (shared) {
+        throw forbidden("Only a space's servers are shared: each person connects their own.");
+      }
+    } else {
+      await must(ctx, shared ? "manage" : "write", entry.in, "You can't connect servers there.");
     }
     const settings = settingsOf(ctx);
     const doc: Connection = {
@@ -86,6 +92,7 @@ export default defineAction({
       url: entry.url,
       server: entry._id,
       status: "signing_in",
+      ...(shared ? { shared: true } : {}),
       off: before?.off ?? [],
       ...(before?.toolsOff ? { toolsOff: before.toolsOff } : {}),
       rev: 0,

@@ -234,6 +234,7 @@ export async function finish(ctx: Context, returned: Returned): Promise<McpConne
     },
     $unset: {
       problem: "",
+      reason: "",
       ...(expires === undefined ? { expires: "" } : {}),
       ...(flow.secret ? {} : { secret: "" }),
     },

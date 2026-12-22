@@ -5,7 +5,8 @@
  * refused, or whose address changed, reaches nothing, and neither does adding
  * one; each person's agents use their own sign-in, never another's; an org's
  * server is never a guest's; an entry's tools are an allow list a person only
- * narrows; `off` takes a space's away. A legacy `shared` flag grants no access.
+ * narrows; `off` takes a space's away; `shared` is a space manager's service
+ * account, anyone's in that space and nowhere else.
  */
 import { assert, assertEquals } from "@std/assert";
 import {
@@ -44,6 +45,7 @@ import { accounts } from "../../accounts/mod.ts";
 import { webTools } from "../../webTools/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected, type McpPending } from "../mod.ts";
+import { plainMcp } from "./fixtures/plainMcp.ts";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana"); // the org's owner
@@ -60,6 +62,8 @@ const SERVER = "http://localhost:9555/mcp";
 const MOVED = "http://localhost:9556/mcp";
 const NOWHERE = "https://nowhere.invalid/mcp";
 const LIST = "mcp_servers_to_connect";
+/** A server with no OAuth (tests/fixtures/plainMcp.ts): whoami, echo, add. */
+const PLAIN = "http://localhost:9560/mcp";
 /**
  * A server with 70 tools after one it can't take, its refund tool the 65th
  * (past the old limit of 64); `?n=<count>` lists that many of the others only.
@@ -101,12 +105,13 @@ const issuerOf = (url: string) =>
 type Reached = { url: string; auth: string | null; call?: string }[];
 
 /** A 2026-07-28 MCP server with two tools; each request noted, with its sign-in. */
-function server(reached: Reached) {
+function server(reached: Reached, plain: ReturnType<typeof plainMcp>) {
   // deno-lint-ignore require-await -- it answers as fetch does: a promise.
   return (async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input instanceof Request ? input.url : input);
     const auth = new Headers(init.headers).get("authorization");
     reached.push({ url, auth });
+    if (url === PLAIN) return plain.handle(new Request(url, init));
     const issuer = issuerOf(url);
     if (issuer) {
       const mcp = `${issuer}/mcp`;
@@ -202,6 +207,7 @@ async function setup(
     return { as, plan: planTools(all, above, notes) };
   };
   const reached: Reached = [];
+  const plain = plainMcp();
   let moves = 0;
   const resumedFor: (string | undefined)[] = [];
   const resumeConnections = new Map<string, string>();
@@ -231,7 +237,7 @@ async function setup(
   };
   const rt = await createRuntime({
     store: await store(),
-    fetch: server(reached),
+    fetch: server(reached, plain),
     features: [
       models,
       chat,
@@ -255,15 +261,6 @@ async function setup(
               await db.collection("mcpServer").deleteOne({ _id: doc!.server as string });
               await db.collection("mcpConnection").updateOne({ _id: input.connection }, {
                 $unset: { server: "" },
-              });
-              return {};
-            },
-          }),
-          "probe.legacyShared": defineAction({
-            input: { type: "object" },
-            run: async (ctx, { connection }: { connection: string }) => {
-              await ctx.as().db.collection("mcpConnection").updateOne({ _id: connection }, {
-                $set: { shared: true },
               });
               return {};
             },
@@ -369,7 +366,7 @@ async function setup(
       role: "editor",
     });
   }
-  return { rt, reached, launch, resumedFor, resumeConnections };
+  return { rt, reached, launch, resumedFor, resumeConnections, plain };
 }
 
 const offered = (rt: Rt, space: string, who: string) =>
@@ -738,7 +735,7 @@ for (const [kind, store] of Object.entries(stores)) {
     }
   });
 
-  test(`${kind}: off takes away a space's servers; existing shared flags never grant access`, async () => {
+  test(`${kind}: off takes away a space's servers, connected and shared too, and leaves the org's`, async () => {
     const { rt, launch } = await setup(store);
     try {
       assertEquals(
@@ -754,54 +751,41 @@ for (const [kind, store] of Object.entries(stores)) {
         token: "bobs-token",
       }, { actor: bob });
       assertEquals(notes.status, "connected");
-      // Neither an ordinary member nor the owner can turn a personal sign-in into a shared one.
+      // A service account: its space's managers only, and then anyone's in the space.
       assertEquals(
         await code(
           rt.call("mcp.set", { connection: notes.connection, shared: true }, { actor: bob }),
         ),
         "forbidden",
       );
-      assertEquals(
-        await code(rt.call("mcp.connect", {
-          url: SERVER,
-          name: "owner",
-          space: launch,
-          shared: true,
-        }, { actor: ana })),
-        "forbidden",
-      );
-      const owner = await rt.call<McpConnected>("mcp.connect", {
+      await rt.call("mcp.connect", {
         url: SERVER,
-        name: "owner",
+        name: "svc",
         space: launch,
-        token: "owner-fixture",
+        token: "service-token",
+        shared: true,
       }, { actor: ana });
-      assertEquals(
-        await code(rt.call("mcp.set", {
-          connection: owner.connection,
-          shared: true,
-        }, { actor: ana })),
-        "forbidden",
-      );
-      await rt.call("probe.legacyShared", { connection: owner.connection });
-      assertEquals(
-        await code(use(rt, owner.connection, "whoami", agentFor(bob, launch))),
-        "not_found",
-      );
-      assertEquals(await use(rt, owner.connection, "whoami", agentFor(ana, launch)), "ran whoami");
       const org = await rt.call<{ server: string }>("mcp.add", {
         url: SERVER,
         name: "org",
         space: "*",
         tools: ["*"],
       }, { actor: ana });
+      // The org's servers are each person's own: never shared.
+      assertEquals(
+        await code(
+          rt.call("mcp.connect", { server: org.server, token: "t", shared: true }, { actor: ana }),
+        ),
+        "forbidden",
+      );
       await rt.call("mcp.connect", { server: org.server, token: "t" }, { actor: bob });
       assertEquals(await offered(rt, launch, "bob"), [
-        LIST,
         "notes_whoami",
         "notes_wipe",
         "org_whoami",
         "org_wipe",
+        "svc_whoami",
+        "svc_wipe",
       ]);
       await rt.call("mcp.policy", { spaces: "off" }, { actor: ana });
       assertEquals(await offered(rt, launch, "bob"), ["org_whoami", "org_wipe"]);
@@ -814,6 +798,142 @@ for (const [kind, store] of Object.entries(stores)) {
           "forbidden",
         );
       }
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: two people: one's connections serve their own turns, anywhere; another's turn only once shared with the space`, async () => {
+    const { rt, launch, plain } = await setup(store);
+    const ours = async (space: string, who: string) =>
+      (await offered(rt, space, who)).filter((name) => /^(plain|mine)_/.test(name));
+    try {
+      await rt.call("mcp.policy", { spaces: "allowed" }, { actor: ana });
+      const here = await rt.call<McpConnected>("mcp.connect", {
+        url: PLAIN,
+        name: "plain",
+        space: launch,
+        token: "ana-key",
+      }, { actor: ana });
+      const mine = await rt.call<McpConnected>("mcp.connect", {
+        url: PLAIN,
+        name: "mine",
+        token: "ana-own",
+      }, { actor: ana });
+      assertEquals([here.status, mine.status], ["connected", "connected"]);
+      const { space: ops } = await rt.call<{ space: string }>("space.create", { name: "Ops" }, {
+        actor: ana,
+      });
+      // Ana's turns: her connection here, and her personal one, here and in any space of hers.
+      assertEquals(await ours(launch, "ana"), [
+        "mine_add",
+        "mine_echo",
+        "mine_note",
+        "mine_whoami",
+        "plain_add",
+        "plain_echo",
+        "plain_note",
+        "plain_whoami",
+      ]);
+      assertEquals(await ours(ops, "ana"), [
+        "mine_add",
+        "mine_echo",
+        "mine_note",
+        "mine_whoami",
+      ]);
+      assertEquals(await run(rt, launch, "ana", "plain_whoami"), "signed in with ana-key");
+      assertEquals(await run(rt, ops, "ana", "mine_whoami"), "signed in with ana-own");
+      assertEquals(await run(rt, launch, "ana", "plain_add", { a: 2, b: 3 }), "5");
+      // Bob's turns in the same space: neither is his, so neither is offered, nor reached.
+      const calls = plain.calls.length;
+      assertEquals(await ours(launch, "bob"), []);
+      for (const connection of [here.connection, mine.connection]) {
+        for (const actor of [agentFor(bob, launch), { ...bob, in: launch }]) {
+          assertEquals(await code(use(rt, connection, "whoami", actor)), "not_found");
+        }
+      }
+      // A personal connection is never shared; nor does a member share one.
+      assertEquals(
+        await code(
+          rt.call("mcp.set", { connection: mine.connection, shared: true }, { actor: ana }),
+        ),
+        "forbidden",
+      );
+      assertEquals(plain.calls.length, calls);
+      // Ana, who manages the space, shares hers: Bob's turns there use it, on her sign-in.
+      await rt.call("mcp.set", { connection: here.connection, shared: true }, { actor: ana });
+      assertEquals(await ours(launch, "bob"), [
+        "plain_add",
+        "plain_echo",
+        "plain_note",
+        "plain_whoami",
+      ]);
+      assertEquals(await run(rt, launch, "bob", "plain_whoami"), "signed in with ana-key");
+      assertEquals(await run(rt, launch, "bob", "plain_note", { text: "hi" }), "noted (1)");
+      assertEquals(plain.notes, ["hi"]);
+      // What the screens read: Bob sees it shared, Ana's; only Ana may share or unshare.
+      type Here = {
+        connections: {
+          connection: string;
+          mine: boolean;
+          shared: boolean;
+          owner: { id: string };
+          where: string;
+          tools: { name: string; readOnly?: boolean }[];
+        }[];
+        manage: boolean;
+      };
+      const bobSees = await rt.call<Here>("mcp.here", { space: launch }, { actor: bob });
+      assertEquals(
+        bobSees.connections.map((c) => [c.connection, c.mine, c.shared, c.owner.id]),
+        [[here.connection, false, true, "ana"]],
+      );
+      assertEquals(bobSees.manage, false);
+      const tools = bobSees.connections[0].tools;
+      assertEquals(tools.find((t) => t.name === "note")?.readOnly, false);
+      assertEquals(tools.find((t) => t.name === "whoami")?.readOnly, true);
+      const anaSees = await rt.call<Here>("mcp.here", {}, { actor: ana });
+      assertEquals(
+        anaSees.connections.map((c) => [c.connection, c.where]).sort(),
+        [[here.connection, "Launch"], [mine.connection, "Personal"]].sort(),
+      );
+      assertEquals(
+        (await rt.call<Here>("mcp.here", { space: launch }, { actor: ana })).manage,
+        true,
+      );
+      assert(!/tokens|secret/i.test(JSON.stringify([bobSees, anaSees])), "a secret showed");
+      // Only in its space.
+      const { space: bobs } = await rt.call<{ space: string }>("space.create", { name: "Bob's" }, {
+        actor: bob,
+      });
+      assertEquals(await ours(bobs, "bob"), []);
+      assertEquals(
+        await code(use(rt, here.connection, "whoami", agentFor(bob, bobs))),
+        "not_found",
+      );
+      // Its switches narrow it for everyone: a tool off, then the agent off.
+      await rt.call("mcp.set", { connection: here.connection, toolsOff: ["add"] }, { actor: ana });
+      assertEquals(await ours(launch, "bob"), [
+        "plain_echo",
+        "plain_note",
+        "plain_whoami",
+      ]);
+      await rt.call("mcp.set", { connection: here.connection, off: ["north"] }, { actor: ana });
+      assertEquals(await ours(launch, "bob"), []);
+      assertEquals(
+        await code(use(rt, here.connection, "whoami", agentFor(bob, launch))),
+        "not_found",
+      );
+      // Unshared: Bob's turns lose it, Ana's keep it.
+      await rt.call("mcp.set", { connection: here.connection, off: [], shared: false }, {
+        actor: ana,
+      });
+      assertEquals(await ours(launch, "bob"), []);
+      assertEquals(await run(rt, launch, "ana", "plain_whoami"), "signed in with ana-key");
+      assertEquals(
+        [...new Set(plain.calls.map((c) => c.key))].sort(),
+        ["ana-key", "ana-own"],
+      );
     } finally {
       await rt.close();
     }
