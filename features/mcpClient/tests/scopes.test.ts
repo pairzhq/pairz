@@ -1401,6 +1401,25 @@ for (const [kind, store] of Object.entries(stores)) {
         "secret showed",
       );
       assert(!reached.some((r) => r.url.endsWith("/register")), "registered a client");
+      // Signing in again ("Sign in again", "Finish sign-in") uses the same client.
+      const again = await rt.call<McpConnected>("mcp.authorize", {
+        connection: started.connection,
+      }, { actor: ana });
+      assertEquals(again.registration, "typed");
+      const reauthorize = new URL(again.authorize!);
+      assertEquals(reauthorize.searchParams.get("client_id"), "anas-client.apps.example");
+      const before = reached.length;
+      await rt.call("mcp.callback", {
+        state: reauthorize.searchParams.get("state"),
+        code: "again-from-google",
+      }, { actor: ana });
+      const form2 = new URLSearchParams(
+        reached.slice(before).find((r) => r.form !== undefined)?.form,
+      );
+      assertEquals(
+        [form2.get("client_id"), form2.get("client_secret"), form2.get("code")],
+        ["anas-client.apps.example", "anas-client-secret", "again-from-google"],
+      );
     } finally {
       await rt.close();
     }
