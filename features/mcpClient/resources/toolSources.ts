@@ -10,6 +10,7 @@ import type { Server } from "../collections/mcpServer.ts";
 import { offers, open, servers, visible } from "../lib/catalog.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { settingsOf } from "../lib/settings.ts";
+import { nameOf, namesFor, PERSONAL } from "../../spaces/contract.ts";
 
 const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   description: tool.description,
@@ -20,11 +21,12 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   ...(tool.annotations ? { annotations: tool.annotations } : {}),
   run: async (args: Record<string, unknown>, ctx: ToolContext) => {
     try {
-      return await ctx.call<string>("mcp.use", {
+      const said = await ctx.call<string>("mcp.use", {
         connection: doc._id,
         tool: tool.name,
         arguments: args,
       });
+      return `${await markOf(doc, ctx)}${said}`;
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code !== "mcp_signin" && code !== "mcp_scope") throw error;
@@ -36,6 +38,23 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
     }
   },
 });
+
+/**
+ * What a result of a person's own app (their sign-in, not shared with the
+ * space) begins with, used for them anywhere but their Personal space: whose
+ * it is, and to say it in a shared place only as their request needs. A
+ * note, not a gate: the agent decides what to say.
+ */
+async function markOf(doc: Connection, ctx: ToolContext): Promise<string> {
+  if (doc.shared || doc.person !== personOf(ctx.actor) || !ctx.in) return "";
+  const space = await ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({
+    _id: ctx.in,
+  });
+  if (space?.kind === PERSONAL && space.owner === doc.person) return "";
+  const who = nameOf(doc.person, await namesFor(ctx, [doc.person]));
+  return `(From ${who}'s personal app "${doc.name}", signed in as ${who}: use it for ${who}'s ` +
+    `request, and share what ${who}'s request calls for.)\n`;
+}
 
 /** The one tool for the catalog's servers a person hasn't connected: it reaches none of them. */
 export const UNCONNECTED = "mcp_servers_to_connect";

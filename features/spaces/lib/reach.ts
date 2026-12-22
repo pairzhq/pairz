@@ -26,7 +26,9 @@
  * Launch reaches Launch and its sources, never Ana's other spaces, whose
  * words would otherwise end up before Launch's members. Ana's own Personal
  * space is the one exception: only she sees it, so her agents there reach
- * all she does. Work in a conversation shared on its own with someone
+ * all she does; and work for her anywhere also reads it (read only): what's
+ * hers she may ask for where she is, and what it says of it is hers to answer
+ * for (`ownPersonalOf`; never a key's). Work in a conversation shared on its own with someone
  * outside its space (`thread`: a contact's chat) reaches only that
  * conversation, and what its space lets its contacts read (a space it
  * draws on with `contacts: "read"`): what everyone it's shown to reaches,
@@ -224,7 +226,7 @@ async function reaching(actor: Actor, ctx: ReadContext): Promise<Reach> {
   if (actor.kind === PUBLIC) return reach;
   const where = whereOf(actor);
   if (!narrows(actor) || where === undefined) return opened(reach, await openOf(ctx));
-  const within = await narrowed(reach, where, worksFor(actor) ?? actor, ctx);
+  const within = await narrowed(reach, where, worksFor(actor) ?? actor, actor, ctx);
   const thread = threadOf(actor);
   const there = thread === undefined ? within : await conversed(within, docKey(CHAT, thread), ctx);
   return opened(there, await openOf(ctx));
@@ -358,10 +360,14 @@ async function narrowed(
   reach: Reach,
   space: string,
   principal: Actor,
+  actor: Actor,
   ctx: ReadContext,
 ): Promise<Reach> {
   if (await personalOf(space, principal, ctx)) return reach;
   const drawn = await reachOf({ kind: "space", id: space }, ctx);
+  // Its person's own Personal space too, read only, wherever the work is: the person it works
+  // for may ask for what's theirs anywhere (what it says of it there is theirs to answer for).
+  const own = await ownPersonalOf(actor, ctx);
   const all = new Set<Verb>(ALL);
   const within: Reach = new Map();
   for (const [key, held] of reach) {
@@ -374,7 +380,27 @@ async function narrowed(
     const verbs = can ? [...held.can].filter((verb) => can.has(verb)) : [];
     if (verbs.length) within.set(key, { ...held, can: new Set(verbs) });
   }
+  if (own && reach.get(own)?.can.has("read") && !within.has(own)) {
+    within.set(own, { can: new Set<Verb>(["read"]) });
+  }
   return within;
+}
+
+/**
+ * The Personal space of the person `actor`'s work is for: an agent's, or a
+ * person's done for them (`onBehalf`), never a key's (a key reaches only its
+ * space). Work for them reads it wherever it is, and what it says of it
+ * there needs no yes: it's their own, said where they asked.
+ */
+export async function ownPersonalOf(actor: Actor, ctx: ReadContext): Promise<string | undefined> {
+  if (keyOf(actor) !== undefined) return undefined;
+  const principal = worksFor(actor) ?? actor;
+  if (principal.kind !== "person") return undefined;
+  const found = await ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({
+    kind: PERSONAL,
+    owner: principal.id,
+  });
+  return found ? String(found._id) : undefined;
 }
 
 /** Whether `space` is `principal`'s own Personal space, which nobody else sees. */

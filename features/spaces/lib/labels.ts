@@ -5,8 +5,11 @@
  *   what both its destination and its asker reach (reach.ts): a space and
  *   what it draws on, a conversation shared on its own with a contact and
  *   what its space lets contacts read, or, in its person's own Personal
- *   space, all they reach. Its answer there needs nothing more: everyone it's
- *   shown to could see what it read.
+ *   space, all they reach; anywhere, their own Personal space too, read
+ *   only. Its answer there needs nothing more: everyone it's shown to could
+ *   see what it read, but for what's its person's own, which is theirs to
+ *   have said where they asked (the agent is told what's theirs, to say it
+ *   only as their ask needs).
  * - **Going wider is a share.** What it writes anywhere whose readers don't
  *   all reach its bound (a Personal space's agent posting in Launch, a team's
  *   answering into a contact's chat) is refused (`needs_approval`) until its

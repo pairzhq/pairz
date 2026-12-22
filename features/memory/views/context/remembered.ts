@@ -4,7 +4,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { Thread } from "../../../chat/contract.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { began } from "../../lib/context.ts";
-import { scopeOf } from "../../lib/scope.ts";
+import { marked, scopeOf } from "../../lib/scope.ts";
 import { applies } from "../../lib/settings.ts";
 
 export default (thread: Thread, ctx: ViewContext) => {
@@ -18,12 +18,13 @@ export default (thread: Thread, ctx: ViewContext) => {
     people: scope.people,
     ...(scope.in ? { in: scope.in } : {}),
     ...(scope.everywhere ? { everywhere: true } : {}),
+    ...(scope.personal ? { personal: scope.personal } : {}),
     ...(start ? { before: start } : {}),
   });
   if (core.status !== "ready" || !core.value.length) return undefined;
   return [
     "What you remember about the people here, yourself and everyone (memories can be " +
     "out of date: what's said in the conversation wins):",
-    ...core.value.map((m) => String(ctx.show("llm.memory", m))),
+    ...marked(core.value, (m) => String(ctx.show("llm.memory", m)), scope),
   ].join("\n");
 };

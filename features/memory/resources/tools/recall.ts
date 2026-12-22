@@ -7,6 +7,7 @@ import {
   learnedOf,
   LIMIT,
   line,
+  marked,
   peopleOf,
   readable,
   type Scope,
@@ -43,7 +44,10 @@ export default tool({
     source?: string;
   }, ctx) => {
     const here = await scopeFor(ctx);
-    const scope = input.in ? { ...here, in: input.in, everywhere: false } : here;
+    // Another space, searched alone (its person's Personal space too, if that's the one asked).
+    const scope: Scope = input.in
+      ? { ...here, in: input.in, everywhere: false, personal: undefined }
+      : here;
     if (input.source) return await sourceOf(ctx, scope, String(input.source));
     if (!input.query) return "Give a query to search, or a memory's [id] as source.";
     const found = await search(ctx, scope, input.query, input.limit ?? LIMIT.recall, {
@@ -55,8 +59,11 @@ export default tool({
       namesFor(ctx, found.flatMap(peopleOf)),
       titlesOf(ctx, found),
     ]);
-    return found.map((m) =>
-      line(m, ctx.agent, { ...here.names, ...names }, learnedOf(m, titles, ctx.thread))
+    // Elsewhere, what's from its person's Personal space says so, however it was asked for.
+    return marked(
+      found,
+      (m) => line(m, ctx.agent, { ...here.names, ...names }, learnedOf(m, titles, ctx.thread)),
+      { personal: here.personal, names: { ...here.names, ...names } },
     ).join("\n");
   },
 });

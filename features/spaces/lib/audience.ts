@@ -11,7 +11,8 @@
  * - **Covered.** Everyone there reaches all the work may read: each space
  *   the work reaches is that place, one it draws on, or (its own Personal
  *   space) one its person reaches; a conversation's, one everyone it's shared
- *   with reaches.
+ *   with reaches. The Personal space of the person the work is for is never
+ *   asked about: what's theirs, said where they asked, is theirs to answer for.
  * - **Who'd see it.** A space's people: its members and those of the spaces
  *   drawing on it; a Personal space, its person; a conversation shared with
  *   contacts, its contacts, by name.
@@ -20,7 +21,17 @@ import { type Actor, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { nameOf, namesFor, namesOf, PROFILE } from "./names.ts";
 import { PERSONAL } from "./personal.ts";
-import { CHAT, coverOf, docKey, homeOf, narrows, ORG, reachOf, sharedWith } from "./reach.ts";
+import {
+  CHAT,
+  coverOf,
+  docKey,
+  homeOf,
+  narrows,
+  ORG,
+  ownPersonalOf,
+  reachOf,
+  sharedWith,
+} from "./reach.ts";
 
 /** Somewhere a write would show that not everyone reaches all its work may read. */
 export type Beyond = {
@@ -52,9 +63,12 @@ export async function covers(
   ctx: ReadContext,
 ): Promise<boolean> {
   if (!narrows(actor) || whereOf(actor) === undefined) return true;
+  // Its person's own Personal space is theirs to say anywhere they ask: it asks nothing.
+  const own = await ownPersonalOf(actor, ctx);
   for (const [key, held] of await reachOf(actor, ctx)) {
     // What the public reads, everyone there reads too.
-    if (key === ORG || held.open || cover.has(key) || (held.home && cover.has(held.home))) continue;
+    if (key === ORG || key === own || held.open || cover.has(key)) continue;
+    if (held.home && (cover.has(held.home) || held.home === own)) continue;
     return false;
   }
   return true;
