@@ -1355,7 +1355,7 @@ each(
 );
 
 each(
-  "a call's result wakes its caller as the person its turn worked for, never as who answered",
+  "a person's reply wakes its caller with that person's own authority, never the turn's person's",
   async (make) => {
     const { runtime, calls, history, store } = await start(make, {
       lead: {
@@ -1389,7 +1389,8 @@ each(
           JSON.stringify(all.map((m) => [m.from, m.to, m.text, m.subthread, m.private])),
       );
     }
-    // bob answers the request: his reply must wake the lead as ana's work, not bob's.
+    // bob answers the request: his reply wakes the lead with bob's authority, never ana's, so
+    // a reply can't reach what only ana may use (her own connected tools, say: rc.112).
     await runtime.call("chat.send", {
       thread: request.subthread,
       replyTo: request._id,
@@ -1399,7 +1400,8 @@ each(
     }, { actor: { kind: "person", id: "bob" } });
     await runtime.idle();
     const last = calls.filter((c) => c.agent === "lead").at(-1)!;
-    assertMatch(text(last.messages.at(-1)!), /ana/);
+    assertMatch(text(last.messages.at(-1)!), /bob/);
+    assert(!/ana/.test(text(last.messages.at(-1)!)));
     await runtime.close();
   },
 );
