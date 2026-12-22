@@ -10,6 +10,7 @@ import { may, must } from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import { plausible } from "./http.ts";
 import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
+import { connections, PROBLEMS } from "./session.ts";
 import { settingsOf } from "./settings.ts";
 
 export const servers = (ctx: Context) => ctx.as().db.collection<Server>("mcpServer");
@@ -86,6 +87,118 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   };
   await servers(ctx).replaceOne({ _id }, doc, { upsert: true });
   return doc;
+}
+
+/**
+ * Whether the caller may change or remove an entry: a personal one, only its
+ * person; any other, whoever added it, the org's owners and admins, or (a
+ * space's) its managers.
+ */
+export async function mayChange(ctx: Context, entry: Server): Promise<boolean> {
+  const me = personOf(ctx.actor);
+  if (entry.in === SELF) return entry.by === me;
+  return entry.by === me || await runsTheOrg(ctx) ||
+    (entry.in !== ORG && await may(ctx, "manage", entry.in));
+}
+
+/** One the caller may change, or why not: unseen is `not_found`, seen but not theirs `forbidden`. */
+export async function changeable(ctx: Context, id: string): Promise<Server> {
+  const entry = await servers(ctx).findOne({ _id: id });
+  if (!entry || !await visible(ctx, entry)) {
+    throw failure("not_found", "No such server here", { public: true });
+  }
+  if (!await mayChange(ctx, entry)) {
+    throw forbidden("Only who added it, or manages there, changes or removes it.");
+  }
+  return entry;
+}
+
+export type Change = { url?: string; clientId?: string; clientSecret?: string };
+
+/**
+ * Changes an entry's address, or the client signed in with: a secret only
+ * when one is given (it's never read back), none with no client. Anything
+ * that changed leaves no sign-in standing: each connection to it keeps its
+ * person's choices but none of its tokens, and says to sign in again; a new
+ * address waits again for the org's yes, as a new entry would.
+ */
+export async function change(ctx: Context, id: string, input: Change) {
+  const entry = await changeable(ctx, id);
+  const settings = settingsOf(ctx);
+  let url = entry.url;
+  if (input.url !== undefined && input.url !== entry.url) {
+    if (!URL.canParse(input.url)) {
+      throw failure("invalid", "That isn't an address", { public: true });
+    }
+    const address = new URL(input.url);
+    address.hash = "";
+    await plausible(address, settings);
+    url = address.toString();
+  }
+  const clientId = input.clientId === undefined
+    ? entry.clientId
+    : input.clientId.trim() || undefined;
+  const moved = url !== entry.url;
+  const otherClient = clientId !== entry.clientId;
+  const newSecret = !!input.clientSecret && !!clientId;
+  if (!moved && !otherClient && !newSecret) return { changed: false, status: entry.status };
+  const admin = await runsTheOrg(ctx);
+  const yes = !moved || entry.in === ORG || admin || await policyOf(ctx) === "allowed";
+  const secret = !clientId
+    ? undefined
+    : newSecret
+    ? await seal(settings.key, `${entry._id}:client`, {
+      access: input.clientSecret!,
+      account: "client",
+    })
+    : otherClient
+    ? undefined
+    : entry.secret;
+  const now = new Date().toISOString();
+  const { clientId: _c, secret: _s, asked: _a, approved: _y, ...rest } = entry;
+  const doc: Server = {
+    ...rest,
+    url,
+    ...(yes
+      ? {
+        status: entry.status,
+        ...(entry.asked ? { asked: entry.asked } : {}),
+        ...(entry.approved ? { approved: entry.approved } : {}),
+      }
+      : { status: "pending" as const, asked: now }),
+    ...(clientId ? { clientId } : {}),
+    ...(secret ? { secret } : {}),
+  };
+  await servers(ctx).replaceOne({ _id: entry._id }, doc);
+  const signedIn = await connections(ctx).find({ server: entry._id });
+  for (const c of signedIn) {
+    await connections(ctx).updateOne({ _id: c._id }, {
+      $set: {
+        url,
+        status: "needs_reconnect",
+        reason: "changed",
+        problem: PROBLEMS.changed(c.name),
+      },
+      $unset: {
+        tokens: "",
+        secret: "",
+        expires: "",
+        refreshed: "",
+        issuer: "",
+        resource: "",
+        tokenEndpoint: "",
+        clientId: "",
+        registration: "",
+      },
+      $inc: { rev: 1 },
+    });
+  }
+  if (signedIn.length) {
+    await ctx.as().db.collection("mcpFlow").deleteMany({
+      connection: { $in: signedIn.map((c) => c._id) },
+    });
+  }
+  return { changed: true, status: doc.status, signedOut: signedIn.length };
 }
 
 /** Whether an entry may be reached now: approved, and (a space's) its spaces' servers not off. */

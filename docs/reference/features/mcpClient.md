@@ -49,7 +49,7 @@ It keeps 5 collections.
 
 ## What it lets callers do
 
-Of its 14 Actions, people may call all 14; agents may call 1; contacts and someone signed out may
+Of its 15 Actions, people may call all 15; agents may call 1; contacts and someone signed out may
 call none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                            |
@@ -60,6 +60,7 @@ call none.
 | `mcp.callback`   | yes    | no    | no      | no     | no  | no      | Finishes signing in to an MCP server, once its authorization server answered.                           |
 | `mcp.connect`    | yes    | no    | no      | no     | no  | no      | Connects an MCP server with the person's own account, so their agents can use its tools.                |
 | `mcp.disconnect` | yes    | no    | no      | no     | no  | no      | Removes a connection and its tokens.                                                                    |
+| `mcp.edit`       | yes    | no    | no      | no     | no  | no      | Changes an MCP server's address or OAuth client; everyone connected signs in again.                     |
 | `mcp.here`       | yes    | no    | no      | no     | no  | no      | Lists connections for a Connected tools screen: yours, those shared in a space, and the catalog.        |
 | `mcp.pending`    | yes    | no    | no      | no     | no  | no      | Lists the spaces' MCP servers, and connections from before the catalog, that wait for the org's yes.    |
 | `mcp.policy`     | yes    | no    | no      | no     | no  | no      | Reads, or sets, whether the org's spaces may connect MCP servers.                                       |
@@ -82,6 +83,7 @@ What each Action takes (`features.json` has each whole schema):
 | `mcp.callback`   |                                 | `code`, `error`, `iss`, `state`                                                          |
 | `mcp.connect`    |                                 | `clientId`, `clientSecret`, `name`, `server`, `shared`, `space`, `token`, `tools`, `url` |
 | `mcp.disconnect` | `connection`                    |                                                                                          |
+| `mcp.edit`       | `server`                        | `clientId`, `clientSecret`, `url`                                                        |
 | `mcp.here`       |                                 | `space`                                                                                  |
 | `mcp.pending`    | nothing                         |                                                                                          |
 | `mcp.policy`     |                                 | `spaces`                                                                                 |
@@ -128,7 +130,7 @@ You set it in `resources.mcpClient`, and 1 is a secret, kept out of your code.
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md),
 [`accounts`](accounts.md) and [`webTools`](webTools.md): add them too.
 
-It ships with `pairz@1.0.0-rc.116`.
+It ships with `pairz@1.0.0-rc.117`.
 
 ## Listing
 

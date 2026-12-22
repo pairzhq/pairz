@@ -125,7 +125,7 @@ fill.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.116`, for `pairz` `1.0.0-rc.116`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.117`, for `pairz` `1.0.0-rc.117`: install it
 beside `pairz`.
 
 ## Listing

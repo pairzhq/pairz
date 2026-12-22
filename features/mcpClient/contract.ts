@@ -70,7 +70,7 @@ export type McpStatus = "signing_in" | "connected" | "needs_reconnect";
  * `problem`, a sentence to show them): the server ended its sign-in
  * (`revoked`), or it ran out with nothing to renew it with (`expired_no_refresh`).
  */
-export type McpReconnectReason = "revoked" | "expired_no_refresh";
+export type McpReconnectReason = "revoked" | "expired_no_refresh" | "changed" | "signed_out";
 
 /** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */
 export type McpServerStatus = "pending" | "approved";

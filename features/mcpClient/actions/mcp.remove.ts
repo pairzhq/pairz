@@ -1,11 +1,10 @@
 /**
- * `mcp.remove`: a server out of the catalog, and every connection to it with
- * it: by the org's owners and admins, whoever added it, or its space's managers.
+ * `mcp.remove`: a server out of the catalog, its client secret with it, and
+ * every connection to it (and sign-in under way): by whoever may change it
+ * (lib/catalog.ts `mayChange`): a personal one, only its person.
  */
-import { defineAction, failure, forbidden, inPerson, personOf } from "../../../runtime/mod.ts";
-import { may } from "../../spaces/contract.ts";
-import { servers } from "../lib/catalog.ts";
-import { ORG, runsTheOrg } from "../lib/policy.ts";
+import { defineAction, inPerson } from "../../../runtime/mod.ts";
+import { changeable, servers } from "../lib/catalog.ts";
 import { connections } from "../lib/session.ts";
 
 export default defineAction({
@@ -15,11 +14,13 @@ export default defineAction({
     /** @maxLength 64 */
     server: string;
   }) => {
-    const entry = await servers(ctx).findOne({ _id: input.server });
-    if (!entry) throw failure("not_found", "No such server here", { public: true });
-    const allowed = await runsTheOrg(ctx) || entry.by === personOf(ctx.actor) ||
-      (entry.in !== ORG && await may(ctx, "manage", entry.in));
-    if (!allowed) throw forbidden("Only who added it, or manages there, removes it.");
+    const entry = await changeable(ctx, input.server);
+    const gone = await connections(ctx).find({ server: entry._id });
+    if (gone.length) {
+      await ctx.as().db.collection("mcpFlow").deleteMany({
+        connection: { $in: gone.map((c) => c._id) },
+      });
+    }
     await connections(ctx).deleteMany({ server: entry._id });
     await servers(ctx).deleteOne({ _id: entry._id });
     return {};

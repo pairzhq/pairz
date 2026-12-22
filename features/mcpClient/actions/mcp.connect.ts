@@ -6,7 +6,7 @@
  * service account); never the org's servers or a personal one.
  * Unrecorded: a pasted token or an OAuth link goes through.
  */
-import { defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
+import { type Context, defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
 import { digest, seal } from "../../accounts/contract.ts";
 import { must } from "../../spaces/contract.ts";
 import type { McpConnected, McpPending } from "../contract.ts";
@@ -19,9 +19,14 @@ import { clientSecretOf, connections, listed, notLoadedOf } from "../lib/session
 import { settingsOf } from "../lib/settings.ts";
 import { guarded } from "../lib/http.ts";
 import { begin } from "../lib/signin.ts";
+import { discover } from "../lib/auth.ts";
 
 /** @maxLength 500 */
 type ToolName = string;
+
+/** Whether a server says how to sign in to it (its metadata, RFC 9728 or 8414). */
+const signsIn = (ctx: Context, url: string) =>
+  discover(guarded(ctx, settingsOf(ctx)), url, "").then(() => true, () => false);
 
 export default defineAction({
   description:
@@ -111,6 +116,17 @@ export default defineAction({
         maxBytes: settings.maxBytes,
       });
       const found = await listed(ctx, entry.name, opened).finally(() => opened.close());
+      // It answered without a sign-in, but signs people in (Gmail's lists its
+      // tools to anyone, and runs none): it's signed in to, not "connected".
+      if (!token && (entry.clientId || await signsIn(ctx, doc.url))) {
+        const started = await begin(ctx, doc, {
+          clientId: entry.clientId,
+          clientSecret: await clientSecretOf(ctx, entry._id, entry.secret),
+        });
+        const { status: _, ...tools } = found;
+        await connections(ctx).replaceOne({ _id }, { ...doc, ...tools }, { upsert: true });
+        return { ...started, server: entry._id };
+      }
       await connections(ctx).replaceOne({ _id }, { ...doc, ...found }, { upsert: true });
       return {
         connection: _id,

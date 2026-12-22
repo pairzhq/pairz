@@ -9,6 +9,7 @@ import actionMcpAuthorize from "./actions/mcp.authorize.ts";
 import actionMcpCallback from "./actions/mcp.callback.ts";
 import actionMcpConnect from "./actions/mcp.connect.ts";
 import actionMcpDisconnect from "./actions/mcp.disconnect.ts";
+import actionMcpEdit from "./actions/mcp.edit.ts";
 import actionMcpHere from "./actions/mcp.here.ts";
 import actionMcpPending from "./actions/mcp.pending.ts";
 import actionMcpPolicy from "./actions/mcp.policy.ts";
@@ -222,6 +223,34 @@ export const mcpClient: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "mcp.edit": {
+      ...actionMcpEdit,
+      input: {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "clientSecret": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "server"
+        ],
+        "additionalProperties": false
+      },
+    },
     "mcp.here": {
       ...actionMcpHere,
       input: {
@@ -421,8 +450,10 @@ export const mcpClient: Feature = defineFeature({
           "reason": {
             "type": "string",
             "enum": [
+              "changed",
               "expired_no_refresh",
-              "revoked"
+              "revoked",
+              "signed_out"
             ],
             "description": "Why a connection needs its person to sign in again (its `reason`, beside\n`problem`, a sentence to show them): the server ended its sign-in\n(`revoked`), or it ran out with nothing to renew it with (`expired_no_refresh`)."
           },

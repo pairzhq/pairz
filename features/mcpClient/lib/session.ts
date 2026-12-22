@@ -49,10 +49,12 @@ export async function secretOf(
   return await clientSecretOf(ctx, id, doc.secret);
 }
 
-const PROBLEMS: Record<McpReconnectReason, (name: string) => string> = {
-  revoked: (name) => `${name} ended this sign-in. Reconnect to keep using it.`,
+export const PROBLEMS: Record<McpReconnectReason, (name: string) => string> = {
+  revoked: (name) => `${name} ended this sign-in. Sign in again to keep using it.`,
   expired_no_refresh: (name) =>
-    `${name}'s sign-in ran out and can't renew itself. Reconnect to keep using it.`,
+    `${name}'s sign-in ran out and can't renew itself. Sign in again to keep using it.`,
+  changed: (name) => `${name}'s address or client changed. Sign in again to keep using it.`,
+  signed_out: (name) => `${name} wants a sign-in before your agents can use it.`,
 };
 
 const refreshing = new Map<string, Promise<string>>();
@@ -150,7 +152,21 @@ export async function using<T>(
         token = await refresh(ctx, doc._id);
         continue;
       }
-      if (code === "mcp_unauthorized") throw signInAgain(doc.name);
+      if (code === "mcp_unauthorized") {
+        // Refused with no sign-in at all (one that listed its tools to anyone, like
+        // Gmail's): it says so where its person looks, not "Connected".
+        const now = token ? undefined : await connections(ctx).findOne({ _id: doc._id });
+        if (now && !now.tokens) {
+          await connections(ctx).updateOne({ _id: doc._id }, {
+            $set: {
+              status: "needs_reconnect",
+              reason: "signed_out",
+              problem: PROBLEMS.signed_out(doc.name),
+            },
+          });
+        }
+        throw signInAgain(doc.name);
+      }
       if (code === "mcp_scope") {
         const scope = /scope="([^"]*)"/.exec((error as Unauthorized).challenge)?.[1];
         await connections(ctx).updateOne({ _id: doc._id }, {

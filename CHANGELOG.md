@@ -1,3 +1,21 @@
+## 1.0.0-rc.117 — 2026-12-22
+
+### Added
+
+- **Edit an app's settings.** Connected tools cards have "Edit settings": change the server address,
+  Client ID or secret. The saved secret is never shown; leaving it empty keeps it. Changing the
+  address or the client signs everyone out of that app until they sign in again.
+- **Remove an app.** "Remove app" (confirmed) deletes the app's address, its saved client and every
+  sign-in to it. "Disconnect" now says what it does: signs you out and keeps the settings. Only the
+  person who added the app, or a manager of its space, can edit or remove it.
+
+### Fixed
+
+- **No more "Connected" without a sign-in.** A server that lists its tools before anyone signs in
+  but offers a sign-in (Google Workspace's Gmail MCP) now starts the sign-in on Connect, as does any
+  connection given a Client ID. A call the server refuses for want of a sign-in turns the card to
+  "Sign in again", which also repairs connections saved wrongly before.
+
 ## 1.0.0-rc.116 — 2026-12-22
 
 ### Fixed

@@ -7632,7 +7632,7 @@ What `mcp.connect` answers for a server that waits for the org's yes: nothing re
 
 ```ts
 import type { McpReconnectReason } from "pairz/features/mcpClient/contract";
-type McpReconnectReason = "revoked" | "expired_no_refresh"
+type McpReconnectReason = "revoked" | "expired_no_refresh" | "changed" | "signed_out"
 ```
 
 Why a connection needs its person to sign in again (its `reason`, beside
