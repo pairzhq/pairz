@@ -321,7 +321,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.115`.
+It ships with `pairz@1.0.0-rc.116`.
 
 ## What it does on its own
 
