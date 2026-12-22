@@ -107,7 +107,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`chat`](chat.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.117`.
+It ships with `pairz@1.0.0-rc.118`.
 
 ## Listing
 
