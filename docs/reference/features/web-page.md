@@ -56,7 +56,7 @@ It also reads `theme`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.115`.
+It ships with `pairz@1.0.0-rc.116`.
 
 ## Listing
 

@@ -1,3 +1,12 @@
+## 1.0.0-rc.116 — 2026-12-22
+
+### Fixed
+
+- **Signing in again with your own OAuth client.** rc.114 let a person give a Client ID and secret
+  for an app that registers no clients (Google Workspace's MCP servers), but only the first sign-in
+  used them: "Sign in again" and "Finish sign-in" (`mcp.authorize`) started without them and failed
+  ("registers no clients by itself"). They now use the client the server was added with.
+
 ## 1.0.0-rc.115 — 2026-12-22
 
 ### Fixed
