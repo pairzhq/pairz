@@ -397,7 +397,9 @@ each(
         script: ({ messages, last }) => {
           const said = text(last);
           // A run of it given a task: it does it.
-          const task = said.match(/^You → yourself: Research (\w+)$/)?.[1];
+          const task = said.match(
+            /^Your lead \(you, in the main conversation\) asks: Research (\w+)$/,
+          )?.[1];
           if (task) return `${task} done`;
           // Its first run, asked by ana: two tasks, in parallel.
           if (said === "ana: go") {
@@ -419,7 +421,9 @@ each(
     assertEquals([a.from, a.to, a.mode], ["lead", ["lead"], "await"]);
     // A run of it in each subthread, and its first again here, once both answered.
     assertEquals(new Set(await turns("lead")), new Set([thread, a.subthread, b.subthread]));
-    const copy = calls.find((c) => text(c.messages.at(-1)!) === "You → yourself: Research A")!;
+    const copy = calls.find((c) =>
+      text(c.messages.at(-1)!) === "Your lead (you, in the main conversation) asks: Research A"
+    )!;
     // It reads the task as sent to it, after what it inherited and the marker; its line says
     // it's its own message.
     assertEquals(copy.messages.at(-2)!, { role: "user", text: STARTS });
@@ -436,8 +440,8 @@ each(
     );
     assertMatch(both, /^Both: /);
     assertEquals(both.slice("Both: ".length).split(" | ").sort(), [
-      `[in subthread ${a.subthread} "Research A"] You → yourself: A done`,
-      `[in subthread ${b.subthread} "Research B"] You → yourself: B done`,
+      `[in subthread ${a.subthread}] lead · Research A (your copy): A done`,
+      `[in subthread ${b.subthread}] lead · Research B (your copy): B done`,
     ]);
     // Its first run's prompt only grew: what it had been sent stayed as it was.
     const first = calls.filter((c) =>
@@ -479,10 +483,14 @@ each(
           script: ({ last, messages }) => {
             const said = text(last);
             // The run in the subthread asks a helper, and resumes with its reply.
-            if (said === "You → yourself: Research A") {
+            if (said === "Your lead (you, in the main conversation) asks: Research A") {
               return { send: [{ to: "helper", text: "help me" }] };
             }
-            if (messages.some((m) => text(m) === "You → yourself: Research A")) return "A done";
+            if (
+              messages.some((m) =>
+                text(m) === "Your lead (you, in the main conversation) asks: Research A"
+              )
+            ) return "A done";
             // Its first run sends it, beside a slow tool: its step commits once that's back.
             if (said === "ana: go") {
               return {
@@ -507,7 +515,10 @@ each(
     );
     await send({ text: "go", from: "ana", to: ["lead"] });
     const there = calls.filter((c) =>
-      c.agent === "lead" && c.messages.some((m) => text(m) === "You → yourself: Research A")
+      c.agent === "lead" &&
+      c.messages.some((m) =>
+        text(m) === "Your lead (you, in the main conversation) asks: Research A"
+      )
     );
     assertEquals(there.length, 2);
     // Its second prompt starts as its first did, and neither has the step that sent it.
@@ -530,19 +541,19 @@ each(
         script: ({ last, messages }) => {
           const said = text(last);
           if (said === "ana: go") return { send: [{ to: "lead", text: "Outer", in: "subthread" }] };
-          if (said === "You → yourself: Outer") {
+          if (said.endsWith(": Outer")) {
             return { send: [{ to: "lead", text: "Inner", in: "subthread" }] };
           }
           // In the inner one: back to the outer one, by its id, and to the top, by in: parent
           // twice over (its own parent first).
-          if (said === "You → yourself: Inner") {
+          if (said.endsWith(": Inner")) {
             const outer = JSON.stringify(messages).match(/in a new subthread, ([^\s;"]+:sub)/)?.[1];
             return { send: [{ to: "lead", text: "Up there", thread: outer }] };
           }
-          if (said === "You → yourself: Up there") {
+          if (said.endsWith(": Up there")) {
             return { send: [{ to: "lead", text: "Up top", in: "parent" }] };
           }
-          if (said === "You → yourself: Up top") return "top done";
+          if (said.endsWith(": Up top")) return "top done";
           return `Back: ${said}`;
         },
       },
@@ -557,7 +568,10 @@ each(
     // Each was answered, and every run of it finished: the first one too, last.
     assertEquals(main.find((m) => m.replyTo === top._id)!.text, "top done");
     assert((await history(outer)).some((m) => m.replyTo === there._id), "Up there unanswered");
-    assertMatch(main.at(-1)!.text!, /^Back: \[in subthread \S+ "Outer"\] You → yourself: Back:/);
+    assertMatch(
+      main.at(-1)!.text!,
+      /^Back: \[in subthread \S+\] lead · Outer \(your copy\): Back:/,
+    );
     await runtime.close();
   },
 );

@@ -124,6 +124,11 @@ export type TerminalInput = {
   scope: Scope;
   /** Environment variables a new shell starts with (its space's, for computers). */
   env?: Record<string, string>;
+  /**
+   * Whose shell, beyond its scope's who: an agent's is the thread its run works in (a subthread
+   * is its own), so runs of it in two threads never share one. Without it, one per who.
+   */
+  session?: string;
   stdin?: string;
   commandId?: string;
   operation?: "interrupt";
@@ -153,6 +158,8 @@ export type TerminalResult = {
  */
 export type TerminalWaitInput = {
   scope: Scope;
+  /** The shell's session, as the command was sent (`TerminalInput`'s). */
+  session?: string;
   commandId: string;
   ms?: number;
   /** Characters from the end of each stream, answered once it ended (default 2,000). */

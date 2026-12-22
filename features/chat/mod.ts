@@ -2081,6 +2081,12 @@ export const chat: Feature = defineFeature({
           "replyTo": {
             "type": "string"
           },
+          "run": {
+            "type": "string"
+          },
+          "sentFrom": {
+            "type": "string"
+          },
           "state": {
             "type": "object"
           },

@@ -32,6 +32,12 @@ interface MessageFields {
   hops?: Integer;
   // The turn that wrote it: its steps, its answer, and what it sent.
   turn?: string;
+  // Sent by a run of an agent to itself elsewhere (its copy, or its lead): the thread that run
+  // works in, so each reads the other as it stands to it (lib/places.ts `Kin`).
+  sentFrom?: string;
+  // A notice's (the system's word that a job ended, `chat.notice`): the run that started the
+  // job. The answer to it goes where that run's answer went: the work was for its asker.
+  run?: string;
   // Sent by a run with a mode (send_message's, a tool's question): `await`, its run waits for
   // the reply (its step's `awaits`); `notify`, its run goes on, and a reply wakes its agent at
   // home. `step` is the step that sent it.

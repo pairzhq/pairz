@@ -1,8 +1,12 @@
 /**
- * Shells, one per space's folder and who (sandbox-lite's terminal). A
- * command answers within about a second with what it wrote, running or done;
- * an empty `stdin` polls for more, other `stdin` goes to the command running,
- * and `interrupt` stops it (SIGINT, then SIGKILL after a grace). Each shell
+ * Shells, one per space's folder, who and session (sandbox-lite's terminal):
+ * an agent's session is the thread its run works in, so two runs of it in two
+ * threads (a subthread is one of its own) never share a shell. A command
+ * answers within about a second with what it wrote, running or done; with its
+ * `commandId`, an empty `stdin` polls for more, other `stdin` goes to it, and
+ * `interrupt` stops it (SIGINT, then SIGKILL after a grace). A new command
+ * (`stdin` without a `commandId`) while the shell runs one is refused
+ * (`busy`), never typed into it: whoever sent it may not be who started it. Each shell
  * keeps its working directory, environment and history while it lives, and
  * goes after 30 minutes unused. A wait (`computer.terminal.wait`) answers
  * once a command ends, with how, the end of what it wrote, and whether its
@@ -344,6 +348,16 @@ export function createShells(
   }, Math.max(10, Math.min(60_000, shellIdleMs / 2)));
   sweeper.unref();
 
+  /** Whose shell: its folder and who, and its session (an agent's thread), when it has one. */
+  const keyOf = (input: { scope: TerminalInput["scope"]; session?: unknown }) => {
+    const key = spaces.key(input.scope);
+    if (input.session === undefined) return key;
+    if (typeof input.session !== "string" || !input.session || input.session.length > 512) {
+      fail("session must be a string of 1 to 512 characters");
+    }
+    return `${key}\u0000${input.session}`;
+  };
+
   const empty = (commandId: string, folder: string, shell?: Shell): TerminalResult => ({
     state: "idle",
     commandId,
@@ -362,7 +376,7 @@ export function createShells(
     async submit(input: TerminalInput): Promise<TerminalResult> {
       const started = Date.now();
       if (closed) fail("The computer is stopping", "stopping");
-      const key = spaces.key(input.scope);
+      const key = keyOf(input);
       const folder = await spaces.folder(input.scope);
       if (input.operation !== undefined && input.operation !== "interrupt") {
         fail(`Unknown operation "${input.operation}"`);
@@ -384,6 +398,16 @@ export function createShells(
         }
       } else if (current && !current.dead) {
         command = current.active;
+        // A new command while one runs: refused, never typed into the one running.
+        if (command?.running && input.stdin) {
+          fail(
+            `This shell is still running command ${command.id} (for ${
+              Math.round((Date.now() - command.started) / 1000)
+            } s): give its commandId to see it, type into it or interrupt it, and send the new ` +
+              "command once it ends (run long ones with start_job).",
+            "busy",
+          );
+        }
       }
       if (!command) {
         if (!input.stdin) return empty(randomUUID(), folder, current);
@@ -475,7 +499,7 @@ export function createShells(
      */
     async wait(input: TerminalWaitInput, signal?: AbortSignal): Promise<TerminalWaited> {
       if (closed) fail("The computer is stopping", "stopping");
-      const key = spaces.key(input.scope);
+      const key = keyOf(input);
       if (typeof input.commandId !== "string" || !input.commandId) fail("commandId is required");
       prune();
       const command = commands.get(input.commandId);

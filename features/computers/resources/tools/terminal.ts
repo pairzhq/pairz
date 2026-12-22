@@ -57,7 +57,10 @@ export default tool({
     if (wrong) return `Error: nothing ran: ${wrong}`;
     // The computer's shell takes a new command as its input, as its program always has; seeing
     // more of a running one is typing nothing into it.
-    const { command, ...rest } = input;
+    // Its shell is its run's thread's (a subthread is its own): another run of it, in another
+    // thread, has its own, and can't see or type into this one's commands.
+    const { command, ...given } = input;
+    const rest = { ...given, ...(ctx.thread ? { session: ctx.thread } : {}) };
     if (command && rest.commandId === undefined) {
       return on(ctx, WORK.terminal, { ...rest, stdin: command }, {
         kind: "terminal",
@@ -94,6 +97,7 @@ async function running(
     id: result.commandId,
     name: command.slice(0, 200),
     scope: where.scope,
+    ...(ctx.thread ? { session: ctx.thread } : {}),
     in: ctx.in ?? where.scope.space,
     agent: ctx.agent,
     thread: ctx.thread,

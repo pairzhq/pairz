@@ -23,6 +23,8 @@ interface JobFields {
   id: string;
   name: string;
   scope: { space: string; folder: string; who: string; [field: string]: unknown };
+  // A command's shell session there (the thread its run worked in), when it was sent with one.
+  session?: string;
   // The space it was started for.
   in: string;
   // Who's told: the agent, at home (the thread its run works in), the run and the tool call that

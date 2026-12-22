@@ -2985,6 +2985,8 @@
             "private",
             "quiet",
             "replyTo",
+            "run",
+            "sentFrom",
             "state",
             "step",
             "stopped",
@@ -3153,6 +3155,12 @@
                 "type": "integer"
               },
               "replyTo": {
+                "type": "string"
+              },
+              "run": {
+                "type": "string"
+              },
+              "sentFrom": {
                 "type": "string"
               },
               "state": {
@@ -6497,6 +6505,7 @@
             "name",
             "run",
             "scope",
+            "session",
             "thread"
           ],
           "schema": {
@@ -6571,6 +6580,9 @@
                   "space",
                   "who"
                 ]
+              },
+              "session": {
+                "type": "string"
               },
               "thread": {
                 "type": "string"

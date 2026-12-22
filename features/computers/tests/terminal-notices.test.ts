@@ -286,6 +286,48 @@ posix("a stop of the run that started a command interrupts it, telling nobody", 
   });
 });
 
+posix(
+  "two runs of the agent, in two threads, use the terminal at once: neither sees nor types into " +
+    "the other's commands, and a busy shell refuses a new one",
+  async () => {
+    await withProgram(async ({ tool }, rt) => {
+      type Answer = TerminalResult & { error?: { code: string; message: string } };
+      const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+      const { thread: other } = await rt.call<{ thread: string }>("chat.send", {
+        text: "and here",
+        in: space,
+      }, { actor: ana });
+      await rt.idle();
+      // The same agent's run in the other thread (its subthread, say).
+      const there = (input: Record<string, unknown>) =>
+        rt.call<Answer>("test.tool", { tool: "terminal", thread: other, input, turn: true }, {
+          actor: ana,
+        });
+      const here = (input: Record<string, unknown>) => tool<Answer>("terminal", input);
+      // At once: here, a command waiting on its input; there, commands of its own.
+      const [waiting, side] = await Promise.all([
+        here({ command: 'read -r name; echo "here got $name"' }),
+        there({ command: "mkdir -p side && cd side && echo side ran" }),
+      ]);
+      assertEquals(waiting.state, "running");
+      assertEquals([side.state, side.stdout, side.cwd], ["idle", "side ran\n", "side"]);
+      // There, a new command runs: it isn't refused, nor typed into the `read` here.
+      assertEquals((await there({ command: "echo still mine" })).stdout, "still mine\n");
+      // Nor can it see or answer this one's command.
+      const peek = await there({ commandId: waiting.commandId, stdin: "intruder\n" });
+      assertEquals(peek.error?.code, "not_found");
+      // Here, a new command while one runs is refused, never typed into it.
+      const busy = await here({ command: "echo second" });
+      assertEquals(busy.error?.code, "busy");
+      assertStringIncludes(busy.error!.message, waiting.commandId);
+      const answered = await here({ commandId: waiting.commandId, stdin: "Ada\n" });
+      assertEquals([answered.state, answered.stdout], ["idle", "here got Ada\n"]);
+      assertEquals((await here({ command: "pwd" })).cwd, ".");
+      assertEquals((await there({ command: "pwd" })).cwd, "side");
+    });
+  },
+);
+
 test("a computer whose program is older than the terminal's wait: as before, no job", async () => {
   const topic = `terminal-notices-test.${crypto.randomUUID()}`;
   const rt = await createRuntime({

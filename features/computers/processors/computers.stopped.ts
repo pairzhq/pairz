@@ -26,7 +26,12 @@ export default {
       if (!modifiedCount) continue;
       await system.unschedule(jobTimer(job._id));
       const [work, input] = job.kind === "terminal"
-        ? [WORK.terminal, { scope: job.scope, commandId: job.id, operation: "interrupt" }]
+        ? [WORK.terminal, {
+          scope: job.scope,
+          ...(job.session ? { session: job.session } : {}),
+          commandId: job.id,
+          operation: "interrupt",
+        }]
         : [WORK.jobsStop, { scope: job.scope, id: job.id }];
       await ctx.workers.call("computer", job.computer, work, input).catch(() => {});
     }

@@ -3,7 +3,13 @@
  * checks off (`deliver`). And agents' answers: to what started their turn, back where work
  * handed over came from, and what a turn that ended without finishing leaves.
  */
-import { type Context, grant, personOf, type TransactionScope } from "../../../runtime/mod.ts";
+import {
+  type Collection,
+  type Context,
+  grant,
+  personOf,
+  type TransactionScope,
+} from "../../../runtime/mod.ts";
 import type { LlmState } from "../../models/contract.ts";
 import type { Approval } from "../collections/approval.ts";
 import type { Live } from "../collections/live.ts";
@@ -138,9 +144,36 @@ async function doneBy(ctx: Context, m: Delivered): Promise<Done[]> {
       continue;
     }
     if (m.stopped || (name === m.from && !apart(m))) continue;
+    // Word along the way from an agent a run of `name` waits on there: that run reads it as it
+    // resumes, with the answer. A turn of its own would be another run, beside the one waiting.
+    if (await awaiting(system, name, m)) continue;
     start(name);
   }
   return done;
+}
+
+/**
+ * Whether `m`, word an agent's run sends along the way (not its answer, nor a question), goes to
+ * `agent` where a run of it waits on that agent's answer (its step's `awaits` still has it).
+ */
+async function awaiting(
+  system: Pick<Collection<Message>, "find">,
+  agent: string,
+  m: Delivered,
+): Promise<boolean> {
+  // A question (sent waiting on its answer) is answered by a turn: only word that waits on nothing.
+  if (!m.turn || !m.hops || m._id === `${m.turn}:reply` || m.subthread || m.mode === "await") {
+    return false;
+  }
+  const asks = await system.find({ from: agent, to: m.from, mode: "await" }, {
+    sort: { at: -1 },
+    limit: 20,
+  });
+  const here = asks.filter((a) => a.home?.thread === m.thread && a.step);
+  if (!here.length) return false;
+  const steps = await system.find({ _id: { $in: [...new Set(here.map((a) => a.step!))] } });
+  const open = new Set(steps.flatMap((s) => s.awaits ?? []));
+  return here.some((a) => open.has(awaitOf(a._id, m.from)));
 }
 
 /**
@@ -175,7 +208,9 @@ const replied = (m: Delivered, sent: Message, owed: string): {
 /**
  * An agent's answer to what started its turn, addressed back to its sender:
  * to nobody when that was an agent's answer (no ping-pong), or when the turn
- * is a notification's (`Turn.notified`). A turn that failed or was stopped
+ * is a notification's (`Turn.notified`). A job's end is the exception: the
+ * work was someone's, so its turn answers what the run that started the job
+ * was asked, as that run did (`askedOf`). A turn that failed or was stopped
  * answers too, so whoever waits on it resumes; a stopped one starts nothing
  * new. It keeps the step it was taking (`taking`, as its live document showed
  * it): what each call returned, or that it never did, for people and for its
@@ -216,10 +251,14 @@ export const answer = async (
     how = { ...rest, failed: true };
   }
   const messages = ctx.db.collection<Message>("message");
-  const [trigger, thread] = await Promise.all([
+  const [started, thread] = await Promise.all([
     messages.findOne({ _id: t.trigger }),
     known ?? ctx.db.collection<Thread>("thread").findOne({ _id: t.thread }),
   ]);
+  // Woken by a job's end: the work was for whoever the run that started the job answered, and
+  // this answers them, as that run did (to them, back where it was handed from, or to nobody).
+  const jobFor = t.notified ? await askedOf(ctx, started) : null;
+  const trigger = jobFor ?? started;
   // A turn ending this way may have been taking a step: it's kept.
   const open = (how.failed || how.stopped) && taking?.calls.length && taking.step !== undefined
     ? taking
@@ -229,7 +268,7 @@ export const answer = async (
   // gets a new turn with it. An agent's answer that started this turn gets none back, so two
   // agents can't answer each other's answers forever; nor does a notification (what an agent's
   // run sent came back), which was no one's question.
-  const echo = !!t.notified || (trigger?.replyTo !== undefined &&
+  const echo = (!!t.notified && !jobFor) || (trigger?.replyTo !== undefined &&
     !!(await agentsNamed(ctx, [trigger.from]))[trigger.from]);
   const reply = {
     _id: `${run}:reply`,
@@ -242,7 +281,9 @@ export const answer = async (
       ? [trigger.from]
       : [],
     text,
-    replyTo: t.trigger,
+    // A job's: a reply to what the run that started it was asked, so whoever waits on that is
+    // answered by it (`deliver`).
+    replyTo: jobFor ? jobFor._id : t.trigger,
     hops: t.hops + 1,
     turn: run,
     ...(how.failed ? { failed: true } : {}),
@@ -310,6 +351,36 @@ export const answer = async (
   // Ended without finishing: what its tools asked people waits on nothing now (as Stop's halt).
   if (how.failed || how.stopped) await unasked(ctx, run);
 };
+
+/**
+ * What the work a notification's turn was woken for was asked, when that work was someone's: the
+ * message its run answered, as its answer says (`<run>:reply`'s `replyTo`). The run is the one a
+ * job's notice (chat.notice's) says started the job, or the one that asked, waiting, what a
+ * later answer replies to (it went on with an earlier answer: chat.replied). Such a turn's
+ * answer replies to that too, so a chain of them answers the first ask. None for anything else
+ * (word a run didn't wait on), for a run with no answer yet, or one that was stopped. As the
+ * system: only it may say whom a run works for.
+ */
+async function askedOf(ctx: Context, started: Message | null): Promise<Message | null> {
+  if (!started) return null;
+  const messages = ctx.as().db.collection<Message>("message");
+  // A job's notice says its run. A later answer to what a run asked waiting (it went on with an
+  // earlier one, chat.replied) is that run's work too: the run that asked.
+  const ask = started.from !== "system" && started.replyTo
+    ? await messages.findOne({ _id: started.replyTo })
+    : null;
+  const run = started.from === "system"
+    ? started.run
+    : ask?.mode === "await"
+    ? ask.turn
+    : undefined;
+  if (!run) return null;
+  const done = await messages.findOne({ _id: `${run}:reply` });
+  if (!done?.replyTo || done.stopped) return null;
+  const asked = await messages.findOne({ _id: done.replyTo });
+  // A notice (answered before notices said whose work they were) is nobody's question.
+  return asked && asked.from !== "system" ? asked : null;
+}
 
 /** The cards still asking what `run`'s tools asked people (its questions): gone, as the system. */
 async function unasked(ctx: Context, run: string) {
