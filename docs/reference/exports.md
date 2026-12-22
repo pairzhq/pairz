@@ -7628,6 +7628,17 @@ type McpPending = {
 
 What `mcp.connect` answers for a server that waits for the org's yes: nothing reached.
 
+### McpReconnectReason
+
+```ts
+import type { McpReconnectReason } from "pairz/features/mcpClient/contract";
+type McpReconnectReason = "revoked" | "expired_no_refresh"
+```
+
+Why a connection needs its person to sign in again (its `reason`, beside
+`problem`, a sentence to show them): the server ended its sign-in
+(`revoked`), or it ran out with nothing to renew it with (`expired_no_refresh`).
+
 ### McpServerStatus
 
 ```ts
@@ -7691,6 +7702,32 @@ type PreregisteredClient = {
 ```
 
 The MCP client feature's contract: its settings and what a connection looks like.
+
+## `pairz/features/mcpClient/web`
+
+### mcpClientWeb
+
+```ts
+import { mcpClientWeb } from "pairz/features/mcpClient/web";
+import web from "pairz/features/mcpClient/web";
+const mcpClientWeb: Feature
+```
+
+MCP client's web front end, for the browser: Connected tools, the person's
+page (`/connected-tools`, a tab of their Settings through the web shell's
+`userMenu`): every app they connected, how each stands, its tools with a
+switch each, connecting another (the catalog's, or one by its address, with
+a sign-in on the app's page or an API key), signing in again, and
+disconnecting; and a space's Tools tab (spaces' `spaceTabs`): the apps
+shared there, which everyone's agents in it use, and the person's own
+there, its managers sharing one or stopping. Add it beside the web shell
+and spaces' front end:
+
+```ts
+await web({ features: [webShell, chatWeb, spacesWeb, mcpClientWeb], root });
+```
+
+- Everything in `pairz/features/mcpClient/contract`.
 
 ## `pairz/features/memory`
 

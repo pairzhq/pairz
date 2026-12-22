@@ -1,3 +1,30 @@
+## 1.0.0-rc.112 — 2026-12-22
+
+### Added
+
+- **Connected tools screens.** `mcpClient` has its own pages in the web kit: a "Connected tools" tab
+  in Settings (the person's own apps, in every space) and a "Tools" tab in each space (its shared
+  apps and the person's own). Connect from the catalog or by address, with a sign-in or an API key;
+  see each app's tools, read-only or "can change things · asks first"; switch a tool off; sign in
+  again when a sign-in ended; disconnect, which deletes its credentials. Light, dark and phone
+  layouts. One request loads a screen: `mcp.here { space? }`, with no token or secret in it.
+- **Shared connections (service accounts).** A space's managers connect a team or bot account for
+  everyone there (`mcp.connect { …, shared: true }`, or `mcp.set { shared }`). Everyone's turns in
+  that space use it, as that account, and only there. Never the org's catalog servers nor a personal
+  one.
+- `mcpClient.loopback`: reach an MCP server on `localhost`/`127.0.0.1`/`[::1]` over HTTP, for local
+  tests only. Off, only public HTTPS addresses.
+- `scripts/plain-mcp-server.ts`: an MCP test server with no sign-in (an API key per caller; three
+  read-only tools and one that changes things).
+
+### Fixed
+
+- **A person's MCP sign-in stays theirs.** An unshared connection is used only on turns its owner
+  started, resumed turns included: in a shared space, another member's turn (or a reply that resumes
+  it) no longer reaches someone else's connection. rc.111 let it.
+- A sign-in about to expire renews by itself; one the server ended, or that can't renew, says why
+  (`reason`: `revoked` or `expired_no_refresh`, with a `problem` to show) and asks to reconnect.
+
 ## 1.0.0-rc.111 — 2026-12-19
 
 ### Fixed
