@@ -1,3 +1,16 @@
+## 1.0.0-rc.113 — 2026-12-22
+
+### Changed
+
+- **The models catalog is models.dev's of 2026-12-22.** It adds Claude Opus 5.6 and Sonnet 5.6 and
+  GPT-6.3 Astra, at their predecessors' prices, so apps can name them and their uses are priced.
+  Gemini 3.8 Flash, Gemini 4 Carbon and Gemini 4 Argon now cost what Google charges since its price
+  change (twice what they did). Models models.dev no longer lists are gone from it (Groq's Llama 3.3
+  70B among them): an app that still names one prices it with a `cost` resource.
+- **The computer program says why a lasting drop keeps it away.** rc.111 logged why a connection was
+  lost; a retry now also logs its cause when it differs from the last one said ("still reconnecting
+  (<why>), attempt N…"): one line per new cause, not one per attempt.
+
 ## 1.0.0-rc.112 — 2026-12-22
 
 ### Added
