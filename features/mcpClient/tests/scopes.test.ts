@@ -100,7 +100,9 @@ function bigTools(url: string) {
 const SIGNIN = { dynamic: "http://localhost:9557/mcp", document: "http://localhost:9558/mcp" };
 /** An authorization server that registers no clients, by either way (Google Workspace's). */
 const NO_REGISTRATION = "http://localhost:9571/mcp";
-const ISSUERS = [...Object.values(SIGNIN), NO_REGISTRATION];
+/** Gmail's way: it lists its tools to anyone, and signs in (no registration) for using them. */
+const LISTS_OPENLY = "http://localhost:9572/mcp";
+const ISSUERS = [...Object.values(SIGNIN), NO_REGISTRATION, LISTS_OPENLY];
 const issuerOf = (url: string) =>
   ISSUERS.map((u) => new URL(u).origin).find((o) => url.startsWith(o));
 
@@ -145,7 +147,9 @@ function server(reached: Reached, plain: ReturnType<typeof plainMcp>) {
           refresh_token: "again",
         });
       }
-      if (url === mcp && !auth) {
+      const method = url === mcp && init.body ? JSON.parse(String(init.body)).method : undefined;
+      const openly = mcp === LISTS_OPENLY && method !== "tools/call";
+      if (url === mcp && !auth && !openly) {
         return new Response(null, {
           status: 401,
           headers: {
@@ -275,6 +279,36 @@ async function setup(
               await db.collection("mcpServer").deleteOne({ _id: doc!.server as string });
               await db.collection("mcpConnection").updateOne({ _id: input.connection }, {
                 $unset: { server: "" },
+              });
+              return {};
+            },
+          }),
+          // What's kept of an entry and connections to it, secrets included (only as whether they're there).
+          "probe.kept": defineAction({
+            input: { type: "object" },
+            run: async (ctx, input: { server: string }) => {
+              const db = ctx.as().db;
+              const entry = await db.collection("mcpServer").findOne({ _id: input.server });
+              const docs = await db.collection("mcpConnection").find({ server: input.server });
+              return {
+                entry: entry
+                  ? { url: entry.url, clientId: entry.clientId ?? null, secret: !!entry.secret }
+                  : null,
+                connections: docs.map((d) => ({
+                  person: d.person,
+                  status: d.status,
+                  url: d.url,
+                  tokens: !!d.tokens,
+                })),
+              };
+            },
+          }),
+          // A connection's fields set as given (a state from before a fix).
+          "probe.patch": defineAction({
+            input: { type: "object" },
+            run: async (ctx, input: { connection: string; set: Record<string, unknown> }) => {
+              await ctx.as().db.collection("mcpConnection").updateOne({ _id: input.connection }, {
+                $set: input.set,
               });
               return {};
             },
@@ -1420,6 +1454,240 @@ for (const [kind, store] of Object.entries(stores)) {
         [form2.get("client_id"), form2.get("client_secret"), form2.get("code")],
         ["anas-client.apps.example", "anas-client-secret", "again-from-google"],
       );
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: a server that lists its tools to anyone but signs in (Gmail's) is signed in to, never "connected" without it`, async () => {
+    const { rt, reached } = await setup(store);
+    try {
+      type Row = { connection: string; name: string; status: string; reason?: string };
+      const rows = async () =>
+        (await rt.call<{ connections: Row[] }>("mcp.here", {}, { actor: ana })).connections;
+      // No client of its own, at a server that registers none: said, and nothing kept as connected.
+      const said = await rt.call("mcp.connect", { url: LISTS_OPENLY, name: "gmail" }, {
+        actor: ana,
+      }).then(() => "", (error) => String((error as Error).message));
+      assert(/registers no clients by itself/.test(said), said);
+      assertEquals(await rows(), []);
+      const started = await rt.call<McpConnected>("mcp.connect", {
+        url: LISTS_OPENLY,
+        name: "gmail",
+        clientId: "anas-client",
+        clientSecret: "anas-secret",
+      }, { actor: ana });
+      assertEquals([started.status, started.registration], ["signing_in", "typed"]);
+      assertEquals(new URL(started.authorize!).searchParams.get("client_id"), "anas-client");
+      assertEquals((await rows()).map((r) => [r.name, r.status]), [["gmail", "signing_in"]]);
+
+      // One kept "connected" with no sign-in (before this fix): refused, it says to sign in.
+      await rt.call("probe.patch", {
+        connection: started.connection,
+        set: { status: "connected" },
+      });
+      assertEquals(await code(use(rt, started.connection, "whoami", ana)), "mcp_signin");
+      assertEquals(
+        (await rows()).map((r) => [r.status, r.reason]),
+        [["needs_reconnect", "signed_out"]],
+      );
+      // "Sign in again" (connecting its server afresh) signs in, with its client.
+      const again = await rt.call<McpConnected>("mcp.connect", { server: started.server }, {
+        actor: ana,
+      });
+      const authorize = new URL(again.authorize!);
+      assertEquals(authorize.searchParams.get("client_id"), "anas-client");
+      await rt.call("mcp.callback", {
+        state: authorize.searchParams.get("state"),
+        code: "from-google",
+      }, { actor: ana });
+      assertEquals((await rows()).map((r) => r.status), ["connected"]);
+      reached.length = 0;
+      assertEquals(await use(rt, started.connection, "whoami", ana), "ran whoami");
+      assertEquals(reached.filter((r) => r.call).map((r) => r.auth), ["Bearer signed-in"]);
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: editing a server keeps its secret unless a new one is given, never shows it, and an address or client change signs everyone out`, async () => {
+    const { rt, reached } = await setup(store);
+    try {
+      type Row = {
+        connection: string;
+        status: string;
+        reason?: string;
+        server?: string;
+        editable: boolean;
+        clientId?: string;
+        hasSecret?: boolean;
+      };
+      const rows = async (actor: Actor) =>
+        (await rt.call<{ connections: Row[] }>("mcp.here", {}, { actor })).connections;
+      const signIn = async (started: McpConnected, code: string) => {
+        const at = new URL(started.authorize!);
+        const before = reached.length;
+        await rt.call("mcp.callback", { state: at.searchParams.get("state"), code }, {
+          actor: ana,
+        });
+        return new URLSearchParams(reached.slice(before).find((r) => r.form !== undefined)?.form);
+      };
+      const started = await rt.call<McpConnected>("mcp.connect", {
+        url: NO_REGISTRATION,
+        name: "gmail",
+        clientId: "client-1",
+        clientSecret: "secret-1",
+      }, { actor: ana });
+      await signIn(started, "first");
+      const server = started.server!;
+      const kept = () => rt.call<Kept>("probe.kept", { server });
+      type Kept = {
+        entry: { url: string; clientId: string | null; secret: boolean } | null;
+        connections: { person: string; status: string; url: string; tokens: boolean }[];
+      };
+      assertEquals((await kept()).connections.map((c) => [c.status, c.tokens]), [[
+        "connected",
+        true,
+      ]]);
+      const [row] = await rows(ana);
+      assertEquals(
+        [row.server, row.editable, row.clientId, row.hasSecret],
+        [server, true, "client-1", true],
+      );
+
+      // Someone else's personal server: not theirs to see, edit or remove.
+      for (const actor of [bob, gus]) {
+        assertEquals(
+          await code(rt.call("mcp.edit", { server, url: MOVED }, { actor })),
+          "not_found",
+        );
+        assertEquals(await code(rt.call("mcp.remove", { server }, { actor })), "not_found");
+      }
+
+      // The same address and client, no secret: nothing changed, the sign-in stands.
+      const same = await rt.call(
+        "mcp.edit",
+        { server, url: NO_REGISTRATION, clientId: "client-1" },
+        {
+          actor: ana,
+        },
+      );
+      assertEquals((same as { changed: boolean }).changed, false);
+      assertEquals((await kept()).connections.map((c) => [c.status, c.tokens]), [[
+        "connected",
+        true,
+      ]]);
+
+      // A new secret replaces it: the sign-in goes, and the next one uses the new secret.
+      const changed = await rt.call("mcp.edit", { server, clientSecret: "secret-2" }, {
+        actor: ana,
+      });
+      assertEquals((await kept()).entry, {
+        url: NO_REGISTRATION,
+        clientId: "client-1",
+        secret: true,
+      });
+      assertEquals((await kept()).connections.map((c) => [c.status, c.tokens]), [[
+        "needs_reconnect",
+        false,
+      ]]);
+      const here = await rt.call("mcp.here", {}, { actor: ana });
+      const servers = await rt.call("mcp.servers", {}, { actor: ana });
+      const shown = JSON.stringify([changed, same, here, servers]);
+      assert(!/secret-1|secret-2/.test(shown), "a secret showed");
+      assertEquals((await rows(ana)).map((r) => [r.status, r.reason]), [[
+        "needs_reconnect",
+        "changed",
+      ]]);
+      const form = await signIn(
+        await rt.call<McpConnected>("mcp.connect", { server }, { actor: ana }),
+        "second",
+      );
+      assertEquals([form.get("client_id"), form.get("client_secret")], ["client-1", "secret-2"]);
+      // Left out, the saved secret stays: a changed client id alone keeps none of the old client's.
+      await rt.call("mcp.edit", { server, clientId: "client-2" }, { actor: ana });
+      assertEquals((await kept()).entry, {
+        url: NO_REGISTRATION,
+        clientId: "client-2",
+        secret: false,
+      });
+
+      // A new address: no sign-in carries over, and nothing reaches it until its person signs in.
+      const before = reached.length;
+      await rt.call("mcp.edit", { server, url: LISTS_OPENLY, clientSecret: "secret-3" }, {
+        actor: ana,
+      });
+      assertEquals(reached.length, before);
+      assertEquals(
+        (await kept()).connections.map((c) => [c.url, c.status, c.tokens]),
+        [[LISTS_OPENLY, "needs_reconnect", false]],
+      );
+      assertEquals(await code(use(rt, started.connection, "whoami", ana)), "mcp_signin");
+      // No client: none, and no secret.
+      await rt.call("mcp.edit", { server, clientId: "" }, { actor: ana });
+      assertEquals((await kept()).entry, { url: LISTS_OPENLY, clientId: null, secret: false });
+      // Removing it takes the entry, its secret and the connection.
+      await rt.call("mcp.remove", { server }, { actor: ana });
+      assertEquals(await kept(), { entry: null, connections: [] });
+      assertEquals(await rows(ana), []);
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: a space's server: who added it or manages there edits or removes it, for everyone connected; nobody else`, async () => {
+    const { rt, reached, launch } = await setup(store);
+    try {
+      const asked = await rt.call<McpPending>("mcp.connect", {
+        url: SERVER,
+        name: "notes",
+        space: launch,
+      }, { actor: bob });
+      const server = asked.server;
+      await rt.call("mcp.approve", { server, yes: true }, { actor: ana });
+      const bobs = await rt.call<McpConnected>("mcp.connect", { server, token: "bobs" }, {
+        actor: bob,
+      });
+      const anas = await rt.call<McpConnected>("mcp.connect", { server, token: "anas" }, {
+        actor: ana,
+      });
+      type Row = { connection: string; editable: boolean };
+      const editable = async (actor: Actor) =>
+        (await rt.call<{ connections: Row[] }>("mcp.here", { space: launch }, { actor }))
+          .connections.map((r) => r.editable);
+      assertEquals(await editable(bob), [true]);
+      assertEquals(await editable(ana), [true]);
+      // Gus works there, but neither added it nor manages there.
+      await rt.call<McpConnected>("mcp.connect", { server, token: "gus" }, { actor: gus })
+        .catch(() => undefined);
+      assertEquals(
+        await code(rt.call("mcp.edit", { server, url: MOVED }, { actor: gus })),
+        "forbidden",
+      );
+      assertEquals(await code(rt.call("mcp.remove", { server }, { actor: gus })), "forbidden");
+
+      // Who added it moves it: it waits again for the org's yes, and nobody's sign-in carries over.
+      reached.length = 0;
+      const moved = await rt.call<{ status: string }>("mcp.edit", { server, url: MOVED }, {
+        actor: bob,
+      });
+      assertEquals(moved.status, "pending");
+      assertEquals(reached, []);
+      const kept = await rt.call<{
+        connections: { person: string; status: string; url: string; tokens: boolean }[];
+      }>("probe.kept", { server });
+      assertEquals(
+        kept.connections.filter((c) => c.person !== "gus").map((c) => [c.url, c.status, c.tokens])
+          .sort(),
+        [[MOVED, "needs_reconnect", false], [MOVED, "needs_reconnect", false]],
+      );
+      for (const [c, who] of [[bobs, bob], [anas, ana]] as const) {
+        assertEquals(await code(use(rt, c.connection, "whoami", who)), "not_found");
+      }
+      assertEquals(reached, []);
+      // Its space's manager removes it, everyone's connections with it.
+      await rt.call("mcp.remove", { server }, { actor: ana });
+      assertEquals(await rt.call("probe.kept", { server }), { entry: null, connections: [] });
     } finally {
       await rt.close();
     }

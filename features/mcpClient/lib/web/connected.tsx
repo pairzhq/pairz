@@ -43,7 +43,7 @@ export type HereRow = {
   name: string;
   url: string;
   status: "signing_in" | "connected" | "needs_reconnect";
-  reason?: "revoked" | "expired_no_refresh";
+  reason?: "revoked" | "expired_no_refresh" | "changed" | "signed_out";
   /** A sentence for the person, when it needs reconnecting. */
   problem?: string;
   shared?: boolean;
@@ -53,6 +53,12 @@ export type HereRow = {
   where?: string;
   tools: HereTool[];
   toolsOff?: string[];
+  /** Its catalog entry, and whether the caller may edit or remove it. */
+  server?: string;
+  editable?: boolean;
+  clientId?: string;
+  /** A client secret is saved (never shown). */
+  hasSecret?: boolean;
 };
 export type CatalogRow = {
   server: string;
@@ -91,6 +97,8 @@ const problemOf = (error: unknown, fallback: string): string => {
 const REASONS: Record<string, string> = {
   revoked: "access was removed on the app's side",
   expired_no_refresh: "the sign-in ended and this app can't renew it on its own",
+  changed: "its address or client changed",
+  signed_out: "it wants a sign-in first",
 };
 
 /** The person's page (`connected-tools`, `/connected-tools`, a tab of Settings). */
@@ -290,7 +298,7 @@ function Section(
 function StatusBadge({ row }: { row: HereRow }): ReactNode {
   if (row.status === "connected") return <Badge tone="success">Connected</Badge>;
   if (row.status === "signing_in") return <Badge tone="warning">Waiting for sign-in</Badge>;
-  return <Badge tone="destructive">Needs reconnecting</Badge>;
+  return <Badge tone="destructive">Needs sign-in</Badge>;
 }
 
 function Row(
@@ -305,7 +313,8 @@ function Row(
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string>();
   const [problem, setProblem] = useState<string>();
-  const [removing, setRemoving] = useState(false);
+  const [removing, setRemoving] = useState<"disconnect" | "remove">();
+  const [editing, setEditing] = useState(0);
   const off = new Set(row.toolsOff ?? []);
   const on = row.tools.filter((t) => !off.has(t.name ?? t.as)).length;
   const run = async (what: string, work: () => Promise<unknown>, fallback: string) => {
@@ -322,7 +331,11 @@ function Row(
   };
   const reconnect = () =>
     run("reconnect", async () => {
-      const started = await call<Started>("mcp.authorize", { connection: row.connection });
+      // Signed in: again, for the same or more access. Not (or no longer): connect
+      // its server afresh, which signs in if it asks, and reads its tools if not.
+      const started = row.status !== "connected" && row.server
+        ? await call<Started>("mcp.connect", { server: row.server })
+        : await call<Started>("mcp.authorize", { connection: row.connection });
       follow(started);
     }, "Couldn't start the sign-in. Try again.");
   const toggle = (tool: HereTool, value: boolean) => {
@@ -364,12 +377,26 @@ function Row(
           ),
       }]
       : []),
+    ...(row.editable
+      ? [{
+        label: "Edit settings",
+        icon: "pencil" as const,
+        onSelect: () => setEditing((n) => n + 1),
+      }]
+      : []),
     ...(row.mine
       ? [{
         label: "Disconnect",
+        icon: "signout" as const,
+        onSelect: () => setRemoving("disconnect"),
+      }]
+      : []),
+    ...(row.editable && row.server
+      ? [{
+        label: "Remove app",
         icon: "trash" as const,
         tone: "destructive" as const,
-        onSelect: () => setRemoving(true),
+        onSelect: () => setRemoving("remove"),
       }]
       : []),
   ];
@@ -422,7 +449,7 @@ function Row(
                 loading={busy === "reconnect"}
                 onClick={() => void reconnect()}
               >
-                {row.status === "signing_in" ? "Finish sign-in" : "Reconnect"}
+                {row.status === "signing_in" ? "Finish sign-in" : "Sign in again"}
               </Button>
             )
             : null}
@@ -437,7 +464,7 @@ function Row(
               : row.mine
               ? `${row.name} ended this sign-in${
                 row.reason && REASONS[row.reason] ? ` (${REASONS[row.reason]})` : ""
-              }. Reconnect to keep using it.`
+              }. Sign in again to keep using it.`
               : `${row.name} needs its account to sign in again; a manager of this space can reconnect it.`}
           </p>
         )
@@ -475,32 +502,172 @@ function Row(
         )
         : null}
       <Dialog
-        open={removing}
-        onClose={() => setRemoving(false)}
+        open={removing === "disconnect"}
+        onClose={() => setRemoving(undefined)}
         title={`Disconnect ${row.name}?`}
         description={row.shared
-          ? "Everyone's agents in this space stop using it, and its sign-in is deleted here. You can connect it again any time."
-          : "Your agents stop using it, and your sign-in is deleted here. You can connect it again any time."}
+          ? "Everyone's agents in this space stop using it, and its sign-in is deleted. Its settings stay, so it can be signed in again any time."
+          : "Your agents stop using it, and your sign-in is deleted. Its settings stay, so you can sign in again any time."}
         size="sm"
         footer={
           <>
-            <Button onClick={() => setRemoving(false)}>Cancel</Button>
+            <Button onClick={() => setRemoving(undefined)}>Cancel</Button>
             <Button
               variant="destructive"
-              loading={busy === "remove"}
+              loading={busy === "disconnect"}
               onClick={() =>
                 void run(
-                  "remove",
+                  "disconnect",
                   () => call("mcp.disconnect", { connection: row.connection }),
                   "Couldn't disconnect.",
-                ).then(() => setRemoving(false))}
+                ).then(() => setRemoving(undefined))}
             >
               Disconnect
             </Button>
           </>
         }
       />
+      <Dialog
+        open={removing === "remove"}
+        onClose={() => setRemoving(undefined)}
+        title={`Remove ${row.name}?`}
+        description={`Deletes ${row.name}'s address and saved client, and every sign-in to it${
+          row.in === "@" ? "" : ", everyone's"
+        }. Agents stop using it. To use it again, connect it as a new app.`}
+        size="sm"
+        footer={
+          <>
+            <Button onClick={() => setRemoving(undefined)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              loading={busy === "remove"}
+              onClick={() =>
+                void run(
+                  "remove",
+                  () => call("mcp.remove", { server: row.server }),
+                  "Couldn't remove it.",
+                ).then(() => setRemoving(undefined))}
+            >
+              Remove
+            </Button>
+          </>
+        }
+      />
+      <EditDialog
+        key={editing}
+        open={editing > 0}
+        row={row}
+        call={call}
+        onClose={() => setEditing(0)}
+        onDone={() => (setEditing(0), void reload())}
+      />
     </li>
+  );
+}
+
+/** A server's settings: its address and the OAuth client it signs in with. The secret is never shown. */
+function EditDialog(
+  { open, row, call, onClose, onDone }: {
+    open: boolean;
+    row: HereRow;
+    call: Call;
+    onClose(): void;
+    onDone(): void;
+  },
+): ReactNode {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const raw = String(form.get("url") ?? "").trim();
+    const clientId = String(form.get("clientId") ?? "").trim();
+    const clientSecret = String(form.get("clientSecret") ?? "").trim();
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      return setProblem("That isn't a web address. It starts with https://");
+    }
+    const loopback = url.hostname === "127.0.0.1" || url.hostname === "localhost";
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+      return setProblem("Use the app's https:// address.");
+    }
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await call("mcp.edit", {
+        server: row.server,
+        url: url.href,
+        clientId,
+        // Never kept here: sent once, and sealed by the server. Empty keeps the saved one.
+        ...(clientSecret ? { clientSecret } : {}),
+      });
+      onDone();
+    } catch (error) {
+      setProblem(problemOf(error, "Couldn't save. Check the address."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      busy={busy}
+      title={`Edit ${row.name}`}
+      description="Changing the address or the client signs everyone out of it, until they sign in again."
+    >
+      {problem ? <Notice tone="destructive" role="alert">{problem}</Notice> : null}
+      <form className="mcp-form" onSubmit={(e) => void submit(e)}>
+        <Field label="Server address" hint="The app's MCP address">
+          {(control) => (
+            <Input
+              {...control}
+              name="url"
+              type="url"
+              required
+              defaultValue={row.url}
+              inputMode="url"
+              autoComplete="off"
+            />
+          )}
+        </Field>
+        <Field label="Client ID" hint="Your own OAuth client. Leave empty to let the app decide.">
+          {(control) => (
+            <Input
+              {...control}
+              name="clientId"
+              maxLength={500}
+              defaultValue={row.clientId ?? ""}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          )}
+        </Field>
+        <Field
+          label="Client secret"
+          hint={row.hasSecret
+            ? "One is saved, and never shown. Leave this empty to keep it."
+            : "Kept sealed; nobody sees it again, agents included."}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              name="clientSecret"
+              type="password"
+              maxLength={2000}
+              placeholder={row.hasSecret ? "Saved" : ""}
+              autoComplete="new-password"
+            />
+          )}
+        </Field>
+        <div className="mcp-form-foot">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" loading={busy}>Save</Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

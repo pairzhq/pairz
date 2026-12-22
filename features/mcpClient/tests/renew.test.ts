@@ -180,7 +180,7 @@ for (const [kind, store] of Object.entries(stores)) {
       assertEquals(await code(use(connection)), "mcp_signin");
       const lost = await doc(connection);
       assertEquals([lost.status, lost.reason], ["needs_reconnect", "revoked"]);
-      assertEquals(lost.problem, "notes ended this sign-in. Reconnect to keep using it.");
+      assertEquals(lost.problem, "notes ended this sign-in. Sign in again to keep using it.");
       // Signing in again clears it.
       server.state.revoked = false;
       const again = await rt.call<McpConnected>("mcp.authorize", { connection }, { actor: ana });

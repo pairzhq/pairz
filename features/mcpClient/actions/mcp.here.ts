@@ -11,6 +11,7 @@ import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
 import { may, must, namesFor } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
+import { mayChange, servers } from "../lib/catalog.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
 import { appAddress, CALLBACK_PATH, settingsOf } from "../lib/settings.ts";
@@ -32,6 +33,11 @@ export type McpHereRow = {
   tools: { as: string; name: string; title?: string; readOnly?: boolean }[];
   toolsOff: string[];
   off: string[];
+  /** Its catalog entry, and what of it the caller may see and change: never its secret. */
+  server?: string;
+  editable: boolean;
+  clientId?: string;
+  hasSecret?: boolean;
 };
 
 export default defineAction({
@@ -62,6 +68,14 @@ export default defineAction({
     );
     const owners = [...new Set(found.map((d) => d.person))];
     const names = await namesFor(ctx, owners).catch(() => ({} as Record<string, string>));
+    const ids = [...new Set(found.flatMap((d) => d.server ? [d.server] : []))];
+    const entries = new Map(
+      ids.length
+        ? (await servers(ctx).find({ _id: { $in: ids } })).map((e) => [e._id, e] as const)
+        : [],
+    );
+    const editable = new Map<string, boolean>();
+    for (const [id, entry] of entries) editable.set(id, await mayChange(ctx, entry));
     const rows: McpHereRow[] = found.map((doc) => ({
       connection: doc._id,
       name: doc.name,
@@ -88,6 +102,17 @@ export default defineAction({
       })),
       toolsOff: doc.toolsOff ?? [],
       off: doc.off ?? [],
+      ...(() => {
+        const entry = doc.server ? entries.get(doc.server) : undefined;
+        if (!entry) return { editable: false };
+        const mayEdit = !!editable.get(entry._id);
+        return {
+          server: entry._id,
+          editable: mayEdit,
+          ...(mayEdit && entry.clientId ? { clientId: entry.clientId } : {}),
+          ...(mayEdit && entry.secret ? { hasSecret: true } : {}),
+        };
+      })(),
     }));
     rows.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
     const catalog = (await ctx.call<{ space: string }[]>("mcp.servers", {}))
