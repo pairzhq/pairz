@@ -3,25 +3,93 @@
 # computer program runs too (macOS is checked on a Mac before tagging). Each
 # runtime's test files are split across machines (shards) that run side by side,
 # so a run takes about as long as its slowest shard; checks that look at the
-# whole tree (format, types, the packages) run once, beside them. It runs on
-# every push to main (a merged pull request), once for each commit, and a release
-# publishes only a commit whose run here passed (publish.yml checks it). On demand
-# (Actions → Test → Run workflow) it's only for seeing a CI-only failure again while
-# fixing it. Run what a change touches locally before merging it.
+# whole tree (format, types, the packages) run once, beside them.
+#
+# Which tests: a push to main (a merged pull request) runs only the test files its change
+# reaches (scripts/affected.ts: Deno's import graph of the tests, made each run; runtime/,
+# stores/, testing/, the configs, lock files and this workflow run everything, and so does
+# whatever the graph can't place; a release's version bump alone runs nothing), on as many
+# shards as those files need. publish.yml publishes a tag once this run for its commit passed.
+# A run on demand runs every test, or with `since` (a commit) only what changed after it, to
+# see what a push would select. Run what a change touches locally before merging it.
 name: Test
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      since:
+        description: "Only the tests changed since this commit (empty: every test)"
+        required: false
+        default: ""
 
 # Each commit pushed to main has a run of its own, never cancelled: a release needs its verdict.
-# Elsewhere (a run on demand), a newer run for the same ref cancels the one before it.
+# A run on demand cancels the one before it on the same ref.
 concurrency:
-  group: test-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: test-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
+  # Which test files this run takes, and on how many shards of each runtime: the full suite's
+  # counts (Deno 3, Node 4, Bun 2, Windows 4) scaled to the share of files taken, one at least.
+  select:
+    name: which tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      count: ${{ steps.pick.outputs.count }}
+      files: ${{ steps.pick.outputs.files }}
+      linux: ${{ steps.pick.outputs.linux }}
+      windows: ${{ steps.pick.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          SINCE: ${{ inputs.since }}
+        run: |
+          since=""
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then since="$BEFORE"; fi
+          if [ "$EVENT" = workflow_dispatch ] && [ -n "$SINCE" ]; then since="$SINCE"; fi
+          # A first push, or a force push whose old commit is gone: there's nothing to diff.
+          if [ -n "$since" ] && ! git cat-file -e "$since^{commit}" 2>/dev/null; then
+            echo "::notice::$since isn't here: every test"; since=""
+          fi
+          if [ -z "$since" ]; then
+            deno run -A scripts/affected.ts --all > "$RUNNER_TEMP/files"
+          elif ! deno run -A scripts/affected.ts "$since" "$GITHUB_SHA" > "$RUNNER_TEMP/files"; then
+            echo "::warning::the selection failed: every test"
+            deno run -A scripts/affected.ts --all > "$RUNNER_TEMP/files"
+          else
+            deno run -A scripts/affected.ts --why "$since" "$GITHUB_SHA" | head -200 || true
+          fi
+          total=$(deno run -A scripts/affected.ts --all | wc -l)
+          count=$(grep -c . "$RUNNER_TEMP/files" || true)
+          echo "::notice::$count of $total test files${since:+ (changed since ${since:0:9})}"
+          shards() { [ "$count" -eq 0 ] && echo 0 || echo $(( ($1 * count + total - 1) / total )); }
+          d=$(shards 3); n=$(shards 4); b=$(shards 2); w=$(shards 4)
+          linux=$(jq -cn --argjson d "$d" --argjson n "$n" --argjson b "$b" '{include: (
+            [range(1; $d + 1) | {runtime: "deno", shard: ., of: $d}] +
+            [range(1; $n + 1) | {runtime: "node", shard: ., of: $n}] +
+            [range(1; $b + 1) | {runtime: "bun", shard: ., of: $b}])}')
+          windows=$(jq -cn --argjson w "$w" '{os: ["windows-latest"], shard: [range(1; $w + 1)], of: [$w]}')
+          {
+            echo "count=$count"
+            echo "linux=$linux"
+            echo "windows=$windows"
+            echo "files<<FILES_END"
+            cat "$RUNNER_TEMP/files"
+            echo "FILES_END"
+          } >> "$GITHUB_OUTPUT"
+
   # What looks at the whole tree: once.
   checks:
     name: deno (format, types, JSR packages)
@@ -83,19 +151,11 @@ jobs:
   # Bun's by every n-th file of the same list (Deno's `exclude` left out, as `deno test` does).
   test:
     name: ${{ matrix.runtime }} ${{ matrix.shard }}/${{ matrix.of }}
+    needs: select
+    if: needs.select.outputs.count != '0'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { runtime: deno, shard: 1, of: 3 }
-          - { runtime: deno, shard: 2, of: 3 }
-          - { runtime: deno, shard: 3, of: 3 }
-          - { runtime: node, shard: 1, of: 4 }
-          - { runtime: node, shard: 2, of: 4 }
-          - { runtime: node, shard: 3, of: 4 }
-          - { runtime: node, shard: 4, of: 4 }
-          - { runtime: bun, shard: 1, of: 2 }
-          - { runtime: bun, shard: 2, of: 2 }
+      matrix: ${{ fromJSON(needs.select.outputs.linux) }}
     runs-on: ubuntu-latest
     # A test that hangs fails here, instead of holding a runner for GitHub's 6 hours.
     timeout-minutes: 25
@@ -112,6 +172,7 @@ jobs:
       PAIRZ_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/pairz_test
       SHARD: ${{ matrix.shard }}
       OF: ${{ matrix.of }}
+      FILES: ${{ needs.select.outputs.files }}
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
@@ -128,41 +189,45 @@ jobs:
       - name: Deno's tests, this shard's files
         if: matrix.runtime == 'deno'
         run: |
-          files=$(git ls-files '*.test.ts' '*.test.tsx' | grep -v '^testing/fixtures/compiler/' |
-            awk -v n="$OF" -v k="$SHARD" '(NR - 1) % n == k - 1')
+          files=$(printf '%s\n' "$FILES" | grep . | awk -v n="$OF" -v k="$SHARD" '(NR - 1) % n == k - 1')
+          [ -n "$files" ] || { echo "no files on this shard"; exit 0; }
           deno test -A --unstable-no-legacy-abort $files
+      # Node runs the .ts tests (its type stripping takes no .tsx).
       - name: Node's tests, this shard's files
         if: matrix.runtime == 'node'
-        run: node --test --test-concurrency=1 --test-shard="$SHARD/$OF" "**/*.test.ts"
+        run: |
+          files=$(printf '%s\n' "$FILES" | grep '\.test\.ts$' || true)
+          [ -n "$files" ] || { echo "no .ts test files"; exit 0; }
+          node --test --test-concurrency=1 --test-shard="$SHARD/$OF" $files
       - name: Bun's tests, this shard's files
         if: matrix.runtime == 'bun'
         run: |
-          files=$(git ls-files '*.test.ts' '*.test.tsx' | grep -v '^testing/fixtures/compiler/' |
-            awk -v n="$OF" -v k="$SHARD" '(NR - 1) % n == k - 1 { print "./" $0 }')
+          files=$(printf '%s\n' "$FILES" | grep . | awk -v n="$OF" -v k="$SHARD" '(NR - 1) % n == k - 1 { print "./" $0 }')
+          [ -n "$files" ] || { echo "no files on this shard"; exit 0; }
           bun test --timeout 60000 $files
 
   # Node on the desktops people run the computer program on. GitHub runs service
   # containers on Linux only, so these run without PostgreSQL (its tests skip).
   node:
-    name: node (${{ matrix.os }}) ${{ matrix.shard }}/4
+    name: node (${{ matrix.os }}) ${{ matrix.shard }}/${{ matrix.of }}
+    needs: select
+    if: needs.select.outputs.count != '0'
     strategy:
       fail-fast: false
-      matrix:
-        # macOS is off for now: Pairz is developed and checked on a Mac before a tag, and
-        # GitHub's macOS runners can queue for longer than the rest of the run takes.
-        # os: [macos-latest, windows-latest]
-        os: [windows-latest]
-        shard: [1, 2, 3, 4]
+      # Windows, on as many shards as select says. macOS is off for now: Pairz is developed and
+      # checked on a Mac before a tag, and GitHub's macOS runners can queue for longer than the
+      # rest of the run takes.
+      matrix: ${{ fromJSON(needs.select.outputs.windows) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    env:
+      FILES: ${{ needs.select.outputs.files }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
-      - run: node --test --test-concurrency=1 --test-shard="${{ matrix.shard }}/4" "**/*.test.ts"
-        if: runner.os != 'Windows'
       # Every test file but these, which can't run on Windows yet. Each finds files by
       # `new URL(…, import.meta.url).pathname`, which is "/D:/…" there, not a path:
       # `fileURLToPath` fixes it, and then its line goes.
@@ -178,5 +243,6 @@ jobs:
             testing/styles.test.ts
             runtime/tests/runtime.test.ts
         run: |
-          files=$(git ls-files '*.test.ts' | grep -vxF -f <(printf '%s\n' "$NOT_YET" | sed '/^$/d'))
-          node --test --test-concurrency=1 --test-shard="${{ matrix.shard }}/4" $files
+          files=$(printf '%s\n' "$FILES" | grep '\.test\.ts$' | grep -vxF -f <(printf '%s\n' "$NOT_YET" | sed '/^$/d') || true)
+          [ -n "$files" ] || { echo "no files for Windows"; exit 0; }
+          node --test --test-concurrency=1 --test-shard="${{ matrix.shard }}/${{ matrix.of }}" $files
