@@ -443,7 +443,8 @@ function Row(
               return (
                 <li key={tool.as} className="mcp-tool">
                   <div className="mcp-tool-text">
-                    <span className="mcp-tool-name">{tool.title ?? name}</span>
+                    <span className="mcp-tool-name">{name}</span>
+                    {tool.title ? <span className="mcp-tool-about">{tool.title}</span> : null}
                     {tool.readOnly
                       ? <span className="mcp-tool-kind">Reads only</span>
                       : (
@@ -456,7 +457,7 @@ function Row(
                     size="sm"
                     checked={!off.has(name)}
                     disabled={!canChange || busy === `tool:${name}`}
-                    label={`${tool.title ?? name}: let agents use it`}
+                    label={`${name}: let agents use it`}
                     onChange={(value) => void toggle(tool, value)}
                   />
                 </li>
