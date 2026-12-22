@@ -109,7 +109,8 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [identity](docs/reference/features/identity.md) (5 kB): Identity: who people are and what proves it.
 - [maintenance](docs/reference/features/maintenance.md) (8 kB): Maintenance: HTTP endpoints for an app's operators, for when they can't reach its database themselves (a client's network that keeps their database user out).
 - [mcp](docs/reference/features/mcp.md) (23 kB): MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools.
-- [mcpClient](docs/reference/features/mcpClient.md) (12 kB): MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
+- [mcpClient](docs/reference/features/mcpClient.md) (13 kB): MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.
+- [mcpClient-web](docs/reference/features/mcpClient-web.md) (2 kB): MCP client's web front end, for the browser.
 - [memory](docs/reference/features/memory.md) (9 kB): Memory: what agents know across conversations.
 - [memory-extraction](docs/reference/features/memory-extraction.md) (2 kB): Memories that arrive on their own: the extractor model reads every few messages, and what a conversation said before going quiet.
 - [memory-terminal](docs/reference/features/memory-terminal.md) (1 kB): Memory's terminal front end: how a memory looks there, and `/memories`.

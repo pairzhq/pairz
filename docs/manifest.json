@@ -449,6 +449,11 @@
           "description": "MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools."
         },
         {
+          "title": "mcpClient-web",
+          "slug": "reference/features/mcpClient-web",
+          "description": "MCP client's web front end, for the browser."
+        },
+        {
           "title": "memory",
           "slug": "reference/features/memory",
           "description": "Memory: what agents know across conversations."

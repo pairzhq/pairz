@@ -1,6 +1,7 @@
 /**
  * How the computer program connects again after a connection drops (lib/program/reconnect.ts):
- * it says why the connection was lost, once per drop, then waits as oxian-js would.
+ * it says why the connection was lost, and why it still can't connect when that changes, then
+ * waits as oxian-js would.
  */
 import { assert, assertEquals } from "@std/assert";
 import { reconnects, whyOf } from "../lib/program/reconnect.ts";
@@ -22,6 +23,27 @@ test("a drop says why, once: its error, with what caused it (a socket's close co
   assert(waits[0]! >= 200 && waits[0]! <= 300, `first wait ${waits[0]}`);
   assert(waits.every((ms) => ms !== null && ms <= 36_000), `waits ${waits}`);
   assert(waits.at(-1)! >= 24_000, `last wait ${waits.at(-1)}`);
+});
+
+test("a drop that lasts says why it still can't connect, once for each new cause", async () => {
+  const said: string[] = [];
+  const delay = reconnects((why, attempt) => said.push(`${attempt}: ${why}`));
+  const lost = { code: "connection_lost", message: "connection lost" };
+  const refused = { code: "ECONNREFUSED", message: "connect refused" };
+  const bad = { code: "handshake_failed", message: "unexpected response 530" };
+  for (
+    const [attempt, error] of [[1, lost], [2, refused], [3, refused], [4, bad], [5, bad]] as const
+  ) {
+    await delay({ attempt, error, credentialKind: "resume" });
+  }
+  // A new drop says why again, even for the same cause.
+  await delay({ attempt: 1, error: bad, credentialKind: "resume" });
+  assertEquals(said, [
+    "1: connection_lost connection lost",
+    "2: ECONNREFUSED connect refused",
+    "4: handshake_failed unexpected response 530",
+    "1: handshake_failed unexpected response 530",
+  ]);
 });
 
 test("an error with nothing to say is said so; a long one is cut to a line", () => {

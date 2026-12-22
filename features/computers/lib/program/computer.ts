@@ -325,8 +325,13 @@ export async function startComputer(options: ComputerOptions): Promise<Computer>
         capacity: 256,
         workloads,
         // A drop says why (the reconnect itself says "connected again").
-        reconnectDelay: reconnects((why) => {
-          if (connected) log(`connection lost (${why}); reconnecting…`);
+        reconnectDelay: reconnects((why, attempt) => {
+          if (!connected) return;
+          log(
+            attempt === 1
+              ? `connection lost (${why}); reconnecting…`
+              : `still reconnecting (${why}), attempt ${attempt}…`,
+          );
         }),
       });
       void watch(worker);
