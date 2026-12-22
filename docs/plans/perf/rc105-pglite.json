@@ -1,6 +1,6 @@
 {
   "bench": {
-    "version": "1.0.0-rc.114",
+    "version": "1.0.0-rc.115",
     "commit": "437a9d743",
     "store": "pglite",
     "turns": 50,

@@ -1,3 +1,13 @@
+## 1.0.0-rc.115 — 2026-12-22
+
+### Fixed
+
+- **Signing in to Google Workspace's MCP servers.** Their resource metadata names the authorization
+  server `https://accounts.google.com/`, and Google's own metadata names itself
+  `https://accounts.google.com`. The client compared the two as text and refused the sign-in ("The
+  authorization server's metadata names another"). It now compares them as URLs: the same address
+  written two ways is one issuer, and metadata naming a different one is still refused.
+
 ## 1.0.0-rc.114 — 2026-12-22
 
 ### Added
