@@ -13,6 +13,7 @@
  */
 import { defineAction, principalOf } from "../../../runtime/mod.ts";
 import { checkOff, type Home } from "../lib/awaits.ts";
+import type { Message } from "../collections/message.ts";
 import type { Integer } from "../lib/types.ts";
 
 // What came back, and to which run. Its comments are `//`: a doc comment would be a description
@@ -46,8 +47,13 @@ export default defineAction({
     const system = ctx.as();
     const home = input.home as Home;
     if (input.mode === "await") {
-      const found = await checkOff(system, input.step!, [input.entry!], home);
-      return found ? {} : { missed: true };
+      // Checked off already (a later answer to what was asked: the one a job's end woke its
+      // agent for, lib/delivery.ts `askedOf`): its run went on without it, so it's word, below.
+      const step = await system.db.collection<Message>("message").findOne({ _id: input.step! });
+      if (!step?.awaits || step.awaits.includes(input.entry!)) {
+        const found = await checkOff(system, input.step!, [input.entry!], home);
+        return found ? {} : { missed: true };
+      }
     }
     // A person's reply is theirs to be answered; an agent's (its answer) is a notification, which
     // answers nobody and works for whom the run worked. A person’s reply uses their own authority.

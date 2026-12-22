@@ -104,7 +104,13 @@ async function waitOn(
   if (terminal && !serves.includes(WORK.terminalWait)) return "gone";
   const waits = terminal || serves.includes(WORK.jobsWait);
   const [work, asked] = terminal
-    ? [WORK.terminalWait, { scope: job.scope, commandId: job.id, ms: WAIT_MS, tail: TAIL }]
+    ? [WORK.terminalWait, {
+      scope: job.scope,
+      ...(job.session ? { session: job.session } : {}),
+      commandId: job.id,
+      ms: WAIT_MS,
+      tail: TAIL,
+    }]
     : waits
     ? [WORK.jobsWait, { scope: job.scope, id: job.id, ms: WAIT_MS, tail: TAIL }]
     : [WORK.jobsLogs, { scope: job.scope, id: job.id, tail: TAIL }];

@@ -1424,6 +1424,9 @@ export const computers: Feature = defineFeature({
               "who"
             ]
           },
+          "session": {
+            "type": "string"
+          },
           "thread": {
             "type": "string"
           }

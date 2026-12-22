@@ -5,7 +5,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { Thread } from "../../../chat/contract.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { began, toldHere } from "../../lib/context.ts";
-import { learnedOf, scopeOf } from "../../lib/scope.ts";
+import { learnedOf, marked, scopeOf } from "../../lib/scope.ts";
 import { applies } from "../../lib/settings.ts";
 
 /** The most of a message the search for relevant memories reads (characters). */
@@ -24,6 +24,7 @@ export default (thread: Thread, ctx: ViewContext) => {
     people: scope.people,
     ...(scope.in ? { in: scope.in } : {}),
     ...(scope.everywhere ? { everywhere: true } : {}),
+    ...(scope.personal ? { personal: scope.personal } : {}),
     text,
     ...(start ? { since: start } : {}),
   });
@@ -42,7 +43,9 @@ export default (thread: Thread, ctx: ViewContext) => {
   if (found && found.status !== "ready") return undefined;
   const titles = Object.fromEntries((found?.value ?? []).map((t) => [t._id, t.title ?? ""]));
   return "Memories that may be relevant to the latest message:\n" +
-    fresh.map((m) => `${ctx.show("llm.memory", m)} (${learnedOf(m, titles, thread._id)})`).join(
-      "\n",
-    );
+    marked(
+      fresh,
+      (m) => `${ctx.show("llm.memory", m)} (${learnedOf(m, titles, thread._id)})`,
+      scope,
+    ).join("\n");
 };

@@ -10,6 +10,7 @@ import { beyond, nameOf, namesFor } from "../../spaces/contract.ts";
 import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
 import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
 import { previewOf, type Refused } from "./share.ts";
+import { gist } from "./conversations.ts";
 import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
 
 /**
@@ -386,7 +387,11 @@ export const prepare = async (
   if (place === "subthread") {
     const sub = subthreadOf(id);
     return {
-      output: `Sent to ${called} in a new subthread, ${sub}${waits}`,
+      // To itself: a copy of it works there; this run is its lead, and waits on its answer.
+      output: to.includes(t.agent)
+        ? `Handed to your copy (${t.agent} · ${gist(text, 60)}) in a new subthread, ${sub}: ` +
+          `it works there, and its answer comes back here${waits}`
+        : `Sent to ${called} in a new subthread, ${sub}${waits}`,
       message: { ...base, thread: t.thread, subthread: sub },
       mode,
       // A fork: whoever is messaged there sees this conversation up to the message.

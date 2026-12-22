@@ -23,6 +23,12 @@ export type Scope = {
   people: string[];
   in?: string;
   everywhere?: boolean;
+  /**
+   * Elsewhere, the Personal space of the person the work is for: what was
+   * learned there comes up too (theirs to ask for anywhere), marked as theirs
+   * (`markOf`), for the agent to say in a shared place only as their ask needs.
+   */
+  personal?: { space: string; person: string };
   /** The people's names, by id (as agents read and write them). */
   names?: Record<string, string>;
 };
@@ -65,7 +71,13 @@ export function overlap(query: Set<string>, text: string) {
 /** The memories a scope can read: about its people, its agent, its thread, or everyone. */
 export const readable = (scope: Scope) => ({
   forgotten: { $exists: false },
-  ...(scope.in && !scope.everywhere ? { in: scope.in } : {}),
+  ...(scope.in && !scope.everywhere
+    ? {
+      in: scope.personal && scope.personal.space !== scope.in
+        ? { $in: [scope.in, scope.personal.space] }
+        : scope.in,
+    }
+    : {}),
   about: {
     $in: [
       "everyone",
@@ -75,6 +87,29 @@ export const readable = (scope: Scope) => ({
     ],
   },
 });
+
+/**
+ * Memories as an agent reads them: in a shared place, those from the
+ * Personal space of the person it works for come last, under a note saying
+ * whose they are and how to use them. It's a note, not a gate: the agent
+ * decides what to say.
+ */
+export function marked<T extends { in?: string }>(
+  found: T[],
+  show: (m: T) => string,
+  scope: Pick<Scope, "personal" | "names">,
+): string[] {
+  const own = scope.personal;
+  const theirs = own ? found.filter((m) => m.in === own.space) : [];
+  if (!own || !theirs.length) return found.map(show);
+  const who = nameOf(own.person, scope.names ?? {});
+  return [
+    ...found.filter((m) => m.in !== own.space).map(show),
+    `${who}'s personal memories (from ${who}'s Personal space, which only ${who} sees): use ` +
+    `them for ${who}'s request, and share what ${who}'s request calls for.`,
+    ...theirs.map(show),
+  ];
+}
 
 /** Who a memory is about, as a reader would say it (a person by name). */
 export function subject(about: string, agent?: string, names: Record<string, string> = {}) {
@@ -123,6 +158,12 @@ export function scopeOf(
     ? ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({ _id: thread.in })
     : undefined;
   if (space && space.status !== "ready") return undefined;
+  const person = personOf(ctx.actor);
+  const everywhere = ownPersonal(space?.value, ctx.actor);
+  const mine = thread.in && person && !everywhere
+    ? ctx.db.collection<{ _id: string }>("space").findOne({ kind: PERSONAL, owner: person })
+    : undefined;
+  if (mine && mine.status !== "ready") return undefined;
   const agents = agentsShown(ctx, recent.value.flatMap((m) => [m.from, ...m.to]));
   if (!agents) return undefined;
   const people = peopleFor(recent.value, agents, ctx.actor);
@@ -136,7 +177,8 @@ export function scopeOf(
     // What comes up by itself was learned here (in its person's Personal space, anywhere they
     // read); looking elsewhere is asking, as far as the work reaches.
     ...(thread.in ? { in: thread.in } : {}),
-    ...(ownPersonal(space?.value, ctx.actor) ? { everywhere: true } : {}),
+    ...(everywhere ? { everywhere: true } : {}),
+    ...(mine?.value && person ? { personal: { space: String(mine.value._id), person } } : {}),
     ...(at >= 0 ? { latest: recent.value[at], before: recent.value.slice(at + 1, at + 3) } : {}),
   };
 }
@@ -212,12 +254,18 @@ export async function scopeFor(ctx: ToolContext): Promise<Scope> {
   ]);
   const agents = await agentsNamed(ctx, recent.flatMap((m) => [m.from, ...m.to]));
   const people = peopleFor(recent, agents, ctx.actor);
+  const person = personOf(ctx.actor);
+  const everywhere = ownPersonal(space, ctx.actor);
+  const mine = ctx.in && person && !everywhere
+    ? await ctx.db.collection<{ _id: string }>("space").findOne({ kind: PERSONAL, owner: person })
+    : null;
   return {
     agent: ctx.agent,
     thread: ctx.thread,
     people,
     names: await namesFor(ctx, people),
     ...(ctx.in ? { in: ctx.in } : {}),
-    ...(ownPersonal(space, ctx.actor) ? { everywhere: true } : {}),
+    ...(everywhere ? { everywhere: true } : {}),
+    ...(mine && person ? { personal: { space: String(mine._id), person } } : {}),
   };
 }

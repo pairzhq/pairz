@@ -7,7 +7,8 @@ import { heldTold, isAnswer } from "../lib/message.ts";
 import type { AdditionShown } from "../collections/shown.ts";
 import { filesShown, toolFiles } from "../lib/kept.ts";
 import { DELEGATED, type Step, type Told } from "../lib/types.ts";
-import { type Placed, STARTS, type Written } from "../lib/places.ts";
+import { type Kin, type Placed, STARTS, type Written } from "../lib/places.ts";
+import { rootOf } from "../lib/chat-of.ts";
 import { nameOf, namesIn } from "../../spaces/contract.ts";
 
 /** Files a model may be shown as they are: images and PDFs (the models feature decides, by model). */
@@ -74,6 +75,22 @@ function labelOf(written: Written | undefined): string {
 }
 
 /**
+ * How a message between two runs of the viewing agent (`me`) starts, as the run reading it
+ * stands to the other: its lead's (`asks`, when sent waiting on an answer), its copy's (as
+ * `<agent> · <subthread>`, where it's working), or a record of what it handed a copy itself.
+ */
+function kinHead(kin: Kin, me: string, asks: boolean): string {
+  if ("lead" in kin) return `Your lead (you, in ${kin.lead}) ${asks ? "asks" : "says"}: `;
+  if ("handed" in kin) {
+    return `You handed this to your copy in subthread "${kin.name}" ${kin.handed}; it's working ` +
+      "there and its answer comes back here. What you handed it: ";
+  }
+  if (!kin.copy) return "Your copy (another run of you): ";
+  const where = rootOf(kin.copy) ? `[in subthread ${kin.copy}] ` : "[in another conversation] ";
+  return `${where}${me}${kin.name ? ` · ${kin.name}` : ""} (your copy): `;
+}
+
+/**
  * A message as the viewing agent sees it: its own as its turns (after what it
  * was told then), others' as labelled input. So is what it handed between
  * spaces itself: that was other work, in another chat, not this turn's. A
@@ -84,8 +101,10 @@ function labelOf(written: Written | undefined): string {
  * place says where first (`[in subthread <id> "…"]`), and the one the run's
  * subthread starts with comes after the marker that says so. One a subthread
  * was opened with says which, after it (`[subthread <id>]`). What it sent
- * itself from another run of its own (`self`) it reads as sent to it:
- * `You → yourself: …`.
+ * itself from another run of its own (`self`) it reads as that run stands to
+ * it (`kin`): `Your lead (you, in …) asks: …` in a copy's subthread, `[in
+ * subthread <id>] <agent> · <name> (your copy): …` where its lead is, and a
+ * brief it handed on, shown without its step, as a record of that.
  */
 export default function messageView(m: Placed, ctx: ViewContext): LlmMessage[] {
   const shown = rendered(m, ctx);
@@ -107,25 +126,26 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   const held = m.held?.for ? [m.held.for] : [];
   const text = (names: Record<string, string>) =>
     m.held ? heldTold(m, held.length ? nameOf(held[0], names) : undefined) : m.text;
-  if (m.from !== me || handed || m.self) {
+  if (m.from !== me || handed || m.self || m.kin) {
     // People by name (an agent's own name is as it is).
     const names = namesIn(ctx, [m.from, ...m.to, ...held]);
-    const to = m.self
-      ? ` → ${m.to.map((who) => who === me ? "yourself" : nameOf(who, names)).join(", ")}`
-      : !me || m.to.includes(me) || !m.to.length
+    const to = !me || m.to.includes(me) || !m.to.length
       ? ""
       : ` → ${m.to.map((who) => nameOf(who, names)).join(", ")}`;
     // The subthread it opened: by its id, to say something there or read it.
-    const hangs = m.hangs ? ` [subthread ${m.hangs}]` : "";
+    const hangs = m.hangs && !(m.kin && "handed" in m.kin) ? ` [subthread ${m.hangs}]` : "";
     const { text: notes, files } = attached(m, ctx);
     // Sent for them, not typed now: they may not be there to answer.
     const via = m.via ? ` (via ${m.via.kind} "${m.via.name}")` : "";
     const tapped = m.tap ? ` [tapped: ${m.tap.id}]` : "";
+    // Another run of its own: as it stands to this one (a lead's ask, a copy's word, a record of
+    // what this run handed on), never as a task it set itself.
+    const head = m.kin
+      ? kinHead(m.kin, me!, m.mode !== undefined)
+      : `${labelOf(m.written)}${m.from === me ? "You" : nameOf(m.from, names)}${via}${to}: `;
     return [{
       role: "user",
-      text: `${labelOf(m.written)}${m.from === me ? "You" : nameOf(m.from, names)}${via}${to}: ${
-        text(names) ?? ""
-      }${hangs}${tapped}${notes}${then}`,
+      text: `${head}${text(names) ?? ""}${hangs}${tapped}${notes}${then}`,
       ...(files.length ? { files } : {}),
     }];
   }

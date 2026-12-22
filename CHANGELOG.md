@@ -1,3 +1,27 @@
+## 1.0.0-rc.118 — 2026-12-22
+
+### Changed
+
+- **An agent works for whoever's message started its turn, in any space.** Asked by Ana in a shared
+  space, her run also reads her own Personal space (read only; never through an API key; Bob's runs
+  only ever read Bob's). Posting what it draws from there asks no yes. A post drawing on another
+  space the readers can't see still asks. Her Personal-space memories, and results from her own apps
+  that aren't shared with the space, reach the agent under a note saying they're hers: use them for
+  her request, and share what her request calls for. A note, not a gate. Conversations shared with
+  an outside contact still don't reach her Personal space.
+
+### Fixed
+
+- **Answers after a job reach who asked.** When an asked agent finishes its work through a job, the
+  result goes back to the original ask, even after a progress note closed the wait; a lost job ends
+  the wait with an "outcome unknown" line instead of hanging.
+- **Word along the way doesn't start a second run.** A message to an agent that's already working,
+  or a progress note, no longer spawns a duplicate run of it.
+- **A shell per thread.** Each agent gets its own terminal per thread (a subthread has its own), and
+  a busy shell refuses new input that doesn't name its command.
+- **A copy reads its lead's brief as its lead's.** A brief handed to a subthread copy no longer
+  reads as "You → yourself", so the copy doesn't redo or misread it.
+
 ## 1.0.0-rc.117 — 2026-12-22
 
 ### Added

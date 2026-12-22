@@ -95,6 +95,8 @@ export default defineAction({
     const message = {
       ...sent.message,
       turn: input.run,
+      // To itself elsewhere: where this run is, so the other run reads whose it is.
+      ...(sent.message.to.includes(input.agent) ? { sentFrom: input.thread } : {}),
       ...(sent.mode
         ? {
           mode: sent.mode,

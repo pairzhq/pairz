@@ -51,6 +51,10 @@ const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana"); // the org's owner
 const bob = person("bob"); // a member
 const gus = person("gus"); // a guest
+/** What someone's own app says outside their Personal space, unless shared there: marked theirs (a note, not a gate). */
+const theirs = (who: string, app: string, said: string) =>
+  `(From ${who}'s personal app "${app}", signed in as ${who}: use it for ${who}'s request, and ` +
+  `share what ${who}'s request calls for.)\n${said}`;
 const agentFor = (who: Actor, space: string): Actor => ({
   kind: "agent",
   id: "north",
@@ -889,9 +893,17 @@ for (const [kind, store] of Object.entries(stores)) {
         "mine_note",
         "mine_whoami",
       ]);
-      assertEquals(await run(rt, launch, "ana", "plain_whoami"), "signed in with ana-key");
-      assertEquals(await run(rt, ops, "ana", "mine_whoami"), "signed in with ana-own");
-      assertEquals(await run(rt, launch, "ana", "plain_add", { a: 2, b: 3 }), "5");
+      // What her own apps say, outside her Personal space, says it's hers (a note, not a gate).
+      const hers = (app: string, said: string) => theirs("ana", app, said);
+      assertEquals(
+        await run(rt, launch, "ana", "plain_whoami"),
+        hers("plain", "signed in with ana-key"),
+      );
+      assertEquals(
+        await run(rt, ops, "ana", "mine_whoami"),
+        hers("mine", "signed in with ana-own"),
+      );
+      assertEquals(await run(rt, launch, "ana", "plain_add", { a: 2, b: 3 }), hers("plain", "5"));
       // Bob's turns in the same space: neither is his, so neither is offered, nor reached.
       const calls = plain.calls.length;
       assertEquals(await ours(launch, "bob"), []);
@@ -977,7 +989,10 @@ for (const [kind, store] of Object.entries(stores)) {
         actor: ana,
       });
       assertEquals(await ours(launch, "bob"), []);
-      assertEquals(await run(rt, launch, "ana", "plain_whoami"), "signed in with ana-key");
+      assertEquals(
+        await run(rt, launch, "ana", "plain_whoami"),
+        hers("plain", "signed in with ana-key"),
+      );
       assertEquals(
         [...new Set(plain.calls.map((c) => c.key))].sort(),
         ["ana-key", "ana-own"],
@@ -1178,14 +1193,14 @@ for (const [kind, store] of Object.entries(stores)) {
           name: "big_refund_payment",
           arguments: { charge_id: "ch_1", amount_cents: 500 },
         }),
-        'ran refund_payment {"charge_id":"ch_1","amount_cents":500}',
+        theirs("bob", "big", 'ran refund_payment {"charge_id":"ch_1","amount_cents":500}'),
       );
       assertEquals(
         await run(rt, launch, "bob", CALL, {
           name: "big_refund_payment",
           arguments: '{"charge_id":"ch_2"}',
         }),
-        'ran refund_payment {"charge_id":"ch_2"}',
+        theirs("bob", "big", 'ran refund_payment {"charge_id":"ch_2"}'),
       );
       assertEquals(calls(reached), ["refund_payment", "refund_payment"]);
     } finally {
@@ -1243,7 +1258,7 @@ for (const [kind, store] of Object.entries(stores)) {
       await rt.call("mcp.set", { connection: mine.connection, toolsOff: [] }, { actor: bob });
       assertEquals(
         await run(rt, launch, "bob", CALL, refund),
-        'ran refund_payment {"charge_id":"ch_1"}',
+        theirs("bob", "pay", 'ran refund_payment {"charge_id":"ch_1"}'),
       );
       // The catalog leaves it out.
       await rt.call("mcp.add", { ...entry, tools: some }, { actor: ana });

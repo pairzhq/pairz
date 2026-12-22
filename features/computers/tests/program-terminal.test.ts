@@ -127,6 +127,54 @@ posix("a running command reads stdin sent to it, and is interrupted", async () =
   });
 });
 
+posix(
+  "two runs of one agent, in two threads, each have a shell; a busy one refuses a new command",
+  async () => {
+    await setup(async ({ work }) => {
+      // Runs of agent a in a thread and in a subthread of it, at once.
+      const run = (session: string, stdin: string, more: Record<string, unknown> = {}) =>
+        work<TerminalResult & Failed>(WORK.terminal, {
+          scope: scope("agent:a"),
+          session,
+          stdin,
+          ...more,
+        });
+      const main = await run("t1", 'read -r name; echo "main got $name"');
+      assertEquals(main.state, "running");
+      // The subthread's run starts its own command at once: not typed into main's `read`.
+      const side = await run("t1:sub", "mkdir -p side && cd side && echo side ran");
+      assertEquals([side.state, side.stdout, side.cwd], ["idle", "side ran\n", "side"]);
+      // Nor can it see, answer or stop main's command.
+      const peek = await run("t1:sub", "intruder\n", { commandId: main.commandId });
+      assertEquals(peek.error?.code, "not_found");
+      // In main's own thread, a new command while its command runs is refused, never its input.
+      const busy = await run("t1", "echo second");
+      assertEquals(busy.error?.code, "busy");
+      assertMatch(busy.error!.message, new RegExp(main.commandId));
+      const answered = await run("t1", "Ada\n", { commandId: main.commandId });
+      assertEquals([answered.state, answered.stdout], ["idle", "main got Ada\n"]);
+      // Each kept its own working directory.
+      assertEquals((await run("t1", "pwd")).cwd, ".");
+      assertEquals((await run("t1:sub", "pwd")).cwd, "side");
+      // A wait finds a command by its session only.
+      const sleeping = await run("t1", "sleep 0.3; echo up");
+      const wrong = await work<Failed>(WORK.terminalWait, {
+        scope: scope("agent:a"),
+        session: "t1:sub",
+        commandId: sleeping.commandId,
+        ms: 100,
+      });
+      assertEquals(wrong.error.code, "not_found");
+      const waited = await work<TerminalWaited>(WORK.terminalWait, {
+        scope: scope("agent:a"),
+        session: "t1",
+        commandId: sleeping.commandId,
+      });
+      assertEquals(waited.state === "ended" ? waited.stdout : waited.state, "up\n");
+    });
+  },
+);
+
 posix("a command times out, and a shell unused for a while goes", async () => {
   await setup(async ({ work }) => {
     const slow = await work<TerminalResult>(WORK.terminal, {

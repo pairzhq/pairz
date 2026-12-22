@@ -202,8 +202,10 @@ test("the same who, for whom and where reach the same, whichever way they came i
       ),
     ];
     for (const [way, probe] of ways) {
-      // A key's agent works for its key: its person, through it.
-      assertEquals({ ...probe, who: probe.who.slice(0, 3) }, expected, way);
+      // A key's agent works for its key: its person, through it. Her own Personal space she
+      // reaches too, read only, wherever she asks; a key never does.
+      const notes = way === "key" ? expected.notes : ["mine", ...expected.notes];
+      assertEquals({ ...probe, who: probe.who.slice(0, 3) }, { ...expected, notes }, way);
     }
 
     // In her Personal space, which only she sees, it reaches all she does.

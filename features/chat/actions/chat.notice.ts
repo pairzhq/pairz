@@ -2,8 +2,10 @@
  * `chat.notice`: word, from the system, to an agent at home (its run's
  * thread), of how something its run started ended (a job on a computer): a
  * reply to the tool call that started it, which wakes the agent there, for
- * whom its run worked. Its turn is a notification's: it answers nobody, and
- * doesn't run if a turn of that agent there read the notice already. Said
+ * whom its run worked. Its turn is a notification's (it doesn't run if a turn
+ * of that agent there read the notice already), but the work was someone's:
+ * its answer goes where the answer of the run that started the job went, to
+ * whoever that run answered (lib/delivery.ts `answer`). Said
  * once, however often it's called (`<of>:ended`); never to a run that was
  * stopped. Trusted code's (the feature that started it), as the system.
  */
@@ -48,6 +50,8 @@ export default defineAction({
       to: [input.agent],
       text: input.text,
       ...(input.replyTo ? { replyTo: input.replyTo } : {}),
+      // Whose work it was: the answer to it goes where that run's answer went (lib/delivery.ts).
+      ...(input.run ? { run: input.run } : {}),
       via: input.via,
       hops: input.hops,
       at: now(),
