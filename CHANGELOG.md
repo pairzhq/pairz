@@ -1,3 +1,15 @@
+## 1.0.0-rc.114 — 2026-12-22
+
+### Added
+
+- **Connect with your own OAuth client.** Some apps register no clients by themselves, neither
+  dynamically nor from a client metadata document (Google Workspace's MCP servers among them). The
+  Connect dialog (Settings and a space's Tools) has an "Advanced: your own OAuth client" fold for
+  sign-in connections: the redirect URI to register with the app (with a copy button), a Client ID
+  and a Client secret. The secret is sent once to `mcp.connect` and never shown again. When an app
+  says it registers no clients, the fold opens by itself and says what to do. `mcp.here` returns
+  `callback`, the redirect URI.
+
 ## 1.0.0-rc.113 — 2026-12-22
 
 ### Changed

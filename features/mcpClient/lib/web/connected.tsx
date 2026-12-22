@@ -20,6 +20,7 @@ import {
   Button,
   Card,
   Checkbox,
+  CopyButton,
   Dialog,
   EmptyState,
   Field,
@@ -61,7 +62,13 @@ export type CatalogRow = {
   status: "pending" | "approved";
   connected?: boolean;
 };
-export type Here = { connections: HereRow[]; manage?: boolean; catalog?: CatalogRow[] };
+export type Here = {
+  connections: HereRow[];
+  manage?: boolean;
+  catalog?: CatalogRow[];
+  /** The redirect URI to register an app's own client with. */
+  callback?: string;
+};
 type Started = { status: string; authorize?: string; connection?: string };
 
 /** Signs in at the server's page, when it asks: only to an https address. */
@@ -240,6 +247,7 @@ function Connected(
         space={space}
         manage={manage}
         catalog={here.catalog ?? []}
+        callback={here.callback}
         onClose={() => setAdding(0)}
         onDone={() => (setAdding(0), void load())}
       />
@@ -497,12 +505,13 @@ function Row(
 }
 
 function AddDialog(
-  { open, call, space, manage, catalog, onClose, onDone }: {
+  { open, call, space, manage, catalog, callback, onClose, onDone }: {
     open: boolean;
     call: Call;
     space?: string;
     manage: boolean;
     catalog: CatalogRow[];
+    callback?: string;
     onClose(): void;
     onDone(): void;
   },
@@ -510,6 +519,7 @@ function AddDialog(
   const offered = catalog.filter((c) => !c.connected);
   const [custom, setCustom] = useState(offered.length === 0);
   const [useKey, setUseKey] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
   const [forEveryone, setForEveryone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -532,9 +542,17 @@ function AddDialog(
       }
       if (!follow(started)) onDone();
     } catch (error) {
-      setProblem(
-        problemOf(error, "Couldn't connect. Check the address, and that it's an MCP server."),
+      const said = problemOf(
+        error,
+        "Couldn't connect. Check the address, and that it's an MCP server.",
       );
+      // An app that registers no clients by itself (Google's): it needs one of yours.
+      if (/registers no clients/.test(said)) {
+        setAdvanced(true);
+        setProblem(
+          "This app registers no outside apps by itself. Create an OAuth client in the app's developer console, then give its client ID and secret under Advanced.",
+        );
+      } else setProblem(said);
     } finally {
       setBusy(false);
     }
@@ -544,6 +562,8 @@ function AddDialog(
     const form = new FormData(event.currentTarget);
     const raw = String(form.get("url") ?? "").trim();
     const token = String(form.get("token") ?? "").trim();
+    const clientId = String(form.get("clientId") ?? "").trim();
+    const clientSecret = String(form.get("clientSecret") ?? "").trim();
     let url: URL;
     try {
       url = new URL(raw);
@@ -558,7 +578,13 @@ function AddDialog(
     const typed = String(form.get("name") ?? "").trim();
     const name = (typed || url.hostname.replace(/^(mcp|api|www)\./, "").split(".")[0])
       .toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 24) || "app";
-    void start({ url: url.href, name, ...(useKey && token ? { token } : {}) });
+    void start({
+      url: url.href,
+      name,
+      ...(useKey && token ? { token } : {}),
+      // Never kept here: sent once, and sealed by the server.
+      ...(!useKey && clientId ? { clientId, ...(clientSecret ? { clientSecret } : {}) } : {}),
+    });
   };
   return (
     <Dialog
@@ -648,7 +674,58 @@ function AddDialog(
                   )}
                 </Field>
               )
-              : null}
+              : (
+                <details
+                  className="mcp-advanced"
+                  open={advanced}
+                  onToggle={(e) => setAdvanced(e.currentTarget.open)}
+                >
+                  <summary>
+                    <Icon name="chevron" size={14} className="mcp-advanced-chevron" />
+                    Advanced: your own OAuth client
+                  </summary>
+                  <div className="mcp-advanced-body">
+                    <p>
+                      For an app that registers no outside apps by itself, like Google Workspace.
+                      Create an OAuth client (a web application) in its developer console, with this
+                      redirect URI:
+                    </p>
+                    {callback
+                      ? (
+                        <p className="mcp-callback">
+                          <code>{callback}</code>
+                          <CopyButton text={callback} label="Copy" />
+                        </p>
+                      )
+                      : null}
+                    <Field label="Client ID" hint="Optional. Leave empty to let the app decide.">
+                      {(control) => (
+                        <Input
+                          {...control}
+                          name="clientId"
+                          maxLength={500}
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      label="Client secret"
+                      hint="Kept sealed; nobody sees it again, agents included."
+                    >
+                      {(control) => (
+                        <Input
+                          {...control}
+                          name="clientSecret"
+                          type="password"
+                          maxLength={2000}
+                          autoComplete="off"
+                        />
+                      )}
+                    </Field>
+                  </div>
+                </details>
+              )}
             {space && manage
               ? (
                 <Checkbox
