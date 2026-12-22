@@ -609,10 +609,10 @@ test("the models on offer show what the org would be charged; on its own key, it
     assertAlmostEquals(tiered.model.price.input, 2 / 0.8);
     assertAlmostEquals(tiered.model.price.output, 10 / 0.8);
     assertEquals(model.ownKey, undefined);
-    const listed = catalog.providers.groq.models["llama-3.3-70b-versatile"].cost!;
+    const listed = catalog.providers.groq.models["qwen/qwen3.8-27b"].cost!;
     const own = await rt.call<
       { model: { price: { input: number }; ownKey?: boolean } }
-    >("models.offered", { model: "groq/llama-3.3-70b-versatile" }, ana);
+    >("models.offered", { model: "groq/qwen/qwen3.8-27b" }, ana);
     assertEquals([own.model.price.input, own.model.ownKey], [listed.input, true]);
   } finally {
     await rt.close();
