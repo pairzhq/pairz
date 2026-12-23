@@ -47,6 +47,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `accounts.title` | Your AI |
 | `accounts.tryAgain` | Try again |
 
+## api
+
+| Key | English |
+|---|---|
+| `api.tab` | API |
+
 ## chat
 
 | Key | English |
@@ -182,6 +188,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.micNotFound` | No microphone was found. Connect one, then try again. |
 | `chat.missingBody` | It may have moved, or it isn't shared with you. Someone in it can invite you to its space. |
 | `chat.missingTitle` | This chat isn't here |
+| `chat.moreChats` | More chats |
 | `chat.moreWaiting` | one: and {count} more chat waiting on you / other: and {count} more chats waiting on you |
 | `chat.moveConfirm` | Move “{title}” to {space}? |
 | `chat.moveNote` | Its messages, files and subthreads go with it, for the people in that space to see. |
@@ -393,6 +400,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.codeSent` | Code sent: finishing… |
 | `computers.codexCli` | Codex |
 | `computers.codexTitle` | ChatGPT plan, through Codex |
+| `computers.computersTab` | Computers |
 | `computers.connect` | Connect |
 | `computers.copyCode` | Copy the code |
 | `computers.costCoversMonth` | one: Your {amount} a month covers about {count} hour of work, after the disk. / other: Your {amount} a month covers about {count} hours of work, after the disk. |
@@ -419,6 +427,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.done` | Done |
 | `computers.dropTitle` | Drop to upload |
 | `computers.dropTo` | To {folder} on {computer} |
+| `computers.environmentsTab` | Environments |
 | `computers.failInstall` | {cli} didn't install on {computer}. What its installer said is below. |
 | `computers.failShared` | {computer} is shared with others' agents, so plans can't run on it. |
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
@@ -687,11 +696,18 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `push.turnOn` | Turn on |
 | `push.unsupported` | This browser can't show notifications from the app. |
 
+## routines
+
+| Key | English |
+|---|---|
+| `routines.tab` | Routines |
+
 ## shell
 
 | Key | English |
 |---|---|
 | `shell.addYourName` | Add your name |
+| `shell.backTo` | {title} |
 | `shell.cancel` | Cancel |
 | `shell.changeName` | Change your name |
 | `shell.close` | Close |
@@ -705,6 +721,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.homeOf` | {brand}: home |
 | `shell.keysPanel` | side panel toggle |
 | `shell.keysSidebar` | sidebar rail fold unfold hide show toggle |
+| `shell.language` | Language |
 | `shell.nameAbout` | How people and agents here see you. |
 | `shell.nameEmpty` | Leave it empty to go by your email. |
 | `shell.nameLabel` | Name |
@@ -717,6 +734,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.openSidebar` | Open sidebar |
 | `shell.panel` | Panel |
 | `shell.panelWidth` | Panel width |
+| `shell.partsOf` | {tab}: its parts |
 | `shell.profile` | Profile |
 | `shell.profileAbout` | How you show to everyone you work with. |
 | `shell.roleAdmin` | Admin |
@@ -730,6 +748,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.roleOwner` | Owner |
 | `shell.roleOwnerLets` | Runs the org: everything admins do, and makes or unmakes owners |
 | `shell.save` | Save |
+| `shell.scheme` | Look |
+| `shell.schemeDark` | Dark |
+| `shell.schemeLight` | Light |
+| `shell.schemeSystem` | Same as this device |
 | `shell.search` | Search |
 | `shell.searchTitle` | Search spaces and chats, or run a command ({shortcut}) |
 | `shell.settings` | Settings |
@@ -741,8 +763,16 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.signOut` | Sign out |
 | `shell.skipToContent` | Skip to content |
 | `shell.spacesAndChats` | Spaces and chats |
+| `shell.toolbox` | Toolbox |
+| `shell.you` | You |
 | `shell.yourAccount` | Your account |
 | `shell.yourName` | Your name |
+
+## skills
+
+| Key | English |
+|---|---|
+| `skills.tab` | Skills |
 
 ## spaces
 
@@ -976,6 +1006,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.theirPersonal` | {name}'s Personal |
 | `spaces.theirRole` | Their role |
 | `spaces.thisSpace` | This space |
+| `spaces.toolbox` | Toolbox |
 | `spaces.turnDown` | Turn down |
 | `spaces.view` | View {name} |
 | `spaces.waitingAdd` | one: Your message is waiting: add it to {where}, as an editor, and it goes as it is. / other: Your message is waiting: add them to {where}, as editors, and it goes as it is. |
@@ -1252,3 +1283,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.yourKey` | Your key |
 | `usage.yourKeyTitle` | Ran on your own key: no credits used |
 | `usage.yourPersonalSpace` | Your Personal space |
+
+## whatsapp
+
+| Key | English |
+|---|---|
+| `whatsapp.group` | Channels |
+| `whatsapp.tab` | WhatsApp |

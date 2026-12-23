@@ -33,7 +33,7 @@ import {
   panelItems,
   usePanelAsk,
   withQuery,
-} from "../../../web-shell/lib/web/items.tsx";
+} from "../../../web-shell/contract.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";

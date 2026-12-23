@@ -20,6 +20,7 @@ export const chat: Words = {
   "chat.otherThreadsNote":
     "Execuções de rotinas, trabalhos paralelos que agentes começaram e conversas de antes.",
   "chat.allChats": "Todas as conversas",
+  "chat.moreChats": "Mais conversas",
   "chat.anotherSpace": "outro espaço",
   "chat.answerAlways": "Sim, sempre",
   "chat.answered": "O que {agent} respondeu",

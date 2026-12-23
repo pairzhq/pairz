@@ -94,7 +94,20 @@ export function ItemBack({ to, onBack }: { to: string; onBack: () => void }): Re
 
 // Addresses this page load stepped to by opening an item: Back from one is the browser's.
 const stepped = new Set<string>();
-const here = () => location.pathname + location.search;
+/**
+ * This page's address (path and query), or nothing where there's none: a page
+ * drawn on the server has no `location`, and shows no item and no panel.
+ */
+export function address(): string | undefined {
+  return typeof location === "undefined" ? undefined : location.pathname + location.search;
+}
+
+/** The query of this page's address (empty where there's none). */
+export const addressQuery = (): URLSearchParams =>
+  new URLSearchParams(address()?.split("?")[1] ?? "");
+
+// Where there's no address, an item's link is only its query: on this page, wherever it is.
+const here = () => address() ?? "";
 
 /** An address with these of its query changed (`undefined` removes one), the rest kept. */
 export function withQuery(path: string, change: Record<string, string | undefined>): string {
@@ -144,7 +157,7 @@ export const ITEM_EVENT = "pairz:item";
 export type PanelAsk = { part?: string; item?: string };
 
 const panelAsk = (): PanelAsk => {
-  const query = new URLSearchParams(location.search);
+  const query = addressQuery();
   const part = query.get("panel") ?? undefined;
   const item = part ? query.get("item") ?? undefined : undefined;
   return { ...(part ? { part } : {}), ...(item ? { item } : {}) };
