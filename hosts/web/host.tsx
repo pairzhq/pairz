@@ -27,8 +27,8 @@
  * ```
  */
 // First: what older browsers lack and what follows calls.
-import { keepScheme } from "./theme/scheme.ts";
 import "./polyfills.ts";
+import { keepScheme } from "./theme/scheme.ts";
 import { type ReactNode, useLayoutEffect } from "react";
 import { preconnect, preinit, preload } from "react-dom";
 import { type Client, connect } from "../../runtime/client.ts";

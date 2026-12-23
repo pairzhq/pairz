@@ -264,6 +264,7 @@ export const spaces: Words = {
     "Os donos e administradores de {org} têm acesso a tudo nela: todos os espaços, inclusive os Pessoais, com as conversas, agentes, computadores e memórias deles. Isso existe para que possam ajudar e repassar o trabalho quando alguém sai. A equipe da plataforma também pode entrar; o que ela fizer fica registrado no histórico de {org}.",
   "spaces.seesYou": "O que você pode ver",
   "spaces.settings": "Configurações",
+  "spaces.toolbox": "Ferramentas",
   "spaces.shared": "Compartilhado",
   "spaces.sharedSpace": "Espaço compartilhado",
   "spaces.showIn": "Mostrar o que há em {name}",

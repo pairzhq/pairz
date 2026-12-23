@@ -16,6 +16,7 @@ import {
   ResizeHandle,
 } from "../../../../hosts/web/mod.ts";
 import { keysOf, type Panel, toggleLabel, WIDTH, widthOf } from "../panel.ts";
+import { addressQuery } from "./items.tsx";
 import { say } from "./words.ts";
 
 /** What a page shows in its panel: the View, the space it's of, what it's called. */
@@ -25,7 +26,7 @@ export type Offered = Panel & { space: string };
 export function usePanel(viewer: string, path: string, narrow: boolean) {
   const keys = keysOf(viewer);
   // A link to something in the panel (`?panel=`, see spaces' items) opens it, wherever it was left.
-  const asked = () => new URLSearchParams(location.search).has("panel");
+  const asked = () => addressQuery().has("panel");
   const [open, setOpen] = useState(() => asked() || kept(keys.open) === "open");
   const [sheet, setSheet] = useState(asked);
   const [width, setWidth] = useState(() => widthOf(kept(keys.width)));
