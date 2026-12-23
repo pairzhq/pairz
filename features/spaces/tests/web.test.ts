@@ -242,9 +242,10 @@ test("Toolbox holds computers, environments, integrations and skills (only space
     (await import("../../skills/resources/web/spaceTabs.ts")).default,
   );
   const tabs = tabsOf(given);
-  // Of these features' tabs, the top row is Toolbox and Settings: the four parts aren't in it.
-  assertEquals(tabs.map((t) => t.key), ["toolbox", "settings"]);
-  const toolbox = tabs[0]!;
+  // Of these features' tabs, the top row is Apps (computers' own), Toolbox and Settings: the
+  // four parts aren't in it.
+  assertEquals(tabs.map((t) => t.key), ["apps", "toolbox", "settings"]);
+  const toolbox = tabs.find((t) => t.key === "toolbox")!;
   assertEquals(toolbox.view, undefined);
   assertEquals(toolbox.sections.map((s) => s.key), ["computer", "env", "tools", "skills"]);
   // Asked for, it opens its first part; a part's key opens it there.
