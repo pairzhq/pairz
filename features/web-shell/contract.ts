@@ -10,7 +10,10 @@
  * shows: members, usage, about), each a View of the front end's own; the
  * words for org roles; and the person's standing in the org (`useStanding`:
  * spaces' `org.me`, asked once per page), with `orgsChanged`, which a front
- * end that changed the org (renamed it) says so with.
+ * end that changed the org (renamed it) says so with. And a section's items
+ * (`ItemLink`, `useItems`): a View that lists things opens one in its place,
+ * wherever it shows (a space's tab or panel, Settings, the org's page), from
+ * its `item` hint; the page draws Back to the list above it.
  *
  * The web sites' settings (`resources.web`) have their shapes in web-lines' contract.
  *
@@ -39,3 +42,4 @@ export {
   type Standing,
 } from "./lib/orgs.ts";
 export { restand, useStanding } from "./lib/standing.ts";
+export { ItemBack, ItemLink, type Items, ItemsOf, pageItems, useItems } from "./lib/web/items.tsx";

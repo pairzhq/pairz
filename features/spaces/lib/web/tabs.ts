@@ -15,26 +15,34 @@ const ordered = (a: ShownTab, b: ShownTab) =>
 /**
  * The tabs given, lowest `order` first (by key when they tie), leaving out
  * those taken away (`null`), each with its sections in their order. A
- * section whose tab isn't there is a tab of its own.
+ * section whose tab isn't there is a tab of its own. A tab with no View of
+ * its own (Toolbox) is only its sections: it's left out when it has none.
  */
 export function tabsOf(given: unknown): ShownTab[] {
   const all: ShownTab[] = Object.entries((given ?? {}) as Record<string, SpaceTab | null>)
-    .flatMap(([key, tab]) => tab?.view && tab.title ? [{ ...tab, key, sections: [] }] : []);
+    .flatMap(([key, tab]) => tab?.title ? [{ ...tab, key, sections: [] }] : []);
   const keys = new Set(all.map((t) => t.key));
   const top = all.filter((t) => !t.under || t.under === t.key || !keys.has(t.under)).sort(ordered);
   for (const tab of top) {
-    tab.sections = all.filter((t) => t.under === tab.key && t !== tab).sort(ordered);
+    tab.sections = all.filter((t) => t.view && t.under === tab.key && t !== tab).sort(ordered);
   }
-  return top;
+  return top.filter((t) => t.view || t.sections.length);
 }
 
 /** The tab asked for (`?tab=`): the one with that key, or the one with that section; or the first. */
 export const chosen = (tabs: ShownTab[], asked?: unknown): ShownTab | undefined =>
   tabs.find((t) => t.key === asked || t.sections.some((s) => s.key === asked)) ?? tabs[0];
 
-/** The section asked for in a tab: one of its own, by key (none: the tab's own View). */
+/**
+ * The section asked for in a tab: one of its own, by key; none, the tab's own
+ * View, or its first section when it has no View of its own.
+ */
 export const sectionOf = (tab: ShownTab | undefined, asked?: unknown): ShownTab | undefined =>
-  tab?.sections.find((s) => s.key === asked);
+  tab?.sections.find((s) => s.key === asked) ?? (tab?.view ? undefined : tab?.sections[0]);
+
+/** What a tab lists among its parts: its own View first (when it has one), then its sections. */
+export const partsOf = (tab: ShownTab): ShownTab[] =>
+  tab.view ? [tab, ...tab.sections] : tab.sections;
 
 /**
  * A space's page, at a tab (a section's key opens its tab there). With

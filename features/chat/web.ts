@@ -10,6 +10,7 @@ import resourceSpaceSidebar from "./resources/web/spaceSidebar.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceSuggestions from "./resources/web/suggestions.ts";
 import resourceThreads from "./resources/web/threads.ts";
+import viewChannels from "./views/web/channels.ts";
 import viewChatAsks from "./views/web/chat.asks.ts";
 import viewChatMoving from "./views/web/chat.moving.ts";
 import viewChatNotes from "./views/web/chat.notes.ts";
@@ -118,6 +119,7 @@ export const chatWeb: Feature = defineFeature({
     "threads": resourceThreads,
   },
   views: {
+    "channels": viewChannels,
     "chat.asks": viewChatAsks,
     "chat.moving": viewChatMoving,
     "chat.notes": viewChatNotes,

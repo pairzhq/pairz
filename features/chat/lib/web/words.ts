@@ -272,6 +272,7 @@ export const say = defineWords("chat", {
   noChatsYet: "No chats yet",
   latestChats: "Latest chats",
   allChats: "All chats",
+  moreChats: "More chats",
   // The command palette
   thisChat: "this chat",
   thisChatGroup: "This chat",

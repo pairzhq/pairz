@@ -6,5 +6,6 @@ export default {
     href: "/notifications",
     order: 20,
     tab: true,
+    under: "general",
   },
 };

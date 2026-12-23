@@ -13,6 +13,9 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("computers", {
+  // A space's Toolbox tabs (resources/web/spaceTabs.ts)
+  computersTab: "Computers",
+  environmentsTab: "Environments",
   // The plans' CLIs, and the plans as the app's own computers name them (without tiers to list them)
   claudeCli: "Claude Code",
   codexCli: "Codex",

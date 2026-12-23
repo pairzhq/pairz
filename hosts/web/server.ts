@@ -38,6 +38,7 @@
  * The code is bundled once, on its first request (`code` may be a function):
  * remote executors never hold it.
  */
+import { schemeOfCookies } from "./theme/scheme.ts";
 import { defineFeature, type Feature, type Resources } from "../../runtime/mod.ts";
 import { type Asset, assetServer } from "./assets.ts";
 import { MANIFEST, manifestOf, precacheOf, versionOf, WORKER, workerOf } from "./pwa.ts";
@@ -110,10 +111,16 @@ const installable = (title: string) =>
  * (`interactive-widget`, where browsers take it). Zoom stays: nothing caps
  * the scale, so people can still pinch to read.
  */
-const html = (page: PageSettings, theme: Theme | undefined, entry: string, base: string) => {
+const html = (
+  page: PageSettings,
+  theme: Theme | undefined,
+  entry: string,
+  base: string,
+  scheme?: "light" | "dark",
+) => {
   const title = quoted(page.title ?? "Pairz");
   return `<!doctype html>
-<html lang="${quoted(page.lang ?? "en")}">
+<html lang="${quoted(page.lang ?? "en")}"${scheme ? ` data-theme="${scheme}"` : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -267,9 +274,14 @@ export const webPage: Feature = defineFeature({
         return json({ error: "Not found" }, 404);
       }
       const served = of(runtime);
-      return new Response(html(served.page, served.theme, (await served.code()).entry, base), {
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      // Light or dark as the person chose it here (theme/scheme.ts), from the first paint.
+      const scheme = schemeOfCookies(request.headers.get("cookie"));
+      return new Response(
+        html(served.page, served.theme, (await served.code()).entry, base, scheme),
+        {
+          headers: { "content-type": "text/html; charset=utf-8" },
+        },
+      );
     },
   },
 });
