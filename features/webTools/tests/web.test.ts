@@ -399,8 +399,10 @@ test("a turn reads only so many pages", async () => {
     { readsPerTurn: 2 },
   );
   const { outputs } = await ask();
-  assertEquals(outputs.map((o) => o.includes("ok")), [true, true, false]);
-  assertStringIncludes(outputs[2], "at most 2 pages");
+  // The three reads run at once: which one is refused depends on which comes last.
+  const refused = outputs.filter((o) => !o.includes("ok"));
+  assertEquals([outputs.length - refused.length, refused.length], [2, 1]);
+  assertStringIncludes(refused[0], "at most 2 pages");
   await runtime.close();
 });
 
