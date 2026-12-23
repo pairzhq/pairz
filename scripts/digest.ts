@@ -653,7 +653,7 @@ function digestAt(entries: Entry[], most: number): string {
 }
 
 /** How long a doc's sentence may be, longest first, so the digest stays within its budget. */
-const LENGTHS = [160, 120, 100, 80, 64, 48, 32, 0];
+const LENGTHS = [160, 120, 100, 80, 64, 48, 32, 24, 16, 0];
 
 export function digest(entries: Entry[]): string {
   for (const most of LENGTHS) {

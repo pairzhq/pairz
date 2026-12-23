@@ -30,7 +30,7 @@ import { SpaceHeader } from "./header.tsx";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
 import { chosen, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
-import { ItemBack, ItemsOf, pageItems } from "../../../web-shell/contract.ts";
+import { ItemBack, ItemsOf, pageItems } from "../../../../hosts/web/mod.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";

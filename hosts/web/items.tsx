@@ -22,8 +22,8 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Button, go } from "../../../../hosts/web/mod.ts";
-import { say } from "./words.ts";
+import { go } from "./host.tsx";
+import { Button } from "./toolkit/button.tsx";
 
 /** What a section's View uses to open an item, and to know the one it shows. */
 export type Items = {
@@ -86,7 +86,7 @@ export function ItemBack({ to, onBack }: { to: string; onBack: () => void }): Re
   return (
     <div className="pairz-item-back">
       <Button size="sm" variant="ghost" icon="chevron-left" onClick={onBack}>
-        {say("backTo", { title: to })}
+        {to}
       </Button>
     </div>
   );

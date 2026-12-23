@@ -43,7 +43,7 @@ import { folderPath, nameOf } from "./names.ts";
 import { nameOf as personName } from "../../../spaces/contract.ts";
 import { SignedInNotice } from "./plan-shared.tsx";
 import { signedPlan } from "./plan-states.ts";
-import { ItemLink } from "../../../web-shell/contract.ts";
+import { ItemLink } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

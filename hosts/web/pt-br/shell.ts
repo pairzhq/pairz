@@ -64,5 +64,4 @@ export const shell: Words = {
   "shell.schemeSystem": "Igual a este dispositivo",
   "shell.schemeLight": "Clara",
   "shell.schemeDark": "Escura",
-  "shell.backTo": "{title}",
 };

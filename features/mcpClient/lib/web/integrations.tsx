@@ -32,7 +32,7 @@ import {
   Switch,
   useConfirm,
 } from "../../../../hosts/web/mod.ts";
-import { ItemLink, useItems } from "../../../web-shell/contract.ts";
+import { ItemLink, useItems } from "../../../../hosts/web/mod.ts";
 import type { McpIntegration } from "../../contract.ts";
 import { InstallDialog, SetupDialog } from "./dialogs.tsx";
 import { OrgPolicy } from "./org.tsx";

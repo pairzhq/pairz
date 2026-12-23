@@ -10033,7 +10033,7 @@ A `spaceSidebar` resource: a View under a space in the sidebar, item `{ _id }`, 
 import type { SpaceTab } from "pairz/features/spaces/contract";
 type SpaceTab = {
   title: string;
-  /** The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/features/web-shell/contract`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first (Toolbox). */
+  /** The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/web`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first (Toolbox). */
   view?: string;
   icon?: IconName;
   /** Among its tabs, or among its tab's sections: lowest first. */
@@ -11301,62 +11301,6 @@ resources: {
 
 ## `pairz/features/web-shell/contract`
 
-### ItemBack
-
-```ts
-import { ItemBack } from "pairz/features/web-shell/contract";
-function ItemBack({ to, onBack }: {
-  to: string;
-  onBack: () => void;
-}): ReactNode
-```
-
-Back to a list, above the item shown: "‹ Integrations".
-
-### ItemLink
-
-```ts
-import { ItemLink } from "pairz/features/web-shell/contract";
-function ItemLink({ item, className, children, label }: {
-  item: string;
-  className?: string;
-  label?: string;
-  children: ReactNode;
-}): ReactNode
-```
-
-A link to an item: an address to copy or open elsewhere; a click opens it in place.
-
-### Items
-
-```ts
-import type { Items } from "pairz/features/web-shell/contract";
-type Items = {
-  /** The item shown, if one is. */
-  item?: string;
-  /** Where an item is: a link's `href`. */
-  href(item: string): string;
-  /** Opens an item in place (a history step: Back comes back). */
-  open(item: string): void;
-  /** Back to the list. */
-  back(): void;
-}
-```
-
-What a section's View uses to open an item, and to know the one it shows.
-
-### ItemsOf
-
-```ts
-import { ItemsOf } from "pairz/features/web-shell/contract";
-function ItemsOf({ value, children }: {
-  value: Items;
-  children: ReactNode;
-}): ReactNode
-```
-
-Gives a section's View what `useItems` answers.
-
 ### ORG_ROLES
 
 ```ts
@@ -11563,24 +11507,6 @@ function orgsChanged(): void
 
 Says, in the page, that the org changed (its owners renamed it): whatever shows orgs asks again.
 
-### pageItems
-
-```ts
-import { pageItems } from "pairz/features/web-shell/contract";
-function pageItems(path: string, item: string | undefined): Items
-```
-
-The page's items for one tab or section: in its own address (`?tab=…&item=…`).
-
-### panelItems
-
-```ts
-import { panelItems } from "pairz/features/web-shell/contract";
-function panelItems(part: string, item: string | undefined): Items
-```
-
-The panel's items for one part: in the address of the page it's beside.
-
 ### restand
 
 ```ts
@@ -11608,24 +11534,6 @@ function seesOrgUsage(standing: Standing | undefined): boolean
 
 Whether someone sees what the whole org used: who runs it, finance, and staff.
 
-### useItems
-
-```ts
-import { useItems } from "pairz/features/web-shell/contract";
-function useItems(): Items
-```
-
-The item a section shows, and how to open one; where nothing gives them (`ItemsOf`), links to nowhere new.
-
-### usePanelAsk
-
-```ts
-import { usePanelAsk } from "pairz/features/web-shell/contract";
-function usePanelAsk(): PanelAsk
-```
-
-What the address asks of the panel, as it changes (Back, Forward, an item opened).
-
 ### useStanding
 
 ```ts
@@ -11634,15 +11542,6 @@ function useStanding(call: Call, enabled?: boolean): Standing | undefined
 ```
 
 The person's standing, once known; asked for when first wanted (only where `enabled`).
-
-### withQuery
-
-```ts
-import { withQuery } from "pairz/features/web-shell/contract";
-function withQuery(path: string, change: Record<string, string | undefined>): string
-```
-
-An address with these of its query changed (`undefined` removes one), the rest kept.
 
 ## `pairz/features/webTools`
 
@@ -13467,6 +13366,62 @@ function Input({ icon, end, addon, addonEnd, size, invalid, className, ...rest }
 import type { InputProps } from "pairz/web";
 type InputProps = ComponentProps<typeof Input>
 ```
+
+### ItemBack
+
+```ts
+import { ItemBack } from "pairz/web";
+function ItemBack({ to, onBack }: {
+  to: string;
+  onBack: () => void;
+}): ReactNode
+```
+
+Back to a list, above the item shown: "‹ Integrations".
+
+### ItemLink
+
+```ts
+import { ItemLink } from "pairz/web";
+function ItemLink({ item, className, children, label }: {
+  item: string;
+  className?: string;
+  label?: string;
+  children: ReactNode;
+}): ReactNode
+```
+
+A link to an item: an address to copy or open elsewhere; a click opens it in place.
+
+### Items
+
+```ts
+import type { Items } from "pairz/web";
+type Items = {
+  /** The item shown, if one is. */
+  item?: string;
+  /** Where an item is: a link's `href`. */
+  href(item: string): string;
+  /** Opens an item in place (a history step: Back comes back). */
+  open(item: string): void;
+  /** Back to the list. */
+  back(): void;
+}
+```
+
+What a section's View uses to open an item, and to know the one it shows.
+
+### ItemsOf
+
+```ts
+import { ItemsOf } from "pairz/web";
+function ItemsOf({ value, children }: {
+  value: Items;
+  children: ReactNode;
+}): ReactNode
+```
+
+Gives a section's View what `useItems` answers.
 
 ### Justify
 
@@ -15937,6 +15892,24 @@ function optionId(list: string, index: number)
 
 The id of the list's option at `index`, for the field's `aria-activedescendant`.
 
+### pageItems
+
+```ts
+import { pageItems } from "pairz/web";
+function pageItems(path: string, item: string | undefined): Items
+```
+
+The page's items for one tab or section: in its own address (`?tab=…&item=…`).
+
+### panelItems
+
+```ts
+import { panelItems } from "pairz/web";
+function panelItems(part: string, item: string | undefined): Items
+```
+
+The panel's items for one part: in the address of the page it's beside.
+
 ### parseDay
 
 ```ts
@@ -16401,6 +16374,24 @@ function useFormSubmit(handler: PartSubmit): { inForm: boolean; submitting: bool
 Joins the `Form` around it: `handler` runs on its submit (see the top of
 this file). Says whether there is one (`inForm`), and whether it's saving.
 
+### useItems
+
+```ts
+import { useItems } from "pairz/web";
+function useItems(): Items
+```
+
+The item a section shows, and how to open one; where nothing gives them (`ItemsOf`), links to nowhere new.
+
+### usePanelAsk
+
+```ts
+import { usePanelAsk } from "pairz/web";
+function usePanelAsk(): PanelAsk
+```
+
+What the address asks of the panel, as it changes (Back, Forward, an item opened).
+
 ### useRefresh
 
 ```ts
@@ -16430,6 +16421,15 @@ Binds a screen's shortcuts while it shows (see the top of this file).
 import { web } from "pairz/web";
 function web(options: WebOptions): Promise<Client | undefined>
 ```
+
+### withQuery
+
+```ts
+import { withQuery } from "pairz/web";
+function withQuery(path: string, change: Record<string, string | undefined>): string
+```
+
+An address with these of its query changed (`undefined` removes one), the rest kept.
 
 ### wordsOf
 

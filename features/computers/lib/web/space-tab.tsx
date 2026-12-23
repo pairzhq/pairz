@@ -36,7 +36,7 @@ import { Workspace } from "./workspace.tsx";
 import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
 import type { Grant } from "../../../chat/contract.ts";
 import { Allowed } from "./allowed.tsx";
-import { useItems } from "../../../web-shell/contract.ts";
+import { useItems } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

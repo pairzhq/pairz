@@ -50,8 +50,6 @@ export const say = defineWords("shell", {
   profileAbout: "How you show to everyone you work with.",
   changeName: "Change your name",
   settingsTabs: "Settings sections",
-  // Back from an item to its list, above it (items.tsx): "‹ Integrations"
-  backTo: "{title}",
   yourName: "Your name",
   addYourName: "Add your name",
   nameAbout: "How people and agents here see you.",

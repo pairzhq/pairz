@@ -7,7 +7,7 @@
  * shows them as tabs of its own under it. The tab (or section) last chosen
  * opens next time. Where tabs don't all fit, the others show as icons.
  *
- * An item a tab opens (a computer, an integration: see items.tsx) shows in
+ * An item a tab opens (a computer, an integration: see hosts/web/items.tsx) shows in
  * its place, with Back, and the address of the page beside says so
  * (`?panel=<part>&item=<id>`): a reload or a copied link opens the panel there.
  */
@@ -17,23 +17,21 @@ import {
   Avatar,
   Icon,
   IconButton,
+  ItemBack,
+  ItemsOf,
   keep,
   kept,
   LazyView,
+  panelItems,
   Skeleton,
   Tabs,
+  usePanelAsk,
+  withQuery,
 } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
 import { chosen, partsOf, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
-import {
-  ItemBack,
-  ItemsOf,
-  panelItems,
-  usePanelAsk,
-  withQuery,
-} from "../../../web-shell/contract.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
