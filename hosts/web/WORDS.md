@@ -422,6 +422,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.costPlan` | Works through your cloud computer: about {price} an hour while it works |
 | `computers.cursorCli` | Cursor |
 | `computers.cursorTitle` | Cursor plan |
+| `computers.deskGone` | That computer isn't in this space anymore. |
 | `computers.domainAdd` | Add |
 | `computers.domainCopy` | Copy the {type} record's value |
 | `computers.domainHost` | A domain of yours |

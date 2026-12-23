@@ -650,4 +650,9 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* A space's Apps: one row each, as its computer's previews show */
 .apps { display: grid; gap: 12px; align-content: start; }
 .apps-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; }
+
+/* Several computers: each opens as an item, its row a link with a chevron */
+a.desk-pick { flex: 1; color: inherit; text-decoration: none; }
+a.desk-pick:hover .desk-name-text { text-decoration: underline; text-underline-offset: 3px; }
+.desk-open { margin-left: auto; color: var(--muted-foreground); }
 `;

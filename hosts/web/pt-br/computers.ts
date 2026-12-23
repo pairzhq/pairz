@@ -48,6 +48,7 @@ export const computers: Words = {
     "Funciona pelo seu computador na nuvem: cerca de {price} por hora enquanto trabalha",
   "computers.cursorCli": "Cursor",
   "computers.cursorTitle": "Plano do Cursor",
+  "computers.deskGone": "Esse computador não está mais neste espaço.",
   "computers.done": "Pronto",
   "computers.dropTitle": "Solte para enviar",
   "computers.dropTo": "Para {folder} em {computer}",

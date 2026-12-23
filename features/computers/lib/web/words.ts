@@ -24,6 +24,8 @@ export const say = defineWords("computers", {
   appsNoneAbout:
     "When an agent serves something from a computer here and previews it, it shows up here, with where it's published.",
   appPort: "Port {port}",
+  // A computer opened from the list that has left the space since
+  deskGone: "That computer isn't in this space anymore.",
   // The plans' CLIs, and the plans as the app's own computers name them (without tiers to list them)
   claudeCli: "Claude Code",
   codexCli: "Codex",
