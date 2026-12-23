@@ -7,7 +7,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
-import { ItemsOf } from "../../web-shell/contract.ts";
+import { ItemsOf } from "../../../hosts/web/mod.ts";
 import type { Desk } from "../collections/desk.ts";
 import { Desks } from "../lib/web/desks.tsx";
 

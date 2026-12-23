@@ -317,7 +317,11 @@ for (
           here.filter((m) => rota(m) && m.to.includes("north") && m.from !== "ana").length,
           1,
         );
-        assertEquals(here.filter((m) => rota(m) && m.from === "north" && !m.to.length).length, 1);
+        // The turn the reply woke answers whoever asked North (Ana), never back to scout.
+        assertEquals(
+          here.filter((m) => rota(m) && m.from === "north" && m.to.join() === "ana").length,
+          1,
+        );
       });
     });
   }

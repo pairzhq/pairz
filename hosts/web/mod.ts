@@ -52,6 +52,17 @@ export {
   useRefresh,
 } from "./surface.ts";
 export { LazyView } from "./lazy.tsx";
+export {
+  ItemBack,
+  ItemLink,
+  type Items,
+  ItemsOf,
+  pageItems,
+  panelItems,
+  useItems,
+  usePanelAsk,
+  withQuery,
+} from "./items.tsx";
 // The command palette: the page's (the shell shows it), and opening it at a step from anywhere.
 export { Palette } from "./palette/palette.tsx";
 export {

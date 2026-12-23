@@ -132,5 +132,5 @@
   .pairz-stage, .pairz-main { display: block; overflow: visible; }
 }
 
-/* An item a page's section opened, in its list's place (web/items.tsx): Back to the list above it. */
+/* An item a page's section opened, in its list's place (hosts/web/items.tsx): Back to the list above it. */
 .pairz-item-back { margin: 0 0 8px -8px; }

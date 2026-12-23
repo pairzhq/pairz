@@ -17,22 +17,18 @@ import {
   EmptyState,
   go,
   Icon,
+  ItemBack,
+  ItemsOf,
   LazyView,
   Notice,
   Page,
+  pageItems,
   Skeleton,
   Tabs,
   Title,
 } from "pairz/web";
 import { orgName, useOrgs } from "./orgs.ts";
-import {
-  ItemBack,
-  ItemsOf,
-  type OrgSection,
-  pageItems,
-  runs,
-  useStanding,
-} from "pairz/features/web-shell/contract";
+import { type OrgSection, runs, useStanding } from "pairz/features/web-shell/contract";
 import { chosenSection, sectionsOf, standingName } from "./lists.ts";
 import { OrgFace, style } from "./switcher.tsx";
 import { say } from "./words.ts";

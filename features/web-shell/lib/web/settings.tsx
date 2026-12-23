@@ -8,7 +8,7 @@
  * its parts, as a second row of tabs (Integrations, Computers). Each entry's
  * part draws the page its `href` names, as a panel. An address naming nothing
  * there opens General. The pages' own addresses go on working. A tab or part
- * of its own opens its items in its place (`?item=`, see items.tsx), with
+ * of its own opens its items in its place (`?item=`, see hosts/web/items.tsx), with
  * Back to its list above it.
  */
 import { type ReactNode, useState } from "react";
@@ -35,7 +35,7 @@ import {
   tabView,
   type UserMenuEntry,
 } from "../menu.ts";
-import { ItemBack, ItemsOf, pageItems } from "./items.tsx";
+import { ItemBack, ItemsOf, pageItems } from "../../../../hosts/web/items.tsx";
 import { NameDialog, Who } from "./me.tsx";
 import { say } from "./words.ts";
 
