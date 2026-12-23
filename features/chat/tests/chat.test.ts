@@ -949,8 +949,9 @@ each(
     assertEquals(calls.map((c) => c.agent).filter((a) => a === "lead").length, 3);
     const last = said.at(-1)!;
     assertEquals([last.from, last.text], ["lead", "Got it: helper: numbers ok"]);
-    // An answer to an answer goes back to nobody: no ping-pong.
-    assertEquals(last.to, []);
+    // An answer to an answer goes up to whoever asked the lead (Ana), never back to the helper:
+    // no ping-pong, and a person woken by it starts no agent turn (the counts above and below).
+    assertEquals(last.to, ["ana"]);
     assertEquals(calls.filter((c) => c.agent === "helper").length, 1);
     await runtime.close();
   },
@@ -995,7 +996,7 @@ const until = async (ready: () => Promise<boolean>, what: string) => {
 };
 
 each(
-  "a reply, then a person's message: two turns, the reply's answering nobody, then theirs",
+  "a reply, then a person's message: two turns, the reply's answering whoever asked, then theirs",
   async (make) => {
     // The reply's turn is held until Ana has written: hers waits behind it, and is her own.
     const holding = Promise.withResolvers<void>(), held = Promise.withResolvers<void>();
@@ -1032,12 +1033,76 @@ each(
     );
     assertEquals(answers.map((m) => [m.text, m.to]), [
       ["Asked.", ["ana"]],
-      ["Noted the check.", []],
+      ["Noted the check.", ["ana"]],
       ["Hello, Ana.", ["ana"]],
     ]);
     assertEquals(answers[2].replyTo, message);
     assertEquals(calls.filter((c) => c.agent === "lead").length, 4);
     await runtime.close();
+  },
+);
+
+each(
+  "a turn started by an answer to a notify send answers whoever asked, and so does a job it started",
+  async (make) => {
+    // Lead notifies helper; helper notifies back; lead's answer starts helper's turn, which asks lead
+    // a question; then a job that turn started ends. Both reach lead, so lead isn't left waiting.
+    const { runtime, send, history } = await start(make, {
+      lead: {
+        default: true,
+        tools: ["send_message"],
+        script: ({ turn, last }) => {
+          const l = text(last);
+          if (turn === 0) {
+            return { send: [{ to: "helper", text: "Run the check.", mode: "notify" }] };
+          }
+          if (l.includes("Interim")) return "Skip the rerun. Apply X and report back.";
+          if (l.includes("Decision for you")) return "LEAD-ANSWERS-DECISION";
+          return `lead noted (${l.slice(0, 40)})`;
+        },
+      },
+      helper: {
+        tools: ["send_message"],
+        delayMs: 20,
+        script: ({ turn, last }) => {
+          const l = text(last);
+          if (l.includes("Job job-1 ended")) return "JOB REPORT: the click went through.";
+          if (l.includes("Skip the rerun")) return "Decision for you: shall I close the dialog?";
+          if (turn === 0) {
+            return {
+              send: [{ to: "lead", text: "Interim: control inconclusive.", mode: "notify" }],
+            };
+          }
+          if (turn === 1) return "Reported to lead.";
+          return `helper other (${l.slice(0, 40)})`;
+        },
+      },
+    });
+    const { thread } = await send({ text: "go", from: "ana" });
+    await runtime.idle();
+    const said = await history(thread);
+    const decision = said.find((m) => m.text?.startsWith("Decision for you"));
+    // A job that notified turn started ends later: the notice wakes helper, whose report goes to lead.
+    await runtime.call("chat.notice", {
+      of: "job-1",
+      replyTo: `${decision!.turn}:0:0`,
+      run: decision!.turn,
+      agent: "helper",
+      thread,
+      hops: decision!.hops,
+      text: "Job job-1 ended, with exit code 0.",
+      via: { kind: "job", name: "job-1" },
+    });
+    await runtime.idle();
+    const after = await history(thread);
+    const report = after.find((m) => m.text?.startsWith("JOB REPORT"));
+    await runtime.close();
+    assertEquals(decision?.to, ["lead"]);
+    assert(
+      said.some((m) => m.text === "LEAD-ANSWERS-DECISION"),
+      "lead never woke for the decision",
+    );
+    assertEquals(report?.to, ["lead"]);
   },
 );
 

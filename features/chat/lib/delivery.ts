@@ -355,25 +355,21 @@ export const answer = async (
 /**
  * What the work a notification's turn was woken for was asked, when that work was someone's: the
  * message its run answered, as its answer says (`<run>:reply`'s `replyTo`). The run is the one a
- * job's notice (chat.notice's) says started the job, or the one that asked, waiting, what a
- * later answer replies to (it went on with an earlier answer: chat.replied). Such a turn's
- * answer replies to that too, so a chain of them answers the first ask. None for anything else
- * (word a run didn't wait on), for a run with no answer yet, or one that was stopped. As the
- * system: only it may say whom a run works for.
+ * job's notice (chat.notice's) says started the job, or the one that asked (waiting or not) what
+ * a later answer replies to (it went on with an earlier answer, or didn't wait: chat.replied).
+ * Such a turn's answer replies to that too, so a chain of them answers the first ask. None for
+ * anything else (word that asked nothing), for a run with no answer yet, or one that was stopped.
+ * As the system: only it may say whom a run works for.
  */
 async function askedOf(ctx: Context, started: Message | null): Promise<Message | null> {
   if (!started) return null;
   const messages = ctx.as().db.collection<Message>("message");
-  // A job's notice says its run. A later answer to what a run asked waiting (it went on with an
-  // earlier one, chat.replied) is that run's work too: the run that asked.
+  // A job's notice says its run. A later answer to what a run asked, waiting or not (it went on
+  // with an earlier one, or didn't wait: chat.replied), is that run's work too: the run that asked.
   const ask = started.from !== "system" && started.replyTo
     ? await messages.findOne({ _id: started.replyTo })
     : null;
-  const run = started.from === "system"
-    ? started.run
-    : ask?.mode === "await"
-    ? ask.turn
-    : undefined;
+  const run = started.from === "system" ? started.run : ask?.mode ? ask.turn : undefined;
   if (!run) return null;
   const done = await messages.findOne({ _id: `${run}:reply` });
   if (!done?.replyTo || done.stopped) return null;
