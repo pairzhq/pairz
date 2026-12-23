@@ -64,6 +64,7 @@ export {
   type PaletteStep,
 } from "./palette/state.ts";
 export { DEFAULT_THEME, type Theme } from "./theme/default.ts";
+export { chooseScheme, chosenScheme, type Scheme } from "./theme/scheme.ts";
 // What the sign-in page says, as the app's (its `signInPage` resource): every word, and the panel
 // beside the form.
 export {

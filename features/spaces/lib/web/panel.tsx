@@ -6,6 +6,10 @@
  * keeps what it showed). A tab with sections (its settings, its computer)
  * shows them as tabs of its own under it. The tab (or section) last chosen
  * opens next time. Where tabs don't all fit, the others show as icons.
+ *
+ * An item a tab opens (a computer, an integration: see items.tsx) shows in
+ * its place, with Back, and the address of the page beside says so
+ * (`?panel=<part>&item=<id>`): a reload or a copied link opens the panel there.
  */
 import { type ReactNode, useEffect, useId, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -22,7 +26,14 @@ import {
 import type { Reached } from "../../contract.ts";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
-import { chosen, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
+import { chosen, partsOf, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
+import {
+  ItemBack,
+  ItemsOf,
+  panelItems,
+  usePanelAsk,
+  withQuery,
+} from "../../../web-shell/lib/web/items.tsx";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
@@ -72,16 +83,24 @@ function SpacePanel(
   },
 ): ReactNode {
   const key = `pairz-space-panel-tab:${viewer}`;
-  const [asked, setAsked] = useState(() => kept(key) ?? undefined);
+  // The address asks for a part and its item (a link to it, Back, Forward); else, the last chosen.
+  const ask = usePanelAsk();
+  const [asked, setAsked] = useState(() => ask.part ?? kept(key) ?? undefined);
+  useEffect(() => {
+    if (ask.part) setAsked(ask.part);
+  }, [ask.part]);
   const tab = chosen(tabs, asked);
   const section = sectionOf(tab, asked);
-  // What's shown: the tab's own View, or its section.
+  // What's shown: the tab's own View, or its section; and its item, when the address names one.
   const shown = section ?? tab;
+  const item = shown && ask.part === shown.key ? ask.item : undefined;
   const [opened, setOpened] = useState<string[]>(() => shown ? [shown.key] : []);
   useEffect(() => {
     if (shown && !opened.includes(shown.key)) setOpened([...opened, shown.key]);
   }, [shown?.key]);
   const pick = (next: string) => {
+    // Another part (or this one's list again): the item shown closes, as Back closes it.
+    if (ask.part) panelItems(ask.part, ask.item).back();
     setAsked(next);
     keep(key, next);
   };
@@ -106,7 +125,7 @@ function SpacePanel(
           icon="external"
           label={say("openPage", { name })}
           size="sm"
-          href={spacePath(space._id, shown?.key, shown?.key === tab?.key)}
+          href={withQuery(spacePath(space._id, shown?.key, shown?.key === tab?.key), { item })}
         />
       </header>
       {tabs.length > 1
@@ -129,17 +148,38 @@ function SpacePanel(
       <div id={`${id}-tab`} role="tabpanel" className="space-panel-body">
         {tabs.map((t) => {
           // Each part read once chosen, then kept (hidden) while the panel stays.
-          const parts = [t, ...t.sections].filter((p) => opened.includes(p.key));
+          const parts = partsOf(t).filter((p) => opened.includes(p.key));
           if (!parts.length) return null;
-          const views = parts.map((p) => (
-            <div key={p.key} className="space-panel-tab" hidden={p.key !== shown?.key}>
-              <LazyView
-                kind={p.view}
-                item={{ _id: space._id }}
-                hints={{ in: space._id, mode: "panel" }}
-              />
-            </div>
-          ));
+          const views = parts.map((p) => {
+            const its = p.key === shown?.key ? item : undefined;
+            const items = panelItems(p.key, its);
+            return (
+              <div key={p.key} className="space-panel-tab" hidden={p.key !== shown?.key}>
+                <ItemsOf value={items}>
+                  {/* The list stays as it was (read, scrolled) while one of its items shows. */}
+                  <div hidden={!!its}>
+                    <LazyView
+                      kind={p.view!}
+                      item={{ _id: space._id }}
+                      hints={{ in: space._id, mode: "panel" }}
+                    />
+                  </div>
+                  {its
+                    ? (
+                      <div className="space-item">
+                        <ItemBack to={p.title} onBack={items.back} />
+                        <LazyView
+                          kind={p.view!}
+                          item={{ _id: space._id }}
+                          hints={{ in: space._id, mode: "panel", item: its }}
+                        />
+                      </div>
+                    )
+                    : null}
+                </ItemsOf>
+              </div>
+            );
+          });
           return (
             <div key={t.key} className="space-panel-part" hidden={t.key !== tab?.key}>
               {t.sections.length
@@ -149,7 +189,7 @@ function SpacePanel(
                     {...(t.key === tab?.key && section ? { section } : {})}
                     picked
                     menu="top"
-                    onPick={pick}
+                    onPick={(next) => next === shown?.key && !item ? undefined : pick(next)}
                   >
                     {views}
                   </TabSections>

@@ -13,6 +13,9 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("computers", {
+  // A space's Toolbox tabs (resources/web/spaceTabs.ts)
+  computersTab: "Computers",
+  environmentsTab: "Environments",
   // A space's Apps: what its computers serve, one row each
   apps: "Apps",
   appsAbout:

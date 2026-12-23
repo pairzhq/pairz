@@ -1,16 +1,26 @@
 import { say } from "../../lib/web/words.ts";
 
-// The computer, then what goes with it: its environment (and the apps', apps/web.tsx).
+// A space's computers and their environment: the first two of its Toolbox's tabs. And its Apps:
+// what its computers serve, one row each.
 export default {
   computer: {
-    title: "Computer",
+    get title() {
+      return say("computersTab");
+    },
     view: "computer.space",
     icon: "computer",
-    order: 40,
-    own: "Computers",
+    under: "toolbox",
+    order: 10,
   },
-  env: { title: "Environment", view: "env.space", icon: "lock", under: "computer", order: 10 },
-  // What its computers serve, one row each: an app's preview and where it's published.
+  env: {
+    get title() {
+      return say("environmentsTab");
+    },
+    view: "env.space",
+    icon: "lock",
+    under: "toolbox",
+    order: 20,
+  },
   apps: {
     get title() {
       return say("apps");

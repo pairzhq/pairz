@@ -1,10 +1,13 @@
-// A space's Memories tab: what was learned there (spaces' `spaceTabs` resource).
+import { say } from "../../lib/web/words.ts";
+
+// What agents remember in a space: a tab of its own, after its Toolbox.
 export default {
   memories: {
-    title: "Memories",
+    get title() {
+      return say("memories");
+    },
     view: "memories",
-    icon: "sparkles",
-    under: "settings",
-    order: 20,
+    icon: "brain",
+    order: 80,
   },
 };

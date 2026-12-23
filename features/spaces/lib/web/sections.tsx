@@ -6,7 +6,9 @@
  * - `side` (the space's settings, on its page): a menu beside, as settings
  *   pages have. Where there's no room for both (a phone), the menu is a list
  *   to tap into, and a section, once chosen, says how to get back to it.
- * - `top` (the computer's, and every tab's in the side panel): tabs above.
+ * - `top` (the toolbox's, and every tab's in the side panel): tabs above.
+ *
+ * A tab with no View of its own (Toolbox) lists only its sections.
  *
  * On the page each is a link (`href`, and `onPick` for the keyboard's
  * arrows); in the panel, a choice (`onPick`).
@@ -34,7 +36,9 @@ export function TabSections(
     children: ReactNode;
   },
 ): ReactNode {
-  const items = [{ ...tab, title: tab.own ?? tab.title, group: undefined }, ...tab.sections];
+  const items = tab.view
+    ? [{ ...tab, title: tab.own ?? tab.title, group: undefined }, ...tab.sections]
+    : tab.sections;
   const current = section ?? items[0];
   if (menu === "top") {
     return (

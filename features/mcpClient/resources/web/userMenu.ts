@@ -1,10 +1,11 @@
-// Connected tools, in the person's Settings: a tab of its own after Your AI (`/settings/connected-tools`).
+// Integrations, in the person's Settings: the first of Toolbox's tabs (`/settings/connected-tools`).
 export default {
   "connected-tools": {
-    label: "Connected tools",
+    label: "Integrations",
     icon: "tool",
     href: "/connected-tools",
-    order: 20,
+    order: 10,
     tab: true,
+    under: "toolbox",
   },
 };

@@ -24,11 +24,13 @@ export type Offered = Panel & { space: string };
 /** The panel's state for a person: open on a wide screen (kept), open as a sheet (this page only), its width. */
 export function usePanel(viewer: string, path: string, narrow: boolean) {
   const keys = keysOf(viewer);
-  const [open, setOpen] = useState(() => kept(keys.open) === "open");
-  const [sheet, setSheet] = useState(false);
+  // A link to something in the panel (`?panel=`, see spaces' items) opens it, wherever it was left.
+  const asked = () => new URLSearchParams(location.search).has("panel");
+  const [open, setOpen] = useState(() => asked() || kept(keys.open) === "open");
+  const [sheet, setSheet] = useState(asked);
   const [width, setWidth] = useState(() => widthOf(kept(keys.width)));
   // Going elsewhere closes the sheet; the panel beside the page stays as it was.
-  useEffect(() => setSheet(false), [path, narrow]);
+  useEffect(() => setSheet(asked()), [path, narrow]);
   return {
     shown: narrow ? sheet : open,
     width,

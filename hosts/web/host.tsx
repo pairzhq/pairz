@@ -27,6 +27,7 @@
  * ```
  */
 // First: what older browsers lack and what follows calls.
+import { keepScheme } from "./theme/scheme.ts";
 import "./polyfills.ts";
 import { type ReactNode, useLayoutEffect } from "react";
 import { preconnect, preinit, preload } from "react-dom";
@@ -169,6 +170,8 @@ async function waysToSignIn(): Promise<Ways> {
 export async function web(options: WebOptions): Promise<Client | undefined> {
   // What this browser kept under the name before 1.0 is read under the name now.
   moveKept();
+  // Light or dark as chosen here, even on a page the service worker kept from before.
+  keepScheme();
   // React's DOM client, loaded here, in the page: it judges what the environment supports (its
   // input events among them) once, as it loads, so a module that imports this one where there's no
   // DOM yet (a server, a test) must not load it then.

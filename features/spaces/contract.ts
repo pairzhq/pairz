@@ -110,8 +110,14 @@ export { PERSONAL } from "./lib/personal.ts";
  */
 export type SpaceTab = {
   title: string;
-  /** The View it shows: item `{ _id }`, hints `{ in, mode: "page" | "panel" }`. */
-  view: string;
+  /**
+   * The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`.
+   * `item` is one of its own things it opens in its place (a computer, an integration), by the
+   * id it gave `ItemLink` or `useItems().open` (`pairz/features/web-shell/contract`): it shows
+   * that one, and the address says so; the page draws Back to its list above it. None: a tab only of its
+   * sections, which opens its first (Toolbox).
+   */
+  view?: string;
   icon?: IconName;
   /** Among its tabs, or among its tab's sections: lowest first. */
   order?: number;

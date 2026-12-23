@@ -5,7 +5,7 @@
 import { assertEquals } from "@std/assert";
 import { orgRoleName, orgsSlotOf, runs } from "../lib/orgs.ts";
 import { userMenuOf } from "../lib/menu.ts";
-import { useStanding } from "../lib/standing.ts";
+import type { useStanding } from "../lib/standing.ts";
 import { test } from "../../../testing/mod.ts";
 
 test("roles in words, and who runs the org", () => {
