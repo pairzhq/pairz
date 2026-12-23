@@ -8,6 +8,7 @@
  */
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import {
+  addressQuery,
   Drawer,
   IconButton,
   keep,
@@ -16,7 +17,6 @@ import {
   ResizeHandle,
 } from "../../../../hosts/web/mod.ts";
 import { keysOf, type Panel, toggleLabel, WIDTH, widthOf } from "../panel.ts";
-import { addressQuery } from "../../../../hosts/web/items.tsx";
 import { say } from "./words.ts";
 
 /** What a page shows in its panel: the View, the space it's of, what it's called. */
