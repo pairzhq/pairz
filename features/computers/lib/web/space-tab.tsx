@@ -6,11 +6,13 @@
  * computer here, or putting one of yours here); then the one
  * picked (the default, at first) to work on: its terminal, jobs and
  * files in this space's folder (agents' jobs by their names: chat's
- * `thread.agents`). A viewer sees them; those who may write here
+ * `thread.agents`). With several, the list, each opening as an item of the
+ * tab (`hints.item`, its desk: its own address, Back to the list); with
+ * one, it's worked on in place. A viewer sees them; those who may write here
  * work on them. In a side panel (`hints.mode: "panel"`), the same, compact,
  * to watch what agents do while you chat.
  */
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Notice, Skeleton } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../../spaces/contract.ts";
@@ -34,6 +36,8 @@ import { Workspace } from "./workspace.tsx";
 import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
 import type { Grant } from "../../../chat/contract.ts";
 import { Allowed } from "./allowed.tsx";
+import { useItems } from "../../../web-shell/contract.ts";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -105,6 +109,7 @@ export const spaceComputersView = (
         kindOf={kindByComputer(kinds, records)}
         previews={previews ?? []}
         jobActions={jobActionsOf(ctx.resources.jobActions)}
+        {...(typeof ctx.hints.item === "string" ? { item: ctx.hints.item } : {})}
       />
       <Allowed
         grants={grants}
@@ -130,7 +135,21 @@ const machineOf = (desk: Desk, mine: Computer[]): Computer =>
   };
 
 function SpaceComputers(
-  { space, desks, mine, me, agents, names, compact, call, kinds, kindOf, previews, jobActions }: {
+  {
+    space,
+    desks,
+    mine,
+    me,
+    agents,
+    names,
+    compact,
+    call,
+    kinds,
+    kindOf,
+    previews,
+    jobActions,
+    item,
+  }: {
     space: Reached;
     desks: Desk[];
     mine: Computer[];
@@ -143,12 +162,41 @@ function SpaceComputers(
     kindOf: Record<string, Kind>;
     previews: Preview[];
     jobActions: JobAction[];
+    /** The desk opened as an item of the tab (several: from the list). */
+    item?: string;
   },
 ): ReactNode {
-  const [picked, setPicked] = useState<string>();
-  // The one picked while it's here; else the default (the query lists it first).
-  const desk = desks.find((d) => d._id === picked) ?? desks[0];
+  const items = useItems();
   const write = space.can.includes("write");
+  const several = desks.length > 1;
+  // Opened as an item: that one alone, worked on (Back to the list is the page's).
+  if (item) {
+    const opened = desks.find((d) => d._id === item);
+    return (
+      <div className={`space-computers${compact ? " space-computers-compact" : ""}`}>
+        {opened
+          ? (
+            <Work
+              desk={opened}
+              write={write}
+              space={space}
+              mine={mine}
+              me={me}
+              agents={agents}
+              names={names}
+              compact={compact}
+              call={call}
+              kindOf={kindOf}
+              previews={previews}
+              jobActions={jobActions}
+            />
+          )
+          : <Notice tone="neutral" icon="computer">{say("deskGone")}</Notice>}
+      </div>
+    );
+  }
+  // One: worked on here, under it. Several: the list, each opening as an item.
+  const desk = several ? undefined : desks[0];
   return (
     <div className={`space-computers${compact ? " space-computers-compact" : ""}`}>
       <Desks
@@ -156,7 +204,8 @@ function SpaceComputers(
         desks={desks}
         mine={mine}
         chosen={desk?._id}
-        choose={setPicked}
+        choose={items.open}
+        opens={several}
         me={me}
         call={call}
         compact={compact}
@@ -164,33 +213,69 @@ function SpaceComputers(
         kindOf={kindOf}
         names={names}
       />
-      {desk && write
+      {desk
         ? (
-          <Workspace
-            key={desk._id}
-            computer={machineOf(desk, mine)}
-            spaces={[space]}
-            desks={[desk]}
-            here={space._id}
+          <Work
+            desk={desk}
+            write={write}
+            space={space}
+            mine={mine}
             me={me}
             agents={agents}
             names={names}
-            call={call}
-            fixed
             compact={compact}
-            {...(desk.owner === me ? {} : { theirs: personName(desk.owner, names) })}
-            {...(kindOf[desk.computer] ? { kind: kindOf[desk.computer] } : {})}
+            call={call}
+            kindOf={kindOf}
             previews={previews}
             jobActions={jobActions}
           />
         )
-        : desk
-        ? (
-          <Notice tone="neutral" icon="lock">
-            You can see {space.name}'s computers; its editors work on them.
-          </Notice>
-        )
         : null}
     </div>
+  );
+}
+
+/** A desk worked on: its terminal, jobs and files here, for those who may write; else why not. */
+function Work(
+  { desk, write, space, mine, me, agents, names, compact, call, kindOf, previews, jobActions }: {
+    desk: Desk;
+    write: boolean;
+    space: Reached;
+    mine: Computer[];
+    me?: string;
+    agents: Record<string, Named>;
+    names: Record<string, string>;
+    compact: boolean;
+    call: Call;
+    kindOf: Record<string, Kind>;
+    previews: Preview[];
+    jobActions: JobAction[];
+  },
+): ReactNode {
+  if (!write) {
+    return (
+      <Notice tone="neutral" icon="lock">
+        You can see {space.name}'s computers; its editors work on them.
+      </Notice>
+    );
+  }
+  return (
+    <Workspace
+      key={desk._id}
+      computer={machineOf(desk, mine)}
+      spaces={[space]}
+      desks={[desk]}
+      here={space._id}
+      me={me}
+      agents={agents}
+      names={names}
+      call={call}
+      fixed
+      compact={compact}
+      {...(desk.owner === me ? {} : { theirs: personName(desk.owner, names) })}
+      {...(kindOf[desk.computer] ? { kind: kindOf[desk.computer] } : {})}
+      previews={previews}
+      jobActions={jobActions}
+    />
   );
 }

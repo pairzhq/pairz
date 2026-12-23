@@ -52,6 +52,7 @@ import { Steps, WorkFold } from "./steps.tsx";
 import type { Work } from "./work.ts";
 import { toolView } from "./tool-view.ts";
 import { byAgent } from "./who.ts";
+import { messageAnchor } from "./transcript.tsx";
 import { say } from "./words.ts";
 import { type Replies, RepliesButton, repliesPath, rootOf } from "./replies.tsx";
 import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
@@ -162,6 +163,7 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
 
   return (
     <article
+      id={messageAnchor(m._id)}
       className={`msg msg-${kind}${follows ? " msg-follows" : ""}${aside ? " msg-aside" : ""}${
         m.failed ? " msg-failed" : ""
       }`}

@@ -263,6 +263,7 @@ button.desk-pick { cursor: pointer; }
   background: var(--primary-soft); color: var(--primary-text); }
 .preview-icon[data-visibility=link] { background: var(--warning-soft); color: var(--warning-text); }
 .preview-text { display: grid; gap: 2px; min-width: 0; }
+.preview-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .preview-url { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--primary-text);
   font-weight: 600; font-size: 14px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -645,4 +646,13 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .flow-choice .add-choice-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .flow-welcome { display: grid; gap: 12px; }
 .flow-welcome-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+/* A space's Apps: one row each, as its computer's previews show */
+.apps { display: grid; gap: 12px; align-content: start; }
+.apps-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; }
+
+/* Several computers: each opens as an item, its row a link with a chevron */
+a.desk-pick { flex: 1; color: inherit; text-decoration: none; }
+a.desk-pick:hover .desk-name-text { text-decoration: underline; text-underline-offset: 3px; }
+.desk-open { margin-left: auto; color: var(--muted-foreground); }
 `;

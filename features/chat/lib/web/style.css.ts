@@ -35,6 +35,9 @@ export default `
 
 /* A message */
 .msg { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 14px; margin-top: 22px; }
+/* A message its address points at (a file it carried, listed in Files): marked a moment as it's gone to */
+.msg { scroll-margin: 24px; border-radius: var(--radius-md); transition: background-color .6s ease-out; }
+.msg-pointed { background: var(--primary-soft); transition: none; }
 .msg:first-child { margin-top: 0; }
 .msg-follows { margin-top: 6px; }
 .msg-gutter { padding-top: 1px; }
@@ -304,12 +307,14 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .chat-refusal { margin: 0 0 10px; animation: chat-fade .2s ease-out; }
 .chat-refusal:empty { display: none; }
 .chat-notes { display: grid; gap: 6px; margin: 0 0 8px; animation: chat-fade .2s ease-out; }
-.chat-notes:not(:has(.pairz-notice)) { display: none; }
+/* Each note is its own View, of any content: one with nothing to say (or not ready yet) takes no room */
+.chat-notes > .pairz-loading { display: none; }
+.chat-notes:not(:has(> :not(.pairz-loading))) { display: none; }
 /* On home what's over the box takes no room, so the box doesn't move: the greeting glides up to make way */
 .chat-home .chat-composer-inner { position: relative; }
 .chat-home .chat-composer-inner:not(:has(.chat-refusal, .voice-failed)) .chat-notes { position: absolute; right: 0; bottom: 100%; left: 0; }
 .chat-home-hero { transition: transform .2s ease-out; }
-.chat-home-body:has(.chat-notes .pairz-notice) .chat-home-hero { transform: translateY(-34px); }
+.chat-home-body:has(.chat-notes > :not(.pairz-loading)) .chat-home-hero { transform: translateY(-34px); }
 .chat-mention-handle { color: var(--muted-foreground); font: 500 12px var(--font-mono); }
 .chat-attached { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 12px 0; }
 .chat-attached-file { display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 5px 4px 5px 5px;
@@ -556,7 +561,7 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
   .chat-keys { display: none; }
   .chat-home-body { padding: 72px 0 6vh; }
   .chat-home .chat-composer { padding: 0 14px; }
-  .chat-home-body:has(.chat-notes .pairz-notice) .chat-home-hero { transform: translateY(-48px); }
+  .chat-home-body:has(.chat-notes > :not(.pairz-loading)) .chat-home-hero { transform: translateY(-48px); }
   .chat-home-top { padding: 0 14px; margin-bottom: 24px; }
   /* On a phone, the conversation or its notes, one at a time: the switch always in sight */
   .notes-toggle { display: none; }
@@ -592,4 +597,12 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 @media (prefers-reduced-motion: reduce) {
   .notes-lane, .notes-empty, .msg-relay, .msg-relayed, .chat-mentioned { animation: none; }
 }
+
+/* A space's Files: filters over the list; on a phone, they wrap under the search */
+.chat-files { display: grid; gap: 12px; align-content: start; }
+.chat-files-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; }
+.chat-files-filters { flex-wrap: wrap; }
+.chat-files-filters .pairz-select { max-width: 220px; }
+.chat-files-about { overflow-wrap: anywhere; }
+.chat-files-none { margin: 4px 0; color: var(--muted-foreground); font-size: 14px; }
 `;

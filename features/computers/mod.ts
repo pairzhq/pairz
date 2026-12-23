@@ -1541,6 +1541,9 @@ export const computers: Feature = defineFeature({
           "space": {
             "type": "string"
           },
+          "title": {
+            "type": "string"
+          },
           "visibility": {
             "type": "string",
             "enum": [

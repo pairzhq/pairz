@@ -131,6 +131,18 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.download` | Download {name} |
 | `chat.downloadFile` | Download {name}, {size} |
 | `chat.earlier` | Earlier |
+| `chat.files` | Files |
+| `chat.filesAbout` | Files sent in this space's conversations, by people or agents. Each opens the message it came with. |
+| `chat.filesAnyone` | Anyone |
+| `chat.filesEverywhere` | Every conversation |
+| `chat.filesFilters` | Filter files |
+| `chat.filesIn` | Conversation |
+| `chat.filesNoMatch` | No files match. |
+| `chat.filesNone` | No files yet |
+| `chat.filesNoneAbout` | Files sent in this space's conversations show up here, each with the message it came with. |
+| `chat.filesSearch` | Search files |
+| `chat.filesSent` | {who} in {where} |
+| `chat.filesSentBy` | Sent by |
 | `chat.filesToSend` | Files to send |
 | `chat.findSpace` | Find a space |
 | `chat.goesTo` | one: Goes to {names} when it's done / other: Goes to {names} when they're done |
@@ -376,6 +388,11 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 |---|---|
 | `computers.antigravityCli` | Antigravity |
 | `computers.antigravityTitle` | Google AI plan, through Antigravity |
+| `computers.appPort` | Port {port} |
+| `computers.apps` | Apps |
+| `computers.appsAbout` | What agents built here: each app's preview while its job runs, and where it's published. |
+| `computers.appsNone` | No apps yet |
+| `computers.appsNoneAbout` | When an agent serves something from a computer here and previews it, it shows up here, with where it's published. |
 | `computers.awakeHours` | {hours}h {minutes}m |
 | `computers.awakeMinutes` | {minutes}m |
 | `computers.cancel` | Cancel |
@@ -411,6 +428,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.costPlan` | Works through your cloud computer: about {price} an hour while it works |
 | `computers.cursorCli` | Cursor |
 | `computers.cursorTitle` | Cursor plan |
+| `computers.deskGone` | That computer isn't in this space anymore. |
 | `computers.domainAdd` | Add |
 | `computers.domainCopy` | Copy the {type} record's value |
 | `computers.domainHost` | A domain of yours |

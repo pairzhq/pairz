@@ -3283,6 +3283,10 @@
             [
               "home.thread",
               "at"
+            ],
+            [
+              "in",
+              "at"
             ]
           ],
           "queries": [
@@ -5257,6 +5261,13 @@
         },
         {
           "kind": "setting",
+          "path": "chat.starter",
+          "summary": "The channel every shared space starts with, by its title (`\"general\"`, as the page's `threads` resource names it): made as the space is, so it's there before anyone opens the space. None by default.",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "kind": "setting",
           "path": "chat.transcriber",
           "summary": "The model that transcribes audio sent with a message (default: the `transcribe` alias, from `resources.model`).",
           "required": false,
@@ -5315,6 +5326,7 @@
       ],
       "listens": [
         "processor.failed",
+        "space.created",
         "turn.requested"
       ],
       "processors": [
@@ -5327,6 +5339,18 @@
             "processor": "chat.turn"
           },
           "keyed": false
+        },
+        {
+          "name": "chat.starter",
+          "on": [
+            "space.created"
+          ],
+          "where": {
+            "doc.kind": "shared"
+          },
+          "keyed": true,
+          "as": "chat-starter",
+          "start": "now"
         },
         {
           "name": "chat.turn",
@@ -5494,6 +5518,13 @@
               "type": "boolean",
               "optional": true,
               "doc": "The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and start a new thread only when asked for one. Off by default.",
+              "secret": false
+            },
+            {
+              "name": "starter",
+              "type": "string",
+              "optional": true,
+              "doc": "The channel every shared space starts with, by its title (`\"general\"`, as the page's `threads` resource names it): made as the space is, so it's there before anyone opens the space. None by default.",
               "secret": false
             },
             {
@@ -5865,6 +5896,10 @@
           "place": "web"
         },
         {
+          "name": "chat.files",
+          "place": "web"
+        },
+        {
           "name": "chat.moving",
           "place": "web"
         },
@@ -5975,6 +6010,10 @@
             "chats": {
               "title": "Chats",
               "view": "chats"
+            },
+            "files": {
+              "title": "Files",
+              "view": "chat.files"
             }
           },
           "suggestions": {
@@ -6719,6 +6758,7 @@
             "port",
             "published",
             "space",
+            "title",
             "visibility",
             "who"
           ],
@@ -6750,6 +6790,9 @@
                 "type": "string"
               },
               "space": {
+                "type": "string"
+              },
+              "title": {
                 "type": "string"
               },
               "visibility": {
@@ -9313,6 +9356,10 @@
           "place": "web"
         },
         {
+          "name": "computer.apps",
+          "place": "web"
+        },
+        {
           "name": "computer.ask",
           "place": "web"
         },
@@ -9411,6 +9458,10 @@
             }
           },
           "spaceTabs": {
+            "apps": {
+              "title": "Apps",
+              "view": "computer.apps"
+            },
             "computer": {
               "title": "Computers",
               "view": "computer.space"

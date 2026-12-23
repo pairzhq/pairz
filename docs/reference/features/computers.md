@@ -98,7 +98,7 @@ It keeps 8 collections, 7 of them on the record.
 | `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `name`, `sealed`, `secret`, `space`, `value`; private: `sealed`                            |
 | `job`        | documents | `agent`, `at`, `by`, `call`, `computer`, `ended`, `hops`, `id`, `in`, `kind`, `name`, `run`, `scope`, `session`, `thread`          |
 | `jobWatch`   | documents | `agent`, `at`, `computer`, `in`, `job`, `name`, `origin`, `person`, `scope`, `thread`                                              |
-| `preview`    | documents | `at`, `by`, `computer`, `folder`, `job`, `name`, `port`, `published`, `space`, `visibility`, `who`                                 |
+| `preview`    | documents | `at`, `by`, `computer`, `folder`, `job`, `name`, `port`, `published`, `space`, `title`, `visibility`, `who`                        |
 
 The access rules cover `desk`, `domain`, `envVar` and `preview`: each document is in a space, and
 only those who reach the space reach it.

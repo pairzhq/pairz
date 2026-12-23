@@ -246,11 +246,18 @@ export function Previews(
   );
 }
 
-function PreviewRow(
-  { preview: p, url, job, call, me, names }: {
+/**
+ * A preview: its address (under its app's name, given `title`: a space's
+ * Apps), what serves it and who made it, who may open it, and its menu
+ * (who may open it, publishing it, taking it away); published, where.
+ */
+export function PreviewRow(
+  { preview: p, url, job, title, call, me, names }: {
     preview: Preview;
     url?: string;
     job?: Job;
+    /** Its app's name, over its address. */
+    title?: string;
     call: Call;
     me?: string;
     names?: Record<string, string>;
@@ -301,6 +308,7 @@ function PreviewRow(
           <Icon name="globe" size={15} />
         </span>
         <div className="preview-text">
+          {title ? <span className="preview-name">{title}</span> : null}
           {url
             ? (
               <a className="preview-url" href={url} target="_blank" rel="noopener noreferrer">

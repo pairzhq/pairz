@@ -46,6 +46,7 @@ import collectionThread from "./collections/thread.ts";
 import collectionWelcome from "./collections/welcome.ts";
 import eventTurnRequested from "./events/turn.requested.ts";
 import processorChatFailed from "./processors/chat.failed.ts";
+import processorChatStarter from "./processors/chat.starter.ts";
 import processorChatTurn from "./processors/chat.turn.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceToolsListConversations from "./resources/tools/list_conversations.ts";
@@ -2351,6 +2352,7 @@ export const chat: Feature = defineFeature({
   },
   processors: {
     "chat.failed": processorChatFailed,
+    "chat.starter": processorChatStarter,
     "chat.turn": processorChatTurn,
   },
   resources: {
