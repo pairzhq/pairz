@@ -11,6 +11,7 @@ import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceSuggestions from "./resources/web/suggestions.ts";
 import resourceThreads from "./resources/web/threads.ts";
 import viewChatAsks from "./views/web/chat.asks.ts";
+import viewChatFiles from "./views/web/chat.files.ts";
 import viewChatMoving from "./views/web/chat.moving.ts";
 import viewChatNotes from "./views/web/chat.notes.ts";
 import viewChatPalette from "./views/web/chat.palette.ts";
@@ -119,6 +120,7 @@ export const chatWeb: Feature = defineFeature({
   },
   views: {
     "chat.asks": viewChatAsks,
+    "chat.files": viewChatFiles,
     "chat.moving": viewChatMoving,
     "chat.notes": viewChatNotes,
     "chat.palette": viewChatPalette,

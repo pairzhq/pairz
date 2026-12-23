@@ -13,6 +13,14 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("computers", {
+  // A space's Apps: what its computers serve, one row each
+  apps: "Apps",
+  appsAbout:
+    "What agents built here: each app's preview while its job runs, and where it's published.",
+  appsNone: "No apps yet",
+  appsNoneAbout:
+    "When an agent serves something from a computer here and previews it, it shows up here, with where it's published.",
+  appPort: "Port {port}",
   // The plans' CLIs, and the plans as the app's own computers name them (without tiers to list them)
   claudeCli: "Claude Code",
   codexCli: "Codex",

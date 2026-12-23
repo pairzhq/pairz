@@ -26,8 +26,9 @@ import resourceWords from "./resources/words.ts";
  * import { chatWeb } from "pairz/features/chat/web";
  * await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
  * // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
- * // the server, so agents start new threads only when asked
- * chat: { channels: true }
+ * // the server, so agents start new threads only when asked, and every shared space starts
+ * // with "general", made with it
+ * chat: { channels: true, starter: "general" }
  * ```
  *
  * Its words are chat's and spaces' (`chat.*`, `spaces.*`), said of channels:

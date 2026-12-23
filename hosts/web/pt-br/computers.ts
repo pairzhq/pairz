@@ -8,6 +8,13 @@ import type { Words } from "../words.ts";
 export const computers: Words = {
   "computers.antigravityCli": "Antigravity",
   "computers.antigravityTitle": "Plano do Google AI, pelo Antigravity",
+  "computers.appPort": "Porta {port}",
+  "computers.apps": "Apps",
+  "computers.appsAbout":
+    "O que os agentes construíram aqui: a prévia de cada app enquanto o job roda, e onde está publicado.",
+  "computers.appsNone": "Nenhum app ainda",
+  "computers.appsNoneAbout":
+    "Quando um agente serve algo de um computador daqui e cria uma prévia, ela aparece aqui, com onde está publicada.",
   "computers.awakeHours": "{hours}h {minutes}min",
   "computers.awakeMinutes": "{minutes}min",
   "computers.cancel": "Cancelar",

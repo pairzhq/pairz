@@ -1,2 +1,14 @@
-// A space's Chats tab (spaces' front end shows it).
-export default { chats: { title: "Chats", view: "chats", icon: "chat", order: 10 } };
+import { say } from "../../lib/web/words.ts";
+
+// A space's Chats tab, and its Files: every file sent in its conversations (spaces' front end shows them).
+export default {
+  chats: { title: "Chats", view: "chats", icon: "chat", order: 10 },
+  files: {
+    get title() {
+      return say("files");
+    },
+    view: "chat.files",
+    icon: "folder",
+    order: 30,
+  },
+};

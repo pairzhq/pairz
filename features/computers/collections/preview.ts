@@ -30,6 +30,8 @@ interface PreviewFields {
   port: number;
   // The job that serves it, when it was made from one.
   job?: string;
+  // What it serves, by that job's name when it had one: what a space's Apps call it.
+  title?: string;
   // The person who made it (or whose agent did).
   by: string;
   visibility: "members" | "link";

@@ -35,6 +35,9 @@ export default `
 
 /* A message */
 .msg { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 14px; margin-top: 22px; }
+/* A message its address points at (a file it carried, listed in Files): marked a moment as it's gone to */
+.msg { scroll-margin: 24px; border-radius: var(--radius-md); transition: background-color .6s ease-out; }
+.msg-pointed { background: var(--primary-soft); transition: none; }
 .msg:first-child { margin-top: 0; }
 .msg-follows { margin-top: 6px; }
 .msg-gutter { padding-top: 1px; }
@@ -594,4 +597,12 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 @media (prefers-reduced-motion: reduce) {
   .notes-lane, .notes-empty, .msg-relay, .msg-relayed, .chat-mentioned { animation: none; }
 }
+
+/* A space's Files: filters over the list; on a phone, they wrap under the search */
+.chat-files { display: grid; gap: 12px; align-content: start; }
+.chat-files-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; }
+.chat-files-filters { flex-wrap: wrap; }
+.chat-files-filters .pairz-select { max-width: 220px; }
+.chat-files-about { overflow-wrap: anywhere; }
+.chat-files-none { margin: 4px 0; color: var(--muted-foreground); font-size: 14px; }
 `;

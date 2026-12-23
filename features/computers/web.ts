@@ -10,6 +10,7 @@ import resourceRoutinePanels from "./resources/web/routinePanels.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import resourceUserMenu from "./resources/web/userMenu.ts";
+import viewComputerApps from "./views/web/computer.apps.ts";
 import viewComputerAsk from "./views/web/computer.ask.ts";
 import viewComputerCost from "./views/web/computer.cost.ts";
 import viewComputerPalette from "./views/web/computer.palette.ts";
@@ -85,6 +86,7 @@ export const computersWeb: Feature = defineFeature({
     "userMenu": resourceUserMenu,
   },
   views: {
+    "computer.apps": viewComputerApps,
     "computer.ask": viewComputerAsk,
     "computer.cost": viewComputerCost,
     "computer.palette": viewComputerPalette,
