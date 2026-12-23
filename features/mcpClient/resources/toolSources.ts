@@ -2,9 +2,9 @@
 import { failure, personOf } from "../../../runtime/mod.ts";
 import type { Context } from "../../../runtime/mod.ts";
 import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
-import type { McpTool } from "../contract.ts";
+import type { McpNotLoaded, McpTool } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
-import { usable } from "../lib/usable.ts";
+import { usable, usableServer } from "../lib/usable.ts";
 import { connections } from "../lib/session.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import { modeOf, offers, open, servers, visible } from "../lib/catalog.ts";
@@ -35,6 +35,32 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
         ? "This server needs your sign-in. Reconnect it in Profile → Toolbox → Integrations."
         : `This server needs signing in again by whoever shared "${doc.name}" here.`;
       throw failure(code, said, { public: true });
+    }
+  },
+});
+
+/** A tool of an integration nobody signs in to: called on its entry, no one's sign-in. */
+const serverToolOf = (entry: Server, tool: McpTool): Tool => ({
+  description: tool.description,
+  group: entry.name,
+  code: true,
+  input: tool.input,
+  ...(tool.annotations ? { annotations: tool.annotations } : {}),
+  run: async (args: Record<string, unknown>, ctx: ToolContext) => {
+    try {
+      return await ctx.call<string>("mcp.use", {
+        server: entry._id,
+        tool: tool.name,
+        arguments: args,
+      });
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code !== "mcp_signin" && code !== "mcp_scope") throw error;
+      throw failure(
+        code,
+        `"${entry.name}" now asks for a sign-in: whoever installed it changes how it's used.`,
+        { public: true },
+      );
     }
   },
 });
@@ -73,7 +99,7 @@ const unconnected = (entries: Server[], app: string): Tool => ({
 });
 
 /** What a connection's server listed that wasn't loaded, and why, said where tools are found. */
-const noteOf = (doc: Connection) => {
+const noteOf = (doc: { name: string; notLoaded?: McpNotLoaded }) => {
   const { limit, unusable } = doc.notLoaded!;
   const why = [
     limit && `${limit} past the most a connection offers`,
@@ -88,8 +114,7 @@ async function usableHere(ctx: Context, agent: string) {
   const mine = personOf(ctx.actor);
   if (!ctx.in || ctx.in === SELF || !mine || settingsOf(ctx).settingsOnly) return undefined;
   const theirs = await connections(ctx).find({ person: mine, in: { $in: [ctx.in, SELF, ORG] } });
-  // Lent: the space's shared ones, and the org's that nobody signs in to (usable() decides).
-  const lent = (await connections(ctx).find({ in: { $in: [ctx.in, ORG] }, shared: true }))
+  const lent = (await connections(ctx).find({ in: ctx.in, shared: true }))
     .filter((doc) => doc.person !== mine);
   const found = [...theirs, ...lent];
   // Their own first (here, then personal), then the space's shared ones, then the
@@ -99,16 +124,23 @@ async function usableHere(ctx: Context, agent: string) {
   found.sort((a, b) => rank(a) - rank(b) || (a._id < b._id ? -1 : 1));
   const ids = [...new Set(found.flatMap((doc) => doc.server ? [doc.server] : []))];
   const entries = new Map(
-    (await servers(ctx).find({ $or: [{ in: { $in: [ctx.in, ORG] } }, { _id: { $in: ids } }] }))
+    (await servers(ctx).find({
+      $or: [{ in: { $in: [ctx.in, ORG] } }, { in: SELF, by: mine }, { _id: { $in: ids } }],
+    }))
       .map((e) => [e._id, e]),
   );
+  // Nobody signs in to these: their entries are used as they are (lib/usable.ts).
+  const direct: Server[] = [];
+  for (const entry of entries.values()) {
+    if (!entry.off?.includes(agent) && await usableServer(ctx, entry)) direct.push(entry);
+  }
   const kept: { doc: Connection; entry: Server | null | undefined }[] = [];
   for (const doc of found) {
     const entry = doc.server ? entries.get(doc.server) ?? null : undefined;
     if (doc.off?.includes(agent) || !await usable(ctx, doc, entry)) continue;
     kept.push({ doc, entry });
   }
-  return { kept, entries };
+  return { kept, entries, direct };
 }
 
 const connectionTools: ToolSource = {
@@ -122,6 +154,12 @@ const connectionTools: ToolSource = {
       if (doc.status === "signing_in") continue;
       for (const tool of doc.tools ?? []) {
         if (offers(entry, doc, tool.name)) tools[tool.as] ??= toolOf(doc, tool);
+      }
+    }
+    for (const entry of here.direct) {
+      reached.add(entry._id);
+      for (const tool of entry.listed ?? []) {
+        if (offers(entry, {}, tool.name)) tools[tool.as] ??= serverToolOf(entry, tool);
       }
     }
     const entries = here.entries;
@@ -141,12 +179,13 @@ const connectionTools: ToolSource = {
   },
   async notes({ agent }, ctx) {
     const here = await usableHere(ctx, agent);
-    return (here?.kept ?? [])
-      .filter(({ doc }) =>
-        doc.status !== "signing_in" && doc.notLoaded &&
-        doc.notLoaded.limit + doc.notLoaded.unusable > 0
-      )
-      .map(({ doc }) => noteOf(doc));
+    const some = (n?: McpNotLoaded) => !!n && n.limit + n.unusable > 0;
+    return [
+      ...(here?.kept ?? [])
+        .filter(({ doc }) => doc.status !== "signing_in" && some(doc.notLoaded))
+        .map(({ doc }) => noteOf(doc)),
+      ...(here?.direct ?? []).filter((entry) => some(entry.notLoaded)).map(noteOf),
+    ];
   },
 };
 

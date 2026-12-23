@@ -274,6 +274,8 @@ function useActs(
   /** Connects it (or turns it on, or signs in again): `pending` when it waits for the org's yes. */
   const connect = (onPending?: () => void) =>
     run("connect", async () => {
+      // Nobody signs in to it: who installed it checks it again, which turns it back on.
+      if (row.mode === "none") return void await call("mcp.refresh", { server: row.server });
       const started = row.server && conn?.status !== "connected"
         ? await call<Started>("mcp.connect", { server: row.server })
         : await call<Started>("mcp.authorize", { connection: row.connection });
@@ -442,6 +444,13 @@ function Integration(
         icon: "refresh" as const,
         onSelect: () =>
           void run("refresh", () => call("mcp.refresh", { connection: conn.connection })),
+      }]
+      : []),
+    ...(row.manage && row.server && row.mode === "none"
+      ? [{
+        label: say("checkTools"),
+        icon: "refresh" as const,
+        onSelect: () => void run("refresh", () => call("mcp.refresh", { server: row.server })),
       }]
       : []),
     ...(mine && row.mode !== "none"

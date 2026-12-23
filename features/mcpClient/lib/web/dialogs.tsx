@@ -110,16 +110,18 @@ export function InstallDialog(
       });
       if (added.status === "pending") return onDone(say("pendingNote"));
       installed = added.server;
-      // Each person signs in: installed, for each to connect. Else it's connected now.
+      // Each person signs in: installed, for each to connect. No sign-in: checked, and on
+      // already. One account for the space: its manager connects it now.
       if (mode === "each") return onDone(say("installedNote", { name }));
+      if (mode === "none") return onDone(say("turnedOnNote", { name }));
       const started = await call<Started>("mcp.connect", { server: added.server });
       if (!follow(started)) onDone(say("turnedOnNote", { name }));
     } catch (error) {
       const said = problemOf(error, say("installFailed"));
       const code = (error as { code?: string }).code;
-      // Installed as needing no sign-in, but it asks for one: not left half-installed.
-      if (code === "mcp_signs_in" && installed) {
-        await call("mcp.remove", { server: installed }).catch(() => undefined);
+      // Installed as needing no sign-in, but it asks for one: not installed; each signs in instead.
+      if (code === "mcp_signs_in") {
+        if (installed) await call("mcp.remove", { server: installed }).catch(() => undefined);
         setMode("each");
         return setProblem(said);
       }

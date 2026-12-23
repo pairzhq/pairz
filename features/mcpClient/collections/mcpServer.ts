@@ -10,7 +10,7 @@
  * (lib/policy.ts). A pre-registered client's secret is a private field, sealed.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
-import type { McpInstallMode, McpServerStatus } from "../contract.ts";
+import type { McpInstallMode, McpNotLoaded, McpServerStatus, McpTool } from "../contract.ts";
 
 interface ServerFields {
   in: string;
@@ -53,4 +53,15 @@ export type Server = {
   setup?: boolean;
   clientId?: string;
   secret?: unknown;
+  // With no sign-in (`none`): its tools as listed to anyone, checked when it's
+  // approved, edited or checked again; and why it can't be used, if it asks for a sign-in later.
+  listed?: McpTool[];
+  notLoaded?: McpNotLoaded;
+  era?: "modern" | "legacy";
+  version?: string;
+  checked?: string;
+  staleAt?: string;
+  problem?: string;
+  // The agents it's off for.
+  off?: string[];
 };

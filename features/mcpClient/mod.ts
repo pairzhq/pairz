@@ -312,11 +312,12 @@ export const mcpClient: Feature = defineFeature({
           "connection": {
             "type": "string",
             "maxLength": 64
+          },
+          "server": {
+            "type": "string",
+            "maxLength": 64
           }
         },
-        "required": [
-          "connection"
-        ],
         "additionalProperties": false
       },
     },
@@ -390,13 +391,16 @@ export const mcpClient: Feature = defineFeature({
             "type": "string",
             "maxLength": 64
           },
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          },
           "tool": {
             "type": "string",
             "maxLength": 500
           }
         },
         "required": [
-          "connection",
           "tool"
         ],
         "additionalProperties": false

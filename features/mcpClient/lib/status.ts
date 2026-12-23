@@ -97,9 +97,7 @@ export async function integrations(
     const manage = await mayChange(ctx, entry);
     const waitingOn: McpWaitingOn = entry.in === ORG ? "admin" : "manager";
     const mine = theirs.find((doc) => doc.person === me);
-    const lent = theirs.find((doc) =>
-      doc.person !== me && doc.shared && (doc.in === ORG ? mode === "none" : doc.in === space)
-    );
+    const lent = theirs.find((doc) => doc.person !== me && doc.shared && doc.in === space);
     const base = {
       server: entry._id,
       name: entry.name,
@@ -119,12 +117,12 @@ export async function integrations(
     } else if (entry.setup && !entry.clientId) {
       rows.push(manage ? row("needs_setup") : row("waiting", { waitingOn }));
     } else if (mode === "none") {
-      const on = [mine, lent].find((doc) => doc?.status === "connected");
+      // Nobody's connection: ready once checked; asking for a sign-in, it needs who installed it.
       rows.push(
-        on
-          ? row("ready", { connection: on._id })
+        entry.listed && !entry.problem
+          ? row("ready")
           : manage
-          ? row("needs_you", mine ? { connection: mine._id } : {})
+          ? row("needs_you")
           : row("waiting", { waitingOn }),
       );
     } else if (mode === "space") {

@@ -69,11 +69,11 @@ call none.
 | `mcp.here`       | yes    | no    | no      | no     | no  | no      | Lists the integrations a screen shows, where each stands for the caller, and the connections behind them. |
 | `mcp.pending`    | yes    | no    | no      | no     | no  | no      | Lists the spaces' MCP servers, and connections from before the catalog, that wait for the org's yes.      |
 | `mcp.policy`     | yes    | no    | no      | no     | no  | no      | Reads, or sets, whether the org's spaces may connect MCP servers.                                         |
-| `mcp.refresh`    | yes    | no    | no      | no     | no  | no      | Asks a connection's server for its tools again.                                                           |
+| `mcp.refresh`    | yes    | no    | no      | no     | no  | no      | Asks a connection's server, or an integration nobody signs in to, for its tools again.                    |
 | `mcp.remove`     | yes    | no    | no      | no     | no  | no      | Removes an MCP server from the catalog, and everyone's connections to it.                                 |
 | `mcp.servers`    | yes    | no    | no      | no     | no  | no      | Lists the MCP servers in the catalog the person may connect, and which they did.                          |
 | `mcp.set`        | yes    | no    | no      | no     | no  | no      | Switches a connection off for some agents, switches some of its tools off, or shares it with its space.   |
-| `mcp.use`        | yes    | yes   | no      | no     | yes | yes     | Calls a tool of a connected MCP server.                                                                   |
+| `mcp.use`        | yes    | yes   | no      | no     | yes | yes     | Calls a tool of a connected MCP server, or of one nobody signs in to.                                     |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
@@ -92,11 +92,11 @@ What each Action takes (`features.json` has each whole schema):
 | `mcp.here`       |                                 | `space`                                                                                  |
 | `mcp.pending`    | nothing                         |                                                                                          |
 | `mcp.policy`     |                                 | `spaces`                                                                                 |
-| `mcp.refresh`    | `connection`                    |                                                                                          |
+| `mcp.refresh`    |                                 | `connection`, `server`                                                                   |
 | `mcp.remove`     | `server`                        |                                                                                          |
 | `mcp.servers`    | nothing                         |                                                                                          |
 | `mcp.set`        | `connection`                    | `off`, `shared`, `toolsOff`                                                              |
-| `mcp.use`        | `connection`, `tool`            | `arguments`                                                                              |
+| `mcp.use`        | `tool`                          | `arguments`, `connection`, `server`                                                      |
 
 It answers 2 routes over HTTP:
 

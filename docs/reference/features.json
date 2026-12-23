@@ -16583,7 +16583,9 @@
             "additionalProperties": false
           },
           "recorded": true,
-          "private": [],
+          "private": [
+            "clientSecret"
+          ],
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -16916,18 +16918,19 @@
         },
         {
           "name": "mcp.refresh",
-          "summary": "Asks a connection's server for its tools again",
+          "summary": "Asks a connection's server, or an integration nobody signs in to, for its tools again",
           "input": {
             "type": "object",
             "properties": {
               "connection": {
                 "type": "string",
                 "maxLength": 64
+              },
+              "server": {
+                "type": "string",
+                "maxLength": 64
               }
             },
-            "required": [
-              "connection"
-            ],
             "additionalProperties": false
           },
           "recorded": false,
@@ -17042,7 +17045,7 @@
         },
         {
           "name": "mcp.use",
-          "summary": "Calls a tool of a connected MCP server",
+          "summary": "Calls a tool of a connected MCP server, or of one nobody signs in to",
           "input": {
             "type": "object",
             "properties": {
@@ -17053,13 +17056,16 @@
                 "type": "string",
                 "maxLength": 64
               },
+              "server": {
+                "type": "string",
+                "maxLength": 64
+              },
               "tool": {
                 "type": "string",
                 "maxLength": 500
               }
             },
             "required": [
-              "connection",
               "tool"
             ],
             "additionalProperties": false

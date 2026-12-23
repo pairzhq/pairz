@@ -16,7 +16,7 @@ import { digest, seal } from "../../accounts/contract.ts";
 import { must } from "../../spaces/contract.ts";
 import type { McpConnected, McpPending } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
-import { add, mayChange, modeOf, open, servers, visible } from "../lib/catalog.ts";
+import { add, modeOf, open, servers, visible } from "../lib/catalog.ts";
 import { reachable } from "../lib/http.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { open as session, type Unauthorized } from "../lib/rpc.ts";
@@ -28,14 +28,6 @@ import { discover } from "../lib/auth.ts";
 
 /** @maxLength 500 */
 type ToolName = string;
-
-/** One installed with no sign-in that asks for one: it's installed for each person instead. */
-const signsInAfterAll = (name: string) =>
-  failure(
-    "mcp_signs_in",
-    `${name} asks for a sign-in: install it so each person signs in, or with one account for the space`,
-    { public: true },
-  );
 
 /** Whether a server says how to sign in to it (its metadata, RFC 9728 or 8414). */
 const signsIn = (ctx: Context, url: string) =>
@@ -94,13 +86,10 @@ export default defineAction({
     const _id = (await digest(`${person}\n${entry.in}\n${entry.name}`)).slice(0, 32);
     const before = await connections(ctx).findOne({ _id });
     const mode = modeOf(entry);
-    if (mode === "none" && input.token) {
-      throw failure("invalid", "Nobody signs in to this integration: it takes no key", {
+    if (mode === "none") {
+      throw failure("invalid", "Nobody signs in to it: it's on for everyone it's installed for", {
         public: true,
       });
-    }
-    if (mode === "none" && !await mayChange(ctx, entry)) {
-      throw forbidden("Who installed it, or manages there, turns it on for everyone.");
     }
     // One account for the space, or none at all: everyone's it's installed for.
     const shared = mode === "each" ? input.shared ?? before?.shared : entry.in !== SELF;
@@ -157,7 +146,6 @@ export default defineAction({
       // It answered without a sign-in, but signs people in (Gmail's lists its
       // tools to anyone, and runs none): it's signed in to, not "connected".
       if (!token && (entry.clientId || await signsIn(ctx, doc.url))) {
-        if (mode === "none") throw signsInAfterAll(entry.name);
         const started = await signIn();
         const { status: _, ...tools } = found;
         await connections(ctx).replaceOne({ _id }, { ...doc, ...tools }, { upsert: true });
@@ -175,7 +163,6 @@ export default defineAction({
     } catch (error) {
       if ((error as Unauthorized).code !== "mcp_unauthorized") throw error;
       if (token) throw failure("mcp_auth", "The server refused that token", { public: true });
-      if (mode === "none") throw signsInAfterAll(entry.name);
       const started = await signIn();
       await connections(ctx).replaceOne({ _id }, doc, { upsert: true });
       return { ...started, server: entry._id };
