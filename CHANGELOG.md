@@ -1,3 +1,37 @@
+## 1.0.0-rc.119 — 2026-12-23
+
+### Added
+
+- **Integrations.** An app can be installed for just you, for a space, or for the whole org, and
+  each one has one status everywhere it shows: ready, needs setup, or needs you to connect. The same
+  list shows in Profile → Toolbox → Integrations, in a space's Toolbox, and in the org's settings.
+  Only people who manage a space or org can install, set up or remove apps there. Apps that need no
+  sign-in connect without a stand-in connection, and a client secret stays out of the record. Above
+  the message box, "Can use N" lists what the agents can use, and anything that needs you comes
+  first.
+- **Settings and Toolbox.** Profile has tabs, with Toolbox holding Computers, Environments,
+  Integrations and Skills. Items such as a computer or an app open on their own screen with Back to
+  their list, and the address survives a reload. There's an All channels page, and a light/dark
+  choice. The menus are in Portuguese too.
+- **A new space starts with its channel.** A shared space gets the app's starter channel (for
+  example "general", set by chat settings' `starter`) as soon as it's made, ready to type in.
+- **Files and Apps in a space.** Files lists every file sent in the space and opens the message it
+  came with. Apps has one row per preview, named by its job. Messages have their own addresses
+  (`#m-<id>`).
+- **Several computers in a space.** They're listed, and each opens as its own item with Back to the
+  list. With just one, it opens in place.
+
+### Fixed
+
+- **Agent turns no longer stall until someone writes.** When an agent asked another without waiting,
+  the answer, and the report of any job that answer started, went to nobody, so the asking agent was
+  never woken. They now go back to whoever asked, one step at a time up the chain, so two agents
+  still can't keep answering each other.
+- **Toolbox no longer opens blank** on a space page.
+- **Editing an app's settings is safe.** If a changed address is refused, the old settings are kept.
+  Switching an app to "no sign-in" drops its Client ID, secret and setup, and signs people out only
+  once the new address checks out.
+
 ## 1.0.0-rc.118 — 2026-12-22
 
 ### Changed
