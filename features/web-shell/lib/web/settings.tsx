@@ -19,7 +19,10 @@ import {
   chooseScheme,
   chosenScheme,
   Heading,
+  ItemBack,
+  ItemsOf,
   Page,
+  pageItems,
   Radio,
   type Scheme,
   Stack,
@@ -35,7 +38,6 @@ import {
   tabView,
   type UserMenuEntry,
 } from "../menu.ts";
-import { ItemBack, ItemsOf, pageItems } from "../../../../hosts/web/items.tsx";
 import { NameDialog, Who } from "./me.tsx";
 import { say } from "./words.ts";
 

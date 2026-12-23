@@ -5,6 +5,9 @@ import { test } from "../../../testing/mod.ts";
 import { keysDoc } from "./keys.ts";
 
 test("hosts/web/WORDS.md lists the keys as defined (deno run -A hosts/web/tests/keys.ts)", () => {
-  const written = readFileSync(new URL("../WORDS.md", import.meta.url), "utf8");
+  const written = readFileSync(new URL("../WORDS.md", import.meta.url), "utf8").replace(
+    /\r\n/g,
+    "\n",
+  );
   assertEquals(written, keysDoc());
 });

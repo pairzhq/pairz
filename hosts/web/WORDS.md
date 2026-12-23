@@ -865,7 +865,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | Key | English |
 |---|---|
 | `shell.addYourName` | Add your name |
-| `shell.backTo` | {title} |
 | `shell.cancel` | Cancel |
 | `shell.changeName` | Change your name |
 | `shell.close` | Close |

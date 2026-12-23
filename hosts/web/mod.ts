@@ -53,6 +53,7 @@ export {
 } from "./surface.ts";
 export { LazyView } from "./lazy.tsx";
 export {
+  addressQuery,
   ItemBack,
   ItemLink,
   type Items,

@@ -15374,6 +15374,15 @@ function addMonths(day: string, count: number): string
 The same day `count` months on (or back), kept in its month: from January 31 a month on is
 February's last day, not March 3.
 
+### addressQuery
+
+```ts
+import { addressQuery } from "pairz/web";
+function addressQuery(): URLSearchParams
+```
+
+The query of this page's address (empty where there's none).
+
 ### ago
 
 ```ts
