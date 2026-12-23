@@ -1,10 +1,16 @@
+import { say } from "../../lib/web/words.ts";
+
 export default {
   whatsapp: {
-    title: "WhatsApp",
+    get title() {
+      return say("tab");
+    },
     view: "whatsapp.space",
     icon: "chat-round",
     under: "settings",
-    group: "Channels",
+    get group() {
+      return say("group");
+    },
     order: 40,
   },
 };

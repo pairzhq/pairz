@@ -3,6 +3,15 @@
  * link to write to it (with a code typed in), a code as people read it, and
  * whether Meta can reach where the app is.
  */
+import { defineWords } from "../../../../hosts/web/words.ts";
+
+/** What its front end says (hosts/web/WORDS.md, `whatsapp.*`). */
+export const say = defineWords("whatsapp", {
+  // Its tab, on a space's page
+  tab: "WhatsApp",
+  // The group of Settings sections it sits in
+  group: "Channels",
+});
 
 /** A number's digits alone: "+1 555-0100" → "15550100". */
 export const digitsOf = (phone: string) => phone.replace(/\D/g, "");

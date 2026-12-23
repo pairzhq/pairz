@@ -4,7 +4,6 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
 import resourceSpaceSidebar from "./resources/spaceSidebar.ts";
-import resourceSpaceTabs from "./resources/spaceTabs.ts";
 import resourceWords from "./resources/words.ts";
 
 /** Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word. */
@@ -13,7 +12,6 @@ export const chatChannelsPtBr: Feature = defineFeature({
   ...feature,
   resources: {
     "spaceSidebar": resourceSpaceSidebar,
-    "spaceTabs": resourceSpaceTabs,
     "words": resourceWords,
   },
 });

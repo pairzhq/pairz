@@ -47,6 +47,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `accounts.title` | Your AI |
 | `accounts.tryAgain` | Try again |
 
+## api
+
+| Key | English |
+|---|---|
+| `api.tab` | API |
+
 ## chat
 
 | Key | English |
@@ -708,6 +714,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `push.turnOn` | Turn on |
 | `push.unsupported` | This browser can't show notifications from the app. |
 
+## routines
+
+| Key | English |
+|---|---|
+| `routines.tab` | Routines |
+
 ## shell
 
 | Key | English |
@@ -773,6 +785,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.you` | You |
 | `shell.yourAccount` | Your account |
 | `shell.yourName` | Your name |
+
+## skills
+
+| Key | English |
+|---|---|
+| `skills.tab` | Skills |
 
 ## spaces
 
@@ -1006,6 +1024,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.theirPersonal` | {name}'s Personal |
 | `spaces.theirRole` | Their role |
 | `spaces.thisSpace` | This space |
+| `spaces.toolbox` | Toolbox |
 | `spaces.turnDown` | Turn down |
 | `spaces.view` | View {name} |
 | `spaces.waitingAdd` | one: Your message is waiting: add it to {where}, as an editor, and it goes as it is. / other: Your message is waiting: add them to {where}, as editors, and it goes as it is. |
@@ -1282,3 +1301,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.yourKey` | Your key |
 | `usage.yourKeyTitle` | Ran on your own key: no credits used |
 | `usage.yourPersonalSpace` | Your Personal space |
+
+## whatsapp
+
+| Key | English |
+|---|---|
+| `whatsapp.group` | Channels |
+| `whatsapp.tab` | WhatsApp |

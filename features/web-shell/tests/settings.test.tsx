@@ -70,9 +70,9 @@ const settings = (id?: string) => {
   return { markup, drawn };
 };
 
-test("/settings opens Profile: how they show, and their name to change", () => {
+test("/settings opens General: how they show, and their name to change", () => {
   const { markup, drawn } = settings();
-  for (const tab of ["Profile", "Your AI", "Notifications", "Computers"]) {
+  for (const tab of ["General", "Your AI", "Notifications", "Computers"]) {
     assertStringIncludes(markup, tab);
   }
   assertStringIncludes(markup, "Ana Lima");
@@ -81,11 +81,11 @@ test("/settings opens Profile: how they show, and their name to change", () => {
   assertEquals(drawn, []);
 });
 
-test("/settings/<key> draws that page, as a panel, in the same place; an unknown one, Profile", () => {
+test("/settings/<key> draws that page, as a panel, in the same place; an unknown one, General", () => {
   const { markup, drawn } = settings("notifications");
   assertEquals(drawn, [["notifications", { in: "s1", mode: "panel" }]]);
   assertStringIncludes(markup, "page notifications");
-  // A key not marked a tab (or none at all): Profile.
+  // A key not marked a tab (or none at all): General.
   assertEquals(settings("welcome").drawn, []);
   assertEquals(settings("nope").drawn, []);
 });

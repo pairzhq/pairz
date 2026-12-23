@@ -9,7 +9,10 @@
  * await web({ features: [webShell, chatWeb, spacesWeb, boardsWeb, documentsWeb], root });
  * ```
  *
+ * In Portuguese, `workPtBr` after them says their words (features/work-pt-br).
+ *
  * Each is generated in its feature's folder (`features/<name>/web.ts`, by `pairz gen --package`).
  */
 export { boardsWeb } from "./features/boards/web.ts";
 export { documentsWeb } from "./features/documents/web.ts";
+export { workPtBr } from "./features/work-pt-br/mod.ts";

@@ -16,6 +16,7 @@ export default {
   "chat.newChat": "Sem título",
   "chat.chats": "Canais",
   "chat.allChats": "Todos os canais",
+  "chat.moreChats": "Mais canais",
   "chat.latestChats": "Canais",
   "chat.noChatsYet": "Nenhum canal ainda",
   "chat.noChatsTitle": "Nenhum canal aqui ainda",
