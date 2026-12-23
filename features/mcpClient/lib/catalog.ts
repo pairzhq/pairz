@@ -89,8 +89,11 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   }
   const now = new Date().toISOString();
   const yes = admin || policy === "allowed";
-  const clientId = input.clientId ?? before?.clientId;
-  const secret = input.clientSecret
+  // Nobody signs in to it: no client is kept, not even one it had before.
+  const clientId = mode === "none" ? undefined : input.clientId ?? before?.clientId;
+  const secret = mode === "none"
+    ? undefined
+    : input.clientSecret
     ? await seal(settings.key, `${_id}:client`, {
       access: input.clientSecret,
       account: "client",
@@ -103,7 +106,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     url,
     tools,
     ...(mode !== "each" ? { mode } : {}),
-    ...(before?.setup ? { setup: true } : {}),
+    ...(before?.setup && mode !== "none" ? { setup: true } : {}),
     by: before?.by ?? person,
     status: yes ? "approved" : "pending",
     ...(yes ? { approved: { by: person, at: now } } : { asked: now }),
@@ -111,16 +114,20 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     ...(secret ? { secret } : {}),
   };
   await servers(ctx).replaceOne({ _id }, doc, { upsert: true });
-  if (remode) await signOutAll(ctx, _id);
-  if (mode !== "none" || doc.status !== "approved") return doc;
-  // Nobody signs in to it: checked now, and not installed as such if it asks for a sign-in.
-  try {
-    return await probeEntry(ctx, doc);
-  } catch (error) {
-    if (before) await servers(ctx).replaceOne({ _id }, before);
-    else await servers(ctx).deleteOne({ _id });
-    throw error;
+  let done = doc;
+  if (mode === "none" && doc.status === "approved") {
+    // Nobody signs in to it: checked now, and not installed as such if it asks for a sign-in
+    // (left as it was, everyone's sign-ins included).
+    try {
+      done = await probeEntry(ctx, doc);
+    } catch (error) {
+      if (before) await servers(ctx).replaceOne({ _id }, before);
+      else await servers(ctx).deleteOne({ _id });
+      throw error;
+    }
   }
+  if (remode) await signOutAll(ctx, _id);
+  return done;
 }
 
 /** One installed with no sign-in that asks for one: it's installed for each person instead. */
@@ -270,6 +277,15 @@ export async function change(ctx: Context, id: string, input: Change) {
     ...(secret ? { secret } : {}),
   };
   await servers(ctx).replaceOne({ _id: entry._id }, doc);
+  // Moved, and nobody signs in to it: checked first, and left as it was if the new address asks for a sign-in.
+  if (moved) {
+    try {
+      await probeEntry(ctx, doc);
+    } catch (error) {
+      await servers(ctx).replaceOne({ _id: entry._id }, entry);
+      throw error;
+    }
+  }
   const signedIn = await connections(ctx).find({ server: entry._id });
   for (const c of signedIn) {
     await connections(ctx).updateOne({ _id: c._id }, {
@@ -298,7 +314,6 @@ export async function change(ctx: Context, id: string, input: Change) {
       connection: { $in: signedIn.map((c) => c._id) },
     });
   }
-  if (moved) await probeEntry(ctx, doc);
   return { changed: true, status: doc.status, signedOut: signedIn.length };
 }
 

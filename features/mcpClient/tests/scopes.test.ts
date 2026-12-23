@@ -1827,6 +1827,20 @@ for (const [kind, store] of Object.entries(stores)) {
         "mcp_signs_in",
       );
       assertEquals((await standing(ana, launch)).asks, undefined);
+      // Moved to one that asks for a sign-in: refused, and left where it was, still working.
+      assertEquals(
+        await code(
+          rt.call("mcp.edit", { server: open.server, url: SIGNIN.dynamic }, { actor: ana }),
+        ),
+        "mcp_signs_in",
+      );
+      assertEquals(
+        (await rt.call<{ entry: { url: string } }>("probe.kept", { server: open.server })).entry
+          .url,
+        new URL(entry.url).toString(),
+      );
+      assertEquals((await standing(bob, launch)).open, "ready");
+      assertEquals(await run(rt, launch, "bob", "open_whoami"), "signed in with no key");
 
       // Its sign-in server registers no clients: it needs its setup, by who may change it; then each connects.
       const google = await rt.call<{ server: string }>(
@@ -1842,6 +1856,20 @@ for (const [kind, store] of Object.entries(stores)) {
       assertEquals((await standing(bob, launch)).google, "waiting manager");
       await rt.call("mcp.edit", { server: google.server, clientId: "acme-client" }, { actor: ana });
       assertEquals((await standing(bob, launch)).google, "needs_you");
+      // Then installed so nobody signs in: its client and secret go with the sign-in.
+      await rt.call("mcp.edit", { server: google.server, clientSecret: "acme-secret" }, {
+        actor: ana,
+      });
+      await rt.call("mcp.add", { ...entry, name: "google", mode: "none" }, { actor: ana });
+      assertEquals(
+        (await rt.call<{ entry: { url: string; clientId: string | null; secret: boolean } }>(
+          "probe.kept",
+          {
+            server: google.server,
+          },
+        )).entry,
+        { url: new URL(entry.url).toString(), clientId: null, secret: false },
+      );
 
       // Another mode ends every sign-in to it: the space's one account is gone, each connects their own.
       await rt.call("mcp.add", { ...entry, name: "team", mode: "each" }, { actor: ana });
