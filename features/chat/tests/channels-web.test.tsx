@@ -301,13 +301,11 @@ test("in Portuguese: canais", () => {
     assertStringIncludes(drawn, "Todos os canais");
     const tab = html(chatsView({ _id: "s1" }, viewCtx(CHANNELS, rows, { mode: "page" }).ctx));
     assertStringIncludes(tab, "Outras conversas");
+    // Channels have no Chats tab (they're in the sidebar), and Portuguese doesn't bring one back.
     assertEquals(
-      (resourcesOf([chatWeb, chatChannels, chatChannelsPtBr]).spaceTabs as Record<
-        string,
-        { title: string }
-      >)
-        .chats.title,
-      "Canais",
+      (resourcesOf([chatWeb, chatChannels, chatChannelsPtBr]).spaceTabs as Record<string, unknown>)
+        .chats ?? null,
+      null,
     );
   } finally {
     setWords({});
