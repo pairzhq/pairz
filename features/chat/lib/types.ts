@@ -247,6 +247,12 @@ export type ChatSettings = {
    */
   channels?: boolean;
   /**
+   * The channel every shared space starts with, by its title (`"general"`, as the page's
+   * `threads` resource names it): made as the space is, so it's there before anyone opens
+   * the space. None by default.
+   */
+  starter?: string;
+  /**
    * The model that transcribes audio sent with a message (default: the
    * `transcribe` alias, from `resources.model`).
    */
@@ -356,8 +362,9 @@ export type RefusalView = { view: string };
  * A `composerNotes` resource: by key, a View shown over the box where you
  * type, in a conversation and on home, with hints `{ thread?, in?, working }`
  * (the chat, none from home; its space; whether agents are at work): what to
- * know before sending. Lowest `order` first; a View with nothing to say
- * returns null, and takes no room.
+ * know before sending, or what's at hand here: a `Notice`, a row of chips,
+ * any content. Lowest `order` first, each on its own line; a View with
+ * nothing to say returns null, and takes no room (nor does one not ready).
  */
 export type ComposerNote = { view: string; order?: number };
 
