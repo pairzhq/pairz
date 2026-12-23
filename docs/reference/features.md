@@ -144,3 +144,5 @@ the same, as data.
 - [`tiers`](features/tiers.md): Tiers: how hard an app's agents think, chosen by budget rather than
   model by model. In `@pairz/team`.
 - [`tiers-web`](features/tiers-web.md): Tiers' web front end, for the browser. In `@pairz/team`.
+- [`work-pt-br`](features/work-pt-br.md): Work's words in Brazilian Portuguese (boards' and
+  documents', `boards.*` and `documents.*`. In `@pairz/work`.

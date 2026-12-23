@@ -59,7 +59,7 @@ Its Views show on the web.
   `space.settings`, `spaces.palette`, `spaces.rail`, `web.spaces`.
 - **What it adds to resources:** `home` (`invitations`), `names` (`people`), `orgSettings` (`about`,
   `members`), `palette` (`spaces`), `panel` (`on`, `title`, `view`), `refusals` (`not_here`),
-  `sidebar` (`invitations`, `spaces`), `spaceTabs` (`members`, `settings`).
+  `sidebar` (`invitations`, `spaces`), `spaceTabs` (`members`, `settings`, `toolbox`).
 
 ## What it needs
 

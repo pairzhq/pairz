@@ -159,6 +159,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   boardsWeb: work,
   documents: work,
   documentsWeb: work,
+  workPtBr: work,
   directory: directory,
   directoryWeb: directory,
   directoryMember: {

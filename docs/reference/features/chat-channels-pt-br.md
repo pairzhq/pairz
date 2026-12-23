@@ -27,16 +27,16 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `spaceSidebar` (`chats`), `spaceTabs` (`chats`), `words`
-  (`chat.addNamed`, `chat.addNamedNote`, `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`,
+- **What it adds to resources:** `spaceSidebar` (`chats`), `words` (`chat.addNamed`,
+  `chat.addNamedNote`, `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`,
   `chat.addNamedTitle`, `chat.addNamedTo`, `chat.allChats`, `chat.archiveThisChat`,
   `chat.archivedNone`, `chat.archivedTitle`, `chat.chatMore`, `chat.chats`, `chat.inThisChat`,
-  `chat.keptNamed`, `chat.landing`, `chat.latestChats`, `chat.missingTitle`, `chat.moveThisChat`,
-  `chat.namedList`, `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`, `chat.noChatsTitle`,
-  `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`, `chat.otherThreadsNote`,
-  `chat.renameNote`, `chat.renamePlaceholder`, `chat.renameThisChat`, `chat.restoreThisChat`,
-  `chat.searchChats`, `chat.searchChatsLabel`, `chat.thisChat`, `chat.thisChatGroup`,
-  `spaces.addNamed`).
+  `chat.keptNamed`, `chat.landing`, `chat.latestChats`, `chat.missingTitle`, `chat.moreChats`,
+  `chat.moveThisChat`, `chat.namedList`, `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`,
+  `chat.noChatsTitle`, `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`,
+  `chat.otherThreadsNote`, `chat.renameNote`, `chat.renamePlaceholder`, `chat.renameThisChat`,
+  `chat.restoreThisChat`, `chat.searchChats`, `chat.searchChatsLabel`, `chat.thisChat`,
+  `chat.thisChatGroup`, `spaces.addNamed`).
 
 ## What it needs
 

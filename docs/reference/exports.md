@@ -4439,6 +4439,8 @@ type ChatSettings = {
   maxSteps?: number;
   /** The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and start a new thread only when asked for one. Off by default. */
   channels?: boolean;
+  /** The channel every shared space starts with, by its title (`"general"`, as the page's `threads` resource names it): made as the space is, so it's there before anyone opens the space. None by default. */
+  starter?: string;
   /** The model that transcribes audio sent with a message (default: the `transcribe` alias, from `resources.model`). */
   transcriber?: ModelRef;
 }
@@ -4474,8 +4476,9 @@ type ComposerNote = {
 A `composerNotes` resource: by key, a View shown over the box where you
 type, in a conversation and on home, with hints `{ thread?, in?, working }`
 (the chat, none from home; its space; whether agents are at work): what to
-know before sending. Lowest `order` first; a View with nothing to say
-returns null, and takes no room.
+know before sending, or what's at hand here: a `Notice`, a row of chips,
+any content. Lowest `order` first, each on its own line; a View with
+nothing to say returns null, and takes no room (nor does one not ready).
 
 ### ContactSend
 
@@ -5595,8 +5598,9 @@ import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
 import { chatWeb } from "pairz/features/chat/web";
 await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
 // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
-// the server, so agents start new threads only when asked
-chat: { channels: true }
+// the server, so agents start new threads only when asked, and every shared space starts
+// with "general", made with it
+chat: { channels: true, starter: "general" }
 ```
 
 Its words are chat's and spaces' (`chat.*`, `spaces.*`), said of channels:
@@ -11568,6 +11572,15 @@ function pageItems(path: string, item: string | undefined): Items
 
 The page's items for one tab or section: in its own address (`?tab=…&item=…`).
 
+### panelItems
+
+```ts
+import { panelItems } from "pairz/features/web-shell/contract";
+function panelItems(part: string, item: string | undefined): Items
+```
+
+The panel's items for one part: in the address of the page it's beside.
+
 ### restand
 
 ```ts
@@ -11604,6 +11617,15 @@ function useItems(): Items
 
 The item a section shows, and how to open one; where nothing gives them (`ItemsOf`), links to nowhere new.
 
+### usePanelAsk
+
+```ts
+import { usePanelAsk } from "pairz/features/web-shell/contract";
+function usePanelAsk(): PanelAsk
+```
+
+What the address asks of the panel, as it changes (Back, Forward, an item opened).
+
 ### useStanding
 
 ```ts
@@ -11612,6 +11634,15 @@ function useStanding(call: Call, enabled?: boolean): Standing | undefined
 ```
 
 The person's standing, once known; asked for when first wanted (only where `enabled`).
+
+### withQuery
+
+```ts
+import { withQuery } from "pairz/features/web-shell/contract";
+function withQuery(path: string, change: Record<string, string | undefined>): string
+```
+
+An address with these of its query changed (`undefined` removes one), the rest kept.
 
 ## `pairz/features/webTools`
 

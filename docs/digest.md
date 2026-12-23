@@ -806,11 +806,14 @@ Each feature's page, in [features](reference/features.md), says what it keeps an
 - `orgRoleName(role)`
 - `orgsChanged()`
 - `pageItems(path, item)`
+- `panelItems(part, item)`
 - `restand(call)`
 - `runs(standing)`
 - `seesOrgUsage(standing)`
 - `useItems()`
+- `usePanelAsk()`
 - `useStanding(call, enabled?)`
+- `withQuery(path, change)`
 - Types: Items, OrgSection, OrgsShown, OrgsSlot, PaletteSource, Panel, Section, ShellSettings, Standing, UserMenuEntry.
 
 ### `pairz/features/webTools`, `/contract`

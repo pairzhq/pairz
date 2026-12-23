@@ -5676,12 +5676,6 @@
               "view": "chats.recent"
             }
           },
-          "spaceTabs": {
-            "chats": {
-              "title": "Canais",
-              "view": "chats"
-            }
-          },
           "words": {
             "chat.addNamed": {},
             "chat.addNamedNote": {},
@@ -5700,6 +5694,7 @@
             "chat.landing": {},
             "chat.latestChats": {},
             "chat.missingTitle": {},
+            "chat.moreChats": {},
             "chat.moveThisChat": {},
             "chat.namedList": {},
             "chat.newChat": {},
@@ -22885,6 +22880,9 @@
             "settings": {
               "title": "Settings",
               "view": "space.settings"
+            },
+            "toolbox": {
+              "title": "Toolbox"
             }
           }
         },
@@ -29314,6 +29312,50 @@
               "title": "WhatsApp",
               "view": "whatsapp.space"
             }
+          }
+        },
+        "reads": []
+      },
+      "adapters": {},
+      "workers": [],
+      "check": null,
+      "settings": [],
+      "listing": {
+        "listable": true,
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "format": 1,
+      "name": "work-pt-br",
+      "summary": "Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`.",
+      "requires": [],
+      "package": {
+        "name": "@pairz/work",
+        "version": "1.0.0-rc.119"
+      },
+      "runtime": "1.0.0-rc.119",
+      "layer": "package",
+      "keeps": [],
+      "indexes": [],
+      "shared": [],
+      "actions": [],
+      "tools": [],
+      "views": [],
+      "routes": [],
+      "needs": [],
+      "emits": [],
+      "changes": [],
+      "listens": [],
+      "processors": [],
+      "schedules": [],
+      "powers": [],
+      "resources": {
+        "provides": {
+          "words": {
+            "boards.tab": {},
+            "documents.tab": {}
           }
         },
         "reads": []
