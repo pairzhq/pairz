@@ -2,13 +2,15 @@
  * The authorization common to discovery and use, including when a turn
  * resumes: the caller is the connection's person (or an agent on their turn),
  * or, for one its space's manager shared (a service account), anyone working
- * in that space. An agent only where it works, and not one it's off for.
+ * in that space. An agent only where it works, and not one it's off for. An
+ * integration nobody signs in to (`none`) has no connection: `usableServer`
+ * says who uses its entry, the same way.
  */
 import { type Context, personOf } from "../../../runtime/mod.ts";
 import { may } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import { open, servers, visible } from "./catalog.ts";
+import { modeOf, open, servers, visible } from "./catalog.ts";
 import { inTheOrg, ORG, policyOf, SELF } from "./policy.ts";
 
 /** `entry`: the connection's, when the caller has it already (`null`: missing). */
@@ -37,4 +39,25 @@ export async function usable(
   if (doc.in === ORG) return await inTheOrg(ctx);
   if (actor.kind === "agent" && ctx.in !== doc.in) return false;
   return await may(ctx, "read", doc.in);
+}
+
+/**
+ * Whether the caller uses an entry nobody signs in to (`none`), with no
+ * connection: checked, approved (its spaces' servers not off), and for them:
+ * their own, the org's (in the org, not a guest), or a space's (an agent there).
+ */
+export async function usableServer(
+  ctx: Context,
+  entry: Server | null | undefined,
+): Promise<boolean> {
+  const actor = ctx.actor;
+  if (!entry || !actor || (actor.kind !== "person" && actor.kind !== "agent")) return false;
+  if (modeOf(entry) !== "none" || !entry.listed || entry.problem) return false;
+  if (actor.kind === "agent" && (!ctx.in || entry.off?.includes(actor.id))) return false;
+  if (ctx.in && !await may(ctx, "write", ctx.in)) return false;
+  if (!await open(ctx, entry)) return false;
+  if (entry.in === SELF) return entry.by === personOf(actor);
+  if (entry.in === ORG) return await inTheOrg(ctx);
+  if (actor.kind === "agent" && ctx.in !== entry.in) return false;
+  return await may(ctx, "read", entry.in);
 }

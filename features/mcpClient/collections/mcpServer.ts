@@ -1,14 +1,16 @@
 /**
  * The catalog: org, space and person-scoped entries (a personal entry has
  * `in: SELF` and is visible only to `by`, aside from the approval queue), each
- * one an address and a name, and which of its tools may be offered. An entry
- * holds no sign-in: each person connects it with their own account (an
- * `mcpConnection` naming it), and nothing reaches its address until someone
- * does. A space's entry may wait (`pending`) for the org's yes (lib/policy.ts).
- * A pre-registered client's secret is a private field, sealed.
+ * one an address and a name, which of its tools may be offered, and how it's
+ * used (`mode`). An entry holds no sign-in: each person connects it with their
+ * own account (an `mcpConnection` naming it), a space's manager connects it
+ * once for everyone there (`space`), or who installed it turns it on for
+ * everyone it's for (`none`, no sign-in); nothing reaches its address until
+ * someone does. A space's entry may wait (`pending`) for the org's yes
+ * (lib/policy.ts). A pre-registered client's secret is a private field, sealed.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
-import type { McpServerStatus } from "../contract.ts";
+import type { McpInstallMode, McpNotLoaded, McpServerStatus, McpTool } from "../contract.ts";
 
 interface ServerFields {
   in: string;
@@ -21,6 +23,10 @@ interface ServerFields {
   by: string;
   asked?: string;
   approved?: { by: string; at: string };
+  // How it's used: each person's sign-in (the default), the space's one, or none.
+  mode?: McpInstallMode;
+  // Its sign-in server registers no clients by itself: it needs one (`clientId`) first.
+  setup?: boolean;
   // A client registered at its authorization server ahead of time.
   clientId?: string;
   // Open: a client secret is a private field beside these.
@@ -43,6 +49,19 @@ export type Server = {
   by: string;
   asked?: string;
   approved?: { by: string; at: string };
+  mode?: McpInstallMode;
+  setup?: boolean;
   clientId?: string;
   secret?: unknown;
+  // With no sign-in (`none`): its tools as listed to anyone, checked when it's
+  // approved, edited or checked again; and why it can't be used, if it asks for a sign-in later.
+  listed?: McpTool[];
+  notLoaded?: McpNotLoaded;
+  era?: "modern" | "legacy";
+  version?: string;
+  checked?: string;
+  staleAt?: string;
+  problem?: string;
+  // The agents it's off for.
+  off?: string[];
 };

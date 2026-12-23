@@ -1,2 +1,2 @@
-// The person's Connected tools page, at /connected-tools (a tab of Settings).
-export { connectedToolsView as default } from "../../lib/web/connected.tsx";
+// Profile → Toolbox → Integrations, at /settings/connected-tools: the person's own, and the org's.
+export { mineView as default } from "../../lib/web/views.tsx";

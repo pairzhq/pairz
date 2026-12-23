@@ -169,26 +169,25 @@ for (
         assertEquals(calls.at(-1)!.tools.filter((t) => t.startsWith("notes_")), []);
         await rt.call("mcp.set", { connection: started.connection, off: [] }, { actor: ana });
 
-        // Nothing left to refresh with: the call asks her to sign in, then runs again.
+        // Nothing left to refresh with: the call tells her to reconnect in Settings (no OAuth
+        // link in chat: it's a private result of her own Settings action), and after she
+        // signs in there, the tool works again.
         await control("/revoke-all");
         const asked = await say("once more", { name: "notes_whoami", input: {} });
-        const question = asked.messages.map((m) => m.text ?? "").find((t) =>
-          t.includes("Sign in here")
+        assertStringIncludes(asked.output, "Reconnect it in Profile → Toolbox → Integrations");
+        assert(
+          !asked.messages.some((m) => (m.text ?? "").includes("Sign in here")),
+          "an OAuth link was posted in chat",
         );
-        assert(question, `no sign-in question; tool said: ${asked.output}`);
-        console.log("asked:", question.slice(0, 120), "…");
-        const link = question.slice(question.indexOf("http"));
-        await rt.call("mcp.callback", await browse(link), { actor: ana });
-        const questionId = asked.messages.find((m) => m.text?.includes("Sign in here"))!._id;
-        const thread = asked.messages[0].thread;
-        await rt.call("chat.send", { thread, text: "signed in", replyTo: questionId }, {
-          actor: ana,
-        });
-        await rt.idle();
-        const done = await rt.query<Message[]>("message.history", { thread }, { actor: ana });
-        const last = done.flatMap((m) => (m.toolCalls ?? []) as Step[]).at(-1)!;
-        console.log("rerun output:", last.output);
-        assertStringIncludes(last.output, `server era ${era}`);
+        const renewed = await rt.call<McpConnected>(
+          "mcp.authorize",
+          { connection: started.connection },
+          { actor: ana },
+        );
+        await rt.call("mcp.callback", await browse(renewed.authorize!), { actor: ana });
+        const rerun = await say("and once more", { name: "notes_whoami", input: {} });
+        console.log("rerun output:", rerun.output);
+        assertStringIncludes(rerun.output, `server era ${era}`);
       } finally {
         await rt.close();
       }

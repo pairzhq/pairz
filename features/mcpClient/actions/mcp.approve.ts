@@ -9,7 +9,7 @@
 import { defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
 import { digest } from "../../accounts/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import { ALL, servers } from "../lib/catalog.ts";
+import { ALL, probeEntry, servers } from "../lib/catalog.ts";
 import { runsTheOrg } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
 
@@ -80,6 +80,15 @@ export default defineAction({
       $set: { status: "approved", approved: yes, ...(tools ? { tools } : {}) },
       $unset: { asked: "" },
     });
+    // One nobody signs in to is checked now: asking for a sign-in, it says so, and stays off.
+    const approved = await servers(ctx).findOne({ _id: input.server });
+    if (approved) {
+      await probeEntry(ctx, approved).catch((error) =>
+        servers(ctx).updateOne({ _id: input.server }, {
+          $set: { problem: (error as Error).message },
+        })
+      );
+    }
     return { status: "approved", server: input.server };
   },
 });

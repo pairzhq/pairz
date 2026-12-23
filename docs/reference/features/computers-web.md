@@ -64,14 +64,15 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `computer`, `computer.ask`, `computer.cost`, `computer.palette`, `computer.plans`,
-  `computer.plans.palette`, `computer.plans.welcome`, `computer.routine`, `computer.space`,
-  `computer.step`, `computer.yours`, `computer.yours.link`, `computers`, `env.space`.
+- **On the web:** `computer`, `computer.apps`, `computer.ask`, `computer.cost`, `computer.palette`,
+  `computer.plans`, `computer.plans.palette`, `computer.plans.welcome`, `computer.routine`,
+  `computer.space`, `computer.step`, `computer.yours`, `computer.yours.link`, `computers`,
+  `env.space`.
 - **What it adds to resources:** `accountSections` (`computers`, `plans`), `askViews` (`destroy`,
   `jobs`, `publish`, `terminal`, `writes`), `palette` (`computers`, `plans`), `routinePanels`
-  (`computers`), `spaceTabs` (`computer`, `env`), `toolViews` (`browser`, `edit_file`, `job_logs`,
-  `list_files`, `list_jobs`, `read_file`, `save_file`, `send_file`, `start_job`, `stop_job`,
-  `terminal`, `web_search`, `write_file`), `userMenu` (`computers`).
+  (`computers`), `spaceTabs` (`apps`, `computer`, `env`), `toolViews` (`browser`, `edit_file`,
+  `job_logs`, `list_files`, `list_jobs`, `read_file`, `save_file`, `send_file`, `start_job`,
+  `stop_job`, `terminal`, `web_search`, `write_file`), `userMenu` (`computers`).
 
 ## What it needs
 
@@ -82,7 +83,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`computers`](computers.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.118`.
+It ships with `pairz@1.0.0-rc.119`.
 
 ## Listing
 

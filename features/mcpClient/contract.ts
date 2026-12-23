@@ -72,13 +72,56 @@ export type McpStatus = "signing_in" | "connected" | "needs_reconnect";
  */
 export type McpReconnectReason = "revoked" | "expired_no_refresh" | "changed" | "signed_out";
 
+/**
+ * How an integration (a catalog entry) is used once installed: each person
+ * signs in with their own account (`each`, the default); a space's manager
+ * signs in once for everyone there (`space`, a service account); or nobody
+ * signs in (`none`: a server that answers anyone, like a public search).
+ */
+export type McpInstallMode = "each" | "space" | "none";
+
+/**
+ * Where an integration stands for one person, in one place: `ready` (their
+ * agents use it, signed in `as` someone, or as nobody), `needs_you` (they
+ * connect it, turn it on, or sign in again), `needs_setup` (it needs a client
+ * registered at its sign-in server first, and they may give one), or
+ * `waiting` on someone else (`waitingOn`): a space's manager, or the org's
+ * owners and admins (their setup, or their yes).
+ */
+export type McpIntegrationState = "ready" | "needs_you" | "needs_setup" | "waiting";
+
+/** Whom an integration waits on: a space's manager, or the org's owners and admins. */
+export type McpWaitingOn = "manager" | "admin";
+
+/** One integration as `mcp.here` answers it: its catalog entry, and where it stands for the caller. */
+export type McpIntegration = {
+  /** Its catalog entry (none for a connection from before the catalog). */
+  server?: string;
+  name: string;
+  url: string;
+  /** Where it's installed: a space's id, `@` (personal), or `*` (the whole org). */
+  in: string;
+  mode: McpInstallMode;
+  state: McpIntegrationState;
+  waitingOn?: McpWaitingOn;
+  /** Whose sign-in its agents use, when it's ready on one. */
+  as?: { id: string; name: string; mine: boolean };
+  /** The connection its agents use here, or the caller's own that needs them. */
+  connection?: string;
+  /** Whether the caller may set it up, change or uninstall it. */
+  manage: boolean;
+  /** Its own client, for who may change it: never the secret. */
+  clientId?: string;
+  hasSecret?: boolean;
+};
+
 /** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */
 export type McpServerStatus = "pending" | "approved";
 
 /**
- * Whether a space's servers may be connected: by anyone who may there
- * (`allowed`), once an org owner or admin says yes (`approval`, the default),
- * or not at all (`off`: only the org's own servers).
+ * Whether a space's managers install its own servers: freely (`allowed`),
+ * once an org owner or admin says yes (`approval`, the default), or not at
+ * all (`off`: only the org's own servers).
  * Personal spaces and personal custom servers included.
  */
 export type McpSpacesPolicy = "allowed" | "approval" | "off";

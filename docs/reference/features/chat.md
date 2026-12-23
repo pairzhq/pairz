@@ -312,6 +312,7 @@ You set it in `resources.chat`.
 | `chat.maxHops`     | `number`   | no       | How many agent messages in a row, after a person's, may start another agent's turn. Replies still resume agents waiting for them. Off by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `chat.maxSteps`    | `number`   | no       | How many steps (model calls) one agent turn may take before it fails, so a runaway agent stops. Off by default: a turn goes on until it answers, waits, or someone stops it (`chat.stop`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `chat.channels`    | `boolean`  | no       | The app shows a space's threads as channels (chat's web front end's `threads` resource, named and few, as `chatChannels` sets it): agents are told so, and start a new thread only when asked for one. Off by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `chat.starter`     | `string`   | no       | The channel every shared space starts with, by its title (`"general"`, as the page's `threads` resource names it): made as the space is, so it's there before anyone opens the space. None by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `chat.transcriber` | `ModelRef` | no       | The model that transcribes audio sent with a message (default: the `transcribe` alias, from `resources.model`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, `roster`,
@@ -321,13 +322,14 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.118`.
+It ships with `pairz@1.0.0-rc.119`.
 
 ## What it does on its own
 
 Some of its work starts without a caller: an event, or the time.
 
 - `chat.failed` runs on `processor.failed`.
+- `chat.starter` runs on `space.created`.
 - `chat.turn` runs on `turn.requested`.
 - `chat.keep` calls `chat.keep`, once, when the runtime first starts with it. Keeps tool results
   saved before small: their files and long text become files.

@@ -100,13 +100,13 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertStringIncludes(empty, "No variables yet");
   assertStringIncludes(empty, "agents see only their names");
 
-  // A section of the space's Computer tab.
-  assertEquals(computersWeb.resources?.spaceTabs?.env, {
-    title: "Environment",
+  // A section of the space's Toolbox, after its computers (its title in the app's words).
+  assertEquals({ ...(computersWeb.resources?.spaceTabs?.env as object) }, {
+    title: "Environments",
     view: "env.space",
     icon: "lock",
-    under: "computer",
-    order: 10,
+    under: "toolbox",
+    order: 20,
   });
   // What an app's own front ends draw under it (its `envActions` resource): its apps, as Compass's.
   assertEquals(envActionsOf({ apps: { view: "app.env-apply", order: 10 }, gone: null }), [

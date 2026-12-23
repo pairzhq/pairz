@@ -17,6 +17,7 @@ import {
   Button,
   EmptyState,
   go,
+  LazyView,
   message,
   Notice,
   Page,
@@ -28,7 +29,8 @@ import type { Member, Reached, Request } from "../../contract.ts";
 import { SpaceHeader } from "./header.tsx";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
-import { chosen, sectionOf, spacePath, tabsOf } from "./tabs.ts";
+import { chosen, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
+import { ItemBack, ItemsOf, pageItems } from "../../../web-shell/contract.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
@@ -134,11 +136,23 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
                     onPick={(key) => go(spacePath(id, key, key === tab.key))}
                     counts={counts}
                   >
-                    {ctx.show((section ?? tab).view, { _id: id }, { in: id, mode: "page", query })}
+                    <TabItem
+                      part={section ?? tab}
+                      path={spacePath(id, (section ?? tab).key, !section)}
+                      query={query}
+                      id={id}
+                    />
                   </TabSections>
                 )
                 : tab
-                ? ctx.show(tab.view, { _id: id }, { in: id, mode: "page", query })
+                ? (
+                  <TabItem
+                    part={tab}
+                    path={spacePath(id, tab.key)}
+                    query={query}
+                    id={id}
+                  />
+                )
                 : null}
             </div>
           </>
@@ -153,6 +167,29 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
 };
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
+
+/**
+ * A tab's (or section's) View on the page, with its item when the address
+ * names one (`&item=`): the item, with Back to the list above it.
+ */
+function TabItem(
+  { part, path, query, id }: {
+    part: ShownTab;
+    path: string;
+    query: Record<string, string>;
+    id: string;
+  },
+): ReactNode {
+  const item = query.item || undefined;
+  const items = pageItems(path, item);
+  const hints = { in: id, mode: "page", query, ...(item ? { item } : {}) };
+  return (
+    <ItemsOf value={items}>
+      {item ? <ItemBack to={part.title} onBack={items.back} /> : null}
+      {part.view ? <LazyView kind={part.view} item={{ _id: id }} hints={hints} /> : null}
+    </ItemsOf>
+  );
+}
 
 /** An archived space, said calmly: still readable, listed apart; Restore for those who manage it. */
 function Archived(

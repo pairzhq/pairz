@@ -1,10 +1,10 @@
 /**
  * `mcp.servers`: the catalog as the caller sees it: the org's (not for its
- * guests) and their spaces', each with whether it waits and whether they
- * connected it.
+ * guests) and their spaces', each with whether it waits, how it's used
+ * (`mode`), and whether they connected it.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
-import { servers, visible } from "../lib/catalog.ts";
+import { modeOf, servers, visible } from "../lib/catalog.ts";
 import { connections } from "../lib/session.ts";
 
 export default defineAction({
@@ -23,6 +23,7 @@ export default defineAction({
         url: entry.url,
         space: entry.in,
         status: entry.status,
+        mode: modeOf(entry),
         tools: entry.tools,
         connected: connected.has(entry._id),
       });

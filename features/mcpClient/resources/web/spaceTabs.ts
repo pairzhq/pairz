@@ -1,4 +1,14 @@
-// A space's Tools: the apps its agents use there.
+import { say } from "../../lib/web/words.ts";
+
+// The integrations at work in a space: a tab of its Toolbox, after its computers.
 export default {
-  tools: { title: "Tools", view: "mcp.space", icon: "tool", order: 45 },
+  tools: {
+    get title() {
+      return say("integrations");
+    },
+    view: "mcp.space",
+    icon: "tool",
+    order: 30,
+    under: "toolbox",
+  },
 };

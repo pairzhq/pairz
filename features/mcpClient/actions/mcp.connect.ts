@@ -3,7 +3,12 @@
  * personal. An address with a space adds to that catalog. Either way the
  * org's policy can require approval before any request reaches the server.
  * `shared`: a space's managers lend this sign-in to everyone in that space (a
- * service account); never the org's servers or a personal one.
+ * service account); never the org's servers or a personal one. The entry's
+ * mode can decide it: one account for the space (`space`) is its managers'
+ * to connect, shared; one nobody signs in to (`none`) is turned on by who may
+ * change it, for everyone it's installed for, and refused if it asks for a
+ * sign-in. An entry whose sign-in server registers no clients by itself is
+ * marked as needing its setup (`mcp_setup`): a client given in `mcp.edit`.
  * Unrecorded: a pasted token or an OAuth link goes through.
  */
 import { type Context, defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
@@ -11,7 +16,7 @@ import { digest, seal } from "../../accounts/contract.ts";
 import { must } from "../../spaces/contract.ts";
 import type { McpConnected, McpPending } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
-import { add, open, servers, visible } from "../lib/catalog.ts";
+import { add, modeOf, open, servers, visible } from "../lib/catalog.ts";
 import { reachable } from "../lib/http.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { open as session, type Unauthorized } from "../lib/rpc.ts";
@@ -80,9 +85,18 @@ export default defineAction({
     }
     const _id = (await digest(`${person}\n${entry.in}\n${entry.name}`)).slice(0, 32);
     const before = await connections(ctx).findOne({ _id });
-    const shared = input.shared ?? before?.shared;
-    if (entry.in === ORG || entry.in === SELF) {
-      if (shared) {
+    const mode = modeOf(entry);
+    if (mode === "none") {
+      throw failure("invalid", "Nobody signs in to it: it's on for everyone it's installed for", {
+        public: true,
+      });
+    }
+    // One account for the space, or none at all: everyone's it's installed for.
+    const shared = mode === "each" ? input.shared ?? before?.shared : entry.in !== SELF;
+    if (mode === "space") {
+      await must(ctx, "manage", entry.in, "A manager of this space connects its one account.");
+    } else if (entry.in === ORG || entry.in === SELF) {
+      if (shared && mode === "each") {
         throw forbidden("Only a space's servers are shared: each person connects their own.");
       }
     } else {
@@ -108,6 +122,19 @@ export default defineAction({
     if (token) {
       doc.tokens = await seal(settings.key, _id, { access: token, account: "pasted" });
     }
+    // Where the person signs in. A sign-in server that registers no clients by
+    // itself leaves the entry needing its setup (a client of its own, mcp.edit).
+    const chosen = entry;
+    const signIn = async () =>
+      await begin(ctx, doc, {
+        clientId: chosen.clientId,
+        clientSecret: await clientSecretOf(ctx, chosen._id, chosen.secret),
+      }).catch(async (error) => {
+        if ((error as { code?: string }).code === "mcp_setup") {
+          await servers(ctx).updateOne({ _id: chosen._id }, { $set: { setup: true } });
+        }
+        throw error;
+      });
     try {
       const opened = await session({
         url: doc.url,
@@ -119,10 +146,7 @@ export default defineAction({
       // It answered without a sign-in, but signs people in (Gmail's lists its
       // tools to anyone, and runs none): it's signed in to, not "connected".
       if (!token && (entry.clientId || await signsIn(ctx, doc.url))) {
-        const started = await begin(ctx, doc, {
-          clientId: entry.clientId,
-          clientSecret: await clientSecretOf(ctx, entry._id, entry.secret),
-        });
+        const started = await signIn();
         const { status: _, ...tools } = found;
         await connections(ctx).replaceOne({ _id }, { ...doc, ...tools }, { upsert: true });
         return { ...started, server: entry._id };
@@ -139,10 +163,7 @@ export default defineAction({
     } catch (error) {
       if ((error as Unauthorized).code !== "mcp_unauthorized") throw error;
       if (token) throw failure("mcp_auth", "The server refused that token", { public: true });
-      const started = await begin(ctx, doc, {
-        clientId: entry.clientId,
-        clientSecret: await clientSecretOf(ctx, entry._id, entry.secret),
-      });
+      const started = await signIn();
       await connections(ctx).replaceOne({ _id }, doc, { upsert: true });
       return { ...started, server: entry._id };
     }

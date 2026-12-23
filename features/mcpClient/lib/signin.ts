@@ -87,7 +87,11 @@ async function client(
     }, { upsert: true });
     return { ...made, registration: "dynamic" };
   }
-  throw bad(`${server.issuer} registers no clients by itself: give a client id registered there`);
+  throw failure(
+    "mcp_setup",
+    `${server.issuer} registers no clients by itself: give a client id registered there`,
+    { public: true },
+  );
 }
 
 /** Where the connection's person signs in. The server is asked how, each time. */

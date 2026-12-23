@@ -230,3 +230,26 @@ test("inviting in words: roles with their article, several addresses, and never 
     "Invited x@y.com and z@y.com. Each joins once they accept.",
   );
 });
+
+test("Toolbox holds computers, environments, integrations and skills (only spaces', computers', mcpClient's and skills' tabs loaded)", async () => {
+  // Only these features' tabs: in a real space Board, Documents, Files, Apps, Routines and
+  // Memories sit in the top row beside Toolbox and Settings.
+  const given = Object.assign(
+    {},
+    (await import("../resources/web/spaceTabs.ts")).default,
+    (await import("../../computers/resources/web/spaceTabs.ts")).default,
+    (await import("../../mcpClient/resources/web/spaceTabs.ts")).default,
+    (await import("../../skills/resources/web/spaceTabs.ts")).default,
+  );
+  const tabs = tabsOf(given);
+  // Of these features' tabs, the top row is Apps (computers' own), Toolbox and Settings: the
+  // four parts aren't in it.
+  assertEquals(tabs.map((t) => t.key), ["apps", "toolbox", "settings"]);
+  const toolbox = tabs.find((t) => t.key === "toolbox")!;
+  assertEquals(toolbox.view, undefined);
+  assertEquals(toolbox.sections.map((s) => s.key), ["computer", "env", "tools", "skills"]);
+  // Asked for, it opens its first part; a part's key opens it there.
+  assertEquals(sectionOf(toolbox, "toolbox")?.key, "computer");
+  assertEquals(chosen(tabs, "skills")?.key, "toolbox");
+  assertEquals(sectionOf(toolbox, "skills")?.key, "skills");
+});

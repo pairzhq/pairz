@@ -129,7 +129,8 @@ export default defineCollection<MessageFields>({
   // window, its history's. The answer to a question, by what it answers; a turn's own, when its
   // turn runs again; what runs working in a thread sent (a person's next message there may answer
   // one of them).
-  indexes: [["thread", "at"], ["replyTo"], ["turn"], ["home.thread", "at"]],
+  // A space's files, newest first (its Files tab).
+  indexes: [["thread", "at"], ["replyTo"], ["turn"], ["home.thread", "at"], ["in", "at"]],
   queries: {
     /**
      * Everything in a thread, oldest first, agents' private steps included.

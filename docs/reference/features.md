@@ -55,8 +55,8 @@ the same, as data.
   out).
 - [`mcp`](features/mcp.md): MCP: models outside the app (ChatGPT, Claude, any MCP client) call the
   app's tools.
-- [`mcpClient`](features/mcpClient.md): MCP client: people connect outside MCP servers at runtime,
-  and agents in that space use their tools.
+- [`mcpClient`](features/mcpClient.md): MCP client: integrations, outside MCP servers people install
+  and connect at runtime, whose tools agents use.
 - [`mcpClient-web`](features/mcpClient-web.md): MCP client's web front end, for the browser.
 - [`memory`](features/memory.md): Memory: what agents know across conversations.
 - [`memory-extraction`](features/memory-extraction.md): Memories that arrive on their own: the

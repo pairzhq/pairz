@@ -96,7 +96,7 @@ It also reads `links`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.118`.
+It ships with `pairz@1.0.0-rc.119`.
 
 ## Listing
 

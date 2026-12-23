@@ -7538,9 +7538,15 @@ import mcpClient from "pairz/features/mcpClient";
 const mcpClient: Feature
 ```
 
-MCP client: people connect outside MCP servers at runtime, and agents in
-that space use their tools. The app is the client: tokens stay here, never
-on a computer, and every engine gets the tools through chat's one tool path.
+MCP client: integrations, outside MCP servers people install and connect at
+runtime, whose tools agents use. Installed for the whole org (its owners
+and admins), for a space (its managers, under the org's policy) or for one
+person, each is used one way (`mode`): each person signs in with their own
+account, a space's manager signs in once for everyone there, or nobody
+signs in. Where one stands for each person (ready, as whom; needs them;
+needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
+The app is the client: tokens stay here, never on a computer, and every
+engine gets the tools through chat's one tool path.
 
   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
     name: "app",
@@ -7602,6 +7608,64 @@ type McpConnected = {
 
 What `mcp.connect` and `mcp.authorize` answer.
 
+### McpInstallMode
+
+```ts
+import type { McpInstallMode } from "pairz/features/mcpClient/contract";
+type McpInstallMode = "each" | "space" | "none"
+```
+
+How an integration (a catalog entry) is used once installed: each person
+signs in with their own account (`each`, the default); a space's manager
+signs in once for everyone there (`space`, a service account); or nobody
+signs in (`none`: a server that answers anyone, like a public search).
+
+### McpIntegration
+
+```ts
+import type { McpIntegration } from "pairz/features/mcpClient/contract";
+type McpIntegration = {
+  /** Its catalog entry (none for a connection from before the catalog). */
+  server?: string;
+  name: string;
+  url: string;
+  /** Where it's installed: a space's id, `@` (personal), or `*` (the whole org). */
+  in: string;
+  mode: McpInstallMode;
+  state: McpIntegrationState;
+  waitingOn?: McpWaitingOn;
+  /** Whose sign-in its agents use, when it's ready on one. */
+  as?: {
+    id: string;
+    name: string;
+    mine: boolean;
+  };
+  /** The connection its agents use here, or the caller's own that needs them. */
+  connection?: string;
+  /** Whether the caller may set it up, change or uninstall it. */
+  manage: boolean;
+  /** Its own client, for who may change it: never the secret. */
+  clientId?: string;
+  hasSecret?: boolean;
+}
+```
+
+One integration as `mcp.here` answers it: its catalog entry, and where it stands for the caller.
+
+### McpIntegrationState
+
+```ts
+import type { McpIntegrationState } from "pairz/features/mcpClient/contract";
+type McpIntegrationState = "ready" | "needs_you" | "needs_setup" | "waiting"
+```
+
+Where an integration stands for one person, in one place: `ready` (their
+agents use it, signed in `as` someone, or as nobody), `needs_you` (they
+connect it, turn it on, or sign in again), `needs_setup` (it needs a client
+registered at its sign-in server first, and they may give one), or
+`waiting` on someone else (`waitingOn`): a space's manager, or the org's
+owners and admins (their setup, or their yes).
+
 ### McpNotLoaded
 
 ```ts
@@ -7655,9 +7719,9 @@ import type { McpSpacesPolicy } from "pairz/features/mcpClient/contract";
 type McpSpacesPolicy = "allowed" | "approval" | "off"
 ```
 
-Whether a space's servers may be connected: by anyone who may there
-(`allowed`), once an org owner or admin says yes (`approval`, the default),
-or not at all (`off`: only the org's own servers).
+Whether a space's managers install its own servers: freely (`allowed`),
+once an org owner or admin says yes (`approval`, the default), or not at
+all (`off`: only the org's own servers).
 Personal spaces and personal custom servers included.
 
 ### McpStatus
@@ -7689,6 +7753,15 @@ type McpTool = {
 
 A tool as a connection's server last listed it.
 
+### McpWaitingOn
+
+```ts
+import type { McpWaitingOn } from "pairz/features/mcpClient/contract";
+type McpWaitingOn = "manager" | "admin"
+```
+
+Whom an integration waits on: a space's manager, or the org's owners and admins.
+
 ### PreregisteredClient
 
 ```ts
@@ -7713,15 +7786,27 @@ import web from "pairz/features/mcpClient/web";
 const mcpClientWeb: Feature
 ```
 
-MCP client's web front end, for the browser: Connected tools, the person's
-page (`/connected-tools`, a tab of their Settings through the web shell's
-`userMenu`): every app they connected, how each stands, its tools with a
-switch each, connecting another (the catalog's, or one by its address, with
-a sign-in on the app's page or an API key), signing in again, and
-disconnecting; and a space's Tools tab (spaces' `spaceTabs`): the apps
-shared there, which everyone's agents in it use, and the person's own
-there, its managers sharing one or stopping. Add it beside the web shell
-and spaces' front end:
+MCP client's web front end, for the browser: Integrations, in three places
+and one list (lib/web/integrations.tsx), each row saying where it stands
+for the person reading (`mcp.here`, by one rule) and opening its own
+screen in place (the web shell's items: `?item=`):
+
+- a space's Toolbox → Integrations (spaces' `spaceTabs`, `under: "toolbox"`):
+  the space's, the org's and the person's own; its managers install there,
+  choosing how each is used (each person signs in, one account for the
+  space, or no sign-in), and set up one that needs a client of its own;
+- Profile → Toolbox → Integrations (the web shell's `userMenu`,
+  `/settings/connected-tools`): the person's own accounts, wherever they
+  work, connecting one by its address (a sign-in on the app's page, or an
+  API key), and what's installed for everyone;
+- Manage organization → Integrations (the web shell's `orgSettings`): what's
+  installed for everyone, and, for its owners and admins, whether spaces
+  install their own and what waits for their yes.
+
+And over the composer (chat's `composerNotes`): "Can use N", the
+integrations ready there and the space's skills, searchable, with a chip
+for each that needs the person. Add it beside the web shell and spaces'
+front end:
 
 ```ts
 await web({ features: [webShell, chatWeb, spacesWeb, mcpClientWeb], root });
@@ -9944,8 +10029,8 @@ A `spaceSidebar` resource: a View under a space in the sidebar, item `{ _id }`, 
 import type { SpaceTab } from "pairz/features/spaces/contract";
 type SpaceTab = {
   title: string;
-  /** The View it shows: item `{ _id }`, hints `{ in, mode: "page" | "panel" }`. */
-  view: string;
+  /** The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/features/web-shell/contract`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first (Toolbox). */
+  view?: string;
   icon?: IconName;
   /** Among its tabs, or among its tab's sections: lowest first. */
   order?: number;
@@ -11212,6 +11297,62 @@ resources: {
 
 ## `pairz/features/web-shell/contract`
 
+### ItemBack
+
+```ts
+import { ItemBack } from "pairz/features/web-shell/contract";
+function ItemBack({ to, onBack }: {
+  to: string;
+  onBack: () => void;
+}): ReactNode
+```
+
+Back to a list, above the item shown: "‹ Integrations".
+
+### ItemLink
+
+```ts
+import { ItemLink } from "pairz/features/web-shell/contract";
+function ItemLink({ item, className, children, label }: {
+  item: string;
+  className?: string;
+  label?: string;
+  children: ReactNode;
+}): ReactNode
+```
+
+A link to an item: an address to copy or open elsewhere; a click opens it in place.
+
+### Items
+
+```ts
+import type { Items } from "pairz/features/web-shell/contract";
+type Items = {
+  /** The item shown, if one is. */
+  item?: string;
+  /** Where an item is: a link's `href`. */
+  href(item: string): string;
+  /** Opens an item in place (a history step: Back comes back). */
+  open(item: string): void;
+  /** Back to the list. */
+  back(): void;
+}
+```
+
+What a section's View uses to open an item, and to know the one it shows.
+
+### ItemsOf
+
+```ts
+import { ItemsOf } from "pairz/features/web-shell/contract";
+function ItemsOf({ value, children }: {
+  value: Items;
+  children: ReactNode;
+}): ReactNode
+```
+
+Gives a section's View what `useItems` answers.
+
 ### ORG_ROLES
 
 ```ts
@@ -11380,6 +11521,8 @@ type UserMenuEntry = {
   href: string;
   order?: number;
   tab?: boolean;
+  /** With `tab`, a part of another Settings tab rather than one of its own: `general` (a part of its page, under its label: Notifications), `toolbox` (one of its tabs: Integrations, Computers), or another entry's key. Its address is the same, `/settings/<key>`. */
+  under?: string;
   /** Its key in the resource (filled in by `userMenuOf`): its tab's name in the address. */
   key?: string;
 }
@@ -11416,6 +11559,15 @@ function orgsChanged(): void
 
 Says, in the page, that the org changed (its owners renamed it): whatever shows orgs asks again.
 
+### pageItems
+
+```ts
+import { pageItems } from "pairz/features/web-shell/contract";
+function pageItems(path: string, item: string | undefined): Items
+```
+
+The page's items for one tab or section: in its own address (`?tab=…&item=…`).
+
 ### restand
 
 ```ts
@@ -11442,6 +11594,15 @@ function seesOrgUsage(standing: Standing | undefined): boolean
 ```
 
 Whether someone sees what the whole org used: who runs it, finance, and staff.
+
+### useItems
+
+```ts
+import { useItems } from "pairz/features/web-shell/contract";
+function useItems(): Items
+```
+
+The item a section shows, and how to open one; where nothing gives them (`ItemsOf`), links to nowhere new.
 
 ### useStanding
 
@@ -14328,6 +14489,19 @@ Says a word of one front end: its phrase, in the app's words or the English, bla
 `say.nodes` fills blanks with elements (`<b>`, a link), for a phrase that wraps one: the
 language decides where it goes in the sentence.
 
+### Scheme
+
+```ts
+import type { Scheme } from "pairz/web";
+type Scheme = "system" | "light" | "dark"
+```
+
+Light or dark, as the person chooses (System, Light, Dark): kept in a
+cookie, `pairz-scheme`, beside the page's language, so the server draws the
+page in it from the first paint (`<html data-theme>`, see server.ts), and
+set on the page at once when they change it. System follows the device.
+A theme without a dark side is light whatever is chosen.
+
 ### Screen
 
 ```ts
@@ -15277,6 +15451,24 @@ function bytes(n: number): string
 ```
 
 A size as people read it: "812 B", "4.2 KB", "38 KB", "1.6 MB", "2.1 GB".
+
+### chooseScheme
+
+```ts
+import { chooseScheme } from "pairz/web";
+function chooseScheme(scheme: Scheme): void
+```
+
+Chooses a scheme: the page takes it now, and every page after it, here.
+
+### chosenScheme
+
+```ts
+import { chosenScheme } from "pairz/web";
+function chosenScheme(): Scheme
+```
+
+The scheme chosen in this browser (System when none is).
 
 ### clampDayTime
 

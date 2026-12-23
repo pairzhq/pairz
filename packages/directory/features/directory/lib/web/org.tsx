@@ -4,7 +4,9 @@
  * ends add (the `orgSettings` resource: spaces' About and Members, usage's
  * Usage), each a tab the address says (`?tab=members`). A section's View
  * gets item `{ _id }` (the org's id) and hints `{ org, role, staff, mode }`;
- * each shows only to the roles it names (staff see them all). Owners and
+ * each shows only to the roles it names (staff see them all). A section opens
+ * its items in its place (`&item=`, hint `item`), with Back to its list above
+ * it (the web shell's `ItemLink`). Owners and
  * admins run it from here; the others see what it is, and who's in it.
  */
 import type { ReactNode } from "react";
@@ -23,7 +25,14 @@ import {
   Title,
 } from "pairz/web";
 import { orgName, useOrgs } from "./orgs.ts";
-import { type OrgSection, runs, useStanding } from "pairz/features/web-shell/contract";
+import {
+  ItemBack,
+  ItemsOf,
+  type OrgSection,
+  pageItems,
+  runs,
+  useStanding,
+} from "pairz/features/web-shell/contract";
 import { chosenSection, sectionsOf, standingName } from "./lists.ts";
 import { OrgFace, style } from "./switcher.tsx";
 import { say } from "./words.ts";
@@ -36,6 +45,7 @@ export const orgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
     <OrgPage
       given={ctx.resources.orgSettings}
       tab={(ctx.hints.query as Record<string, string> | undefined)?.tab}
+      item={(ctx.hints.query as Record<string, string> | undefined)?.item || undefined}
       call={ctx.call}
     />
   </>
@@ -44,7 +54,9 @@ export const orgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
 /** The section's address. */
 const tabPath = (key: string) => `/org?tab=${encodeURIComponent(key)}`;
 
-function OrgPage({ given, tab, call }: { given: unknown; tab?: string; call: Call }): ReactNode {
+function OrgPage(
+  { given, tab, item, call }: { given: unknown; tab?: string; item?: string; call: Call },
+): ReactNode {
   const orgs = useOrgs();
   const ready = orgs.status === "ready";
   const standing = useStanding(call, ready);
@@ -88,6 +100,7 @@ function OrgPage({ given, tab, call }: { given: unknown; tab?: string; call: Cal
   const name = orgName(here);
   const sections = sectionsOf(given, standing);
   const section = chosenSection(sections, tab);
+  const items = pageItems(tabPath(section?.key ?? ""), item);
   // Sent to a section that isn't theirs (a link in a message, for everyone): said, not silent.
   const heldBack = tab && !sections.some((s) => s.key === tab)
     ? ((given ?? {}) as Record<string, OrgSection | null>)[tab]?.title
@@ -158,23 +171,27 @@ function OrgPage({ given, tab, call }: { given: unknown; tab?: string; call: Cal
             >
               {section
                 ? (
-                  <LazyView
-                    key={section.key}
-                    kind={section.view}
-                    item={{ _id: here.id }}
-                    hints={{
-                      org: here,
-                      role: standing.role,
-                      staff: standing.staff,
-                      mode: "page",
-                    }}
-                    fallback={
-                      <div className="pairz-org-loading" aria-busy="true">
-                        <Skeleton height={64} radius="xl" />
-                        <Skeleton height={64} radius="xl" />
-                      </div>
-                    }
-                  />
+                  <ItemsOf value={items}>
+                    {item ? <ItemBack to={section.title} onBack={items.back} /> : null}
+                    <LazyView
+                      key={section.key}
+                      kind={section.view}
+                      item={{ _id: here.id }}
+                      hints={{
+                        org: here,
+                        role: standing.role,
+                        staff: standing.staff,
+                        mode: "page",
+                        ...(item ? { item } : {}),
+                      }}
+                      fallback={
+                        <div className="pairz-org-loading" aria-busy="true">
+                          <Skeleton height={64} radius="xl" />
+                          <Skeleton height={64} radius="xl" />
+                        </div>
+                      }
+                    />
+                  </ItemsOf>
                 )
                 : null}
             </div>

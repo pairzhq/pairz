@@ -8,6 +8,13 @@ import type { Words } from "../words.ts";
 export const computers: Words = {
   "computers.antigravityCli": "Antigravity",
   "computers.antigravityTitle": "Plano do Google AI, pelo Antigravity",
+  "computers.appPort": "Porta {port}",
+  "computers.apps": "Apps",
+  "computers.appsAbout":
+    "O que os agentes construíram aqui: a prévia de cada app enquanto o job roda, e onde está publicado.",
+  "computers.appsNone": "Nenhum app ainda",
+  "computers.appsNoneAbout":
+    "Quando um agente serve algo de um computador daqui e cria uma prévia, ela aparece aqui, com onde está publicada.",
   "computers.awakeHours": "{hours}h {minutes}min",
   "computers.awakeMinutes": "{minutes}min",
   "computers.cancel": "Cancelar",
@@ -41,6 +48,7 @@ export const computers: Words = {
     "Funciona pelo seu computador na nuvem: cerca de {price} por hora enquanto trabalha",
   "computers.cursorCli": "Cursor",
   "computers.cursorTitle": "Plano do Cursor",
+  "computers.deskGone": "Esse computador não está mais neste espaço.",
   "computers.done": "Pronto",
   "computers.dropTitle": "Solte para enviar",
   "computers.dropTo": "Para {folder} em {computer}",
@@ -200,6 +208,8 @@ export const computers: Words = {
   "computers.cardLimitedUntil":
     "{model} está no limite até {time}: seus agentes usam seu próximo plano, ou os modelos do app, para ele até lá.",
   "computers.yoursTitle": "Seus computadores",
+  "computers.computersTab": "Computadores",
+  "computers.environmentsTab": "Ambientes",
   "computers.yoursAbout": "Onde seus planos rodam, e o trabalho dos seus agentes.",
   "computers.yoursServes": "Roda {plans}",
   "computers.yoursServesNone": "Nenhum plano conectado aqui",

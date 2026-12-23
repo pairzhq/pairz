@@ -31,10 +31,9 @@ import { chatChannelsPtBr } from "pairz/features/chat-channels-pt-br";
 import { chatWeb } from "pairz/features/chat/web";
 await web({ root, features: [webShell, chatWeb, spacesWeb, chatChannels] });
 // in Portuguese, after ptBR: [ptBR, webShell, chatWeb, spacesWeb, chatChannels, chatChannelsPtBr]
-// the server, so agents start new threads only when asked
-chat: {
-  channels: true;
-}
+// the server, so agents start new threads only when asked, and every shared space starts
+// with "general", made with it
+chat: { channels: true, starter: "general" }
 ```
 
 Its words are chat's and spaces' (`chat.*`, `spaces.*`), said of channels: an app changes any of
@@ -57,12 +56,12 @@ It has no Views: it shows nowhere on its own.
   `chat.addNamedNote`, `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`,
   `chat.addNamedTitle`, `chat.addNamedTo`, `chat.allChats`, `chat.archiveThisChat`,
   `chat.archivedNone`, `chat.archivedTitle`, `chat.chatMore`, `chat.chats`, `chat.inThisChat`,
-  `chat.keptNamed`, `chat.landing`, `chat.latestChats`, `chat.missingTitle`, `chat.moveThisChat`,
-  `chat.namedList`, `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`, `chat.noChatsTitle`,
-  `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`, `chat.otherThreadsNote`,
-  `chat.renameNote`, `chat.renamePlaceholder`, `chat.renameThisChat`, `chat.restoreThisChat`,
-  `chat.searchChats`, `chat.searchChatsLabel`, `chat.thisChat`, `chat.thisChatGroup`,
-  `spaces.addNamed`).
+  `chat.keptNamed`, `chat.landing`, `chat.latestChats`, `chat.missingTitle`, `chat.moreChats`,
+  `chat.moveThisChat`, `chat.namedList`, `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`,
+  `chat.noChatsTitle`, `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`,
+  `chat.otherThreadsNote`, `chat.renameNote`, `chat.renamePlaceholder`, `chat.renameThisChat`,
+  `chat.restoreThisChat`, `chat.searchChats`, `chat.searchChatsLabel`, `chat.thisChat`,
+  `chat.thisChatGroup`, `spaces.addNamed`).
 
 ## What it needs
 
@@ -72,7 +71,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.118`.
+It ships with `pairz@1.0.0-rc.119`.
 
 ## Listing
 

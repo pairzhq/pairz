@@ -43,6 +43,7 @@ import { folderPath, nameOf } from "./names.ts";
 import { nameOf as personName } from "../../../spaces/contract.ts";
 import { SignedInNotice } from "./plan-shared.tsx";
 import { signedPlan } from "./plan-states.ts";
+import { ItemLink } from "../../../web-shell/contract.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -65,7 +66,20 @@ export function ShareWarning(
 }
 
 export function Desks(
-  { space, desks, mine, chosen, choose, me, call, compact, kinds = [], kindOf = {}, names = {} }: {
+  {
+    space,
+    desks,
+    mine,
+    chosen,
+    choose,
+    opens,
+    me,
+    call,
+    compact,
+    kinds = [],
+    kindOf = {},
+    names = {},
+  }: {
     space: Reached;
     desks: Desk[];
     /** The person's computers. */
@@ -73,6 +87,8 @@ export function Desks(
     /** The desk worked on below. */
     chosen?: string;
     choose(desk: string): void;
+    /** Several: each opens as an item of the tab (`ItemLink`), not picked to work on below. */
+    opens?: boolean;
     me?: string;
     call: Call;
     compact?: boolean;
@@ -153,6 +169,7 @@ export function Desks(
                 several={desks.length > 1}
                 chosen={d._id === chosen}
                 choose={() => choose(d._id)}
+                opens={opens}
                 mine={d.owner === me}
                 owner={personName(d.owner, names)}
                 manage={manage}
@@ -298,23 +315,25 @@ function Whose(
 }
 
 function DeskCard(
-  { desk: d, space, several, chosen, choose, mine, owner, manage, act, remove, move, kind }: {
-    desk: Desk;
-    space: Reached;
-    several: boolean;
-    chosen: boolean;
-    choose(): void;
-    mine: boolean;
-    /** Whose it is, by name. */
-    owner: string;
-    manage: boolean;
-    act(action: string, input: unknown): Promise<void>;
-    remove(): void;
-    /** Moves it to another space (its owner only). */
-    move(): void;
-    /** Its kind, a cloud computer's: its state shows instead of online or not. */
-    kind?: Kind;
-  },
+  { desk: d, space, several, chosen, choose, opens, mine, owner, manage, act, remove, move, kind }:
+    {
+      desk: Desk;
+      space: Reached;
+      several: boolean;
+      chosen: boolean;
+      choose(): void;
+      opens?: boolean;
+      mine: boolean;
+      /** Whose it is, by name. */
+      owner: string;
+      manage: boolean;
+      act(action: string, input: unknown): Promise<void>;
+      remove(): void;
+      /** Moves it to another space (its owner only). */
+      move(): void;
+      /** Its kind, a cloud computer's: its state shows instead of online or not. */
+      kind?: Kind;
+    },
 ): ReactNode {
   const name = nameOf(d);
   const shared = space.kind !== "personal";
@@ -411,7 +430,19 @@ function DeskCard(
   );
   return (
     <Card as="li" padding="none" className="desk" data-chosen={(several && chosen) || undefined}>
-      {several
+      {several && opens
+        ? (
+          // Each opens as an item of the tab (its terminal, jobs and files), at an address of its own.
+          <ItemLink
+            item={d._id}
+            className="desk-pick"
+            label={`${name}: ${folderPath(d, d.folder) ?? d.folder}`}
+          >
+            {inside}
+            <Icon name="chevron" size={14} className="desk-open" />
+          </ItemLink>
+        )
+        : several
         ? (
           <button
             type="button"

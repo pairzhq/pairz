@@ -12,6 +12,20 @@ export const chat: Words = {
   "chat.addNamedPlaceholder": "O nome: para que ela serve",
   "chat.addNamedTitle": "Uma nova conversa em {space}",
   "chat.addNamedTo": "Adicionar “{title}”",
+  "chat.files": "Arquivos",
+  "chat.filesAbout":
+    "Arquivos enviados nas conversas deste espaço, por pessoas ou agentes. Cada um abre a mensagem em que veio.",
+  "chat.filesAnyone": "Qualquer pessoa",
+  "chat.filesEverywhere": "Todas as conversas",
+  "chat.filesFilters": "Filtrar arquivos",
+  "chat.filesIn": "Conversa",
+  "chat.filesNoMatch": "Nenhum arquivo corresponde.",
+  "chat.filesNone": "Nenhum arquivo ainda",
+  "chat.filesNoneAbout":
+    "Os arquivos enviados nas conversas deste espaço aparecem aqui, cada um com a mensagem em que veio.",
+  "chat.filesSearch": "Buscar arquivos",
+  "chat.filesSent": "{who} em {where}",
+  "chat.filesSentBy": "Enviado por",
   "chat.keptNamed": "Todo espaço mantém esta: é onde o espaço abre.",
   "chat.landing": "Abrindo {space}…",
   "chat.namedList": "Conversas",
@@ -20,6 +34,7 @@ export const chat: Words = {
   "chat.otherThreadsNote":
     "Execuções de rotinas, trabalhos paralelos que agentes começaram e conversas de antes.",
   "chat.allChats": "Todas as conversas",
+  "chat.moreChats": "Mais conversas",
   "chat.anotherSpace": "outro espaço",
   "chat.answerAlways": "Sim, sempre",
   "chat.answered": "O que {agent} respondeu",

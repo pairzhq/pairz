@@ -1,19 +1,26 @@
 /**
- * `mcp.add`: a server into the catalog (lib/catalog.ts), with the tools it
- * may offer, and a client registered for it ahead of time, if it needs one:
- * the org's (`space: "*"`) by its owners and admins; a space's under the
- * org's policy. It holds no sign-in, and nothing reaches it: each person
- * connects it with their own account (`mcp.connect`).
+ * `mcp.add`: an integration installed, a server into the catalog
+ * (lib/catalog.ts), with the tools it may offer, how it's used (`mode`), and a
+ * client registered for it ahead of time, if it needs one (its setup): the
+ * org's (`space: "*"`) by its owners and admins; a space's by its managers,
+ * under the org's policy. It holds no sign-in, and nothing reaches it until
+ * someone connects it (`mcp.connect`): each person with their own account, a
+ * manager once for the space (`space`), or who installed it, turning it on
+ * for everyone (`none`).
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
+import type { McpInstallMode } from "../contract.ts";
 import { add } from "../lib/catalog.ts";
 
 /** @maxLength 500 */
 type ToolName = string;
 
 export default defineAction({
-  description: "Adds an MCP server to the org's catalog, or a space's, for each person to connect",
+  description:
+    "Installs an integration (an MCP server) for the org, a space or yourself, and how it's used",
   allow: inPerson,
+  // The client secret is sealed by the server: never written to the record as given.
+  private: ["clientSecret"],
   run: async (ctx, input: {
     /** @maxLength 2000 */
     url: string;
@@ -25,6 +32,8 @@ export default defineAction({
     // The tools it may offer, by its server's names; ["*"]: all, those it adds later too.
     /** @maxItems 500 */
     tools: ToolName[];
+    // How it's used: each person signs in (the default), one account for the space, or none.
+    mode?: McpInstallMode;
     /** @maxLength 500 */
     clientId?: string;
     /** @maxLength 2000 */

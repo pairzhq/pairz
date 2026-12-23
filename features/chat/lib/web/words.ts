@@ -158,6 +158,21 @@ export const say = defineWords("chat", {
   bytes: "{n} B",
   kilobytes: "{n} KB",
   megabytes: "{n} MB",
+  // A space's Files: every file sent in its conversations
+  files: "Files",
+  filesAbout:
+    "Files sent in this space's conversations, by people or agents. Each opens the message it came with.",
+  filesNone: "No files yet",
+  filesNoneAbout:
+    "Files sent in this space's conversations show up here, each with the message it came with.",
+  filesFilters: "Filter files",
+  filesSearch: "Search files",
+  filesSentBy: "Sent by",
+  filesAnyone: "Anyone",
+  filesIn: "Conversation",
+  filesEverywhere: "Every conversation",
+  filesSent: "{who} in {where}",
+  filesNoMatch: "No files match.",
   // Where you type
   sendMessage: "Send a message",
   message: "Message",
@@ -272,6 +287,7 @@ export const say = defineWords("chat", {
   noChatsYet: "No chats yet",
   latestChats: "Latest chats",
   allChats: "All chats",
+  moreChats: "More chats",
   // The command palette
   thisChat: "this chat",
   thisChatGroup: "This chat",

@@ -1,4 +1,14 @@
-// A space's Skills tab (spaces' `spaceTabs`): its own skills and the app's.
+import { say } from "../../lib/web/words.ts";
+
+// A space's skills: the last of its Toolbox's tabs.
 export default {
-  skills: { title: "Skills", view: "skills", icon: "tool", under: "settings", order: 30 },
+  skills: {
+    get title() {
+      return say("tab");
+    },
+    view: "skills",
+    icon: "sparkles",
+    under: "toolbox",
+    order: 40,
+  },
 };

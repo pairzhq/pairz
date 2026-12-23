@@ -17,6 +17,7 @@ import "../../../features/computers/web.ts";
 import "../../../features/web-shell/mod.ts";
 import "../../../features/api/web.ts";
 import "../../../features/push/web.ts";
+import "../../../features/mcpClient/web.ts";
 import "../../../features/whatsapp/web.ts";
 import "../mod.ts";
 import { knownWords, type Phrase } from "../words.ts";

@@ -133,6 +133,8 @@ export async function makePreview(
     who,
     port,
     ...(job ? { job: job.id } : {}),
+    // What it serves, by its job's name: what a space's Apps call it.
+    ...(job?.name && job.name !== job.id ? { title: job.name } : {}),
     by: person,
     visibility: input.visibility ?? "members",
     at: new Date().toISOString(),

@@ -13,6 +13,7 @@ import {
   unseal,
 } from "../../accounts/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
+import type { Server } from "../collections/mcpServer.ts";
 import type { McpNotLoaded, McpReconnectReason } from "../contract.ts";
 import { guarded } from "./http.ts";
 import { open, type Session, type Unauthorized } from "./rpc.ts";
@@ -177,6 +178,38 @@ export async function using<T>(
     } finally {
       await session?.close();
     }
+  }
+}
+
+/**
+ * Runs `use` in a session with an entry nobody signs in to (`none`): no
+ * connection, no token, a fresh session for each call, closed after it, never
+ * shared between people. One that asks for a sign-in now says so on the entry.
+ */
+export async function usingAnonymous<T>(
+  ctx: Context,
+  entry: Server,
+  use: (session: Session) => Promise<T>,
+): Promise<T> {
+  const settings = settingsOf(ctx);
+  let session: Session | undefined;
+  try {
+    session = await open(
+      { url: entry.url, fetch: guarded(ctx, settings), maxBytes: settings.maxBytes },
+      entry.era,
+    );
+    return await use(session);
+  } catch (error) {
+    const code = (error as Unauthorized).code;
+    if (code === "mcp_unauthorized" || code === "mcp_scope") {
+      await ctx.as().db.collection<Server>("mcpServer").updateOne({ _id: entry._id }, {
+        $set: { problem: PROBLEMS.signed_out(entry.name) },
+      });
+      throw signInAgain(entry.name);
+    }
+    throw error;
+  } finally {
+    await session?.close();
   }
 }
 

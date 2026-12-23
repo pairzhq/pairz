@@ -56,4 +56,13 @@ export const shell: Words = {
   "shell.changeName": "Mudar seu nome",
   "shell.settingsTabs": "Seções das configurações",
   "shell.yourName": "Seu nome",
+  "shell.you": "Você",
+  "shell.toolbox": "Ferramentas",
+  "shell.partsOf": "{tab}: suas partes",
+  "shell.language": "Idioma",
+  "shell.scheme": "Aparência",
+  "shell.schemeSystem": "Igual a este dispositivo",
+  "shell.schemeLight": "Clara",
+  "shell.schemeDark": "Escura",
+  "shell.backTo": "{title}",
 };

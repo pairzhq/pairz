@@ -3,8 +3,10 @@
  * `{ _id }`, the space): a handful, newest first, each a link that opens it
  * full screen, the open one marked (`hints.path`); then all of them, on the
  * space's Chats tab. Where threads are channels (the `threads` resource,
- * lib/threads.ts), its channels instead, by name, its starter first, and
- * "Add channel" (add.tsx) at their foot when people add them there.
+ * lib/threads.ts), its channels instead, by name, its starter first (the
+ * first 30; a space with more says how many more), "Add channel" (add.tsx)
+ * at their foot when people add them there, and all of them on a page of
+ * their own (`/channels/<space>`, channels-page.tsx).
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -26,8 +28,9 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
   const space = item._id ?? "";
   const settings = threadsOf(ctx);
   const named = channels(settings);
+  // One past those shown, to know there are more.
   const threads = ctx.db.collection("thread").query<Listed[]>("recent", {
-    limit: named ? CHANNELS : SHOWN,
+    limit: named ? CHANNELS + 1 : SHOWN,
     in: space,
     ...(named ? { channel: true } : {}),
   }).value;
@@ -42,19 +45,24 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
       </ul>
     );
   }
+  // More than shown: the link to all of them says so.
+  const more = named && threads.length > CHANNELS;
   const all = (
     <li>
       <NavItem
         quiet
-        href={`/space/${encodeURIComponent(space)}?tab=chats`}
+        href={named
+          ? `/channels/${encodeURIComponent(space)}`
+          : `/space/${encodeURIComponent(space)}?tab=chats`}
         end={<Icon name="chevron" size={14} />}
       >
-        {say("allChats")}
+        {more ? say("moreChats") : say("allChats")}
       </NavItem>
     </li>
   );
   if (named) {
-    const shown = byName(threads);
+    // The latest 30, by name (all of them on their page).
+    const shown = byName(threads.slice(0, CHANNELS));
     const add = settings.create === "list"
       ? <AddItem space={space} found={found} existing={shown} call={ctx.call} />
       : null;

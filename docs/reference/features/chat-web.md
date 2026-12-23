@@ -91,13 +91,13 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `chat.asks`, `chat.moving`, `chat.notes`, `chat.palette`, `chat.replies`,
-  `chat.threads`, `chat.waiting`, `chat.waiting.rail`, `chats`, `chats.archived`, `chats.others`,
-  `chats.recent`, `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`, `web.message`,
-  `web.thread`.
+- **On the web:** `chat.asks`, `chat.files`, `chat.moving`, `chat.notes`, `chat.palette`,
+  `chat.replies`, `chat.threads`, `chat.waiting`, `chat.waiting.rail`, `chats`, `chats.archived`,
+  `chats.others`, `chats.recent`, `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`,
+  `web.message`, `web.thread`.
 - **What it adds to resources:** `conversation` (`asks`), `palette` (`chats`), `sidebar` (`asks`,
-  `start`), `spaceSidebar` (`chats`), `spaceTabs` (`chats`), `suggestions` (`draft`, `explain`,
-  `names`, `week`), `threads` (`create`, `landing`, `named`, `replies`).
+  `start`), `spaceSidebar` (`chats`), `spaceTabs` (`chats`, `files`), `suggestions` (`draft`,
+  `explain`, `names`, `week`), `threads` (`create`, `landing`, `named`, `replies`).
 
 ## What it needs
 
@@ -107,7 +107,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`chat`](chat.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.118`.
+It ships with `pairz@1.0.0-rc.119`.
 
 ## Listing
 

@@ -4,8 +4,7 @@
  * (lib/catalog.ts `mayChange`): a personal one, only its person.
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import { changeable, servers } from "../lib/catalog.ts";
-import { connections } from "../lib/session.ts";
+import { changeable, servers, signOutAll } from "../lib/catalog.ts";
 
 export default defineAction({
   description: "Removes an MCP server from the catalog, and everyone's connections to it",
@@ -15,13 +14,7 @@ export default defineAction({
     server: string;
   }) => {
     const entry = await changeable(ctx, input.server);
-    const gone = await connections(ctx).find({ server: entry._id });
-    if (gone.length) {
-      await ctx.as().db.collection("mcpFlow").deleteMany({
-        connection: { $in: gone.map((c) => c._id) },
-      });
-    }
-    await connections(ctx).deleteMany({ server: entry._id });
+    await signOutAll(ctx, entry._id);
     await servers(ctx).deleteOne({ _id: entry._id });
     return {};
   },

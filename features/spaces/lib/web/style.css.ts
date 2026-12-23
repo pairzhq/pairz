@@ -269,4 +269,5 @@ export default `
   .org-row { grid-template-columns: 34px minmax(0, 1fr); }
   .org-row .space-row-end { grid-column: 2; }
 }
+
 `;

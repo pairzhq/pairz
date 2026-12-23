@@ -99,6 +99,10 @@ export default `
   border: 1px solid var(--sidebar-border); border-radius: var(--radius-lg); background: var(--sidebar);
   color: var(--sidebar-foreground); }
 
+/* Settings → General: a choice (language, light or dark) is its card's own list, no frame */
+.pairz-settings-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pairz-settings-about { margin: 0; color: var(--muted-foreground); }
+
 /* Printed: the page alone, all of it, without the shell's frame */
 @media print {
   .pairz-shell { display: block; height: auto; padding: 0; overflow: visible; }
@@ -106,4 +110,7 @@ export default `
     display: none; }
   .pairz-stage, .pairz-main { display: block; overflow: visible; }
 }
+
+/* An item a page's section opened, in its list's place (web/items.tsx): Back to the list above it. */
+.pairz-item-back { margin: 0 0 8px -8px; }
 `;

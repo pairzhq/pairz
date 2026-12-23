@@ -117,8 +117,9 @@ instead of asking people to repeat themselves), and, in the Personal space parag
 /**
  * Chat, as Compass has it: a space's threads are channels, named, few and long-lived (the browser
  * shows them so: `chatChannels`, front.ts). Agents are told, and open new ones only when asked.
+ * Every shared space starts with "general", made as the space is.
  */
-export default { channels: true };
+export default { channels: true, starter: "general" };
 ```
 
 It's a product choice, so it lives in the compass feature. `front.ts` adds `chatChannels` after

@@ -121,7 +121,7 @@ You set it in `resources.passwordSignIn`.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.118`.
+It ships with `pairz@1.0.0-rc.119`.
 
 ## What it does on its own
 
