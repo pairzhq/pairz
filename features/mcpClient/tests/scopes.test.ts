@@ -259,8 +259,9 @@ async function setup(
       else yield { type: "text", text: "done" };
     },
   };
+  const kept = await store();
   const rt = await createRuntime({
-    store: await store(),
+    store: kept,
     fetch: server(reached, plain),
     features: [
       models,
@@ -427,7 +428,7 @@ async function setup(
     member: { kind: "person", id: "cy" },
     role: "manager",
   });
-  return { rt, reached, launch, resumedFor, resumeConnections, plain };
+  return { rt, reached, launch, resumedFor, resumeConnections, plain, store: kept };
 }
 
 const offered = (rt: Rt, space: string, who: string) =>
@@ -1410,7 +1411,7 @@ for (const [kind, store] of Object.entries(stores)) {
   });
 
   test(`${kind}: an entry's client is the one signed in with, even where the server would register (DCR) or read (CIMD) its own`, async () => {
-    const { rt, reached } = await setup(store);
+    const { rt, reached, store: kept } = await setup(store);
     try {
       for (const [how, url] of Object.entries(SIGNIN)) {
         const { server } = await rt.call<{ server: string }>("mcp.add", {
@@ -1430,6 +1431,10 @@ for (const [kind, store] of Object.entries(stores)) {
         );
       }
       assert(!reached.some((r) => r.url.endsWith("/register")), "registered a client");
+      // The client secret given is sealed, never written to the record as given.
+      const record = JSON.stringify(await kept.events(0));
+      assert(record.includes("mcp.add"), "mcp.add is on the record");
+      assert(!record.includes("the-orgs-secret"), "the client secret is on the record");
     } finally {
       await rt.close();
     }
@@ -1790,13 +1795,19 @@ for (const [kind, store] of Object.entries(stores)) {
         { ...entry, name: "open", space: "*", mode: "none" },
         { actor: ana },
       );
-      assertEquals((await standing(bob, launch)).open, "waiting admin");
-      assertEquals(
-        await code(rt.call("mcp.connect", { server: open.server }, { actor: bob })),
-        "forbidden",
-      );
-      await rt.call("mcp.connect", { server: open.server }, { actor: ana });
+      // Checked at install: on for everyone, nobody's connection; there's nothing to connect.
       assertEquals((await standing(bob, launch)).open, "ready");
+      assertEquals(
+        await code(rt.call("mcp.connect", { server: open.server }, { actor: ana })),
+        "invalid",
+      );
+      assertEquals(await run(rt, launch, "bob", "open_whoami"), "signed in with no key");
+      assertEquals(await run(rt, launch, "ana", "open_whoami"), "signed in with no key");
+      // Nobody signs in: no client either.
+      assertEquals(
+        await code(rt.call("mcp.edit", { server: open.server, clientId: "x" }, { actor: ana })),
+        "invalid",
+      );
       assertEquals((await standing(bob)).open, "ready");
       assert((await offered(rt, launch, "bob")).includes("open_whoami"));
       assert(!(await offered(rt, launch, "gus")).some((t) => t.startsWith("open_")));
@@ -1807,15 +1818,15 @@ for (const [kind, store] of Object.entries(stores)) {
       });
       assertEquals((await standing(bob, launch)).open, "ready");
       // One that asks for a sign-in isn't installed as needing none.
-      const asks = await rt.call<{ server: string }>(
-        "mcp.add",
-        { ...entry, name: "asks", url: SIGNIN.dynamic, mode: "none" },
-        { actor: ana },
-      );
       assertEquals(
-        await code(rt.call("mcp.connect", { server: asks.server }, { actor: ana })),
+        await code(
+          rt.call("mcp.add", { ...entry, name: "asks", url: SIGNIN.dynamic, mode: "none" }, {
+            actor: ana,
+          }),
+        ),
         "mcp_signs_in",
       );
+      assertEquals((await standing(ana, launch)).asks, undefined);
 
       // Its sign-in server registers no clients: it needs its setup, by who may change it; then each connects.
       const google = await rt.call<{ server: string }>(

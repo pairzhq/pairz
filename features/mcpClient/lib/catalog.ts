@@ -9,9 +9,11 @@ import { digest, seal } from "../../accounts/contract.ts";
 import { may, must } from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import type { McpInstallMode } from "../contract.ts";
-import { plausible } from "./http.ts";
+import { discover } from "./auth.ts";
+import { guarded, plausible, reachable } from "./http.ts";
+import { open as session, type Unauthorized } from "./rpc.ts";
 import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
-import { connections, PROBLEMS } from "./session.ts";
+import { connections, listed, PROBLEMS } from "./session.ts";
 import { settingsOf } from "./settings.ts";
 
 export const servers = (ctx: Context) => ctx.as().db.collection<Server>("mcpServer");
@@ -57,6 +59,9 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     throw failure("invalid", "Only a space has one account for everyone: pick a space", {
       public: true,
     });
+  }
+  if (input.mode === "none" && (input.clientId || input.clientSecret)) {
+    throw failure("invalid", "Nobody signs in to it: it takes no client", { public: true });
   }
   const policy = org ? "allowed" : await policyOf(ctx);
   if (policy === "off") throw forbidden("This org's spaces have no servers: only the org's own.");
@@ -107,7 +112,52 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   };
   await servers(ctx).replaceOne({ _id }, doc, { upsert: true });
   if (remode) await signOutAll(ctx, _id);
-  return doc;
+  if (mode !== "none" || doc.status !== "approved") return doc;
+  // Nobody signs in to it: checked now, and not installed as such if it asks for a sign-in.
+  try {
+    return await probeEntry(ctx, doc);
+  } catch (error) {
+    if (before) await servers(ctx).replaceOne({ _id }, before);
+    else await servers(ctx).deleteOne({ _id });
+    throw error;
+  }
+}
+
+/** One installed with no sign-in that asks for one: it's installed for each person instead. */
+export const signsInAfterAll = (name: string) =>
+  failure(
+    "mcp_signs_in",
+    `${name} asks for a sign-in: install it so each person signs in, or with one account for the space`,
+    { public: true },
+  );
+
+/**
+ * An entry nobody signs in to (`none`), checked: reached, its tools listed to
+ * anyone, and no sign-in asked for (refused, or said in its metadata, like
+ * Gmail's). Its tools are kept on it; nothing else is. Only once approved.
+ */
+export async function probeEntry(ctx: Context, entry: Server): Promise<Server> {
+  if (modeOf(entry) !== "none" || entry.status !== "approved") return entry;
+  const settings = settingsOf(ctx);
+  const fetch = guarded(ctx, settings);
+  await reachable(new URL(entry.url), settings);
+  let found;
+  try {
+    const opened = await session({ url: entry.url, fetch, maxBytes: settings.maxBytes });
+    found = await listed(ctx, entry.name, opened).finally(() => opened.close());
+  } catch (error) {
+    const code = (error as Unauthorized).code;
+    if (code === "mcp_unauthorized" || code === "mcp_scope") throw signsInAfterAll(entry.name);
+    throw error;
+  }
+  if (await discover(fetch, entry.url, "").then(() => true, () => false)) {
+    throw signsInAfterAll(entry.name);
+  }
+  const { status: _, tools, ...rest } = found;
+  const snap = { listed: tools, ...rest };
+  await servers(ctx).updateOne({ _id: entry._id }, { $set: snap, $unset: { problem: "" } });
+  const { problem: _p, ...kept } = entry;
+  return { ...kept, ...snap };
 }
 
 /** Every connection to an entry, and every sign-in under way to it, gone. */
@@ -170,6 +220,9 @@ export async function change(ctx: Context, id: string, input: Change) {
     ? entry.clientId
     : input.clientId.trim() || undefined;
   const moved = url !== entry.url;
+  if (modeOf(entry) === "none" && (input.clientId?.trim() || input.clientSecret)) {
+    throw failure("invalid", "Nobody signs in to it: it takes no client", { public: true });
+  }
   const otherClient = clientId !== entry.clientId;
   const newSecret = !!input.clientSecret && !!clientId;
   if (!moved && !otherClient && !newSecret) return { changed: false, status: entry.status };
@@ -187,6 +240,22 @@ export async function change(ctx: Context, id: string, input: Change) {
     : entry.secret;
   const now = new Date().toISOString();
   const { clientId: _c, secret: _s, asked: _a, approved: _y, ...rest } = entry;
+  // Moved: what it listed was another address's.
+  if (moved) {
+    for (
+      const key of [
+        "listed",
+        "notLoaded",
+        "era",
+        "version",
+        "checked",
+        "staleAt",
+        "problem",
+      ] as const
+    ) {
+      delete rest[key];
+    }
+  }
   const doc: Server = {
     ...rest,
     url,
@@ -229,6 +298,7 @@ export async function change(ctx: Context, id: string, input: Change) {
       connection: { $in: signedIn.map((c) => c._id) },
     });
   }
+  if (moved) await probeEntry(ctx, doc);
   return { changed: true, status: doc.status, signedOut: signedIn.length };
 }
 

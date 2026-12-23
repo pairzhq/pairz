@@ -40,7 +40,10 @@ export function CanUse(
   const rows = here.integrations;
   const ready = rows.filter((row) => row.state === "ready");
   // What the person can do something about here: connect theirs, or (a manager) the space's.
-  const needs = rows.filter((row) => row.state === "needs_you" && row.server);
+  // One nobody signs in to is its installer's to check again, in Toolbox: not a chip here.
+  const needs = rows.filter((row) =>
+    row.state === "needs_you" && row.server && row.mode !== "none"
+  );
   if (!ready.length && !needs.length && !skills.length) return null;
   const connect = async (row: McpIntegration) => {
     setBusy(row.server);

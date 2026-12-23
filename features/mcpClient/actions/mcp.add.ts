@@ -19,6 +19,8 @@ export default defineAction({
   description:
     "Installs an integration (an MCP server) for the org, a space or yourself, and how it's used",
   allow: inPerson,
+  // The client secret is sealed by the server: never written to the record as given.
+  private: ["clientSecret"],
   run: async (ctx, input: {
     /** @maxLength 2000 */
     url: string;
