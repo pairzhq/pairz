@@ -17,6 +17,7 @@ import {
   Button,
   EmptyState,
   go,
+  LazyView,
   message,
   Notice,
   Page,
@@ -139,7 +140,6 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
                       part={section ?? tab}
                       path={spacePath(id, (section ?? tab).key, !section)}
                       query={query}
-                      show={(view, hints) => ctx.show(view, { _id: id }, hints)}
                       id={id}
                     />
                   </TabSections>
@@ -150,7 +150,6 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
                     part={tab}
                     path={spacePath(id, tab.key)}
                     query={query}
-                    show={(view, hints) => ctx.show(view, { _id: id }, hints)}
                     id={id}
                   />
                 )
@@ -174,11 +173,10 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
  * names one (`&item=`): the item, with Back to the list above it.
  */
 function TabItem(
-  { part, path, query, show, id }: {
+  { part, path, query, id }: {
     part: ShownTab;
     path: string;
     query: Record<string, string>;
-    show: (view: string, hints: Record<string, unknown>) => ReactNode;
     id: string;
   },
 ): ReactNode {
@@ -188,7 +186,7 @@ function TabItem(
   return (
     <ItemsOf value={items}>
       {item ? <ItemBack to={part.title} onBack={items.back} /> : null}
-      {part.view ? show(part.view, hints) : null}
+      {part.view ? <LazyView kind={part.view} item={{ _id: id }} hints={hints} /> : null}
     </ItemsOf>
   );
 }
