@@ -67,7 +67,7 @@ export function SpaceHeader(
   const agents = members.filter((m) => whoOf(m.member).kind === "agent").length;
   const role = members.find((m) => m.member === `person:${me}`)?.role;
   const fresh = create === "list"
-    ? `/space/${encodeURIComponent(space._id)}?tab=chats&add=1`
+    ? `/channels/${encodeURIComponent(space._id)}?add=1`
     : `/?in=${encodeURIComponent(space._id)}`;
   const start = create === "list" ? say("addNamed") : say("newChat");
   const startHere = create === "list" ? say("addNamed") : say("newChatHere");
