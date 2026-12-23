@@ -1,19 +1,21 @@
 /**
- * `mcp.here`: what a Connected tools screen shows, in one call. With a space:
- * the caller's own connections there and the ones its managers shared there,
- * whether the caller may share (`manage`), and the catalog there. Without:
- * all of the caller's own connections, wherever they work, and the whole
- * catalog they see; and `callback`, the redirect URI to register an app's own
- * client with (for a server that registers none itself). Never a token or a
- * secret. Unrecorded.
+ * `mcp.here`: what an Integrations screen shows, in one call: each
+ * integration and where it stands for the caller (lib/status.ts), and the
+ * connections behind them, with their tools. With a space: the ones that work
+ * there (the space's, the org's, the caller's personal ones) and whether the
+ * caller manages it (`manage`, who installs there). Without: the caller's own,
+ * wherever they work, and the org's; and `admin`, whether they install for the
+ * whole org. And `callback`, the redirect URI to register an app's own client
+ * with (for a server that registers none itself). Never a token or a secret.
+ * Unrecorded.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
 import { may, must, namesFor } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
 import { mayChange, servers } from "../lib/catalog.ts";
-import { ORG, SELF } from "../lib/policy.ts";
-import { connections } from "../lib/session.ts";
+import { ORG, runsTheOrg, SELF } from "../lib/policy.ts";
+import { connectionsFor, integrations } from "../lib/status.ts";
 import { appAddress, CALLBACK_PATH, settingsOf } from "../lib/settings.ts";
 
 export type McpHereRow = {
@@ -42,7 +44,7 @@ export type McpHereRow = {
 
 export default defineAction({
   description:
-    "Lists connections for a Connected tools screen: yours, those shared in a space, and the catalog",
+    "Lists the integrations a screen shows, where each stands for the caller, and the connections behind them",
   record: false,
   allow: inPerson,
   run: async (ctx, input: {
@@ -52,13 +54,7 @@ export default defineAction({
     const me = personOf(ctx.actor)!;
     const { space } = input;
     if (space) await must(ctx, "read", space, "You can't see that space.");
-    const found: Connection[] = space
-      ? [
-        ...await connections(ctx).find({ person: me, in: space }),
-        ...(await connections(ctx).find({ in: space, shared: true }))
-          .filter((doc) => doc.person !== me),
-      ]
-      : await connections(ctx).find({ person: me });
+    const found: Connection[] = await connectionsFor(ctx, space);
     const spaceIds = [...new Set(found.map((d) => d.in).filter((i) => i !== SELF && i !== ORG))];
     const spaceNames = new Map(
       spaceIds.length
@@ -119,8 +115,10 @@ export default defineAction({
       .filter((entry) => !space || entry.space === space || entry.space === ORG);
     const callback = appAddress(settingsOf(ctx), CALLBACK_PATH);
     return {
+      integrations: await integrations(ctx, space, found),
       connections: rows,
       manage: space ? await may(ctx, "manage", space) : false,
+      admin: await runsTheOrg(ctx),
       catalog,
       ...(callback ? { callback } : {}),
     };

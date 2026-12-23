@@ -1,7 +1,7 @@
 /**
  * Who decides which servers a space's agents may reach. The org's owners and
  * admins add the org's (`in` is `ORG`): every member may connect those, in any
- * space; guests can't. A space's follow the org's policy (`spaces`):
+ * space; guests can't. A space's, its managers install, under the org's policy (`spaces`):
  * `allowed`, `approval` (the default: one waits, `pending`, for an owner or
  * admin) or `off` (none: the tools of those already there stop). Personal
  * spaces are spaces like any other.

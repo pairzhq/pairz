@@ -2,8 +2,8 @@
  * Brazilian Portuguese for the web, out of the box (`pairz/web/pt-br`): a
  * feature of the page's whose `words` say every word Pairz's web front ends
  * show (chat, spaces, the shell, memory, usage, Your AI and its plans, the palette,
- * the toolkit, the host: every key of hosts/web/WORDS.md), and whose `signInPage` says the
- * sign-in page's, with Pairz's pitch beside the form in Portuguese.
+ * integrations, the toolkit, the host: every key of hosts/web/WORDS.md), and whose
+ * `signInPage` says the sign-in page's, with Pairz's pitch beside the form in Portuguese.
  *
  * ```ts
  * import { ptBR } from "pairz/web/pt-br";
@@ -24,6 +24,7 @@ import { accounts } from "./accounts.ts";
 import { chat } from "./chat.ts";
 import { computers } from "./computers.ts";
 import { host } from "./host.ts";
+import { mcpClient } from "./mcpClient.ts";
 import { memory } from "./memory.ts";
 import { palette } from "./palette.ts";
 import { push } from "./push.ts";
@@ -41,6 +42,7 @@ export const ptBR: Feature = defineFeature({
       ...chat,
       ...computers,
       ...host,
+      ...mcpClient,
       ...memory,
       ...palette,
       ...push,

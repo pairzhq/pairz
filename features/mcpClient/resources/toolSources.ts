@@ -7,7 +7,7 @@ import type { Connection } from "../collections/mcpConnection.ts";
 import { usable } from "../lib/usable.ts";
 import { connections } from "../lib/session.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import { offers, open, servers, visible } from "../lib/catalog.ts";
+import { modeOf, offers, open, servers, visible } from "../lib/catalog.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { nameOf, namesFor, PERSONAL } from "../../spaces/contract.ts";
@@ -32,7 +32,7 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
       if (code !== "mcp_signin" && code !== "mcp_scope") throw error;
       // An OAuth URL is a private result of the owner's Settings action, not a chat question.
       const said = personOf(ctx.actor) === doc.person
-        ? "This server needs your sign-in. Reconnect it in Settings → Connected tools."
+        ? "This server needs your sign-in. Reconnect it in Profile → Toolbox → Integrations."
         : `This server needs signing in again by whoever shared "${doc.name}" here.`;
       throw failure(code, said, { public: true });
     }
@@ -88,7 +88,8 @@ async function usableHere(ctx: Context, agent: string) {
   const mine = personOf(ctx.actor);
   if (!ctx.in || ctx.in === SELF || !mine || settingsOf(ctx).settingsOnly) return undefined;
   const theirs = await connections(ctx).find({ person: mine, in: { $in: [ctx.in, SELF, ORG] } });
-  const lent = (await connections(ctx).find({ in: ctx.in, shared: true }))
+  // Lent: the space's shared ones, and the org's that nobody signs in to (usable() decides).
+  const lent = (await connections(ctx).find({ in: { $in: [ctx.in, ORG] }, shared: true }))
     .filter((doc) => doc.person !== mine);
   const found = [...theirs, ...lent];
   // Their own first (here, then personal), then the space's shared ones, then the
@@ -126,7 +127,11 @@ const connectionTools: ToolSource = {
     const entries = here.entries;
     const left: Server[] = [];
     for (const entry of entries.values()) {
-      if (!reached.has(entry._id) && await open(ctx, entry) && await visible(ctx, entry)) {
+      // Only one each person connects: the space's one account and one with no sign-in aren't theirs to.
+      if (
+        !reached.has(entry._id) && modeOf(entry) === "each" && await open(ctx, entry) &&
+        await visible(ctx, entry)
+      ) {
         left.push(entry);
       }
     }

@@ -45,12 +45,14 @@ import { accounts } from "../../accounts/mod.ts";
 import { webTools } from "../../webTools/mod.ts";
 import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected, type McpPending } from "../mod.ts";
+import type { McpIntegration } from "../contract.ts";
 import { plainMcp } from "./fixtures/plainMcp.ts";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana"); // the org's owner
 const bob = person("bob"); // a member
 const gus = person("gus"); // a guest
+const cy = person("cy"); // a member who manages Launch: who installs there
 /** What someone's own app says outside their Personal space, unless shared there: marked theirs (a note, not a gate). */
 const theirs = (who: string, app: string, said: string) =>
   `(From ${who}'s personal app "${app}", signed in as ${who}: use it for ${who}'s request, and ` +
@@ -418,6 +420,13 @@ async function setup(
       role: "editor",
     });
   }
+  // Who installs Launch's integrations: its manager, not an admin of the org.
+  if (roles) await rt.call("org.join", { person: "cy" });
+  await rt.call("member.set", {
+    space: launch,
+    member: { kind: "person", id: "cy" },
+    role: "manager",
+  });
   return { rt, reached, launch, resumedFor, resumeConnections, plain };
 }
 
@@ -444,6 +453,29 @@ const calls = (reached: Reached) => reached.flatMap((r) => r.call ? [r.call] : [
 const TASK = "give the customer their money back for a charge";
 const use = (rt: Rt, connection: string, tool: string, actor: Actor) =>
   rt.call<string>("mcp.use", { connection, tool }, { actor });
+/** What installing and connecting answer: connected (or signing in), or waiting for the org's yes. */
+type Done = Omit<McpConnected, "status" | "server"> & { server: string; status: string };
+/**
+ * A space's server, installed there by its manager (Cy: a member installs
+ * nothing), then connected by `who` with their own account; or, when it
+ * waits for the org's yes, that.
+ */
+async function installed(
+  rt: Rt,
+  input: { url: string; name: string; space: string; token?: string; tools?: string[] },
+  who: Actor,
+): Promise<Done> {
+  const { token, tools, ...entry } = input;
+  const added = await rt.call<{ server: string; status: string }>("mcp.add", {
+    ...entry,
+    tools: tools ?? ["*"],
+  }, { actor: cy });
+  if (added.status === "pending") return { connection: "", ...added };
+  return await rt.call<Done>("mcp.connect", {
+    server: added.server,
+    ...(token ? { token } : {}),
+  }, { actor: who });
+}
 
 for (const [kind, store] of Object.entries(stores)) {
   test(`${kind}: personal addresses stay with their owner, respect policy, and stay out of chat`, async () => {
@@ -634,17 +666,17 @@ for (const [kind, store] of Object.entries(stores)) {
     const { rt, reached, launch } = await setup(store);
     try {
       assertEquals(await rt.call("mcp.policy", {}, { actor: bob }), { spaces: "approval" });
-      const asked = await rt.call<McpPending>("mcp.connect", {
+      const asked = await installed(rt, {
         url: NOWHERE,
         name: "notes",
         space: launch,
-      }, { actor: bob });
+      }, bob);
       assertEquals(asked.status, "pending");
       // A private address is refused at once, without waiting, and without a lookup.
       for (const url of ["https://10.0.0.8/mcp", "https://metadata.google.internal/mcp"]) {
         assertEquals(
           await code(
-            rt.call("mcp.connect", { url, name: "inside", space: launch }, { actor: bob }),
+            installed(rt, { url, name: "inside", space: launch }, bob),
           ),
           "forbidden",
         );
@@ -665,11 +697,11 @@ for (const [kind, store] of Object.entries(stores)) {
       assertEquals(await rt.call("mcp.pending", {}, { actor: ana }), []);
 
       // Asked again, at a reachable address; approved with one tool of two.
-      const again = await rt.call<McpPending>("mcp.connect", {
+      const again = await installed(rt, {
         url: SERVER,
         name: "notes",
         space: launch,
-      }, { actor: bob });
+      }, bob);
       assertEquals(again.status, "pending");
       await rt.call("mcp.approve", { server: again.server, yes: true, tools: ["whoami"] }, {
         actor: ana,
@@ -710,11 +742,11 @@ for (const [kind, store] of Object.entries(stores)) {
 
       // A changed address waits again: nothing reaches it, and the old one's tools go.
       const before = reached.length;
-      const moved = await rt.call<McpPending>("mcp.connect", {
+      const moved = await installed(rt, {
         url: MOVED,
         name: "notes",
         space: launch,
-      }, { actor: bob });
+      }, bob);
       assertEquals([moved.status, reached.length], ["pending", before]);
       assert(!reached.some((r) => r.url === MOVED));
       assertEquals(await offered(rt, launch, "bob"), []);
@@ -796,12 +828,12 @@ for (const [kind, store] of Object.entries(stores)) {
       );
       await rt.call("mcp.policy", { spaces: "allowed" }, { actor: ana });
       // Allowed: a member connects without waiting.
-      const notes = await rt.call<McpConnected>("mcp.connect", {
+      const notes = await installed(rt, {
         url: SERVER,
         name: "notes",
         space: launch,
         token: "bobs-token",
-      }, { actor: bob });
+      }, bob);
       assertEquals(notes.status, "connected");
       // A service account: its space's managers only, and then anyone's in the space.
       assertEquals(
@@ -1008,12 +1040,12 @@ for (const [kind, store] of Object.entries(stores)) {
       await rt.call("mcp.policy", { spaces: "allowed" }, { actor: ana });
       const made: string[] = [];
       for (const name of ["old", "older"]) {
-        const { connection } = await rt.call<McpConnected>("mcp.connect", {
+        const { connection } = await installed(rt, {
           url: SERVER,
           name,
           space: launch,
           token: "bobs-token",
-        }, { actor: bob });
+        }, bob);
         await rt.call("probe.uncatalog", { connection });
         made.push(connection);
       }
@@ -1099,11 +1131,11 @@ for (const [kind, store] of Object.entries(stores)) {
       try {
         const policy = roles ? "approval" : "allowed";
         assertEquals(await rt.call("mcp.policy", {}, { actor: bob }), { spaces: policy });
-        const done = await rt.call<McpConnected | McpPending>("mcp.connect", {
+        const done = await installed(rt, {
           url: SERVER,
           name: "notes",
           space: launch,
-        }, { actor: bob });
+        }, bob);
         assertEquals(done.status, roles ? "pending" : "connected");
         assertEquals(reached.length > 0, !roles);
       } finally {
@@ -1120,11 +1152,11 @@ for (const [kind, store] of Object.entries(stores)) {
         above: mode === "direct" ? 100 : 16,
       });
       try {
-        const done = await rt.call<McpConnected>("mcp.connect", {
+        const done = await installed(rt, {
           url: BIG,
           name: "big",
           space: launch,
-        }, { actor: bob });
+        }, bob);
         // 71 listed: the broken one skipped, 64 kept, the last 6 past the limit.
         assertEquals(done.tools?.length, 64);
         assertEquals(done.notLoaded, { limit: 6, unusable: 1 });
@@ -1142,11 +1174,11 @@ for (const [kind, store] of Object.entries(stores)) {
           assertEquals(await rt.call<string>("probe.notes", { space: launch, for: "bob" }), "");
         }
         // A server with all its tools loaded says nothing of the kind.
-        const small = await rt.call<McpConnected>("mcp.connect", {
+        const small = await installed(rt, {
           url: SERVER,
           name: "notes",
           space: launch,
-        }, { actor: bob });
+        }, bob);
         assertEquals(small.notLoaded, undefined);
         await rt.call("mcp.disconnect", { connection: done.connection }, { actor: bob });
         // Its entry stays, as one to connect again; the notice goes, from everywhere.
@@ -1161,11 +1193,11 @@ for (const [kind, store] of Object.entries(stores)) {
   test(`${kind}: past the threshold, a tool past the old limit is found by its job and called`, async () => {
     const { rt, reached, launch } = await setup(store, { roles: false });
     try {
-      const done = await rt.call<McpConnected>("mcp.connect", {
+      const done = await installed(rt, {
         url: BIG,
         name: "big",
         space: launch,
-      }, { actor: bob });
+      }, bob);
       // All 70 loaded now (500 at most); the broken one said.
       assertEquals(done.tools?.length, 70);
       assertEquals(done.notLoaded, { limit: 0, unusable: 1 });
@@ -1211,7 +1243,7 @@ for (const [kind, store] of Object.entries(stores)) {
   test(`${kind}: arguments its schema refuses are stopped here, and never reach the server`, async () => {
     const { rt, reached, launch } = await setup(store, { roles: false });
     try {
-      await rt.call("mcp.connect", { url: BIG, name: "big", space: launch }, { actor: bob });
+      await installed(rt, { url: BIG, name: "big", space: launch }, bob);
       reached.length = 0;
       for (
         const args of [
@@ -1326,14 +1358,10 @@ for (const [kind, store] of Object.entries(stores)) {
   test(`${kind}: at the threshold or under, tools are offered as they always were`, async () => {
     const { rt, launch } = await setup(store, { roles: false });
     try {
-      await rt.call("mcp.connect", { url: `${BIG}?n=16`, name: "sixteen", space: launch }, {
-        actor: bob,
-      });
+      await installed(rt, { url: `${BIG}?n=16`, name: "sixteen", space: launch }, bob);
       const sixteen = Array.from({ length: 16 }, (_, i) => `sixteen_list_kind_${i}`).sort();
       assertEquals(await offered(rt, launch, "bob"), sixteen);
-      await rt.call("mcp.connect", { url: `${BIG}?n=1`, name: "one", space: launch }, {
-        actor: bob,
-      });
+      await installed(rt, { url: `${BIG}?n=1`, name: "one", space: launch }, bob);
       assertEquals(await offered(rt, launch, "bob"), [CALL, SEARCH]);
       const said = await rt.call<string>("probe.describe", {
         space: launch,
@@ -1653,11 +1681,11 @@ for (const [kind, store] of Object.entries(stores)) {
   test(`${kind}: a space's server: who added it or manages there edits or removes it, for everyone connected; nobody else`, async () => {
     const { rt, reached, launch } = await setup(store);
     try {
-      const asked = await rt.call<McpPending>("mcp.connect", {
+      const asked = await installed(rt, {
         url: SERVER,
         name: "notes",
         space: launch,
-      }, { actor: bob });
+      }, bob);
       const server = asked.server;
       await rt.call("mcp.approve", { server, yes: true }, { actor: ana });
       const bobs = await rt.call<McpConnected>("mcp.connect", { server, token: "bobs" }, {
@@ -1670,7 +1698,7 @@ for (const [kind, store] of Object.entries(stores)) {
       const editable = async (actor: Actor) =>
         (await rt.call<{ connections: Row[] }>("mcp.here", { space: launch }, { actor }))
           .connections.map((r) => r.editable);
-      assertEquals(await editable(bob), [true]);
+      assertEquals(await editable(bob), [false]);
       assertEquals(await editable(ana), [true]);
       // Gus works there, but neither added it nor manages there.
       await rt.call<McpConnected>("mcp.connect", { server, token: "gus" }, { actor: gus })
@@ -1684,7 +1712,7 @@ for (const [kind, store] of Object.entries(stores)) {
       // Who added it moves it: it waits again for the org's yes, and nobody's sign-in carries over.
       reached.length = 0;
       const moved = await rt.call<{ status: string }>("mcp.edit", { server, url: MOVED }, {
-        actor: bob,
+        actor: cy,
       });
       assertEquals(moved.status, "pending");
       assertEquals(reached, []);
@@ -1703,6 +1731,111 @@ for (const [kind, store] of Object.entries(stores)) {
       // Its space's manager removes it, everyone's connections with it.
       await rt.call("mcp.remove", { server }, { actor: ana });
       assertEquals(await rt.call("probe.kept", { server }), { entry: null, connections: [] });
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${kind}: integrations: who installs where, how each mode is used, and where each stands for whom`, async () => {
+    const { rt, launch } = await setup(store);
+    try {
+      /** Where each integration stands for someone (`mcp.here`): its state, and whom it waits on or acts as. */
+      const standing = async (who: Actor, space?: string) =>
+        Object.fromEntries(
+          (await rt.call<{ integrations: McpIntegration[] }>("mcp.here", space ? { space } : {}, {
+            actor: who,
+          })).integrations.map((
+            row,
+          ) => [row.name, `${row.state} ${row.waitingOn ?? row.as?.id ?? ""}`.trim()]),
+        );
+      const entry = { url: PLAIN, name: "each", space: launch, tools: ["*"] };
+      // A member installs nothing in a space, nor for everyone; only a space has one account for all.
+      assertEquals(await code(rt.call("mcp.add", entry, { actor: bob })), "forbidden");
+      assertEquals(
+        await code(rt.call("mcp.add", { ...entry, space: "*" }, { actor: bob })),
+        "forbidden",
+      );
+      assertEquals(
+        await code(rt.call("mcp.add", { ...entry, space: "*", mode: "space" }, { actor: ana })),
+        "invalid",
+      );
+
+      // Each person signs in: it needs each of them, until they connect their own.
+      const each = await rt.call<{ server: string }>("mcp.add", entry, { actor: ana });
+      assertEquals((await standing(bob, launch)).each, "needs_you");
+      await rt.call("mcp.connect", { server: each.server }, { actor: bob });
+      assertEquals((await standing(bob, launch)).each, "ready bob");
+      assertEquals((await standing(ana, launch)).each, "needs_you");
+
+      // One account for the space: its manager connects it, and everyone's agents there use it.
+      const team = await rt.call<{ server: string }>(
+        "mcp.add",
+        { ...entry, name: "team", mode: "space" },
+        { actor: ana },
+      );
+      assertEquals((await standing(bob, launch)).team, "waiting manager");
+      assertEquals((await standing(ana, launch)).team, "needs_you");
+      assertEquals(
+        await code(rt.call("mcp.connect", { server: team.server }, { actor: bob })),
+        "forbidden",
+      );
+      await rt.call("mcp.connect", { server: team.server }, { actor: ana });
+      assertEquals((await standing(bob, launch)).team, "ready ana");
+      assert((await offered(rt, launch, "bob")).includes("team_whoami"));
+      assertEquals(await run(rt, launch, "bob", "team_whoami"), "signed in with no key");
+
+      // No sign-in, for everyone: an admin turns it on; anyone in the org uses it, anywhere; a guest doesn't.
+      const open = await rt.call<{ server: string }>(
+        "mcp.add",
+        { ...entry, name: "open", space: "*", mode: "none" },
+        { actor: ana },
+      );
+      assertEquals((await standing(bob, launch)).open, "waiting admin");
+      assertEquals(
+        await code(rt.call("mcp.connect", { server: open.server }, { actor: bob })),
+        "forbidden",
+      );
+      await rt.call("mcp.connect", { server: open.server }, { actor: ana });
+      assertEquals((await standing(bob, launch)).open, "ready");
+      assertEquals((await standing(bob)).open, "ready");
+      assert((await offered(rt, launch, "bob")).includes("open_whoami"));
+      assert(!(await offered(rt, launch, "gus")).some((t) => t.startsWith("open_")));
+      assertEquals((await standing(gus, launch)).open, undefined);
+      // Narrowed, its mode unsaid: it stays as it was, on for everyone.
+      await rt.call("mcp.add", { ...entry, name: "open", space: "*", tools: ["whoami"] }, {
+        actor: ana,
+      });
+      assertEquals((await standing(bob, launch)).open, "ready");
+      // One that asks for a sign-in isn't installed as needing none.
+      const asks = await rt.call<{ server: string }>(
+        "mcp.add",
+        { ...entry, name: "asks", url: SIGNIN.dynamic, mode: "none" },
+        { actor: ana },
+      );
+      assertEquals(
+        await code(rt.call("mcp.connect", { server: asks.server }, { actor: ana })),
+        "mcp_signs_in",
+      );
+
+      // Its sign-in server registers no clients: it needs its setup, by who may change it; then each connects.
+      const google = await rt.call<{ server: string }>(
+        "mcp.add",
+        { ...entry, name: "google", url: NO_REGISTRATION },
+        { actor: ana },
+      );
+      assertEquals(
+        await code(rt.call("mcp.connect", { server: google.server }, { actor: bob })),
+        "mcp_setup",
+      );
+      assertEquals((await standing(ana, launch)).google, "needs_setup");
+      assertEquals((await standing(bob, launch)).google, "waiting manager");
+      await rt.call("mcp.edit", { server: google.server, clientId: "acme-client" }, { actor: ana });
+      assertEquals((await standing(bob, launch)).google, "needs_you");
+
+      // Another mode ends every sign-in to it: the space's one account is gone, each connects their own.
+      await rt.call("mcp.add", { ...entry, name: "team", mode: "each" }, { actor: ana });
+      assertEquals((await standing(bob, launch)).team, "needs_you");
+      assert(!(await offered(rt, launch, "bob")).includes("team_whoami"));
     } finally {
       await rt.close();
     }

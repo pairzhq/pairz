@@ -8,6 +8,7 @@ import { type Context, failure, forbidden, personOf } from "../../../runtime/mod
 import { digest, seal } from "../../accounts/contract.ts";
 import { may, must } from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
+import type { McpInstallMode } from "../contract.ts";
 import { plausible } from "./http.ts";
 import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
 import { connections, PROBLEMS } from "./session.ts";
@@ -18,11 +19,15 @@ export const servers = (ctx: Context) => ctx.as().db.collection<Server>("mcpServ
 /** An entry's tools: all of them. */
 export const ALL = "*";
 
+/** How an entry is used: each person's own sign-in, unless it says otherwise. */
+export const modeOf = (entry: { mode?: McpInstallMode }): McpInstallMode => entry.mode ?? "each";
+
 export type Entry = {
   space?: string;
   name: string;
   url: string;
   tools?: string[];
+  mode?: McpInstallMode;
   clientId?: string;
   clientSecret?: string;
 };
@@ -30,9 +35,12 @@ export type Entry = {
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /**
- * Adds an entry, or changes one: the org's by its owners and admins; a
- * space's by whoever may write there, under the org's policy (a change waits
- * again, under `approval`). Asked for as it is, it's answered as it is.
+ * Adds (installs) an entry, or changes one: the org's by its owners and
+ * admins; a space's by its managers, under the org's policy (a change waits
+ * again, under `approval`); a personal one by its person. Only a space has one
+ * account for everyone (`mode: "space"`); nobody signs in to one with
+ * `mode: "none"`. Asked for as it is, it's answered as it is. Another mode
+ * ends every sign-in to it: they were made for the old one.
  */
 export async function add(ctx: Context, input: Entry): Promise<Server> {
   const person = personOf(ctx.actor)!;
@@ -42,7 +50,14 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   if (!personal && space === SELF) throw forbidden("Omit the space to connect a personal server.");
   const admin = await runsTheOrg(ctx);
   if (org && !admin) throw forbidden("Only the org's owners and admins add its servers.");
-  if (!org && !personal) await must(ctx, "write", space, "You can't add servers there.");
+  if (!org && !personal) {
+    await must(ctx, "manage", space, "Only who manages the space installs integrations there.");
+  }
+  if (input.mode === "space" && (org || personal)) {
+    throw failure("invalid", "Only a space has one account for everyone: pick a space", {
+      public: true,
+    });
+  }
   const policy = org ? "allowed" : await policyOf(ctx);
   if (policy === "off") throw forbidden("This org's spaces have no servers: only the org's own.");
   if (!URL.canParse(input.url)) throw failure("invalid", "That isn't an address", { public: true });
@@ -57,8 +72,11 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   );
   const before = await servers(ctx).findOne({ _id });
   const tools = input.tools ? [...new Set(input.tools)] : before?.tools ?? [ALL];
+  // Unsaid, its mode stays as it was (narrowing its tools changes nobody's sign-in).
+  const mode = input.mode ?? (before ? modeOf(before) : "each");
+  const remode = !!before && modeOf(before) !== mode;
   if (
-    before && before.url === url && same(before.tools, tools) &&
+    before && before.url === url && same(before.tools, tools) && !remode &&
     (input.clientId ?? before.clientId) === before.clientId && input.clientSecret === undefined
   ) return before;
   if (before && before.by !== person && !admin && !await may(ctx, "manage", space)) {
@@ -79,6 +97,8 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     name: input.name,
     url,
     tools,
+    ...(mode !== "each" ? { mode } : {}),
+    ...(before?.setup ? { setup: true } : {}),
     by: before?.by ?? person,
     status: yes ? "approved" : "pending",
     ...(yes ? { approved: { by: person, at: now } } : { asked: now }),
@@ -86,7 +106,18 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     ...(secret ? { secret } : {}),
   };
   await servers(ctx).replaceOne({ _id }, doc, { upsert: true });
+  if (remode) await signOutAll(ctx, _id);
   return doc;
+}
+
+/** Every connection to an entry, and every sign-in under way to it, gone. */
+export async function signOutAll(ctx: Context, server: string) {
+  const gone = await connections(ctx).find({ server });
+  if (!gone.length) return;
+  await ctx.as().db.collection("mcpFlow").deleteMany({
+    connection: { $in: gone.map((c) => c._id) },
+  });
+  await connections(ctx).deleteMany({ server });
 }
 
 /**

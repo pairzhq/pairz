@@ -31,9 +31,15 @@ import routeOauthMcpClientJson from "./routes/oauth/mcp-client.json.ts";
 export * from "./contract.ts";
 
 /**
- * MCP client: people connect outside MCP servers at runtime, and agents in
- * that space use their tools. The app is the client: tokens stay here, never
- * on a computer, and every engine gets the tools through chat's one tool path.
+ * MCP client: integrations, outside MCP servers people install and connect at
+ * runtime, whose tools agents use. Installed for the whole org (its owners
+ * and admins), for a space (its managers, under the org's policy) or for one
+ * person, each is used one way (`mode`): each person signs in with their own
+ * account, a space's manager signs in once for everyone there, or nobody
+ * signs in. Where one stands for each person (ready, as whom; needs them;
+ * needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
+ * The app is the client: tokens stay here, never on a computer, and every
+ * engine gets the tools through chat's one tool path.
  *
  *   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
  *     name: "app",
@@ -56,6 +62,15 @@ export const mcpClient: Feature = defineFeature({
           "clientSecret": {
             "type": "string",
             "maxLength": 2000
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "each",
+              "none",
+              "space"
+            ],
+            "description": "How an integration (a catalog entry) is used once installed: each person\nsigns in with their own account (`each`, the default); a space's manager\nsigns in once for everyone there (`space`, a service account); or nobody\nsigns in (`none`: a server that answers anyone, like a public search)."
           },
           "name": {
             "type": "string",
@@ -283,7 +298,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
+            "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
           }
         },
         "additionalProperties": false
@@ -598,7 +613,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
+            "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
           }
         },
         "required": [
@@ -658,8 +673,20 @@ export const mcpClient: Feature = defineFeature({
           "in": {
             "type": "string"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "each",
+              "none",
+              "space"
+            ],
+            "description": "How an integration (a catalog entry) is used once installed: each person\nsigns in with their own account (`each`, the default); a space's manager\nsigns in once for everyone there (`space`, a service account); or nobody\nsigns in (`none`: a server that answers anyone, like a public search)."
+          },
           "name": {
             "type": "string"
+          },
+          "setup": {
+            "type": "boolean"
           },
           "status": {
             "type": "string",

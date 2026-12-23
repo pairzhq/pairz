@@ -182,6 +182,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.micNotFound` | No microphone was found. Connect one, then try again. |
 | `chat.missingBody` | It may have moved, or it isn't shared with you. Someone in it can invite you to its space. |
 | `chat.missingTitle` | This chat isn't here |
+| `chat.moreChats` | More chats |
 | `chat.moreWaiting` | one: and {count} more chat waiting on you / other: and {count} more chats waiting on you |
 | `chat.moveConfirm` | Move “{title}” to {space}? |
 | `chat.moveNote` | Its messages, files and subthreads go with it, for the people in that space to see. |
@@ -393,6 +394,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.codeSent` | Code sent: finishing… |
 | `computers.codexCli` | Codex |
 | `computers.codexTitle` | ChatGPT plan, through Codex |
+| `computers.computersTab` | Computers |
 | `computers.connect` | Connect |
 | `computers.copyCode` | Copy the code |
 | `computers.costCoversMonth` | one: Your {amount} a month covers about {count} hour of work, after the disk. / other: Your {amount} a month covers about {count} hours of work, after the disk. |
@@ -419,6 +421,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.done` | Done |
 | `computers.dropTitle` | Drop to upload |
 | `computers.dropTo` | To {folder} on {computer} |
+| `computers.environmentsTab` | Environments |
 | `computers.failInstall` | {cli} didn't install on {computer}. What its installer said is below. |
 | `computers.failShared` | {computer} is shared with others' agents, so plans can't run on it. |
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
@@ -600,6 +603,146 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `host.signedOut` | Signed out |
 | `host.widgetCantCall` | This widget can't call its app here |
 
+## mcpClient
+
+| Key | English |
+|---|---|
+| `mcpClient.account` | Account |
+| `mcpClient.address` | Address |
+| `mcpClient.advanced` | Advanced: your own OAuth client |
+| `mcpClient.advancedNote` | For an app that registers no outside apps by itself, like Google Workspace. Create an OAuth client (a web application) in its developer console, with this redirect URI: |
+| `mcpClient.apiKey` | It uses an API key instead of a sign-in |
+| `mcpClient.apiKeyField` | API key |
+| `mcpClient.approve` | Approve |
+| `mcpClient.askedBy` | {name} asked, for {space} |
+| `mcpClient.cancel` | Cancel |
+| `mcpClient.canUse` | one: Can use {count} / other: Can use {count} |
+| `mcpClient.canUseNote` | For this message: the integrations and skills here, and as whom each acts. |
+| `mcpClient.canUseSearch` | Search what agents can use |
+| `mcpClient.canUseTitle` | What agents can use |
+| `mcpClient.canUseTitleIn` | What agents can use in {space} |
+| `mcpClient.changesThings` | Can change things · asks first |
+| `mcpClient.checkTools` | Check for new tools |
+| `mcpClient.chipAs` | {name} · {as} |
+| `mcpClient.clientId` | Client ID |
+| `mcpClient.clientIdHint` | Your own OAuth client. Leave empty to let the app decide. |
+| `mcpClient.clientSecret` | Client secret |
+| `mcpClient.clientSecretSaved` | One is saved, and never shown. Leave this empty to keep it. |
+| `mcpClient.connect` | Connect |
+| `mcpClient.connectApp` | Connect an app |
+| `mcpClient.connectChip` | {name} · connect |
+| `mcpClient.connected` | Connected |
+| `mcpClient.connectedNote` | Agents can use its tools now. Switch off any you'd rather they didn't use. |
+| `mcpClient.connectForSpace` | Connect for the space |
+| `mcpClient.connectNote` | You'll sign in on the app's own page. Your password never comes here. |
+| `mcpClient.connectTitle` | Connect an app |
+| `mcpClient.connectYours` | Connect your account |
+| `mcpClient.continueSignIn` | Continue to sign in |
+| `mcpClient.copy` | Copy |
+| `mcpClient.couldntLoad` | Couldn't load |
+| `mcpClient.decline` | Decline |
+| `mcpClient.disconnect` | Disconnect |
+| `mcpClient.disconnectMine` | Your agents stop using it, and your sign-in is deleted. You can connect it again any time. |
+| `mcpClient.disconnectShared` | Everyone's agents here stop using it, and its sign-in is deleted. It can be connected again any time. |
+| `mcpClient.disconnectTitle` | Disconnect {name}? |
+| `mcpClient.done` | Done |
+| `mcpClient.editSetup` | Change setup |
+| `mcpClient.emptyMine` | Linear, Notion, your company's tools: connect an app and your agents can look things up and get work done in it, as you. |
+| `mcpClient.emptyMineTitle` | Connect the apps you work in |
+| `mcpClient.emptyOrgAdmin` | Install the apps every space should have. Each person still signs in with their own account, unless nobody needs to. |
+| `mcpClient.emptyOrgMember` | Your organization's admins install integrations for everyone. |
+| `mcpClient.emptyOrgTitle` | Nothing installed for everyone yet |
+| `mcpClient.emptySpaceManager` | Install the apps this space works in. Choose whether each person signs in, the space shares one account, or nobody signs in. |
+| `mcpClient.emptySpaceMember` | A manager of this space installs integrations. Your own apps, from Profile, work here too. |
+| `mcpClient.emptySpaceTitle` | No integrations in this space yet |
+| `mcpClient.everyone` | Everyone in your organization |
+| `mcpClient.existingNote` | Connected before integrations were installed: it works until you approve or decline it. |
+| `mcpClient.failedAction` | That didn't work. Try again. |
+| `mcpClient.finishSignIn` | Finish sign-in |
+| `mcpClient.howUsed` | How it's used |
+| `mcpClient.inSpace` | In {space} |
+| `mcpClient.install` | Install |
+| `mcpClient.installedNote` | {name} is installed. Everyone it's for can connect their own account now. |
+| `mcpClient.installFailed` | Couldn't install it. Check the address, and that it's an MCP server. |
+| `mcpClient.installForEveryone` | Install for everyone |
+| `mcpClient.installForEveryoneTitle` | Install for everyone |
+| `mcpClient.installNote` | Its address is its MCP server's. Choose how people use it; you can change it later. |
+| `mcpClient.installTitle` | Install an integration |
+| `mcpClient.integrations` | Integrations |
+| `mcpClient.integrationsNote` | Apps your agents use: installed for everyone, for a space, or connected with your own account. |
+| `mcpClient.loadFailed` | Integrations couldn't load. Try again in a moment. |
+| `mcpClient.mineIntro` | Your accounts, and what's installed for everyone. Only your turns use your sign-in. |
+| `mcpClient.modeEach` | Each person signs in |
+| `mcpClient.modeEachLets` | Everyone connects their own account. Agents act as whoever asked. |
+| `mcpClient.modeNone` | No sign-in |
+| `mcpClient.modeNoneLets` | For apps that answer anyone, like a public search. Nobody signs in. |
+| `mcpClient.modeSpace` | One account for the space |
+| `mcpClient.modeSpaceLets` | A manager connects a team or bot account once. Everyone's agents here use it. |
+| `mcpClient.moreFor` | More for {name} |
+| `mcpClient.name` | Name |
+| `mcpClient.nameHint` | How you and your agents call it. Optional. |
+| `mcpClient.needsSetupNote` | It needs a client of your own, registered at its sign-in server, before anyone can sign in. |
+| `mcpClient.needYou` | one: +{count} needs you / other: +{count} need you |
+| `mcpClient.noMatch` | Nothing matches “{words}”. |
+| `mcpClient.notAddress` | That isn't a web address. It starts with https:// |
+| `mcpClient.notFound` | That integration isn't here anymore. |
+| `mcpClient.noTools` | No tools listed |
+| `mcpClient.open` | Open {name} |
+| `mcpClient.openAccounts` | Open your accounts |
+| `mcpClient.orgIntro` | Integrations for everyone in your organization, in every space. Only its owners and admins change these. |
+| `mcpClient.pendingNote` | Your organization approves new integrations first. It's waiting for an admin; it can be connected once they say yes. |
+| `mcpClient.personal` | Personal |
+| `mcpClient.personalNote` | There's nothing to install here: it's just you. Your accounts live in Profile → Toolbox, and work here and in any space that installs the integration. |
+| `mcpClient.personalTitle` | Personal uses your own accounts |
+| `mcpClient.policyAllowed` | Space managers install them freely |
+| `mcpClient.policyApproval` | An admin approves each one first |
+| `mcpClient.policyHint` | Whether a space's managers install integrations for their space. |
+| `mcpClient.policyOff` | Off: only what's installed for everyone |
+| `mcpClient.policyTitle` | Spaces' own integrations |
+| `mcpClient.readsOnly` | Reads only |
+| `mcpClient.reasonChanged` | {name}'s address or client changed. Sign in again to keep using it. |
+| `mcpClient.reasonExpired` | {name}'s sign-in ran out and can't renew itself. Sign in again to keep using it. |
+| `mcpClient.reasonRevoked` | {name} ended this sign-in. Sign in again to keep using it. |
+| `mcpClient.reasonSignedOut` | {name} wants a sign-in before agents can use it. |
+| `mcpClient.save` | Save |
+| `mcpClient.saved` | Saved |
+| `mcpClient.sealedHint` | Kept sealed; nobody sees it again, agents included. |
+| `mcpClient.search` | Search integrations |
+| `mcpClient.serverAddress` | Server address |
+| `mcpClient.serverAddressHint` | The app's MCP address, like https://mcp.linear.app/mcp |
+| `mcpClient.setUp` | Set up |
+| `mcpClient.setupNoClients` | This app registers no outside apps by itself. Set it up with a client of your own first. |
+| `mcpClient.setupNote` | Create an OAuth client (a web application) in the app's developer console, with this redirect URI. Changing it signs everyone out of {name} until they sign in again. |
+| `mcpClient.setupTitle` | Set up {name} |
+| `mcpClient.signInAgain` | Sign in again |
+| `mcpClient.signInFailed` | That sign-in didn't finish |
+| `mcpClient.signInFailedNote` | Nothing was connected. Try again, and choose Allow on the app's page. |
+| `mcpClient.skills` | Skills |
+| `mcpClient.spaceIntro` | What agents here can use, and as whom. |
+| `mcpClient.stateNeedsSetup` | Needs setup |
+| `mcpClient.stateNeedsYou` | Needs you |
+| `mcpClient.stateReady` | Ready |
+| `mcpClient.stateReadyAs` | Ready · as {name} |
+| `mcpClient.stateReadyAsYou` | Ready · as you |
+| `mcpClient.stateSignIn` | Sign in again |
+| `mcpClient.stateWaitingAdmin` | Waiting for an admin |
+| `mcpClient.stateWaitingManager` | Waiting for a manager |
+| `mcpClient.tools` | Tools |
+| `mcpClient.toolsOn` | {on} of {count} tools on |
+| `mcpClient.toolUse` | {name}: let agents use it |
+| `mcpClient.tryAgain` | Try again |
+| `mcpClient.turnedOnNote` | {name} is on: agents can use it now. |
+| `mcpClient.turnOn` | Turn on |
+| `mcpClient.uninstall` | Uninstall |
+| `mcpClient.uninstallNote` | Removes it, its setup and every sign-in to it, everyone's. Agents stop using it. Install it again to use it. |
+| `mcpClient.uninstallTitle` | Uninstall {name}? |
+| `mcpClient.unsafeSignIn` | That app sent a sign-in address that isn't safe to open. |
+| `mcpClient.useHttps` | Use the app's https:// address. |
+| `mcpClient.waitingAdminNote` | Your organization's admins set it up, or approve it. Until then, agents can't use it. |
+| `mcpClient.waitingManagerNote` | A manager of this space sets it up. Until then, agents can't use it. |
+| `mcpClient.waitingYes` | Waiting for your yes |
+| `mcpClient.you` | you |
+
 ## memory
 
 | Key | English |
@@ -692,6 +835,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | Key | English |
 |---|---|
 | `shell.addYourName` | Add your name |
+| `shell.backTo` | {title} |
 | `shell.cancel` | Cancel |
 | `shell.changeName` | Change your name |
 | `shell.close` | Close |
@@ -705,6 +849,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.homeOf` | {brand}: home |
 | `shell.keysPanel` | side panel toggle |
 | `shell.keysSidebar` | sidebar rail fold unfold hide show toggle |
+| `shell.language` | Language |
 | `shell.nameAbout` | How people and agents here see you. |
 | `shell.nameEmpty` | Leave it empty to go by your email. |
 | `shell.nameLabel` | Name |
@@ -717,6 +862,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.openSidebar` | Open sidebar |
 | `shell.panel` | Panel |
 | `shell.panelWidth` | Panel width |
+| `shell.partsOf` | {tab}: its parts |
 | `shell.profile` | Profile |
 | `shell.profileAbout` | How you show to everyone you work with. |
 | `shell.roleAdmin` | Admin |
@@ -730,6 +876,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.roleOwner` | Owner |
 | `shell.roleOwnerLets` | Runs the org: everything admins do, and makes or unmakes owners |
 | `shell.save` | Save |
+| `shell.scheme` | Look |
+| `shell.schemeDark` | Dark |
+| `shell.schemeLight` | Light |
+| `shell.schemeSystem` | Same as this device |
 | `shell.search` | Search |
 | `shell.searchTitle` | Search spaces and chats, or run a command ({shortcut}) |
 | `shell.settings` | Settings |
@@ -741,6 +891,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.signOut` | Sign out |
 | `shell.skipToContent` | Skip to content |
 | `shell.spacesAndChats` | Spaces and chats |
+| `shell.toolbox` | Toolbox |
+| `shell.you` | You |
 | `shell.yourAccount` | Your account |
 | `shell.yourName` | Your name |
 

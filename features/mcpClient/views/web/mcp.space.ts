@@ -1,2 +1,2 @@
-// A space's Tools tab: what's shared there, and the person's own there.
-export { spaceToolsView as default } from "../../lib/web/connected.tsx";
+// A space's Toolbox → Integrations: the space's, the org's, and the person's own, as they stand.
+export { spaceView as default } from "../../lib/web/views.tsx";

@@ -5550,8 +5550,7 @@
           },
           "spaceTabs": {
             "chats": {
-              "title": "Channels",
-              "view": "chats"
+              "removes": true
             }
           },
           "threads": {
@@ -5579,6 +5578,7 @@
             "chat.landing": {},
             "chat.latestChats": {},
             "chat.missingTitle": {},
+            "chat.moreChats": {},
             "chat.moveThisChat": {},
             "chat.namedList": {},
             "chat.newChat": {},
@@ -5856,6 +5856,10 @@
       "actions": [],
       "tools": [],
       "views": [
+        {
+          "name": "channels",
+          "place": "web"
+        },
         {
           "name": "chat.asks",
           "place": "web"
@@ -9372,9 +9376,6 @@
       "resources": {
         "provides": {
           "accountSections": {
-            "computers": {
-              "view": "computer.yours.link"
-            },
             "plans": {
               "view": "computer.plans"
             }
@@ -9411,11 +9412,11 @@
           },
           "spaceTabs": {
             "computer": {
-              "title": "Computer",
+              "title": "Computers",
               "view": "computer.space"
             },
             "env": {
-              "title": "Environment",
+              "title": "Environments",
               "view": "env.space"
             }
           },
@@ -16066,7 +16067,7 @@
     {
       "format": 1,
       "name": "mcpClient",
-      "summary": "MCP client: people connect outside MCP servers at runtime, and agents in that space use their tools.",
+      "summary": "MCP client: integrations, outside MCP servers people install and connect at runtime, whose tools agents use.",
       "requires": [
         "chat",
         "spaces",
@@ -16369,7 +16370,7 @@
                   "approval",
                   "off"
                 ],
-                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
+                "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
               }
             },
             "required": [
@@ -16428,7 +16429,9 @@
             "by",
             "clientId",
             "in",
+            "mode",
             "name",
+            "setup",
             "status",
             "tools",
             "url"
@@ -16464,8 +16467,20 @@
               "in": {
                 "type": "string"
               },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "each",
+                  "none",
+                  "space"
+                ],
+                "description": "How an integration (a catalog entry) is used once installed: each person\nsigns in with their own account (`each`, the default); a space's manager\nsigns in once for everyone there (`space`, a service account); or nobody\nsigns in (`none`: a server that answers anyone, like a public search)."
+              },
               "name": {
                 "type": "string"
+              },
+              "setup": {
+                "type": "boolean"
               },
               "status": {
                 "type": "string",
@@ -16517,7 +16532,7 @@
       "actions": [
         {
           "name": "mcp.add",
-          "summary": "Adds an MCP server to the org's catalog, or a space's, for each person to connect",
+          "summary": "Installs an integration (an MCP server) for the org, a space or yourself, and how it's used",
           "input": {
             "type": "object",
             "properties": {
@@ -16528,6 +16543,15 @@
               "clientSecret": {
                 "type": "string",
                 "maxLength": 2000
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "each",
+                  "none",
+                  "space"
+                ],
+                "description": "How an integration (a catalog entry) is used once installed: each person\nsigns in with their own account (`each`, the default); a space's manager\nsigns in once for everyone there (`space`, a service account); or nobody\nsigns in (`none`: a server that answers anyone, like a public search)."
               },
               "name": {
                 "type": "string",
@@ -16815,7 +16839,7 @@
         },
         {
           "name": "mcp.here",
-          "summary": "Lists connections for a Connected tools screen: yours, those shared in a space, and the catalog",
+          "summary": "Lists the integrations a screen shows, where each stands for the caller, and the connections behind them",
           "input": {
             "type": "object",
             "properties": {
@@ -16872,7 +16896,7 @@
                   "approval",
                   "off"
                 ],
-                "description": "Whether a space's servers may be connected: by anyone who may there\n(`allowed`), once an org owner or admin says yes (`approval`, the default),\nor not at all (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
+                "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
               }
             },
             "additionalProperties": false
@@ -17284,6 +17308,14 @@
           "place": "other"
         },
         {
+          "name": "mcp.composer",
+          "place": "other"
+        },
+        {
+          "name": "mcp.org",
+          "place": "other"
+        },
+        {
           "name": "mcp.space",
           "place": "other"
         }
@@ -17298,9 +17330,20 @@
       "powers": [],
       "resources": {
         "provides": {
+          "composerNotes": {
+            "integrations": {
+              "view": "mcp.composer"
+            }
+          },
+          "orgSettings": {
+            "integrations": {
+              "title": "Integrations",
+              "view": "mcp.org"
+            }
+          },
           "spaceTabs": {
             "tools": {
-              "title": "Tools",
+              "title": "Integrations",
               "view": "mcp.space"
             }
           },

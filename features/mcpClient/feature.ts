@@ -1,7 +1,13 @@
 /**
- * MCP client: people connect outside MCP servers at runtime, and agents in
- * that space use their tools. The app is the client: tokens stay here, never
- * on a computer, and every engine gets the tools through chat's one tool path.
+ * MCP client: integrations, outside MCP servers people install and connect at
+ * runtime, whose tools agents use. Installed for the whole org (its owners
+ * and admins), for a space (its managers, under the org's policy) or for one
+ * person, each is used one way (`mode`): each person signs in with their own
+ * account, a space's manager signs in once for everyone there, or nobody
+ * signs in. Where one stands for each person (ready, as whom; needs them;
+ * needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
+ * The app is the client: tokens stay here, never on a computer, and every
+ * engine gets the tools through chat's one tool path.
  *
  *   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
  *     name: "app",
