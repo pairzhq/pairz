@@ -7,7 +7,7 @@
  * it says what a business didn't get, never what anything cost. Only reads,
  * so it isn't recorded.
  */
-import { defineAction, type Filter, forbidden, people } from "../../../runtime/mod.ts";
+import { defineAction, forbidden, people } from "../../../runtime/mod.ts";
 import { sight } from "../lib/sight.ts";
 
 const DAYS = 30;
@@ -23,11 +23,11 @@ export default defineAction({
     if (!(await sight(ctx)).costs) throw forbidden("Only platform staff see how prices went.");
     const since = input.since ?? new Date(Date.now() - DAYS * 86_400_000).toISOString();
     const usage = ctx.as().db.collection("usage");
-    const by = async (filter: Filter, field: "unpriced" | "clashes") => {
+    const by = async (field: "unpriced" | "clashes") => {
       const groups = await usage.aggregate<
         { _id: { rule: string; plugin?: string; with?: string[] }; uses: number; last: string }
       >([
-        { $match: { at: { $gte: since }, rule: { $exists: true }, ...filter } },
+        { $match: { at: { $gte: since }, rule: { $exists: true }, [field]: { $exists: true } } },
         {
           $group: {
             _id: {
@@ -48,10 +48,7 @@ export default defineAction({
         last,
       })).sort((a, b) => b.uses - a.uses || (a.rule < b.rule ? -1 : 1));
     };
-    const [unpriced, clashes] = await Promise.all([
-      by({ unpriced: { $exists: true } }, "unpriced"),
-      by({ clashes: { $exists: true } }, "clashes"),
-    ]);
+    const [unpriced, clashes] = await Promise.all([by("unpriced"), by("clashes")]);
     return { unpriced, clashes };
   },
 });
