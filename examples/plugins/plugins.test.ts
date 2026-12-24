@@ -356,10 +356,10 @@ test("a part already there is used as it is; prices are kept where it takes them
       _id: `more@${space}/ai`,
       ...its,
       order: 1,
-      use: { "tags.agent": { $in: ["reader", "checker"] } },
+      use: { $and: [{ "tags.agent": { $in: ["reader", "checker"] } }, { "tags.space": space }] },
       price: 0,
     });
-    assertEquals(extra.use, { "tags.agent": "reader" });
+    assertEquals(extra.use, { $and: [{ "tags.agent": "reader" }, { "tags.space": space }] });
   } finally {
     await rt.close();
   }
