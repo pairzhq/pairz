@@ -191,6 +191,7 @@ export function PluginList(
                         everywhere={one.everywhere}
                         problem={recordOf(one.plugin)?.problem}
                       />
+                      {one.outside ? <Badge tone="neutral">{say("outside")}</Badge> : null}
                       <span>{counted(one.adds)}</span>
                       {one.charges ? <span>{say("hasPrices")}</span> : null}
                       {one.newer ? <Badge tone="info">{say("newer")}</Badge> : null}
@@ -438,10 +439,17 @@ export function PluginScreen(
           : null}
       </header>
       {offered ? null : <Notice tone="neutral">{say("notOffered")}</Notice>}
-      {shown.outside && manage
+      {shown.outside
         ? (
           <Notice tone="neutral" icon="globe">
-            {say("outside")}. <ItemLink item={itemOf(shown.outside)}>{say("outsideOpen")}</ItemLink>
+            {say("outside")}
+            {manage
+              ? (
+                <>
+                  . <ItemLink item={itemOf(shown.outside)}>{say("outsideOpen")}</ItemLink>
+                </>
+              )
+              : null}
           </Notice>
         )
         : null}

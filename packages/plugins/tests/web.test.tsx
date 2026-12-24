@@ -289,6 +289,13 @@ test("one from outside is read whole before a yes, as text, with what nobody see
   assertEquals(between("a", "a"), [{ text: "a" }]);
 });
 
+test("one from outside says so to everyone, whatever it calls itself", () => {
+  assertStringIncludes(screen({ outside: "zz@s1", manage: false }), "From outside");
+  const list = (one: Listed) => html(<PluginList plugins={[one]} space="s1" records={[]} />);
+  assertStringIncludes(list({ ...listed, outside: "zz@s1" }), "From outside");
+  assertFalse(list(listed).includes("From outside"));
+});
+
 test("with every word replaced, plugins show no English of their own", () => {
   const restore = setWords(pseudoWords("plugins"));
   try {
