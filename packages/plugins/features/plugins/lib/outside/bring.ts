@@ -52,6 +52,15 @@ async function wait(
         "came from, though it has its name: forget that one first, to bring this.",
     );
   }
+  if (made.manifest.agents.length) {
+    const found = await ctx.as().db.collection<{ kind?: string }>("space").findOne({ _id: space });
+    if (found?.kind === "personal") {
+      throw refused(
+        "invalid",
+        "It has agents, and one from outside doesn't work in a Personal space: bring it to another.",
+      );
+    }
+  }
   const checked = new Date().toISOString();
   for (const copy of [before?.approved, before?.waiting]) {
     const its = copy && await filesIn(ctx, _id, copy.digest);
@@ -98,17 +107,10 @@ async function wait(
 export async function bring(
   ctx: Context,
   address: Address,
-  where: { space: string; by: string; personal: boolean },
+  where: { space: string; by: string },
 ): Promise<Import> {
   mustBeOn(ctx);
-  const got = await read(ctx, address);
-  if (where.personal && got.made.manifest.agents.length) {
-    throw refused(
-      "invalid",
-      "It has agents, and one from outside doesn't work in a Personal space: bring it to another.",
-    );
-  }
-  return await wait(ctx, got, where);
+  return await wait(ctx, await read(ctx, address), where);
 }
 
 /** Looks for something newer than the copy there is: found, it waits; the record as it is then. */

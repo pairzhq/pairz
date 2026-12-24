@@ -440,6 +440,17 @@ test("where nobody runs the org, who manages the space decides; off, nothing is 
       (await failed(bring({ address: "acme/kit", space: personal }, bob))).message,
       "Personal space",
     );
+    // Nor do agents come later, in a newer version of one that had none.
+    const skill = KIT["skills/triage/SKILL.md"];
+    web.repos["acme/skill"] = { id: 2, refs: { main: { "skills/triage/SKILL.md": skill } } };
+    const { import: own } = await bring({ address: "acme/skill", space: personal }, bob);
+    web.repos["acme/skill"].refs.main = {
+      "skills/triage/SKILL.md": skill,
+      "agents/mole.md": KIT["agents/mole.md"],
+    };
+    const { look } = calls(rt);
+    assertStringIncludes((await look({ import: own }, bob)).problem!, "Personal space");
+    assertEquals((await imported({ import: own }, bob)).waiting!.agents, []);
   } finally {
     await rt.close();
   }

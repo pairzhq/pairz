@@ -37,11 +37,9 @@ export default defineAction({
       throw refused("invalid", "A plugin from outside is for one space, not the whole org.");
     }
     await mayChange(ctx, space);
-    const found = await ctx.db.collection<{ kind?: string }>("space").findOne({ _id: space });
     const record = await bring(ctx, addressOf(input.address, { path, ref }), {
       space,
       by: byOf(ctx),
-      personal: found?.kind === "personal",
     });
     return {
       import: record._id,
