@@ -3,9 +3,9 @@
  * manages it; or, with no space, all that wait for a yes and those whose
  * source took them down, for the org's owners and admins. Unrecorded.
  */
-import { defineAction, forbidden, people } from "pairz";
-import { may } from "pairz/features/spaces/contract";
-import { approves, runsIt } from "../lib/outside/approve.ts";
+import { defineAction, people } from "pairz";
+import { may, must, ORG } from "pairz/features/spaces/contract";
+import { approves } from "../lib/outside/approve.ts";
 import { settingsOf } from "../lib/outside/get.ts";
 import { importsOf } from "../lib/outside/imports.ts";
 import { listedImports } from "../lib/outside/reading.ts";
@@ -20,7 +20,7 @@ export default defineAction({
   }) => {
     const on = !!settingsOf(ctx);
     if (space === undefined) {
-      if (!await runsIt(ctx)) throw forbidden("Only the org's owners and admins see all of them.");
+      await must(ctx, "manage", ORG, "Only the org's owners and admins see all of them.");
       const all = await importsOf(ctx).find({}, { sort: { at: -1 } });
       return {
         on,

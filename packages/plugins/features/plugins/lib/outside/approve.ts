@@ -5,8 +5,8 @@
  * they read, with the tools they named; nothing of it is offered, let alone
  * installed, before.
  */
-import { type Context, forbidden, personOf } from "pairz";
-import { may, ORG, orgRoleOf, runsOrg } from "pairz/features/spaces/contract";
+import { type Context, forbidden } from "pairz";
+import { may, ORG } from "pairz/features/spaces/contract";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
 import { appOf } from "../app.ts";
 import { problemsSaid } from "../check.ts";
@@ -18,16 +18,9 @@ import { refused } from "./get.ts";
 import { changed, filesIn, importsOf, picked } from "./imports.ts";
 import { outsidePlugin } from "./source.ts";
 
-/** Whether the caller runs the org. */
-export async function runsIt(ctx: Context): Promise<boolean> {
-  const person = personOf(ctx.actor);
-  return ctx.actor?.staff === true ||
-    (!!person && runsOrg(await orgRoleOf({ kind: "person", id: person }, ctx.as())));
-}
-
 /** Whether the caller decides on what's brought to a space. */
 export async function approves(ctx: Context, space: string): Promise<boolean> {
-  if (await runsIt(ctx)) return true;
+  if (await may(ctx, "manage", ORG)) return true;
   const someone = await ctx.as().db.collection("member").findOne({
     space: ORG,
     role: { $in: ["owner", "admin"] },
