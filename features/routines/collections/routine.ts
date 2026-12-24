@@ -55,6 +55,9 @@ interface RoutineFields {
   pausedFor?: string;
   // Who made it, a person's id: it runs as them.
   by: string;
+  // Who last changed what it does, when that isn't its maker: it runs without what's its maker's
+  // alone (their Personal space, their own apps) until they save it.
+  changedBy?: string;
   // Which version of what it does; none yet is 0.
   /** @integer */
   rev?: number;
@@ -95,6 +98,7 @@ export type Routine = {
   paused?: string;
   pausedFor?: string;
   by: string;
+  changedBy?: string;
   rev?: number;
   at: string;
   updated?: string;

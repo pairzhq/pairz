@@ -130,6 +130,12 @@ export type Tool<I = Record<string, unknown>> = {
    * what would act later as its person (a routine).
    */
   outside?: false;
+  /**
+   * Fields of its input that are run as they're written (a shell's command). A routine that calls
+   * it itself doesn't fill them in from what started it (`{card.title}`): whoever writes a card
+   * would choose what runs.
+   */
+  literal?: string[];
 };
 
 /**

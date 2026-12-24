@@ -47,6 +47,11 @@ export const routines: Words = {
   "routines.onlyWhen": "Só quando",
   "routines.waitsForEvent": "Ela roda quando isso acontece.",
   "routines.pausedFor": "Pausada {when}: {why}",
+  "routines.changedYours":
+    "{name} mudou o que ela faz. Ela roda como você, sem o seu espaço Pessoal nem os seus próprios apps, até você dizer que está tudo certo.",
+  "routines.changedTheirs":
+    "Outra pessoa mudou o que ela faz. Ela roda como {name}, sem o espaço Pessoal nem os próprios apps dessa pessoa, até ela dizer que está tudo certo.",
+  "routines.changedKeep": "Está tudo certo",
   "routines.waiting": "Esperando um sim",
   "routines.waitingNote":
     "A ferramenta precisa do sim de alguém: a execução continua quando a pessoa responder, na conversa dela.",

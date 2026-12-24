@@ -10,6 +10,7 @@ import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
   outside: false,
+  literal: ["actions"],
   description: browserDescription,
   run: (input: {
     /**

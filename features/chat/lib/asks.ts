@@ -28,7 +28,7 @@
  *   for, one request for the same thing however often it's asked.
  */
 import { type Actor, type Context, ledBy, principalOf } from "../../../runtime/mod.ts";
-import { nameOf, namesFor } from "../../spaces/contract.ts";
+import { nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
 import type { Answer, Approval } from "../collections/approval.ts";
 import type { Grant } from "../collections/grant.ts";
 import type { Posted } from "../actions/chat.post.ts";
@@ -156,15 +156,18 @@ export async function ask<A extends Ask>(ctx: Asker, given: A): Promise<true | s
   // People by name.
   const names = await namesFor(ctx, [a.owner, a.for]);
   const owner = nameOf(a.owner, names);
-  // What it waits for, with what set it going (a routine): its answer goes on as part of that run;
+  // What it waits for, with what set it going (a routine), what led to it and what it's held to (an
+  // agent from outside behind it): its answer goes on as part of that run;
   // and whether it's for staff, so it goes on as theirs (see `told`). What a yes lets, in the
   // agent's words: what it's told when the answer isn't one.
   const staff = principalOf(ctx.actor)?.staff === true;
+  const outside = outsideOf(ctx.actor);
   const kept = {
     ...asking,
     doing,
     ...(origin ? { origin } : {}),
     ...ledBy(ctx.actor),
+    ...(outside ? { outside } : {}),
     ...(staff ? { staff } : {}),
   };
   if (run) {

@@ -51,6 +51,11 @@ export const say = defineWords("routines", {
   onlyWhen: "Only when",
   waitsForEvent: "It runs when that happens.",
   pausedFor: "Paused {when}: {why}",
+  changedYours: "{name} changed what it does. It runs as you, without your Personal space or " +
+    "your own apps until you say it's fine.",
+  changedTheirs: "Someone else changed what it does. It runs as {name}, without their Personal " +
+    "space or their own apps until they say it's fine.",
+  changedKeep: "It's fine",
   waiting: "Waiting on a yes",
   waitingNote: "Its tool needs someone's yes: the run goes on once they answer, in its chat.",
   // Its runs

@@ -72,6 +72,8 @@ interface ApprovalFields {
   // What led to the work that asks (the runtime's `ledBy`): its answer goes on as part of it.
   routines?: string[];
   byEvent?: boolean;
+  // What that work is held to, when an agent from outside is behind it: its answer goes on so.
+  outside?: { integrations: string[]; [field: string]: unknown };
   // Asked by a tool a routine runs with no agent: its run, which goes on once it's answered
   // (`approval.answered`). `agent` is then the routine's key, and `origin` says its name.
   run?: string;
@@ -129,6 +131,7 @@ export const ASKED = new Set([
   "origin",
   "routines",
   "byEvent",
+  "outside",
   "run",
   "call",
   "question",

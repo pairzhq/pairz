@@ -373,7 +373,9 @@ await runtime.call("routine.create", {
   no agent, one that an agent of the space has; or another `routine` of the space, by its id.
 - **What started it** is filled in where the routine names it: `{card.title}`, by its collection, or
   `{doc.title}`. In a tool's input, a field that's one part alone keeps its value's type. An agent
-  also reads the whole document after what it's asked, as a `<context>`.
+  also reads the whole document after what it's asked, as a `<context>`. What a tool runs as it's
+  written (`literal: ["command"]` on the tool, as the terminal's is) isn't filled in: whoever writes
+  the document would choose what runs.
 - **Where it posts** (`post`): always the `same` chat, a `new` one each run, or one for each
   document (`card`; `key` names another path in the event's data, such as `doc.customer`).
 - **Only its own space's events start it.** A shared collection's change happened where its document
@@ -381,7 +383,10 @@ await runtime.call("routine.create", {
 - **It runs as its maker, in its space.** Its maker must be able to read the document. Work an event
   started doesn't read its maker's Personal space, nor use the apps they connected with their own
   sign-in, since they didn't ask and others write what starts it. It uses the integrations that have
-  one account shared with the space, and those nobody signs in to.
+  one account shared with the space, and those nobody signs in to. The same goes for a run someone
+  else started, and for a routine someone else had do something else (`changedBy`), until its maker
+  saves it. A person's key makes and changes none.
+- **An agent from outside stays held.** What its work sets off uses no more than it may.
 - **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
   tools and jobs. A routine already there doesn't start, and nor does a sixth in a row. Events and
   other routines start each one 200 times an hour at most

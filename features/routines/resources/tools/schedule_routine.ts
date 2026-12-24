@@ -9,7 +9,7 @@
 import type { Infer } from "../../../../runtime/mod.ts";
 import { ask, tool } from "../../../chat/contract.ts";
 import type { Routine } from "../../collections/routine.ts";
-import { routinePath, started } from "../../lib/routines.ts";
+import { inOwnName, routinePath, started } from "../../lib/routines.ts";
 import { describe, type Given, normalize, type scheduleSchema } from "../../lib/schedule.ts";
 import { type In, line, offer, postsIn, whereFor } from "../../lib/tools.ts";
 import { nameOf, namesFor } from "../../../spaces/contract.ts";
@@ -47,6 +47,7 @@ export default tool({
      */
     chat_name?: string;
   }, ctx) => {
+    inOwnName(ctx);
     const where = await whereFor(ctx, input.in);
     if ("missing" in where) return where.missing;
     // A routine elsewhere can't post in this chat, which isn't there: a new chat there each run.

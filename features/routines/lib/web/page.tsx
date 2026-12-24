@@ -110,7 +110,11 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   const place = places.find((p) => p._id === routine.in);
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
   // Who made it, and who started its runs, by name.
-  const names = namesIn(ctx, [routine.by, ...runs.flatMap((run) => run.by ? [run.by] : [])]);
+  const names = namesIn(ctx, [
+    routine.by,
+    ...routine.changedBy ? [routine.changedBy] : [],
+    ...runs.flatMap((run) => run.by ? [run.by] : []),
+  ]);
   // What each run's own chat is called now: its agent may have named it for what it found.
   const chats = routine.post !== "same"
     ? runs.flatMap((run) => run.thread ? [run.thread] : [])
@@ -413,6 +417,28 @@ function RoutinePage(
               ? (
                 <Notice tone="warning" title="Its last run didn't go">
                   {r.last.error ?? "It couldn't send its message."}
+                </Notice>
+              )
+              : null}
+            {r.changedBy && !r.left
+              ? (
+                <Notice
+                  tone="info"
+                  action={r.by === me
+                    ? (
+                      <Button
+                        size="sm"
+                        loading={busy === "keep"}
+                        onClick={() => void act("keep", "routine.update", { routine: r._id })}
+                      >
+                        {say("changedKeep")}
+                      </Button>
+                    )
+                    : null}
+                >
+                  {r.by === me
+                    ? say("changedYours", { name: nameOf(r.changedBy, names) })
+                    : say("changedTheirs", { name: maker })}
                 </Notice>
               )
               : null}

@@ -8,10 +8,10 @@
  * `started`).
  */
 import type { Context, Infer } from "../../../runtime/mod.ts";
-import { byEvent, failure, personOf, valueAt } from "../../../runtime/mod.ts";
+import { byEvent, failure, personOf, principalOf, valueAt } from "../../../runtime/mod.ts";
 import { SEND, sourcedTools, type Team, type Tool, toolsOf } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
-import { type About, calledOf, eventsOf, filled } from "./about.ts";
+import { type About, calledOf, eventsOf, filled, names } from "./about.ts";
 import { localOf, nextRuns, type Schedule, type scheduleSchema, whenOf } from "./schedule.ts";
 import { may, nameOf, namesFor } from "../../spaces/contract.ts";
 
@@ -217,13 +217,21 @@ export async function worked(
   }
   if (work.tool) {
     const { name, input = {} } = work.tool;
-    if (!Object.hasOwn(await toolsIn(ctx, space, schedule.kind === "event"), name)) {
+    const tools = await toolsIn(ctx, space, schedule.kind === "event");
+    if (!Object.hasOwn(tools, name)) {
       const own = schedule.kind === "event" && Object.hasOwn(await toolsIn(ctx, space), name);
       throw invalid(
         own ? ownApp(name) : `No tool "${name}" here: none of this space's agents has it.`,
       );
     }
     if (JSON.stringify(input).length > 8_000) throw invalid("That tool's input is too long.");
+    const run = tools[name].literal?.find((field) => names(input[field]));
+    if (run) {
+      throw invalid(
+        `"${name}" runs its ${run} as it's written, and whoever writes what starts the routine ` +
+          "would choose what runs: leave out what's in braces, or ask an agent to do it.",
+      );
+    }
     return { tool: { name, input } };
   }
   if (work.routine) {
@@ -287,6 +295,19 @@ export async function started(ctx: Context, space: string, schedule: Schedule): 
 export function asked(ctx: Pick<Context, "actor">): void {
   if (ctx.actor?.kind !== "system" && byEvent(ctx.actor)) {
     throw forbidden("Work that an event started doesn't set up, change or delete routines.");
+  }
+}
+
+/**
+ * Refuses saying what a routine does with a person's key, whoever calls with
+ * it (an agent asked through one too): a routine runs as its person, who
+ * reaches more than the key does.
+ */
+export function inOwnName(ctx: Pick<Context, "actor">): void {
+  if (typeof principalOf(ctx.actor)?.key === "string") {
+    throw forbidden(
+      "A routine runs as its person, with all they reach: a key doesn't make or change one.",
+    );
   }
 }
 

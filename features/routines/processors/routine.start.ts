@@ -12,7 +12,7 @@
 import { defineProcessor, ledBy, matches } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
 import { aboutOf, spaceOf } from "../lib/about.ts";
-import { fire } from "../lib/fire.ts";
+import { fire, heldBy } from "../lib/fire.ts";
 import { keyOf } from "../lib/routines.ts";
 
 export default defineProcessor({
@@ -44,6 +44,7 @@ export default defineProcessor({
           id: routine.by,
           in: space,
           ...ledBy(event.actor),
+          ...heldBy(event.actor),
           byEvent: true,
         }),
         routine,

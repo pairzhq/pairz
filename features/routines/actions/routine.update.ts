@@ -8,7 +8,9 @@
  * Changing what it does (what, on what, as whom: for one that events start,
  * which ones too, as they're what it works on) makes it a new version,
  * so a yes given for the old one doesn't cover it: anyone who may change a
- * routine may not thereby spend someone else's yes.
+ * routine may not thereby spend someone else's yes. Nor have what's theirs
+ * alone: what someone else had it do (`changedBy`) runs without its maker's
+ * Personal space and own apps, until they save it themselves.
  */
 import { defineAction, people, personOf } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
@@ -17,6 +19,7 @@ import {
   asked,
   editable,
   forbidden,
+  inOwnName,
   invalid,
   posted,
   type RoutineInput,
@@ -56,6 +59,7 @@ export default defineAction({
     },
   ) => {
     asked(ctx);
+    inOwnName(ctx);
     const found = await editable(ctx, input.routine);
     const me = personOf(ctx.actor)!;
     const adopt = input.adopt === true && found.by !== me;
@@ -100,6 +104,7 @@ export default defineAction({
       ...(named ? { chatName: named } : {}),
       ...(keyed && post === "card" ? { key: keyed } : {}),
     };
+    const did = doing(next) !== doing(found);
     // Its timer is set again when its schedule, or who it runs as, changed; unless it's paused.
     const rearm = !found.paused && (!!input.schedule || adopt);
     // A timer set again starts its beat again (every so long, from now).
@@ -115,6 +120,7 @@ export default defineAction({
       chatName: next.chatName,
       schedule: next.schedule,
       by: next.by,
+      changedBy: me === next.by ? undefined : did ? me : found.changedBy,
       ...(next.post !== found.post ? { thread: undefined } : {}),
       ...(rearm ? { next: undefined, ...when } : {}),
     };
@@ -128,7 +134,7 @@ export default defineAction({
         updated: new Date().toISOString(),
       },
       ...(gone.length ? { $unset: Object.fromEntries(gone) } : {}),
-      ...(doing(next) !== doing(found) ? { $inc: { rev: 1 } } : {}),
+      ...(did ? { $inc: { rev: 1 } } : {}),
     });
     if (!done.matchedCount) throw invalid("No such routine here: it may have been deleted.");
     if (rearm) await arm(ctx, next);

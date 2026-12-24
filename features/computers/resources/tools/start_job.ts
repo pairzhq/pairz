@@ -24,6 +24,7 @@ const NOTE = "You'll be told in this chat when it ends: end your turn rather tha
 
 export default tool({
   outside: false,
+  literal: ["command", "env"],
   description:
     "Starts a command that keeps running in the background (a dev server, a watcher, a " +
     "long build), in this space's folder, in the terminal's shell (bash, or PowerShell on " +

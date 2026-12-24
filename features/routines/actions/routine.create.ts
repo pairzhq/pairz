@@ -13,6 +13,7 @@ import type { Thread } from "../../chat/contract.ts";
 import {
   asked,
   forbidden,
+  inOwnName,
   invalid,
   nameFrom,
   posted,
@@ -52,6 +53,7 @@ export default defineAction({
       throw forbidden("Only those who may write in this space make routines there.");
     }
     asked(ctx);
+    inOwnName(ctx);
     const schedule = await started(ctx, input.in, normalize(input.schedule as Given));
     const work = await worked(ctx, input.in, input, schedule);
     const post = posted(input.post ?? "same", schedule);

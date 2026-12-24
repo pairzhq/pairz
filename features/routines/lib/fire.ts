@@ -15,8 +15,11 @@
  *   holds, which the maker must read there now too. What the routine says of
  *   it is filled in, and an agent reads the whole of it after what it's
  *   asked, as content. Work it starts doesn't read its maker's Personal
- *   space (`byEvent`, reach.ts): they didn't ask, and anyone there may write
- *   what's in it.
+ *   space, nor uses their own apps (`byEvent`, reach.ts): they didn't ask, and
+ *   anyone there may write what's in it. The same holds for one someone else
+ *   ran, or had do something else (`changedBy`): a manager may change a
+ *   routine, not read its maker's notes with it. And what an agent from
+ *   outside is held to goes with what its work sets off.
  * - **Loops.** The actor carries every routine whose run led here
  *   (`routinesOf`), however far its work went on: one already among them
  *   doesn't start, nor does a sixth in a row; and events and other routines
@@ -34,7 +37,14 @@
  * would fail the same way again. Records are the system's, so a run its
  * maker can't see still says why.
  */
-import { type Actor, byEvent, type Context, ledBy, routinesOf } from "../../../runtime/mod.ts";
+import {
+  type Actor,
+  byEvent,
+  type Context,
+  ledBy,
+  personOf,
+  routinesOf,
+} from "../../../runtime/mod.ts";
 import type { Approval, Origin, Ran as Called, Thread } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
@@ -48,7 +58,7 @@ import {
   timing,
   toolsIn,
 } from "./routines.ts";
-import { may, nameOf, namesFor } from "../../spaces/contract.ts";
+import { may, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
 
 const HOUR = 3_600_000;
 /** The most a run keeps of what its tool answered. */
@@ -127,12 +137,14 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
   // A run that already went (a retry of it) answers as it went.
   if (begun && begun.outcome !== "running") return ran(begun._id, begun);
 
+  const theirs = personOf(ctx.actor) === routine.by && !routine.changedBy && !run.about;
   const running = ctx.as({
     kind: "person",
     id: routine.by,
     origin: originFor(routine),
     ...ledBy(ctx.actor),
-    ...(run.about ? { byEvent: true } : {}),
+    ...heldBy(ctx.actor),
+    ...(theirs ? {} : { byEvent: true }),
     in: routine.in,
   });
   let ended: Ended;
@@ -144,6 +156,12 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
     throw error;
   }
   return await end(system, routine, run.id, at, ended, true);
+}
+
+/** What an actor's work is held to when an agent from outside is behind it, for what it sets off. */
+export function heldBy(actor: Actor | undefined): Pick<Actor, "outside"> {
+  const outside = outsideOf(actor);
+  return outside ? { outside } : {};
 }
 
 /** A routine as what sets its work going: what a yes to it is for. */
@@ -182,6 +200,23 @@ async function refused(
   return { run, outcome: "refused", error };
 }
 
+const makerOf = async (system: Context, { by }: Pick<Routine, "by">) =>
+  nameOf(by, await namesFor(system, [by]));
+
+/** How a run ends when its maker may no longer write where it posts; none, when they may. */
+async function unable(
+  system: Context,
+  running: Context,
+  routine: Routine,
+): Promise<Ended | undefined> {
+  if (await may(running, "write", routine.in)) return undefined;
+  const name = await makerOf(system, routine);
+  return {
+    outcome: "forbidden",
+    error: `${name} can't write in this space anymore, and the routine sends as them.`,
+  };
+}
+
 /** Does what the routine does, as its maker where it runs (`running`); a refusal is how it ended. */
 async function done(
   ctx: Context,
@@ -191,19 +226,14 @@ async function done(
   at: string,
 ): Promise<Ended> {
   const system = ctx.as();
-  const names = async () => nameOf(routine.by, await namesFor(system, [routine.by]));
-  if (!await may(running, "write", routine.in)) {
-    return {
-      outcome: "forbidden",
-      error: `${await names()} can't write in this space anymore, and the routine sends as them.`,
-    };
-  }
+  const out = await unable(system, running, routine);
+  if (out) return out;
   // What started it, its maker reads too: the event's words are no way round the rules.
   const { ref, gone } = run.about ?? {};
   if (ref && !gone && !await running.db.collection(ref.collection).findOne({ _id: ref.id })) {
     return {
       outcome: "forbidden",
-      error: `What started it is gone, or ${await names()} can't read it.`,
+      error: `What started it is gone, or ${await makerOf(system, routine)} can't read it.`,
     };
   }
   try {
@@ -292,8 +322,8 @@ async function called(
   if (!Object.hasOwn(await toolsIn(running, routine.in), name)) {
     throw invalid(
       byEvent(running.actor)
-        ? `The tool "${name}" isn't here for what an event starts: none of this space's agents ` +
-          "has it anymore, or it's a person's own app."
+        ? `The tool "${name}" isn't here for a run its maker didn't start: none of this space's ` +
+          "agents has it anymore, or it's a person's own app."
         : `None of this space's agents has the tool "${name}" anymore.`,
     );
   }
@@ -417,8 +447,14 @@ export async function goOn(system: Context, asked: Approval): Promise<Ran | unde
     id: asked.for,
     origin: asked.origin,
     ...ledBy(asked as unknown as Actor),
+    ...heldBy(asked as unknown as Actor),
     in: run.in,
   });
+  // They may have left the space, or lost their role there, while it waited.
+  const out = await unable(system, running, routine);
+  if (out) {
+    return await end(system, routine, run._id, run.at, { ...out, thread: run.thread }, false);
+  }
   const ended = await call(system, running, routine, {
     run: run._id,
     thread: run.thread,
