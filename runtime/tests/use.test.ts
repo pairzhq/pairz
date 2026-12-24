@@ -540,12 +540,14 @@ test("stopped work writes nothing more, and says how it ended with what it had u
             begun.resolve();
             await new Promise((done) => ctx.signal.addEventListener("abort", done, { once: true }));
             ctx.use(said("tokens", 3));
+            await ctx.call("costly", {}).catch((error) => late.push(error.code));
             await ctx.db.collection("note").insertOne({ text: "after" }).catch((error) => {
               late.push(error.code);
               throw new Error("something else");
             });
           },
         }),
+        costly: defineAction({ run: () => void late.push("it began") }),
         // It never hears.
         deaf: defineAction({
           run: async (ctx) => {
@@ -573,7 +575,7 @@ test("stopped work writes nothing more, and says how it ended with what it had u
     ).map((e) => [(e.data.error as { code?: string }).code, types(e)]);
   try {
     assert(await stopped("hears") < 500, "one that hears ends at once");
-    assertEquals(late, ["cancelled"]);
+    assertEquals(late, ["cancelled", "cancelled"], "no Action begins, and nothing's written");
     assertEquals(await ends("hears"), [["cancelled", ["search"]]]);
     assertEquals(await ends("inner"), [["cancelled", ["llm", "tokens"]]]);
     assertEquals(await store.count("note"), 0);

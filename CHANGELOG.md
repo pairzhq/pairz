@@ -205,8 +205,8 @@
   SQLite, and 300,000 about 34 on a busy PostgreSQL. **Back up first:** an earlier release opened on
   the store afterwards finds no usage.
 - **Stopped work says how it ended.** Work stopped with `ctx.cancel` (a chat's Stop) hears it on
-  `ctx.signal`, writes nothing more, and has a second to end. Its calls now end on record as
-  `action.failed` with code `cancelled`, with what they had used.
+  `ctx.signal`, writes nothing more, starts no other Action, and has a second to end. Its calls now
+  end on record as `action.failed` with code `cancelled`, with what they had used.
 - **A model call cut short is accounted for.** Anthropic and Gemini say what was used so far, and
   that's charged. A call that fails, or is stopped, before its provider said leaves an entry marked
   `failed`, with no quantities and no charge.

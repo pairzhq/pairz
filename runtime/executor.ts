@@ -986,6 +986,8 @@ export function createExecutor(
       attempt = prior.attempts + 1;
       if (prior.attempts) after = prior.lost ? "lost" : "failed";
     }
+    // Stopped before it began: nothing that costs or reaches anyone starts after a stop.
+    if (job.stopped()) throw cancelled();
 
     const begun = performance.now();
     // Marks the call's start (once per call) and, on a retry, this attempt.
