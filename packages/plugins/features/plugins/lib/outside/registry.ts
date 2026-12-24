@@ -8,7 +8,7 @@ import { headerProblem } from "pairz/features/mcpClient/contract";
 import type { Address } from "./address.ts";
 import { getter, jsonOf, refused } from "./get.ts";
 import { hides, plainWords } from "./hidden.ts";
-import type { Left } from "./left.ts";
+import { type Left, whyNothing } from "./left.ts";
 import { headerOf, integrationName, integrationOf } from "./servers.ts";
 import type { Source } from "./source.ts";
 import type { Turned } from "./turned.ts";
@@ -91,12 +91,12 @@ export async function fromListing(listing: Listing): Promise<{ made: Turned; sou
     const header = need && headerOf(String(need.name), need.value);
     const made = needs.length > 1 || (header && headerProblem(header))
       ? {
-        what: String(remote.url),
+        what: name,
         why: "setting" as const,
         detail: needs.map((one) => plainWords(one.name, 80)).join(", "),
       }
       : await integrationOf(name, { type, url: remote.url });
-    if ("why" in made) left.push({ ...made, what: plainWords(remote.url, 300) || made.what });
+    if ("why" in made) left.push({ ...made, detail: plainWords(made.detail, 300) });
     else if (!integration) {
       integration = {
         ...made,
@@ -111,7 +111,7 @@ export async function fromListing(listing: Listing): Promise<{ made: Turned; sou
   if (!integration) {
     throw refused(
       "invalid",
-      `${server.name} has no web address it can be reached at from here: it can't be brought.`,
+      `${server.name} can't be brought: this app reaches it at no web address.${whyNothing(left)}`,
     );
   }
   const description = plainWords(server.description, 500);

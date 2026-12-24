@@ -300,10 +300,15 @@ test("one with nothing to bring is refused, saying why", async () => {
   const refused = await assertRejects(() =>
     turned(folderOf("box", {
       ".mcp.json": JSON.stringify({ mcpServers: { files: { command: "npx" } } }),
+      ".app.json": "{}",
       "commands/x.md": "",
     })), Error);
   assertStringIncludes(refused.message, "nothing to bring");
-  assertStringIncludes(refused.message, "files: npx");
+  assertStringIncludes(
+    refused.message,
+    "files: a server that runs on someone's own computer (npx)",
+  );
+  assertStringIncludes(refused.message, "apps: something this app has no match for");
 });
 
 test("two sources that call themselves the same are two plugins, and each commit a version", async () => {

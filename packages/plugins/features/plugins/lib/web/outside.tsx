@@ -27,13 +27,8 @@ import {
 } from "pairz/web";
 import { ORG } from "pairz/features/spaces/contract";
 import { formatList } from "pairz/web/words";
-import type {
-  ImportChange,
-  Imported,
-  ImportLeft,
-  ImportListed,
-  ImportRead,
-} from "../../contract.ts";
+import type { ImportChange, Imported, ImportListed, ImportRead } from "../../contract.ts";
+import { leftSaid } from "../outside/left.ts";
 import { type Call, useAnswer, wordsOf } from "./load.ts";
 import { say } from "./words.ts";
 
@@ -295,22 +290,6 @@ type Look = {
   signIn?: true;
 };
 
-const LEFT: Record<ImportLeft["why"], Parameters<typeof say>[0]> = {
-  local: "leftLocal",
-  transport: "leftTransport",
-  address: "leftAddress",
-  setting: "leftSetting",
-  hook: "leftHook",
-  guard: "leftGuard",
-  nomatch: "leftNomatch",
-  price: "leftPrice",
-  tools: "leftTools",
-  nottext: "leftNottext",
-  path: "leftPath",
-  unfit: "leftUnfit",
-  unused: "leftUnused",
-};
-
 const fromSaid = ({ source }: ImportRead) =>
   source.from === "github"
     ? say("atCommit", {
@@ -525,12 +504,7 @@ export function ImportShown(
             <h3>{say("leftOut")}</h3>
             <Card as="div">
               <ul className="plugins-problems">
-                {left.map(({ what, why, detail }) => (
-                  <li key={`${what} ${why} ${detail}`}>
-                    {what}: {say(LEFT[why])}
-                    {detail ? ` (${detail})` : ""}
-                  </li>
-                ))}
+                {left.map((one) => <li key={leftSaid(one)}>{leftSaid(one)}</li>)}
               </ul>
             </Card>
           </section>

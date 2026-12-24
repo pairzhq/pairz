@@ -2,6 +2,8 @@
  * What an import leaves out of a folder from outside, and why: said to
  * whoever approves it, so nothing goes missing without a word.
  */
+import { say } from "../web/words.ts";
+
 export type Left = {
   /** A file, a folder (`docs/`), a server or a part, as it's called there. */
   what: string;
@@ -46,3 +48,31 @@ export const warnsFirst = (left: Left[]): Left[] => {
   const warns = ({ why }: Left) => WARNS.includes(why);
   return [...left.filter(warns), ...left.filter((one) => !warns(one))];
 };
+
+const WORDS: Record<LeftWhy, Parameters<typeof say>[0]> = {
+  local: "leftLocal",
+  transport: "leftTransport",
+  address: "leftAddress",
+  setting: "leftSetting",
+  hook: "leftHook",
+  guard: "leftGuard",
+  nomatch: "leftNomatch",
+  price: "leftPrice",
+  tools: "leftTools",
+  nottext: "leftNottext",
+  path: "leftPath",
+  unfit: "leftUnfit",
+  unused: "leftUnused",
+};
+
+/** One of them in words: `files: a server that runs on someone's own computer (npx)`. */
+export const leftSaid = ({ what, why, detail }: Left): string =>
+  `${what}: ${say(WORDS[why])}${detail ? ` (${detail})` : ""}`;
+
+/** What's never a reason that nothing could be brought. */
+const ASIDE: readonly LeftWhy[] = ["price", "tools", "nottext", "path", "unused"];
+
+/** What there was where nothing could be brought, a line each, for the refusal. */
+export const whyNothing = (left: Left[]): string =>
+  left.filter(({ why }) => !ASIDE.includes(why)).slice(0, 10)
+    .map((one) => `\n- ${leftSaid(one)}`).join("");

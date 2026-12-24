@@ -23,7 +23,7 @@ import {
 import type { IntegrationSaid } from "../manifest.ts";
 import { inside, LIMITS, type OutsideFolder } from "./folder.ts";
 import { plainWords, storable } from "./hidden.ts";
-import type { Left } from "./left.ts";
+import { type Left, whyNothing } from "./left.ts";
 import { integrationOf, type ServerSaid } from "./servers.ts";
 
 /** A plugin made from a folder: the files of ours it is, and what a person is told of it. */
@@ -427,12 +427,10 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   }
 
   if (!skills.length && !agents.length && !integrations.length) {
-    const why = left.filter(({ why }) => why === "unfit" || why === "local" || why === "address")
-      .map(({ what, detail }) => `- ${what}${detail ? `: ${detail}` : ""}`).slice(0, 10);
     throw failure(
       "invalid",
       `“${folder.name}” has nothing to bring here: no skill, no agent, and no server with a web ` +
-        `address.${why.length ? `\n${why.join("\n")}` : ""}`,
+        `address.${whyNothing(left)}`,
       { public: true },
     );
   }
