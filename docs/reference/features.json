@@ -22071,6 +22071,12 @@
           }
         }
       ],
+      "guards": [
+        "pluginCopy",
+        "pluginImport",
+        "pluginInstall",
+        "pluginStart"
+      ],
       "actions": [
         {
           "name": "plugin.adopt",
