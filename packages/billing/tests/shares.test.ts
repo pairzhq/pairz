@@ -133,6 +133,13 @@ for (const [name, open] of Object.entries(STORES)) {
       await assertRejects(() => pay({ ...back, amount: -1, of: "manual:no" }), Error, "no payment");
       await assertRejects(() => pay({ ...back, amount: -1, currency: "brl" }), Error, "Only a");
       await pay({ ...back, amount: -40 });
+      // Twice, it would take back more than was paid.
+      await assertRejects(
+        () => pay({ ...back, ref: "w2b", amount: -70 }),
+        Error,
+        "went back already",
+      );
+      await pay({ ...back, amount: -40 });
       // One that names no payment takes nobody's share.
       await pay({ ref: "w3", purpose: "refund", amount: -5 });
       await assertRejects(() => pay({ ref: "w4", amount: 10, currency: "BRL" }), Error, "rate");

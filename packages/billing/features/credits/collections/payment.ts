@@ -39,6 +39,8 @@ interface PaymentFields {
   // A refund: the payment it's of (its `_id`), and which part of it went back (−1: all of it).
   of?: string;
   part?: number;
+  // A dispute won: the payment that had taken the money (its `_id`).
+  undoes?: string;
   // The partner's share, if one brought the org. Between the app and the partner: the org's own
   // people never see it.
   share?: Share;

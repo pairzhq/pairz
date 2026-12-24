@@ -100,6 +100,51 @@ for (const [name, open] of Object.entries(STORES)) {
     });
   });
 
+  test(`refunds (${name}): refunded and disputed, a payment is taken back once, in any order`, async () => {
+    await withApp(async ({ account, send, kept }) => {
+      const parts = async (id: string) =>
+        (await kept()).filter((p) => p.of === `stripe:in_${id}`).map((p) => [p.amount, p.part]);
+      const paid = async (id: string) => {
+        const invoice = account.invoice(id, "org-1", { list: 2000 });
+        await send(invoice.paid);
+        return invoice.charge;
+      };
+      // An inquiry most often ends with its charge refunded: the charge says it was disputed.
+      const asked = await paid("a");
+      await send(disputed(asked, "created", "warning_needs_response"));
+      await send(refunded(asked, 2000, 0, true));
+      await send(disputed(asked, "closed", "warning_closed"));
+      assertEquals(await parts("a"), [[-20, -1]]);
+
+      // Refunded in part, then disputed whole: the rest. Won: what the dispute took.
+      const both = await paid("b");
+      await send(refunded(both, 500));
+      await send(disputed(both, "created"));
+      assertEquals(await parts("b"), [[-5, -0.25], [-15, -0.75]]);
+      for (const what of ["funds_reinstated", "closed"] as const) {
+        assertEquals((await send(disputed(both, what, "won"))).status, 200);
+      }
+      assertEquals(await parts("b"), [[-5, -0.25], [-15, -0.75], [15, 0.75]]);
+      // Then refunded whole, after all.
+      await send(refunded(both, 2000, 500, true));
+      assertEquals((await parts("b")).at(-1), [-15, -0.75]);
+
+      // Refunded whole, then disputed: the dispute takes nothing here, so winning it gives nothing.
+      const whole = await paid("c");
+      await send(refunded(whole, 2000));
+      await send(disputed(whole, "created"));
+      await send(disputed(whole, "closed", "won"));
+      assertEquals(await parts("c"), [[-20, -1]]);
+
+      // A bank may take more than was paid: another payment's money, or a rate that moved.
+      const more = await paid("d");
+      await send(disputed(more, "created", "needs_response", 6000));
+      assertEquals(await parts("d"), [[-20, -1]]);
+      await send(disputed(more, "closed", "won", 6000));
+      assertEquals(await parts("d"), [[-20, -1], [20, 1]]);
+    });
+  });
+
   test(`refunds (${name}): credits' go in proportion, before tax; other charges aren't ours`, async () => {
     await withApp(async ({ account, send, kept, balance }) => {
       const { paid, charge } = account.checkout("c", "org-1", { credits: 25, tax: 500 });

@@ -7,7 +7,7 @@
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import type { Payment } from "../collections/payment.ts";
-import { pay, type PaymentFact } from "../lib/apply.ts";
+import { partLeft, pay, type PaymentFact } from "../lib/apply.ts";
 import { by, staffOnly } from "../lib/manage.ts";
 import { partnerOf } from "../lib/shares.ts";
 import { ensurePlan } from "../lib/standing.ts";
@@ -36,6 +36,7 @@ export default defineAction({
     staffOnly(ctx);
     const currency = input.currency.toLowerCase();
     let part: number | undefined;
+    let sandbox: true | undefined;
     if (input.of) {
       const paid = await ctx.as().db.collection<Payment>("payment").findOne({ _id: input.of });
       if (!paid) throw invalid(`There's no payment "${input.of}".`);
@@ -46,6 +47,11 @@ export default defineAction({
         throw invalid("A refund is a negative amount, no more than was paid.");
       }
       part = input.amount / paid.amount;
+      const left = await partLeft(ctx, input.of, `manual:${input.ref}`);
+      if (-part > left + 1e-9) {
+        throw invalid("That's more than what's left of the payment: some of it went back already.");
+      }
+      if (paid.sandbox) sandbox = true;
     } else if (currency !== "usd" && !input.rate && await partnerOf(ctx)) {
       throw invalid("Say the rate: a partner brought this org, and its share is in dollars.");
     }
@@ -55,6 +61,7 @@ export default defineAction({
       ...input,
       currency,
       ...(part !== undefined ? { part } : {}),
+      ...(sandbox ? { sandbox } : {}),
       ...(by(ctx) ? { by: by(ctx)! } : {}),
     } as PaymentFact);
     return {};

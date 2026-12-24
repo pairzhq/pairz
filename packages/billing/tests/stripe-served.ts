@@ -195,10 +195,11 @@ export const refunded = (charge: Any, soFar: number, before = 0, disputed = fals
   },
 });
 
-/** A dispute on a charge, as it goes: `created`, `funds_withdrawn`, `closed` (won or lost). */
+/** A dispute on a charge, as it goes: `created`, `funds_withdrawn`,
+ * `funds_reinstated`, `closed` (won or lost). */
 export const disputed = (
   charge: Any,
-  what: "created" | "funds_withdrawn" | "closed",
+  what: "created" | "funds_withdrawn" | "funds_reinstated" | "closed",
   status = "needs_response",
   amount = charge.amount,
 ) => ({

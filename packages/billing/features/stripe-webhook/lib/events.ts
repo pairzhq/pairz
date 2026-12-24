@@ -54,6 +54,7 @@ export const EVENTS = [
   "charge.refunded",
   "charge.dispute.created",
   "charge.dispute.funds_withdrawn",
+  "charge.dispute.funds_reinstated",
   "charge.dispute.closed",
 ];
 
@@ -129,13 +130,22 @@ const checkoutTook = (session: Any, money: number): number =>
   beforeTax(money, session.amount_total, session.total_details?.amount_tax ?? 0);
 
 /** Money that went back on a charge (negative), or came back on it, as an event says. */
-export type Moved = { charge: Any; amount: number; ref: string; note: string };
+export type Moved = {
+  charge: Any;
+  amount: number;
+  ref: string;
+  note: string;
+  /** Money that came back: the `ref` it had gone by. */
+  undoes?: string;
+};
 
 /**
  * The money an event moved on a charge already paid, when it moved any: a refund (each its own,
  * by what's refunded so far), a dispute, which holds the money until it's decided, and one won,
- * which gives it back; one lost moves nothing more. A bank only asking (an inquiry, a status that
- * starts `warning`) holds nothing yet: `funds_withdrawn` comes if it does.
+ * even after it was lost, which gives it back; one lost moves nothing more. A bank only asking (an
+ * inquiry, a status that starts `warning`) holds nothing yet: `funds_withdrawn` comes if it does,
+ * and refunding the charge is how most end. What's both refunded and disputed is taken back once,
+ * as the org keeps it (`pay`, credits' lib/apply.ts).
  */
 export function movedBy(
   event: { type: string; data: { object: Any; previous_attributes?: Any } },
@@ -143,8 +153,6 @@ export function movedBy(
   const object = event.data.object;
   switch (event.type) {
     case "charge.refunded": {
-      // Disputed, the dispute took it back already.
-      if (object.disputed) return null;
       const amount = (event.data.previous_attributes?.amount_refunded ?? 0) -
         object.amount_refunded;
       const ref = `refund:${object.id}:${object.amount_refunded}`;
@@ -158,12 +166,14 @@ export function movedBy(
         ref: `dispute:${object.id}`,
         note: "Disputed",
       };
+    case "charge.dispute.funds_reinstated":
     case "charge.dispute.closed":
       return object.status === "won"
         ? {
           charge: object.charge,
           amount: object.amount,
           ref: `dispute-won:${object.id}`,
+          undoes: `dispute:${object.id}`,
           note: "Dispute won",
         }
         : null;
@@ -182,7 +192,7 @@ export type Paid = { invoice?: Any; session?: Any };
  * take them away (`billing.grant`).
  */
 export function factOfMoved(
-  { charge, amount, ref, note }: Moved,
+  { charge, amount, ref, note, undoes }: Moved,
   { invoice, session }: Paid,
   seller: { name: string; rate?: number },
 ): Fact | null {
@@ -192,6 +202,8 @@ export function factOfMoved(
   const part = all ? amount / all : undefined;
   const credits = invoice ? 0 : Number(metadata.credits ?? 0);
   const paid = invoice ?? session;
+  // With no payment to count both against, only the dispute takes what's refunded too.
+  if (!paid && charge.disputed && ref.startsWith("refund:")) return null;
   const took = invoice
     ? invoiceTook(invoice, amount)
     : session
@@ -208,6 +220,7 @@ export function factOfMoved(
       ...(seller.rate ? { rate: seller.rate } : {}),
       purpose: "refund",
       ...(paid && part ? { of: `stripe:${paid.id}`, part } : {}),
+      ...(undoes ? { undoes: `stripe:${undoes}` } : {}),
       ...(credits && part ? { credits: Math.round(credits * part * 1e8) / 1e8 } : {}),
       note,
       ...(charge.livemode === false ? { sandbox: true } : {}),

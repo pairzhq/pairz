@@ -196,13 +196,15 @@ it away with `welcome: { plugins: null }`.
   before the coupon. Payments kept before stay as they were.
 - **A bank's inquiry about a charge takes no credits back.** It used to, for good. They go when the
   money does.
+- **What's refunded and disputed is taken back once,** in any order, and never more than was paid. A
+  charge refunded to end an inquiry takes its credits back: it took none.
 - A plan isn't sold by a Stripe seller in another currency with no `rate`, as credits weren't.
 
 ### What breaks for apps
 
-- Subscribe the Stripe webhook to one more event, `charge.dispute.funds_withdrawn`, and let each
-  seller's restricted key read checkout sessions and invoices. Without that, a refund answers 500
-  and Stripe sends it again for days.
+- Subscribe the Stripe webhook to two more events, `charge.dispute.funds_withdrawn` and
+  `charge.dispute.funds_reinstated`, and let each seller's restricted key read checkout sessions and
+  invoices. Without that, a refund answers 500 and Stripe sends it again for days.
 - Stop recording plans' refunds by hand: they would count twice.
 
 ## Unreleased
