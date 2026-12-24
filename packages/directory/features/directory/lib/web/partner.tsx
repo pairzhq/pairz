@@ -6,14 +6,13 @@
  * where it's paid, which it says on the payout provider's own page. Counts and
  * amounts: never which orgs.
  */
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import {
   Badge,
   Button,
   Card,
   CopyButton,
-  Dialog,
   Field,
   Input,
   message,
@@ -22,6 +21,7 @@ import {
   Skeleton,
 } from "pairz/web";
 import { dollarsOf } from "./codes.ts";
+import { FormDialog, Retry, useAct, useAsked } from "./console-parts.tsx";
 import type { PayoutState } from "./orgs.ts";
 import { monthSaid, payoutSaid } from "./payouts.ts";
 import { say } from "./words.ts";
@@ -63,8 +63,7 @@ const STYLE = `
 .partner-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
   padding: 9px 0; border-top: 1px solid var(--border); font-size: 13.5px; }
 .partner-list small { color: var(--muted-foreground); font-size: 12.5px; }
-.partner-form { display: grid; gap: 14px; }
-.partner-form .pairz-select, .partner-plugin .pairz-select { width: 100%; }
+.partner-plugin .pairz-select { width: 100%; }
 `;
 
 export const partnerView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
@@ -72,28 +71,11 @@ export const partnerView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode 
 );
 
 function PartnerPage({ call }: { call: Call }): ReactNode {
-  const [standing, setStanding] = useState<PartnerStanding | null>();
-  const [error, setError] = useState<string>();
-  const load = async () => {
-    try {
-      setStanding(await call<PartnerStanding | null>("partner.mine"));
-      setError(undefined);
-    } catch (e) {
-      setError(message(e));
-    }
-  };
-  useEffect(() => void load(), []);
-  if (error) {
-    return (
-      <Notice
-        tone="destructive"
-        role="alert"
-        action={<Button size="sm" onClick={() => void load()}>{say("tryAgain")}</Button>}
-      >
-        {error}
-      </Notice>
-    );
-  }
+  const { answer: standing, error, load } = useAsked(
+    true,
+    () => call<PartnerStanding | null>("partner.mine"),
+  );
+  if (error) return <Retry error={error} load={() => void load()} />;
   if (!standing) return <Skeleton height={160} radius="xl" />;
   return <PartnerShown standing={standing} origin={location.origin} call={call} onChange={load} />;
 }
@@ -286,69 +268,44 @@ export function PayeeDialog(
 ): ReactNode {
   const [country, setCountry] = useState("");
   const [kind, setKind] = useState("individual");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct(open);
   const code = country.trim().toUpperCase();
-  const go = async (event?: FormEvent) => {
-    event?.preventDefault();
-    if (code.length !== 2 || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      await toForm({ country: code, kind });
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
-  };
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onClose={close}
+      close={close}
       size="sm"
       title={say("howPaid")}
-      footer={
-        <>
-          <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={code.length !== 2}
-            onClick={() => void go()}
-          >
-            {say("continueToBank")}
-          </Button>
-        </>
-      }
+      label={say("continueToBank")}
+      ready={code.length === 2}
+      busy={busy}
+      error={error}
+      onSubmit={() => void act(() => toForm({ country: code, kind }), () => {})}
     >
-      <form className="partner-form" onSubmit={(event) => void go(event)}>
-        <Field label={say("payeeCountry")} hint={countryName(code) ?? say("payeeCountryHint")}>
-          {(control) => (
-            <Input
-              {...control}
-              maxLength={2}
-              autoCapitalize="characters"
-              spellCheck={false}
-              value={country}
-              onChange={(event) => setCountry(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={say("payeeKind")} hint={say("payeeBankHint")}>
-          {(control) => (
-            <Select
-              {...control}
-              value={kind}
-              onChange={(event) => setKind(event.target.value)}
-            >
-              <option value="individual">{say("payeePerson")}</option>
-              <option value="company">{say("payeeCompany")}</option>
-            </Select>
-          )}
-        </Field>
-        <button type="submit" hidden />
-        {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-      </form>
-    </Dialog>
+      <Field label={say("payeeCountry")} hint={countryName(code) ?? say("payeeCountryHint")}>
+        {(control) => (
+          <Input
+            {...control}
+            maxLength={2}
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={country}
+            onChange={(event) => setCountry(event.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={say("payeeKind")} hint={say("payeeBankHint")}>
+        {(control) => (
+          <Select
+            {...control}
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}
+          >
+            <option value="individual">{say("payeePerson")}</option>
+            <option value="company">{say("payeeCompany")}</option>
+          </Select>
+        )}
+      </Field>
+    </FormDialog>
   );
 }

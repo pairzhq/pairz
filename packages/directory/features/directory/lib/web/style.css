@@ -120,6 +120,7 @@
 .pairz-org-page .pairz-page-badges .pairz-badge { gap: 4px; }
 
 /* Staff's console: dense, calm */
+.console-tabs { display: flex; margin-bottom: 18px; }
 .console-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .console-stat { display: grid; gap: 2px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg);
   background: var(--card); }
@@ -160,6 +161,27 @@
 .console-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .console-foot { margin: 12px 2px 0; color: var(--muted-foreground); font-size: 12.5px; }
 .console-dialog-text { margin: 0 0 12px; color: var(--secondary-foreground); font-size: 14px; line-height: 1.55; }
+.console-text { margin: 0; color: var(--secondary-foreground); font-size: 14px; line-height: 1.55; }
+/* Its other tabs: what each has, over a list of rows whose columns are its own. */
+.console-tab { container: console-tab / inline-size; display: grid; gap: 14px; }
+.console-tab-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.console-tab-tools h2, .console-tab-tools p { margin: 0; }
+.console-tab-tools p { color: var(--muted-foreground); font-size: 13px; }
+.console-items { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
+.console-item { display: grid; align-items: center; gap: 8px 16px; min-height: 56px; padding: 10px 14px; }
+.console-item + .console-item { border-top: 1px solid var(--border); }
+.console-item-name { overflow: hidden; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.console-item-code { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.console-item-code code { min-width: 0; overflow: hidden; color: var(--secondary-foreground); font-size: 12px;
+  text-overflow: ellipsis; white-space: nowrap; }
+.console-item-code .pairz-copy { margin: -4px 0; }
+.console-form { display: grid; gap: 14px; }
+.console-form .pairz-select { width: 100%; }
+.console-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
+@media (max-width: 480px) {
+  .console-two { grid-template-columns: minmax(0, 1fr); }
+}
 .console-move { display: grid; gap: 4px; }
 .console-move-from { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--muted-foreground);
   font-size: 13px; }

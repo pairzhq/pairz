@@ -6,22 +6,8 @@
  * app's own terms); changing all but the link and the org; and ending its
  * link, or opening it again: the orgs it brought stay its orgs.
  */
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import {
-  Badge,
-  Button,
-  CopyButton,
-  Dialog,
-  EmptyState,
-  Field,
-  Input,
-  message,
-  Notice,
-  Select,
-  Skeleton,
-  Textarea,
-  Time,
-} from "pairz/web";
+import { type ReactNode, useEffect, useState } from "react";
+import { Badge, Button, CopyButton, Dialog, Field, Input, Select, Textarea, Time } from "pairz/web";
 import {
   changePartner,
   type ConsoleOrg,
@@ -32,6 +18,7 @@ import {
   partners as askPartners,
   type PartnerTerms,
 } from "./orgs.ts";
+import { ConsoleList, Failed, FormDialog, useAct, useAsked } from "./console-parts.tsx";
 import {
   formOf,
   linkOf,
@@ -44,53 +31,22 @@ import {
 import { say } from "./words.ts";
 
 const STYLE = `
-.partners { container: partners / inline-size; display: grid; gap: 14px; }
-.partners-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.partners-tools p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
-.partners-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
-.partners-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px auto; align-items: center;
-  gap: 8px 16px; min-height: 64px; padding: 10px 14px; }
-.partners-row + .partners-row { border-top: 1px solid var(--border); }
+.partners-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px auto; min-height: 64px; }
 .partners-who, .partners-what { display: grid; gap: 1px; min-width: 0; font-size: 13.5px; line-height: 1.45; }
 .partners-who small, .partners-what small { overflow: hidden; color: var(--muted-foreground); font-size: 12.5px;
   text-overflow: ellipsis; white-space: nowrap; }
-.partners-title { overflow: hidden; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
-.partners-link { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.partners-link code { min-width: 0; overflow: hidden; color: var(--secondary-foreground); font-size: 12px;
-  text-overflow: ellipsis; white-space: nowrap; }
-.partners-link .pairz-copy { margin: -4px 0; }
 .partners-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.partners-form { display: grid; gap: 14px; }
-.partners-form .pairz-select { width: 100%; }
-.partners-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
-.partners-text { margin: 0; color: var(--secondary-foreground); font-size: 14px; line-height: 1.55; }
-@container partners (max-width: 700px) {
+@container console-tab (max-width: 700px) {
   .partners-row { grid-template-columns: minmax(0, 1fr) auto; }
   .partners-what { grid-column: 1 / -1; grid-row: 2; }
   .partners-end { grid-column: 1 / -1; justify-content: flex-start; }
 }
-@media (max-width: 480px) {
-  .partners-two { grid-template-columns: minmax(0, 1fr); }
-}
 `;
 
 export function Partners({ orgs, ready }: { orgs: ConsoleOrg[]; ready: boolean }): ReactNode {
-  const [list, setList] = useState<{ partners: ConsolePartner[]; terms?: PartnerTerms }>();
-  const [error, setError] = useState<string>();
+  const { answer: list, error, load } = useAsked(ready, askPartners);
   const [editing, setEditing] = useState<{ partner?: ConsolePartner }>();
   const [ending, setEnding] = useState<ConsolePartner>();
-  const load = async () => {
-    try {
-      setList(await askPartners());
-      setError(undefined);
-    } catch (e) {
-      setError(message(e));
-    }
-  };
-  useEffect(() => {
-    if (ready) void load();
-  }, [ready]);
   const taken = new Set(list?.partners.map((p) => p.org));
   const add = (
     <Button variant="primary" icon="plus" disabled={!list} onClick={() => setEditing({})}>
@@ -98,52 +54,32 @@ export function Partners({ orgs, ready }: { orgs: ConsoleOrg[]; ready: boolean }
     </Button>
   );
   return (
-    <div className="partners">
+    <div className="console-tab">
       <style href="console-partners" precedence="pairz">{STYLE}</style>
-      <div className="partners-tools">
-        <p>{list ? say("partnersCount", { count: list.partners.length }) : " "}</p>
-        {add}
-      </div>
-      {error && !list
-        ? (
-          <Notice
-            tone="destructive"
-            role="alert"
-            action={<Button size="sm" onClick={() => void load()}>{say("tryAgain")}</Button>}
-          >
-            {error}
-          </Notice>
-        )
-        : null}
-      {!list && !error
-        ? (
-          <div className="partners-list" aria-busy="true">
-            {[0, 1, 2].map((i) => <Skeleton key={i} height={64} radius="sm" />)}
-          </div>
-        )
-        : null}
-      {list && !list.partners.length
-        ? (
-          <EmptyState icon="users" title={say("noPartners")} action={add}>
-            {say("noPartnersAbout")}
-          </EmptyState>
-        )
-        : null}
-      {list?.partners.length
-        ? (
-          <ul className="partners-list">
-            {list.partners.map((partner) => (
-              <PartnerRow
-                key={partner.partner}
-                partner={partner}
-                origin={location.origin}
-                onChange={() => setEditing({ partner })}
-                onEnd={() => setEnding(partner)}
-              />
-            ))}
-          </ul>
-        )
-        : null}
+      <ConsoleList
+        rows={list?.partners}
+        error={error}
+        load={() => void load()}
+        count={(all) => say("partnersCount", { count: all.length })}
+        add={add}
+        height={64}
+        empty={{
+          icon: "users",
+          title: say("noPartners"),
+          about: say("noPartnersAbout"),
+          action: add,
+        }}
+      >
+        {(partner) => (
+          <PartnerRow
+            key={partner.partner}
+            partner={partner}
+            origin={location.origin}
+            onChange={() => setEditing({ partner })}
+            onEnd={() => setEnding(partner)}
+          />
+        )}
+      </ConsoleList>
       <PartnerDialog
         open={!!editing}
         partner={editing?.partner}
@@ -178,10 +114,10 @@ export function PartnerRow(
   const link = linkOf(origin, partner.partner);
   const plugins = pluginLines(partner.plugins).replaceAll("\n", ", ");
   return (
-    <li className="partners-row">
+    <li className="console-item partners-row">
       <span className="partners-who">
-        <span className="partners-title" title={partner.title}>{partner.title}</span>
-        <span className="partners-link">
+        <span className="console-item-name" title={partner.title}>{partner.title}</span>
+        <span className="console-item-code">
           <code title={link}>{link}</code>
           <CopyButton text={link} label={say("copyLink")} />
         </span>
@@ -230,144 +166,120 @@ export function PartnerDialog(
   },
 ): ReactNode {
   const [form, setForm] = useState<PartnerForm>(() => formOf(partner, terms));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct(open);
   useEffect(() => {
-    if (!open) return;
-    setForm(formOf(partner, terms));
-    setBusy(false);
-    setError(undefined);
+    if (open) setForm(formOf(partner, terms));
   }, [open]);
   const asked = partnerAsked(form);
-  const ready = !("error" in asked);
   const approved = pluginsOf(form.plugins);
   const set = (field: keyof PartnerForm) => (event: { target: { value: string } }) =>
     setForm((now) => ({ ...now, [field]: event.target.value }));
-  const go = async (event?: FormEvent) => {
-    event?.preventDefault();
-    if ("error" in asked || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      const { org, ...said } = asked;
-      await (partner ? changePartner(said) : createPartner({ org, ...said }));
-      onDone();
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+  const save = () => {
+    if ("error" in asked) return;
+    const { org, ...said } = asked;
+    void act(() => partner ? changePartner(said) : createPartner({ org, ...said }), onDone);
   };
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onClose={close}
+      close={close}
       title={partner ? say("changePartnerTitle", { title: partner.title }) : say("newPartner")}
       description={partner ? say("changePartnerAbout") : undefined}
-      footer={
-        <>
-          <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={!ready}
-            title={"error" in asked ? asked.error : undefined}
-            onClick={() => void go()}
-          >
-            {partner ? say("saveChanges") : say("makePartner")}
-          </Button>
-        </>
-      }
+      label={partner ? say("saveChanges") : say("makePartner")}
+      ready={!("error" in asked)}
+      why={"error" in asked ? asked.error : undefined}
+      busy={busy}
+      error={error}
+      onSubmit={save}
     >
-      <form className="partners-form" onSubmit={(event) => void go(event)}>
-        {partner ? null : (
-          <>
-            <Field label={say("partnerOrg")} hint={say("partnerOrgHint")}>
-              {(control) => (
-                <Select
-                  {...control}
-                  value={form.org}
-                  placeholder={say("chooseAnOrg")}
-                  onChange={set("org")}
-                >
-                  {orgs.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.kind === "personal" ? `${o.name} (${orgName(o)})` : o.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label={say("linkName")} hint={say("linkNameHint")}>
-              {(control) => (
-                <Input
-                  {...control}
-                  addon="/join/"
-                  maxLength={40}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={form.partner}
-                  onChange={set("partner")}
-                />
-              )}
-            </Field>
-          </>
+      {partner ? null : (
+        <>
+          <Field label={say("partnerOrg")} hint={say("partnerOrgHint")}>
+            {(control) => (
+              <Select
+                {...control}
+                value={form.org}
+                placeholder={say("chooseAnOrg")}
+                onChange={set("org")}
+              >
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.kind === "personal" ? `${o.name} (${orgName(o)})` : o.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={say("linkName")} hint={say("linkNameHint")}>
+            {(control) => (
+              <Input
+                {...control}
+                addon="/join/"
+                maxLength={40}
+                autoCapitalize="none"
+                spellCheck={false}
+                value={form.partner}
+                onChange={set("partner")}
+              />
+            )}
+          </Field>
+        </>
+      )}
+      <Field label={say("partnerTitle")} hint={say("partnerTitleHint")}>
+        {(control) => (
+          <Input {...control} maxLength={80} value={form.title} onChange={set("title")} />
         )}
-        <Field label={say("partnerTitle")} hint={say("partnerTitleHint")}>
+      </Field>
+      <Field label={say("approvedPlugins")} hint={say("approvedPluginsHint")}>
+        {(control) => (
+          <Textarea
+            {...control}
+            rows={3}
+            spellCheck={false}
+            value={form.plugins}
+            onChange={set("plugins")}
+          />
+        )}
+      </Field>
+      <Field label={say("defaultPlugin")} hint={say("defaultPluginHint")}>
+        {(control) => (
+          <Select
+            {...control}
+            value={approved.some((p) => p.name === form.plugin)
+              ? form.plugin
+              : ""}
+            placeholder={say("appsDefault")}
+            onChange={set("plugin")}
+          >
+            {approved.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+          </Select>
+        )}
+      </Field>
+      <div className="console-two">
+        <Field label={say("percentOf")} hint={say("percentHint")}>
           {(control) => (
-            <Input {...control} maxLength={80} value={form.title} onChange={set("title")} />
-          )}
-        </Field>
-        <Field label={say("approvedPlugins")} hint={say("approvedPluginsHint")}>
-          {(control) => (
-            <Textarea
+            <Input
               {...control}
-              rows={3}
-              spellCheck={false}
-              value={form.plugins}
-              onChange={set("plugins")}
+              inputMode="decimal"
+              addonEnd="%"
+              value={form.percent}
+              onChange={set("percent")}
             />
           )}
         </Field>
-        <Field label={say("defaultPlugin")} hint={say("defaultPluginHint")}>
+        <Field label={say("keepFirst")} hint={say("keepHint")}>
           {(control) => (
-            <Select
+            <Input
               {...control}
-              value={approved.some((p) => p.name === form.plugin) ? form.plugin : ""}
-              placeholder={say("appsDefault")}
-              onChange={set("plugin")}
-            >
-              {approved.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-            </Select>
+              inputMode="decimal"
+              addon="$"
+              value={form.keep}
+              onChange={set("keep")}
+            />
           )}
         </Field>
-        <div className="partners-two">
-          <Field label={say("percentOf")} hint={say("percentHint")}>
-            {(control) => (
-              <Input
-                {...control}
-                inputMode="decimal"
-                addonEnd="%"
-                value={form.percent}
-                onChange={set("percent")}
-              />
-            )}
-          </Field>
-          <Field label={say("keepFirst")} hint={say("keepHint")}>
-            {(control) => (
-              <Input
-                {...control}
-                inputMode="decimal"
-                addon="$"
-                value={form.keep}
-                onChange={set("keep")}
-              />
-            )}
-          </Field>
-        </div>
-        <button type="submit" hidden />
-        {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-      </form>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }
 
@@ -375,12 +287,7 @@ export function PartnerDialog(
 export function EndPartner(
   { partner, close, onDone }: { partner?: ConsolePartner; close(): void; onDone(): void },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    setBusy(false);
-    setError(undefined);
-  }, [partner]);
+  const { busy, error, act } = useAct(partner);
   const reopening = !!partner?.ended;
   return (
     <Dialog
@@ -394,25 +301,17 @@ export function EndPartner(
           <Button
             variant={reopening ? "primary" : "destructive"}
             loading={busy}
-            onClick={async () => {
-              if (!partner) return;
-              setBusy(true);
-              try {
-                await endPartner(partner.partner, !reopening);
-                onDone();
-              } catch (e) {
-                setError(message(e));
-                setBusy(false);
-              }
-            }}
+            onClick={() =>
+              partner &&
+              void act(() => endPartner(partner.partner, !reopening), onDone)}
           >
             {say(reopening ? "reopenLink" : "endLink")}
           </Button>
         </>
       }
     >
-      <p className="partners-text">{say(reopening ? "reopenAbout" : "endAbout")}</p>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      <p className="console-text">{say(reopening ? "reopenAbout" : "endAbout")}</p>
+      <Failed error={error} />
     </Dialog>
   );
 }
