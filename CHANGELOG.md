@@ -198,7 +198,10 @@ it away with `welcome: { plugins: null }`.
   money does.
 - **What's refunded and disputed is taken back once,** in any order, and never more than was paid. A
   charge refunded to end an inquiry takes its credits back: it took none.
-- A plan isn't sold by a Stripe seller in another currency with no `rate`, as credits weren't.
+- An org a partner brought isn't sold a plan by a Stripe seller in another currency with no `rate`,
+  as no org was sold credits: its partner's share is in dollars.
+- **Currencies with no cents, or with thousandths,** are counted as Stripe counts them. A payment of
+  1000 yen was kept as 10.
 
 ### What breaks for apps
 

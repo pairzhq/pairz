@@ -9,8 +9,15 @@
  * and only the webhook is signed.
  */
 import { defineAction, failure, inPerson, invalid } from "pairz";
-import { billableSeats, orgKind, type PlanTerms, unfit } from "../../credits/contract.ts";
+import {
+  billableSeats,
+  orgKind,
+  partnerOf,
+  type PlanTerms,
+  unfit,
+} from "../../credits/contract.ts";
 import { stripeCall } from "../lib/api.ts";
+import { unitsOf } from "../lib/money.ts";
 import { fresh, orgOf, planOf, runsIt } from "../lib/pay.ts";
 import { sellerFor, settingsOf } from "../lib/settings.ts";
 
@@ -51,8 +58,8 @@ export default defineAction({
     const chosen = sellerFor(set, plan.seller, input.country);
     if (!chosen) throw failure("no_seller", "Paying isn't set up here yet.");
     const [name, seller] = chosen;
-    // Whatever's paid is also counted in dollars (credits, a partner's share).
-    if (seller.currency !== "usd" && !seller.rate) {
+    // Credits are counted in dollars, and so is a partner's share of whatever's paid.
+    if (seller.currency !== "usd" && !seller.rate && (!input.plan || await partnerOf(ctx))) {
       throw failure("no_seller", "Paying isn't set up here yet.");
     }
     const where = input.back ?? "/org?tab=billing";
@@ -103,7 +110,7 @@ export default defineAction({
     if (credits < billing.topUpMin || credits > billing.topUpMax) {
       throw invalid(`Choose between $${billing.topUpMin} and $${billing.topUpMax}.`);
     }
-    const unit = Math.ceil(credits / (seller.rate ?? 1) * 100);
+    const unit = unitsOf(credits / (seller.rate ?? 1), seller.currency);
     const metadata = { org, purpose: "credits", credits: String(credits), seller: name };
     const { url } = await call({
       mode: "payment",

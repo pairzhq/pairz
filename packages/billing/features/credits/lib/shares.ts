@@ -46,7 +46,15 @@ export async function shareOf(
   if (fact.purpose === "refund" || !(fact.amount > 0)) return undefined;
   const rate = fact.rate ?? (fact.currency === "usd" ? 1 : undefined);
   const partner = await partnerOf(ctx);
-  if (!partner || rate === undefined) return undefined;
+  if (!partner) return undefined;
+  if (rate === undefined) {
+    // The money is in, and what it bought too: only the share is lost, so somebody should know.
+    console.error(
+      `billing: ${partner.name} gets no share of ${fact.channel}:${fact.ref}: its ` +
+        `${fact.currency} has no rate to the dollar`,
+    );
+    return undefined;
+  }
   const { name, terms: { percent, keep } } = partner;
   return {
     partner: name,

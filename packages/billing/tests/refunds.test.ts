@@ -43,6 +43,16 @@ for (const [name, open] of Object.entries(STORES)) {
     });
   });
 
+  test(`payments (${name}): in a currency with no cents, and in one with thousandths`, async () => {
+    await withApp(async ({ account, send, kept }) => {
+      const { paid, charge } = account.invoice("yen", "org-1", { list: 3000, currency: "jpy" });
+      await send(paid);
+      await send(refunded(charge, 1000));
+      await send(account.invoice("kwd", "org-1", { list: 12500, currency: "kwd" }).paid);
+      assertEquals(amounts(await kept()), [["seats", 3000], ["refund", -1000], ["seats", 12.5]]);
+    });
+  });
+
   test(`refunds (${name}): a plan's, in parts, each once; its credits stay for staff to decide`, async () => {
     await withApp(async ({ account, send, kept, balance }) => {
       const { paid, charge } = account.invoice("a", "org-1", {

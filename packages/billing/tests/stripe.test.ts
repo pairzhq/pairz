@@ -16,6 +16,7 @@ import { chat } from "pairz/features/chat";
 import { usage } from "pairz/features/usage";
 import { credits, stripe, stripeWebhook } from "../mod.ts";
 import { encode } from "../features/stripe/lib/api.ts";
+import { unitsOf } from "../features/stripe/lib/money.ts";
 import { verified } from "../features/stripe-webhook/lib/events.ts";
 import { sellerFor, type StripeSettings } from "../features/stripe/lib/settings.ts";
 import { tempFile, test } from "pairz/testing";
@@ -531,6 +532,15 @@ test("who sells: who it pays already, else by country, else the default; BRL at 
     assertEquals(sent.get("line_items[0][price_data][currency]"), "brl");
     assertEquals(sent.get("line_items[0][price_data][unit_amount]"), "5000");
   });
+});
+
+test("a price goes in the units Stripe charges its currency in", () => {
+  assertEquals([
+    unitsOf(24.991, "usd"),
+    unitsOf(3000.2, "jpy"),
+    unitsOf(5, "isk"),
+    unitsOf(1.2341, "kwd"),
+  ], [2500, 3001, 500, 1240]);
 });
 
 test("parameters go as Stripe reads them", () => {

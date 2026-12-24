@@ -4,6 +4,7 @@
  * knows nothing of Stripe. Pure, apart from the clock and the crypto.
  */
 import type { PaymentFact, PeriodFact, PlanFact } from "../../credits/contract.ts";
+import { mainOf } from "../../stripe/contract.ts";
 
 const TOLERANCE_SECONDS = 300;
 
@@ -66,9 +67,6 @@ type Any = Record<string, any>;
 
 const idOf = (value: unknown): string | undefined =>
   typeof value === "string" ? value : (value as { id?: string } | null)?.id;
-
-const main = (minor: number, currency: string) => // Currencies without cents are few, and none of this app's sellers charges in one.
-(void currency, minor / 100);
 
 /** An invoice's subscription and its metadata, wherever this API version puts them. */
 const ofInvoice = (invoice: Any) => {
@@ -215,7 +213,7 @@ export function factOfMoved(
       channel: "stripe",
       seller: seller.name,
       ref,
-      amount: main(took, charge.currency),
+      amount: mainOf(took, charge.currency),
       currency: charge.currency,
       ...(seller.rate ? { rate: seller.rate } : {}),
       purpose: "refund",
@@ -280,7 +278,7 @@ export function factOf(
           channel: "stripe",
           seller: seller.name,
           ref: object.id,
-          amount: main(checkoutTook(object, object.amount_total ?? 0), object.currency),
+          amount: mainOf(checkoutTook(object, object.amount_total ?? 0), object.currency),
           currency: object.currency,
           ...(seller.rate ? { rate: seller.rate } : {}),
           purpose: "credits",
@@ -303,7 +301,7 @@ export function factOf(
               channel: "stripe",
               seller: seller.name,
               ref: object.id,
-              amount: main(invoiceTook(object, object.amount_paid), object.currency),
+              amount: mainOf(invoiceTook(object, object.amount_paid), object.currency),
               currency: object.currency,
               ...(seller.rate ? { rate: seller.rate } : {}),
               purpose: "seats" as const,

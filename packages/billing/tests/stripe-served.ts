@@ -48,6 +48,15 @@ export const SETTINGS: StripeSettings = {
       credits: "prod_credits_br",
       prices: { team: "price_team_br" },
     },
+    // Its rate was never set.
+    jp: {
+      key: "rk_test_jp",
+      webhookSecret: "whsec_jp",
+      currency: "jpy",
+      countries: ["JP"],
+      credits: "prod_credits_jp",
+      prices: { team: "price_team_jp" },
+    },
   },
 };
 

@@ -118,6 +118,29 @@ for (const [name, open] of Object.entries(STORES)) {
     });
   });
 
+  test(`shares (${name}): a seller with no rate sells it nothing; what it paid already is kept`, async () => {
+    await withLee(async ({ rt, account, send, kept, terms }) => {
+      const checkout = (input: Record<string, unknown>) =>
+        rt.call("billing.checkout", { country: "JP", ...input }, { actor: ANA });
+      await assertRejects(() => checkout({ plan: "team" }), Error, "isn't set up");
+      const said: unknown[] = [];
+      const real = console.error;
+      console.error = (...words: unknown[]) => said.push(words.join(" "));
+      try {
+        const { paid } = account.invoice("a", "org-1", { list: 3000, currency: "jpy" });
+        assertEquals((await send(paid, "jp")).status, 200);
+      } finally {
+        console.error = real;
+      }
+      assertEquals((await kept()).map((p) => [p.amount, p.share]), [[3000, undefined]]);
+      assert(/lee gets no share of stripe:in_a: its jpy has no rate/.test(String(said)));
+      // An org nobody brought is sold a plan as before, and credits, counted in dollars, not.
+      terms.now = null;
+      await checkout({ plan: "team" });
+      await assertRejects(() => checkout({ credits: 25 }), Error, "isn't set up");
+    });
+  });
+
   test(`shares (${name}): by hand too, once; what's given has none`, async () => {
     await withLee(async ({ rt, kept }) => {
       const pay = (input: Record<string, unknown>) =>
