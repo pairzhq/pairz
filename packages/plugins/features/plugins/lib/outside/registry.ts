@@ -72,8 +72,10 @@ export async function listingOf(ctx: Context, name: string, version = "latest"):
 const asked = ({ headers }: Remote): Header[] =>
   (Array.isArray(headers) ? headers as Header[] : []).filter((one) => one?.isRequired === true);
 
-/** A server's entry turned into a plugin with one integration; refused when it has no web address. */
-export async function turnedListing(listing: Listing): Promise<Turned> {
+type Registry = Extract<Source, { from: "registry" }>;
+
+/** An entry turned into a plugin with one integration, and its source; refused when it has no web address. */
+export async function fromListing(listing: Listing): Promise<{ made: Turned; source: Registry }> {
   const { server } = listing;
   const [space, last] = server.name.split("/");
   // `com.example/mcp` is called by who it's from.
@@ -112,7 +114,7 @@ export async function turnedListing(listing: Listing): Promise<Turned> {
     );
   }
   const description = plainWords(server.description, 500);
-  return {
+  const made: Turned = {
     files: {},
     manifest: {
       name: integrationName(name),
@@ -127,9 +129,8 @@ export async function turnedListing(listing: Listing): Promise<Turned> {
     left,
     scripts: [],
   };
+  return { made, source: { from: "registry", name: server.name, version: server.version } };
 }
-
-type Registry = Extract<Source, { from: "registry" }>;
 
 /** A server's entry and what it's made, at a version or the latest; one that was taken down is refused. */
 export async function fromRegistry(
@@ -140,10 +141,7 @@ export async function fromRegistry(
   if (metaOf(listing).status === "deleted") {
     throw refused("gone", `${name} was taken out of the MCP registry.`);
   }
-  return {
-    made: await turnedListing(listing),
-    source: { from: "registry", name, version: listing.server.version },
-  };
+  return await fromListing(listing);
 }
 
 /** A server as a search shows it. */
