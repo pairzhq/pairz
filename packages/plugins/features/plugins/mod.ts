@@ -612,7 +612,8 @@ export const plugins: Feature = defineFeature({
           "plugin",
           "space",
           "title"
-        ]
+        ],
+        "additionalProperties": false
       },
     },
     "pluginInstall": {
@@ -699,7 +700,8 @@ export const plugins: Feature = defineFeature({
           "state",
           "title",
           "version"
-        ]
+        ],
+        "additionalProperties": false
       },
     },
     "pluginStart": {
@@ -737,7 +739,8 @@ export const plugins: Feature = defineFeature({
         },
         "required": [
           "at"
-        ]
+        ],
+        "additionalProperties": false
       },
       queries: {
         ...collectionPluginStart.queries,

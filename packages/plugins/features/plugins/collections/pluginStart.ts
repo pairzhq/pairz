@@ -26,8 +26,6 @@ interface StartFields {
   // Nothing is left to do.
   done?: string;
   at: string;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export default defineCollection<StartFields>({

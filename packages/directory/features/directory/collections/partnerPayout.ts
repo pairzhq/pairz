@@ -30,8 +30,6 @@ interface PartnerPayoutFields {
   heard?: string;
   // From a test mode: no real money.
   sandbox?: true;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export type PartnerPayout = PartnerPayoutFields & { _id: string };

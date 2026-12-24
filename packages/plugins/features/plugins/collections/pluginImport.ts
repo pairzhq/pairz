@@ -26,8 +26,6 @@ interface ImportFields {
   gone?: string;
   // The version someone last said no to.
   refused?: string;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export default defineCollection<ImportFields>({ events: false, indexes: [["space"]] });

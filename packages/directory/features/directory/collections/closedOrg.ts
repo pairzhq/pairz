@@ -12,8 +12,6 @@ interface ClosedOrgFields {
   // As the app said them.
   shares: OrgShares[];
   at: string;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export type ClosedOrg = ClosedOrgFields & { _id: string };

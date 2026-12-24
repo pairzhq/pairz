@@ -44,8 +44,6 @@ interface InstallFields {
   at: string;
   installed?: string;
   updated?: string;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export default defineCollection<InstallFields>({

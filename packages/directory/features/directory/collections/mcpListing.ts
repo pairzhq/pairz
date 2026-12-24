@@ -20,8 +20,6 @@ interface McpListingFields {
   // When it was seen taken down.
   gone?: string;
   at: string;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export type McpListing = McpListingFields & { _id: string };

@@ -1085,7 +1085,8 @@ export const directory: Feature = defineFeature({
           "at",
           "partner",
           "shares"
-        ]
+        ],
+        "additionalProperties": false
       },
     },
     "creditCode": {
@@ -1206,7 +1207,8 @@ export const directory: Feature = defineFeature({
         "required": [
           "at",
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
     },
     "mcpListingSync": {
@@ -1444,7 +1446,8 @@ export const directory: Feature = defineFeature({
           "plugins",
           "terms",
           "title"
-        ]
+        ],
+        "additionalProperties": false
       },
       queries: {
         ...collectionPartner.queries,
@@ -1536,7 +1539,8 @@ export const directory: Feature = defineFeature({
           "month",
           "partner",
           "state"
-        ]
+        ],
+        "additionalProperties": false
       },
     },
     "pluginVersion": {

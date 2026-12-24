@@ -27,8 +27,6 @@ interface PartnerFields {
   // The staff member who made it.
   by: string;
   at: string;
-  // Open: a document may hold other fields.
-  [field: string]: unknown;
 }
 
 export type Partner = PartnerFields & { _id: string };
