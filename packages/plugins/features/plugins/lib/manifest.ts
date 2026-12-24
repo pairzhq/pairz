@@ -9,7 +9,7 @@ import type { Formula, Infer, JSONSchema } from "pairz";
 
 /** Names that end up in ids: lowercase words joined by dashes. */
 const NAME = { type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", maxLength: 64 } as const;
-const NAMES = { type: "array", items: NAME, maxItems: 50 } as const;
+const NAMES = { type: "array", items: NAME, maxItems: 100 } as const;
 const TEXT = { type: "string", minLength: 1, maxLength: 500 } as const;
 /** An event type, or several. */
 const EVENTS = {

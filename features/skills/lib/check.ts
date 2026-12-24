@@ -12,7 +12,7 @@ export const LIMITS = {
   instructions: 100_000,
   file: 500_000,
   path: 200,
-  files: 50,
+  files: 200,
 } as const;
 
 /** The file holding a skill's instructions: never one of its other files. */

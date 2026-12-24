@@ -185,6 +185,22 @@ test("a skill's folder by itself, with what's beside it", async () => {
   assertEquals(made.left, []);
 });
 
+test("a skill's files are counted as they come: too many leave it out whole, pictures don't", async () => {
+  const many = (n: number, end: string) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [`skills/a/f${i}.${end}`, "x"]));
+  const files = { "skills/a/SKILL.md": skill("a"), "skills/b/SKILL.md": skill("b") };
+  const { plugin } = await brought(folderOf("x", { ...files, ...many(200, "md") }));
+  assertEquals(Object.keys(plugin.skills.a.files!).length, 200);
+  const drawn = await brought(
+    folderOf("x", { ...files, ...many(201, "png"), "skills/a/b.md": "b" }),
+  );
+  assertEquals(drawn.plugin.manifest.skills, ["a", "b"]);
+  const { made } = await brought(folderOf("x", { ...files, ...many(201, "md") }));
+  assertEquals([made.manifest.skills, made.left], [["b"], [
+    { what: "skills/a/SKILL.md", why: "unfit", detail: "At most 200 files." },
+  ]]);
+});
+
 test("what a folder says can't take it out of itself, nor be what it isn't", async () => {
   const files: Record<string, string> = {
     ".claude-plugin/plugin.json": JSON.stringify({

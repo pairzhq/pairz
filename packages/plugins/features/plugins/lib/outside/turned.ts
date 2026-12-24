@@ -217,7 +217,8 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   ) => {
     const its = free(skillNameFrom(name) || "skill", skills);
     const kept: { path: string; text: string }[] = [];
-    if (beside.length > SKILL_LIMITS.files) {
+    // A picture or a font doesn't come, so it isn't one too many.
+    if (beside.filter(({ path }) => !NOT_TEXT.test(path)).length > SKILL_LIMITS.files) {
       for (const { path } of beside) told.add(path);
       return leave(what, "unfit", `At most ${SKILL_LIMITS.files} files.`);
     }

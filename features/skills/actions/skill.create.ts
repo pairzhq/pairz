@@ -30,7 +30,7 @@ export default defineAction({
      * @maxLength 100000
      */
     instructions: string;
-    /** @maxItems 50 */
+    /** @maxItems 200 */
     files?: FileInput[];
   }) => {
     const files = input.files ?? [];
