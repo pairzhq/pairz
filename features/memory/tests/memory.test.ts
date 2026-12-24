@@ -141,7 +141,7 @@ async function start(
         down: { embed: () => Promise.reject(new Error("401 Unauthorized")) },
         // One that refuses a text it finds too long, and all that come with it.
         picky: {
-          embed: ({ input }) =>
+          embed: ({ input }: { input: string[] }) =>
             input.some((text) => text.includes("endless"))
               ? Promise.reject(new Error("400 Too long"))
               : Promise.resolve({ vectors: input.map((text) => [text.length, 1]) }),

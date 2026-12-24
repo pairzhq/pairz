@@ -11,6 +11,12 @@
 
 ### Fixed
 
+- **What a use cost is told to platform staff alone, however it's asked.** `usage.org`,
+  `usage.activity` and the `usage.totals` query took `cost`, `costs`, `saved` and `rated` to group
+  by or to filter on, from anyone: the key was the cost, or how many matched said it. They're
+  refused now to whoever sees only prices. Prices, and `saved.price`, are as they were.
+- **A use's time is kept in UTC** (`ctx.use`'s `at`), and one that's no time is refused. Another
+  clock's offset counted it on the wrong day.
 - **A page written to be slow no longer holds the process.** `read_page` took 9 seconds over 100 kB
   of `<`, and 4 times that for each doubling, with nothing else running meanwhile, `timeout`
   included. It now goes over a page once: about a second at most for 2 MB.

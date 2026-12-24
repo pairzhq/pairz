@@ -151,7 +151,7 @@ export type Context = {
    * Stops work that's running: an Action call by id (one a client or a timer
    * started), or what a Processor is doing for a key. It ends as failed with
    * code `cancelled`, and a stopped delivery isn't retried. Its code hears it on
-   * `ctx.signal`, writes nothing from then on, and has a second to end: what it
+   * `ctx.signal`, writes nothing from then on (it can still read), and has a second to end: what it
    * said it used goes on record with that end (`use`). With `event`, a
    * lane stops only while it's delivering that event, or one whose id goes on
    * from it (`<event>:...`); another one's work there goes on. False when nothing was running.

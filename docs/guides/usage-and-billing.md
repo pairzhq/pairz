@@ -191,8 +191,9 @@ the owner's memory, so the check before each model call reads no database.
   and so do steps that start together: each is let through on what was left when it began. The next
   one sees them all.
 - **A plugin's charge is one like any other.** It comes off the same credits and counts in the same
-  budget. A card finished with no credits left still moves, and what it costs is owed. The Billing
-  page says what each plugin charged this month: "Reviews: 4 cards, $20.00".
+  budget. A card finished with no credits left still moves, and what it costs is owed. An org's plan
+  starts the first time anything asks whether it can spend, or a plugin charges it. The Billing page
+  says what each plugin charged this month: "Reviews: 4 cards, $20.00".
 - **Memory only says yes.** Before anyone is stopped, and at least every hour, it's worked out again
   from the events.
 
@@ -271,8 +272,9 @@ Up to 1.0.0-rc.119, uses were documents of a collection apart. The first start m
   with what the store itself says of the documents before they go. If one differs, nothing moves,
   the runtime doesn't start, and the error names the day.
 - **No Processor hears it,** a new one included.
-- **It takes a moment** with a long history, and the app is closed meanwhile. A log line says how
-  many moved and how long it took. Later starts find nothing to move.
+- **It takes a moment** with a long history, and the app is closed meanwhile: some 10 seconds for
+  each 100,000 uses on PostgreSQL, a thousand in memory at a time. A log line says how many moved
+  and how long it took. Later starts find nothing to move.
 - **Back up first.** An earlier release opened on the store afterwards finds no usage.
 
 An app also changes a few things of its own: see "What breaks for apps" in the
