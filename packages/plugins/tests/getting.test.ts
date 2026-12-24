@@ -116,7 +116,12 @@ test("a folder at one exact commit, only what's in it, its license wherever it i
   // With no word of where, the folders there are are said.
   const several = await assertRejects(() => get("acme/tools"), Error);
   assertEquals((several as { code?: string }).code, "pick_one");
-  assertMatch(several.message, /- plugins\/kit\/skills\/triage/);
+  assertMatch(several.message, /- plugins\/kit\/skills\/triage$/);
+  // Of a plugin's own skills only the plugin is said.
+  const main = { ...files, "plugins/kit/.claude-plugin/plugin.json": "{}" };
+  web.repos["acme/tools"].refs.main = main;
+  const outer = await assertRejects(() => get("acme/tools"), Error);
+  assertMatch(outer.message, /bring\.\n- plugins\/kit$/);
   assertEquals(await code(get("https://github.com/acme/tools/tree/main/nope")), "not_found");
   assertEquals(await code(get("https://github.com/acme/tools/tree/nope")), "not_found");
   assertEquals(await code(get("acme/none")), "not_found");

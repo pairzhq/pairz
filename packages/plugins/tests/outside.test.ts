@@ -203,6 +203,17 @@ test("a skill's files are counted as they come: too many leave it out whole, pic
   ]]);
 });
 
+test("one that's too large whole says the folders in it", async () => {
+  const files = Object.fromEntries(
+    Array.from({ length: 9 }, (_, i) => [`skills/a/f${i}.md`, "x".repeat(490_000)]),
+  );
+  const refused = await assertRejects(
+    () => turned(folderOf("x", { "skills/a/SKILL.md": skill("a"), ...files })),
+    Error,
+  );
+  assertStringIncludes(refused.message, "say a folder inside it.\n- skills/a");
+});
+
 test("what a folder says can't take it out of itself, nor be what it isn't", async () => {
   const files: Record<string, string> = {
     ".claude-plugin/plugin.json": JSON.stringify({

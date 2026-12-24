@@ -39,6 +39,27 @@ export function inside(path: string): string | undefined {
   return odd || /[\\\r\n\t]/.test(path) || hides(path) ? undefined : parts.join("/");
 }
 
+/**
+ * The folders of it that are a plugin or a skill, a line each, for whoever has to say which: of
+ * those inside another, only the outer one. Empty when there's none.
+ */
+export function several(paths: string[], within = ""): string {
+  const found = new Set(paths.flatMap((path) => {
+    const [, folder] =
+      /^(.+?)\/(?:\.claude-plugin\/plugin\.json|\.codex-plugin\/plugin\.json|SKILL\.md)$/.exec(
+        path,
+      ) ??
+        [];
+    return folder && inside(folder) ? [within ? `${within}/${folder}` : folder] : [];
+  }));
+  const outer = [...found].sort().filter((one) =>
+    !one.split("/").some((_, n, all) => n > 0 && found.has(all.slice(0, n).join("/")))
+  );
+  const more = outer.length - 100;
+  return outer.slice(0, 100).map((one) => `\n- ${one}`).join("") +
+    (more > 0 ? `\n… and ${more} more` : "");
+}
+
 /** A folder held in memory, each file its text. */
 export const folderOf = (name: string, files: Record<string, string>): OutsideFolder => ({
   name,

@@ -21,7 +21,7 @@ import {
   skillProblems,
 } from "pairz/features/skills/contract";
 import type { IntegrationSaid } from "../manifest.ts";
-import { inside, LIMITS, type OutsideFolder } from "./folder.ts";
+import { inside, LIMITS, type OutsideFolder, several } from "./folder.ts";
 import { plainWords, storable } from "./hidden.ts";
 import { type Left, whyNothing } from "./left.ts";
 import { integrationOf, type ServerSaid } from "./servers.ts";
@@ -153,7 +153,13 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
     if (text.length > LIMITS.file) return void leave(path, "unfit", long);
     total += text.length;
     if (total > LIMITS.total) {
-      throw failure("too_large", `“${folder.name}” is too large to bring here.`, { public: true });
+      throw failure(
+        "too_large",
+        `“${folder.name}” is too large to bring here whole: say a folder inside it.${
+          several([...files.keys()])
+        }`,
+        { public: true },
+      );
     }
     return text;
   };

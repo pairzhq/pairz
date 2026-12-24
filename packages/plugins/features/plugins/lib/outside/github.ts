@@ -7,7 +7,7 @@
  */
 import type { Context } from "pairz";
 import type { Address } from "./address.ts";
-import { type Entry, inside, LIMITS, type OutsideFolder } from "./folder.ts";
+import { type Entry, LIMITS, type OutsideFolder, several } from "./folder.ts";
 import { type Get, getter, type Got, jsonOf, refused, settingsOf, textOf } from "./get.ts";
 import type { Source } from "./source.ts";
 
@@ -196,21 +196,9 @@ export async function fromGithub(
   const large = truncated || files.length > LIMITS.entries;
   // Of one that's too much whole, a folder inside may be what's wanted.
   if (!mine || large) {
-    const folders = [
-      ...new Set(files.flatMap((node) => {
-        const [, folder] =
-          /^(.+?)\/(?:\.claude-plugin\/plugin\.json|\.codex-plugin\/plugin\.json|SKILL\.md)$/
-            .exec(node.path) ?? [];
-        return folder && inside(folder) ? [path ? `${path}/${folder}` : folder] : [];
-      })),
-    ].sort();
-    if (folders.length) {
-      throw refused(
-        "pick_one",
-        `It holds several: say which folder to bring.\n${
-          folders.slice(0, 30).map((one) => `- ${one}`).join("\n")
-        }${folders.length > 30 ? `\n… and ${folders.length - 30} more` : ""}`,
-      );
+    const folders = several(files.map((node) => node.path), path);
+    if (folders) {
+      throw refused("pick_one", `It holds several: say which folder to bring.${folders}`);
     }
   }
   if (large) {
