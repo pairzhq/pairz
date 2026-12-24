@@ -14,8 +14,7 @@
 import { defineCollection, type Infer } from "pairz";
 import type { SCOPE, STATE } from "../lib/state.ts";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
-// reads a record as the contract's `Install`.
+// Code reads a record as the contract's `Install`.
 interface InstallFields {
   // The plugin's name and what people call it, its version, and a hash of all its files: an exact
   // version, whatever it says it is.

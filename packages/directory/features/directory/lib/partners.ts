@@ -18,8 +18,7 @@ import type { Partner } from "../collections/partner.ts";
 
 type Cookies = RouteContext["cookies"];
 
-// One plugin approved for a partner. Its comments are `//`: a doc comment would be a description
-// its schema never had.
+// One plugin approved for a partner.
 export interface PartnerPlugin {
   /** @pattern ^[a-z0-9][a-z0-9-]{0,63}$ */
   name: string;

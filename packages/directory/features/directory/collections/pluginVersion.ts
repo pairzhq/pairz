@@ -8,7 +8,6 @@
 import { defineCollection } from "pairz";
 import type { ExactPlugin } from "../lib/plugins.ts";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface PluginVersionFields {
   plugin: string;
   version: string;

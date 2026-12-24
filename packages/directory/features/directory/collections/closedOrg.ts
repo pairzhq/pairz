@@ -6,7 +6,6 @@
  */
 import { defineCollection } from "pairz";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface ClosedOrgFields {
   partner: string;
   // USD, each due from `at` on as a payment of then is.

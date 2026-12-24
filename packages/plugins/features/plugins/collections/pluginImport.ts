@@ -9,8 +9,7 @@
  */
 import { defineCollection } from "pairz";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
-// reads a record as the contract's `Import`.
+// Code reads a record as the contract's `Import`.
 interface ImportFields {
   plugin: string;
   title: string;

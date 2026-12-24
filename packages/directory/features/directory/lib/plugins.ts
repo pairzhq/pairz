@@ -5,8 +5,7 @@
  */
 
 // One exact version of a plugin: its name, its version, and the hash of all it holds, as the app's
-// plugins compute it, so nothing changed since goes by the same one. Its comments are `//`: a doc
-// comment would be a description its schema never had.
+// plugins compute it, so nothing changed since goes by the same one.
 export interface ExactPlugin {
   /** @pattern ^[a-z0-9][a-z0-9-]{0,63}$ */
   plugin: string;

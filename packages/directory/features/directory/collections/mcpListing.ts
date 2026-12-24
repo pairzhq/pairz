@@ -7,7 +7,6 @@
  */
 import { defineCollection } from "pairz";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface McpListingFields {
   name: string;
   title?: string;

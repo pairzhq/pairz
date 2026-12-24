@@ -8,7 +8,6 @@
 import { defineCollection } from "pairz";
 import type { PartnerPlugin, PartnerTerms } from "../lib/partners.ts";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface PartnerFields {
   // The org that's the partner: one partner an org.
   org: string;
