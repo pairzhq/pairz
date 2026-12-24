@@ -156,6 +156,36 @@ for (const [kind, store] of Object.entries(stores)) {
   });
 }
 
+test("what changed while the registry didn't answer isn't missed once it does", async () => {
+  const { servers, asked, now, fetch } = registry();
+  const name = "com.a/tickets";
+  servers.push({ name, at: OLD, ...remote("https://a.example.com/mcp") });
+  const rt = await opened(memoryStore(), fetch);
+  const { warn } = console;
+  console.warn = () => {};
+  try {
+    await rt.call("mcpListing.refresh", {});
+    await rt.call("test.later", {});
+    // Taken down in the hour that's asked for as it's down itself.
+    servers[0] = { ...servers[0], status: "deleted", at: "2026-06-01T00:30:00Z" };
+    now.fails = 1;
+    await rt.call("mcpListing.refresh", {});
+    await rt.call("mcpListing.refresh", {});
+    assertEquals(
+      asked.slice(1).map((one) => one.get("updated_since")),
+      ["2026-05-31T23:55:00.000Z", "2026-05-31T23:55:00.000Z"],
+    );
+    assertEquals(asked.map((one) => one.get("include_deleted")), [null, "true", "true"]);
+    assertEquals(await rt.call("mcpListing.gone", { names: [name] }), [name]);
+    // All of it read, the next waits its hour.
+    await rt.call("mcpListing.refresh", {});
+    assertEquals(asked.length, 3);
+  } finally {
+    console.warn = warn;
+    await rt.close();
+  }
+});
+
 test("an org searches its directory's copy, and a directory that keeps none says so", async () => {
   const { servers, asked, now, fetch } = registry();
   servers.push({ name: "com.a/tickets", at: OLD, ...remote("https://a.example.com/mcp") });

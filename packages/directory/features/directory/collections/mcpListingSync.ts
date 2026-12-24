@@ -1,7 +1,8 @@
 /**
  * Where the copy of the MCP registry's list is (lib/listings.ts): one
  * document, `registry`: when it began, where the next page is while there's
- * one, since when what changed is asked for, and whether it was ever whole.
+ * one, since when what changed is asked for until all of it is read, and
+ * whether it was ever whole.
  */
 import { defineCollection } from "pairz";
 

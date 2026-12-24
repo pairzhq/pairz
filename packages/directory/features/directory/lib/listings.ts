@@ -74,7 +74,10 @@ async function pageOf(
   address.searchParams.set("limit", String(PAGE));
   address.searchParams.set("version", "latest");
   if (cursor) address.searchParams.set("cursor", cursor);
-  if (since) address.searchParams.set("updated_since", since);
+  if (since) {
+    address.searchParams.set("updated_since", since);
+    address.searchParams.set("include_deleted", "true");
+  }
   await allowed(address, resolve);
   const response = await ctx.fetch(address.toString(), {
     headers: { accept: "application/json", "user-agent": "pairz" },
@@ -148,13 +151,15 @@ export async function refresh(ctx: Context): Promise<{ kept: number; whole: bool
   const syncs = ctx.db.collection<McpListingSync>("mcpListingSync");
   let sync = await syncs.findOne({ _id: SYNC });
   const now = Date.now();
-  if (sync?.whole && !sync.cursor && now - Date.parse(sync.began) < HOUR) {
+  const { cursor, since: unread } = sync ?? {};
+  if (sync?.whole && !cursor && !unread && now - Date.parse(sync.began) < HOUR) {
     return { kept: 0, whole: true };
   }
-  if (!sync?.cursor) {
-    const since = sync?.whole
-      ? new Date(Date.parse(sync.began) - OVERLAP).toISOString()
-      : undefined;
+  if (!sync || !cursor) {
+    // What changed since the last one that was read to its end: one that wasn't is read again
+    // from where it was to start, so nothing taken down meanwhile is missed.
+    const since = unread ??
+      (sync?.whole ? new Date(Date.parse(sync.began) - OVERLAP).toISOString() : undefined);
     sync = {
       _id: SYNC,
       began: new Date(now).toISOString(),
