@@ -6,20 +6,10 @@
  * small form: its name, what it's for, and any fields of its own.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-  Button,
-  go,
-  IconButton,
-  InlineEdit,
-  Input,
-  Kbd,
-  type MenuItem,
-  message,
-  Textarea,
-} from "pairz/web";
+import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
 import type { Board } from "../../contract.ts";
 import { boardPath, boardsTab } from "../../contract.ts";
-import { MOD, Sheet } from "./card-sheet.tsx";
+import { MOD, Sheet, SheetHead } from "./card-sheet.tsx";
 import { complete, type FieldDraft, FieldsEditor, toCreate } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
 import { say } from "./words.ts";
@@ -218,15 +208,10 @@ export function DeleteBoard(
   return (
     <Sheet open onClose={onClose} label={`Delete ${board.name}`}>
       <div className="card-sheet">
-        <header className="card-sheet-head">
-          <span className="card-sheet-where">
-            <Glyph name="board" size={15} />
-            Delete “{board.name}”?
-          </span>
-          <span className="card-sheet-head-end">
-            <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
-          </span>
-        </header>
+        <SheetHead close={onClose}>
+          <Glyph name="board" size={15} />
+          Delete “{board.name}”?
+        </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
             {cards
@@ -315,15 +300,10 @@ export function NewBoard(
           void make();
         }}
       >
-        <header className="card-sheet-head">
-          <span className="card-sheet-where">
-            <Glyph name="board" size={15} />
-            New board in {where}
-          </span>
-          <span className="card-sheet-head-end">
-            <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
-          </span>
-        </header>
+        <SheetHead close={onClose}>
+          <Glyph name="board" size={15} />
+          New board in {where}
+        </SheetHead>
         <div className="card-sheet-body">
           <Input
             ref={named}

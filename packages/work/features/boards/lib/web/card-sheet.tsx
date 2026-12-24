@@ -34,6 +34,7 @@ import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
 import { dayOf, dueShown, hueOf, type Names, type Someone, someoneOf, type Team } from "./shown.ts";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -77,6 +78,19 @@ export function Sheet(
 }
 
 /** What a card's sheet edits: its fields, as a new card's draft or a card's. */
+/** A sheet's head: what it's about, and closing it, after what `more` there is to do. */
+export const SheetHead = (
+  { close, more, children }: { close(): void; more?: ReactNode; children: ReactNode },
+): ReactNode => (
+  <header className="card-sheet-head">
+    <span className="card-sheet-where">{children}</span>
+    <span className="card-sheet-head-end">
+      {more}
+      <IconButton icon="close" label={say("close")} size="sm" onClick={close} />
+    </span>
+  </header>
+);
+
 type Draft = {
   title: string;
   column: string;
@@ -323,17 +337,14 @@ export function CardSheet(
 
   return (
     <div className="card-sheet">
-      <header className="card-sheet-head">
-        <span className="card-sheet-where">
-          <Glyph name="board" size={15} />
-          <a href={boardPath(board._id, space)}>{board.name}</a>
-          {making ? <span>· New card</span> : null}
-        </span>
-        <span className="card-sheet-head-end">
-          {card ? <Menu label="This card: more" align="end" size="sm" items={more} /> : null}
-          <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
-        </span>
-      </header>
+      <SheetHead
+        close={onClose}
+        more={card ? <Menu label="This card: more" align="end" size="sm" items={more} /> : null}
+      >
+        <Glyph name="board" size={15} />
+        <a href={boardPath(board._id, space)}>{board.name}</a>
+        {making ? <span>· New card</span> : null}
+      </SheetHead>
       <div className="card-sheet-body">
         <Textarea
           ref={titleRef}

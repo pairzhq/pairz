@@ -25,9 +25,8 @@ import {
 } from "pairz/web";
 import type { Board, BoardColumnItem, Column } from "../../contract.ts";
 import { stageOf } from "../columns.ts";
-import { Sheet } from "./card-sheet.tsx";
+import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
-import { say } from "./words.ts";
 
 /** What another feature adds to a column's menu, and what each column has of it (`marks`), by id. */
 export type ColumnItem = Omit<BoardColumnItem, "marks"> & { marks: Record<string, string> };
@@ -258,20 +257,10 @@ export function ColumnView(
             label={`${column.name}: ${opened.title}`}
           >
             <div className="card-sheet">
-              <header className="card-sheet-head">
-                <span className="card-sheet-where">
-                  <StageMark stage={stageOf(column)} />
-                  {column.name} · {opened.title}
-                </span>
-                <span className="card-sheet-head-end">
-                  <IconButton
-                    icon="close"
-                    label={say("close")}
-                    size="sm"
-                    onClick={() => setOpened(undefined)}
-                  />
-                </span>
-              </header>
+              <SheetHead close={() => setOpened(undefined)}>
+                <StageMark stage={stageOf(column)} />
+                {column.name} · {opened.title}
+              </SheetHead>
               <div className="card-sheet-body">
                 <LazyView
                   kind={opened.view}
@@ -402,15 +391,10 @@ function RemoveColumn(
           }
         }}
       >
-        <header className="card-sheet-head">
-          <span className="card-sheet-where">
-            <StageMark stage={stageOf(column)} />
-            Remove “{column.name}”
-          </span>
-          <span className="card-sheet-head-end">
-            <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
-          </span>
-        </header>
+        <SheetHead close={onClose}>
+          <StageMark stage={stageOf(column)} />
+          Remove “{column.name}”
+        </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
             It has {total} card{total === 1 ? "" : "s"}. Move {total === 1 ? "it" : "them"} to:
