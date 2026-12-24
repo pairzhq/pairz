@@ -9982,7 +9982,7 @@ An event that may start a routine, as `routine.starts` answers: its type, and ho
 
 ```ts
 import { normalize } from "pairz/features/routines/contract";
-function normalize(given: Given, now?): Schedule
+function normalize(given: Given, now?: number): Schedule
 ```
 
 A schedule as given, checked and completed: its timezone (UTC when none
