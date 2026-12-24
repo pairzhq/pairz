@@ -1,9 +1,9 @@
 /**
  * The routines feature's contract: what features built on it may import: the
  * shapes of a routine, a run of one, a schedule, and an entry of the
- * `routineEvents` resource (an event that may start one), of the
- * `routines` one (its settings) and of the `routineChecks` one (what a
- * routine answers to of another feature's, and whether it's still there);
+ * `routineEvents` resource (an event that may start one, and whether what
+ * the routine answers to is still there) and of the `routines` one (its
+ * settings);
  * a routine's page (`routinePath`); and a schedule as given, checked
  * (`normalize`: it throws what's wrong with one). The rest is reached by
  * name: its queries (`routine.list`, `routine.runs`, `routine.starts`), its Actions
@@ -20,7 +20,7 @@ import type { Schedule } from "./lib/schedule.ts";
 export type { Schedule };
 export type { Ref, RoutineEvent } from "./lib/about.ts";
 export { type Given as GivenSchedule, normalize } from "./lib/schedule.ts";
-export { type Call, type RoutineCheck, routinePath, type RoutineSettings } from "./lib/routines.ts";
+export { type Call, routinePath, type RoutineSettings } from "./lib/routines.ts";
 
 /** A `routinePanels` resource: a View drawn on a routine's page. */
 export type RoutinePanel = { view: string; order?: number };

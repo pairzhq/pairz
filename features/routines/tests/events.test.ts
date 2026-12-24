@@ -1131,18 +1131,15 @@ each("paused by something else, it says why; resumed, events start it again", as
       routine,
       schedule: { kind: "event", on: "job.created" },
       post: "card",
-      key: "doc.customer",
     }, { actor: ana });
     assertEquals((await listed(s, routine)).next, undefined);
-    // One chat for each value of its key.
-    await add(s, { _id: "k1", in: s.space, customer: "x" });
-    await s.settle();
-    await add(s, { _id: "k2", in: s.space, customer: "x" });
-    await s.settle();
-    await add(s, { _id: "k3", in: s.space, customer: "y" });
-    await s.settle();
-    const [k3, k2, k1] = await runs(s, routine);
-    assertEquals([k1.thread === k2.thread, k2.thread === k3.thread], [true, false]);
+    // One chat for each document.
+    for (const _id of ["k1", "k2"]) {
+      await add(s, { _id, in: s.space });
+      await s.settle();
+    }
+    const [k2, k1] = await runs(s, routine);
+    assert(k1.thread && k2.thread && k1.thread !== k2.thread);
   } finally {
     await s.rt.close();
   }
@@ -1151,15 +1148,15 @@ each("paused by something else, it says why; resumed, events start it again", as
 each("what a routine answers to is gone: it isn't turned on, whoever's it is", async (make) => {
   let gone: string | undefined;
   const asked: unknown[] = [];
+  const says = (routine: { in: string; schedule: unknown }) => {
+    asked.push(routine.in);
+    return gone;
+  };
   const s = await start(make, {
-    routineChecks: {
-      list: {
-        gone: (routine: { in: string; schedule: unknown }) => {
-          asked.push(routine.in);
-          return gone;
-        },
-      },
-      none: null,
+    // Asked once, whatever the events it's said of.
+    routineEvents: {
+      "job.created": { title: "A job is made", gone: says },
+      "job.updated": { title: "A job changes", gone: says },
     },
   });
   try {
@@ -1170,13 +1167,14 @@ each("what a routine answers to is gone: it isn't turned on, whoever's it is", a
     await s.settle();
     assertEquals(await outcomes(s, routine), []);
     gone = "Its list was deleted.";
-    const says = async (promise: Promise<unknown>) => {
+    assertEquals(asked, [s.space], "once");
+    const refuses = async (promise: Promise<unknown>) => {
       const error = await assertRejects(() => promise);
       assertStringIncludes((error as Error).message, "Its list was deleted. Bring it back");
     };
-    await says(s.rt.call("routine.resume", { routine }, { actor: ana }));
-    await says(create(s, paused));
-    await says(
+    await refuses(s.rt.call("routine.resume", { routine }, { actor: ana }));
+    await refuses(create(s, paused));
+    await refuses(
       s.rt.call("routine.update", { routine, schedule: entering("todo") }, { actor: ana }),
     );
     // On time, it answers to nothing of anyone's.

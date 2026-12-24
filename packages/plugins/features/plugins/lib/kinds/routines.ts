@@ -13,9 +13,8 @@ import { agrees } from "../differ.ts";
 type Its = Part & { said: RoutineSaid };
 type Event = { kind?: unknown; on?: unknown; where?: unknown };
 
-const input = ({ said: { key: _, chatKey, agent, routine, ...said } }: Its, { names }: Place) => ({
+const input = ({ said: { key: _, agent, routine, ...said } }: Its, { names }: Place) => ({
   ...filled(said, names),
-  ...(chatKey === undefined ? {} : { key: chatKey }),
   ...(agent === undefined ? {} : { agent: names.agent[agent] ?? agent }),
   ...(routine === undefined ? {} : { routine: names.routine[routine] ?? routine }),
 });
@@ -114,7 +113,6 @@ export const routines: PartKind<Its> = {
       "tool",
       "routine",
       "post",
-      "key",
       "chatName",
     ]),
   would(part, place, now) {
@@ -133,7 +131,6 @@ export const routines: PartKind<Its> = {
     const same = now && scheduled(schedule, now.schedule as Record<string, unknown>) !== schedule;
     await ctx.call("routine.update", {
       post: "same",
-      key: "",
       chatName: "",
       ...said,
       ...(same ? {} : { schedule }),

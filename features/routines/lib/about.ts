@@ -6,7 +6,8 @@
  * collection, or `{doc.title}`, whatever it is (`filled`, `filledIn`). The
  * rest of it follows what an agent is asked, as content (`contentOf`).
  */
-import { type Event, valueAt } from "../../../runtime/mod.ts";
+import { type Context, type Event, valueAt } from "../../../runtime/mod.ts";
+import type { Routine } from "../collections/routine.ts";
 
 /** A document, by its collection and id: what a run is about, as it's kept. */
 export type Ref = {
@@ -28,9 +29,18 @@ export type About = {
 /**
  * A `routineEvents` resource entry, by event type (`card.updated`): that this event may start
  * routines. `title` is how people read it ("A card changes"). `space` is where its data says the
- * space it happened in, for an event that isn't a shared collection's change (`order.in`).
+ * space it happened in, for an event that isn't a shared collection's change (`order.in`). `gone`
+ * says, as a sentence, why nothing would start a routine that answers to it now (its column was
+ * removed), or nothing when it's all there: asked before one is made, changed or turned on again.
  */
-export type RoutineEvent = { title: string; space?: string };
+export type RoutineEvent = {
+  title: string;
+  space?: string;
+  gone?(
+    routine: Pick<Routine, "in" | "schedule">,
+    ctx: Context,
+  ): string | undefined | Promise<string | undefined>;
+};
 
 export const eventsOf = (resources: Record<string, unknown>) =>
   (resources.routineEvents ?? {}) as Record<string, RoutineEvent | null>;

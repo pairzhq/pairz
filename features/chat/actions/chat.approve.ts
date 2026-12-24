@@ -76,7 +76,7 @@ export default defineAction({
         at: now,
       });
     }
-    await told(ctx, asked, `${said(answer, asked)}: ${asked.detail}`, answer !== "deny");
+    await told(ctx, asked, `${said(answer, asked)}: ${asked.detail}`);
     // What else of this agent's waits on the same kind of work that this yes covers: answered too.
     if (answer === "thread" || answer === "always") {
       const covered = await approvals.find({
@@ -96,7 +96,7 @@ export default defineAction({
           { $set: { status: "allowed", grant: answer, decided: now } },
         );
         if (modifiedCount) {
-          await told(ctx, other, `${said(answer, other)}: ${other.detail}`, true);
+          await told(ctx, other, `${said(answer, other)}: ${other.detail}`);
         }
       }
     }

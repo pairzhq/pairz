@@ -18,7 +18,7 @@
  *   reads the board knows.
  * - **A column that's gone:** its board deleted or archived, or the column
  *   taken off anyway, its routines pause and say why (the Processor
- *   `column.gone`), and turning one on again is refused (`routineChecks`)
+ *   `column.gone`), and turning one on again is refused (`gone`)
  *   until it's back or the routine starts on something else.
  *
  * Its front end is `columnActionsWeb` (`@pairz/work/web`): "When a card

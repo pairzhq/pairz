@@ -262,7 +262,7 @@ export const ranAgain = (ctx: { callId: string }): boolean => ctx.callId.endsWit
 /**
  * The answer, in the conversation, as part of what set it going: a reply to
  * the agent's question, when its turn waits on it (it goes on from there). A
- * run with no agent hears it as an event instead (`allowed`: whether it was a yes).
+ * run with no agent hears of it as an event instead.
  * It's for whom the agent was working: where someone else answers (a
  * computer's owner), the message is that person's (as staff, when they're
  * in the org as staff), saying who did.
@@ -271,14 +271,11 @@ export async function told(
   ctx: Context,
   asked: Approval,
   text: string,
-  allowed: boolean,
 ): Promise<void> {
   if (asked.run) {
     return await ctx.emit("approval.answered", {
       approval: asked._id,
       run: asked.run,
-      call: asked.call!,
-      allowed,
     });
   }
   const me = ctx.actor!.id;
@@ -321,7 +318,7 @@ export async function withdraw(ctx: Context, filter: Record<string, unknown>): P
     $set: { status: "denied", decided: new Date().toISOString() },
   });
   await approvals.deleteMany({ $and: [filter, { _id: { $nin: _id.$in } }] });
-  for (const asked of waiting) await told(ctx, asked, `No: ${asked.detail}`, false);
+  for (const asked of waiting) await told(ctx, asked, `No: ${asked.detail}`);
 }
 
 /** A yes for what a person set up to run, for one agent's kind of work on one thing. */
@@ -369,6 +366,6 @@ export async function letOrigin(ctx: Context, l: Letting): Promise<void> {
     const { modifiedCount } = await approvals.updateOne({ _id: asked._id, status: "pending" }, {
       $set: { status: "allowed", grant: "origin", decided: now },
     });
-    if (modifiedCount) await told(ctx, asked, `${said("origin", asked)}: ${asked.detail}`, true);
+    if (modifiedCount) await told(ctx, asked, `${said("origin", asked)}: ${asked.detail}`);
   }
 }

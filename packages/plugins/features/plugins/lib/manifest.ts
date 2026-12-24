@@ -122,8 +122,6 @@ export const MANIFEST = {
           /** Or another of its routines to run, by its key. */
           routine: TEXT,
           post: { type: "string" },
-          /** With one chat for each document that starts it: the field that tells them apart. */
-          chatKey: TEXT,
           chatName: { type: "string" },
         },
         required: ["name", "schedule"],

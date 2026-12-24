@@ -17,7 +17,6 @@ import collectionRoutineRun from "./collections/routineRun.ts";
 import processorRoutineAnswered from "./processors/routine.answered.ts";
 import processorRoutineStart from "./processors/routine.start.ts";
 import resourceOrigins from "./resources/origins.ts";
-import resourceRoutineChecks from "./resources/routineChecks.ts";
 import resourceRoutineEvents from "./resources/routineEvents.ts";
 import resourceRoutines from "./resources/routines.ts";
 import resourceShared from "./resources/shared.ts";
@@ -102,10 +101,6 @@ export const routines: Feature = defineFeature({
           "in": {
             "type": "string",
             "minLength": 1
-          },
-          "key": {
-            "type": "string",
-            "maxLength": 120
           },
           "name": {
             "type": "string",
@@ -386,10 +381,6 @@ export const routines: Feature = defineFeature({
             "type": "string",
             "maxLength": 120
           },
-          "key": {
-            "type": "string",
-            "maxLength": 120
-          },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -529,9 +520,6 @@ export const routines: Feature = defineFeature({
             "type": "string"
           },
           "in": {
-            "type": "string"
-          },
-          "key": {
             "type": "string"
           },
           "last": {
@@ -745,7 +733,6 @@ export const routines: Feature = defineFeature({
   },
   resources: {
     "origins": resourceOrigins,
-    "routineChecks": resourceRoutineChecks,
     "routineEvents": resourceRoutineEvents,
     "routines": resourceRoutines,
     "shared": resourceShared,

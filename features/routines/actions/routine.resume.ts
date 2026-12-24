@@ -2,7 +2,7 @@
  * `routine.resume`, by its maker or a manager of its space: its timer is
  * set again, as its maker, from now; a once whose time has passed needs a
  * new one first. One that events start hears them again,
- * if what it answers to is still there (`routineChecks`).
+ * if what it answers to is still there (its event's `gone`).
  */
 import { defineAction, people } from "../../../runtime/mod.ts";
 import { arm, asked, type ById, editable, invalid, started, timing } from "../lib/routines.ts";

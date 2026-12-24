@@ -7,8 +7,6 @@ import { defineEvent } from "../../../runtime/mod.ts";
 
 export default defineEvent<{
   approval: string;
-  // The run that waits, and its call that asked.
+  // The run that waits.
   run: string;
-  call: string;
-  allowed: boolean;
 }>({ description: "A person answered what a run with no agent waits on" });

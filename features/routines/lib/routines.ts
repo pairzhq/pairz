@@ -8,7 +8,7 @@
  * `started`).
  */
 import type { Context, Infer } from "../../../runtime/mod.ts";
-import { byEvent, failure, personOf, principalOf, valueAt } from "../../../runtime/mod.ts";
+import { byEvent, failure, personOf, principalOf } from "../../../runtime/mod.ts";
 import { SEND, sourcedTools, type Team, type Tool, toolsOf } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import { type About, calledOf, eventsOf, filled, names } from "./about.ts";
@@ -21,7 +21,7 @@ export const forbidden = (message: string) => failure("forbidden", message, { pu
 
 // Where a routine posts, and how a run went: bare enums, as routines' schemas have always said
 // them (a type would add `type: "string"`), for the types to name (`Infer<typeof POST>`).
-// `card` is one chat for each document that starts it (or each value of `key`).
+// `card` is one chat for each document that starts it.
 export const POST = { enum: ["new", "same", "card"] } as const;
 // `sent`: its message went; `done`: its tool ran, or the routine it runs started; `waiting`: its
 // tool waits for someone's yes; `refused`: it didn't start (a loop, the hour's most), or its tool
@@ -65,10 +65,6 @@ export type RoutineInput = {
   tool?: Call;
   schedule: Infer<typeof scheduleSchema>;
   post?: Infer<typeof POST>;
-  // With `post: "card"`: a path in its event's data, for one chat each value rather than each
-  // document (`doc.customer`).
-  /** @maxLength 120 */
-  key?: string;
   /** @maxLength 120 */
   chatName?: string;
 };
@@ -122,12 +118,9 @@ export type ById = {
   routine: string;
 };
 
-/** Which chat a run about something posts in, where there's one for each: its document's, or its value at `key`. */
-export function keyOf(routine: Pick<Routine, "post" | "key">, about: About): string | undefined {
-  if (routine.post !== "card") return undefined;
-  const value = routine.key ? valueAt(about.data, routine.key) : about.ref?.id;
-  return value === undefined || value === null ? undefined : String(value);
-}
+/** Which chat a run about something posts in, where there's one for each document: its own. */
+export const keyOf = ({ post }: Pick<Routine, "post">, about: About): string | undefined =>
+  post === "card" ? about.ref?.id : undefined;
 
 /** The timer that runs a routine. */
 export const timerOf = (routine: string) => `routine:${routine}`;
@@ -253,24 +246,13 @@ export async function worked(
 }
 
 /**
- * A `routineChecks` resource: what a routine answers to that's another feature's (a board's
- * column). `gone` says, as a sentence, why nothing would start it there now, or nothing when
- * it's all there: asked before one is made, changed or turned on again.
- */
-export type RoutineCheck = {
-  gone(
-    routine: Pick<Routine, "in" | "schedule">,
-    ctx: Context,
-  ): string | undefined | Promise<string | undefined>;
-};
-
-/**
  * Throws unless what a schedule waits for can happen: the app lets each event it names start a
- * routine (`routineEvents`), and what it answers to is still there (`routineChecks`).
+ * routine (`routineEvents`), and none of them says that what it answers to is `gone`.
  */
 export async function started(ctx: Context, space: string, schedule: Schedule): Promise<Schedule> {
   if (schedule.kind !== "event") return schedule;
-  const known = Object.entries(eventsOf(ctx.resources)).flatMap(([type, e]) => e ? [type] : []);
+  const events = eventsOf(ctx.resources);
+  const known = Object.entries(events).flatMap(([type, e]) => e ? [type] : []);
   const other = schedule.on.find((type) => !known.includes(type));
   if (other !== undefined) {
     throw invalid(
@@ -279,9 +261,8 @@ export async function started(ctx: Context, space: string, schedule: Schedule): 
         : "No event starts routines in this app.",
     );
   }
-  const checks = (ctx.resources.routineChecks ?? {}) as Record<string, RoutineCheck | null>;
-  for (const check of Object.values(checks)) {
-    const why = await check?.gone({ in: space, schedule }, ctx);
+  for (const gone of new Set(schedule.on.map((type) => events[type]?.gone))) {
+    const why = await gone?.({ in: space, schedule }, ctx);
     if (why) throw invalid(`${why} Bring it back, or change what starts the routine.`);
   }
   return schedule;

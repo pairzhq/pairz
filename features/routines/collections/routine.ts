@@ -42,9 +42,8 @@ interface RoutineFields {
   // When (see lib/schedule.ts).
   schedule: Record<string, unknown>;
   // Where it posts: always the same chat, a new one each run, or one for each document that
-  // starts it (`key`: for each value at that path of its event's data instead).
+  // starts it.
   post: Infer<typeof POST>;
-  key?: string;
   // The same chat: the one it was made from, or else its first run's.
   thread?: string;
   // A new chat's name: `{name}`, `{date}`, `{time}` and `{run}` are filled in each run.
@@ -92,7 +91,6 @@ export type Routine = {
   routine?: string;
   schedule: Schedule;
   post: "new" | "same" | "card";
-  key?: string;
   chatName?: string;
   thread?: string;
   paused?: string;

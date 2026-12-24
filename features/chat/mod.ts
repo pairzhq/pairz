@@ -2361,13 +2361,7 @@ export const chat: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
-          "allowed": {
-            "type": "boolean"
-          },
           "approval": {
-            "type": "string"
-          },
-          "call": {
             "type": "string"
           },
           "run": {
@@ -2375,9 +2369,7 @@ export const chat: Feature = defineFeature({
           }
         },
         "required": [
-          "allowed",
           "approval",
-          "call",
           "run"
         ],
         "additionalProperties": false

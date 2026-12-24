@@ -89,12 +89,11 @@ export default defineAction({
         found._id,
       )
       : { text: found.text, agent: found.agent, tool: found.tool, routine: found.routine };
-    const { text: _, agent: __, tool: ___, routine: ____, chatName, key, ...rest } = found;
+    const { text: _, agent: __, tool: ___, routine: ____, chatName, ...rest } = found;
     // A chat for each document is for events: back on time, it's one chat again.
     const post = input.post ??
       (found.post === "card" && schedule.kind !== "event" ? "same" : found.post);
     const named = input.chatName === undefined ? chatName : input.chatName.trim();
-    const keyed = input.key === undefined ? key : input.key.trim();
     const next: Routine = {
       ...rest,
       ...work,
@@ -103,7 +102,6 @@ export default defineAction({
       schedule,
       by: adopt ? me : found.by,
       ...(named ? { chatName: named } : {}),
-      ...(keyed && post === "card" ? { key: keyed } : {}),
     };
     const did = doing(next) !== doing(found);
     // Its timer is set again when its schedule, or who it runs as, changed; unless it's paused.
@@ -117,7 +115,6 @@ export default defineAction({
       tool: next.tool,
       routine: next.routine,
       post: next.post,
-      key: next.key,
       chatName: next.chatName,
       schedule: next.schedule,
       by: next.by,

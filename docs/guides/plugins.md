@@ -116,8 +116,7 @@ A field is `text`, a `number`, a `date`, a `choice` of its `options`, a `checkbo
 A routine does one thing: `text` to an `agent`, a `tool` to call (`{ "name", "input" }`), or another
 `routine` of the plugin's, by its `key`. Without a `key`, it's the name made one: `Weekly summary`
 is `weekly-summary`. The rest is as [routines](../reference/features/routines.md) have it in the
-app: when it runs (`schedule`), where it posts (`post`, `chatName`, and `chatKey`, which is their
-`key`).
+app: when it runs (`schedule`), where it posts (`post`, `chatName`).
 
 Where the app's routines start on events, a column can do something:
 

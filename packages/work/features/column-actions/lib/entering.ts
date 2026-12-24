@@ -73,7 +73,6 @@ export function fieldsOf(routine: Routine): string[] {
     ...new Set([
       ...[...JSON.stringify(where ?? {}).matchAll(/"doc\.fields\.([\w-]+)/g)].map((m) => m[1]),
       ...[...said.matchAll(/\{(?:card|doc)\.fields\.([\w-]+)/g)].map((m) => m[1]),
-      ...(/^doc\.fields\.([\w-]+)/.exec(routine.key ?? "")?.slice(1) ?? []),
     ]),
   ];
 }

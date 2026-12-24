@@ -377,7 +377,7 @@ await runtime.call("routine.create", {
   written (`literal: ["command"]` on the tool, as the terminal's is) isn't filled in: whoever writes
   the document would choose what runs.
 - **Where it posts** (`post`): always the `same` chat, a `new` one each run, or one for each
-  document (`card`; `key` names another path in the event's data, such as `doc.customer`).
+  document (`card`).
 - **Only its own space's events start it.** A shared collection's change happened where its document
   lives. Any other event says where in its entry (`space`); without it, the app doesn't start.
 - **It runs as its maker, in its space.** Its maker must be able to read the document. Work an event
@@ -403,9 +403,9 @@ Boards have this built in: with `@pairz/work`'s
 [`columnActions`](../reference/features/column-actions.md), the card events are named already, and a
 column's menu says what happens when a card enters it.
 
-A feature whose routines answer to something of its own (a column) says when that's gone, in
-`routineChecks`: `{ column: { gone: (routine, ctx) => "Its column was removed." } }`. One isn't made
-or turned on again until it says nothing. On the web, its page can show routines' own form, the View
+A feature whose routines answer to something of its own (a column) says when that's gone, on the
+event's entry: `gone: (routine, ctx) => "Its column was removed."`. One isn't made or turned on
+again until it says nothing. On the web, its page can show routines' own form, the View
 `routine.form`, with what starts one already said (`RoutineFormHints`, in the contract).
 
 `routine.run` runs one now. One that events start takes what to run it about:

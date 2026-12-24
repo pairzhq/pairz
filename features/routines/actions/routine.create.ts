@@ -77,7 +77,6 @@ export default defineAction({
         ...work,
         schedule,
         post,
-        ...(post === "card" && input.key?.trim() ? { key: input.key.trim() } : {}),
         ...(chat ? { thread: chat._id } : {}),
         ...(chatName ? { chatName } : {}),
         by,

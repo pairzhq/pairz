@@ -100,9 +100,9 @@
   once the column is back or it starts on something else.
 - **`read_board` tells agents which columns start work** when a card enters them, and what.
 - **For features:** a `boardUses` entry may say that a column `starts` it. A `boardColumnItems`
-  entry may mark columns (`marks`). `routineChecks` says when what a routine answers to is gone, and
-  the View `routine.form` is the form a routine is made with, where a feature says what starts it
-  (`RoutineFormHints`).
+  entry may mark columns (`marks`). `gone` on a `routineEvents` entry says when what a routine
+  answers to is gone, and the View `routine.form` is the form a routine is made with, where a
+  feature says what starts it (`RoutineFormHints`).
 - **An integration's tools ask first.** A tool that may change something (its server doesn't say it
   only reads) now waits for its person's yes, on a card in the chat: once, in this conversation, for
   this routine, always, or no. Until now the page said so and the tool ran anyway. What you let
