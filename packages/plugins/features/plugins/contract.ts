@@ -5,14 +5,16 @@
  * is wrong with one for an app (`check`, `appOf`); an install record
  * (`Install`), and what screens show of a plugin (`Listed`, `Shown`). The
  * rest is reached by name: its collection (`pluginInstall`) and its Actions
- * (`plugin.install`, `plugin.list`, `plugin.get`, and `plugin.adopt`, for an
- * app's `upgrades`). An app offers its plugins in the `plugins` resource, each
- * by its name, and says which one new orgs start with in `pluginDefaults`.
+ * (`plugin.install`, `plugin.update`, `plugin.remove`, `plugin.list`,
+ * `plugin.get`, and `plugin.adopt`, for an app's `upgrades`). An app offers
+ * its plugins in the `plugins` resource, each by its name, and says which one
+ * new orgs start with in `pluginDefaults`.
  */
 import type { Formula } from "./lib/manifest.ts";
 import type { Teammate } from "pairz/features/spaces/contract";
 import type { Attempt, KindName } from "./lib/kinds/kind.ts";
 import type { Plugin } from "./lib/plugin.ts";
+import type { Difference } from "./lib/differ.ts";
 
 export { type App, appOf } from "./lib/app.ts";
 export { check } from "./lib/check.ts";
@@ -45,15 +47,25 @@ export type Install = {
   /** The space it's in; `*`, the whole org. */
   space: string;
   by: string;
-  state: "installing" | "installed" | "removing";
-  /** Why an install stopped; empty once it went on. */
+  /** `removed`, it's what a plugin left: its boards, for the next install to find. */
+  state: "installing" | "installed" | "updating" | "removing" | "removed";
+  /** Why the work on it stopped; empty once it went on. */
   problem?: string;
   /** Each part's id: `parts.agents.checker` is `checker-2`. */
   parts: ByPart<string>;
-  /** Each part's hash as it was installed. */
+  /** Each part's hash as the plugin wrote it: one that has another now, someone changed. */
   hashes: ByPart<string>;
-  /** Those that were there before it. */
-  found?: ByPart<boolean>;
+  /** What each was written from (a hash; a board's, whole): another version's differs, or doesn't. */
+  said: ByPart<unknown>;
+  /** What it reaches and charges, as someone last said yes to. */
+  agreed: Terms;
+  /** Those that were there before it; an agent of the whole org's, the spaces it worked in already. */
+  found: ByPart<true | string[]>;
+  /**
+   * The whole org's install this space's hangs from: it has the skills, the
+   * agents and the integrations, and this one what each space has of its own.
+   */
+  under?: string;
   /**
    * The whole org's: the app's agents it brings to every space, the one to
    * talk to first first, and those the org took off its team.
@@ -65,10 +77,11 @@ export type Install = {
   rev: number;
   at: string;
   installed?: string;
+  updated?: string;
 };
 
 /** Where a plugin stands in a space. */
-export type State = "offered" | Install["state"];
+export type State = "offered" | Exclude<Install["state"], "removed">;
 
 /** A plugin as a space's list shows it. */
 export type Listed = {
@@ -80,12 +93,14 @@ export type Listed = {
   icon?: string;
   maker?: string;
   state: State;
-  /** It's installed for the whole org, not in this space alone. */
+  /** It's installed for the whole org. In a space it's `offered` until it's turned on there. */
   everywhere?: true;
   /** How many of each kind it adds. */
   adds: Partial<Record<KindName, number>>;
   /** Whether using it costs something of its own. */
   charges: boolean;
+  /** The app offers another version than the one installed. */
+  newer?: true;
 };
 
 /** What a plugin takes from the credits, as people read it before they install it. */
@@ -100,8 +115,55 @@ export type Charge = {
   per: "event" | "once" | "use";
 };
 
+/** An outside service a plugin reaches: its address, and the tools it's asked for. */
+export type Reached = { name: string; url: string; tools: string[] };
+
+/** What a plugin reaches and charges, as someone says yes to it. */
+export type Terms = {
+  /** The app's tools its agents and routines use, and the app's agents it brings. */
+  tools: string[];
+  agents: string[];
+  integrations: Reached[];
+  /** The events that start its routines. */
+  events: string[];
+  /** `rule`: a hash of all else that says what it's for, and how much. */
+  charges: (Charge & { rule: string })[];
+};
+
+/** What another version reaches or charges past what was agreed to: someone says yes to it. */
+export type Asks = Omit<Terms, "charges"> & {
+  /** Prices that are new, or not what they were. */
+  charges: { now: Charge; before?: Charge }[];
+  /** Prices of its agents' work that go, which leaves it at the usual price. */
+  usual: Charge[];
+};
+
+/** One of a plugin's parts, as Actions name it (`agents/checker`) and as people do. */
+export type Named = { part: string; kind: KindName; name: string };
+
+/** What another version would do to what's installed. */
+export type Update = {
+  version: string;
+  adds: Named[];
+  changes: Named[];
+  /** Those it hasn't any more: they go. */
+  drops: Named[];
+  /** Those someone changed, or took away: they stay so. */
+  keeps: Named[];
+  /** What it asks before: `plugin.update` takes the version, as `confirm`. */
+  asks?: Asks;
+};
+
+/** A part someone changed, and where the plugin's own differs: to be taken with `plugin.update`'s `take`. */
+export type Offer = Named & {
+  /** They took it away. */
+  gone?: true;
+  differences: Difference[];
+};
+export type { Difference };
+
 /** A plugin whole, as its screen shows it. */
-export type Shown = Omit<Listed, "adds" | "charges"> & {
+export type Shown = Omit<Listed, "adds" | "charges" | "newer"> & {
   /** Whether the asker may install it here. */
   manage: boolean;
   /** Whether the app still offers it. */
@@ -119,7 +181,7 @@ export type Shown = Omit<Listed, "adds" | "charges"> & {
   };
   reaches: {
     /** Outside services: each one's address, and the tools it's asked for. */
-    integrations: { name: string; url: string; tools: string[]; id?: string }[];
+    integrations: (Reached & { id?: string })[];
     /** The app's tools its agents and routines use. */
     tools: string[];
     /** The app's agents it brings into the space. */
@@ -137,6 +199,14 @@ export type Shown = Omit<Listed, "adds" | "charges"> & {
   start?: string;
   answers?: { id: string; name: string };
   installed?: string;
+  /** What the version offered would do here, when it's another. */
+  update?: Update;
+  /** Of the version installed, what the plugin says of the parts someone changed. */
+  offers: Offer[];
+  /** The whole org's: the spaces it's on in, by name. */
+  spaces?: string[];
+  /** What someone wrote in its agents and skills, for whoever may remove it: theirs to keep. */
+  edited: Named[];
 };
 
 /** What an org starts with, as a person reads it when they're welcomed. */

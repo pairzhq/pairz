@@ -1,6 +1,6 @@
 ---
 title: "Plugins"
-description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing it in a space or for the whole org makes, who may, and what happens when it stops; what a new org starts with; and prices for the work it does."
+description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; what a new org starts with; and prices for the work it does."
 section: Guides
 order: 13
 ---
@@ -235,6 +235,57 @@ hash of the plugin's files, who installed it, and the id of each part.
 
 After that, the parts are the space's: its people change them as any other board or agent.
 
+## Another version
+
+An app offers one version of a plugin, the one in its `plugins` resource. Where another is
+installed, the plugin's page says so, and shows what the new one would do. Those who manage the
+space bring it up to date:
+
+```ts
+await runtime.call("plugin.update", { plugin: "reviews", space }, { actor: ana });
+```
+
+- **What nobody changed is replaced.** The record keeps a hash of each part as the plugin wrote it,
+  so one that reads otherwise now is one someone changed.
+- **What someone changed stays,** and so does what they deleted. Once the update is done, the page
+  shows each beside the plugin's own, with a button to use that one. In code, `take` names them:
+  `{ plugin, space, take: ["skills/triage"] }`. `plugin.get` has them in `offers`.
+- **New parts are added, and those it dropped go,** unless someone changed them: then they're the
+  space's own from then on.
+- **A board only gains.** New columns, fields and options are added where the plugin says, whoever
+  changed the board. Nothing is taken off it, and one its people took off stays off.
+- **More access, or a price, asks first.** A version that uses another tool, brings another of the
+  app's agents, reaches another service or more of its tools, starts routines on another event, or
+  has a price that's new or higher, is refused with the code `needs_confirm` and a list of what it
+  asks. Nothing changes until someone says yes to that version by its number:
+  `{ plugin, space, confirm: "2.0.0" }`. A lower price asks nothing. One that drops the price of its
+  agents' work does ask: the usual price is what's left.
+- **Prices change for what happens from then on.** What was charged isn't changed, and a rule keeps
+  its id as long as its `name` is the same, so what `once` charged for isn't charged again.
+- **Routines it brings arrive paused.** Those already there stay on, or paused, as they were.
+
+Like an install, an update that stops goes on when it's run again, with no second yes.
+
+## Taking it away
+
+```ts
+const { kept } = await runtime.call("plugin.remove", { plugin: "reviews", space }, { actor: ana });
+```
+
+- **What it added goes:** its prices first, so nothing is charged meanwhile, then its routines,
+  agents, skills and integrations. An agent or an integration that was there before it stays, and so
+  does one that another plugin of the space uses, until that one goes too.
+- **What people did stays:** boards with their cards, documents, and chats.
+- **An agent or a skill someone changed stays too,** as the space's own, and `kept` names it. To
+  take it away with the rest, name it in `discard`:
+  `{ plugin, space, discard: ["agents/checker"] }`. The page asks for each one, and keeps them
+  unless told not to.
+- **It works for a plugin the app no longer offers.**
+
+Installed there again, a plugin finds the board it left, with its cards, and adds what's missing.
+One that was archived is brought back, and one that was deleted is made again. Its prices have the
+ids they had, so cards that were charged for aren't charged again.
+
 **A new space may start with one.** Once it's named, its page asks "Start with a plugin", when the
 app offers any that space could have. The one picked is installed there, and its `answers` agent
 answers the space's new chats (`answers: true` in `plugin.install`); "Start without one" is one
@@ -246,15 +297,54 @@ A plugin with `"org"` in `where` is installed for every space at once, by the or
 admins:
 
 ```ts
-await runtime.call("plugin.install", { plugin: "crew", space: "*" }, { actor: owner });
+await runtime.call("plugin.install", { plugin: "reviews", space: "*" }, { actor: owner });
 ```
 
-The app's agents it `uses` join every space in use and each new one, and its `answers` agent answers
-their new chats where nobody was chosen to. Its record is `crew@org`. That's all such a plugin may
-bring for now: one with skills, agents or boards of its own goes in a space.
+Its record is `reviews@org`. What the org can share is kept once, and each space has its own of the
+rest:
+
+| Kept once, for every space                                                             | Each space's own, once it turns the plugin on |
+| -------------------------------------------------------------------------------------- | --------------------------------------------- |
+| its skills, read by the agents of every space                                          | its boards                                    |
+| its agents, and the app's it `uses`, which work in every space in use and each new one | its routines                                  |
+| its integrations, added to the org                                                     | its prices                                    |
+
+Its `answers` agent answers new chats where nobody was chosen to. Someone from outside, in a chat
+shared with them, reads none of its skills.
+
+A plugin with boards, routines or prices waits in each space to be turned on, by those who manage
+it, with the same Action. On its page the button says "Turn on here":
+
+```ts
+await runtime.call("plugin.install", { plugin: "reviews", space }, { actor: ana });
+```
+
+That record, `reviews@<space>`, hangs from the org's (`under`). Taking it away there turns the
+plugin off in that space alone: its routines and prices go, its board and its cards stay, and its
+agents still work there, at the usual price.
+
+- **In a skill or an agent, a board is said by its name.** Each space has a board of its own, so
+  `{{board.jobs}}` becomes `Reviews` there, and the agent finds the one where it's working.
+  `{{routine.weekly}}` is its name too. In a routine and a price, they're the ids of that space's.
+- **An integration's `mode` is `each` or `none`.** One account for a space (`space`) has no space to
+  be in.
+- **Another version comes to the whole org at once.** The org's owners and admins update it, and
+  every space that turned it on is updated with it. What someone changed in a space stays, and is
+  offered there. A space can't go ahead of the org.
+- **Taken away, it leaves every space,** the prices of all of them first.
+- **A space that's put away** isn't changed, except that its prices go with the rest. Once it's
+  brought back, those who manage it update it, or take away what's left.
+- **A Personal space is a space like any other:** the agents work there, and there's a board only
+  once the plugin is turned on there, by its person, or an owner or admin of the org, who manage
+  every space.
+- **A plugin is the org's, or some spaces' own, never both.** Where a space has installed it by
+  itself, the org's install is refused, and says which. Once the org has it, a space turns on the
+  org's.
 
 The record says which agents are on the org's team (`team`). When the org's owners take one off
 (`agent.delete`), that's kept there, and `agent.restore` puts it back.
+
+In a front end, `pluginsWeb` adds Plugins to the org's page, for its owners and admins.
 
 ## What a new org starts with
 
@@ -273,9 +363,10 @@ page shows, and its agents arrive.
 - **A partner's comes first.** In an org made from
   [a partner's link](many-orgs.md#partners-and-their-links), it's the partner's plugin instead, when
   the app offers it and that version is approved for the partner. Otherwise it's the app's.
-- **For the whole org when it can be.** One that only a space takes goes in the first space someone
-  makes, usually their Personal one, as that person. Other spaces then start with no agents until
-  someone adds some, so prefer a plugin with `"org"` in `where`.
+- **For the whole org when it can be.** In the first space someone makes, usually their Personal
+  one, it's turned on as that person, when each space has its own of something. One that only a
+  space takes is installed there. Other spaces then start with no agents until someone adds some, so
+  prefer a plugin with `"org"` in `where`.
 - **Chosen once.** One cut short goes on with the same plugin, after a moment or as the org opens
   again.
 - **An org from before gets none by itself,** nor does someone joining an org.

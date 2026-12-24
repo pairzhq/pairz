@@ -8,13 +8,15 @@ import actionPluginBefore from "./actions/plugin.before.ts";
 import actionPluginGet from "./actions/plugin.get.ts";
 import actionPluginInstall from "./actions/plugin.install.ts";
 import actionPluginList from "./actions/plugin.list.ts";
+import actionPluginRemove from "./actions/plugin.remove.ts";
 import actionPluginStart from "./actions/plugin.start.ts";
 import actionPluginStarted from "./actions/plugin.started.ts";
 import actionPluginTeam from "./actions/plugin.team.ts";
+import actionPluginUpdate from "./actions/plugin.update.ts";
 import collectionPluginInstall from "./collections/pluginInstall.ts";
-import resourceBoardUses from "./resources/boardUses.ts";
 import collectionPluginStart from "./collections/pluginStart.ts";
 import processorPluginStart from "./processors/plugin.start.ts";
+import resourceBoardUses from "./resources/boardUses.ts";
 import resourceOrgTeams from "./resources/orgTeams.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
@@ -36,9 +38,16 @@ export * from "./contract.ts";
  *   person would by hand, with the same Actions, so a plugin never does more
  *   than they could. Everything wrong with one is said before anything is
  *   made; an install that stops goes on when it's run again.
+ * - **`plugin.update`** brings one to the version the app offers now: what
+ *   nobody changed is replaced, what someone did stays, with the plugin's own
+ *   beside it to take; and one that reaches or charges more than what was
+ *   agreed to waits for a yes to that version.
+ * - **`plugin.remove`** takes away what it added, prices first. Boards, cards,
+ *   documents and chats stay, and an agent or a skill someone changed.
  * - **For the whole org** (`plugin.install` in `*`, by its owners and
- *   admins): the app's agents it uses work in every space and join new ones,
- *   the one it says to talk to first answering their new chats.
+ *   admins): its skills and integrations are kept once, and its agents, with
+ *   the app's it uses, work in every space and join new ones. A space turns
+ *   it on for what it has its own of: its boards, routines and prices.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
  *   offers it and it's approved for them, else the app's
@@ -48,7 +57,7 @@ export * from "./contract.ts";
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
  * - **The record** (`pluginInstall`) keeps the version and each part's id, in
- *   its space.
+ *   its space, and only these Actions write it.
  *
  * What a plugin may bring follows what the app has: agents with
  * `@pairz/team`, boards with `@pairz/work`, skills, routines and
@@ -143,6 +152,36 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "plugin.remove": {
+      ...actionPluginRemove,
+      input: {
+        "type": "object",
+        "properties": {
+          "discard": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 100
+          },
+          "plugin": {
+            "type": "string",
+            "minLength": 1
+          },
+          "space": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "plugin",
+          "space"
+        ],
+        "additionalProperties": false
+      },
+    },
     "plugin.start": {
       ...actionPluginStart,
       input: {
@@ -183,6 +222,40 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "plugin.update": {
+      ...actionPluginUpdate,
+      input: {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "plugin": {
+            "type": "string",
+            "minLength": 1
+          },
+          "space": {
+            "type": "string",
+            "minLength": 1
+          },
+          "take": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "plugin",
+          "space"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "pluginInstall": {
@@ -190,6 +263,9 @@ export const plugins: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
+          "agreed": {
+            "type": "object"
+          },
           "at": {
             "type": "string"
           },
@@ -220,6 +296,9 @@ export const plugins: Feature = defineFeature({
           "rev": {
             "type": "integer"
           },
+          "said": {
+            "type": "object"
+          },
           "scope": {
             "enum": [
               "space",
@@ -233,7 +312,9 @@ export const plugins: Feature = defineFeature({
             "enum": [
               "installing",
               "installed",
-              "removing"
+              "updating",
+              "removing",
+              "removed"
             ]
           },
           "team": {
@@ -259,18 +340,27 @@ export const plugins: Feature = defineFeature({
           "tried": {
             "type": "object"
           },
+          "under": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string"
+          },
           "version": {
             "type": "string"
           }
         },
         "required": [
+          "agreed",
           "at",
           "by",
           "digest",
+          "found",
           "hashes",
           "parts",
           "plugin",
           "rev",
+          "said",
           "scope",
           "space",
           "state",

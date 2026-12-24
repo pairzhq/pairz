@@ -9875,9 +9875,12 @@ may read besides (references, templates, scripts).
   change and delete (`skill.create`, `skill.update`, `skill.delete`) and
   everyone there, and their agents, use. Without the access feature, every
   skill is everyone's.
+- **The org's own** (`in: "*"`), made by its owners and admins: kept once,
+  and used in every space, by its people and the agents working for them.
+  Someone from outside never reads one, nor does an agent answering them.
 - **What agents see:** each turn's system text lists the name and purpose
-  of each skill the agent has in that conversation (the app's and its
-  space's, by name, so the prompt cache holds until one changes), and
+  of each skill the agent has in that conversation (the app's, the org's
+  and its space's, by name, so the prompt cache holds until one changes), and
   `read_skill { name, file? }` reads one when a task calls for it. An
   agent definition may name the skills it gets (`skills: ["planning"]`);
   without it, all of them.
@@ -9927,8 +9930,8 @@ type ShownSkill = {
   _id: string;
   name: string;
   description: string;
-  /** Declared in code (`app`), or made in a space. */
-  source: "app" | "space";
+  /** Declared in code (`app`), made for every space (`org`), or in one. */
+  source: "app" | "org" | "space";
   in?: string;
   /** How long its instructions are. */
   size: number;
@@ -10420,14 +10423,16 @@ type Request = RequestFields & {
 
 ```ts
 import type { Shared } from "pairz/features/spaces/contract";
-type Shared = Record<string, { field?: string; drew?: boolean; write?: Verb; member?: string; part?: string; contact?: Filter }>
+type Shared = Record<string, { field?: string; drew?: boolean; write?: Verb; member?: string; org?: boolean; part?: string; contact?: Filter }>
 ```
 
 The `shared` resource: collections whose documents live in spaces, the
 field saying where (`in`), whether they keep what their writers' work drew
 on (`drew`, see labels.ts), what
 changing one needs where it lives (`write`: "write" by default, "manage"
-for those only its managers change), whether its documents are members
+for those only its managers change), whether those the org keeps for itself
+(`in: "*"`) are read in every space, by its people and the agents working
+for them (`org`), whether its documents are members
 of spaces themselves (`member`: the kind, `agent` for agents people make),
 readable too where they're members, and whether each is part of a document
 of another shared collection (`part`: that collection, which its field of

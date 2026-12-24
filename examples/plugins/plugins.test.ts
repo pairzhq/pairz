@@ -6,121 +6,41 @@
  * is made, and what another space, or another org, sees of it: nothing.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import {
-  type Actor,
-  createRuntime,
-  defineFeature,
-  type Feature,
-  type Runtime,
-  type Store,
-} from "../../runtime/mod.ts";
+import { type Actor, defineFeature, type Feature } from "../../runtime/mod.ts";
 import { accounts } from "../../features/accounts/mod.ts";
 import { mcpClient } from "../../features/mcpClient/mod.ts";
 import { usage } from "../../features/usage/mod.ts";
 import { webTools } from "../../features/webTools/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
-import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
-import { env, tempFile, temporary, test } from "../../testing/mod.ts";
-import {
-  type Install,
-  type Listed,
-  type Plugin,
-  pluginOf,
-  type Shown,
-} from "../../packages/plugins/mod.ts";
+import { tempFile, test } from "../../testing/mod.ts";
+import type { Install, Listed, Shown } from "../../packages/plugins/mod.ts";
 import { idsOf } from "../../packages/plugins/features/plugins/lib/ids.ts";
-import { app, features, reviews } from "./app.ts";
+import { features } from "./app.ts";
+import {
+  ana,
+  bob,
+  changed,
+  counts,
+  cy,
+  everything,
+  failed,
+  install,
+  mine,
+  offering,
+  reading,
+  spaceOf,
+  start,
+  stopping,
+  stores,
+} from "./harness.ts";
 
-const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
-const stores: Record<string, () => Store | Promise<Store>> = {
-  memory: memoryStore,
-  sqlite: () => sqliteStore({ path: tempFile(".sqlite") }),
-  ...(POSTGRES
-    ? {
-      postgres: () =>
-        temporary(postgresStore({ url: POSTGRES, schema: `p_${crypto.randomUUID().slice(0, 8)}` })),
-    }
-    : {}),
-};
-
-const ana: Actor = { kind: "person", id: "ana" };
-const bob: Actor = { kind: "person", id: "bob" };
-const cy: Actor = { kind: "person", id: "cy" };
-
-const start = async (store: Store | Promise<Store>, more: Feature[] = [], all = features) =>
-  await createRuntime({ store: await store, features: [...all, app, ...more] });
-
-/** An app that offers `given` besides. */
-const offering = (...given: Plugin[]): Feature =>
-  defineFeature({
-    name: "more-plugins",
-    resources: { plugins: Object.fromEntries(given.map((one) => [one.manifest.name, one])) },
-  });
-
-/** The example's plugin, its files changed: `null` takes one away. */
-const changed = (files: Record<string, string | null>, manifest: Record<string, unknown> = {}) => {
-  const all = { ...reviews.files, ...files };
-  const said = files["plugin.json"] ?? JSON.stringify({ ...reviews.manifest, ...manifest });
-  return pluginOf(Object.fromEntries(
-    Object.entries({ ...all, "plugin.json": said }).filter((entry): entry is [string, string] =>
-      entry[1] !== null
-    ),
-  ));
-};
-
-const spaceOf = async (rt: Runtime, by: Actor, name = "Launch") =>
-  (await rt.call<{ space: string }>("space.create", { name }, { actor: by })).space;
-
-const install = (rt: Runtime, space: string, more: Record<string, unknown> = {}, by = ana) =>
-  rt.call<Pick<Install, "state" | "parts"> & { install: string; start?: string; answers?: string }>(
-    "plugin.install",
-    { plugin: "reviews", space, ...more },
-    { actor: by },
-  );
-
-const failed = (promise: Promise<unknown>): Promise<{ code?: string; message: string }> =>
-  promise.then(() => Promise.reject(new Error("It didn't fail")), (error) => error);
-
-/** Everything of a kind there is, whoever's: read as the system. */
-type Row = Record<string, unknown> & { _id: string };
-const everything = (rt: Runtime, collection: string) => rt.call<Row[]>("test.all", { collection });
-const reading = defineFeature({
-  name: "reading",
-  actions: {
-    "test.all": {
-      input: { type: "object", properties: { collection: { type: "string" } } },
-      record: false,
-      run: (ctx, { collection }: { collection: string }) => ctx.db.collection(collection).find({}),
-    },
-    "test.mine": {
-      allow: () => true,
-      input: { type: "object", properties: { collection: { type: "string" } } },
-      record: false,
-      run: (ctx, { collection }: { collection: string }) => ctx.db.collection(collection).find({}),
-    },
-  },
-});
-const mine = (rt: Runtime, collection: string, actor: Actor) =>
-  rt.call<Row[]>("test.mine", { collection }, { actor });
-
-/** What a whole install leaves, counted. */
-const counts = async (rt: Runtime) => {
-  const n = async (collection: string) => (await everything(rt, collection)).length;
-  return {
-    agents: await n("agent"),
-    skills: await n("skill"),
-    boards: await n("board"),
-    routines: await n("routine"),
-    installs: await n("pluginInstall"),
-  };
-};
 const WHOLE = { agents: 2, skills: 1, boards: 1, routines: 1, installs: 1 };
 const NOTHING = { agents: 0, skills: 0, boards: 0, routines: 0, installs: 0 };
 
 for (const [store, make] of Object.entries(stores)) {
   test(`${store}: one press makes every part, each naming the others rightly`, async () => {
-    const rt = await start(make(), [reading]);
+    const rt = await start(make()(), [reading]);
     try {
       const space = await spaceOf(rt, ana);
       const done = await install(rt, space);
@@ -168,14 +88,14 @@ for (const [store, make] of Object.entries(stores)) {
       const keys = (kept: Install["parts"]) =>
         Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, Object.keys(v).sort()]));
       assertEquals(keys(record.hashes), keys(record.parts));
-      assertEquals([record.problem, record.found, record.tried], ["", undefined, {}]);
+      assertEquals([record.problem, record.found, record.tried], ["", {}, {}]);
     } finally {
       await rt.close();
     }
   });
 
   test(`${store}: taken names get a number, and every text says the one they got`, async () => {
-    const rt = await start(make(), [reading]);
+    const rt = await start(make()(), [reading]);
     try {
       const space = await spaceOf(rt, ana);
       const other = await spaceOf(rt, bob, "Other");
@@ -201,34 +121,11 @@ for (const [store, make] of Object.entries(stores)) {
   });
 
   test(`${store}: an install that stops goes on from there, and makes nothing twice`, async () => {
-    /** The app, where the `n`th making of a part fails: once it's made, or before. */
-    const stopping = (stop: { at: number; made: boolean; seen: number }) =>
-      features.map((feature): Feature => ({
-        ...feature,
-        actions: Object.fromEntries(
-          Object.entries(feature.actions ?? {}).map(([name, action]) => [
-            name,
-            action &&
-              /^(agent|skill|board|routine)\.(create|update)$|^member\.set$/.test(name)
-              ? {
-                ...action,
-                run: async (ctx: never, input: never) => {
-                  const now = ++stop.seen === stop.at;
-                  if (now && !stop.made) throw new Error("the power went");
-                  const answer = await action.run(ctx, input);
-                  if (now) throw new Error("the power went");
-                  return answer;
-                },
-              }
-              : action,
-          ]),
-        ),
-      }));
     let whole = 0;
     for (const made of [true, false]) {
       for (let at = 1; !whole || at <= whole; at++) {
-        const stop = { at, made, seen: 0 };
-        const rt = await start(make(), [reading], stopping(stop));
+        const stop = { at, done: made, seen: 0 };
+        const rt = await start(make()(), [reading], stopping(stop));
         try {
           const space = await spaceOf(rt, ana);
           stop.seen = 0;
@@ -261,7 +158,7 @@ for (const [store, make] of Object.entries(stores)) {
   });
 
   test(`${store}: installed twice is once: again, and two at once`, async () => {
-    const rt = await start(make(), [reading]);
+    const rt = await start(make()(), [reading]);
     try {
       const space = await spaceOf(rt, ana);
       const both = await Promise.all([install(rt, space), install(rt, space)]);
@@ -282,8 +179,8 @@ for (const [store, make] of Object.entries(stores)) {
   });
 
   test(`${store}: only its managers install; another space and org see nothing`, async () => {
-    const rt = await start(make(), [reading]);
-    const elsewhere = await start(make(), [reading]);
+    const rt = await start(make()(), [reading]);
+    const elsewhere = await start(make()(), [reading]);
     try {
       const space = await spaceOf(rt, ana);
       await rt.call("person.set", { person: "bob", email: "bob@example.com" });
@@ -297,7 +194,7 @@ for (const [store, make] of Object.entries(stores)) {
       const editor = await failed(install(rt, space, {}, bob));
       assertEquals(
         [editor.code, editor.message],
-        ["forbidden", "Only those who manage this space install plugins in it."],
+        ["forbidden", "Only those who manage this space change its plugins."],
       );
       const stranger = await failed(install(rt, space, {}, cy));
       assertEquals([stranger.code, stranger.message], ["not_found", "No such space here."]);
@@ -541,7 +438,7 @@ test("one no longer offered is still listed where it is; a new version doesn't r
   const second = await start(sqliteStore({ path }), [offering(next)]);
   const error = await failed(install(second, space));
   assertEquals(error.code, "invalid");
-  assertEquals(error.message, "“Reviews” 1.0.0 is installed here already.");
+  assertEquals(error.message, "“Reviews” 1.0.0 is installed here already: update it.");
   await second.close();
   const gone = defineFeature({ name: "gone", resources: { plugins: { reviews: null } } });
   const rt = await start(sqliteStore({ path }), [gone]);

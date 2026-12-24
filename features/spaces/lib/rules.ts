@@ -6,7 +6,9 @@
  * them on their own and those documents' parts (a chat's messages come with
  * it), a contact only what its collection lets one read (a chat's messages,
  * not its agents' private steps); documents that are members (agents) are
- * read where they work too. A
+ * read where they work too, and what the org keeps for all its spaces
+ * (skills, `in: "*"`) wherever its people work, but not by a contact, the
+ * public or an agent from outside. A
  * query that names a space, or a document it reaches, needs nothing more:
  * it goes to the store as it is. Spaces and memberships are readable where reached and
  * changed only by those who manage them (and a contact's own memberships read by
@@ -22,14 +24,26 @@
 import { type Actor, failure, type Filter, type Guard } from "../../../runtime/mod.ts";
 import { membersOf } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
-import { homeOf, keyOf, memberKey, type Reach, reachOf, type Verb, where } from "./reach.ts";
+import {
+  amongUs,
+  homeOf,
+  keyOf,
+  memberKey,
+  ORG,
+  type Reach,
+  reachOf,
+  type Verb,
+  where,
+} from "./reach.ts";
 
 /**
  * The `shared` resource: collections whose documents live in spaces, the
  * field saying where (`in`), whether they keep what their writers' work drew
  * on (`drew`, see labels.ts), what
  * changing one needs where it lives (`write`: "write" by default, "manage"
- * for those only its managers change), whether its documents are members
+ * for those only its managers change), whether those the org keeps for itself
+ * (`in: "*"`) are read in every space, by its people and the agents working
+ * for them (`org`), whether its documents are members
  * of spaces themselves (`member`: the kind, `agent` for agents people make),
  * readable too where they're members, and whether each is part of a document
  * of another shared collection (`part`: that collection, which its field of
@@ -46,6 +60,7 @@ export type Shared = Record<
     drew?: boolean;
     write?: Verb;
     member?: string;
+    org?: boolean;
     part?: string;
     contact?: Filter;
   }
@@ -145,9 +160,14 @@ export const rules: Guard = async (
     }
     return { space: { $in: spaces } };
   }
-  const { field = "in", write = "write", member, part, contact } = shared[collection];
+  const { field = "in", write = "write", member, org, part, contact } = shared[collection];
   const verb = access === "read" ? "read" : write;
-  const spaces = where(reach, verb);
+  const reached = where(reach, verb);
+  // What the org keeps for all its spaces, for whoever is in one of them, not only reading what
+  // the public does.
+  const all = org && access === "read" && !reached.includes(ORG) && await amongUs(actor, ctx) &&
+    reached.some((space) => !reach.get(space)!.open);
+  const spaces = all ? [...reached, ORG] : reached;
   // A contact acting itself reaches what its collection lets a contact reach of it (not an
   // agent's private steps). Until chat.unmark has run (it goes with it), what still carries the
   // old marks (`sources`) stays from a contact, and from an agent working for one.

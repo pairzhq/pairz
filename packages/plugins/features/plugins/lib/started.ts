@@ -14,10 +14,10 @@ import { headOf, listed } from "./shown.ts";
 import { startsOf } from "./start.ts";
 
 /** The agents a plugin brought, by their ids, but those the org took off. */
-const broughtBy = ({ team, parts }: Install): string[] =>
-  team
-    ? team.filter((one) => !one.off).map((one) => one.agent)
-    : Object.values({ ...parts.uses, ...parts.agents });
+const broughtBy = ({ team, parts }: Install): string[] => [
+  ...(team?.filter((one) => !one.off).map((one) => one.agent) ?? Object.values(parts.uses ?? {})),
+  ...Object.values(parts.agents ?? {}),
+];
 
 export async function started(ctx: Context, space?: string): Promise<Started> {
   const system = ctx.as();
@@ -27,11 +27,11 @@ export async function started(ctx: Context, space?: string): Promise<Started> {
   const records = [
     ...await installs.find({ space: ORG }, { sort: { at: 1 } }),
     ...(there ? await installs.find({ space: there, plugin: began!.plugin }) : []),
-  ] as Install[];
+  ].filter((one) => one.state !== "removed" && !one.under) as Install[];
   const names = [...new Set(records.flatMap(broughtBy))];
   const { agents } = await ctx.db.collection("thread").query<Team>("agents", { names });
   const plugins = await Promise.all(records.map(async (record) => {
-    const plugin = pluginsOf(ctx, record.scope).find((one) => one.manifest.name === record.plugin);
+    const plugin = pluginsOf(ctx).find((one) => one.manifest.name === record.plugin);
     const start = plugin && record.state === "installed" && await startOf(ctx, plugin, record);
     return {
       plugin: record.plugin,

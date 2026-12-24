@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { setWords } from "pairz/web";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import { test } from "pairz/testing";
-import type { Listed, Shown } from "../contract.ts";
+import type { Listed, Offer, Shown, Update } from "../contract.ts";
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
 import { Choices } from "../features/plugins/lib/web/start.tsx";
@@ -61,22 +61,26 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   parts: 7,
   made: 0,
   problems: [],
+  offers: [],
+  edited: [],
   ...more,
 });
 
+const charge = (price: number) => ({ name: "d", title: "Dd", price, per: "event" as const });
 const nothing = () => {};
 const never = () => new Promise<never>(() => {});
 const html = (node: ReactNode) =>
   renderToStaticMarkup(<>{node}</>).replace(/<svg[\s\S]*?<\/svg>/g, "")
     // Classes aren't words.
     .replace(/pairz-avatar-agent/g, "");
-const screen = (more: Partial<Shown> = {}, refused?: string) =>
+const screen = (more: Partial<Shown> = {}, refused?: string, space = "s1") =>
   html(
     <PluginScreen
       shown={shown(more)}
-      space="s1"
-      onInstall={nothing}
+      space={space}
+      onAsk={nothing}
       onGoOn={nothing}
+      onTake={nothing}
       {...(refused ? { refused } : {})}
     />,
   );
@@ -87,12 +91,43 @@ const THERE = {
   answers: { id: "rex", name: "Rex" },
 };
 
+const UPDATE: Update = {
+  version: "2.0.0",
+  adds: [{ part: "agents/vix", kind: "agents", name: "Vix" }],
+  changes: [{ part: "skills/triage", kind: "skills", name: "triage" }],
+  drops: [{ part: "routines/vw", kind: "routines", name: "Vw" }],
+  keeps: [{ part: "agents/rex", kind: "agents", name: "Rex" }],
+  asks: {
+    tools: ["peek"],
+    agents: [],
+    integrations: [{ name: "s", url: "https://s.example.com/mcp", tools: ["find"] }],
+    events: [],
+    charges: [
+      { now: { name: "d", title: "Dd", price: 2, per: "event" }, before: charge(1) },
+      { now: { name: "n", title: "Nn", price: 3, per: "once" } },
+    ],
+    usual: [{ name: "b", title: "Bb", price: 0, per: "use" }],
+  },
+};
+const OFFERS: Offer[] = [
+  {
+    part: "skills/triage",
+    kind: "skills",
+    name: "triage",
+    differences: [
+      { what: "description", yours: "Zyx", theirs: "" },
+      { what: "reply.md", yours: "Zyx", theirs: "Qed" },
+    ],
+  },
+  { part: "agents/rex", kind: "agents", name: "Rex", gone: true, differences: [] },
+];
+
 test("with every word replaced, plugins show no English of their own", () => {
   const restore = setWords(pseudoWords("plugins"));
   try {
     const all = [
-      html(<PluginList plugins={[listed]} records={[]} />),
-      html(<PluginList plugins={[]} records={[]} />),
+      html(<PluginList plugins={[listed]} space="*" records={[]} />),
+      html(<PluginList plugins={[]} space="s1" records={[]} />),
       html(
         <PluginList
           plugins={[{ ...listed, state: "installing" }, {
@@ -100,7 +135,8 @@ test("with every word replaced, plugins show no English of their own", () => {
             plugin: "b",
             state: "removing",
           }]}
-          records={[{ plugin: "reviews", problem: "X" }]}
+          space="s1"
+          records={[{ plugin: "reviews", space: "*", problem: "X" }]}
         />,
       ),
       screen(),
@@ -110,8 +146,30 @@ test("with every word replaced, plugins show no English of their own", () => {
       screen({ state: "installing", made: 2 }, "X"),
       screen(THERE),
       screen({ offered: false, state: "installed" }),
+      screen({ state: "updating", problem: "X" }),
+      screen({ state: "removing" }),
+      screen({ ...THERE, update: UPDATE }),
+      screen({ ...THERE, update: UPDATE, problems: ["X"] }),
+      screen({ ...THERE, offers: OFFERS }, "X"),
+      html(
+        <PluginList
+          plugins={[{ ...listed, state: "installed", newer: true }, {
+            ...listed,
+            plugin: "b",
+            everywhere: true,
+          }]}
+          space="s1"
+          records={[]}
+        />,
+      ),
       screen({ charges: [], reaches: { integrations: [], tools: [], agents: [] } }),
       screen({ ...THERE, everywhere: true }),
+      screen({ ...THERE, everywhere: true, manage: false }),
+      screen({ everywhere: true }),
+      screen({ everywhere: true, manage: false }),
+      screen({ manage: false }, undefined, "*"),
+      screen({ ...THERE, spaces: [] }, undefined, "*"),
+      screen({ ...THERE, spaces: ["A", "B"] }, undefined, "*"),
       html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />),
       html(<StartedWith started={{ plugins: [], others: [] }} call={never} />),
       html(
@@ -139,6 +197,10 @@ test("with every word replaced, plugins show no English of their own", () => {
         "goOn",
         "ask",
         "everywhere",
+        "introOrg",
+        "notOnHere",
+        "orgChanges",
+        "onNowhere",
         "startWith",
         "arriving",
         "others",
@@ -195,4 +257,55 @@ test("its screen, in each state: who may install, what's wrong, how far it is, w
   assertStringIncludes(installed, 'href="/agent/rex-2"');
   assertStringIncludes(installed, 'href="/space/s1?tab=tools&amp;item=srv"');
   assertFalse(installed.includes(">Install<"));
+});
+
+test("an installed one changes from its screen, by those who manage the space", () => {
+  const newer = screen({ ...THERE, update: UPDATE });
+  assertStringIncludes(newer, "Version 2.0.0 is here. You have 1.0.0.");
+  assertStringIncludes(newer, ">Update<");
+  assertStringIncludes(newer, ">Remove<");
+  assertFalse(screen({ ...THERE, manage: false }).includes(">Remove<"));
+  // Gone from the app, it can still go from here.
+  assertStringIncludes(screen({ ...THERE, offered: false }), ">Remove<");
+  const beside = screen({ ...THERE, offers: OFFERS });
+  assertStringIncludes(beside, "What it&#x27;s for: yours");
+  assertStringIncludes(beside, "reply.md: the plugin&#x27;s");
+  assertStringIncludes(beside, "Bring it back");
+  assertStringIncludes(screen({ state: "removing" }), "Go on");
+});
+
+test("the whole org's: what a space turns on, who changes the rest, and where it's on", () => {
+  const ready = screen({ everywhere: true });
+  assertStringIncludes(ready, "Ready to turn on here");
+  assertStringIncludes(ready, ">Turn on here<");
+  assertStringIncludes(
+    screen({ everywhere: true, manage: false }),
+    "The whole org has it. Those who manage this space turn it on here.",
+  );
+  assertStringIncludes(screen({ ...THERE, everywhere: true }), ">Turn off here<");
+  // Nothing of it is the space's own: only the org changes it.
+  const kept = screen({ ...THERE, everywhere: true, manage: false });
+  assertStringIncludes(kept, "Its owners and admins change it.");
+  assertFalse(kept.includes(">Turn off here<"));
+  const org = screen(
+    {
+      ...THERE,
+      everywhere: true,
+      spaces: ["Kitchen", "Shop"],
+      reaches: {
+        ...shown().reaches,
+        integrations: [{ ...shown().reaches.integrations[0], id: "srv" }],
+      },
+    },
+    undefined,
+    "*",
+  );
+  for (
+    const words of [
+      "On in Kitchen and Shop",
+      ">Remove<",
+      'href="/?to=rex"',
+      'href="/org?tab=integrations&amp;item=srv"',
+    ]
+  ) assertStringIncludes(org, words);
 });

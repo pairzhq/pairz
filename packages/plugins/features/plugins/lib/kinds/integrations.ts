@@ -4,14 +4,13 @@
  * already, by its address, is used as it is.
  */
 import type { Context } from "pairz";
+import { ORG } from "pairz/features/spaces/contract";
 import type { IntegrationSaid } from "../manifest.ts";
-import type { Part, PartKind, Place } from "./kind.ts";
-import { only } from "./kind.ts";
+import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Server = { server: string; name: string; url: string; space: string; mode?: string };
 type Its = Part & { said: IntegrationSaid };
 
-const ORG = "*";
 /** The longest a server's name may be. */
 const LONGEST = 24;
 
@@ -19,8 +18,20 @@ const addressOf = (url: string) => URL.canParse(url) ? new URL(url).toString() :
 
 const input = ({ said }: Its, { space }: Place) => ({ ...said, space });
 
+/** The servers a space's agents may reach: its own, and the org's. */
+const serversIn = async (ctx: Context, space: string) =>
+  (await ctx.call<Server[]>("mcp.servers", {}))
+    .filter((one) => one.space === space || one.space === ORG);
+
+const sameAs = ({ url }: Server, { said }: Its) => addressOf(url) === addressOf(said.url);
+
+const serverOf = async (ctx: Context, id: string) =>
+  (await ctx.call<(Server & { tools: string[] })[]>("mcp.servers", {}))
+    .find((one) => one.server === id);
+
 export const integrations: PartKind<Its> = {
   kind: "integrations",
+  org: true,
   on: (app) => !!app.actions["mcp.add"],
   parts: ({ manifest }) =>
     (manifest.integrations ?? []).map((said, i) => ({
@@ -31,19 +42,22 @@ export const integrations: PartKind<Its> = {
     })),
   action: "mcp.add",
   input,
-  check({ said }, _place, _app, tell) {
+  check({ said }, { plugin }, _app, tell) {
+    if (said.mode === "space" && plugin.manifest.where?.includes("org")) {
+      tell(".mode", 'one account for everyone is a space\'s: the whole org has "each", or "none"');
+    }
     if (!URL.canParse(said.url) || new URL(said.url).protocol !== "https:") {
       tell(".url", "it's an https address");
     }
   },
-  async create(ctx, part, place, tried) {
-    const here = (await ctx.call<Server[]>("mcp.servers", {}))
-      .filter((one) => one.space === place.space || one.space === ORG);
-    const same = here.find((one) => addressOf(one.url) === addressOf(part.said.url));
-    // Its own name, there since a stopped attempt, is the plugin's; else it was here before.
+  there: async (ctx, part, place) =>
+    (await serversIn(ctx, place.space)).filter((one) => sameAs(one, part)).map((one) => one.server),
+  async create(ctx, part, place) {
+    const here = await serversIn(ctx, place.space);
+    const same = here.find((one) => sameAs(one, part));
     if (same) {
-      const own = tried && same.space === place.space && same.name === part.key;
-      return { id: same.server, ...(own ? {} : { found: true as const }) };
+      const { server: id } = same;
+      return { id, ...(place.there.includes(id) ? { found: true as const } : {}) };
     }
     let name = part.key;
     for (let n = 2; here.some((one) => one.space === place.space && one.name === name); n++) {
@@ -55,11 +69,17 @@ export const integrations: PartKind<Its> = {
     });
     return { id: server };
   },
-  read: async (ctx: Context, id) =>
-    only(
-      (await ctx.call<(Server & { tools: string[] })[]>("mcp.servers", {}))
-        .find((one) => one.server === id),
-      ["name", "url", "tools", "mode"],
-    ),
+  read: async (ctx, id) => only(await serverOf(ctx, id), ["name", "url", "tools", "mode"]),
+  // The name it got stays its name.
+  would: ({ said }) => ({
+    url: addressOf(said.url),
+    tools: said.tools,
+    mode: said.mode ?? "each",
+  }),
+  // Installed again by its name, it's changed: where the org says yes to each, it waits again.
+  async update(ctx, id, part, place) {
+    const { name = part.key } = await serverOf(ctx, id) ?? {};
+    await ctx.call("mcp.add", { ...input(part, place), mode: part.said.mode ?? "each", name });
+  },
   remove: (ctx, id) => ctx.call("mcp.remove", { server: id }),
 };

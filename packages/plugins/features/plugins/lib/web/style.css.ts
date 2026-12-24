@@ -27,6 +27,12 @@ a.plugins-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plugins-charges { display: grid; gap: 8px; margin: 0; font-size: 14px; }
 .plugins-charges > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 16px; }
 .plugins-charges dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plugins-changes { display: grid; gap: 10px; margin: 0; font-size: 14px; }
+.plugins-changes dt { color: var(--muted-foreground); font-size: 13px; }
+.plugins-changes dd { margin: 0; overflow-wrap: anywhere; }
+.plugins-offer { display: grid; gap: 12px; }
+.plugins-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.plugins-sides > * { min-width: 0; }
 .plugins-confirm p { margin: 0; }
 .plugins-compact .plugins-mark { display: none; }
 `;

@@ -28,9 +28,12 @@ export * from "./contract.ts";
  *   change and delete (`skill.create`, `skill.update`, `skill.delete`) and
  *   everyone there, and their agents, use. Without the access feature, every
  *   skill is everyone's.
+ * - **The org's own** (`in: "*"`), made by its owners and admins: kept once,
+ *   and used in every space, by its people and the agents working for them.
+ *   Someone from outside never reads one, nor does an agent answering them.
  * - **What agents see:** each turn's system text lists the name and purpose
- *   of each skill the agent has in that conversation (the app's and its
- *   space's, by name, so the prompt cache holds until one changes), and
+ *   of each skill the agent has in that conversation (the app's, the org's
+ *   and its space's, by name, so the prompt cache holds until one changes), and
  *   `read_skill { name, file? }` reads one when a task calls for it. An
  *   agent definition may name the skills it gets (`skills: ["planning"]`);
  *   without it, all of them.

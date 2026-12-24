@@ -1,12 +1,14 @@
 /**
  * Skills as agents and front ends know them: the app's (its `skills`
- * resource) and a space's (the `skill` collection), each said the same way
- * (`Shown`), and which of them an agent has where a conversation is: the
- * app's and its space's, by name, those its definition names (`skills`), or
- * all. The app's win a name both have.
+ * resource) and those people made (the `skill` collection: a space's, and the
+ * org's own, for every space), each said the same way (`Shown`), and which of
+ * them an agent has where a conversation is: the app's, the org's and its
+ * space's, by name, those its definition names (`skills`), or all. The app's
+ * win a name both have, and then the space's.
  */
 import type { Context, Resources, ViewContext } from "../../../runtime/mod.ts";
 import { agentsOf } from "../../chat/contract.ts";
+import { ORG } from "../../spaces/contract.ts";
 import type { SkillDoc } from "../collections/skill.ts";
 
 /** A `skills` resource: know-how an agent reads only when it needs it. */
@@ -25,8 +27,8 @@ export type Shown = {
   _id: string;
   name: string;
   description: string;
-  /** Declared in code (`app`), or made in a space. */
-  source: "app" | "space";
+  /** Declared in code (`app`), made for every space (`org`), or in one. */
+  source: "app" | "org" | "space";
   in?: string;
   /** How long its instructions are. */
   size: number;
@@ -58,7 +60,7 @@ export const shownSpace = (doc: SkillDoc): Shown => ({
   _id: doc._id,
   name: doc.name,
   description: doc.description,
-  source: "space",
+  source: doc.in === ORG ? "org" : "space",
   ...(doc.in ? { in: doc.in } : {}),
   size: doc.size,
   files: doc.files,
@@ -71,22 +73,25 @@ export const shownSpace = (doc: SkillDoc): Shown => ({
 const allowedFor = (ctx: { resources: Resources }, agent: string): string[] | undefined =>
   (agentsOf(ctx)[agent] as { skills?: string[] } | undefined)?.skills;
 
-/** The app's skills and a space's, by name, as `agent` may use them; the app's win a name. */
+/** The app's skills and those `made` where it is, by name, as `agent` may use them. */
 function merged(
   ctx: { resources: Resources },
   agent: string,
-  space: SkillDoc[],
+  made: SkillDoc[],
 ): Shown[] {
   const allowed = allowedFor(ctx, agent);
   const app = Object.entries(appSkills(ctx)).map(([name, s]) => shownApp(name, s));
+  const own = new Set(made.filter((doc) => doc.in !== ORG).map((doc) => doc.name));
   const taken = new Set(app.map((s) => s.name));
-  return [...app, ...space.filter((doc) => !taken.has(doc.name)).map(shownSpace)]
+  const kept = made.filter((doc) => !taken.has(doc.name) && (doc.in !== ORG || !own.has(doc.name)));
+  return [...app, ...kept.map(shownSpace)]
     .filter((s) => !allowed || allowed.includes(s.name))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** How a View reads a space's skills: the same read wherever it's made, so a render makes it once. */
-const spaceRead = (space: string) => [{ in: space }, { sort: { name: 1 as const } }] as const;
+/** How a space's skills are read, and the org's: the same wherever it's asked, so a render asks once. */
+export const keptFor = (space: string) =>
+  [{ in: { $in: [...new Set([ORG, space])] } }, { sort: { name: 1 as const } }] as const;
 
 /**
  * The skills `agent` has in `thread`, inside a View (its prompt): undefined
@@ -98,12 +103,12 @@ export function skillsShown(
   thread: { in?: string },
 ): Shown[] | undefined {
   if (!thread.in) return merged(ctx, agent, []);
-  const read = ctx.db.collection<SkillDoc>("skill").find(...spaceRead(thread.in));
+  const read = ctx.db.collection<SkillDoc>("skill").find(...keptFor(thread.in));
   return read.value ? merged(ctx, agent, read.value) : undefined;
 }
 
 /** The skills `agent` has where a tool runs (`ctx.in`, its conversation's space). */
 export async function skillsFor(ctx: Context, agent: string): Promise<Shown[]> {
-  const space = ctx.in ? await ctx.db.collection<SkillDoc>("skill").find(...spaceRead(ctx.in)) : [];
+  const space = ctx.in ? await ctx.db.collection<SkillDoc>("skill").find(...keptFor(ctx.in)) : [];
   return merged(ctx, agent, space);
 }

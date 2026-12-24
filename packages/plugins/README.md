@@ -30,12 +30,12 @@ const runtime = await createRuntime({
 import { pluginsWeb } from "@pairz/plugins/web";
 ```
 
-| Import                    | What it has                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `@pairz/plugins`          | `plugins`, and all the contract has                                                                          |
-| `@pairz/plugins/folder`   | `readPlugin(folder)`: a plugin from a folder on this machine                                                 |
-| `@pairz/plugins/web`      | `pluginsWeb` (a space's Toolbox → Plugins, starting a new space with one, the welcome's step), `pluginsPtBr` |
-| `@pairz/plugins/contract` | `pluginOf`, `check`, `appOf`, `MANIFEST`, and its shapes (`Plugin`, `Install`…)                              |
+| Import                    | What it has                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/plugins`          | `plugins`, and all the contract has                                                                                          |
+| `@pairz/plugins/folder`   | `readPlugin(folder)`: a plugin from a folder on this machine                                                                 |
+| `@pairz/plugins/web`      | `pluginsWeb` (a space's Toolbox → Plugins, the org's page, starting a new space with one, the welcome's step), `pluginsPtBr` |
+| `@pairz/plugins/contract` | `pluginOf`, `check`, `appOf`, `MANIFEST`, and its shapes (`Plugin`, `Install`…)                                              |
 
 A plugin is a folder of text, so making one takes no code, and an app writes none for any one of
 them. [Plugins](https://github.com/pairzhq/pairz/blob/main/docs/guides/plugins.md) has the format;
@@ -49,8 +49,16 @@ an app that offers it.
   part with the Action that person would call by hand, so a plugin never does more than they could.
   Everything wrong with it is said together, before anything is made. One that stops halfway goes on
   when it's run again, and makes no part twice. Routines arrive paused, unless `running`.
-- **In `*`, for the whole org,** by its owners and admins: the app's agents a plugin `uses` work in
-  every space and join new ones.
+- **`plugin.update`** `{ plugin, space, confirm?, take? }` brings one to the version the app offers
+  now. What nobody changed is replaced; what someone did stays, and `take` swaps it for the plugin's
+  own. A version that reaches or charges more is refused (`needs_confirm`) until `confirm` names it.
+- **`plugin.remove`** `{ plugin, space, discard? }` takes away what it added, prices first. Boards,
+  cards, documents and chats stay, and so does an agent or a skill someone changed, unless `discard`
+  names it. Installed again, it finds its boards.
+- **In `*`, for the whole org,** by its owners and admins: its skills and integrations are kept
+  once, and its agents, with the app's it `uses`, work in every space and join new ones. Each space
+  then turns it on for a board, routines and prices of its own, and `plugin.update` and
+  `plugin.remove` in `*` cover them all.
 - **What a new org starts with:** `pluginDefaults: { org: "reviews" }` names it, a partner's link
   says another, and it's installed by itself as the org first opens. `plugin.adopt`, in an app's
   `upgrades`, gives the orgs from before an app's own agents as a plugin.
@@ -62,7 +70,8 @@ an app that offers it.
   (`resources.directory.pluginApproved`). A board's column or field that a price reads isn't taken
   off without asking, where the app has boards.
 - **The record,** in the collection `pluginInstall`: the version, a hash of its files, who installed
-  it, and each part's id and hash. It's read where its space is read, and only an install writes it.
+  it, what they said yes to, and each part's id and hash. It's read where its space is read, and
+  only these Actions write it.
 
 Its front end's words are `plugins.<key>`: see
 [WORDS.md](https://github.com/pairzhq/pairz/blob/main/packages/plugins/WORDS.md).

@@ -7,7 +7,7 @@
  */
 import { assert, assertEquals } from "@std/assert";
 import { type App, check, type Plugin, pluginOf, type Problem } from "../contract.ts";
-import { filled, namesIn, whole } from "../features/plugins/lib/names.ts";
+import { filled, namesIn } from "../features/plugins/lib/names.ts";
 import { idsOf } from "../features/plugins/lib/ids.ts";
 import { readPlugin } from "../folder.ts";
 import { tempDir, test } from "pairz/testing";
@@ -444,9 +444,6 @@ test("names in braces: filled whole or in words, others left as they're written"
   );
   assertEquals(filled("Ask {{agents}}.", names), "Ask reader-2, checker.");
   assertEquals(namesIn("{{a}} {b} {{ c.d }}"), ["a", "c.d"]);
-  assert(whole("{{who}} {{board.jobs}}", names));
-  assert(!whole(["{{skill.triage}}"], names));
-  assert(!whole("{{agent.constructor}}", names), "only the names it has");
 });
 
 test("the ids a board makes of names, as a plugin's prices say them", () => {

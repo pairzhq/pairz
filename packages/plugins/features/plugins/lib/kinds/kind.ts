@@ -27,6 +27,8 @@ export type Part = {
   title: string;
   /** Where the plugin says it: `agents/checker.md`, `plugin.json: boards[0]`. */
   at: string;
+  /** What the plugin says of it, names in braces and all: another version's differs, or doesn't. */
+  said: unknown;
 };
 
 /** Where a plugin is being installed, and what's known of its parts so far. */
@@ -39,17 +41,24 @@ export type Place = {
   names: Names;
   /** Whether its routines start running at once; else they arrive paused. */
   running: boolean;
+  /** Whether its agents are the whole org's, and this space only uses the plugin. */
+  shared: boolean;
+  /** Of the part being made, what was there before anything was made of it (`PartKind.there`). */
+  there: string[];
 };
 
-/** A part that's there: its id, and `found` when it was before the plugin. */
-export type Made = { id: string; found?: true };
+/** A part that's there: its id, and `found` when it was before the plugin; in the whole org, where. */
+export type Made = { id: string; found?: true | string[] };
 
-/** An attempt that stopped before its part's id was kept: who was at it, and since when. */
-export type Attempt = { by: string; at: string };
+/** An attempt that stopped before its part's id was kept: who was at it, since when, what it called it, and what was there. */
+export type Attempt = { by: string; at: string; as: string; there: string[] };
+
+/** What someone could change of a part, as it is: its fields, by name. */
+export type Its = Record<string, unknown>;
 
 export type PartKind<P extends Part = Part> = {
   kind: KindName;
-  /** Whether it can be installed for the whole org yet, not only in a space. */
+  /** Kept once by a plugin of the whole org's; any other kind, each space that uses it has its own. */
   org?: true;
   /** Whether this app has what it takes. */
   on(app: App): boolean;
@@ -57,40 +66,57 @@ export type PartKind<P extends Part = Part> = {
   /** The Action a part is made with, and what it's given: checked whole before anything's made. */
   action?: string;
   input?(part: P, place: Place): Record<string, unknown>;
+  /** What it's written from, when that's more than what the plugin says of it. */
+  source?(part: P): unknown;
   /** What only the plugin's own format can get wrong. */
   check?(part: P, place: Place, app: App, tell: (at: string, message: string) => void): void;
-  /** What in a part names others (`{{board.jobs}}`): once all are known, it's whole. */
-  holds?(part: P, plugin: Plugin): unknown;
   /**
-   * Makes it. `tried`: an earlier attempt may have made it and stopped
-   * before its id was kept, so it's looked for first.
+   * People write in it, so one they changed is theirs to keep: taking the
+   * plugin away leaves it, unless they say not to.
    */
+  authored?: true;
+  /** It holds what people did, so it outlasts the plugin. */
+  lasting?: {
+    /** Adds what another version brings to it, whoever changed it; `before`: what the last one said. */
+    add(ctx: Context, id: string, part: P, before: unknown): Promise<void>;
+    /** Whether one an earlier install left can be used again; one put away is brought back. */
+    again(ctx: Context, id: string, space: string): Promise<boolean>;
+  };
+  /** What's there already that it would use as it is: a server, by its id; an agent, the spaces it works in. */
+  there?(ctx: Context, part: P, place: Omit<Place, "there">): Promise<string[]>;
+  /** One an attempt made and stopped before its id was kept, if it did. */
+  stray?(ctx: Context, space: string, tried: Attempt): Promise<string | undefined>;
+  /** Makes it. `tried`: an earlier attempt may have made it, so it's looked for first. */
   create(ctx: Context, part: P, place: Place, tried?: Attempt): Promise<Made>;
   /** What the plugin's text calls it (`{{skill.triage}}`), when that isn't its id. */
   called?(ctx: Context, id: string): Promise<string>;
   /** What someone could change of it, as it is now; undefined once it's gone. */
-  read(ctx: Context, id: string): Promise<unknown>;
+  read(ctx: Context, id: string, space: string): Promise<Its | undefined>;
+  /** What `read` says of it once it's written as the plugin says it; `now`, as it is. */
+  would(part: P, place: Place, now?: Its): Its;
   /** Writes it again, as the plugin says it. */
   update?(ctx: Context, id: string, part: P, place: Place): Promise<unknown>;
-  /** Takes away one it made. */
-  remove?(ctx: Context, id: string): Promise<unknown>;
+  /** Takes away one it made; a lasting one, only as two runs at once made two. */
+  remove?(ctx: Context, id: string, space: string, found?: true | string[]): Promise<unknown>;
 };
 
 /** Of an answer or a document, the fields someone may change: those said, in one order. */
 export const only = <T extends object>(doc: T | null | undefined, fields: (keyof T)[]) =>
   doc ? Object.fromEntries(fields.map((field) => [field, doc[field]])) : undefined;
 
-/** One a stopped attempt made, if it did: by whom, called what, since when. */
+/** As a document says who made it: the app itself, not said. */
+export const madeBy = (by: string) => by === "system" ? { by: { $exists: false } } : { by };
+
+/** One a stopped attempt made, if it did: by whom, called what (or one of these), since when. */
 export const madeSince = async (
   ctx: Context,
   collection: string,
-  place: Place,
-  name: string,
-  { by, at }: Attempt,
+  space: string,
+  { by, at, as }: Attempt,
 ): Promise<string | undefined> =>
   (await ctx.db.collection<{ _id: string }>(collection).findOne({
-    in: place.space,
-    name,
-    by,
+    in: space,
+    name: as,
+    ...madeBy(by),
     at: { $gte: at },
   }))?._id;

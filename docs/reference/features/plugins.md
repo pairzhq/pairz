@@ -27,9 +27,14 @@ an app writes none for any one of them.
 - **`plugin.install`** (those who manage the space) makes each part as that person would by hand,
   with the same Actions, so a plugin never does more than they could. Everything wrong with one is
   said before anything is made; an install that stops goes on when it's run again.
-- **For the whole org** (`plugin.install` in `*`, by its owners and admins): the app's agents it
-  uses work in every space and join new ones, the one it says to talk to first answering their new
-  chats.
+- **`plugin.update`** brings one to the version the app offers now: what nobody changed is replaced,
+  what someone did stays, with the plugin's own beside it to take; and one that reaches or charges
+  more than what was agreed to waits for a yes to that version.
+- **`plugin.remove`** takes away what it added, prices first. Boards, cards, documents and chats
+  stay, and an agent or a skill someone changed.
+- **For the whole org** (`plugin.install` in `*`, by its owners and admins): its skills and
+  integrations are kept once, and its agents, with the app's it uses, work in every space and join
+  new ones. A space turns it on for what it has its own of: its boards, routines and prices.
 - **What a new org starts with:** as it first opens, by itself, the plugin of the partner whose link
   brought it (`@pairz/directory`), when the app offers it and it's approved for them, else the app's
   (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get none by themselves. An app
@@ -37,7 +42,8 @@ an app writes none for any one of them.
   are.
 - **`plugin.list`, `plugin.get`** say what a space may have: what each adds, reaches and charges,
   and where it stands there.
-- **The record** (`pluginInstall`) keeps the version and each part's id, in its space.
+- **The record** (`pluginInstall`) keeps the version and each part's id, in its space, and only
+  these Actions write it.
 
 What a plugin may bring follows what the app has: agents with `@pairz/team`, boards with
 `@pairz/work`, skills, routines and integrations with Pairz's. One that needs what isn't there says
@@ -53,10 +59,10 @@ features: [models, chat, ...access, skills, routines, team, boards, plugins, app
 
 It keeps 2 collections, 1 of them on the record.
 
-| Collection      | Kept as   | Fields                                                                                                                                                    |
-| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pluginInstall` | documents | `at`, `by`, `digest`, `found`, `hashes`, `installed`, `parts`, `plugin`, `problem`, `rev`, `scope`, `space`, `state`, `team`, `title`, `tried`, `version` |
-| `pluginStart`   | documents | `at`, `before`, `done`, `partner`, `plugin`, `scope`, `space`                                                                                             |
+| Collection      | Kept as   | Fields                                                                                                                                                                                          |
+| --------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pluginInstall` | documents | `agreed`, `at`, `by`, `digest`, `found`, `hashes`, `installed`, `parts`, `plugin`, `problem`, `rev`, `said`, `scope`, `space`, `state`, `team`, `title`, `tried`, `under`, `updated`, `version` |
+| `pluginStart`   | documents | `at`, `before`, `done`, `partner`, `plugin`, `scope`, `space`                                                                                                                                   |
 
 The access rules cover `pluginInstall`: each document is in a space, and only those who reach the
 space reach it.
@@ -69,15 +75,17 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 8 Actions, people may call 4; agents may call 3; contacts and someone signed out may call
+Of its 10 Actions, people may call 6; agents may call 3; contacts and someone signed out may call
 none.
 
-| Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                         |
-| ---------------- | ------ | ----- | ------- | ------ | --- | ------- | ------------------------------------------------------------------------------------ |
-| `plugin.get`     | yes    | yes   | no      | no     | yes | yes     | Shows what a plugin adds, reaches and charges, and where it stands in a space.       |
-| `plugin.install` | yes    | no    | no      | no     | no  | no      | Installs a plugin in a space: its skills, agents, integrations, boards and routines. |
-| `plugin.list`    | yes    | yes   | no      | no     | yes | yes     | Lists the plugins a space may have, and where each stands there.                     |
-| `plugin.started` | yes    | yes   | no      | no     | yes | yes     | Shows what the org started with, and what the asker could add where they are.        |
+| Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                |
+| ---------------- | ------ | ----- | ------- | ------ | --- | ------- | ------------------------------------------------------------------------------------------- |
+| `plugin.get`     | yes    | yes   | no      | no     | yes | yes     | Shows what a plugin adds, reaches and charges, and where it stands in a space.              |
+| `plugin.install` | yes    | no    | no      | no     | no  | no      | Installs a plugin in a space: its skills, agents, integrations, boards and routines.        |
+| `plugin.list`    | yes    | yes   | no      | no     | yes | yes     | Lists the plugins a space may have, and where each stands there.                            |
+| `plugin.remove`  | yes    | no    | no      | no     | no  | no      | Takes a plugin out of a space: what it added goes; boards, cards, documents and chats stay. |
+| `plugin.started` | yes    | yes   | no      | no     | yes | yes     | Shows what the org started with, and what the asker could add where they are.               |
+| `plugin.update`  | yes    | no    | no      | no     | no  | no      | Brings an installed plugin to the version offered now, keeping what people changed.         |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
@@ -101,9 +109,11 @@ What each Action takes (`features.json` has each whole schema):
 | `plugin.get`     | `plugin`, `space` |                      |
 | `plugin.install` | `plugin`, `space` | `answers`, `running` |
 | `plugin.list`    | `space`           |                      |
+| `plugin.remove`  | `plugin`, `space` | `discard`            |
 | `plugin.start`   | nothing           |                      |
 | `plugin.started` |                   | `in`                 |
 | `plugin.team`    | `agent`, `off`    |                      |
+| `plugin.update`  | `plugin`, `space` | `confirm`, `take`    |
 
 It also adds rules every read and write keeps to (`guard`).
 
@@ -111,7 +121,8 @@ It also adds rules every read and write keeps to (`guard`).
 
 It has no Views of its own: its front ends show it, [`plugins-web`](plugins-web.md).
 
-- **What it adds to resources:** `orgTeams` (`plugins`).
+- **What it adds to resources:** `boardUses` (`prices`), `orgTeams` (`plugins`), `usageNames`
+  (`plugin`).
 
 ## What it needs
 

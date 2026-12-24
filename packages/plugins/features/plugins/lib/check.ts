@@ -128,6 +128,8 @@ export function check(plugin: Plugin, app: App): Problem[] {
     plugin: { ...plugin, manifest },
     names,
     running: false,
+    shared: false,
+    there: [],
   };
   for (const kind of KINDS) {
     const parts = kind.parts(place.plugin);

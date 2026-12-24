@@ -23,8 +23,11 @@ const ruleOf = (
   place: Place,
 ): Omit<PriceRule, "_id"> => ({
   ...filled(said, place.names),
-  // Installed for the whole org, it's in no space.
-  ...(place.space === "*" ? {} : { space: place.space }),
+  // Its agents work in every space, and it prices what they do in those that use the plugin.
+  ...(said.use && place.shared
+    ? { use: filled({ $and: [said.use, { "tags.space": place.space }] }, place.names) }
+    : {}),
+  space: place.space,
   plugin: place.plugin.manifest.name,
   install: place.install,
   order,
@@ -51,6 +54,8 @@ export const prices: PartKind<Its> = {
       said,
       order,
     })),
+  // The first that fits an event sets its price, so where it is in the list counts.
+  source: ({ said, order }) => ({ said, order }),
   check({ said }, { plugin: { manifest }, names }, app, tell) {
     const { on, where, use, once, type, cost, price, max } = said;
     const boards = manifest.boards ?? [];
@@ -96,6 +101,7 @@ export const prices: PartKind<Its> = {
     const { _id, ...rule } = await rules(ctx).findOne({ _id: id }) as { _id: string } ?? {};
     return _id ? rule : undefined;
   },
+  would: ruleOf,
   update: (ctx, id, part, place) => rules(ctx).replaceOne({ _id: id }, ruleOf(part, place)),
   remove: (ctx, id) => rules(ctx).deleteOne({ _id: id }),
 };

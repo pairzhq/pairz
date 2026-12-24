@@ -6,7 +6,9 @@
  * manage the space install it there, after a dialog that shows its prices;
  * its parts are counted as they arrive, and once it's installed the screen
  * says what to do first and whom to ask. Every plugin has the same screens.
- * Two more ask at the right moment: a new space, once it's named, may start
+ * The org's page has the same list (the web shell's `orgSettings`), for its
+ * owners and admins: installed there, one is the whole org's, and a space
+ * turns on what it has its own of. Two more ask at the right moment: a new space, once it's named, may start
  * with one (spaces' `spaceStarts`), and chat's `welcome` has a step on what
  * the org started with: who came with it, what to do first, and the others
  * there are. An app says that step in its own words by patching its title:

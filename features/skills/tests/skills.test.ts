@@ -90,6 +90,14 @@ async function start(make: () => Store | Promise<Store>, declared: Record<string
         plain: { instructions: "I talk.", model: "s/one", skills: [] },
       },
     },
+    actions: {
+      // The org's skills, as whoever asks reads them.
+      "app.house": {
+        allow: () => true,
+        record: false,
+        run: (ctx) => ctx.db.collection("skill").countDocuments({ in: "*" }),
+      },
+    },
     adapters: { llm: { s: script } },
   });
   return await createRuntime({
@@ -339,3 +347,88 @@ each("a new skill in a space changes that space's prompts only, once", async (ma
     await rt.close();
   }
 });
+
+each(
+  "the org's own skill: kept once, read in every space, and by nobody from outside",
+  async (make) => {
+    const rt = await start(make);
+    try {
+      await rt.call("org.join", { person: "ana", role: "owner" });
+      await rt.call("org.join", { person: "bob", role: "member" });
+      const [launch, other] = await Promise.all(
+        ["Launch", "Other"].map(async (name) =>
+          (await rt.call<{ space: string }>("space.create", { name }, { actor: ana })).space
+        ),
+      );
+      await join(rt, launch, bob, "editor", ana);
+      const gil: Actor = { kind: "person", id: "gil" };
+      await rt.call("org.join", { person: "gil", role: "guest" });
+      await join(rt, launch, gil, "editor", ana);
+      const house = {
+        name: "house",
+        description: "Write as we do.",
+        instructions: "Short words.",
+        files: [{ path: "words.md", text: "- plain" }],
+      };
+      const making = (name: string, place: string, actor: Actor) =>
+        rt.call<{ skill: string }>("skill.create", { ...house, name, in: place }, { actor });
+      assertEquals(await refused(making("house", "*", bob)), "forbidden");
+      await making("local", launch, ana);
+      const { skill } = await making("house", "*", ana);
+
+      // One document, that the agents of both spaces read, whoever in them they work for.
+      for (const [actor, space] of [[ana, launch], [ana, other], [bob, launch], [gil, launch]]) {
+        const thread = await say(rt, actor as Actor, space as string, "read house");
+        assertStringIncludes(outputs.at(-1)!, "Short words.");
+        await say(rt, actor as Actor, space as string, "read house words.md", thread);
+        assertEquals(outputs.at(-1), "house/words.md:\n\n- plain");
+      }
+      const thread = await say(rt, ana, other, "hello");
+      assertStringIncludes(listed(await prompt(rt, thread, "lead"))!, "- house: Write as we do.");
+      const list = async (space: string, actor = bob) =>
+        (await rt.query<ShownSkill[]>("skill.list", { in: space }, { actor }))
+          .map(({ name, source }) => [name, source]);
+      assertEquals(await list(launch), [["house", "org"], ["local", "space"]]);
+      // A contact's agent has none of it, nor has one answering ana where a contact reads.
+      const chat = await say(rt, ana, launch, "hello");
+      const contact: Actor = { kind: "contact", id: "c1" };
+      await rt.call("member.set", { space: chat, on: "thread", member: contact, role: "editor" }, {
+        actor: ana,
+      });
+      const before = outputs.length;
+      for (const actor of [contact, ana]) await say(rt, actor, launch, "read house", chat);
+      assert(!outputs.slice(before).some((one) => one.includes("Short words.")));
+      const lead = { kind: "agent", id: "lead", for: ana, in: launch };
+      const reads = (actor: Actor) => rt.call<number>("app.house", {}, { actor });
+      for (const actor of [ana, bob, gil, lead, { ...lead, for: bob }]) {
+        assertEquals(await reads(actor), 1, JSON.stringify(actor));
+      }
+      for (
+        const actor of [
+          contact,
+          { ...lead, for: contact, thread: chat },
+          { ...lead, thread: chat },
+          { ...lead, outside: { integrations: [] } },
+          { kind: "public", id: "" },
+        ]
+      ) assertEquals(await reads(actor), 0, JSON.stringify(actor));
+      // Nor someone who's in no space of the org's.
+      const cy: Actor = { kind: "person", id: "cy" };
+      assertEquals(await rt.query("skill.read", { skill }, { actor: cy }), null);
+
+      // Its owners' and admins' to change, and its name is taken in every space.
+      for (const actor of [bob, gil]) {
+        assertEquals(
+          await refused(rt.call("skill.update", { skill, description: "Mine." }, { actor })),
+          "forbidden",
+        );
+      }
+      assertEquals(await refused(making("house", launch, ana)), "invalid");
+      assertEquals(await refused(making("local", "*", ana)), "invalid");
+      await rt.call("skill.delete", { skill }, { actor: ana });
+      assertEquals(await list(launch), [["local", "space"]]);
+    } finally {
+      await rt.close();
+    }
+  },
+);

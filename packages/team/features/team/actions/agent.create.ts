@@ -75,7 +75,7 @@ export default defineAction({
       ...(input.icon ? { icon: input.icon } : {}),
       ...(input.in ? { in: input.in } : {}),
       ...(like ? { like } : {}),
-      by: `${ctx.actor!.kind}:${ctx.actor!.id}`,
+      ...(ctx.actor ? { by: `${ctx.actor.kind}:${ctx.actor.id}` } : {}),
       at: new Date().toISOString(),
     });
     // The org's own works in every space.

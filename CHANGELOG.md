@@ -94,8 +94,14 @@
   plugin that's installed by itself as a new org first opens. In an org made from a partner's link
   it's the partner's plugin instead, when the app offers it and it's approved for them. The first
   page never waits for it, and one cut short goes on. An org from before gets none by itself.
-- **A plugin for the whole org.** One that `uses` the app's agents is installed in every space at
-  once, and in new ones, by the org's owners and admins (`plugin.install` with `space: "*"`).
+- **A plugin for the whole org,** installed once by its owners and admins (`plugin.install` with
+  `space: "*"`, or the org's page). Its skills and integrations are kept once, and its agents work
+  in every space and in new ones. A space turns it on for a board, routines and prices of its own.
+  Another version, and taking it away, cover every space. See
+  [for the whole org](docs/guides/plugins.md#for-the-whole-org).
+- **An org's own skills.** Its owners and admins make one with `skill.create { in: "*" }`: it's kept
+  once, and the agents of every space read it. Someone from outside doesn't, nor an agent working
+  for them. For features, `org: true` in the `shared` resource does the same for a collection.
 - **An app's own team can be a plugin.** Its agents stay in code, with their ids, prompts and
   models: the plugin only `uses` them, and each says `default: false`. The app names `plugin.adopt`
   in its `upgrades`, and every org from before has the plugin as it is, without the agents it took
@@ -121,9 +127,10 @@
 - **Dropping the org's changes to one of the app's agents** (`agent.reset`) no longer takes the
   agent out of the spaces it works in.
 
-**For apps:** nothing breaks. An agent's `default: false` now keeps it out of new spaces even when
-no other agent is a default. With `@pairz/plugins`, a page's welcome gains its step: take it away
-with `welcome: { plugins: null }`.
+**For apps:** nothing breaks. A skill in a list may have the source `"org"`, so a screen of yours
+that shows sources needs a word for it. An agent's `default: false` now keeps it out of new spaces
+even when no other agent is a default. With `@pairz/plugins`, a page's welcome gains its step: take
+it away with `welcome: { plugins: null }`.
 
 ## Unreleased
 
@@ -146,6 +153,12 @@ with `welcome: { plugins: null }`.
   staff and the system, once per use. The use stays as it was, and the difference is an entry of its
   own (`corrects`) on a `usage.corrected` event, with the use's tags.
 - **A Processor hears what's used** with `where: { usage: { $exists: true } }`.
+- **Installed plugins change, and go** (`@pairz/plugins`). `plugin.update` brings one to the version
+  the app offers: what nobody changed is replaced, what someone changed stays with the plugin's own
+  offered beside it (`take`), and one that reaches or charges more waits for a yes to that version
+  (`confirm`). `plugin.remove` takes away what it added, prices first; boards, cards, documents and
+  chats stay, and the next install finds its boards. Both have screens in a space's Toolbox, and go
+  on where they stopped. See [plugins](docs/guides/plugins.md#another-version).
 - **A search belongs to its agent and turn:** it's tagged as the turn's model calls are, and shows
   in the turn's activity.
 

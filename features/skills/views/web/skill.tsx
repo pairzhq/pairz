@@ -3,8 +3,9 @@
  * `app:<name>`): its name, where it's from and what it's for, then what it
  * says: its instructions, and each of its files a tab (`?file=`), read as
  * a page (Markdown) or as it's written. Those who manage its space change
- * it in place (`?edit=1`) and delete it; anyone downloads or copies its
- * SKILL.md. The app's skills are read only.
+ * it in place (`?edit=1`) and delete it, and the org's own, those who run the
+ * org; anyone downloads or copies its SKILL.md. The app's skills are read
+ * only.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -35,7 +36,8 @@ import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
 import { markdownish, skillPath, skillsTab } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import { nameOf, namesIn } from "../../../spaces/contract.ts";
+import { nameOf, namesIn, ORG } from "../../../spaces/contract.ts";
+import { runs, useStanding } from "../../../web-shell/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Read = { skill: Shown; file: string; text?: string; missing?: true } | null;
@@ -94,7 +96,9 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
       </div>
     );
   }
-  const space = main.skill.in ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
+  // Where it's from; the org's own, the space it was opened from.
+  const space = (main.skill.in === ORG ? undefined : main.skill.in) ??
+    (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
   const place = places.find((p) => p._id === space);
   // Who made it, by name (`person:<id>`, or an agent).
   const by = main.skill.by;
@@ -137,9 +141,15 @@ function SkillPage(
   },
 ): ReactNode {
   const app = skill.source === "app";
-  const where = place ? placeName(place) : "its space";
-  const manage = !app && !!place?.can?.includes("manage") && !place.archived;
+  const org = skill.source === "org";
+  const standing = useStanding(call, org);
+  const where = org ? "the org" : place ? placeName(place) : "its space";
+  const manage = org
+    ? !!standing && runs(standing)
+    : !app && !!place?.can?.includes("manage") && !place.archived;
   const editing = asked && manage;
+  // Where its form keeps it.
+  const home = org ? ORG : space;
   const [deleting, setDeleting] = useState(false);
   const [source, setSource] = useState(false);
   const md = formatSkillMd({ name: skill.name, description: skill.description, instructions });
@@ -170,8 +180,12 @@ function SkillPage(
     <Page
       icon={app ? "lock" : "tool"}
       title={skill.name}
-      back={space ? { href: skillsTab(space), label: `${where} · Skills` } : undefined}
-      badges={app ? <Badge>Part of the app</Badge> : <Badge tone="primary">Made in {where}</Badge>}
+      back={space && place
+        ? { href: skillsTab(space), label: `${placeName(place)} · Skills` }
+        : undefined}
+      badges={app
+        ? <Badge>Part of the app</Badge>
+        : <Badge tone="primary">{org ? "In every space" : `Made in ${where}`}</Badge>}
       description={skill.description}
       actions={editing ? null : (
         <>
@@ -196,14 +210,14 @@ function SkillPage(
       )}
     >
       <Title text={skill.name} />
-      {editing && space
+      {editing && home !== undefined
         ? (
           <Card className="skill-edit-card">
             <EditSkill
               skill={skill}
               instructions={instructions}
               files={files}
-              space={space}
+              space={home}
               call={call}
               done={stop}
             />
@@ -296,7 +310,7 @@ function SkillPage(
             </p>
           </div>
         )}
-      {manage && space
+      {manage
         ? (
           <DeleteSkill
             open={deleting}
@@ -305,7 +319,7 @@ function SkillPage(
             name={skill.name}
             space={where}
             call={call}
-            deleted={() => go(skillsTab(space))}
+            deleted={() => go(space ? skillsTab(space) : "/")}
           />
         )
         : null}

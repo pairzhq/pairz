@@ -12,10 +12,11 @@
 import { type Context, defineAction, invalid } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { Install, PluginDefaults } from "../contract.ts";
-import { hashOf, installId } from "../lib/install.ts";
 import { pluginsOf } from "../lib/offered.ts";
 import { byOf, teamFrom } from "../lib/org.ts";
+import { digestOf, hashOf, installId } from "../lib/record.ts";
 import { before } from "../lib/start.ts";
+import { termsOf } from "../lib/terms.ts";
 
 export default defineAction({
   description: "Gives an org from before the app's default plugin, as the org is",
@@ -37,10 +38,17 @@ export default defineAction({
     const system = ctx.as();
     const _id = installId(manifest.name, ORG);
     const uses = manifest.uses ?? [];
-    const hashes = Object.fromEntries(
-      await Promise.all(uses.map(async (agent) => [agent, await hashOf({ agent })])),
-    );
-    const digest = await hashOf(plugin.files);
+    const hashes = async (of: (agent: string) => unknown) =>
+      Object.fromEntries(
+        await Promise.all(uses.map(async (agent) => [agent, await hashOf(of(agent))])),
+      );
+    // As an install would have written it.
+    const written = {
+      hashes: { uses: await hashes((agent) => ({ agent })) },
+      said: { uses: await hashes((agent) => agent) },
+      agreed: await termsOf(plugin),
+    };
+    const digest = await digestOf(plugin);
     const at = new Date().toISOString();
     const off = await system.transaction(async (tx) => {
       const installs = tx.db.collection<Install>("pluginInstall");
@@ -59,7 +67,8 @@ export default defineAction({
         by: byOf(ctx),
         state: "installed",
         parts: { uses: Object.fromEntries(uses.map((agent) => [agent, agent])) },
-        hashes: { uses: hashes },
+        ...written,
+        found: {},
         tried: {},
         team: teamFrom(plugin).map((one) => off.includes(one.agent) ? { ...one, off: true } : one),
         rev: 0,

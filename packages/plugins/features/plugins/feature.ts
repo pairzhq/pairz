@@ -12,9 +12,16 @@
  *   person would by hand, with the same Actions, so a plugin never does more
  *   than they could. Everything wrong with one is said before anything is
  *   made; an install that stops goes on when it's run again.
+ * - **`plugin.update`** brings one to the version the app offers now: what
+ *   nobody changed is replaced, what someone did stays, with the plugin's own
+ *   beside it to take; and one that reaches or charges more than what was
+ *   agreed to waits for a yes to that version.
+ * - **`plugin.remove`** takes away what it added, prices first. Boards, cards,
+ *   documents and chats stay, and an agent or a skill someone changed.
  * - **For the whole org** (`plugin.install` in `*`, by its owners and
- *   admins): the app's agents it uses work in every space and join new ones,
- *   the one it says to talk to first answering their new chats.
+ *   admins): its skills and integrations are kept once, and its agents, with
+ *   the app's it uses, work in every space and join new ones. A space turns
+ *   it on for what it has its own of: its boards, routines and prices.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
  *   offers it and it's approved for them, else the app's
@@ -24,7 +31,7 @@
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
  * - **The record** (`pluginInstall`) keeps the version and each part's id, in
- *   its space.
+ *   its space, and only these Actions write it.
  *
  * What a plugin may bring follows what the app has: agents with
  * `@pairz/team`, boards with `@pairz/work`, skills, routines and
@@ -45,7 +52,9 @@ export default {
   // A record says what an install made: only the install writes it.
   guard: (_actor, { collection, access, direct }) => {
     if (collection === "pluginInstall" && direct && access === "write") {
-      throw failure("forbidden", "Plugins are installed with plugin.install.", { public: true });
+      throw failure("forbidden", "Plugins change with plugin.install, update and remove.", {
+        public: true,
+      });
     }
     // What the org started with is asked through its query.
     if (collection === "pluginStart" && direct) {

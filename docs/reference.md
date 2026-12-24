@@ -943,12 +943,13 @@ REST API at `/api/`) and features' routes. Hosts only listen: `Deno.serve(runtim
 
 - **`shared` first.** Name a collection in the access feature's `shared` resource, and its rules
   cover it: each document lives `in` a space (`field` says where else), `part` ties one to another
-  shared document (a booking to its chat, `{ booking: { part: "thread" } }`), and `write: "manage"`
-  keeps writes to the space's managers. What `shared` can't say goes in the feature's `guard` (in
-  `feature.ts`): `byCollection({ sale: …, item: … })`, a rule for each collection it rules and none
-  for any other, its larger rules in `lib/guards/<collection>.ts`. Don't filter by who's asking
-  inside an Action (`find({ owner: ctx.actor.id })`): it holds on that one path only, and for an
-  agent `ctx.actor.id` is the agent's.
+  shared document (a booking to its chat, `{ booking: { part: "thread" } }`), `write: "manage"`
+  keeps writes to the space's managers, and with `org: true` a document kept in `"*"` is read in
+  every space by the org's own people and agents. What `shared` can't say goes in the feature's
+  `guard` (in `feature.ts`): `byCollection({ sale: …, item: … })`, a rule for each collection it
+  rules and none for any other, its larger rules in `lib/guards/<collection>.ts`. Don't filter by
+  who's asking inside an Action (`find({ owner: ctx.actor.id })`): it holds on that one path only,
+  and for an agent `ctx.actor.id` is the agent's.
 - **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
   filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
   what updates leave, must match it. An upsert's new document takes its filter's equalities and the

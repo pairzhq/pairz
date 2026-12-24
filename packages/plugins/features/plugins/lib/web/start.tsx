@@ -10,7 +10,7 @@ import { Button, Card, Dialog, go, Notice } from "pairz/web";
 import type { Listed, Shown } from "../../contract.ts";
 import { type Call, useList, wordsOf } from "./load.ts";
 import { InstallDialog, Mark } from "./plugins.tsx";
-import { counted } from "./said.ts";
+import { counted, whereOf } from "./said.ts";
 import { say } from "./words.ts";
 
 /** A plugin's own screen, in a space's Toolbox. */
@@ -33,6 +33,7 @@ export function StartWith(
     return (
       <InstallDialog
         shown={asked}
+        where={whereOf(space, asked)}
         onInstall={async (running) => {
           await call("plugin.install", { plugin: asked.plugin, space, running, answers: true });
           go(screenOf(space, asked.plugin));

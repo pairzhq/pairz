@@ -46,6 +46,8 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   parts: 5,
   made: 0,
   problems: [],
+  offers: [],
+  edited: [],
   ...more,
 });
 
@@ -62,6 +64,9 @@ const stopped: Install = {
   problem: "No power.",
   parts: { boards: { jobs: "b1" }, agents: { reader: "reader" } },
   hashes: {},
+  said: {},
+  agreed: { tools: [], agents: [], integrations: [], events: [], charges: [] },
+  found: {},
   tried: {},
   rev: 3,
   at: "2026-01-01T00:00:00.000Z",
@@ -108,7 +113,7 @@ const press = async (words: string) => {
 };
 
 /** The space's plugins as its page shows them, on answers of the test's own. */
-function served(now: { shown: Shown; fails?: boolean }) {
+function served(now: { shown: Shown; fails?: boolean; stays?: boolean }, org = false) {
   const calls: [string, unknown][] = [];
   const at: { item?: string } = {};
   const call = <R,>(action: string, input?: unknown): Promise<R> => {
@@ -118,6 +123,7 @@ function served(now: { shown: Shown; fails?: boolean }) {
     if (now.fails) {
       return Promise.reject(Object.assign(new Error("It stopped."), { code: "invalid" }));
     }
+    if (now.stays || action !== "plugin.install") return Promise.resolve({} as R);
     now.shown = shown({
       state: "installed",
       made: 5,
@@ -137,7 +143,8 @@ function served(now: { shown: Shown; fails?: boolean }) {
       hints: { in: "s1", ...(at.item ? { item: at.item } : {}) },
       db: { collection: () => ({ find: () => ({ value: records }) }) },
     } as unknown as ViewContext<ReactNode>;
-    return <ItemsOf value={items}>{view({ _id: "s1" }, ctx) as ReactNode}</ItemsOf>;
+    const drawing = org ? pluginsWeb.views!["plugins.org"]!({}, ctx) : view({ _id: "s1" }, ctx);
+    return <ItemsOf value={items}>{drawing as ReactNode}</ItemsOf>;
   };
   return { calls, at, drawn };
 }
@@ -184,6 +191,96 @@ test("an install that stopped: its parts counted from the live record, why, and 
     assertStringIncludes(reads(), "Ask Reader");
   }));
 
+test("another version: what it asks past the last one, a yes by its number, and one of theirs taken", () =>
+  page(async (render) => {
+    const now = {
+      shown: shown({
+        state: "installed",
+        made: 5,
+        update: {
+          version: "2.0.0",
+          adds: [{ part: "agents/writer", kind: "agents", name: "Writer" }],
+          changes: [],
+          drops: [],
+          keeps: [{ part: "agents/reader", kind: "agents", name: "Reader" }],
+          asks: {
+            tools: ["delete_card"],
+            agents: [],
+            integrations: [],
+            events: [],
+            charges: [{
+              now: { name: "done", title: "A finished review", price: 6, per: "once" },
+              before: { name: "done", title: "A finished review", price: 5, per: "once" },
+            }],
+            usual: [],
+          },
+        },
+      }),
+    };
+    const { calls, at, drawn } = served(now);
+    at.item = "reviews";
+    await render(drawn());
+    await press("Update");
+    assertStringIncludes(reads(), "Update Reviews to 2.0.0?");
+    assertStringIncludes(reads(), "It uses delete_card");
+    assertStringIncludes(
+      reads(),
+      "A finished review: $6.00 for each one. It was $5.00 for each one",
+    );
+    assertStringIncludes(reads(), "Stays as you have itReader (Agent)");
+    assertFalse(calls.some(([action]) => action === "plugin.update"));
+    const offers = [{
+      part: "agents/reader",
+      kind: "agents" as const,
+      name: "Reader",
+      differences: [{ what: "instructions", yours: "Mine.", theirs: "New." }],
+    }];
+    now.shown = shown({ state: "installed", made: 5, offers });
+    await press("Update");
+    assertEquals(calls.find(([action]) => action === "plugin.update")?.[1], {
+      plugin: "reviews",
+      space: "s1",
+      confirm: "2.0.0",
+    });
+  }));
+
+test("a part someone changed is taken with one press, and removing asks what of theirs to keep", () =>
+  page(async (render) => {
+    const theirs = { part: "agents/reader", kind: "agents" as const, name: "Reader" };
+    const now = {
+      shown: shown({
+        state: "installed",
+        made: 5,
+        offers: [{
+          ...theirs,
+          differences: [{ what: "instructions", yours: "Mine.", theirs: "New." }],
+        }],
+        edited: [theirs],
+      }),
+      stays: true,
+    };
+    const { calls, at, drawn } = served(now);
+    at.item = "reviews";
+    await render(drawn());
+    assertStringIncludes(reads(), "Mine.");
+    assertStringIncludes(reads(), "New.");
+    await press("Use the plugin's Reader");
+    assertEquals(calls.find(([action]) => action === "plugin.update")?.[1], {
+      plugin: "reviews",
+      space: "s1",
+      take: ["agents/reader"],
+    });
+    await press("Remove");
+    assertStringIncludes(reads(), "Boards, cards, documents and chats stay.");
+    await press("Keep Reader (Agent)");
+    await press("Remove");
+    assertEquals(calls.find(([action]) => action === "plugin.remove")?.[1], {
+      plugin: "reviews",
+      space: "s1",
+      discard: ["agents/reader"],
+    });
+  }));
+
 test("with no price, nothing reached and no routine, the dialog says only what there is", () =>
   page(async (render) => {
     const plain = shown({
@@ -204,6 +301,49 @@ test("with no price, nothing reached and no routine, the dialog says only what t
       plugin: "reviews",
       space: "s1",
       running: false,
+    });
+  }));
+
+test("the whole org's: installed from its page, and turned on and off by a space, each in its words", () =>
+  page(async (render) => {
+    const org = served({ shown: shown(), stays: true }, true);
+    org.at.item = "reviews";
+    await render(org.drawn());
+    await press("Install");
+    assertStringIncludes(reads(), "Install Reviews for the whole org?");
+    assertStringIncludes(reads(), "It adds 2 agents and 1 integration, for every space");
+    assertStringIncludes(reads(), "also gets 1 board and 1 routine of its own");
+    assertFalse(reads().includes("Turn its routines on"), "they're made in each space");
+    await press("Install");
+    assertEquals(org.calls.find(([action]) => action === "plugin.install")?.[1], {
+      plugin: "reviews",
+      space: "*",
+      running: false,
+    });
+    await render(null);
+
+    const now = { shown: shown({ everywhere: true }), stays: true };
+    const { calls, at, drawn } = served(now);
+    at.item = "reviews";
+    await render(drawn());
+    await press("Turn on here");
+    assertStringIncludes(reads(), "Turn Reviews on in this space?");
+    assertStringIncludes(reads(), "It adds 1 board and 1 routine to this space.");
+    assertStringIncludes(reads(), "A finished review$5.00 for each one");
+    now.shown = shown({ everywhere: true, state: "installed", made: 5 });
+    await press("Turn on here");
+    assertEquals(calls.find(([action]) => action === "plugin.install")?.[1], {
+      plugin: "reviews",
+      space: "s1",
+      running: false,
+    });
+    await press("Turn off here");
+    assertStringIncludes(reads(), "Turn Reviews off in this space?");
+    await press("Turn off here");
+    assertEquals(calls.find(([action]) => action === "plugin.remove")?.[1], {
+      plugin: "reviews",
+      space: "s1",
+      discard: [],
     });
   }));
 

@@ -46,12 +46,6 @@ export function texts(value: unknown, at = ""): { at: string; text: string }[] {
   );
 }
 
-/** Whether every name a value holds is known: nothing in it waits for a part to be made. */
-export const whole = (value: unknown, names: Names): boolean =>
-  texts(value).every(({ text }) =>
-    namesIn(text).every((name) => !isName(name) || named(names, name) !== undefined)
-  );
-
 /** A copy of a value with the names it holds filled in; one nobody knows stays as it's written. */
 export function filled<T>(value: T, names: Names): T {
   if (typeof value === "string") {

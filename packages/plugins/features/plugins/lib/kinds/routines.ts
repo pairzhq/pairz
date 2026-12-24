@@ -2,11 +2,13 @@
  * Routines (`routine.create`), run as whoever installs the plugin. They
  * arrive paused, unless that person turns them on as they install.
  */
+import type { Context } from "pairz";
 import type { RoutineSaid } from "../manifest.ts";
 import { keyFrom } from "../ids.ts";
 import { filled } from "../names.ts";
 import { heldTo, lookAt } from "../filters.ts";
-import { madeSince, only, type Part, type PartKind, type Place } from "./kind.ts";
+import { type Attempt, madeSince, only, type Part, type PartKind, type Place } from "./kind.ts";
+import { agrees } from "../differ.ts";
 
 type Its = Part & { said: RoutineSaid };
 type Event = { kind?: unknown; on?: unknown; where?: unknown };
@@ -17,6 +19,17 @@ const input = ({ said: { key: _, chatKey, agent, routine, ...said } }: Its, { na
   ...(agent === undefined ? {} : { agent: names.agent[agent] ?? agent }),
   ...(routine === undefined ? {} : { routine: names.routine[routine] ?? routine }),
 });
+
+/** One a stopped attempt made: a routine's maker is kept as a bare id. */
+const stray = (ctx: Context, space: string, tried: Attempt) =>
+  madeSince(ctx, "routine", space, { ...tried, by: tried.by.replace(/^person:/, "") });
+
+/** A schedule as it is, when what the plugin says of it is the same said shorter. */
+function scheduled(said: Record<string, unknown>, now?: Record<string, unknown>) {
+  const same = now &&
+    Object.entries(said).every(([field, value]) => agrees([now[field]].flat(), [value].flat()));
+  return same ? now : said;
+}
 
 const keyOf = (said: RoutineSaid) => said.key ?? keyFrom(said.name);
 
@@ -83,9 +96,9 @@ export const routines: PartKind<Its> = {
       tell(".schedule.where", 'say which board: "doc.board": "{{board.<key>}}"');
     }
   },
+  stray,
   async create(ctx, part, place, tried) {
-    const by = tried && { ...tried, by: tried.by.replace(/^person:/, "") };
-    const made = by && await madeSince(ctx, "routine", place, part.said.name.trim(), by);
+    const made = tried && await stray(ctx, place.space, tried);
     return {
       id: made ?? (await ctx.call<{ routine: string }>("routine.create", {
         ...input(part, place),
@@ -106,9 +119,29 @@ export const routines: PartKind<Its> = {
       "key",
       "chatName",
     ]),
-  update(ctx, id, part, place) {
-    const { routine: runs, ...said } = input(part, place);
-    return ctx.call("routine.update", { ...said, ...(runs ? { runs } : {}), routine: id });
+  would(part, place, now) {
+    const said = input(part, place);
+    return {
+      post: "same",
+      ...said,
+      ...(said.tool ? { tool: { input: {}, ...said.tool } } : {}),
+      schedule: scheduled(said.schedule, now?.schedule as Record<string, unknown> | undefined),
+    };
+  },
+  async update(ctx, id, part, place) {
+    const now = await ctx.db.collection<Record<string, unknown>>("routine").findOne({ _id: id });
+    const { routine: runs, schedule, ...said } = input(part, place);
+    // The same schedule given again would start its beat again.
+    const same = now && scheduled(schedule, now.schedule as Record<string, unknown>) !== schedule;
+    await ctx.call("routine.update", {
+      post: "same",
+      key: "",
+      chatName: "",
+      ...said,
+      ...(same ? {} : { schedule }),
+      ...(runs ? { runs } : {}),
+      routine: id,
+    });
   },
   remove: (ctx, id) => ctx.call("routine.delete", { routine: id }),
 };

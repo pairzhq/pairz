@@ -3,9 +3,11 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
+import resourceOrgSettings from "./resources/web/orgSettings.ts";
 import resourceSpaceStarts from "./resources/web/spaceStarts.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceWelcome from "./resources/web/welcome.ts";
+import viewPluginsOrg from "./views/web/plugins.org.tsx";
 import viewPluginsSpace from "./views/web/plugins.space.tsx";
 import viewPluginsStart from "./views/web/plugins.start.tsx";
 import viewPluginsWelcome from "./views/web/plugins.welcome.tsx";
@@ -20,7 +22,9 @@ export * from "./contract.ts";
  * manage the space install it there, after a dialog that shows its prices;
  * its parts are counted as they arrive, and once it's installed the screen
  * says what to do first and whom to ask. Every plugin has the same screens.
- * Two more ask at the right moment: a new space, once it's named, may start
+ * The org's page has the same list (the web shell's `orgSettings`), for its
+ * owners and admins: installed there, one is the whole org's, and a space
+ * turns on what it has its own of. Two more ask at the right moment: a new space, once it's named, may start
  * with one (spaces' `spaceStarts`), and chat's `welcome` has a step on what
  * the org started with: who came with it, what to do first, and the others
  * there are. An app says that step in its own words by patching its title:
@@ -39,11 +43,13 @@ export const pluginsWeb: Feature = defineFeature({
   name: "plugins-web",
   ...feature,
   resources: {
+    "orgSettings": resourceOrgSettings,
     "spaceStarts": resourceSpaceStarts,
     "spaceTabs": resourceSpaceTabs,
     "welcome": resourceWelcome,
   },
   views: {
+    "plugins.org": viewPluginsOrg,
     "plugins.space": viewPluginsSpace,
     "plugins.start": viewPluginsStart,
     "plugins.welcome": viewPluginsWelcome,

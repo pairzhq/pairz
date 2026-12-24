@@ -9,7 +9,8 @@
  * any plugin is, so one cut short goes on with the same one: the timer tries
  * again, and again each time the org opens until it's done.
  *
- * **For the whole org, or in a space.** One that can be the whole org's is.
+ * **For the whole org, or in a space.** One that can be the whole org's is,
+ * and it's turned on in the first space too, when it has a board or routines.
  * One that's only a space's goes in the first space someone makes (their
  * Personal one, as their page opens), when it's made (the Processor
  * `plugin.start`), as that person: its routines run as somebody.
@@ -25,6 +26,7 @@ import type { Install, PluginDefaults } from "../contract.ts";
 import type { Start } from "../collections/pluginStart.ts";
 import { install, problemsOf } from "./install.ts";
 import { pluginsOf } from "./offered.ts";
+import { inSpaces } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
 
 const ID = "org";
@@ -61,7 +63,13 @@ async function chosen(system: Context): Promise<Start> {
         const plugin = pluginsOf(system, scope).find(({ manifest }) => manifest.name === name);
         // Another version than the one approved for the partner isn't theirs to bring.
         if (!plugin || (version !== undefined && version !== plugin.manifest.version)) continue;
-        const problems = await problemsOf(system, plugin, scope === "org" ? ORG : "");
+        const problems = await problemsOf(system, plugin);
+        if (scope === "org" && plugin.manifest.integrations?.length) {
+          problems.push({
+            at: "plugin.json: integrations",
+            message: "someone who runs the org installs what it reaches outside",
+          });
+        }
         if (!problems.length) return { plugin: name, scope, ...(partner ? { partner } : {}) };
         console.warn(
           `plugins: a new org can't start with "${name}" (${scope}): ` +
@@ -108,7 +116,8 @@ export async function start(ctx: Context): Promise<void> {
 async function installed(system: Context, chose: Start, plugin: Plugin): Promise<boolean> {
   if (chose.scope === "org") {
     await install(system, plugin, ORG);
-    return true;
+    // What each space has of its own goes in the first one there is.
+    if (!inSpaces(plugin)) return true;
   }
   const place = await placeOf(system, chose);
   if (!place) return false;

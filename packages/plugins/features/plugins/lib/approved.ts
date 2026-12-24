@@ -7,8 +7,8 @@
  */
 import type { Context } from "pairz";
 import type { Plugin, Problem } from "./plugin.ts";
-import { hashOf } from "./install.ts";
 import { pluginsOf } from "./offered.ts";
+import { digestOf } from "./record.ts";
 
 type Directory = {
   pluginApproved?(
@@ -23,9 +23,9 @@ export async function unapproved(
 ): Promise<Problem[]> {
   const { name, version, prices } = plugin.manifest;
   if (!prices?.length) return [];
-  const hash = await hashOf(plugin.files);
+  const hash = await digestOf(plugin);
   const own = pluginsOf(ctx).find(({ manifest }) => manifest.name === name);
-  if (own && await hashOf(own.files) === hash) return [];
+  if (own && await digestOf(own) === hash) return [];
   const directory = ctx.resources.directory as Directory | undefined;
   const asking = async () => await directory?.pluginApproved?.({ plugin: name, version, hash });
   const yes = await asking().catch(() => false);

@@ -249,6 +249,62 @@ for (const [store, make] of Object.entries(stores)) {
     }
   });
 
+  test(`${store}: taken away, it charges nothing; back, nothing twice; the whole org's, only where it's on`, async () => {
+    const { orgs, done } = await make();
+    const given = priced({ where: ["org", "space"] });
+    const { rt, space } = await opened(orgs[0], [], given);
+    const other = await opened(orgs[1], [], given);
+    try {
+      const call = <R>(action: string, input: object) => rt.call<R>(action, input, { actor: ana });
+      const plugin = "reviews";
+      const { parts, install } = await installed(rt, space);
+      const board = parts.boards!.jobs;
+      const add = async (title: string) =>
+        (await call<{ card: string }>("card.create", { board, title, column: "done" })).card;
+      const again = async (card: string) => {
+        await call("card.move", { card, column: "to-do" });
+        await call("card.move", { card, column: "done" });
+      };
+      const balance = async () => (await billing(rt)).balance;
+      assertEquals(await balance(), 100);
+      const first = await add("One");
+      assertEquals(await balance(), 95);
+
+      await call("plugin.remove", { plugin, space });
+      const between = await add("Two");
+      await again(first);
+      assertEquals(await balance(), 95);
+
+      // Back, now as the whole org's: the same board, and what it charged for stays charged for.
+      await call("plugin.install", { plugin, space: "*" });
+      await add("Three");
+      assertEquals(await balance(), 95, "not on here yet");
+      const back = await installed(rt, space);
+      assertEquals([back.install, back.parts.boards!.jobs], [install, board]);
+      await again(first);
+      assertEquals(await balance(), 95);
+      await again(between);
+      assertEquals(await balance(), 90, "one it never charged for");
+      await add("Four");
+      assertEquals(await balance(), 85);
+
+      // Another org has none of it.
+      for (const collection of ["pluginInstall", "priceRule", "skill", "agent", "board"]) {
+        assertEquals(await other.rt.call("test.all", { collection }), [], collection);
+      }
+      const { plugins } = await other.rt.call<{ plugins: { state: string; everywhere?: true }[] }>(
+        "plugin.list",
+        { space: other.space },
+        { actor: ana },
+      );
+      assertEquals(plugins.map((one) => [one.state, one.everywhere]), [["offered", undefined]]);
+    } finally {
+      await rt.close();
+      await other.rt.close();
+      await done?.();
+    }
+  });
+
   test(`${store}: a plugin's agents work at its price, and others' at the usual one`, async () => {
     const { orgs, done } = await make();
     const { rt, space } = await opened(orgs[0]);

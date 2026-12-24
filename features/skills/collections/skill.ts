@@ -4,22 +4,23 @@
  * and size); the instructions and files themselves are `skillFile`
  * documents, read only when wanted. Its managers make, change and delete
  * them (the access feature's rules); everyone there, and their agents, use
- * them. Its queries, for front ends:
+ * them. The org's own is in `*`: its owners' and admins' to change, and used
+ * in every space. Its queries, for front ends:
  *
  * - `list`: the skills where the asker is (`{ in }`): the app's, then the
- *   space's, each by name and said the same way (`Shown`);
+ *   org's and the space's, each by name and said the same way (`Shown`);
  * - `read`: one of them (`{ skill, file? }`), with its instructions, or a
  *   file of it;
  * - `files`: the text of each of its other files (`{ skill }`), to change them.
  */
 import { defineCollection, people, type ReadContext } from "../../../runtime/mod.ts";
-import { appSkills, type Shown, shownApp, shownSpace } from "../lib/skills.ts";
+import { appSkills, keptFor, type Shown, shownApp, shownSpace } from "../lib/skills.ts";
 import { SKILL_MD } from "../lib/check.ts";
 import type { SkillFile } from "./skillFile.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface SkillFields {
-  // The space it's in.
+  // The space it's in; `*`, every one: the org's own.
   in?: string;
   // What agents call it by: `weekly-report`.
   name: string;
@@ -61,12 +62,12 @@ export default defineCollection<SkillFields>({
   indexes: [["in"]],
   queries: {
     list: {
-      description: "The skills where the asker is: the app's, then the space's",
+      description: "The skills where the asker is: the app's, then the org's and the space's",
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
       run: async (skills, given = {}, ctx) => {
         const params = given as { in?: string };
-        const made = params.in ? await skills.find({ in: params.in }, { sort: { name: 1 } }) : [];
+        const made = params.in ? await skills.find(...keptFor(params.in)) : [];
         const app = Object.entries(appSkills(ctx)).map(([name, s]) => shownApp(name, s))
           .sort((a, b) => a.name.localeCompare(b.name));
         return [...app, ...made.map((doc) => shownSpace(doc as SkillDoc))];

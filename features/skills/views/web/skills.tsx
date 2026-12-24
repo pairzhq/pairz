@@ -1,6 +1,6 @@
 /**
  * A space's skills (kind `skills`: its Skills tab, item `{ _id }`, the
- * space): those made there, then the app's, each by its name, what it's
+ * space): those made there, then the org's own and the app's, each by its name, what it's
  * for and its files, opening its page. Those who manage the space write a
  * new one (from a SKILL.md, or field by field) and change or delete theirs
  * from each one's menu; everyone else reads them. With none at all, it says
@@ -83,6 +83,7 @@ function Skills(
   const [deleting, setDeleting] = useState<Shown>();
   const shown = skills.filter((s) => matches(s, search));
   const made = shown.filter((s) => s.source === "space");
+  const org = shown.filter((s) => s.source === "org");
   const app = shown.filter((s) => s.source === "app");
   const write = () => setWriting(true);
   const form = (
@@ -243,6 +244,16 @@ function Skills(
                   </span>
                 </button>
               )}
+          </section>
+        )
+        : null}
+      {org.length
+        ? (
+          <section className="skills-group" aria-label="In every space">
+            <h3>
+              In every space <Badge variant="outline">The org's</Badge>
+            </h3>
+            <ul className="skills-list">{org.map(row)}</ul>
           </section>
         )
         : null}
