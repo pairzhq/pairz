@@ -45,12 +45,16 @@ export const importIn = (item: string): string | undefined =>
 
 type Answer = { on: boolean; approves: boolean; imports: ImportListed[] };
 
-/** What was brought to a space, and bringing more; on the org's page, all that waits. */
+/**
+ * What was brought to a space and needs someone's eye, and bringing more; on the org's page, all
+ * that waits. One that's approved is among the plugins above, which lead to its page.
+ */
 export function Brought({ call, space }: { call: Call; space: string }): ReactNode {
   const org = space === ORG;
   // Who may see none of it gets none of it.
   const { answer } = useAnswer<Answer>(call, "plugin.imports", org ? {} : { space });
-  const imports = answer?.imports ?? [];
+  const imports = (answer?.imports ?? [])
+    .filter((one) => one.state !== "approved" || one.gone || one.problem);
   if (!answer?.on || org && !imports.length) return null;
   return (
     <BroughtList imports={imports} org={org}>

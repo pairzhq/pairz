@@ -493,5 +493,10 @@ test("one from outside: brought by its address, its tools named, and that exact 
       agents: [{ name: "mole", tools: [] }],
     });
     assertStringIncludes(reads(), "Approved by Ana.");
+    // From then on it's among the plugins, and not said twice.
+    at.item = undefined;
+    await render(drawn());
+    assertStringIncludes(reads(), "From outside");
+    assertEquals(reads().includes("Brought by Bob"), false);
   });
 });
