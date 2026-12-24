@@ -227,7 +227,7 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
   assert(manifest.name.startsWith("etc-"), manifest.name);
   assertEquals(
     manifest.skills,
-    ["big", "proto", "constructor"].sort((a, b) =>
+    ["big", "proto", "constructor-2"].sort((a, b) =>
       manifest.skills!.indexOf(a) - manifest.skills!.indexOf(b)
     ),
   );
@@ -269,6 +269,16 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
     "uses: nomatch",
     "vendor: link",
   ]);
+});
+
+test("what no store could keep doesn't come along", async () => {
+  const { made, plugin } = await brought(folderOf("x", {
+    ".mcp.json": '{"a\\u0000":{"url":"https://a.example.com/\\ud800"},"b":{"url":"nope\\u0000"}}',
+    "skills/a/SKILL.md": '---\nname: a\ndescription: "Do\\u0000 it\\ud800."\n---\n\nDo.',
+  }));
+  assertEquals(plugin.skills.a.description, "Do it.");
+  // deno-lint-ignore no-control-regex
+  assert(!/\p{Cs}|\x00|\\u0000|\\ud800/u.test(JSON.stringify([made, plugin])));
 });
 
 test("one with nothing to bring is refused, saying why", async () => {

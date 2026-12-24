@@ -21,7 +21,7 @@ import {
 } from "pairz/features/skills/contract";
 import type { IntegrationSaid } from "../manifest.ts";
 import { inside, LIMITS, type OutsideFolder } from "./folder.ts";
-import { plainWords } from "./hidden.ts";
+import { plainWords, storable } from "./hidden.ts";
 import type { Left } from "./left.ts";
 import { type License, licenseOf } from "./license.ts";
 import { integrationOf, type ServerSaid } from "./servers.ts";
@@ -103,7 +103,7 @@ const pathsIn = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value]).filter((one) => typeof one === "string");
 
 const yaml = (value: string) =>
-  JSON.stringify(value).replace(
+  JSON.stringify(storable(value)).replace(
     /[\u2028\u2029]/g,
     (one) => one === "\u2028" ? "\\u2028" : "\\u2029",
   );
@@ -128,7 +128,11 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const left: Left[] = [];
   const leave = (what: string, why: Left["why"], detail?: string) => {
     if (left.some((one) => one.what === what && one.why === why && one.detail === detail)) return;
-    left.push({ what, why, ...(detail ? { detail } : {}) });
+    left.push({
+      what: plainWords(what, 300),
+      why,
+      ...(detail ? { detail: plainWords(detail, 500) } : {}),
+    });
   };
   /** The folder's files that can be read, by path; and those said something of already. */
   const files = new Map<string, number>();
@@ -184,11 +188,11 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const skills: string[] = [];
   const agents: string[] = [];
   const scripts: string[] = [];
-  /** A name nothing here has yet. */
+  /** A name nothing here has yet, nor every object. */
   const free = (name: string, taken: string[]) => {
     for (let n = 1;; n++) {
       const one = n === 1 ? name : `${name.slice(0, SKILL_LIMITS.name - 4)}-${n}`;
-      if (!taken.includes(one)) return one;
+      if (!taken.includes(one) && !(one in {})) return one;
     }
   };
   /** Another app's tools and model, which a file asks for by its own names. */

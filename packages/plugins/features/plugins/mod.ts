@@ -4,15 +4,25 @@
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.ts";
 import actionPluginAdopt from "./actions/plugin.adopt.ts";
+import actionPluginApprove from "./actions/plugin.approve.ts";
 import actionPluginBefore from "./actions/plugin.before.ts";
+import actionPluginCheck from "./actions/plugin.check.ts";
 import actionPluginGet from "./actions/plugin.get.ts";
+import actionPluginImport from "./actions/plugin.import.ts";
+import actionPluginImported from "./actions/plugin.imported.ts";
+import actionPluginImports from "./actions/plugin.imports.ts";
 import actionPluginInstall from "./actions/plugin.install.ts";
 import actionPluginList from "./actions/plugin.list.ts";
+import actionPluginRefuse from "./actions/plugin.refuse.ts";
 import actionPluginRemove from "./actions/plugin.remove.ts";
+import actionPluginRenew from "./actions/plugin.renew.ts";
 import actionPluginStart from "./actions/plugin.start.ts";
 import actionPluginStarted from "./actions/plugin.started.ts";
 import actionPluginTeam from "./actions/plugin.team.ts";
+import actionPluginTools from "./actions/plugin.tools.ts";
 import actionPluginUpdate from "./actions/plugin.update.ts";
+import collectionPluginCopy from "./collections/pluginCopy.ts";
+import collectionPluginImport from "./collections/pluginImport.ts";
 import collectionPluginInstall from "./collections/pluginInstall.ts";
 import collectionPluginStart from "./collections/pluginStart.ts";
 import processorPluginStart from "./processors/plugin.start.ts";
@@ -20,6 +30,7 @@ import resourceBoardUses from "./resources/boardUses.ts";
 import resourceOrgTeams from "./resources/orgTeams.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
+import schedulePluginRenew from "./schedules/plugin.renew.ts";
 import schedulePluginStart from "./schedules/plugin.start.ts";
 
 export * from "./contract.ts";
@@ -81,10 +92,100 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "plugin.approve": {
+      ...actionPluginApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "tools": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "maxItems": 500
+                }
+              },
+              "required": [
+                "name",
+                "tools"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "import": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integrations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "tools": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "maxItems": 500
+                }
+              },
+              "required": [
+                "name",
+                "tools"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "digest",
+          "import"
+        ],
+        "additionalProperties": false
+      },
+    },
     "plugin.before": {
       ...actionPluginBefore,
       input: {
         "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "plugin.check": {
+      ...actionPluginCheck,
+      input: {
+        "type": "object",
+        "properties": {
+          "import": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "import"
+        ],
         "additionalProperties": false
       },
     },
@@ -106,6 +207,65 @@ export const plugins: Feature = defineFeature({
           "plugin",
           "space"
         ],
+        "additionalProperties": false
+      },
+    },
+    "plugin.import": {
+      ...actionPluginImport,
+      input: {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "space": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "address",
+          "space"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "plugin.imported": {
+      ...actionPluginImported,
+      input: {
+        "type": "object",
+        "properties": {
+          "import": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "import"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "plugin.imports": {
+      ...actionPluginImports,
+      input: {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "additionalProperties": false
       },
     },
@@ -152,6 +312,22 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "plugin.refuse": {
+      ...actionPluginRefuse,
+      input: {
+        "type": "object",
+        "properties": {
+          "import": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "import"
+        ],
+        "additionalProperties": false
+      },
+    },
     "plugin.remove": {
       ...actionPluginRemove,
       input: {
@@ -179,6 +355,13 @@ export const plugins: Feature = defineFeature({
           "plugin",
           "space"
         ],
+        "additionalProperties": false
+      },
+    },
+    "plugin.renew": {
+      ...actionPluginRenew,
+      input: {
+        "type": "object",
         "additionalProperties": false
       },
     },
@@ -222,6 +405,27 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "plugin.tools": {
+      ...actionPluginTools,
+      input: {
+        "type": "object",
+        "properties": {
+          "import": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integration": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "import",
+          "integration"
+        ],
+        "additionalProperties": false
+      },
+    },
     "plugin.update": {
       ...actionPluginUpdate,
       input: {
@@ -258,6 +462,93 @@ export const plugins: Feature = defineFeature({
     },
   },
   collections: {
+    "pluginCopy": {
+      ...collectionPluginCopy,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "import": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "files",
+          "import"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "pluginImport": {
+      ...collectionPluginImport,
+      schema: {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "object"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "string"
+          },
+          "gone": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "refused": {
+            "type": "string"
+          },
+          "space": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "plugin",
+          "space",
+          "title"
+        ]
+      },
+    },
     "pluginInstall": {
       ...collectionPluginInstall,
       schema: {
@@ -416,6 +707,7 @@ export const plugins: Feature = defineFeature({
     "usageNames": resourceUsageNames,
   },
   schedules: {
+    "plugin.renew": schedulePluginRenew,
     "plugin.start": schedulePluginStart,
   },
 });

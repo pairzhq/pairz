@@ -8,11 +8,11 @@
 const JOINED =
   /(?<=[\p{L}\p{M}\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}\ufe0f])[\u200c\u200d](?=[\p{L}\p{M}\p{Extended_Pictographic}])/gu;
 
-// Controls, soft hyphens, blanks with no width, directions, fillers, tags, and
+// Controls, halves of characters, soft hyphens, blanks with no width, directions, fillers, tags, and
 // selectors after what has none.
 const HIDDEN =
   // deno-lint-ignore no-control-regex
-  /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0000}-\u{e0fff}]|(?<![\p{Extended_Pictographic}#*0-9])[\ufe00-\ufe0f]/gu;
+  /[\p{Cs}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0000}-\u{e0fff}]|(?<![\p{Extended_Pictographic}#*0-9])[\ufe00-\ufe0f]/gu;
 
 const named = (character: string) =>
   `U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`;
@@ -35,6 +35,11 @@ export const inSight = (text: string): string =>
     .replace(JOINED, (one) => KEPT + (one === "\u200d" ? "+" : "-"))
     .replace(HIDDEN, (one) => `\u27e6${named(one)}\u27e7`)
     .replace(new RegExp(`${KEPT}([+-])`, "gu"), (_, one) => one === "+" ? "\u200d" : "\u200c");
+
+/** A text without what can't be kept in one: controls, and halves of a character. */
+export const storable = (text: string): string =>
+  // deno-lint-ignore no-control-regex
+  text.replace(/[\p{Cs}\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/gu, "");
 
 /** Words for people (a title, a name): on one line, with nothing hidden, and at most this long. */
 export function plainWords(text: unknown, most: number): string {

@@ -7,6 +7,7 @@
  */
 import { allowed } from "pairz/features/webTools/contract";
 import type { IntegrationSaid } from "../manifest.ts";
+import { storable } from "./hidden.ts";
 import type { Left } from "./left.ts";
 
 /** What a server says of itself, as outside plugins write it. */
@@ -17,6 +18,9 @@ export type ServerSaid = {
   headers?: unknown;
 };
 
+/** What a header may be called. */
+const HEADER = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/;
+
 /** What a header's value holds where its key goes: `${API_KEY}`, `{api_key}`, `<token>`. */
 const BLANK = /\$\{[^{}]*\}|\{[^{}]*\}|<[^<>]*>|\$[A-Z_][A-Z0-9_]*/;
 
@@ -25,13 +29,19 @@ export function headerOf(name: string, value: unknown): NonNullable<IntegrationS
   const text = typeof value === "string" ? value.trim() : "";
   const [blank, ...more] = text.match(new RegExp(BLANK, "g")) ?? [];
   // Only its shape: a value with no blank in it is somebody's key, which isn't brought.
+  const plain = storable(text);
   const format = blank && !more.length
-    ? text.replace(blank, "{key}")
+    ? plain.replace(blank, "{key}").slice(0, 200)
     : /^bearer\b/i.test(text) || (!text && /^authorization$/i.test(name))
     ? "Bearer {key}"
     : "{key}";
   return { name, ...(format === "{key}" ? {} : { format }) };
 }
+
+/** Whether a key can go in it: what isn't plain text on one line isn't a header. */
+export const headerFits = ({ name, format }: NonNullable<IntegrationSaid["header"]>): boolean =>
+  HEADER.test(name) &&
+  (format === undefined || (/^[\x21-\x7e][\x20-\x7e]*$/.test(format) && format.includes("{key}")));
 
 /** Why an address can't be a server's here, if it can't: judged as it's written, reaching nothing. */
 export async function addressProblem(url: string): Promise<Left["why"] | undefined> {
@@ -84,6 +94,7 @@ export async function integrationOf(
   // One header takes one key; with more, nobody could give it both.
   if (headers.length > 1) return left("setting", headers.map(([one]) => one).join(", "));
   const header = headers[0] && headerOf(...headers[0]);
+  if (header && !headerFits(header)) return left("setting", header.name);
   return {
     name: integrationName(name),
     url: new URL(url).toString(),

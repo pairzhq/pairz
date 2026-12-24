@@ -8,7 +8,7 @@ import type { Address } from "./address.ts";
 import { getter, jsonOf, refused, settingsOf } from "./get.ts";
 import { plainWords } from "./hidden.ts";
 import type { Left } from "./left.ts";
-import { headerOf, integrationName, integrationOf } from "./servers.ts";
+import { headerFits, headerOf, integrationName, integrationOf } from "./servers.ts";
 import type { Source } from "./source.ts";
 import type { Turned } from "./turned.ts";
 
@@ -68,7 +68,9 @@ export async function turnedListing(listing: Listing): Promise<Turned> {
   for (const remote of remotes) {
     const type = remote.type === "streamable-http" ? "http" : remote.type;
     const needs = asked(remote);
-    const made = needs.length > 1
+    const [need] = needs;
+    const header = need && headerOf(String(need.name), need.value);
+    const made = needs.length > 1 || (header && !headerFits(header))
       ? {
         what: String(remote.url),
         why: "setting" as const,
@@ -77,13 +79,10 @@ export async function turnedListing(listing: Listing): Promise<Turned> {
       : await integrationOf(name, { type, url: remote.url });
     if ("why" in made) left.push({ ...made, what: plainWords(remote.url, 300) || made.what });
     else if (!integration) {
-      const [need] = needs;
       integration = {
         ...made,
         name: integrationName(name),
-        ...(need && typeof need.name === "string"
-          ? { header: headerOf(need.name, need.value) }
-          : {}),
+        ...(header ? { header } : {}),
       };
     }
   }

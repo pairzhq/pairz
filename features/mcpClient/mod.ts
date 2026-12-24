@@ -11,6 +11,7 @@ import actionMcpConnect from "./actions/mcp.connect.ts";
 import actionMcpDisconnect from "./actions/mcp.disconnect.ts";
 import actionMcpEdit from "./actions/mcp.edit.ts";
 import actionMcpHere from "./actions/mcp.here.ts";
+import actionMcpLook from "./actions/mcp.look.ts";
 import actionMcpPending from "./actions/mcp.pending.ts";
 import actionMcpPolicy from "./actions/mcp.policy.ts";
 import actionMcpRefresh from "./actions/mcp.refresh.ts";
@@ -337,6 +338,23 @@ export const mcpClient: Feature = defineFeature({
           "space": {
             "type": "string",
             "maxLength": 100
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "mcp.look": {
+      ...actionMcpLook,
+      input: {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000
           }
         },
         "additionalProperties": false

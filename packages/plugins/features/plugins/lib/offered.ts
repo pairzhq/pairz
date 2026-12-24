@@ -3,6 +3,7 @@ import { type Context, failure, forbidden, type Resources } from "pairz";
 import { may, must, ORG } from "pairz/features/spaces/contract";
 import type { Plugins } from "../contract.ts";
 import { orgWide } from "./org.ts";
+import { brought } from "./outside/imports.ts";
 import type { Plugin } from "./plugin.ts";
 
 /** What isn't there, or isn't the caller's to see: the two read the same. */
@@ -26,10 +27,11 @@ export const pluginsIn = (
     space === ORG ? where.includes("org") : where.includes("space") || all.includes(name)
   );
 
-/** The plugin the app offers by that name, for a space or the whole org (`*`). */
+/** The plugin offered by that name, for a space or the whole org (`*`): the app's, or one brought to the space. */
 export async function offered(ctx: Context, name: string, space: string): Promise<Plugin> {
   const all = space !== ORG && await orgWide(ctx, name) ? [name] : [];
-  const found = pluginsIn(ctx, space, all).find(({ manifest }) => manifest.name === name);
+  const found = pluginsIn(ctx, space, all).find(({ manifest }) => manifest.name === name) ??
+    (await brought(ctx, space, name))[0];
   if (found) return found;
   throw notThere(
     `No plugin called "${name}" to install ${space === ORG ? "for the whole org" : "in a space"}.`,

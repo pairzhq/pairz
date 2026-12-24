@@ -15,11 +15,19 @@ import type { Teammate } from "pairz/features/spaces/contract";
 import type { Attempt, KindName } from "./lib/kinds/kind.ts";
 import type { Plugin } from "./lib/plugin.ts";
 import type { Difference } from "./lib/differ.ts";
+import type { IntegrationSaid } from "./lib/manifest.ts";
+import type { Left } from "./lib/outside/left.ts";
+import type { License } from "./lib/outside/license.ts";
+import type { Source } from "./lib/outside/source.ts";
 
 export { type App, appOf } from "./lib/app.ts";
 export { check } from "./lib/check.ts";
 export { type Formula, MANIFEST, type Manifest } from "./lib/manifest.ts";
 export { type Plugin, type PluginAgent, pluginOf, type Problem } from "./lib/plugin.ts";
+export type { PluginImports } from "./lib/outside/get.ts";
+export type { Left as ImportLeft, LeftWhy as ImportLeftWhy } from "./lib/outside/left.ts";
+export type { License as ImportLicense } from "./lib/outside/license.ts";
+export type { Source as ImportSource } from "./lib/outside/source.ts";
 export type { Attempt as InstallAttempt, KindName as PluginPart } from "./lib/kinds/kind.ts";
 
 /** The `plugins` resource: what an app offers, by name; `null` takes one back. */
@@ -80,6 +88,105 @@ export type Install = {
   updated?: string;
 };
 
+/** One copy of a plugin brought from outside: exactly what, from where. */
+export type ImportCopy = {
+  /** A hash of its files, as they were turned into a plugin's: what a yes is to. */
+  digest: string;
+  version: string;
+  source: Source;
+  license?: License;
+  /** What was left out of it, and why. */
+  left: Left[];
+  /** Files of its skills that are programs, which nothing runs. */
+  scripts: string[];
+  /** Who brought it: a person (`person:ana`), or the app, as it looked for something newer. */
+  by: string;
+  at: string;
+};
+
+/** The tools someone named as they approved one: its servers' by their names, and this app's for its agents. */
+export type Picks = {
+  integrations: { name: string; tools: string[] }[];
+  agents: { name: string; tools: string[] }[];
+  /** How many times they were named for this copy: each is a version of its own. */
+  times: number;
+};
+
+export type ImportApproved = ImportCopy & {
+  picks: Picks;
+  /** Who said yes, and when. */
+  yes: { by: string; at: string };
+};
+
+/** A plugin brought from outside to a space. */
+export type Import = {
+  /** As its install's: `<plugin>@<space>`. */
+  _id: string;
+  plugin: string;
+  title: string;
+  space: string;
+  by: string;
+  at: string;
+  approved?: ImportApproved;
+  /** Another copy, or the first, that waits for a yes: nothing of it is used until then. */
+  waiting?: ImportCopy;
+  checked?: string;
+  /** Why something newer couldn't be looked for. */
+  problem?: string;
+  /** Its source took it down, and when that was seen. */
+  gone?: string;
+  /** The version someone last said no to: it isn't brought again by itself. */
+  refused?: string;
+};
+
+/** An import as a list shows it. */
+export type ImportListed = Pick<Import, "plugin" | "title" | "space" | "by" | "at" | "problem"> & {
+  import: string;
+  /** Its space's name, and who asked for what waits. */
+  where: string;
+  byName: string;
+  /** Where it came from, for a person to open. */
+  page: string;
+  /** `waiting`, for a yes; `newer`, another version does, and the approved one goes on. */
+  state: "waiting" | "newer" | "approved";
+  version: string;
+  gone?: string;
+};
+
+/** A file as it's read before a yes: what nobody would see in it is in sight, and counted. */
+export type ImportFile = { path: string; text: string; hidden?: Record<string, number> };
+
+/** One copy whole, for who decides on it. */
+export type ImportRead = Omit<ImportCopy, "by"> & {
+  page: string;
+  byName: string;
+  description?: string;
+  maker?: string;
+  files: ImportFile[];
+  agents: { key: string; name: string; description?: string }[];
+  integrations: IntegrationSaid[];
+  /** Why it couldn't be installed here. */
+  problems: string[];
+};
+
+/** Another version beside the approved one: each file that isn't as it was, and how that one was. */
+export type ImportChange = { path: string; is: "new" | "gone" | "changed"; was?: string };
+
+/** An import whole: `plugin.imported`. */
+export type Imported = ImportListed & {
+  /** Whether the asker may approve it, and whether they manage its space. */
+  approves: boolean;
+  manage: boolean;
+  /** What waits. */
+  waiting?: ImportRead;
+  /** The approved one, with the tools that were named. */
+  approved?: ImportRead & Pick<ImportApproved, "picks"> & { yesName: string; yesAt: string };
+  /** What waits beside the approved one. */
+  changes?: ImportChange[];
+  /** The tools of this app that an agent from outside may have. */
+  tools: string[];
+};
+
 /** Where a plugin stands in a space. */
 export type State = "offered" | Exclude<Install["state"], "removed">;
 
@@ -101,6 +208,8 @@ export type Listed = {
   charges: boolean;
   /** The app offers another version than the one installed. */
   newer?: true;
+  /** It was brought from outside: its import's id. */
+  outside?: string;
 };
 
 /** What a plugin takes from the credits, as people read it before they install it. */

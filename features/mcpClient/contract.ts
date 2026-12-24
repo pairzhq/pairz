@@ -179,6 +179,21 @@ export type McpServerStatus = "pending" | "approved";
  */
 export type McpSpacesPolicy = "allowed" | "approval" | "off";
 
+/** What `mcp.look` answers: a server's tools as it lists them. */
+export type McpLook = {
+  tools: {
+    name: string;
+    /** Its server's own words. */
+    description: string;
+    /** It says it changes nothing. */
+    readOnly?: true;
+    /** Of one installed, whether its entry lets agents use it. */
+    on?: boolean;
+  }[];
+  /** It tells its tools only to who signs in. */
+  signIn?: true;
+};
+
 /** What `mcp.connect` answers for a server that waits for the org's yes: nothing reached. */
 export type McpPending = { server: string; status: "pending" };
 

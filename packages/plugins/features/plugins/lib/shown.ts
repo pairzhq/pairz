@@ -13,8 +13,9 @@ import { problemsOf, startOf } from "./install.ts";
 import { KINDS } from "./kinds.ts";
 import { notThere, pluginsIn } from "./offered.ts";
 import { inSpaces, spacesOf } from "./org.ts";
+import { brought } from "./outside/imports.ts";
 import type { Plugin } from "./plugin.ts";
-import { digestOf, installsOf } from "./record.ts";
+import { digestOf, installId, installsOf } from "./record.ts";
 import { editedOf } from "./remove.ts";
 import { partsOf } from "./settle.ts";
 import { chargesOf, toolsUsed } from "./terms.ts";
@@ -31,10 +32,11 @@ export const headOf = ({ manifest }: Plugin) => ({
   ...(manifest.maker ? { maker: manifest.maker } : {}),
 });
 
-const head = (plugin: Plugin) => ({
+const head = (plugin: Plugin, space: string) => ({
   plugin: plugin.manifest.name,
   version: plugin.manifest.version,
   ...headOf(plugin),
+  ...(plugin.outside ? { outside: installId(plugin.manifest.name, space) } : {}),
 });
 
 /** A plugin where someone looks: its record there, and the whole org's, which everyone may know. */
@@ -85,18 +87,20 @@ export async function listed(ctx: Context, space: string): Promise<Listed[]> {
   const here = await standingIn(ctx, space);
   const orgs = [...here].flatMap(([name, { org }]) => org ? [name] : []);
   const all = await Promise.all(
-    pluginsIn(ctx, space, orgs).map(async (plugin): Promise<Listed> => {
-      const its = here.get(plugin.manifest.name);
-      const record = sayingSo(plugin, its);
-      const newer = its?.own && installed(record) && await newerHere(plugin, record!, its);
-      return {
-        ...head(plugin),
-        ...standing(record, its),
-        adds: Object.fromEntries(countOf(plugin)),
-        charges: chargesOf(plugin.manifest).length > 0,
-        ...(newer ? { newer: true } : {}),
-      };
-    }),
+    [...pluginsIn(ctx, space, orgs), ...await brought(ctx, space)].map(
+      async (plugin): Promise<Listed> => {
+        const its = here.get(plugin.manifest.name);
+        const record = sayingSo(plugin, its);
+        const newer = its?.own && installed(record) && await newerHere(plugin, record!, its);
+        return {
+          ...head(plugin, space),
+          ...standing(record, its),
+          adds: Object.fromEntries(countOf(plugin)),
+          charges: chargesOf(plugin.manifest).length > 0,
+          ...(newer ? { newer: true } : {}),
+        };
+      },
+    ),
   );
   const gone = [...here].flatMap(([name, its]): Listed[] => {
     const record = sayingSo(undefined, its);
@@ -126,7 +130,7 @@ async function namesIn(ctx: Context, record: Install): Promise<string[]> {
 export async function shown(ctx: Context, name: string, space: string): Promise<Shown> {
   const here = (await standingIn(ctx, space)).get(name);
   const plugin = pluginsIn(ctx, space, here?.org ? [name] : [])
-    .find(({ manifest }) => manifest.name === name);
+    .find(({ manifest }) => manifest.name === name) ?? (await brought(ctx, space, name))[0];
   const record = sayingSo(plugin, here);
   // Of the whole org's, a space changes only what's its own.
   const manage = (!record || record === here?.own) && await may(ctx, "manage", space) &&
@@ -172,7 +176,7 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
   const start = record?.state === "installed" ? await startOf(ctx, plugin, record) : undefined;
   const nameOf = (agent: string) => known[agent]?.name ?? agent[0].toUpperCase() + agent.slice(1);
   return {
-    ...head(plugin),
+    ...head(plugin, space),
     ...standing(record, here),
     manage,
     offered: true,

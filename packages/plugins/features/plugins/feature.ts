@@ -57,6 +57,12 @@ export default {
         public: true,
       });
     }
+    // An import holds what somebody outside wrote, for those who decide on it.
+    if ((collection === "pluginImport" || collection === "pluginCopy") && direct) {
+      throw failure("forbidden", "Ask plugin.imports what was brought from outside.", {
+        public: true,
+      });
+    }
     // What the org started with is asked through its query.
     if (collection === "pluginStart" && direct) {
       throw failure("forbidden", "Ask plugin.started what the org started with.", { public: true });
