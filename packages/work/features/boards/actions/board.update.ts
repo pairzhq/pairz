@@ -181,7 +181,7 @@ async function stillFit(
     in: board.in,
     board: board._id,
     [`fields.${was.id}`]: { $exists: true },
-  });
+  }, { projection: { fields: 1 } });
   const amiss = cards.filter((c) => !fits(retyped, c.fields![was.id])).length;
   if (!amiss) return;
   throw invalid(

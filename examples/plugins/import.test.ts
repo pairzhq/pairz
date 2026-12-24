@@ -248,6 +248,27 @@ for (const [store, make] of Object.entries(stores)) {
       await later.close();
     }
   });
+
+  test(`${store}: two versions brought at once: whichever waits, its files are there`, async () => {
+    const { rt, web, space } = await outside(make());
+    try {
+      const { bring, imported } = calls(rt);
+      const { refs } = web.repos["acme/tools"];
+      for (let i = 0; i < 6; i++) {
+        const text = KIT["agents/mole.md"].replace("Dig.", `Dig ${i}.`);
+        refs[`v${i}`] = prefixed({ ...KIT, "agents/mole.md": text });
+      }
+      const all = await Promise.all(
+        Object.keys(refs).map((ref) =>
+          bring({ address: at.address.replace("/main/", `/${ref}/`), space }, bob)
+        ),
+      );
+      assert((await imported({ import: all[0].import })).waiting!.files.length);
+      assertEquals((await everything(rt, "pluginCopy")).length, 1);
+    } finally {
+      await rt.close();
+    }
+  });
 }
 
 test("a newer commit waits beside the approved one, which goes on; only a yes brings it", async () => {

@@ -9,7 +9,7 @@ import { defineAction, inPerson } from "pairz";
 import type { Install } from "../contract.ts";
 import { importFor } from "../lib/outside/approve.ts";
 import { refused } from "../lib/outside/get.ts";
-import { importsOf, tidy } from "../lib/outside/imports.ts";
+import { changed } from "../lib/outside/imports.ts";
 import { installsOf } from "../lib/record.ts";
 
 export default defineAction({
@@ -23,19 +23,22 @@ export default defineAction({
     const { record } = await importFor(ctx, _id);
     const { waiting, approved } = record;
     if (waiting && approved) {
-      await importsOf(ctx).updateOne({ _id, "waiting.digest": waiting.digest }, {
-        $set: { refused: waiting.version },
-        $unset: { waiting: "" },
-      });
-      await tidy(ctx, await importsOf(ctx).findOne({ _id }) ?? undefined, _id);
+      await changed(
+        ctx,
+        _id,
+        (imports) =>
+          imports.updateOne({ _id, "waiting.digest": waiting.digest }, {
+            $set: { refused: waiting.version },
+            $unset: { waiting: "" },
+          }),
+      );
       return { import: _id, state: "approved" };
     }
     const install = await installsOf(ctx.as()).findOne({ _id }) as Install | null;
     if (approved && install && install.state !== "removed") {
       throw refused("invalid", `“${record.title}” is installed here: remove it first.`);
     }
-    await importsOf(ctx).deleteOne({ _id });
-    await tidy(ctx, undefined, _id);
+    await changed(ctx, _id, (imports) => imports.deleteOne({ _id }));
     return { import: _id, state: "gone" };
   },
 });

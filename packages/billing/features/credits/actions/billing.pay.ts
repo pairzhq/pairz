@@ -47,7 +47,7 @@ export default defineAction({
         throw invalid("A refund is a negative amount, no more than was paid.");
       }
       part = input.amount / paid.amount;
-      const left = await partLeft(ctx, input.of, `manual:${input.ref}`);
+      const left = await partLeft(ctx.as().db, input.of, `manual:${input.ref}`);
       if (-part > left + 1e-9) {
         throw invalid("That's more than what's left of the payment: some of it went back already.");
       }

@@ -6,7 +6,7 @@
  * approved it named (`picks`) are kept apart from its files, and written into
  * them only as it's read to be installed.
  */
-import type { Context } from "pairz";
+import type { Context, TransactionScope } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { CopyDoc } from "../../collections/pluginCopy.ts";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
@@ -20,12 +20,14 @@ type Files = Record<string, string>;
 export const importsOf = (ctx: Context) => ctx.as().db.collection<Import>("pluginImport");
 const copiesOf = (ctx: Context) => ctx.as().db.collection<CopyDoc>("pluginCopy");
 
+type Db = TransactionScope["db"];
+
 const copyId = (id: string, digest: string) => `${id}#${digest}`;
 
 /** Keeps a copy's files, by their hash, and says it: written again, they're as they were. */
-export async function keep(ctx: Context, id: string, files: Files): Promise<string> {
+export async function keep(db: Db, id: string, files: Files): Promise<string> {
   const digest = await hashOf(files);
-  await copiesOf(ctx).updateOne({ _id: copyId(id, digest) }, {
+  await db.collection<CopyDoc>("pluginCopy").updateOne({ _id: copyId(id, digest) }, {
     $set: {
       import: id,
       files: Object.entries(files).map(([path, text]) => ({ path, text })),
@@ -47,12 +49,25 @@ export async function filesIn(
   return await hashOf(files) === digest ? files : undefined;
 }
 
-/** Drops the copies no part of the record is of any more. */
-export async function tidy(ctx: Context, record: Import | undefined, id: string): Promise<void> {
-  const kept = [record?.approved, record?.waiting].flatMap((copy) =>
-    copy ? [copyId(id, copy.digest)] : []
-  );
-  await copiesOf(ctx).deleteMany({ import: id, _id: { $nin: kept } });
+/**
+ * Changes a record, and drops the copies no part of it is of any more, in one commit, so of two
+ * changes at once neither drops the copy the other brought. The record as it is then.
+ */
+export async function changed(
+  ctx: Context,
+  id: string,
+  change: (imports: ReturnType<typeof importsOf>, db: Db) => Promise<unknown>,
+): Promise<Import | undefined> {
+  return await ctx.as().transaction(async ({ db }) => {
+    const imports = db.collection<Import>("pluginImport");
+    await change(imports, db);
+    const record = await imports.findOne({ _id: id }) ?? undefined;
+    const kept = [record?.approved, record?.waiting].flatMap((copy) =>
+      copy ? [copyId(id, copy.digest)] : []
+    );
+    await db.collection("pluginCopy").deleteMany({ import: id, _id: { $nin: kept } });
+    return record;
+  });
 }
 
 /** A copy's files with the tools named for its servers and its agents written in. */

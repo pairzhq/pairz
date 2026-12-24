@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { Badge, Card } from "pairz/web";
+import { formatNumber } from "pairz/web/words";
 import { type BillingState, dayShown, money } from "./numbers.ts";
 import { say } from "./words.ts";
 
@@ -16,7 +17,7 @@ export function UnchargedCard({ state }: { state: BillingState }): ReactNode {
   const day = dayShown(month.end);
   const tone = share >= 1 ? "at" : share >= 0.8 ? "near" : "fine";
   const used = say("unchargedUsed", {
-    percent: share.toLocaleString("en-US", { style: "percent" }),
+    percent: formatNumber(share, { style: "percent" }),
   });
   return (
     <Card as="section" className="billing-card" aria-labelledby="billing-uncharged">

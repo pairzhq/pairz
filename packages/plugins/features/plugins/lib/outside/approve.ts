@@ -15,7 +15,7 @@ import { notThere } from "../offered.ts";
 import { byOf } from "../org.ts";
 import { mustBeOn } from "./bring.ts";
 import { refused } from "./get.ts";
-import { filesIn, importsOf, picked, tidy } from "./imports.ts";
+import { changed, filesIn, importsOf, picked } from "./imports.ts";
 import { outsidePlugin } from "./source.ts";
 
 /** Whether the caller runs the org. */
@@ -156,13 +156,14 @@ export async function approve(
   const where = copy === waiting
     ? { "waiting.digest": digest }
     : { "approved.digest": digest, "approved.picks.times": approved!.picks.times };
-  const { matchedCount } = await importsOf(ctx).updateOne({ _id: id, ...where }, {
-    $set: { approved: yes, title },
-    ...(copy === waiting ? { $unset: { waiting: "" } } : {}),
+  await changed(ctx, id, async (imports) => {
+    const { matchedCount } = await imports.updateOne({ _id: id, ...where }, {
+      $set: { approved: yes, title },
+      ...(copy === waiting ? { $unset: { waiting: "" } } : {}),
+    });
+    if (!matchedCount) {
+      throw refused("changed", "It isn't the one you read any more: read what's there now first.");
+    }
   });
-  if (!matchedCount) {
-    throw refused("changed", "It isn't the one you read any more: read what's there now first.");
-  }
-  await tidy(ctx, await importsOf(ctx).findOne({ _id: id }) ?? undefined, id);
   return yes;
 }
