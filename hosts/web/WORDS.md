@@ -342,6 +342,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.transcribingRecording` | Transcribing your recording… |
 | `chat.transcript` | Transcript |
 | `chat.tryAgain` | Try again |
+| `chat.untranscribed` | Not transcribed, so agents can't read what it says. |
+| `chat.untranscribedBudget` | Not transcribed: this org has reached its budget for the month. Agents can't read what it says. |
+| `chat.untranscribedCredits` | Not transcribed: this org is out of credits. Agents can't read what it says. |
 | `chat.uploading` | Uploading… |
 | `chat.used` | Used {names} |
 | `chat.using` | Using {names} |
@@ -1424,7 +1427,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.marginOf` | {percent} margin |
 | `usage.meterLabel` | Spent this month, against the budget |
 | `usage.meterNow` | How far into the month we are |
-| `usage.typeTitle` | {type}: {model} |
 | `usage.meterValue` | {spent} of {limit} |
 | `usage.minutes` | {count} min |
 | `usage.model` | Model |
@@ -1495,6 +1497,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.tokens` | {tokens} tokens |
 | `usage.tryAgain` | Try again |
 | `usage.turnTitle` | {agent} in {where} |
+| `usage.typeTitle` | {type}: {model} |
 | `usage.underCost` | {amount} under cost |
 | `usage.unpriced` | one: We don't know what {total} use cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out. / other: We don't know what {total} uses cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out. |
 | `usage.upkeepDetail` | summaries, memory notes, voice |

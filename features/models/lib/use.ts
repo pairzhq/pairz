@@ -1,8 +1,8 @@
 /**
  * Model use: after every call, the models feature tells whoever plugs into
  * its `modelUse` resource what was used (the usage feature rates and keeps it);
- * before one, a listener may refuse it (`may`: a budget spent), and so may
- * the org's limits (the `spending` resource), unless its own key pays.
+ * before one, of any port, a listener may refuse it (`may`: a budget spent), and
+ * so may the org's limits (the `spending` resource), unless its own key pays.
  * It's called in the job that made the call, so what a listener says was used
  * (`ctx.use`) goes on the event of the Action that made it, however that ends.
  * Models' own metrics (tokens, time) are its telemetry.
@@ -12,8 +12,7 @@
  * nothing is made up. One whose provider had said by then is told as any.
  */
 import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
-import { personOf } from "../../../runtime/mod.ts";
-import { failure } from "../../../runtime/mod.ts";
+import { failure, personOf, tagsOf } from "../../../runtime/mod.ts";
 import { keyable, type ModelKeys, type Resolved } from "./choice.ts";
 
 /** One model call's use. */
@@ -136,10 +135,43 @@ export async function keyed(ctx: UseContext, m: Resolved): Promise<Resolved> {
 }
 
 /**
- * Whether what's about to run may spend (the `spending` resource: whoever
- * keeps an org's limits), which isn't asked for a model the app doesn't pay for
- * (the org's own key, a person's subscription). Saying no is final:
- * trying again won't help.
+ * Asks whoever keeps the org's limits (the `spending` resource's `check`)
+ * whether this use may be made. It's told what the use will be, tagged as it
+ * will be recorded (who acts, and where), never what it will cost: nobody
+ * knows yet. Saying no is final: trying again won't help.
+ */
+export async function maySpend(ctx: UseContext, call: ModelCall): Promise<void> {
+  const spending = ctx.resources.spending as { check?: string } | undefined;
+  if (!spending?.check || !ctx.as) return;
+  const verdict = await ctx.as().call<{ ok: boolean; why?: string; message?: string }>(
+    spending.check,
+    { type: call.type, subject: call.subject, tags: { ...tagsOf(ctx.actor), ...call.tags } },
+  );
+  if (verdict.ok) return;
+  const why = verdict.why ?? "spending";
+  throw Object.assign(
+    failure(why, verdict.message ?? "This org can't spend right now.", {
+      // Its words are for whoever asked ("your subscription isn't active"): a failed turn
+      // says them in its chat.
+      public: true,
+      detail: { spending: why },
+    }),
+    { final: true },
+  );
+}
+
+/**
+ * Why the org couldn't spend (`credits`, `budget`, or its check's own word),
+ * when that's why a call failed: nothing was asked of a provider, and it works
+ * again once there's credit, so what can wait does. Any other failure: undefined.
+ */
+export const unfunded = (error: unknown): string | undefined =>
+  (error as { detail?: { spending?: string } } | undefined)?.detail?.spending;
+
+/**
+ * Whether what's about to run may: whoever listens to model use, then the
+ * org's limits, which aren't asked for a model the app doesn't pay for (the
+ * org's own key, a person's subscription).
  */
 export async function mayRun(
   ctx: UseContext,
@@ -150,21 +182,5 @@ export async function mayRun(
   // Whoever listens to model use may refuse it first (a web line's budget, spent): a model
   // the app doesn't pay for too, since the line's budget counts a visitor's use of any.
   await mayUse(ctx, { type, subject: m.id, ...(tags ? { tags } : {}) });
-  if (m.tags?.paid) return;
-  const spending = ctx.resources.spending as { check?: string } | undefined;
-  if (!spending?.check || !ctx.as) return;
-  const purpose = tags?.purpose;
-  const verdict = await ctx.as().call<{ ok: boolean; why?: string; message?: string }>(
-    spending.check,
-    purpose ? { purpose } : {},
-  );
-  if (verdict.ok) return;
-  throw Object.assign(
-    failure(verdict.why ?? "spending", verdict.message ?? "This org can't spend right now.", {
-      // Its words are for whoever asked ("your subscription isn't active"): a failed turn
-      // says them in its chat.
-      public: true,
-    }),
-    { final: true },
-  );
+  if (!m.tags?.paid) await maySpend(ctx, { type, subject: m.id, tags: { ...m.tags, ...tags } });
 }

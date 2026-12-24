@@ -2006,6 +2006,9 @@ export const chat: Feature = defineFeature({
                 "type": {
                   "type": "string"
                 },
+                "untranscribed": {
+                  "type": "string"
+                },
                 "voice": {
                   "type": "object",
                   "properties": {

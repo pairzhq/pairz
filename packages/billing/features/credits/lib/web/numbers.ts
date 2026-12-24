@@ -116,6 +116,8 @@ export type BillingState = {
   debt?: number;
   waived?: boolean;
   month?: Month;
+  /** How much is used of what the org isn't charged for, 0 to 1; what it cost, to staff alone. */
+  uncharged?: { share: number; cost?: number; limit?: number };
   history?: CreditRow[];
   payments?: PaymentRow[];
   pay?: Pay | null;

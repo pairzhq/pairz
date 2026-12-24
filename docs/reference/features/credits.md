@@ -32,6 +32,12 @@ Built on what events say was used (the usage feature), whose prices it counts.
 - **By hand now, by provider later:** staff change plans, give credits, waive and record payments
   (`billing.setPlan`, `billing.grant`, `billing.waive`, `billing.pay`); a provider's webhook calls
   `billing.apply` with its own event id, which lands in the same place.
+- **At zero,** nothing that costs money starts, whatever its price: agents' models, images,
+  searches, summaries, memory notes, transcription and embeddings. What was finished meanwhile is
+  recorded and owed, and the next credits pay it first. An org's own key and a person's own plan go
+  on.
+- **What nobody is charged for** (a price of 0 on what costs something) can have a limit a month
+  (`uncharged`), one for the org, at cost. When it's reached, only that stops.
 - **`enforce`** off: nothing starts and nobody's stopped; staff can prepare.
 - **Who a plan is for** (`for`: personal or team orgs): an org of the other kind isn't offered it
   and can't be moved to it, by anyone. A plan can name the model tier its agents use while the org
@@ -54,7 +60,7 @@ It keeps 4 collections, 1 of them on the record.
 | Collection    | Kept as                             | Fields                                                                                                                                                                       |
 | ------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `billingPlan` | documents                           | `anchor`, `at`, `budget`, `channel`, `counting`, `customer`, `ended`, `name`, `sandbox`, `seats`, `seller`, `since`, `status`, `statusAt`, `subscription`, `terms`, `waived` |
-| `billingRoom` | in memory, gone on restart          | `charged`, `left`                                                                                                                                                            |
+| `billingRoom` | in memory, gone on restart          | `charged`, `left`, `uncharged`                                                                                                                                               |
 | `credit`      | records, appended and never changed | `amount`, `at`, `by`, `expires`, `kind`, `note`, `reason`, `sandbox`, `takes`                                                                                                |
 | `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `purpose`, `rate`, `ref`, `sandbox`, `seller`                                                         |
 
@@ -98,7 +104,7 @@ What each Action takes (`features.json` has each whole schema):
 | ------------------- | -------------------------------------- | ----------------------------------- |
 | `billing.apply`     |                                        | `payment`, `period`, `plan`         |
 | `billing.budget`    | `usd`                                  |                                     |
-| `billing.check`     |                                        | `purpose`                           |
+| `billing.check`     |                                        | `subject`, `tags`, `type`           |
 | `billing.credits`   | nothing                                |                                     |
 | `billing.grant`     | `amount`, `reason`                     | `expires`                           |
 | `billing.may`       | nothing                                |                                     |
@@ -124,19 +130,19 @@ It has no Views of its own: its front ends show it, [`credits-web`](credits-web.
 
 You set it in `resources.billing`.
 
-| Setting            | Type                        | Required | What it is                                                                                                                                                                                                            |
-| ------------------ | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `billing.enforce`  | `boolean`                   | no       | Whether limits apply (yes unless said). Off, nothing starts: no plans, no trials, no balances, and nobody's stopped, though staff can prepare orgs.                                                                   |
-| `billing.plans`    | `Record<string, PlanTerms>` | no       | The plans there are (unless said, one: `free`, "Free", 5 credits once).                                                                                                                                               |
-| `billing.start`    | `string`                    | no       | The plan an org starts on (`"free"` unless said).                                                                                                                                                                     |
-| `billing.budget`   | `number`                    | no       | The month's limit an org starts with (USD); none: no limit.                                                                                                                                                           |
-| `billing.warnAt`   | `number`                    | no       | The share of a budget or of its credits used when it's said to be running low (0.8 unless said).                                                                                                                      |
-| `billing.free`     | `string[]`                  | no       | What's never stopped, by a call's `purpose` (`["history", "memory"]` unless said): the app's own upkeep, which follows turns.                                                                                         |
-| `billing.topUps`   | `number[]`                  | no       | Amounts offered for buying credits, in USD (`[10, 25, 50, 100]` unless said).                                                                                                                                         |
-| `billing.topUpMin` | `number`                    | no       | The least one can buy, in USD (5 unless said).                                                                                                                                                                        |
-| `billing.topUpMax` | `number`                    | no       | The most one can buy, in USD (2,000 unless said).                                                                                                                                                                     |
-| `billing.pay`      | `object`                    | no       | How an org pays, when something lets it (the Actions `stripe` names): checking out, managing what it pays, and which plans can be sold to it now (`sellable`: `{}` → plan names; none: every plan with a seat price). |
-| `billing.live`     | `boolean`                   | no       | Real money: what came from a test mode stops counting.                                                                                                                                                                |
+| Setting             | Type                        | Required | What it is                                                                                                                                                                                                            |
+| ------------------- | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `billing.enforce`   | `boolean`                   | no       | Whether limits apply (yes unless said). Off, nothing starts: no plans, no trials, no balances, and nobody's stopped, though staff can prepare orgs.                                                                   |
+| `billing.plans`     | `Record<string, PlanTerms>` | no       | The plans there are (unless said, one: `free`, "Free", 5 credits once).                                                                                                                                               |
+| `billing.start`     | `string`                    | no       | The plan an org starts on (`"free"` unless said).                                                                                                                                                                     |
+| `billing.budget`    | `number`                    | no       | The month's limit an org starts with (USD); none: no limit.                                                                                                                                                           |
+| `billing.warnAt`    | `number`                    | no       | The share of a budget or of its credits used when it's said to be running low (0.8 unless said).                                                                                                                      |
+| `billing.uncharged` | `object`                    | no       | The most an org may use in a month that costs something and isn't charged for, as a price of 0 makes it (USD, at cost); none: no limit. When it's reached, only what wouldn't be charged for stops.                   |
+| `billing.topUps`    | `number[]`                  | no       | Amounts offered for buying credits, in USD (`[10, 25, 50, 100]` unless said).                                                                                                                                         |
+| `billing.topUpMin`  | `number`                    | no       | The least one can buy, in USD (5 unless said).                                                                                                                                                                        |
+| `billing.topUpMax`  | `number`                    | no       | The most one can buy, in USD (2,000 unless said).                                                                                                                                                                     |
+| `billing.pay`       | `object`                    | no       | How an org pays, when something lets it (the Actions `stripe` names): checking out, managing what it pays, and which plans can be sold to it now (`sellable`: `{}` → plan names; none: every plan with a seat price). |
+| `billing.live`      | `boolean`                   | no       | Real money: what came from a test mode stops counting.                                                                                                                                                                |
 
 It also reads `directory` and `org`, resource kinds the app and other features fill.
 

@@ -165,6 +165,8 @@ export type Standing = {
   history: Credit[];
   /** Spent this month, and the month's limit (none: no limit). */
   month: { start: string; end: string; spent: number; limit?: number };
+  /** What was used this month that nobody was charged for (USD, at cost), where there's a limit. */
+  uncharged?: { cost: number; limit: number };
   /** This period, on a plan with periods. */
   period?: { start: string; end: string };
   waivedUsage: boolean;
@@ -172,15 +174,26 @@ export type Standing = {
 
 /**
  * The month's limit: what its people chose; none if they chose none; else what
- * its plan starts with, so a team's grows with its seats and doesn't stop it with
- * credits left; else the app's.
+ * its plan starts with, flat and for its seats, so a plan's credits can all be
+ * used; else the app's.
  */
 async function limitOf(ctx: Context, plan: Plan): Promise<number | undefined> {
   if (plan.budget === null) return undefined;
   if (typeof plan.budget === "number") return plan.budget;
-  const perSeat = plan.terms.budget?.perSeat;
-  if (perSeat) return perSeat * await seatsOf(ctx, plan);
+  const { monthly = 0, perSeat = 0 } = plan.terms.budget ?? {};
+  if (monthly || perSeat) return monthly + (perSeat && perSeat * await seatsOf(ctx, plan));
   return settingsOf(ctx).budget;
+}
+
+/** What was used this month that nobody was charged for, where that has a limit. */
+async function unchargedOf(ctx: Context, plan: Plan | null, start: string) {
+  const limit = settingsOf(ctx).uncharged?.limit;
+  if (limit === undefined) return undefined;
+  if (!plan?.counting) return { cost: 0, limit };
+  const month = `${start}T00:00:00.000Z`;
+  const from = plan.since > month ? plan.since : month;
+  const cost = await ctx.as().db.collection("usage").query<number>("uncharged", { from });
+  return { cost, limit };
 }
 
 /** Where the org stands now, from what's kept. */
@@ -192,6 +205,7 @@ export async function standingOf(ctx: Context, now: string): Promise<Standing> {
   // Not started yet (limits off): nothing has counted.
   const spent = plan?.counting ? await chargedByDay(ctx, plan.since) : {};
   const limit = plan ? await limitOf(ctx, plan) : undefined;
+  const uncharged = await unchargedOf(ctx, plan, month.start);
   const usageWaiver = plan?.waived?.usage;
   return {
     plan,
@@ -203,6 +217,7 @@ export async function standingOf(ctx: Context, now: string): Promise<Standing> {
         .reduce((sum, [, price]) => sum + price, 0),
       ...(limit !== undefined ? { limit } : {}),
     },
+    ...(uncharged ? { uncharged } : {}),
     ...(plan && (plan.terms.credits?.monthly || plan.terms.credits?.perSeat)
       ? { period: periodOf(plan.anchor, now) }
       : {}),
@@ -233,6 +248,7 @@ function leftFrom(ctx: Context, standing: Standing, now: string): Left {
   return {
     credits: standing.waivedUsage ? NO_LIMIT : standing.walked.balance,
     budget: limit === undefined ? NO_LIMIT : limit - spent,
+    uncharged: standing.uncharged ? standing.uncharged.limit - standing.uncharged.cost : NO_LIMIT,
     ...(limit !== undefined ? { limit, lowBudget: limit * (1 - warnAt) } : {}),
     ...(standing.waivedUsage ? {} : { lowCredits: granted * (1 - warnAt) }),
     until: untilOf(standing, now),
@@ -243,32 +259,42 @@ function leftFrom(ctx: Context, standing: Standing, now: string): Left {
 export async function leftOf(ctx: Context): Promise<Left | undefined> {
   const room = await rooms(ctx).findOne(ROOM);
   if (!room?.left) return undefined;
-  const { from, credits, budget, ...left } = room.left;
-  const since = (room.charged ?? 0) - from;
-  return { ...left, credits: credits - since, budget: budget - since };
+  const { from, credits, budget, uncharged, ...left } = room.left;
+  const since = (room.charged ?? 0) - from.charged;
+  return {
+    ...left,
+    credits: credits - since,
+    budget: budget - since,
+    uncharged: uncharged - ((room.uncharged ?? 0) - from.uncharged),
+  };
 }
 
-/** Takes what was just charged off what's left. */
-export const charge = (ctx: Context, price: number) =>
-  rooms(ctx).updateOne(ROOM, { $inc: { charged: price } }, { upsert: true });
+/** Takes what was just charged, and what nobody was charged for, off what's left. */
+export const charge = (ctx: Context, price: number, uncharged: number) =>
+  rooms(ctx).updateOne(ROOM, { $inc: { charged: price, uncharged } }, { upsert: true });
 
 /** Settles, works out what's left again, and keeps it. */
 export async function refresh(ctx: Context, now: string): Promise<Left> {
   await settle(ctx, now);
   // Before what's kept is read: what's charged from here on is taken off what it says.
-  const from = (await rooms(ctx).findOne(ROOM))?.charged ?? 0;
+  const { charged = 0, uncharged = 0 } = await rooms(ctx).findOne(ROOM) ?? {};
   const left = leftFrom(ctx, await standingOf(ctx, now), now);
-  await rooms(ctx).updateOne(ROOM, { $set: { left: { ...left, from } } }, { upsert: true });
+  await rooms(ctx).updateOne(ROOM, { $set: { left: { ...left, from: { charged, uncharged } } } }, {
+    upsert: true,
+  });
   return left;
 }
 
 /** Something changed what's left: the next check works it out again. */
 export const forget = (ctx: Context) => rooms(ctx).updateOne(ROOM, { $unset: { left: "" } });
 
-export type Verdict = { ok: true } | { ok: false; why: "credits" | "budget"; message: string };
+/** Why an org can't spend: at all, or (`uncharged`) only on what it wouldn't be charged for. */
+export type Why = "credits" | "budget" | "uncharged";
+
+export type Verdict<W extends Why = Why> = { ok: true } | { ok: false; why: W; message: string };
 
 /** Yes: the org can spend. */
-export const OK: Verdict = { ok: true };
+export const OK: { ok: true } = { ok: true };
 
 const usd = (amount: number) => `$${amount % 1 ? amount.toFixed(2) : amount}`;
 
@@ -276,7 +302,7 @@ const usd = (amount: number) => `$${amount % 1 ? amount.toFixed(2) : amount}`;
 const BILLING = "[Billing](/org?tab=billing)";
 
 /** What a check answers for what's left, in the words people see when it stops them. */
-export function verdictOf(left: Left): Verdict {
+export function verdictOf(left: Left): Verdict<"credits" | "budget"> {
   if (left.credits <= 0) {
     return {
       ok: false,
@@ -295,3 +321,17 @@ export function verdictOf(left: Left): Verdict {
   }
   return { ok: true };
 }
+
+/** "January 1": the day a month's limits start over. */
+const resets = (now: string) =>
+  new Date(`${monthOf(now).end}T00:00:00.000Z`)
+    .toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
+
+/** What a check answers for a use nobody would be charged for, once those have reached their limit. */
+export const unchargedVerdict = (left: Left, now: string): Verdict<"uncharged"> =>
+  left.uncharged > 0 ? OK : {
+    ok: false,
+    why: "uncharged",
+    message: "This org has reached this month's limit on work it isn't charged for. " +
+      `It starts over on ${resets(now)}. Agents that use credits keep working.`,
+  };

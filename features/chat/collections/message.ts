@@ -73,6 +73,8 @@ interface MessageFields {
     voice?: { duration?: number; peaks?: number[]; [field: string]: unknown };
     // What an audio file says.
     transcript?: string;
+    // Why it has none, when the org couldn't spend: `credits`, `budget`… (`spending`, to a contact).
+    untranscribed?: string;
     [field: string]: unknown;
   }[];
   // Other spaces the work that wrote it read (the access feature's labels, for an agent's): on

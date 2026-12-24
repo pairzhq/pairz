@@ -20,10 +20,10 @@ import { history } from "pairz/features/history";
 
 It keeps 2 collections, 1 of them on the record.
 
-| Collection | Kept as   | Fields                                                                                                                         |
-| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `outline`  | documents | `boundary`, `bytes`, `complete`, `count`, `cutAt`, `last`, `lines`, `since`, `steps`, `tail`, `tailAt`, `tailIds`, `tailSteps` |
-| `summary`  | documents | `agent`, `at`, `bytes`, `index`, `level`, `message`, `text`, `thread`                                                          |
+| Collection | Kept as   | Fields                                                                                                                                    |
+| ---------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `outline`  | documents | `boundary`, `bytes`, `complete`, `count`, `cutAt`, `last`, `lines`, `since`, `steps`, `tail`, `tailAt`, `tailIds`, `tailSteps`, `waiting` |
+| `summary`  | documents | `agent`, `at`, `bytes`, `index`, `level`, `message`, `text`, `thread`                                                                     |
 
 Its named queries read for callers, as the rules let them:
 

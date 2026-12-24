@@ -4,7 +4,9 @@
  * plan, balance, month, credits and payments, and the plans it can move to
  * (`pay.plans`: those for its kind of org that its way of paying sells it
  * now, its own kind's first; `pay.elsewhere`, those only another kind of org
- * can have); platform staff, also the plans there are to set. With limits
+ * can have); platform staff, also the plans there are to set. Where what
+ * nobody is charged for has a limit (`uncharged`), those who run the org see
+ * how much of it is used, as a share; its dollars are a cost, for staff. With limits
  * off (`enforce`), only staff see anything, and nothing starts. It only reads
  * and settles what's due, so it isn't recorded.
  */
@@ -14,6 +16,11 @@ import type { Payment } from "../collections/payment.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { offersOf, sight, withoutWhy } from "../lib/state.ts";
 import { refresh, seatsOf, standingOf, verdictOf } from "../lib/standing.ts";
+
+/** How much of a limit is used, to the hundredth (1: all of it, and only then). */
+const shareOf = ({ cost, limit }: { cost: number; limit: number }) => ({
+  share: cost >= limit ? 1 : Math.min(Math.round((cost / limit) * 100) / 100, 0.99),
+});
 
 export default defineAction({
   description: "Where the org stands: whether it can spend; its plan and credits for who runs it",
@@ -65,6 +72,9 @@ export default defineAction({
       debt: s.walked.debt,
       waived: s.waivedUsage,
       month: s.month,
+      ...(s.uncharged
+        ? { uncharged: { ...shareOf(s.uncharged), ...(staff ? s.uncharged : {}) } }
+        : {}),
       // Why it was given, and by whom, for staff; those who run the org, what it is.
       history: s.history.slice(0, 100).map(({ by: who, reason, ...credit }) =>
         staff

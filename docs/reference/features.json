@@ -3415,6 +3415,9 @@
                     "type": {
                       "type": "string"
                     },
+                    "untranscribed": {
+                      "type": "string"
+                    },
                     "voice": {
                       "type": "object",
                       "properties": {
@@ -10255,6 +10258,9 @@
                   "budget": {
                     "type": "object",
                     "properties": {
+                      "monthly": {
+                        "type": "number"
+                      },
                       "perSeat": {
                         "type": "number"
                       }
@@ -10386,7 +10392,8 @@
           "kind": "live",
           "fields": [
             "charged",
-            "left"
+            "left",
+            "uncharged"
           ],
           "schema": {
             "type": "object",
@@ -10404,7 +10411,20 @@
                     "type": "number"
                   },
                   "from": {
-                    "type": "number"
+                    "type": "object",
+                    "properties": {
+                      "charged": {
+                        "type": "number"
+                      },
+                      "uncharged": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "charged",
+                      "uncharged"
+                    ],
+                    "additionalProperties": false
                   },
                   "limit": {
                     "type": "number"
@@ -10415,6 +10435,9 @@
                   "lowCredits": {
                     "type": "number"
                   },
+                  "uncharged": {
+                    "type": "number"
+                  },
                   "until": {
                     "type": "string"
                   }
@@ -10423,9 +10446,13 @@
                   "budget",
                   "credits",
                   "from",
+                  "uncharged",
                   "until"
                 ],
                 "additionalProperties": false
+              },
+              "uncharged": {
+                "type": "number"
               }
             }
           },
@@ -10655,7 +10682,16 @@
           "input": {
             "type": "object",
             "properties": {
-              "purpose": {
+              "subject": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "type": {
                 "type": "string"
               }
             },
@@ -11036,10 +11072,10 @@
         },
         {
           "kind": "setting",
-          "path": "billing.free",
-          "summary": "What's never stopped, by a call's `purpose` (`[\"history\", \"memory\"]` unless said): the app's own upkeep, which follows turns.",
+          "path": "billing.uncharged",
+          "summary": "The most an org may use in a month that costs something and isn't charged for, as a price of 0 makes it (USD, at cost); none: no limit. When it's reached, only what wouldn't be charged for stops.",
           "required": false,
-          "type": "string[]"
+          "type": "object"
         },
         {
           "kind": "setting",
@@ -11115,7 +11151,6 @@
         "provides": {
           "billing": {
             "enforce": {},
-            "free": {},
             "plans": {},
             "start": {},
             "topUpMax": {},
@@ -11203,10 +11238,10 @@
               "secret": false
             },
             {
-              "name": "free",
-              "type": "string[]",
+              "name": "uncharged",
+              "type": "object",
               "optional": true,
-              "doc": "What's never stopped, by a call's `purpose` (`[\"history\", \"memory\"]` unless said): the app's own upkeep, which follows turns.",
+              "doc": "The most an org may use in a month that costs something and isn't charged for, as a price of 0 makes it (USD, at cost); none: no limit. When it's reached, only what wouldn't be charged for stops.",
               "secret": false
             },
             {
@@ -15456,7 +15491,8 @@
             "tail",
             "tailAt",
             "tailIds",
-            "tailSteps"
+            "tailSteps",
+            "waiting"
           ],
           "schema": {
             "type": "object",
@@ -15511,6 +15547,21 @@
                 "items": {
                   "type": "boolean"
                 }
+              },
+              "waiting": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "from",
+                  "messages"
+                ]
               }
             },
             "required": [
@@ -18444,6 +18495,7 @@
             "in",
             "source",
             "text",
+            "unembedded",
             "updated",
             "was"
           ],
@@ -18481,6 +18533,9 @@
               },
               "text": {
                 "type": "string"
+              },
+              "unembedded": {
+                "type": "boolean"
               },
               "updated": {
                 "type": "string"
@@ -18536,11 +18591,15 @@
           "summary": "",
           "kind": "documents",
           "fields": [
+            "held",
             "pending"
           ],
           "schema": {
             "type": "object",
             "properties": {
+              "held": {
+                "type": "integer"
+              },
               "pending": {
                 "type": "array",
                 "items": {
@@ -26962,6 +27021,11 @@
                 "maintenance": "no"
               },
               "helper": "people"
+            },
+            {
+              "name": "uncharged",
+              "summary": "What uses nobody was charged for cost since a time",
+              "internal": true
             }
           ]
         },
@@ -26973,7 +27037,8 @@
             "at",
             "groups",
             "records",
-            "shape"
+            "shape",
+            "uncharged"
           ],
           "schema": {
             "type": "object",
@@ -26989,6 +27054,9 @@
               },
               "shape": {
                 "type": "string"
+              },
+              "uncharged": {
+                "type": "number"
               }
             },
             "required": [
@@ -27171,6 +27239,35 @@
             "maintenance": "no"
           },
           "helper": "people"
+        },
+        {
+          "name": "usage.charged",
+          "summary": "Whether a use like this one would be charged for",
+          "input": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "subject",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
         },
         {
           "name": "usage.close",
@@ -29449,12 +29546,6 @@
           }
         },
         "reads": [
-          {
-            "kind": "spending",
-            "found": [
-              "source"
-            ]
-          },
           {
             "kind": "webTools",
             "found": [

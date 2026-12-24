@@ -2941,6 +2941,16 @@ const systemClock: Clock
 
 The clock every process has: `setTimeout`, never keeping the process alive for it.
 
+### tagsOf
+
+```ts
+import { tagsOf } from "pairz";
+function tagsOf(actor: Actor | undefined): Record<string, string>
+```
+
+The tags of who acted: the agent working, whose work it was, and where. An
+agent's tool acting as its person, or as the system, is still the agent's.
+
 ### throughFront
 
 ```ts
@@ -7181,6 +7191,10 @@ type HistorySettings = {
 import type { Outline } from "pairz/features/history/contract";
 type Outline = OutlineFields & {
   _id: string;
+  waiting?: {
+    from: string;
+    messages: number;
+  };
   steps?: Record<string, Steps>;
 }
 ```
@@ -8274,9 +8288,9 @@ says which they have, and which models those that said so run (`served`).
 Any feature adds adapters of its own under `adapters.llm`,
 `adapters.embeddings`, `adapters.transcription` or `adapters.image`.
 
-Before every call, whoever plugs into the `modelUse` resource may refuse
-it, and so may the `spending` check (an org's limits) unless the org's own
-key pays; after it, they hear what it used, in the job that made it (the
+Before every call, of any port, whoever plugs into the `modelUse` resource
+may refuse it, and so may the `spending` check (an org's limits: it's told
+the call's `type`, `subject` and `tags`) unless the org's own key pays; after it, they hear what it used, in the job that made it (the
 usage feature rates it, and keeps it on that job's event).
 
 - Everything in `pairz/features/models/contract`.
@@ -9014,6 +9028,18 @@ function fake(options?: {
 
 `delayMs`: a wait before each word, to look like typing in a demo (none by default).
 
+### maySpend
+
+```ts
+import { maySpend } from "pairz/features/models/contract";
+function maySpend(ctx: UseContext, call: ModelCall): Promise<void>
+```
+
+Asks whoever keeps the org's limits (the `spending` resource's `check`)
+whether this use may be made. It's told what the use will be, tagged as it
+will be recorded (who acts, and where), never what it will cost: nobody
+knows yet. Saying no is final: trying again won't help.
+
 ### mayUse
 
 ```ts
@@ -9043,6 +9069,17 @@ function unasked(error: unknown): boolean
 
 Whether a call that failed never reached its provider, having nothing to ask it with: a key,
 or a person's own account. It used nothing, so there's nothing to tell.
+
+### unfunded
+
+```ts
+import { unfunded } from "pairz/features/models/contract";
+function unfunded(error: unknown): string | undefined
+```
+
+Why the org couldn't spend (`credits`, `budget`, or its check's own word),
+when that's why a call failed: nothing was asked of a provider, and it works
+again once there's credit, so what can wait does. Any other failure: undefined.
 
 ### used
 
@@ -11213,6 +11250,15 @@ function totals(records: ReadCollection<UsageRecord>, params?: {
 Totals of what `filter` matches, grouped `by` fields, summing `units`.
 With `db` and `rollups`, whole closed days come from rollups; `categories`
 says what each category holds (the defaults, unless given).
+
+### unchargedIn
+
+```ts
+import { unchargedIn } from "pairz/features/usage/contract";
+function unchargedIn(entries: readonly UsageEntry[]): number
+```
+
+What an event's uses cost that nobody was charged for (USD).
 
 ### use
 

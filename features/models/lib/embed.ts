@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { type ModelUse, used } from "./use.ts";
+import { mayRun, type ModelUse, used } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What an embeddings model choice may set, next to `model`. */
@@ -32,6 +32,7 @@ export type Embedding = { vectors: number[][]; usage?: Usage & { model?: string 
 export type EmbeddingsAdapter = { embed(request: EmbeddingRequest): Promise<Embedding> };
 
 type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
+  as?: Context["as"];
   actor?: Actor;
   call?: ReadContext["call"];
   use?: Context["use"];
@@ -56,13 +57,14 @@ export function embedder(ctx: Pick<Context, "resources" | "adapters">, model: Mo
   return resolved[0];
 }
 
-/** One vector per input, in the same order. */
+/** One vector per input, in the same order. Refused first, as any call is, while the org can't spend. */
 export async function embed(
   ctx: Reach,
   request: { model: ModelRef; input: string[]; tags?: Record<string, string> },
 ): Promise<Embedding> {
   await loadCatalog();
   const m = embedder(ctx, request.model);
+  await mayRun(ctx, m, "embeddings", request.tags);
   const { dimensions, options } = m.settings as EmbeddingSettings;
   const tell = (quantities: ModelUse["quantities"], failed?: true) =>
     used(ctx, {

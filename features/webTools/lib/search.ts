@@ -7,7 +7,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import { refused } from "./refused.ts";
-import { mayUse, unasked, used } from "../../models/contract.ts";
+import { maySpend, mayUse, unasked, used } from "../../models/contract.ts";
 import type { SearchAdapter, SearchResult } from "../contract.ts";
 import { settingsOf } from "./settings.ts";
 
@@ -27,19 +27,7 @@ export async function search(
 
   const tags = { ...whose, purpose: "search" };
   await mayUse(ctx, { type: "search", subject, tags });
-  const spending = ctx.resources.spending as { check?: string } | undefined;
-  if (spending?.check) {
-    const verdict = await ctx.as().call<{ ok: boolean; why?: string; message?: string }>(
-      spending.check,
-      { purpose: "search" },
-    );
-    if (!verdict.ok) {
-      throw Object.assign(
-        refused(verdict.why ?? "spending", verdict.message ?? "This org can't spend right now."),
-        { final: true },
-      );
-    }
-  }
+  await maySpend(ctx, { type: "search", subject, tags });
 
   const stop = AbortSignal.any([ctx.signal, AbortSignal.timeout(s.timeout)]);
   let results: SearchResult[];

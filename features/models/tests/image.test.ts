@@ -463,7 +463,11 @@ test("before a call, whoever listens to model use, or the org's limits, may refu
       })
     );
     assertEquals([code(error), (error as Error).message], ["no_credits", "Out of credits."]);
-    assertEquals(checks, [{ purpose: "post" }]);
+    assertEquals(checks, [{
+      type: "image",
+      subject: "google/gemini-3-pro-image",
+      tags: { purpose: "post" },
+    }]);
     assertEquals(mock.seen.length, 0);
   } finally {
     await checking.close();

@@ -4,13 +4,13 @@
  * `thread:<id>` or `everyone`), who wrote it (`by`: an agent, or a person's
  * id) and when, in a space (`in`), where it's recalled as any memory
  * learned there. Each is embedded as it's kept (with an embedder), so recall
- * finds it by meaning. Its id is the importer's: importing again replaces
+ * finds it by meaning (by words, while the org can't spend). Its id is the importer's: importing again replaces
  * what it made. The system's alone (a migration), and unrecorded: the
  * memories it writes are their own record.
  */
 import { defineAction, invalid } from "../../../runtime/mod.ts";
 import type { Memory } from "../collections/memory.ts";
-import { vectors } from "../lib/settings.ts";
+import { settingsOf, vectors } from "../lib/settings.ts";
 
 /** A time with its zone: `2025-03-01T12:00:00Z`, `2025-03-01T09:00:00.123-03:00`. */
 const ZONED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -78,7 +78,14 @@ export default defineAction({
       for (const [i, { _id, ...memory }] of kept.entries()) {
         await memories.replaceOne(
           { _id },
-          { ...memory, ...(embeddings ? { embedding: embeddings[i] } : {}) },
+          {
+            ...memory,
+            ...(embeddings
+              ? { embedding: embeddings[i] }
+              : settingsOf(ctx).embedder
+              ? { unembedded: true }
+              : {}),
+          },
           { upsert: true, writeConcern: { w: 0 } },
         );
       }

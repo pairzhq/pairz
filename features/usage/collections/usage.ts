@@ -13,6 +13,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { categoriesOf, rollupsOf } from "../lib/settings.ts";
 import { priceOnly, totals } from "../lib/totals.ts";
+import { unchargedSince } from "../lib/uncharged.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface UsageFields {
@@ -78,6 +79,15 @@ export default defineCollection<UsageFields>({
         );
         return person ? found.map(priceOnly) : found;
       },
+    },
+    /**
+     * What uses nobody was charged for cost since `from` (an ISO time), in
+     * USD: a cost, so only the system asks.
+     */
+    uncharged: {
+      description: "What uses nobody was charged for cost since a time",
+      run: (_records, params, ctx) =>
+        unchargedSince(ctx.db, rollupsOf(ctx), (params as { from: string }).from),
     },
     /** The entries matching `filter`, newest first. */
     list: {

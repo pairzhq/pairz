@@ -21,6 +21,9 @@ interface MemoryFields {
   was?: string;
   at: string;
   updated?: string;
+  // Kept while the org couldn't spend on its vector, so words alone find it: the next memory kept
+  // with one gives it its own.
+  unembedded?: boolean;
   // When it was forgotten; forgotten memories stay, out of sight, for the record.
   forgotten?: string;
   // Open: a document may hold other fields.

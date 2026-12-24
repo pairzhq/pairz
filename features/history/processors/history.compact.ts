@@ -4,9 +4,15 @@
  * maximum, the oldest leave it, each as a line: a shared message in the
  * thread's tree, numbered as it came; a step in its agent's own tree, numbered
  * as it leaves, which only that agent is sent and opens.
+ *
+ * While the org can't spend, nothing leaves: the messages stay whole, and what
+ * an agent is sent of them starts later once they'd be too many for a prompt
+ * (`waiting`). The first message there's credit for takes them all out at
+ * once. A run that didn't get to its end keeps the lines it made, so the next
+ * one goes on from them.
  */
 import { type Context, defineProcessor, type Event } from "../../../runtime/mod.ts";
-import type { Completion, LlmMessage } from "../../models/contract.ts";
+import { type Completion, type LlmMessage, unfunded } from "../../models/contract.ts";
 import type { Message } from "../../chat/contract.ts";
 import type { Line, Outline, Steps } from "../collections/outline.ts";
 import type { Summary } from "../collections/summary.ts";
@@ -22,6 +28,8 @@ const KEPT = 4;
 const READ = 24_000;
 /** Steps summarized at once, for each agent. */
 const AT_ONCE = 8;
+/** How many times the tail's maximum an agent is sent whole, while the lines wait for credit. */
+const WAITING = 2;
 
 const INSTRUCTIONS = `You write the memory of a conversation: one step of a summary tree,
 compressing one message into a line or merging two adjacent lines into one. Your line stands in
@@ -174,8 +182,13 @@ async function merge(
 ) {
   const s = tree.agent ? "s" : "";
   for (let [level, i] = [0, index]; i % 2 === 1; [level, i] = [level + 1, (i - 1) / 2]) {
-    const [left, right] = [await tree.get(level, i - 1), await tree.get(level, i)];
+    const [left, right, done] = await Promise.all([
+      tree.get(level, i - 1),
+      tree.get(level, i),
+      tree.get(level + 1, (i - 1) / 2),
+    ]);
     if (!left || !right) break;
+    if (done) continue; // Merged by a run that didn't get to its end.
     const joined = `${left.text}\n${right.text}`;
     const n = 2 ** level;
     const line = size(joined) <= config.line ? joined : await write(
@@ -229,24 +242,64 @@ async function squeeze(
   return { lines, bytes };
 }
 
-/** Runs `fn` on each item, at most `limit` at once. */
+/** Waits for all of it to end, then fails as the first that did: nothing goes on behind a failure. */
+async function ended(work: Promise<unknown>[]) {
+  const failed = (await Promise.allSettled(work)).find((one) => one.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
+/** Runs `fn` on each item, at most `limit` at once; once one fails, no other starts. */
 async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => Promise<unknown>) {
   let next = 0;
   const worker = async () => {
     while (next < items.length) {
       const i = next++;
-      await fn(items[i], i);
+      try {
+        await fn(items[i], i);
+      } catch (error) {
+        next = items.length;
+        throw error;
+      }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  await ended(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
+
+/**
+ * Where what's sent whole starts, while the lines wait: at the tail's first,
+ * or where it started already, until that weighs more than `WAITING` of the
+ * tail's maximums; then later, so that a maximum's worth is sent. It moves in
+ * steps, as the tail does, so a prompt starts as the last one did in between.
+ */
+function sentFrom(
+  { tail, tailAt, tailSteps }: { tail: number[]; tailAt: string[]; tailSteps: boolean[] },
+  max: number,
+  waiting?: Outline["waiting"],
+): Outline["waiting"] {
+  const from = waiting ? Math.max(tailAt.findIndex((at) => at >= waiting.from), 0) : 0;
+  const weight = (start: number) => tail.slice(start).reduce((a, b) => a + b, 0);
+  let start = from;
+  if (weight(start) > max * WAITING) {
+    const shares = (at: number) => tailSteps.slice(at).filter((step) => !step).length;
+    while (weight(start) > max && shares(start) > KEPT) start++;
+  }
+  return start ? { from: tailAt[start], messages: start } : undefined;
+}
+
+/** The thread says once that its prompt isn't all its messages, so no other looks for an outline. */
+const outlined = (tx: Pick<Context, "db">, thread: string) =>
+  tx.db.collection("thread").updateOne(
+    { _id: thread },
+    { $set: { outlined: true } },
+    { writeConcern: { w: 0 } },
+  );
 
 /**
  * Adds a message to the tail (numbering it, when shared), with the steps of
  * its turn not weighed yet (they don't each run it: see `compactor`), or a
  * parked turn's steps, and moves the outline: past the tail's maximum, the
  * oldest leave it, each summarized as it does, shared ones in the thread's
- * tree and steps in their agent's.
+ * tree and steps in their agent's (none of them, while the org can't spend).
  */
 async function compact(ctx: Context, event: Event, config: Required<HistorySettings>) {
   const m = event.data.doc as Message;
@@ -321,6 +374,13 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
   const tailIds = [...(state.tailIds ?? state.tail.map(() => "")), ...batch.map((b) => b._id)];
   const tailSteps = [...(state.tailSteps ?? state.tail.map(() => false)), ...isStep];
   const newest = batch.at(-1)!.at;
+  // As it stays when nothing can leave it.
+  const grown = {
+    tail: [...tail],
+    tailAt: [...tailAt],
+    tailIds: [...tailIds],
+    tailSteps: [...tailSteps],
+  };
   let tailTokens = tail.reduce((a, b) => a + b, 0);
   // The newest shared messages stay whole (with a file a few answers might need), and so does
   // what came after them.
@@ -394,22 +454,42 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
     const total = before.count + list.length;
     steps[agent] = { count: total, ...await squeeze(config, own, total, tree) };
   });
-  await Promise.all([shares(), ...stepped]);
+  const w0 = { writeConcern: { w: 0 } } as const;
+  const keepLines = async (tx: Pick<Context, "db">) => {
+    for (const { _id, ...rest } of made.values()) {
+      await tx.db.collection("summary").replaceOne({ _id }, rest, { upsert: true, ...w0 });
+    }
+  };
+  try {
+    await ended([shares(), ...stepped]);
+  } catch (error) {
+    // Paid for: whoever goes on from here finds them.
+    if (made.size) await ctx.transaction(keepLines);
+    if (!unfunded(error)) throw error;
+    // Nothing leaves until there's credit: the messages stay whole, and the next one tries again.
+    const waiting = sentFrom(grown, config.tail[1], state.waiting);
+    const moved = waiting?.from !== state.waiting?.from;
+    await ctx.transaction(async (tx) => {
+      if (waiting && !state.waiting && !hasLines(state)) await outlined(tx, thread);
+      const { _id, waiting: _, ...rest } = state;
+      await tx.db.collection("outline").replaceOne({ _id }, {
+        ...rest,
+        ...grown,
+        count,
+        since: grown.tailAt[0],
+        last: m._id,
+        ...(waiting ? { waiting } : {}),
+        ...(moved ? { cutAt: newest } : {}),
+      }, { upsert: true, ...w0 });
+    });
+    return;
+  }
 
   // What the batch made commits together: a prompt's start changes once a cut.
   await ctx.transaction(async (tx) => {
-    const w0 = { writeConcern: { w: 0 } } as const;
-    for (const doc of made.values()) {
-      const { _id, ...rest } = doc;
-      await tx.db.collection("summary").replaceOne({ _id }, rest, { upsert: true, ...w0 });
-    }
-    // The thread says so once, so unsummarized threads never look for an outline.
+    await keepLines(tx);
     if (hasLines({ boundary, steps }) && !hasLines(state)) {
-      await tx.db.collection("thread").updateOne(
-        { _id: thread },
-        { $set: { outlined: true } },
-        w0,
-      );
+      await outlined(tx, thread);
     }
     await tx.db.collection("outline").replaceOne({ _id: thread }, {
       count,

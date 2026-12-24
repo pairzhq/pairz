@@ -62,12 +62,13 @@ export type Rollups = {
 };
 
 /**
- * What a closed day was rolled up by (its dimensions and units), kept with
- * it: rollups of another shape don't hold what's asked now, so they're read
- * only once every closed day has been closed again in this one.
+ * What a closed day was rolled up by (its dimensions and units), and that it
+ * says what nobody was charged for, kept with it: rollups of another shape
+ * don't hold what's asked now, so they're read only once every closed day has
+ * been closed again in this one.
  */
 export const shapeOf = (rollups: Rollups): string =>
-  JSON.stringify([rollups.dimensions, rollups.units]);
+  JSON.stringify([rollups.dimensions, rollups.units, "uncharged"]);
 
 type Group = Record<string, unknown> & { _id: Record<string, unknown> };
 

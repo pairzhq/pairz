@@ -6,7 +6,7 @@ import {
   type ReadContext,
   type Resources,
 } from "../../../runtime/mod.ts";
-import type { Embedding as Vectors, ModelRef } from "../../models/contract.ts";
+import { type Embedding as Vectors, type ModelRef, unfunded } from "../../models/contract.ts";
 
 export type MemorySettings = {
   /** An embeddings model (`"provider/model"`, …), for semantic recall; without one, recall matches words. */
@@ -52,7 +52,8 @@ type Embedding = Pick<Context, "resources"> & { call: ReadContext["call"] };
 const caches = new WeakMap<object, Map<string, number[]>>();
 
 /**
- * Vectors for texts, or undefined without an embedder. `tags`: what they're
+ * Vectors for texts, or undefined without an embedder, or while the org can't
+ * spend on one: words do then. `tags`: what they're
  * for (the conversation and its space), on the embedder's usage record.
  */
 export async function vectors(
@@ -68,11 +69,17 @@ export async function vectors(
   const key = (text: string) => `${model}\n${text}`;
   const missing = [...new Set(texts.filter((text) => !seen.has(key(text))))];
   if (missing.length) {
-    const { vectors } = await ctx.call<Vectors>("embeddings.embed", {
-      model: embedder,
-      input: missing,
-      tags: { ...tags, purpose: "memory" },
-    });
+    let vectors: number[][];
+    try {
+      ({ vectors } = await ctx.call<Vectors>("embeddings.embed", {
+        model: embedder,
+        input: missing,
+        tags: { ...tags, purpose: "memory" },
+      }));
+    } catch (error) {
+      if (unfunded(error)) return undefined;
+      throw error;
+    }
     missing.forEach((text, i) => seen.set(key(text), vectors[i]));
     while (seen.size > 1_000) seen.delete(seen.keys().next().value!);
   }

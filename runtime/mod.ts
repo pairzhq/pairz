@@ -65,7 +65,7 @@ export type {
   Store,
   UsageEntry,
 } from "./store.ts";
-export type { Use } from "./use.ts";
+export { tagsOf, type Use } from "./use.ts";
 export { type Maintenance, MAINTENANCE_SQL, redacted, type Written } from "./maintain.ts";
 export {
   allows,

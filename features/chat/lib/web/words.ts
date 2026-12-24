@@ -153,6 +153,12 @@ export const say = defineWords("chat", {
   transcript: "Transcript",
   showTranscript: "Show transcript",
   noSpeech: "No speech was heard.",
+  // Audio the org couldn't pay to transcribe
+  untranscribed: "Not transcribed, so agents can't read what it says.",
+  untranscribedCredits:
+    "Not transcribed: this org is out of credits. Agents can't read what it says.",
+  untranscribedBudget:
+    "Not transcribed: this org has reached its budget for the month. Agents can't read what it says.",
   pastedFile: "pasted file",
   overLimit: "Over 10 MB",
   bytes: "{n} B",

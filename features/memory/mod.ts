@@ -181,6 +181,9 @@ export const memory: Feature = defineFeature({
           "text": {
             "type": "string"
           },
+          "unembedded": {
+            "type": "boolean"
+          },
           "updated": {
             "type": "string"
           },
@@ -201,6 +204,9 @@ export const memory: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
+          "held": {
+            "type": "integer"
+          },
           "pending": {
             "type": "array",
             "items": {

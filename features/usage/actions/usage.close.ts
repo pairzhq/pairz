@@ -17,6 +17,7 @@ import type { UsageRecord } from "../collections/usage.ts";
 import { addDays, dayOf } from "../lib/days.ts";
 import { rollupsOf } from "../lib/settings.ts";
 import { type Rollups, shapeOf, summing } from "../lib/totals.ts";
+import { UNCHARGED } from "../lib/uncharged.ts";
 
 /** Days aggregated in one pass, and rollups written in one transaction (whole days each). */
 const WINDOW_DAYS = 31;
@@ -88,9 +89,17 @@ async function close(
   let written = 0;
   for (let window = from; window <= through; window = addDays(window, WINDOW_DAYS)) {
     const end = [addDays(window, WINDOW_DAYS - 1), through].sort()[0];
-    const groups = await ctx.db.collection("usage").aggregate<Group>(
-      summing({ at: { $gte: window, $lt: addDays(end, 1) } }, key, rollups.units, { $count: {} }),
-    );
+    const at = { $gte: window, $lt: addDays(end, 1) };
+    const [groups, free] = await Promise.all([
+      ctx.db.collection("usage").aggregate<Group>(
+        summing({ at }, key, rollups.units, { $count: {} }),
+      ),
+      ctx.db.collection("usage").aggregate<{ _id: string; cost: number }>([
+        { $match: { ...UNCHARGED, at } },
+        { $group: { _id: { $substr: ["$at", 0, 10] }, cost: { $sum: "$cost" } } },
+      ]),
+    ]);
+    const uncharged = new Map(free.map((day) => [day._id, day.cost]));
     // Each day's rollups, as the records hold their fields.
     const byDay = new Map<string, Doc[]>();
     for (const group of groups) {
@@ -141,6 +150,7 @@ async function close(
             {
               records: made.reduce((n, doc) => n + (doc.n as number), 0),
               groups: made.length,
+              ...(uncharged.has(day) ? { uncharged: uncharged.get(day)! } : {}),
               shape,
               at: now,
             },

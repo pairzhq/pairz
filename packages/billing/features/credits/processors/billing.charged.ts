@@ -1,10 +1,12 @@
 /**
  * `billing.charged`: hears what each saved event charged for (the entries it
  * carries with a price), and takes it off what the org can still spend, kept
- * in memory (collections/billingRoom.ts). What's given back by a correction
- * goes back on.
+ * in memory (collections/billingRoom.ts); and what one used that cost
+ * something and nobody was charged for, off what it may of that. What's given
+ * back by a correction goes back on.
  */
 import { defineProcessor, type Event } from "pairz";
+import { unchargedIn } from "pairz/features/usage/contract";
 import { settingsOf } from "../lib/settings.ts";
 import { charge } from "../lib/standing.ts";
 
@@ -18,6 +20,7 @@ export default defineProcessor({
   run: async (ctx, event) => {
     if (!settingsOf(ctx).enforce) return;
     const price = event.usage!.reduce((sum, entry) => sum + (entry.price ?? 0), 0);
-    if (price) await charge(ctx, price);
+    const uncharged = unchargedIn(event.usage!);
+    if (price || uncharged) await charge(ctx, price, uncharged);
   },
 });

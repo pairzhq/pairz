@@ -121,6 +121,65 @@ the owner's memory, so the check before each model call reads no database.
 - **Memory only says yes.** Before anyone is stopped, and at least every hour, it's worked out again
   from the events.
 
+### At zero
+
+With no credits or no budget left, nothing that costs money starts, whatever its price. A price of 0
+costs you all the same, and nobody knows a use's price before it's made.
+
+| At zero                                                     | What happens                                                                                                                                                                                                |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An agent's model calls, images, web searches                | They don't start. An answer being written ends, and the agent says why it stopped                                                                                                                           |
+| A long conversation's summaries                             | They wait, and its messages stay whole. An agent is sent as many of the latest as twice the tail's maximum, and told how many are left out. The first message there's credit for has them all written, once |
+| Memory notes                                                | They wait for the next message there's credit for, or a timer that waits twice as long after each try                                                                                                       |
+| Memories' vectors                                           | `recall` finds memories by words. Those kept meanwhile get their vectors with the next one kept                                                                                                             |
+| A voice message                                             | It's sent without its text, and says why (`files[].untranscribed`)                                                                                                                                          |
+| The org's own key, a person's own plan                      | They go on: they cost you nothing                                                                                                                                                                           |
+| Reading, writing by hand, tools that use nothing that costs | They go on                                                                                                                                                                                                  |
+| Work that's finished and has a price                        | It's recorded and owed. The next credits pay it first                                                                                                                                                       |
+
+Work of yours that costs money asks first, as model calls do. `maySpend` throws when the org can't
+spend, and `unfunded` tells that from a failure, for what can wait:
+
+```ts
+import { maySpend, unfunded } from "pairz/features/models/contract";
+
+await maySpend(ctx, { type: "geocoding", subject: "maps/lookup" });
+```
+
+With `enforce: false`, nobody is stopped.
+
+### What nobody is charged for
+
+A price of 0 on something that costs you is a use nobody pays for. `uncharged` limits those for the
+whole org, a month, by what they cost you. There's no limit unless you set one:
+
+```ts
+resources: { billing: { uncharged: { limit: 20, per: "month" } } },
+```
+
+- **What counts:** entries with a cost and a price of 0, whatever set it. A use on the org's own key
+  costs you nothing, so it doesn't count. A refund doesn't either.
+- **At the limit, only those stop.** Before a use is made, `usage.charged` says whether it would be
+  charged for: by the first price rule that names it (`use`), else by your prices. A rule's formula
+  counts as a charge. Work that's charged for goes on.
+- **Who sees it:** those who run the org see how much of the limit is used, as a share, in Billing.
+  Platform staff see the dollars too, since they're a cost.
+
+### A plan's budget
+
+An org starts with the budget its plan names, or your app's (`budget`), and can change it. For a
+plan that adds credits each month, name one that lets them all be used, flat (`monthly`), for each
+seat (`perSeat`), or both:
+
+```ts
+plans: {
+  studio: { title: "Studio", credits: { monthly: 50 }, budget: { monthly: 100 } },
+},
+```
+
+A budget goes by calendar month and a plan's credits by the day it began. So one month can hold the
+end of one period and the start of the next: twice what the plan adds never stops it early.
+
 ## How long it stays
 
 For good, as the event does. An Action's

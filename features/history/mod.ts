@@ -78,6 +78,21 @@ export const history: Feature = defineFeature({
             "items": {
               "type": "boolean"
             }
+          },
+          "waiting": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "messages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "from",
+              "messages"
+            ]
           }
         },
         "required": [

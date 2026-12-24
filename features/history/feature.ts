@@ -27,6 +27,10 @@
  *   estimated tokens: its text, files' content, transcripts, images and PDFs,
  *   and agents' tool steps. Until it first overflows, every message is sent
  *   whole.
+ * - While the org can't spend (the models feature's `spending` check), nothing
+ *   is summarized: messages stay whole past the tail's maximum, and a prompt
+ *   takes up to twice that of the latest, saying how many it leaves out. With
+ *   credit again, the next message has them all summarized, once.
  * - An agent with a window by age (`history: { maxAge }`) is sent only the
  *   lines whose newest message is in it: each line says when that was.
  */

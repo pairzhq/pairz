@@ -17,6 +17,13 @@
  *   and record payments (`billing.setPlan`, `billing.grant`, `billing.waive`,
  *   `billing.pay`); a provider's webhook calls
  *   `billing.apply` with its own event id, which lands in the same place.
+ * - **At zero,** nothing that costs money starts, whatever its price: agents'
+ *   models, images, searches, summaries, memory notes, transcription and
+ *   embeddings. What was finished meanwhile is recorded and owed, and the
+ *   next credits pay it first. An org's own key and a person's own plan go on.
+ * - **What nobody is charged for** (a price of 0 on what costs something) can
+ *   have a limit a month (`uncharged`), one for the org, at cost. When it's
+ *   reached, only that stops.
  * - **`enforce`** off: nothing starts and nobody's stopped; staff can prepare.
  * - **Who a plan is for** (`for`: personal or team orgs): an org of the other
  *   kind isn't offered it and can't be moved to it, by anyone. A plan can name

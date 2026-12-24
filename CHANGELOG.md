@@ -19,6 +19,41 @@
 
 ### Added
 
+- **A limit on what nobody is charged for** (`@pairz/billing`). `uncharged: { limit, per: "month" }`
+  in the `billing` resource: the most an org may use in a month at a price of 0, by what it cost
+  you. At the limit only that stops, and what's charged for goes on. Those who run the org see how
+  much of it is used in Billing; staff see the dollars. Pairz sets no limit. `usage.charged` says
+  whether a use would be charged for, by price rules and your prices, and the query
+  `usage.uncharged` adds up what wasn't.
+- **A plan's budget can be flat:** `budget: { monthly }`, with or without `perSeat`.
+- **Any code can ask before it spends:** `maySpend(ctx, { type, subject, tags })` from
+  `pairz/features/models/contract`, and `unfunded(error)` for whether that's why something failed.
+
+### Changed
+
+- **At zero, everything that costs money stops** (`@pairz/billing`), whatever its price: summaries,
+  memory notes, transcription and embeddings too.
+  - Summaries wait and messages stay whole. The first message there's credit for has them written,
+    each once.
+  - Memory notes wait, and are written with the next message or a timer. `recall` goes by words.
+  - A voice message is sent without its text, and says why.
+  - What was finished at zero is owed, and the next credits pay it, as before.
+- **A summarizer that fails halfway** keeps the lines it wrote, so trying again doesn't pay for them
+  twice.
+
+### What breaks for apps
+
+- `free` is gone from the `billing` resource, and nothing replaces it: take it out.
+- The `spending` resource's check is told `{ type, subject, tags }` instead of `{ purpose }`, which
+  is `tags.purpose` now. It's asked before `embeddings` and `transcription` too, as are the
+  `modelUse` listeners' `may` for embeddings.
+- `chat.send` no longer fails with `transcription_failed` when the org can't spend.
+- Days of usage are rolled up again at the next `usage.close`; until then totals read the events.
+
+## Unreleased
+
+### Added
+
 - **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
   its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
   store made before gains the column and its index as it opens. A store of your own implements both,

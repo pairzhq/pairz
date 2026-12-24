@@ -2,8 +2,13 @@
  * Every few shared messages, or once a conversation is quiet, a model reads
  * what it said since and writes down what's worth keeping.
  */
-import { type Context, personOf, principalOf } from "../../../runtime/mod.ts";
-import type { Completion, ModelRef } from "../../models/contract.ts";
+import {
+  type Context,
+  personOf,
+  principalOf,
+  type TransactionScope,
+} from "../../../runtime/mod.ts";
+import { type Completion, type ModelRef, unfunded } from "../../models/contract.ts";
 import { agentsNamed, type Message } from "../../chat/contract.ts";
 import {
   keepMemory as keep,
@@ -37,6 +42,16 @@ const QUIET = 10 * 60_000;
 /** A conversation's quiet timer: one per thread, set again by each message. */
 const quietOf = (thread: string) => `memory.extract:${thread}`;
 
+/** The most messages read at once: those that waited for credit are read in parts. */
+const MOST = 40;
+
+/** Messages each conversation waits to have read, and, waiting for credit, since how long. */
+export type Progress = {
+  pending: string[];
+  /** The org couldn't spend: how long until it's tried again (ms), twice as long each time. */
+  held?: number;
+};
+
 /**
  * A shared message waits for the next extraction: every few (`every`), or
  * once its conversation has been quiet a while (`quiet`), as whoever sent it.
@@ -47,40 +62,59 @@ export async function noted(ctx: Context, m: Message) {
   const { every = 8, quiet = QUIET } = settingsOf(ctx);
   const state = await ctx.db.collection<Progress>("memoryProgress").findOne({ _id: m.thread });
   const pending = [...(state?.pending ?? []).filter((id) => id !== m._id), m._id];
-  if (pending.length >= every) return await extract(ctx, m.thread, pending);
-  await ctx.transaction(async (tx) => {
-    await tx.db.collection("memoryProgress").replaceOne({ _id: m.thread }, { pending }, {
-      upsert: true,
-    });
-    if (quiet > 0) {
-      tx.schedule("memory.extract", { thread: m.thread }, {
-        at: Date.now() + quiet,
-        id: quietOf(m.thread),
-      });
-    }
-  });
+  if (pending.length >= every) await extract(ctx, m.thread, pending);
+  else await ctx.transaction((tx) => wait(tx, m.thread, { pending }, quiet));
 }
 
-export type Progress = { pending: string[] };
+/** Keeps what waits, and reads it once `ms` have gone by with nothing more said (0: no timer). */
+async function wait(tx: TransactionScope, thread: string, progress: Progress, ms: number) {
+  await tx.db.collection("memoryProgress").replaceOne({ _id: thread }, progress, { upsert: true });
+  if (ms > 0) {
+    tx.schedule("memory.extract", { thread }, { at: Date.now() + ms, id: quietOf(thread) });
+  }
+}
 
-/** The extractor reads a conversation's pending messages and writes down what's worth keeping. */
-export async function extract(ctx: Context, thread: string, pending: string[]) {
-  const { extractor } = settingsOf(ctx);
+/**
+ * The extractor reads a conversation's pending messages and writes down
+ * what's worth keeping. While the org can't spend they go on waiting: until
+ * the next message, or a timer, which waits twice as long each time (`held`),
+ * so notes come at most as long after there's credit as they'd waited.
+ */
+export async function extract(ctx: Context, thread: string, pending: string[], held?: number) {
+  const { extractor, quiet = QUIET } = settingsOf(ctx);
   const messages = (await ctx.db.collection<Message>("message").find({ _id: { $in: pending } }))
     .sort((a, b) => a.at < b.at ? -1 : 1);
-  const m = messages.at(-1);
   // Off without its model: the messages are let go, read by nobody.
-  if (m && extractor) await read(ctx, extractor, messages, m);
-  // Done with these; any that came meanwhile wait for the next.
-  await ctx.transaction(async (tx) => {
+  while (extractor && messages.length) {
+    const some = messages.slice(0, MOST);
+    try {
+      await read(ctx, extractor, some, some.at(-1)!);
+    } catch (error) {
+      if (!unfunded(error)) throw error;
+      const next = held ? held * 2 : quiet;
+      return await ctx.transaction(async (tx) => {
+        const now = await tx.db.collection<Progress>("memoryProgress").findOne({ _id: thread });
+        const came = (now?.pending ?? []).filter((id) => !pending.includes(id));
+        const waiting = [...messages.map((m) => m._id), ...came];
+        await wait(tx, thread, { pending: waiting, held: next }, next);
+      });
+    }
+    messages.splice(0, some.length);
+    if (messages.length) await done(ctx, thread, some.map((m) => m._id));
+  }
+  await done(ctx, thread, pending);
+}
+
+/** Done with these; any that came meanwhile wait for the next. */
+const done = (ctx: Context, thread: string, read: string[]) =>
+  ctx.transaction(async (tx) => {
     const states = tx.db.collection<Progress>("memoryProgress");
     const now = (await states.findOne({ _id: thread }))?.pending ?? [];
     await states.replaceOne({ _id: thread }, {
-      pending: now.filter((id) => !pending.includes(id)),
+      pending: now.filter((id) => !read.includes(id)),
     }, { upsert: true });
     tx.unschedule(quietOf(thread));
   });
-}
 
 /** What the extractor model finds in some messages, kept as memories (`m`: the latest). */
 async function read(ctx: Context, extractor: ModelRef, messages: Message[], m: Message) {

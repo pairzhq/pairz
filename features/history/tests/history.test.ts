@@ -2,11 +2,12 @@
  * Summarized chat history: every shared message gets a line as it leaves the
  * tail, and every agent's step a line of that agent's own; pairs merge up a
  * tree, the tail and the outline shrink in batches, the newest message stays
- * whole, and zoom opens any line back to the message or the step. A scripted
- * summarizer makes every line predictable.
+ * whole, and zoom opens any line back to the message or the step. While the
+ * org can't spend, messages stay whole, and they're summarized once when it
+ * can. A scripted summarizer makes every line predictable.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { createRuntime, defineFeature, type Store } from "../../../runtime/mod.ts";
+import { createRuntime, defineAction, defineFeature, type Store } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
@@ -39,8 +40,12 @@ const FOUND = `found ${"y".repeat(400)}`;
 /** A step's line, as the scripted summarizer writes it: longer than a line, so pairs merge. */
 const stepLine = (n: number | string) => `T${n} ${"z".repeat(30)}`;
 
-async function start(make: () => Store | Promise<Store>) {
+/** What the org has left, in summarizer calls: none, until a test says so. */
+type Purse = { calls: number };
+
+async function start(make: () => Store | Promise<Store>, purse?: Purse) {
   const summarizer: string[] = [];
+  const failed: unknown[] = [];
   const turns: LlmMessage[][] = [];
   const script: LlmAdapter = {
     async *generate({ connection, messages }) {
@@ -85,8 +90,26 @@ async function start(make: () => Store | Promise<Store>) {
       tools: { fetch: tool({ description: "Fetches.", run: () => FOUND }) },
       // The tail in estimated tokens: a long message from ana is 15, the agent's "ok" 3.
       history: { summarizer: "script/cheap", line: 40, tail: [25, 50], outline: [60, 120] },
+      ...(purse ? { spending: { check: "test.check" } } : {}),
     },
     adapters: { llm: { script } },
+    actions: {
+      // Only the summaries wait: the agent's own calls are on a person's plan, say.
+      "test.check": defineAction({
+        input: { type: "object" },
+        record: false,
+        run: (_ctx, { tags }) =>
+          (tags as { purpose?: string }).purpose !== "history" || purse!.calls-- > 0
+            ? { ok: true }
+            : { ok: false, why: "credits", message: "Out of credits." },
+      }),
+    },
+    processors: {
+      failures: {
+        on: ["processor.failed", "processor.retried"],
+        run: (_ctx, event) => void failed.push(event.data),
+      },
+    },
   });
   const runtime = await createRuntime({
     store: await make(),
@@ -105,7 +128,7 @@ async function start(make: () => Store | Promise<Store>) {
     await runtime.idle();
   };
   const prompt = (agent = "agent") => runtime.query<Prompt>("thread.prompt", { thread, agent });
-  return { runtime, summarizer, turns, say, prompt, thread: () => thread! };
+  return { runtime, summarizer, turns, say, prompt, failed, thread: () => thread! };
 }
 
 // Each exchange: ana's message (long: the summarizer writes its line) and the agent's "ok".
@@ -241,6 +264,76 @@ each("an erased chat's summaries go with it", async (make) => {
     await runtime.idle();
     assertEquals(await runtime.query<Summary[]>("summary.of", { thread: thread() }), []);
     assertEquals(await runtime.query("message.history", { thread: thread() }), []);
+  } finally {
+    await runtime.close();
+  }
+});
+
+/** The messages a prompt has whole, and what it says before them. */
+const parts = (history: LlmMessage[]) => {
+  const at = history.findIndex((m) => text(m).startsWith("ana") || text(m) === "ok");
+  return { before: history.slice(0, at).map(text), whole: history.slice(at).map(text) };
+};
+
+each(
+  "while the org can't spend nothing is summarized: messages stay whole, as many as fit",
+  async (make) => {
+    const purse = { calls: 0 };
+    const { runtime, summarizer, say, prompt, failed, thread } = await start(make, purse);
+    try {
+      // Each exchange is 18 tokens: the 4th passes the tail's maximum (50), the 6th twice that.
+      for (let n = 0; n < 5; n++) await say(long(n));
+      let { before, whole } = parts((await prompt()).history);
+      assertEquals([before, whole.length], [[], 10], "past the maximum, whole all the same");
+      for (let n = 5; n < 12; n++) await say(long(n));
+      ({ before, whole } = parts((await prompt()).history));
+      assertEquals(before.length, 1);
+      const [, left] = before[0].match(/^\[(\d+) earlier messages aren't shown here/)!;
+      assertEquals(Number(left) + whole.length, 24, "it says how many it leaves out");
+      assert(whole.length >= 4 && whole.length <= 12, `${whole.length} sent`);
+      assertEquals(whole.at(-1), "ok");
+      assertEquals([summarizer.length, failed.length], [0, 0], "nothing asked, nothing failed");
+      assertEquals(await runtime.query<Summary[]>("summary.of", { thread: thread() }), []);
+
+      // Paid: the next message has all that waited summarized, each line written once.
+      purse.calls = Infinity;
+      await say(long(12));
+      ({ before, whole } = parts((await prompt()).history));
+      assertStringIncludes(before.join(), "<chat>");
+      assert(!before.join().includes("shown here"), "nothing left out");
+      assert(whole.length <= 8, `${whole.length} whole`);
+      const lines = await runtime.query<Summary[]>("summary.of", { thread: thread() });
+      assertEquals(lines.filter((l) => l.level === 0).length + whole.length, 26);
+      assert(summarizer.length > 8);
+      assertEquals(new Set(summarizer).size, summarizer.length, "no line asked for twice");
+      // And it's over: what follows costs what it would have.
+      const asked = summarizer.length;
+      await say("short");
+      assertEquals(summarizer.length, asked);
+      assertEquals(failed, []);
+    } finally {
+      await runtime.close();
+    }
+  },
+);
+
+each("credit that runs out halfway: the lines it paid for aren't asked for again", async (make) => {
+  const purse = { calls: 0 };
+  const { runtime, summarizer, say, prompt, failed, thread } = await start(make, purse);
+  try {
+    for (let n = 0; n < 8; n++) await say(`task ${n}: ${long(n)}`);
+    // Enough for some of them, twice, then for the rest: messages and steps alike.
+    for (const calls of [3, 4, Infinity]) {
+      purse.calls = calls;
+      const before = summarizer.length;
+      await say("go on");
+      if (calls < Infinity) assertEquals(summarizer.length - before, calls);
+    }
+    assertEquals(new Set(summarizer).size, summarizer.length, "no line asked for twice");
+    assertEquals(failed, []);
+    const lines = await runtime.query<Summary[]>("summary.of", { thread: thread() });
+    assert(lines.some((l) => l.agent === "agent" && l.level === 0), "its steps too");
+    assertStringIncludes(text((await prompt()).history[0]), "<chat>");
   } finally {
     await runtime.close();
   }

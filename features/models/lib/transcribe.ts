@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { mayUse, type ModelUse, used } from "./use.ts";
+import { mayRun, type ModelUse, used } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What a transcription model choice may set, next to `model`. */
@@ -41,6 +41,7 @@ export type TranscriptionAdapter = {
 };
 
 type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
+  as?: Context["as"];
   actor?: Actor;
   call?: ReadContext["call"];
   use?: Context["use"];
@@ -57,20 +58,26 @@ export function transcribers(
   return resolved;
 }
 
-/** Speech to text; with a list, a model that fails hands over to the next. */
+/**
+ * Speech to text; with a list, a model that fails, or that the org can't spend
+ * on, hands over to the next.
+ */
 export async function transcribe(
   ctx: Reach,
   request: { model: ModelRef; audio: Audio; tags?: Record<string, string> },
 ): Promise<Transcript> {
   await loadCatalog();
   const choices = transcribers(ctx, request.model);
+  let stopped: unknown;
   for (const [i, m] of choices.entries()) {
-    // Whoever listens to model use may refuse it first (a web line's budget, spent): for good.
-    await mayUse(ctx, {
-      type: "transcription",
-      subject: m.id,
-      ...(request.tags ? { tags: request.tags } : {}),
-    });
+    const last = i === choices.length - 1;
+    try {
+      await mayRun(ctx, m, "transcription", request.tags);
+    } catch (error) {
+      stopped ??= error;
+      if (last) throw stopped;
+      continue;
+    }
     const tell = (quantities: ModelUse["quantities"], failed?: true) =>
       used(ctx, {
         type: "transcription",
@@ -100,7 +107,9 @@ export async function transcribe(
     } catch (error) {
       call.end(error);
       await tell({}, true);
-      if (i === choices.length - 1 || ctx.signal.aborted) throw error;
+      if (ctx.signal.aborted) throw error;
+      // The last one failed, having been stopped earlier: that's what to tell them.
+      if (last) throw stopped ?? error;
     }
   }
   throw new Error("No model chosen");

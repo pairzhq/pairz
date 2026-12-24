@@ -112,8 +112,6 @@ You set it in `resources.webTools`.
 | `webTools.userAgent`    | `string`   | no       | The user agent pages are asked with.                                                                                                                                           |
 | `webTools.resolve`      | `Resolve`  | no       | Hosts whose addresses are looked up some other way (tests; a resolver over DoH).                                                                                               |
 
-It also reads `spending`, resource kinds the app and other features fill.
-
 ## What it requires
 
 The runtime doesn't start without [`chat`](chat.md): add it too.

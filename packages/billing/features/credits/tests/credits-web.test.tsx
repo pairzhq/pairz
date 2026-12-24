@@ -41,6 +41,7 @@ import {
 } from "../lib/web/numbers.ts";
 import { Balance, ForMembers } from "../lib/web/org.tsx";
 import { PlanCard, PlanOffers } from "../lib/web/plan.tsx";
+import { UnchargedCard } from "../lib/web/uncharged.tsx";
 
 const MINUS = "−";
 const NOW = Date.parse("2026-11-15T12:00:00Z");
@@ -398,6 +399,24 @@ test("the budget's card: a meter, its month's end, and a clear state at the limi
     <BudgetCard state={standing()} call={call} onChanged={() => Promise.resolve()} />,
   );
   assertStringIncludes(none, "Set a limit");
+});
+
+test("what they aren't charged for: how much of its limit, and only staff see what it cost", () => {
+  const card = (uncharged: BillingState["uncharged"], more: Partial<BillingState> = {}) =>
+    text(<UnchargedCard state={standing({ uncharged, ...more })} />);
+  assertEquals(card(undefined), "", "no limit, nothing to say");
+  assertEquals(card({ share: 0 }), "", "none used yet");
+  const some = card({ share: 0.4 });
+  assertStringIncludes(some, "Work you aren't charged for");
+  assertStringIncludes(some, "40% used this month");
+  assertStringIncludes(some, "It starts over Dec 1");
+  assert(!some.includes("$"), some);
+  assertStringIncludes(card({ share: 0.85 }), "Near the limit");
+  const at = card({ share: 1 });
+  assertStringIncludes(at, "Limit reached");
+  assertStringIncludes(at, "Everything that uses credits keeps working");
+  const staff = card({ share: 0, cost: 0, limit: 5 }, { staff: true });
+  assertStringIncludes(staff, "it cost $0.00 of $5.00");
 });
 
 test("history: newest first, and only staff see what the channel kept", () => {

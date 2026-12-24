@@ -20,7 +20,8 @@
  * carries no file's content, so a message of ten large ones goes as quickly
  * as one of words. They join its conversation in its own commit. Audio
  * sent with it is transcribed first (what agents read): if that fails,
- * nothing is sent and the call fails with `transcription_failed`;
+ * nothing is sent and the call fails with `transcription_failed`; while the
+ * org can't spend, it goes without its text and says why (`untranscribed`);
  * `transcribe: false` sends it as it is. `via` says what sent it for the
  * person (a routine); a new thread takes `title` and `renamable` in the same
  * commit, so its first turn already has them. `tap` says it was a choice
@@ -47,7 +48,7 @@
  * replies under nothing.
  */
 import { type Actor, type Context, defineAction, failure } from "../../../runtime/mod.ts";
-import type { Transcript } from "../../models/contract.ts";
+import { type Transcript, unfunded } from "../../models/contract.ts";
 import type { File } from "../collections/file.ts";
 import { drafter, themselves } from "../lib/file.ts";
 import type { Message } from "../collections/message.ts";
@@ -364,41 +365,51 @@ export default defineAction({
     const joined = existing ? members : chosen.length ? chosen : members;
     const id = crypto.randomUUID();
     // What audio says, before anything is sent: agents read it. Each recording read on its own.
-    const transcripts = await Promise.all(attached.map(async (f) => {
-      if (input.transcribe === false || allowed.transcribe === false) return undefined;
-      if (!f.type.startsWith("audio/")) return undefined;
-      const audio = (await drafts.findOne({ _id: f._id, draft: by }))?.data ?? "";
-      try {
-        const heard = await ctx.call<Transcript>("transcription.transcribe", {
-          model: settingsOf(ctx).transcriber ?? "transcribe",
-          audio,
-          type: f.type,
-          filename: f.name,
-          tags: { thread: threadId, purpose: "transcription", ...(where ? { space: where } : {}) },
-        });
-        return heard.text.trim();
-      } catch (error) {
-        throw Object.assign(
-          new Error(`Couldn't transcribe ${f.name}: ${(error as Error).message}`),
-          { code: "transcription_failed" },
-        );
-      }
-    }));
+    // Or why it isn't transcribed, when that's that the org can't spend: it's sent all the same.
+    const heard = await Promise.all(attached.map(
+      async (f): Promise<{ transcript?: string; untranscribed?: string }> => {
+        if (input.transcribe === false || allowed.transcribe === false) return {};
+        if (!f.type.startsWith("audio/")) return {};
+        const audio = (await drafts.findOne({ _id: f._id, draft: by }))?.data ?? "";
+        try {
+          const { text } = await ctx.call<Transcript>("transcription.transcribe", {
+            model: settingsOf(ctx).transcriber ?? "transcribe",
+            audio,
+            type: f.type,
+            filename: f.name,
+            tags: {
+              thread: threadId,
+              purpose: "transcription",
+              ...(where ? { space: where } : {}),
+            },
+          });
+          return { transcript: text.trim() };
+        } catch (error) {
+          const why = unfunded(error);
+          // What an org has left is its people's to know, not a contact's.
+          if (why) return { untranscribed: contact ? "spending" : why };
+          throw Object.assign(
+            new Error(`Couldn't transcribe ${f.name}: ${(error as Error).message}`),
+            { code: "transcription_failed" },
+          );
+        }
+      },
+    ));
     // The drafts go where the message goes, with what their audio says, drafts still: nobody
     // else reads them yet. Only the system reaches a draft in no conversation; once there, its
     // sender's commit below sends it, under the rules as the message is.
     // One an earlier send placed and didn't send loses what that send gave it.
     for (const [i, f] of attached.entries()) {
-      const heard = transcripts[i];
+      const { transcript } = heard[i];
       const unset = {
         ...(where ? {} : { in: "" }),
-        ...(heard === undefined ? { transcript: "" } : {}),
+        ...(transcript === undefined ? { transcript: "" } : {}),
       };
       await drafts.updateOne({ _id: f._id, draft: by }, {
         $set: {
           thread: threadId,
           ...(where ? { in: where } : {}),
-          ...(heard !== undefined ? { transcript: heard } : {}),
+          ...(transcript !== undefined ? { transcript } : {}),
         },
         ...(Object.keys(unset).length ? { $unset: unset } : {}),
       });
@@ -413,7 +424,7 @@ export default defineAction({
             type: f.type,
             size: f.size,
             ...(f.voice ? { voice: f.voice } : {}),
-            ...(transcripts[i] !== undefined ? { transcript: transcripts[i] } : {}),
+            ...heard[i],
           })),
         }
         : {}),

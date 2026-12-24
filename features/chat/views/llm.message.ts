@@ -34,6 +34,10 @@ function attached(m: Message, ctx: ViewContext): { text: string; files: LlmFile[
       return `\n[${f.voice ? "voice message" : `audio ${f.name}`}, transcribed, id ${f.id}]\n` +
         `${f.transcript}\n[end of ${f.voice ? "voice message" : f.name}]`;
     }
+    if (f.untranscribed) {
+      return `\n[${f.voice ? "voice message" : `audio ${f.name}`}, id ${f.id}: not transcribed, ` +
+        "because this org can't pay for that right now]";
+    }
     if (data !== undefined && viewable(f.type)) {
       files.push({ name: f.name, type: f.type, data });
       return `\n[${f.type === "application/pdf" ? "pdf" : "image"} ${f.name}, id ${f.id}]`;

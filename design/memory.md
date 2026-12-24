@@ -29,6 +29,9 @@ After optchat, adapted to many threads, many agents and forks:
   whole messages; the newest message is always whole. Agents' private tool steps older than the tail
   aren't summarized: the block's header tells agents to say what they learned in their replies.
 - **`zoom(id, n)`** opens a line into the two it was made from, or a message whole.
+- **While the org can't spend,** nothing leaves the tail. The outline says from where whole messages
+  are sent once they pass twice the tail's maximum (`waiting`), and how many aren't. Lines a run
+  made before it was refused are kept, so the next one goes on from them and none is written twice.
 - **Cost.** Off unless configured. A thread is marked `outlined` the first time, so no other thread
   ever reads an outline: an agent exchange stays at 6 statements on Postgres.
 - **Later.** A fork with summaries of its own drops its parent's part; forks could share the
@@ -52,6 +55,9 @@ After optchat, adapted to many threads, many agents and forks:
 - **Extraction.** With `extractor`, every 8 shared messages a cheap model reads them with what's
   already known and writes down what's worth keeping: who people are, preferences, decisions and
   commitments; core only for identity and lasting preferences. Same dedupe, so corrections update.
+- **While the org can't spend,** messages go on waiting to be read (`memoryProgress`), tried at each
+  message and by a timer that doubles, then read 40 at a time. Texts aren't embedded: `recall` goes
+  by words, and memories kept meanwhile (`unembedded`) get their vectors with the next one kept.
 - **Live check** (gpt-5.4-mini, text-embedding-3-small): an agent remembered unprompted, recalled in
   a new conversation, and the turn context surfaced the dog's name before any tool call; the
   extractor kept three facts, skipped small talk, and turned a correction into an update.

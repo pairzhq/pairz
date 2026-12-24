@@ -6,7 +6,8 @@
  *
  * What's left was worked out from what's kept when `charged`, all that was
  * heard to be charged since the owner started, was at `from`: so what's left
- * now is that, less what was charged since (`leftOf`). An event saved while
+ * now is that, less what was charged since (`leftOf`). What nobody is charged
+ * for is counted the same way, against its own limit (`uncharged`). An event saved while
  * it's worked out may be taken off twice, never not at all, and the next
  * working-out, always done before anyone's stopped, puts it right.
  */
@@ -18,6 +19,8 @@ export type Left = {
   // Credits left, and the month's budget left (USD); `NO_LIMIT` for none.
   credits: number;
   budget: number;
+  // What it may still use this month that nobody is charged for (USD, at cost).
+  uncharged: number;
   // The budget itself (USD), to say so when it's reached.
   limit?: number;
   // Below these it's running low.
@@ -30,8 +33,10 @@ export type Left = {
 interface RoomFields {
   // What was charged, as heard since the owner started (USD).
   charged?: number;
-  // What was left when `charged` was at `from`; none: to be worked out.
-  left?: Left & { from: number };
+  // What was used that nobody was charged for, the same way (USD, at cost).
+  uncharged?: number;
+  // What was left when `charged` and `uncharged` were at `from`; none: to be worked out.
+  left?: Left & { from: { charged: number; uncharged: number } };
   // Open: a document may hold other fields.
   [field: string]: unknown;
 }

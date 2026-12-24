@@ -63,9 +63,10 @@ only. A `connectedPlans` resource says which they have, and which models those t
 Any feature adds adapters of its own under `adapters.llm`, `adapters.embeddings`,
 `adapters.transcription` or `adapters.image`.
 
-Before every call, whoever plugs into the `modelUse` resource may refuse it, and so may the
-`spending` check (an org's limits) unless the org's own key pays; after it, they hear what it used,
-in the job that made it (the usage feature rates it, and keeps it on that job's event).
+Before every call, of any port, whoever plugs into the `modelUse` resource may refuse it, and so may
+the `spending` check (an org's limits: it's told the call's `type`, `subject` and `tags`) unless the
+org's own key pays; after it, they hear what it used, in the job that made it (the usage feature
+rates it, and keeps it on that job's event).
 
 ## What it keeps
 

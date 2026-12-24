@@ -2,15 +2,19 @@
  * Credits: an org starts with its trial, spends it, and is stopped in plain
  * words; gifts, budgets, waivers, codes, plans and payments change that, each
  * by who may; what's left is known without reading what was used, and stays
- * right across executors and restarts; and with limits off, nothing starts.
+ * right across executors and restarts; at zero nothing that costs money
+ * starts, whatever its price; what nobody is charged for has a limit of its
+ * own; and with limits off, nothing starts.
  */
 import { assert, assertAlmostEquals, assertEquals, assertRejects } from "@std/assert";
 import {
   type Actor,
   createRuntime,
   defineAction,
+  defineCollection,
   defineFeature,
   type Feature,
+  grant,
   type Store,
   type Use,
 } from "pairz";
@@ -57,7 +61,9 @@ const app = (settings: Record<string, unknown> = {}, resources: Record<string, u
         plan: { adapter: "script", tags: { paid: "subscription" } },
       },
       cost: { "script/*": { input: 1 }, "plan/*": { input: 0 } },
+      price: { "script/free": { input: 0 } },
       agents: {
+        free: { instructions: "Hi.", model: "script/free" },
         lead: { instructions: "Hi.", model: "script/m", default: true },
         chain: { instructions: "Hi.", model: ["script/m", "plan/m"] },
       },
@@ -85,6 +91,11 @@ const app = (settings: Record<string, unknown> = {}, resources: Record<string, u
           await use(ctx, input as Use);
           throw new Error("no");
         },
+      }),
+      // A use as it's saved, priced by whoever says it.
+      "test.priced": defineAction({
+        input: { type: "object" },
+        run: (ctx, input) => ctx.use(input as Use),
       }),
       // What memory says is left, as every check reads it.
       "test.left": defineAction({ record: false, run: async (ctx) => await leftOf(ctx) ?? null }),
@@ -194,17 +205,83 @@ test("usage from before an org's billing began doesn't count", async () => {
   });
 });
 
-test("the app's own upkeep isn't stopped, and is charged; a plan a person pays for hands over", async () => {
+test("at zero nothing that costs money starts, whatever it's for; a plan a person pays for goes on", async () => {
   await setup(async (rt) => {
-    await ask(rt);
-    await ask(rt);
-    await assertRejects(() => rt.call("test.generate", {}), Error, "out of credits");
-    await rt.call("test.generate", { purpose: "history" });
-    assertEquals(calls, 3);
-    assertEquals((await stateOf(rt)).balance, -1);
+    const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
+    const { thread } = await rt.call<{ thread: string }>(
+      "chat.send",
+      { in: space, text: "hi", to: [] },
+      { actor: ana },
+    );
+    await stateOf(rt);
+    await rt.call("test.priced", {
+      type: "plugin",
+      subject: "job",
+      quantities: { calls: 1 },
+      price: 2,
+    });
+    await rt.idle();
+    for (const purpose of [undefined, "history", "memory", "transcription"]) {
+      await assertRejects(
+        () => rt.call("test.generate", purpose ? { purpose } : {}),
+        Error,
+        "out of credits",
+      );
+    }
+    const ear = { model: "fake/ear", audio: btoa("abc"), type: "audio/webm" };
+    for (
+      const [action, input] of [
+        ["embeddings.embed", { model: "hash/words", input: ["a"] }],
+        ["transcription.transcribe", ear],
+        ["image.generate", { model: "fake/pixel", prompt: "A cat" }],
+        // It isn't charged for, and it costs all the same.
+        ["llm.generate", { model: "script/free", messages: [{ role: "user", text: "hi" }] }],
+      ] as const
+    ) await assertRejects(() => rt.call(action, input), Error, "out of credits", action);
+    assert((await ask(rt, "free")).text?.includes("out of credits"));
+    assertEquals(calls, 0);
+    // People go on: they read, and write, by hand.
+    await rt.call("chat.send", { thread, text: "still here", to: [] }, { actor: ana });
+    assertEquals(
+      (await rt.query<Message[]>("message.history", { thread }, { actor: ana })).map((m) => m.text),
+      ["hi", "still here"],
+    );
     // Out of credits, an agent with a person's plan next in its list goes on with it.
     assertEquals((await ask(rt, "chain")).text, "done");
-    assertEquals(calls, 4);
+    assertEquals(calls, 1);
+  });
+});
+
+test("what's finished at zero is recorded and owed, and the next credits pay it first", async () => {
+  await setup(async (rt) => {
+    const job = (price: number) =>
+      rt.call("test.priced", { type: "plugin", subject: "job", quantities: { calls: 1 }, price });
+    await stateOf(rt);
+    await job(2);
+    await rt.idle();
+    assertEquals((await stateOf(rt)).ok, false);
+    // Nobody's stopped from finishing what costs nothing to do.
+    await job(5);
+    await rt.idle();
+    const owing = await stateOf<{ debt: number }>(rt);
+    assertEquals([owing.balance, owing.debt], [-5, 5]);
+    // Not enough to pay it: still stopped.
+    await rt.call("billing.grant", { amount: 4, reason: "x" }, { actor: staff });
+    assertEquals((await stateOf(rt)).balance, -1);
+    await assertRejects(() => rt.call("test.generate", {}), Error, "out of credits");
+    await rt.call("billing.apply", {
+      payment: {
+        channel: "stripe",
+        ref: "cs_1",
+        amount: 10,
+        currency: "usd",
+        purpose: "credits",
+        credits: 10,
+      },
+    });
+    const paid = await stateOf<{ debt: number }>(rt);
+    assertEquals([paid.ok, paid.balance, paid.debt], [true, 9, 0]);
+    await rt.call("test.generate", {});
   });
 });
 
@@ -463,14 +540,21 @@ test("what memory says is left is what's kept says: failures, corrections, own k
 
 /** Checks what memory says is left against what's kept, after each kind of use. */
 async function agrees(store: Store) {
-  const rt = await started(store, { budget: 50 }, { executors: 2 });
-  const same = async (credits: number, what: string) => {
+  const rt = await started(store, { budget: 50, uncharged: { limit: 30, per: "month" } }, {
+    executors: 2,
+  });
+  const same = async (credits: number, what: string, uncharged = 0) => {
     await rt.idle();
     const memory = (await rt.call<Left>("test.left"))!;
-    const kept = await stateOf<{ month: { spent: number } }>(rt);
+    const kept = await stateOf<{ month: { spent: number }; uncharged: { cost: number } }>(
+      rt,
+      staff,
+    );
     assertAlmostEquals(memory.credits, credits, 1e-9, what);
     assertAlmostEquals(kept.balance, credits, 1e-9, what);
     assertAlmostEquals(memory.budget, 50 - kept.month.spent, 1e-9, what);
+    assertAlmostEquals(memory.uncharged, 30 - uncharged, 1e-9, what);
+    assertAlmostEquals(kept.uncharged.cost, uncharged, 1e-9, what);
   };
   const llm = (input: number, more: Record<string, unknown> = {}) => ({
     type: "llm",
@@ -498,6 +582,9 @@ async function agrees(store: Store) {
     await rt.call("usage.correct", { entry }, { actor: staff });
     await rt.call("usage.correct", { entry }, { actor: staff });
     await same(15, "a refund");
+    await rt.call("test.use", llm(4_000_000, { subject: "script/free" }));
+    await assertRejects(() => rt.call("test.fails", llm(500_000, { subject: "script/free" })));
+    await same(15, "what nobody was charged for, a failure's too", 4.5);
     assert(await rt.call<Left>("test.left"), "it was taken off as it came, not worked out again");
   } finally {
     await rt.close();
@@ -518,6 +605,139 @@ test("what starts at the same moment sees the balance before; what starts after 
     await rt.idle();
     assertAlmostEquals((await rt.call<Left>("test.left")).credits, -2);
     await assertRejects(() => rt.call("test.generate", {}), Error, "out of credits");
+  });
+});
+
+/** A limit of $2 a month on what nobody is charged for, and plenty of credits. */
+const LIMITED = {
+  uncharged: { limit: 2, per: "month" },
+  plans: { free: { title: "Free", credits: { once: 100 } } },
+};
+
+type Shown = { uncharged?: { share: number; cost?: number; limit?: number } };
+
+test("what nobody is charged for stops at its own limit, and what's charged for goes on", async () => {
+  await setup(async (rt) => {
+    const seen = async (actor: Actor) => (await stateOf<Shown>(rt, actor)).uncharged;
+    assertEquals(await seen(ana), { share: 0 });
+    assertEquals((await ask(rt, "free")).text, "done");
+    // A use that's charged for counts for nothing here, nor does what costs nothing.
+    assertEquals((await ask(rt)).text, "done");
+    await rt.call("test.priced", {
+      type: "llm",
+      subject: "x/own",
+      quantities: { input: 9 },
+      tags: { paid: "own-key" },
+      cost: 0,
+      price: 0,
+    });
+    await rt.idle();
+    // Who runs the org sees how much of it is used; only staff, what it cost.
+    assertEquals(await seen(ana), { share: 0.5 });
+    assertEquals(await seen(staff), { share: 0.5, cost: 1, limit: 2 });
+    assertEquals(await seen(bob), undefined);
+    assertEquals((await ask(rt, "free")).text, "done");
+    const before = calls;
+    const stopped = (await ask(rt, "free")).text!;
+    assertEquals(calls, before, "no call was made");
+    assert(
+      /^This org has reached this month's limit on work it isn't charged for\. It starts over on \w+ 1\. Agents that use credits keep working\.$/
+        .test(stopped),
+      stopped,
+    );
+    assertEquals(await seen(ana), { share: 1 });
+    // The org isn't stopped: nothing over the composer, and what's charged for goes on.
+    assertEquals(await rt.call("billing.notice", {}, { actor: ana }), null);
+    assertEquals((await stateOf(rt)).ok, true);
+    assertEquals((await ask(rt)).text, "done");
+    assertEquals(await rt.call("billing.check", {}), { ok: true }, "a computer's wake, say");
+    assertEquals(retried, 0);
+  }, LIMITED);
+});
+
+test("the limit goes by price rules: which agents' work isn't charged for", async () => {
+  // A stand-in for a plugin's prices: "chain" works at no charge, on any model.
+  const rules = defineFeature({
+    name: "rules",
+    collections: { priceRule: defineCollection({ schema: { type: "object" } }) },
+    actions: {
+      "test.rule": defineAction({
+        input: { type: "object" },
+        run: async (ctx, rule) =>
+          void await ctx.as(grant("plugins")).db.collection("priceRule").insertOne(rule),
+      }),
+    },
+  });
+  await setup(
+    async (rt) => {
+      await stateOf(rt);
+      await rt.call("test.rule", {
+        _id: "reviews@s1/ai",
+        plugin: "reviews",
+        install: "reviews@s1",
+        installedAt: "2026-10-01T00:00:00.000Z",
+        order: 0,
+        use: { "tags.agent": { $in: ["reader"] } },
+        price: 0,
+      });
+      const check = (agent: string, type = "llm") =>
+        rt.call<{ ok: boolean; why?: string }>("billing.check", {
+          type,
+          subject: "script/m",
+          tags: { agent },
+        });
+      await rt.call("test.priced", {
+        type: "llm",
+        subject: "script/m",
+        quantities: { input: 1 },
+        tags: { agent: "reader" },
+        cost: 1.5,
+        price: 0,
+      });
+      await rt.idle();
+      assertEquals((await check("reader")).ok, true, "$0.50 of it left");
+      await rt.call("test.priced", {
+        type: "search",
+        subject: "engine",
+        quantities: { queries: 1 },
+        tags: { agent: "reader" },
+        cost: 0.5,
+        price: 0,
+      });
+      await rt.idle();
+      assertEquals((await check("reader")).why, "uncharged");
+      assertEquals((await check("reader", "search")).why, "uncharged");
+      assertEquals(await check("lead"), { ok: true });
+      // Out of credits is out of credits, for either.
+      await rt.call("test.priced", { type: "x", subject: "y", quantities: { n: 1 }, price: 100 });
+      await rt.idle();
+      assertEquals([(await check("reader")).why, (await check("lead")).why], [
+        "credits",
+        "credits",
+      ]);
+    },
+    LIMITED,
+    { features: [rules] },
+  );
+});
+
+test("with no limit set, what nobody is charged for has none; before billing began, it doesn't count", async () => {
+  const old = {
+    type: "llm",
+    subject: "script/free",
+    quantities: { input: 50_000_000 },
+    at: new Date(Date.now() - 1_000).toISOString(),
+  };
+  await setup(async (rt) => {
+    await rt.call("test.use", old);
+    assertEquals((await ask(rt, "free")).text, "done");
+    assertEquals((await stateOf<Shown>(rt, staff)).uncharged?.cost, 1);
+  }, LIMITED);
+  await setup(async (rt) => {
+    await stateOf(rt);
+    await rt.call("test.use", { ...old, at: undefined });
+    assertEquals((await ask(rt, "free")).text, "done");
+    assertEquals((await stateOf<Shown>(rt, staff)).uncharged, undefined);
   });
 });
 
@@ -841,6 +1061,42 @@ test("a team's budget starts by its seats, so it isn't stopped with credits left
     await rt.call("billing.budget", { usd: 70 }, { actor: ana });
     assertEquals((await stateOf<{ month: { limit: number } }>(rt)).month.limit, 70);
   }, { budget: 50 });
+});
+
+test("a plan's credits can all be used: its budget is its own, flat, for its seats, or both", async () => {
+  const plans = {
+    // Twice what it adds: a month can hold the end of one period and the start of the next.
+    jobs: { title: "Jobs", credits: { monthly: 50 }, budget: { monthly: 100 } },
+    both: { title: "Both", credits: { perSeat: 10 }, budget: { monthly: 5, perSeat: 10 } },
+  };
+  await setup(async (rt) => {
+    const job = async () => {
+      // As anything that costs money asks, before it does; then its price is recorded.
+      const said = await rt.call<{ ok: boolean; why?: string }>("billing.check", {});
+      const use = { type: "plugin", subject: "job", quantities: { calls: 1 }, price: 5 };
+      await rt.call("test.priced", use);
+      await rt.idle();
+      return said;
+    };
+    const month = async () =>
+      (await stateOf<{ month: { spent: number; limit: number } }>(rt)).month;
+    assertEquals((await month()).limit, 100, "not the app's $20");
+    for (let n = 0; n < 10; n++) assertEquals(await job(), { ok: true }, `job ${n + 1}`);
+    assertEquals((await stateOf(rt)).balance, 0);
+    const over = await job();
+    assertEquals([over.ok, over.why], [false, "credits"]);
+    assertEquals((await stateOf(rt)).balance, -5, "done all the same, so owed");
+    // The next period's come within the same month: what's owed first, then the rest is theirs.
+    const [start, expires] = [1, 28].map((days) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+    );
+    await rt.call("billing.apply", { period: { plan: "jobs", start, expires, seats: 1 } });
+    assertEquals((await stateOf(rt)).balance, 45);
+    for (let n = 0; n < 9; n++) assertEquals(await job(), { ok: true }, `job ${n + 12}`);
+    assertEquals([(await month()).spent, (await job()).ok], [100, false]);
+    await rt.call("billing.setPlan", { name: "both" }, { actor: staff });
+    assertEquals((await month()).limit, 25, "$5, and $10 for each of its two seats");
+  }, { plans, start: "jobs", budget: 20 });
 });
 
 /** Plans for each kind of org, and one for any, each naming the model tier its agents use. */

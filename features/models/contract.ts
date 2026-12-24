@@ -61,8 +61,12 @@ export type {
   ToolCall,
 } from "./lib/types.ts";
 export type { ModelCall, ModelUse, UseContext, UseListener } from "./lib/use.ts";
-/** Metered uses outside models (a web search) ask and tell the same listeners a model call does. */
-export { mayUse, unasked, used } from "./lib/use.ts";
+/**
+ * Metered uses outside models (a web search) ask and tell as a model call does: the listeners
+ * (`mayUse`, `used`), and the org's limits (`maySpend`). `unfunded` tells a call the org couldn't
+ * spend on from one that failed: what can wait for credit does.
+ */
+export { maySpend, mayUse, unasked, unfunded, used } from "./lib/use.ts";
 export type { ConnectedPlans, PlanOn, PlansConnected } from "./lib/plans.ts";
 /**
  * Which plans the person a call is for has connected now (`connectedOf`, each

@@ -29,6 +29,9 @@ interface OutlineFields {
   // It has weighed every message of the thread from its first (made by this compactor, not one
   // that came later or from before steps counted): until it first cuts, all of them can be sent.
   complete?: boolean;
+  // While the lines of a tail past its maximum wait for credit, and it's too much for a prompt:
+  // from when messages are sent, and how many whole ones before that aren't.
+  waiting?: { from: string; messages: Integer; [field: string]: unknown };
   // The newest message when its tail last cut: state on messages up to it (thinking bound to the
   // old start) is stale.
   cutAt?: string;
@@ -38,6 +41,7 @@ interface OutlineFields {
 
 export type Outline = OutlineFields & {
   _id: string;
+  waiting?: { from: string; messages: number };
   steps?: Record<string, Steps>;
 };
 

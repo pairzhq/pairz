@@ -4,6 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
 import actionUsageActivity from "./actions/usage.activity.ts";
+import actionUsageCharged from "./actions/usage.charged.ts";
 import actionUsageClose from "./actions/usage.close.ts";
 import actionUsageCorrect from "./actions/usage.correct.ts";
 import actionUsageOrg from "./actions/usage.org.ts";
@@ -92,6 +93,31 @@ export const usage: Feature = defineFeature({
             "maximum": 200
           }
         },
+        "additionalProperties": false
+      },
+    },
+    "usage.charged": {
+      ...actionUsageCharged,
+      input: {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "type"
+        ],
         "additionalProperties": false
       },
     },
@@ -341,6 +367,9 @@ export const usage: Feature = defineFeature({
           },
           "shape": {
             "type": "string"
+          },
+          "uncharged": {
+            "type": "number"
           }
         },
         "required": [

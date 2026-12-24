@@ -66,7 +66,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [Chats: their lists, archive and files](docs/guides/chats.md) (10 kB): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them.
 - [Agents: their settings, tools and prompt](docs/guides/agents.md) (21 kB): An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
 - [Plugins](docs/guides/plugins.md) (13 kB): A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing it in a space makes, who may, and what happens when it stops; and prices for the work it does.
-- [Usage and billing](docs/guides/usage-and-billing.md) (7 kB): What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release.
+- [Usage and billing](docs/guides/usage-and-billing.md) (12 kB): What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release.
 
 ## Operations
 
@@ -96,7 +96,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [computers-web](docs/reference/features/computers-web.md) (4 kB): Computers' web front end, for the browser.
 - [contacts](docs/reference/features/contacts.md) (5 kB): Contacts: people outside the org who talk to its agents, such as a WhatsApp customer writing to a business's number.
 - [contacts-web](docs/reference/features/contacts-web.md) (1 kB): Contacts on the web: their names, wherever a page shows who wrote (spaces' `names` resource, for the browser): "Ana", not "someone".
-- [credits](docs/reference/features/credits.md) (13 kB): Credits: what an org has to spend, and the check that stops it at its limit.
+- [credits](docs/reference/features/credits.md) (14 kB): Credits: what an org has to spend, and the check that stops it at its limit.
 - [credits-web](docs/reference/features/credits-web.md) (2 kB): Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).
 - [dev-sign-in](docs/reference/features/dev-sign-in.md) (2 kB): Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity feature).
 - [directory](docs/reference/features/directory.md) (18 kB): The directory (`@pairz/directory`), for apps that serve many orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the ways to sign in, in front of every org's.

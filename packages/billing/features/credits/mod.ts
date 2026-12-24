@@ -52,6 +52,13 @@ export * from "./contract.ts";
  *   and record payments (`billing.setPlan`, `billing.grant`, `billing.waive`,
  *   `billing.pay`); a provider's webhook calls
  *   `billing.apply` with its own event id, which lands in the same place.
+ * - **At zero,** nothing that costs money starts, whatever its price: agents'
+ *   models, images, searches, summaries, memory notes, transcription and
+ *   embeddings. What was finished meanwhile is recorded and owed, and the
+ *   next credits pay it first. An org's own key and a person's own plan go on.
+ * - **What nobody is charged for** (a price of 0 on what costs something) can
+ *   have a limit a month (`uncharged`), one for the org, at cost. When it's
+ *   reached, only that stops.
  * - **`enforce`** off: nothing starts and nobody's stopped; staff can prepare.
  * - **Who a plan is for** (`for`: personal or team orgs): an org of the other
  *   kind isn't offered it and can't be moved to it, by anyone. A plan can name
@@ -113,7 +120,16 @@ export const credits: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
-          "purpose": {
+          "subject": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "type": {
             "type": "string"
           }
         },
@@ -398,6 +414,9 @@ export const credits: Feature = defineFeature({
               "budget": {
                 "type": "object",
                 "properties": {
+                  "monthly": {
+                    "type": "number"
+                  },
                   "perSeat": {
                     "type": "number"
                   }
@@ -534,7 +553,20 @@ export const credits: Feature = defineFeature({
                 "type": "number"
               },
               "from": {
-                "type": "number"
+                "type": "object",
+                "properties": {
+                  "charged": {
+                    "type": "number"
+                  },
+                  "uncharged": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "charged",
+                  "uncharged"
+                ],
+                "additionalProperties": false
               },
               "limit": {
                 "type": "number"
@@ -545,6 +577,9 @@ export const credits: Feature = defineFeature({
               "lowCredits": {
                 "type": "number"
               },
+              "uncharged": {
+                "type": "number"
+              },
               "until": {
                 "type": "string"
               }
@@ -553,9 +588,13 @@ export const credits: Feature = defineFeature({
               "budget",
               "credits",
               "from",
+              "uncharged",
               "until"
             ],
             "additionalProperties": false
+          },
+          "uncharged": {
+            "type": "number"
           }
         }
       },
