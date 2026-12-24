@@ -81,7 +81,13 @@ says what kinds there are.
 | `data`  | what it says, as JSON (`jsonb` on PostgreSQL); a large value is a blob's reference |
 | `cause` | the id of the event that caused it: a write's, its call's `action.started`         |
 | `actor` | who did it, for whom and where, as JSON (`for`, `in`, `via`); none: the system     |
+| `usage` | what the work it records used and cost, as a list of entries; none: nothing        |
 | `at`    | when its commit was made: the events of one commit share it                        |
+
+`usage` has a column of its own, so nothing that copies an event's `data` shows a cost, and reading
+a month of it loads no payload. An index holds the events that have any, by date (`events_usage`). A
+store a release before it made gains both as it opens, reading the log once: about 2 seconds a
+million events, writes held meanwhile.
 
 On PostgreSQL the table is in the store's schema (`app` unless `schema` says; a store a release
 before 1.0 made in `copilotz`, the default then, stays there), with a `tenant` column, and `seq`

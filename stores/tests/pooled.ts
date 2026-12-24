@@ -13,6 +13,17 @@ type PostgresStore = Awaited<ReturnType<typeof postgresStore>>;
 const IDS = ["a", "b", "c", "d", "e", "n1", "q", "p", "u", "r", "x", "y", "z", "fresh", "kept"];
 const COLLECTIONS = ["things", "m", "notes", "message", "item", "plain"];
 
+/** What the neighbor used: matched by filters of the tests, had they reached it. */
+const NEIGHBOR = {
+  type: "llm",
+  subject: "neighbor",
+  quantities: { input: 1000 },
+  tags: { agent: "writer" },
+  cost: 1000,
+  price: 1000,
+  at: "2026-10-02T12:00:00.000Z",
+};
+
 export const schemaName = () => `p_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
 
 /**
@@ -50,7 +61,7 @@ export async function pooled(url: string, tenant = "t"): Promise<PostgresStore> 
     for (const type of ["a", "b", "kept", "never", "quoted", "things.created"]) {
       tx.emit({ type, data: { neighbor: true }, cause: "e1" });
     }
-    tx.emit({ id: "e1", type: "a", data: { neighbor: true } });
+    tx.emit({ id: "e1", type: "a", data: { neighbor: true }, usage: [NEIGHBOR, NEIGHBOR] });
   }, { positions: { a: 99, b: 99, "note.retrying": 99 } });
   const store = await postgresStore({ pool, schema, tenant });
   const drop = store.drop;

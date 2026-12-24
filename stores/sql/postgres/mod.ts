@@ -26,6 +26,7 @@ import { failure, invalid } from "../../../runtime/errors.ts";
 import { applyUpdate, seedOf } from "../../../runtime/mongo.ts";
 import { checkBlobId } from "../../../runtime/blobs.ts";
 import { canonical } from "../../../runtime/registry.ts";
+import { reachOf, type Stamped, stamped, USAGE } from "../../../runtime/usage-rows.ts";
 import {
   type Actor,
   type Blob,
@@ -34,6 +35,7 @@ import {
   cosine,
   type Doc,
   type Edge,
+  type Emitted,
   type Event,
   fenced,
   type Filter,
@@ -46,9 +48,11 @@ import {
 import { type Bind, page, type Scalars, where } from "../shared/filter.ts";
 import { postgres, postgresAggregates, scalar } from "./dialect.ts";
 import { grouped } from "../shared/aggregate.ts";
+import { asksOwn, USAGE_SCALARS, usageDoc } from "../shared/usage.ts";
 import { expression } from "./update.ts";
 import {
   constant,
+  FIRST_USE,
   forget,
   ident,
   indexPayloads,
@@ -176,6 +180,17 @@ const hash = (text: string) => {
 const unique = <E extends { id: string }>(events: E[]) => {
   const seen = new Set<string>();
   return events.filter((e) => !seen.has(e.id) && seen.add(e.id));
+};
+
+/** Events a statement takes at most: its parameters are 65,535, and its text held whole. */
+const MOST = 1000;
+
+type Emission = Emitted & { id: string };
+
+/** A transaction's events as it commits them, now. */
+const committing = (emitted: Emission[]) => {
+  const now = new Date().toISOString();
+  return unique(emitted).map((e) => stamped(e, now));
 };
 
 /** Events, by seq, a statement of the actors' migration looks at, at most (see `migrateActors`). */
@@ -350,6 +365,7 @@ export async function postgresStore(options: {
     data: row.data as Record<string, unknown>,
     ...(row.cause === null ? {} : { cause: String(row.cause) }),
     ...(row.actor == null ? {} : { actor: row.actor as Event["actor"] }),
+    ...(row.usage == null ? {} : { usage: row.usage as Event["usage"] }),
     at: String(row.at),
   });
 
@@ -429,14 +445,15 @@ export async function postgresStore(options: {
 
   /**
    * Appends events to the tenant's log, numbered on from `before`: `source`
-   * yields rows (id, type, data, cause, actor, at), ordered by `order`. An id
+   * yields rows (id, type, data, cause, actor, usage, at), ordered by `order`. An id
    * already in the log was committed by an earlier attempt: it is skipped,
    * its number left unused.
    */
   const appending = (source: string, order: string, before: string, condition = "TRUE") =>
-    `INSERT INTO ${t("events")} (tenant, seq, id, type, data, cause, actor, at) SELECT ${T}, ` +
-    `${before} + row_number() OVER (ORDER BY ${order}), x.id, x.type, x.data, x.cause, ` +
-    `x.actor, x.at FROM (${source}) x WHERE ${condition} ON CONFLICT (tenant, id) DO NOTHING`;
+    `INSERT INTO ${t("events")} (tenant, seq, id, type, data, cause, actor, usage, at) SELECT ` +
+    `${T}, ${before} + row_number() OVER (ORDER BY ${order}), x.id, x.type, x.data, x.cause, ` +
+    `x.actor, x.usage, x.at FROM (${source}) x WHERE ${condition} ON CONFLICT (tenant, id) DO ` +
+    `NOTHING`;
 
   // Collections with declared indexes: their fields' types, for filters to use the indexes.
   // Such a collection is named literally in queries, as its partial indexes are.
@@ -448,13 +465,49 @@ export async function postgresStore(options: {
     // Indexes lead with the tenant, and hold NULL first (see the dialect's `sorted`).
     `ix_${hash(`${collection}\u0000${fields.join("\u0000")}\u0000nulls first\u0000tenant`)}`;
 
+  /**
+   * Where a collection's documents are read: FROM and what keeps to it, the
+   * dialect and the indexed fields its filters are written with, the columns
+   * a document is made of, and how. `own`: see ../shared/usage.ts.
+   */
+  const source = (collection: string, filter: Filter, bind: Bind, own = false) => {
+    if (collection !== USAGE) {
+      return {
+        from: `${t("nodes")} WHERE tenant = ${T} AND collection = ${named(collection, bind)}`,
+        dialect: postgres,
+        scalars: scalars.get(collection),
+        columns: "doc",
+        read: (row: Row) => row.doc as Doc,
+      };
+    }
+    const { events, since, until } = reachOf(filter);
+    const reach = (events ? ` AND e.id = ANY(${bind(events)}::text[])` : "") +
+      (since === undefined ? "" : ` AND e.at COLLATE "C" >= ${bind(since)}::text`) +
+      (until === undefined ? "" : ` AND ${FIRST_USE} <= ${bind(until)}::text`);
+    const id = "e.id || '#' || (u.i - 1)";
+    // Put in, they're worked out once a row (OFFSET 0), not each time a condition reads them.
+    const [doc, once] = own
+      ? [`u.doc || jsonb_build_object('_id', ${id}, 'event', e.id)`, " OFFSET 0"]
+      : ["u.doc", ""];
+    return {
+      from: `(SELECT ${id} AS id, e.id AS event, e.seq, u.i, ${doc} AS doc FROM ${t("events")} e ` +
+        `CROSS JOIN LATERAL jsonb_array_elements(e.usage) WITH ORDINALITY u(doc, i) WHERE ` +
+        `e.tenant = ${T} AND e.usage IS NOT NULL${reach}${once}) entry WHERE TRUE`,
+      dialect: { ...postgres, natural: "seq, i" },
+      scalars: USAGE_SCALARS,
+      columns: "id, event, doc",
+      read: (row: Row) => usageDoc(row.id, row.event, row.doc as Record<string, unknown>),
+    };
+  };
+
   const reader = (db: Session): Reader => {
     const find: Reader["find"] = async (collection, filter = {}, options = {}) => {
       const { bind, params } = binder();
-      const sql = `SELECT doc FROM ${t("nodes")} WHERE tenant = ${T} AND collection = ` +
-        `${named(collection, bind)} AND ${where(filter, postgres, bind, scalars.get(collection))}` +
-        page(options, postgres, bind, scalars.get(collection));
-      return (await run(db, sql, params)).map((row) => row.doc as Doc);
+      const at = source(collection, filter, bind, asksOwn(filter, options.sort));
+      const sql = `SELECT ${at.columns} FROM ${at.from} AND ` +
+        `${where(filter, at.dialect, bind, at.scalars)}` +
+        page(options, at.dialect, bind, at.scalars);
+      return (await run(db, sql, params)).map(at.read);
     };
     return {
       find,
@@ -514,17 +567,16 @@ export async function postgresStore(options: {
         if (!plan.group) return await find(collection, plan.match, plan);
         const { bind, params } = binder();
         const query = grouped({ ...plan, group: plan.group }, postgres, postgresAggregates, bind);
-        const sql = `SELECT ${query.select} FROM ${t("nodes")} WHERE tenant = ${T} AND ` +
-          `collection = ${named(collection, bind)} AND ` +
-          `${where(plan.match, postgres, bind, scalars.get(collection))}${query.groupBy}`;
+        const at = source(collection, plan.match, bind, asksOwn(plan.match, plan.group));
+        const sql = `SELECT ${query.select} FROM ${at.from} AND ` +
+          `${where(plan.match, at.dialect, bind, at.scalars)}${query.groupBy}`;
         return query.read(await run(db, sql, params));
       },
       async count(collection, filter = {}) {
         const { bind, params } = binder();
-        const sql = `SELECT count(*)::int AS n FROM ${t("nodes")} WHERE tenant = ${T} AND ` +
-          `collection = ${named(collection, bind)} AND ${
-            where(filter, postgres, bind, scalars.get(collection))
-          }`;
+        const at = source(collection, filter, bind, asksOwn(filter));
+        const sql = `SELECT count(*)::int AS n FROM ${at.from} AND ` +
+          where(filter, at.dialect, bind, at.scalars);
         return Number((await run(db, sql, params))[0]?.n ?? 0);
       },
       async edges(query) {
@@ -580,7 +632,7 @@ export async function postgresStore(options: {
 
   const transaction = (
     tx: Session,
-    emitted: Omit<Event, "seq" | "at">[],
+    emitted: Emission[],
     held: Held,
     maintenance: boolean,
   ): Transaction & { flush(): Promise<void> } => {
@@ -792,6 +844,17 @@ export async function postgresStore(options: {
           changes: gone.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      async clear(collection) {
+        await flush();
+        const [row] = await run(
+          tx,
+          `WITH v AS (DELETE FROM ${t("vectors")} WHERE tenant = ${T} AND collection = $1), n AS ` +
+            `(DELETE FROM ${t("nodes")} WHERE tenant = ${T} AND collection = $1 RETURNING 1) ` +
+            `SELECT count(*)::int AS n FROM n`,
+          [collection],
+        );
+        return Number(row.n);
+      },
       async link(edge: Edge) {
         await flush();
         await run(
@@ -913,27 +976,24 @@ export async function postgresStore(options: {
     };
   };
 
-  /** Events as VALUES rows (id, type, data, cause, actor, at, i), parameters bound. */
-  const rows = (emitted: Omit<Event, "seq" | "at">[], at: string, bind: Bind) => {
-    const when = bind(at);
-    return `SELECT * FROM (VALUES ${
+  /** Events as VALUES rows (id, type, data, cause, actor, usage, at, i), parameters bound. */
+  const rows = (emitted: Stamped[], bind: Bind) =>
+    `SELECT * FROM (VALUES ${
       emitted.map((e, i) =>
         `(${bind(e.id)}::text, ${bind(e.type)}::text, ${bind(JSON.stringify(e.data))}::jsonb, ` +
         `${bind(e.cause ?? null)}::text, ${
           bind(e.actor ? JSON.stringify(e.actor) : null)
         }::jsonb, ` +
-        `${when}::text, ${i})`
+        `${bind(e.usage ? JSON.stringify(e.usage) : null)}::jsonb, ${bind(e.at)}::text, ${i})`
       ).join(", ")
-    }) v(id, type, data, cause, actor, at, i)`;
-  };
+    }) v(id, type, data, cause, actor, usage, at, i)`;
   const committedEvents = (
-    emitted: Omit<Event, "seq" | "at">[],
-    at: string,
+    emitted: Stamped[],
     inserted: { id: string; seq: number }[],
   ): Event[] => {
     const seqs = new Map(inserted.map((row) => [String(row.id), Number(row.seq)]));
     return emitted.filter((e) => seqs.has(e.id))
-      .map((e) => ({ ...e, seq: seqs.get(e.id)!, at }))
+      .map((e) => ({ ...e, seq: seqs.get(e.id)! }))
       .sort((a, b) => a.seq - b.seq);
   };
 
@@ -966,12 +1026,7 @@ export async function postgresStore(options: {
    * no parameters, so it can travel with COMMIT. Text is dollar-quoted with a
    * tag the text can't end early, so nothing needs escaping.
    */
-  const final = (
-    emitted: Omit<Event, "seq" | "at">[],
-    positions: Positions,
-    at: string,
-    held: Held,
-  ) => {
+  const final = (emitted: Stamped[], positions: Positions, held: Held) => {
     const text = constant;
     // Typed, as VALUES rows: a bare NULL there would be text.
     const nullable = (value?: string) => `${value === undefined ? "NULL" : text(value)}::text`;
@@ -1011,15 +1066,16 @@ export async function postgresStore(options: {
     }
     const head = ctes.length ? `WITH ${ctes.join(", ")} ` : "";
     if (!emitted.length) return `${head}SELECT 1`;
-    const when = `${text(at)}::text`;
     const values = emitted.map((e, i) =>
       `(${text(e.id)}::text, ${text(e.type)}::text, ${text(JSON.stringify(e.data))}::jsonb, ` +
       `${nullable(e.cause)}, ${e.actor ? text(JSON.stringify(e.actor)) : "NULL"}::jsonb, ` +
-      `${when}, ${i})`
+      `${e.usage ? text(JSON.stringify(e.usage)) : "NULL"}::jsonb, ${text(e.at)}::text, ${i})`
     );
     return `${head}${
       appending(
-        `SELECT * FROM (VALUES ${values.join(", ")}) v(id, type, data, cause, actor, at, i)`,
+        `SELECT * FROM (VALUES ${
+          values.join(", ")
+        }) v(id, type, data, cause, actor, usage, at, i)`,
         "x.i",
         take(emitted.length),
       )
@@ -1039,24 +1095,31 @@ export async function postgresStore(options: {
   };
 
   /**
-   * Inserts a transaction's events and saves its positions, in one statement.
-   * An event id already in the log was committed by an earlier attempt.
+   * Inserts a transaction's events and saves its positions, in one statement
+   * (more than `MOST` events, in several). An event id already in the log was
+   * committed by an earlier attempt.
    */
   const record = async (
     tx: Session,
-    emitted: Omit<Event, "seq" | "at">[],
+    emitted: Stamped[],
     positions: Positions,
-  ) => {
-    const at = new Date().toISOString();
+  ): Promise<Event[]> => {
+    if (emitted.length > MOST) {
+      const recorded: Event[] = [];
+      for (let i = 0; i < emitted.length; i += MOST) {
+        recorded.push(...await record(tx, emitted.slice(i, i + MOST), positions));
+      }
+      return recorded;
+    }
     const { bind, params } = binder();
     const pos = saving(positions, bind);
     const ins = emitted.length
-      ? `${appending(rows(emitted, at, bind), "x.i", take(emitted.length))} RETURNING seq, id`
+      ? `${appending(rows(emitted, bind), "x.i", take(emitted.length))} RETURNING seq, id`
       : "";
     if (!pos && !ins) return [];
     const sql = ins ? `${pos ? `WITH ${pos} ` : ""}${ins}` : `WITH ${pos} SELECT 1`;
     const inserted = await run(tx, sql, params);
-    return ins ? committedEvents(emitted, at, inserted as { id: string; seq: number }[]) : [];
+    return ins ? committedEvents(emitted, inserted as { id: string; seq: number }[]) : [];
   };
 
   /** The fence: this tenant's epoch, locked for share until the statement or transaction ends. */
@@ -1069,11 +1132,10 @@ export async function postgresStore(options: {
    */
   const append = async (
     owner: number,
-    emitted: Omit<Event, "seq" | "at">[],
+    emitted: Stamped[],
     positions: Positions,
     held: Held,
   ) => {
-    const at = new Date().toISOString();
     const { bind, params } = binder();
     const epoch = bind(owner);
     const fenced_ = ` WHERE (SELECT value FROM fence) = ${epoch}::bigint`;
@@ -1104,7 +1166,7 @@ export async function postgresStore(options: {
       ctes.push(
         `ins AS (${
           appending(
-            rows(emitted, at, bind),
+            rows(emitted, bind),
             "x.i",
             take(emitted.length),
             `(SELECT value FROM fence) = ${epoch}::bigint`,
@@ -1123,7 +1185,7 @@ export async function postgresStore(options: {
       params,
     );
     if (Number(row.epoch) !== owner) throw fenced(which, Number(row.epoch));
-    return committedEvents(emitted, at, (row.inserted ?? []) as { id: string; seq: number }[]);
+    return committedEvents(emitted, (row.inserted ?? []) as { id: string; seq: number }[]);
   };
 
   /**
@@ -1296,22 +1358,28 @@ export async function postgresStore(options: {
             `WHEN after IS NULL THEN jsonb_build_object('_id', id, 'doc', ${before}) ELSE ` +
             `jsonb_build_object('_id', id, 'doc', ${after}, 'changed', ${changed}, 'removed', ` +
             `${removed}) END AS data, ${bind(c.cause ?? null)}::text AS cause, ` +
-            `${bind(c.actor ? JSON.stringify(c.actor) : null)}::jsonb AS actor FROM changes${n}`,
+            `${bind(c.actor ? JSON.stringify(c.actor) : null)}::jsonb AS actor, NULL::jsonb AS ` +
+            `usage, ${bind(at)}::text AS at FROM changes${n}`,
         );
       }
       const emits = unique(
         c.steps.flatMap((step, i) =>
-          "emit" in step ? [{ ...step.emit, id: step.emit.id ?? crypto.randomUUID(), i }] : []
+          "emit" in step
+            ? [{ ...stamped({ ...step.emit, id: step.emit.id ?? crypto.randomUUID() }, at), i }]
+            : []
         ),
       );
       if (emits.length) {
         const values = emits.map((e) =>
           `(${e.i}, 0, ${bind(e.id)}::text, ${bind(e.type)}::text, ` +
           `${bind(JSON.stringify(e.data))}::jsonb, ${bind(e.cause ?? null)}::text, ` +
-          `${bind(e.actor ? JSON.stringify(e.actor) : null)}::jsonb)`
+          `${bind(e.actor ? JSON.stringify(e.actor) : null)}::jsonb, ` +
+          `${bind(e.usage ? JSON.stringify(e.usage) : null)}::jsonb, ${bind(e.at)}::text)`
         );
         sources.push(
-          `SELECT * FROM (VALUES ${values.join(", ")}) e(grp, ord, id, type, data, cause, actor)`,
+          `SELECT * FROM (VALUES ${
+            values.join(", ")
+          }) e(grp, ord, id, type, data, cause, actor, usage, at)`,
         );
       }
       if (c.blobs.length) {
@@ -1328,12 +1396,12 @@ export async function postgresStore(options: {
         ctes.push(
           `ev AS (${
             appending(
-              `SELECT u.*, ${bind(at)}::text AS at FROM (${sources.join(" UNION ALL ")}) u`,
+              sources.join(" UNION ALL "),
               "x.grp, x.ord",
               take(alone ? "alone" : emits.length + recorded),
               ok,
             )
-          } RETURNING seq, id, type, data, cause, actor, at)`,
+          } RETURNING seq, id, type, data, cause, actor, usage, at)`,
         );
         select.push(`(SELECT jsonb_agg(to_jsonb(ev) ORDER BY seq) FROM ev) AS events`);
       }
@@ -1349,15 +1417,7 @@ export async function postgresStore(options: {
         throw await conflict(error, inserted);
       }
       if (Number(row.epoch) !== owner) throw fenced(which, Number(row.epoch));
-      const events = ((row.events ?? []) as Row[]).map((e): Event => ({
-        seq: Number(e.seq),
-        id: String(e.id),
-        type: String(e.type),
-        data: e.data as Record<string, unknown>,
-        ...(e.cause === null ? {} : { cause: String(e.cause) }),
-        ...(e.actor == null ? {} : { actor: e.actor as Event["actor"] }),
-        at: String(e.at),
-      }));
+      const events = ((row.events ?? []) as Row[]).map(event);
       if (alone) numbered(events.map((e) => e.seq));
       const results = writes.map(({ write: op }, n) => {
         const matched = Number(row[`matched${n}`] ?? 0);
@@ -1429,13 +1489,13 @@ export async function postgresStore(options: {
           `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch' FOR SHARE`,
         )).rows;
         if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
-        const emitted: Omit<Event, "seq" | "at">[] = [];
+        const emitted: Emission[] = [];
         const held: Held = { docs: [], blobs: [] };
         const scope = transaction(db, emitted, held, true);
         const result = await work(scope);
         inserting = [...held.docs];
         await scope.flush();
-        const events = await record(db, unique(emitted), {});
+        const events = await record(db, committing(emitted), {});
         await db.query("COMMIT");
         return { result, events };
       } catch (error) {
@@ -1567,7 +1627,7 @@ export async function postgresStore(options: {
           // The database transaction opens with the command's first statement. A
           // command that only records events (an action's completion, say) needs
           // none: its events go in as one fenced statement, atomic on its own.
-          const emitted: Omit<Event, "seq" | "at">[] = [];
+          const emitted: Emission[] = [];
           let open:
             | { tx: Promise<Session>; done: PromiseWithResolvers<void>; settled: Promise<void> }
             | undefined;
@@ -1603,10 +1663,14 @@ export async function postgresStore(options: {
           try {
             const scope = transaction(lazy, emitted, held, options.maintenance ?? false);
             const result = await work(scope);
-            const events = unique(emitted);
+            const events = committing(emitted);
             const writes = events.length || Object.keys(positions).length ||
               held.docs.length || held.blobs.length;
             inserting = held.docs;
+            // All but the last so many go first, in the database transaction.
+            const first = events.length > MOST
+              ? await record(await begin(), events.splice(0, events.length - MOST), {})
+              : [];
             if (!open) {
               if (writes) return { result, events: await append(owner, events, positions, held) };
               // Nothing to write: still tell a fenced owner so.
@@ -1622,8 +1686,7 @@ export async function postgresStore(options: {
             if (finish && writes) {
               // Ominipg 0.11.2+: the last statement and COMMIT go in one round trip.
               // It must carry no parameters, so its values are written as literals.
-              const at = new Date().toISOString();
-              const sql = final(events, positions, at, held);
+              const sql = final(events, positions, held);
               statements++;
               trace?.(sql);
               const { rows } = await finish.call(tx, sql);
@@ -1632,7 +1695,7 @@ export async function postgresStore(options: {
               return {
                 result,
                 events: events.length
-                  ? committedEvents(events, at, rows as { id: string; seq: number }[])
+                  ? [...first, ...committedEvents(events, rows as { id: string; seq: number }[])]
                   : [],
               };
             }
@@ -1641,7 +1704,7 @@ export async function postgresStore(options: {
             open.done.resolve();
             await open.settled;
             statements++; // COMMIT
-            return { result, events: recorded };
+            return { result, events: [...first, ...recorded] };
           } catch (error) {
             if (open) {
               open.done.reject(error);

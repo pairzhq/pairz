@@ -65,7 +65,53 @@ export type Event = {
   cause?: string;
   /** Who did it: the log is the audit trail. None: the system. */
   actor?: Actor;
+  /**
+   * What the work it records used, and what that cost: read as rows of `sys.usage` (see
+   * usage-rows.ts). Never in `data`, so nothing that copies an event's data shows a cost.
+   */
+  usage?: UsageEntry[];
   at: string;
+};
+
+/**
+ * One use: what of, how much, for whom and at what money (USD). Written once,
+ * with its event, and never changed: a correction is another event's entry,
+ * which names the one it corrects.
+ */
+export type UsageEntry = {
+  /** What kind of use: `llm`, `embeddings`, `search`, `computer`. */
+  type: string;
+  /** What was used: a model, a tool, a size of computer. */
+  subject: string;
+  /** The catalog entry it was rated by, when no rate named it. */
+  catalog?: string;
+  /** How much of each unit: tokens, seconds, calls. */
+  quantities: Record<string, number>;
+  /** Whose use it was: the agent, space, thread and person, and what else code says. */
+  tags?: Record<string, string>;
+  cost?: number;
+  price?: number;
+  /** The cost and the price of each unit. */
+  costs?: Record<string, number>;
+  prices?: Record<string, number>;
+  /** What caching saved, less what writing the cache cost more. */
+  saved?: { cost?: number; price?: number };
+  /** What rated each: the app, or the catalog and its date. */
+  rated?: Record<string, unknown>;
+  /** What nothing could rate: `cost`, `price`. */
+  unpriced?: string[];
+  /** The price rule that set its price, when one did. */
+  rule?: string;
+  /** On a correction: the `_id` of the entry it corrects. */
+  corrects?: string;
+  /** The use failed: nothing says how much of it there was. */
+  failed?: true;
+  /**
+   * When. One later than the event that records it is given that event's time, and an event
+   * keeps its entries in order of theirs (reads by time find them by both).
+   */
+  at: string;
+  [field: string]: unknown;
 };
 
 /** A directed relation between two documents. */
@@ -83,7 +129,12 @@ export type Vector = { collection: string; doc: string; field: string; embedding
 /** A document `nearest` found, with its cosine similarity to the query (-1 to 1). */
 export type Scored = Doc & { _score: number };
 
-/** Reads, available inside and outside a transaction. */
+/**
+ * Reads, available inside and outside a transaction. `find`, `findOne`,
+ * `count` and `aggregate` read committed events' usage too, as the documents
+ * of the collection `sys.usage`: one a use, `{ _id, event, ...entry }`, its
+ * `_id` the event's id, `#` and the entry's place in it (see usage-rows.ts).
+ */
 export type Reader = {
   find(collection: string, filter?: Filter, options?: FindOptions): Promise<Doc[]>;
   /**
@@ -140,6 +191,12 @@ export type Transaction = Reader & {
     filter: Filter,
     options?: { many?: boolean },
   ): Promise<{ deleted: number; changes: Change[] }>;
+  /**
+   * Deletes a whole collection (its documents and their vectors) in one go,
+   * reading none of them, and says how many documents it had: for moving a
+   * collection's data elsewhere. Nothing records it.
+   */
+  clear(collection: string): Promise<number>;
   link(edge: Edge): Promise<void>;
   unlink(edge: Omit<Edge, "data">): Promise<void>;
   /** Idempotent: the id is the content's hash. */
@@ -155,8 +212,8 @@ export type Transaction = Reader & {
    * of these Actions recorded before `before` (a time as `at` holds it)
    * were given and answered: `data.input` of each `action.started`, and
    * `data.result` of each `action.completed`, each then marked `dropped:
-   * true`. Nothing else changes: every other field stays, no event goes and
-   * no `seq` moves. At most `limit` events, none already dropped. Answers
+   * true`. Nothing else changes: every other field stays (`usage` too), no
+   * event goes and no `seq` moves. At most `limit` events, none already dropped. Answers
    * how many, and the calls among them whose result had private fields
    * (`data.private`), kept whole apart for the owner to drop too. A SQL
    * store finds them by an index that holds only what's left to drop.
@@ -200,6 +257,13 @@ export type Emitted = {
   data: Record<string, unknown>;
   cause?: string;
   actor?: Actor;
+  /** What the work it records used (see `Event.usage`). */
+  usage?: UsageEntry[];
+  /**
+   * When it happened, for an event that moves an older record into the log:
+   * its `seq` is still the next one. None: now, as it commits.
+   */
+  at?: string;
 };
 
 /**

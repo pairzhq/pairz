@@ -24,6 +24,7 @@ An event is a fact in the owner's log. Nothing deletes one, and nothing changes 
 | `data`  | what it says, checked against its type's schema                       |
 | `cause` | the event that caused it: an Action call's start, a Processor's event |
 | `actor` | who did it, for whom and where. None: the system                      |
+| `usage` | what the work it records used, and its cost and price                 |
 | `at`    | when                                                                  |
 
 The actor is the actor as the work ran: `for`, `in` and `via` included, each as they are (who came

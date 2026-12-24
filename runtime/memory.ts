@@ -10,6 +10,7 @@ import {
   cosine,
   type Doc,
   type Edge,
+  type Emitted,
   type Event,
   fenced,
   type Filter,
@@ -21,6 +22,7 @@ import {
 } from "./store.ts";
 import { applyUpdate, check, matches, seedOf, sortAndPage } from "./mongo.ts";
 import { checkBlobId } from "./blobs.ts";
+import { pinned, reachOf, stamped, USAGE, usageRows } from "./usage-rows.ts";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -32,32 +34,6 @@ const edgeKey = (e: { from: string; type: string; to: string }) =>
 
 const duplicateKey = (collection: string, id: string) =>
   Object.assign(new Error(`Duplicate _id "${id}" in "${collection}"`), { code: "duplicate_key" });
-
-/** A condition made of operators (`{ $in: … }`), as opposed to a value to equal. */
-const operators = (condition: unknown): condition is Record<string, unknown> =>
-  condition !== null && typeof condition === "object" && !Array.isArray(condition);
-
-/**
- * The ids a filter keeps its documents to, when it does: an `_id` equal to
- * a string (or `$eq` one), or `$in` a list of strings, at its top or in one
- * of its top-level `$and` clauses. Undefined when it doesn't: every document
- * is looked at. Either way, what's found must still match the whole filter.
- */
-function pinned(filter: Filter): string[] | undefined {
-  const condition = (filter as Record<string, unknown>)._id;
-  if (typeof condition === "string") return [condition];
-  if (operators(condition)) {
-    if (typeof condition.$eq === "string") return [condition.$eq];
-    const list = condition.$in;
-    if (Array.isArray(list) && list.every((id) => typeof id === "string")) return list;
-  }
-  const clauses = (filter as Record<string, unknown>).$and;
-  for (const clause of Array.isArray(clauses) ? clauses as Filter[] : []) {
-    const ids = pinned(clause);
-    if (ids) return ids;
-  }
-  return undefined;
-}
 
 export function memoryStore(): Store {
   const collections = new Map<string, Map<string, Doc>>();
@@ -75,6 +51,8 @@ export function memoryStore(): Store {
   const vectorKey = (v: Pick<Vector, "collection" | "doc" | "field">) =>
     JSON.stringify([v.collection, v.doc, v.field]);
   const log: Event[] = [];
+  /** Each event's place in the log, by its id. */
+  const logged = new Map<string, number>();
   let epoch = 0;
   /** The last event the actors' migration looked at (`Store.migrateActors`). */
   let actorsSeen = 0;
@@ -87,7 +65,7 @@ export function memoryStore(): Store {
     edges: Map<string, Edge | null>;
     blobs: Map<string, Blob>;
     vectors: Map<string, Vector | null>;
-    events: Omit<Event, "seq" | "at">[];
+    events: (Emitted & { id: string })[];
     /** Committed events as `dropPayloads` leaves them, by `seq`. */
     dropped: Map<number, Event>;
   };
@@ -122,19 +100,32 @@ export function memoryStore(): Store {
       const placeOf = (id: string) => order?.get(id) ?? placed + 1 + late.get(id)!;
       return found.sort((a, b) => placeOf(a.id) - placeOf(b.id)).map((f) => f.doc);
     };
+    /** Committed events' usage, as documents, in the log's order: what the filter may match. */
+    function* used(filter: Filter): Generator<Doc> {
+      const { events, since = "", until } = reachOf(filter);
+      const places = events?.flatMap((id) => logged.get(id) ?? []).sort((a, b) => a - b);
+      for (const event of places ? places.map((place) => log[place]) : log) {
+        if (!event.usage || event.at < since) continue;
+        if (until === undefined || event.usage[0].at <= until) yield* usageRows(event);
+      }
+    }
+    /** The documents a filter may match: by id when it keeps to some, else every one. */
+    const candidates = (collection: string, filter: Filter): Iterable<Doc> => {
+      if (collection === USAGE) return used(filter);
+      const ids = pinned(filter, "_id");
+      return ids ? byIds(collection, ids) : docsOf(collection);
+    };
     /**
      * What a filter matches, sorted and paged (the stored documents, not
-     * copies): by id when it keeps to some, else looking at every one;
-     * without a sort, it stops once the page is full.
+     * copies); without a sort, it stops once the page is full.
      */
     const matching = (collection: string, filter: Filter = {}, options: FindOptions = {}) => {
       check(filter);
-      const ids = pinned(filter);
       const enough = !options.sort && options.limit !== undefined
         ? (options.skip ?? 0) + options.limit
         : Infinity;
       const found: Doc[] = [];
-      for (const doc of ids ? byIds(collection, ids) : docsOf(collection)) {
+      for (const doc of candidates(collection, filter)) {
         if (found.length >= enough) break;
         if (matches(doc, filter)) found.push(doc);
       }
@@ -267,6 +258,18 @@ export function memoryStore(): Store {
           changes: found.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      clear(collection) {
+        const docs = staged(collection);
+        let had = 0;
+        for (const id of new Set([...collections.get(collection)?.keys() ?? [], ...docs.keys()])) {
+          if (docs.get(id) !== null) had++;
+          docs.set(id, null);
+        }
+        for (const key of new Set([...vectors.keys(), ...layer.vectors.keys()])) {
+          if (JSON.parse(key)[0] === collection) layer.vectors.set(key, null);
+        }
+        return Promise.resolve(had);
+      },
       link(edge) {
         layer.edges.set(edgeKey(edge), structuredClone(edge));
         return Promise.resolve();
@@ -366,11 +369,14 @@ export function memoryStore(): Store {
         // A new object in its place: one read before keeps what it said.
         for (const [seq, event] of layer.dropped) log[seq - 1] = event;
         const at = new Date().toISOString();
-        // An event id already in the log was committed by an earlier attempt.
-        const committed = layer.events
-          .filter((event) => !log.some((e) => e.id === event.id))
-          .map((event, index) => ({ ...event, seq: log.length + 1 + index, at }));
-        log.push(...committed);
+        const committed: Event[] = [];
+        for (const event of layer.events) {
+          // An event id already in the log was committed by an earlier attempt.
+          if (logged.has(event.id)) continue;
+          logged.set(event.id, log.length);
+          committed.push({ ...stamped(event, at), seq: log.length + 1 });
+          log.push(committed.at(-1)!);
+        }
         return { result, events: committed };
       };
       // One writer at a time, like the owner itself.

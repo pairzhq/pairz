@@ -441,13 +441,14 @@ test("sqlite: the sweep reads its index, made only when asked", async () => {
     return db;
   };
   let store = await sqliteStore({ path, open });
+  const swept = ["events_action", "events_cause", "events_usage", "sqlite_autoindex_events_1"];
   const indexes = () =>
     raw!.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'events'")
       .all().map((row) => (row as { name: string }).name).sort();
   try {
-    assertEquals(indexes(), ["events_cause", "sqlite_autoindex_events_1"]);
+    assertEquals(indexes(), ["events_cause", "events_usage", "sqlite_autoindex_events_1"]);
     await store.indexPayloads!();
-    assertEquals(indexes(), ["events_action", "events_cause", "sqlite_autoindex_events_1"]);
+    assertEquals(indexes(), swept);
     const { epoch } = await store.open();
     await seed(store, epoch);
     await drop(store, epoch, new Date(Date.now() + DAY).toISOString());
@@ -464,7 +465,7 @@ test("sqlite: the sweep reads its index, made only when asked", async () => {
     raw = undefined;
     store = await sqliteStore({ path, open });
     await store.indexPayloads!();
-    assertEquals(indexes(), ["events_action", "events_cause", "sqlite_autoindex_events_1"]);
+    assertEquals(indexes(), swept);
   } finally {
     await store.close();
   }

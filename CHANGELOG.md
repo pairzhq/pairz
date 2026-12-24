@@ -1,3 +1,13 @@
+## Unreleased
+
+### Added
+
+- **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
+  its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
+  store made before gains the column and its index as it opens. A store of your own implements both,
+  `at` on an emitted event, and `Transaction.clear(collection)`: the conformance tests in
+  `stores/tests/usage.test.ts` say what each does.
+
 ## 1.0.0-rc.119 — 2026-12-23
 
 ### Added
