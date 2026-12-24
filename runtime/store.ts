@@ -210,6 +210,12 @@ export type Transaction = Reader & {
   /** Appends an event; it gets its `seq` when the transaction commits. */
   emit(event: Emitted): void;
   /**
+   * Appends events now, ahead of those emitted, and answers them, for moving
+   * very many: the transaction holds none of them, nor answers them itself
+   * (`events`). One whose id is in the log already isn't among them.
+   */
+  append(events: Emitted[]): Promise<Event[]>;
+  /**
    * Optional, for the owner's retention sweep (retain.ts): drops what calls
    * of these Actions recorded before `before` (a time as `at` holds it)
    * were given and answered: `data.input` of each `action.started`, and

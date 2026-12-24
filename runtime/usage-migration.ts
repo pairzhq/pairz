@@ -8,12 +8,13 @@
  * reads both.
  *
  * It runs as the owner starts, after it claims its store and before anything
- * reads or hears events. All of it is one transaction: every document read at
- * once, each written as an event, what's written added up by day against what
- * the store says it had, and only then the documents and the totals made from
- * them (`usageRollup`, `usageClosed`: the next `usage.close` makes them
- * again) deleted. A day that differs undoes it all, and the owner doesn't
- * start: the error names the day, and every document is still there.
+ * reads or hears events. All of it is one transaction: the documents read by
+ * id, some at a time so memory holds only those, each written as an event,
+ * what's written added up by day against what the store says it had, and only
+ * then the documents and the totals made from them (`usageRollup`,
+ * `usageClosed`: the next `usage.close` makes them again) deleted. A day that
+ * differs undoes it all, and the owner doesn't start: the error names the
+ * day, and every document is still there.
  *
  * **How amounts are compared.** The store adds up the documents, and this
  * adds up the entries it wrote, so neither what was read nor what was made of
@@ -33,13 +34,16 @@
  */
 import { plan } from "./aggregate.ts";
 import { failure } from "./errors.ts";
-import type { Doc, Event, Store, Transaction, UsageEntry } from "./store.ts";
+import type { Doc, Emitted, Store, Transaction, UsageEntry } from "./store.ts";
 import { usageId } from "./usage-rows.ts";
 import { MOVED } from "./use.ts";
 
 /** The collection uses were documents of, and those of the totals made from them. */
 const LEDGER = "usage";
 const TOTALS = ["usageRollup", "usageClosed"];
+
+/** How many documents are read, and written as events, at a time. */
+const BATCH = 1_000;
 
 /** What a day comes to; `sizes`, the amounts' without their signs, for what rounding can do. */
 type Day = { uses: number; cost: number; price: number; sizes: number };
@@ -69,6 +73,20 @@ function entryOf(doc: Doc): { entry: UsageEntry; atCost: boolean } {
     } as UsageEntry,
     atCost,
   };
+}
+
+const byTime = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+  const [x, y] = [String(a.at), String(b.at)];
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+
+/** The ledger's documents by id, the oldest use first. */
+async function inOrder(tx: Transaction): Promise<string[]> {
+  const uses = await tx.aggregate(
+    LEDGER,
+    plan([{ $group: { _id: { id: "$_id", at: "$at" } } }]),
+  ) as unknown as { _id: { id: string; at?: unknown } }[];
+  return uses.map(({ _id }) => _id).sort(byTime).map(({ id }) => id);
 }
 
 /** What the store says each day of the ledger comes to. */
@@ -112,33 +130,35 @@ function compare(had: Map<string, Omit<Day, "sizes">>, has: Map<string, Day>) {
 export async function moveUsage(store: Store, epoch: number): Promise<number> {
   if (!await store.findOne(LEDGER)) return 0;
   const started = performance.now();
-  const { result: moved, events } = await store.transaction(epoch, async (tx) => {
-    // In one go: by pages, each one is found again among all of them.
-    const docs = await tx.find(LEDGER);
-    docs.sort((a, b) => {
-      const [x, y] = [String(a.at), String(b.at)];
-      return x < y ? -1 : x > y ? 1 : 0;
-    });
+  const { result: { moved, first, last } } = await store.transaction(epoch, async (tx) => {
+    const ids = await inOrder(tx);
     const has = new Map<string, Day>();
-    for (const doc of docs) {
-      const { entry, atCost } = entryOf(doc);
-      tx.emit({ id: movedId(doc._id), type: MOVED, data: {}, usage: [entry], at: entry.at });
-      const day = String(entry.at).slice(0, 10);
-      const sum = has.get(day) ?? { uses: 0, cost: 0, price: 0, sizes: 0 };
-      const cost = number(entry.cost);
-      // The store has no price to add up for one charged at its cost.
-      const price = atCost ? 0 : number(entry.price);
-      sum.uses++;
-      sum.cost += cost;
-      sum.price += price;
-      sum.sizes += Math.abs(cost) + Math.abs(price);
-      has.set(day, sum);
+    let [first, last] = [0, 0];
+    for (let i = 0; i < ids.length; i += BATCH) {
+      const docs = await tx.find(LEDGER, { _id: { $in: ids.slice(i, i + BATCH) } });
+      const events = docs.sort(byTime).map((doc): Emitted => {
+        const { entry, atCost } = entryOf(doc);
+        const day = String(entry.at).slice(0, 10);
+        const sum = has.get(day) ?? { uses: 0, cost: 0, price: 0, sizes: 0 };
+        const cost = number(entry.cost);
+        // The store has no price to add up for one charged at its cost.
+        const price = atCost ? 0 : number(entry.price);
+        sum.uses++;
+        sum.cost += cost;
+        sum.price += price;
+        sum.sizes += Math.abs(cost) + Math.abs(price);
+        has.set(day, sum);
+        return { id: movedId(doc._id), type: MOVED, data: {}, usage: [entry], at: entry.at };
+      });
+      const added = await tx.append(events);
+      first ||= added[0]?.seq ?? 0;
+      last = added.at(-1)?.seq ?? last;
     }
     compare(await daysOf(tx), has);
     for (const collection of [LEDGER, ...TOTALS]) await tx.clear(collection);
-    return docs.length;
+    return { moved: ids.length, first, last };
   });
-  await heard(store, epoch, events);
+  if (last) await heard(store, epoch, first, last);
   console.info(
     `pairz: moved ${moved} uses onto events in ${Math.round(performance.now() - started)} ms.`,
   );
@@ -150,9 +170,7 @@ export async function moveUsage(store: Store, epoch: number): Promise<number> {
  * finished with those too: no start reads them back to find nobody wants
  * them. Should this not happen (a crash in between), one does, once.
  */
-async function heard(store: Store, epoch: number, moved: Event[]) {
-  const [first, last] = [moved[0]?.seq, moved.at(-1)?.seq];
-  if (first === undefined || last === undefined) return;
+async function heard(store: Store, epoch: number, first: number, last: number) {
   const done = Object.entries(await store.positions()).filter(([, seq]) => seq === first - 1);
   if (!done.length) return;
   await store.transaction(epoch, () => Promise.resolve(), {

@@ -320,7 +320,8 @@ commits, which is also when a transaction starts to see them.
   no range, however few it keeps.
 
 `clear(collection)`, in a transaction, empties a collection of documents and their vectors without
-reading them, for a move: no event records it.
+reading them, for a move: no event records it. `append(events)`, in one too, writes events at once
+and answers them, so a move of very many holds only the ones it's making.
 
 ## Vectors
 

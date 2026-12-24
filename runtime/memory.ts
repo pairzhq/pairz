@@ -66,6 +66,8 @@ export function memoryStore(): Store {
     blobs: Map<string, Blob>;
     vectors: Map<string, Vector | null>;
     events: (Emitted & { id: string })[];
+    /** Those appended before them (`Transaction.append`), as they'll be in the log. */
+    appended: Event[];
     /** Committed events as `dropPayloads` leaves them, by `seq`. */
     dropped: Map<number, Event>;
   };
@@ -298,6 +300,20 @@ export function memoryStore(): Store {
       emit(event) {
         layer.events.push({ ...event, id: event.id ?? crypto.randomUUID() });
       },
+      append(events) {
+        const now = new Date().toISOString();
+        const had = new Set(layer.appended.map((event) => event.id));
+        const added: Event[] = [];
+        for (const { id = crypto.randomUUID(), ...event } of events) {
+          if (logged.has(id) || had.has(id)) continue;
+          had.add(id);
+          const seq = log.length + layer.appended.length + 1;
+          const one = { ...stamped(structuredClone({ ...event, id }), now), seq };
+          layer.appended.push(one);
+          added.push(one);
+        }
+        return Promise.resolve(added);
+      },
       dropPayloads({ actions, before, limit }) {
         const named = new Set(actions);
         const apart: string[] = [];
@@ -338,6 +354,7 @@ export function memoryStore(): Store {
           blobs: new Map(),
           vectors: new Map(),
           events: [],
+          appended: [],
           dropped: new Map(),
         };
         const result = await work(transaction(layer));
@@ -368,6 +385,10 @@ export function memoryStore(): Store {
         for (const [name, seq] of Object.entries(options.positions ?? {})) positions.set(name, seq);
         // A new object in its place: one read before keeps what it said.
         for (const [seq, event] of layer.dropped) log[seq - 1] = event;
+        for (const event of layer.appended) {
+          logged.set(event.id, log.length);
+          log.push(event);
+        }
         const at = new Date().toISOString();
         const committed: Event[] = [];
         for (const event of layer.events) {

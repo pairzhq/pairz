@@ -616,8 +616,34 @@ export async function sqliteStore(options: {
     };
   };
 
+  /** Appends events to the log, as they're committed. */
+  const append = (emitted: Emitted[]): Event[] => {
+    const now = new Date().toISOString();
+    const events: Event[] = [];
+    for (const { id = crypto.randomUUID(), ...event } of emitted) {
+      const e = stamped({ ...event, id }, now);
+      // An event id already in the log was committed by an earlier attempt.
+      const inserted = run(
+        writer,
+        "INSERT OR IGNORE INTO main.events (id, type, data, cause, actor, usage, at) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [
+          e.id,
+          e.type,
+          JSON.stringify(e.data),
+          e.cause ?? null,
+          e.actor ? JSON.stringify(e.actor) : null,
+          e.usage ? JSON.stringify(e.usage) : null,
+          e.at,
+        ],
+      );
+      if (inserted.changes) events.push({ ...e, seq: Number(inserted.lastInsertRowid) });
+    }
+    return events;
+  };
+
   const transaction = (
-    emitted: (Emitted & { id: string })[],
+    emitted: Emitted[],
     maintenance: boolean,
   ): Transaction => {
     const read = reader(writer);
@@ -759,8 +785,9 @@ export async function sqliteStore(options: {
         return Promise.resolve();
       },
       emit(value) {
-        emitted.push({ ...value, id: value.id ?? crypto.randomUUID() });
+        emitted.push(value);
       },
+      append: (events) => Promise.resolve(append(events)),
       dropPayloads({ actions, before, limit }) {
         const rows = all(writer, DROP, [JSON.stringify(actions), before, limit]);
         return Promise.resolve({
@@ -873,28 +900,9 @@ export async function sqliteStore(options: {
         // The write lock is held from here to COMMIT, so the epoch can't move under us.
         const done = await atomically(async () => {
           if (epochNow() !== owner) throw fenced(which, epochNow());
-          const emitted: (Emitted & { id: string })[] = [];
+          const emitted: Emitted[] = [];
           const result = await work(transaction(emitted, options.maintenance ?? false));
-          const now = new Date().toISOString();
-          const events: Event[] = [];
-          // An event id already in the log was committed by an earlier attempt.
-          for (const e of emitted.map((event) => stamped(event, now))) {
-            const inserted = run(
-              writer,
-              "INSERT OR IGNORE INTO main.events (id, type, data, cause, actor, usage, at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-              [
-                e.id,
-                e.type,
-                JSON.stringify(e.data),
-                e.cause ?? null,
-                e.actor ? JSON.stringify(e.actor) : null,
-                e.usage ? JSON.stringify(e.usage) : null,
-                e.at,
-              ],
-            );
-            if (inserted.changes) events.push({ ...e, seq: Number(inserted.lastInsertRowid) });
-          }
+          const events = append(emitted);
           for (const [name, seq] of Object.entries(options.positions ?? {})) {
             run(
               writer,

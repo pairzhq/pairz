@@ -193,6 +193,11 @@ const MOST = 1000;
 
 type Emission = Emitted & { id: string };
 
+const identified = (event: Emitted): Emission => ({
+  ...event,
+  id: event.id ?? crypto.randomUUID(),
+});
+
 /** A transaction's events as it commits them, now. */
 const committing = (emitted: Emission[]) => {
   const now = new Date().toISOString();
@@ -921,7 +926,11 @@ export async function postgresStore(options: {
         );
       },
       emit(value) {
-        emitted.push({ ...value, id: value.id ?? crypto.randomUUID() });
+        emitted.push(identified(value));
+      },
+      async append(events) {
+        await flush();
+        return await record(tx, committing(events.map(identified)), {});
       },
       /**
        * One statement, by `events_action`: the tenant's events past their

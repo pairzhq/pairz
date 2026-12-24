@@ -247,6 +247,34 @@ for (const [kind, make] of Object.entries(STORES)) {
     }
   });
 
+  test(`it holds some documents at a time, however many there are (${kind})`, async () => {
+    const { open, done } = await make();
+    const docs = ledger();
+    try {
+      const store = await open();
+      const epoch = await before(store, docs);
+      const read: number[] = [];
+      const counted: Store = {
+        ...store,
+        transaction: (epoch, work, options) =>
+          store.transaction(epoch, (tx) =>
+            work({
+              ...tx,
+              find: async (...args) => {
+                const found = await tx.find(...args);
+                read.push(found.length);
+                return found;
+              },
+            }), options),
+      };
+      assertEquals(await moveUsage(counted, epoch), docs.length);
+      assertEquals([Math.max(...read), read.reduce((a, b) => a + b)], [1_000, docs.length]);
+      await store.close();
+    } finally {
+      await done();
+    }
+  });
+
   test(`one wrong amount: nothing moves, the app doesn't start, and it says which day (${kind})`, async () => {
     const { open, done } = await make();
     const docs = ledger();

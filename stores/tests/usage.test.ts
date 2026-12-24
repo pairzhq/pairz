@@ -416,6 +416,34 @@ for (const [name, make] of Object.entries(adapters)) {
     assertEquals(await store.count("older"), 2);
     await store.close();
   });
+
+  test(`${name}: append writes events at once, ahead of those emitted, and rolls back with them`, async () => {
+    const store = await make();
+    const { epoch } = await store.open();
+    await store.transaction(epoch, (tx) => Promise.resolve(tx.emit(EVENTS[0])));
+    const { result, events } = await store.transaction(epoch, async (tx) => {
+      tx.emit({ id: "emitted", type: "made", data: {} });
+      const first = await tx.append([EVENTS[2], EVENTS[0]]);
+      // One there already, in the log or from before in this transaction, is no other.
+      const then = await tx.append([EVENTS[2], EVENTS[3], { type: "made", data: { n: 1 } }]);
+      return [first, then];
+    });
+    assertEquals(result.map((added) => added.length), [1, 2]);
+    assertEquals(events.map((event) => event.id), ["emitted"], "it answers those emitted");
+    const [, ...log] = await store.events(0);
+    assertEquals(log, [...result.flat(), ...events], "in the log's order, as it answered them");
+    assertEquals([log[0].at, log[0].usage], [EVENTS[2].at, EVENTS[2].usage]);
+    await assertRejects(() =>
+      store.transaction(epoch, async (tx) => {
+        await tx.append([{ id: "gone", type: "made", data: {} }]);
+        throw new Error("no");
+      })
+    );
+    await store.transaction(epoch, (tx) => Promise.resolve(tx.emit({ type: "made", data: {} })));
+    assertEquals((await store.events(0)).map((event) => event.id).includes("gone"), false);
+    assertEquals(await store.count("sys.usage", { type: "llm" }), 4);
+    await store.close();
+  });
 }
 
 /** Sums of fractions differ in their last digits by the order they're added in. */
