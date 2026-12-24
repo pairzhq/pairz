@@ -141,7 +141,9 @@ test("a plugin written for Codex, and skills where its app keeps them", async ()
       interface: { displayName: "Box", shortDescription: "Finds files.", developerName: "Box" },
     }),
     ".app.json": JSON.stringify({ apps: { box: { id: "connector_1" } } }),
-    "servers.json": JSON.stringify({ box: { url: "https://box.example.com/mcp" } }),
+    "servers.json": JSON.stringify({
+      box: { url: "https://box.example.com/mcp", oauth: { client_id: "c1" } },
+    }),
     "skills/find/SKILL.md": skill("find"),
     "skills/find/agents/openai.yaml": "interface: {}\n",
     ".agents/skills/more/SKILL.md": skill("more"),
@@ -153,7 +155,7 @@ test("a plugin written for Codex, and skills where its app keeps them", async ()
   assertEquals(plugin.manifest.integrations, [
     { name: "box", url: "https://box.example.com/mcp", tools: [] },
   ]);
-  assertEquals(why(made), ["apps: nomatch", "assets/: unused"]);
+  assertEquals(why(made), ["apps: nomatch", "assets/: unused", "box: oauth: setting"]);
   assertEquals(made.license, undefined);
 });
 

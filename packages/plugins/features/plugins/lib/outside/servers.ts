@@ -17,6 +17,7 @@ export type ServerSaid = {
   url?: unknown;
   command?: unknown;
   headers?: unknown;
+  oauth?: unknown;
 };
 
 /** What a header's value holds where its key goes: `${API_KEY}`, `{api_key}`, `<token>`. */

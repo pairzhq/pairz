@@ -390,6 +390,8 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
     if ("why" in made) leave(made.what, made.why, made.detail);
     else if (integrations.some((had) => had.url === made.url)) continue;
     else {
+      // Its app is known to the server already: here, whoever connects it signs in or gives a key.
+      if (says(one.oauth)) leave(`${made.name}: oauth`, "setting");
       const taken = integrations.map((had) => had.name);
       let its = made.name;
       for (let n = 2; taken.includes(its); n++) its = `${made.name.slice(0, 21)}-${n}`;
