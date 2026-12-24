@@ -79,8 +79,9 @@ type Registry = Extract<Source, { from: "registry" }>;
 export async function fromListing(listing: Listing): Promise<{ made: Turned; source: Registry }> {
   const { server } = listing;
   const [space, last] = server.name.split("/");
-  // `com.example/mcp` is called by who it's from.
-  const name = /^(mcp|server|mcp-server|remote)$/i.test(last) ? space.split(".").at(-1)! : last;
+  // `com.example/mcp` and `com.example.mcp/server` are called by who they're from.
+  const name = [last, ...space.split(".").reverse()]
+    .find((one) => !/^(mcp|server|mcp-server|remote|api)$/i.test(one)) ?? last;
   const left: Left[] = [];
   const remotes = Array.isArray(server.remotes) ? server.remotes : [];
   let integration;

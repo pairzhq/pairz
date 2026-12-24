@@ -332,6 +332,10 @@ test("a server from the registry: one integration, its key's header, and one tak
   assertEquals((await get(`${name}@1.0.0`)).source.version, "1.0.0");
   assertEquals(await code(get("com.example/none")), "not_found");
 
+  const called = "com.example.mcp/server";
+  web.servers[called] = [listing(called, "1.0.0")];
+  assertEquals((await get(called)).made.manifest.name, "example");
+
   const now = (more: Record<string, unknown>, status?: string) => {
     web.servers[name] = [listing(name, "2.0.0", more, status)];
   };
