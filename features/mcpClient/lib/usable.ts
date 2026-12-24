@@ -13,6 +13,9 @@ import type { Server } from "../collections/mcpServer.ts";
 import { modeOf, open, servers, visible } from "./catalog.ts";
 import { inTheOrg, ORG, policyOf, SELF } from "./policy.ts";
 
+/** Which integration a connection is to: its catalog entry, or itself (one from before the catalog). */
+export const appOf = (doc: Connection): string => doc.server ?? doc._id;
+
 /** `entry`: the connection's, when the caller has it already (`null`: missing). */
 export async function usable(
   ctx: Context,

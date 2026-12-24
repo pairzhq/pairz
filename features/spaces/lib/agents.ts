@@ -10,22 +10,36 @@
  * `member: "agent"`): a manager adds one they've met (where it belongs, or
  * works in a space they reach), or one the app declares.
  */
-import type { Context, ReadContext, TransactionScope } from "../../../runtime/mod.ts";
+import {
+  type Context,
+  forbidden,
+  type ReadContext,
+  type TransactionScope,
+} from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import { PERSONAL } from "./personal.ts";
 import { ORG, rolesOf } from "./reach.ts";
 import type { Shared } from "./rules.ts";
 
-type Declared = Record<string, { default?: boolean }>;
+type Declared = Record<string, { default?: boolean; outside?: boolean }>;
 
-/** The app's agents that join new spaces: its defaults, or the first it declares. */
+/** The app's agents that join new spaces: its defaults, or the first it declares; none from outside. */
 export function startingAgents(ctx: Pick<Context, "resources">): string[] {
-  const declared = (ctx.resources.agents ?? {}) as Declared;
+  const declared = Object.fromEntries(
+    Object.entries((ctx.resources.agents ?? {}) as Declared).filter(([, a]) => !a.outside),
+  );
   const chosen = Object.keys(declared).filter((name) => declared[name].default);
   return chosen.length ? chosen : Object.keys(declared).slice(0, 1);
 }
 
 /** An agent document the org keeps for itself (`in: "*"`): one of its own, or its version of the app's. */
-type OrgAgent = { _id: string; in?: string; off?: boolean; at?: string };
+type OrgAgent = {
+  _id: string;
+  in?: string;
+  off?: boolean;
+  outside?: boolean;
+  at?: string;
+};
 
 /**
  * The org's team: the agents that join its new spaces. The app's defaults the
@@ -96,6 +110,24 @@ export async function mustKnow(ctx: Context, id: string) {
   if (!collection && !Object.keys(declared).length) return;
   if (collection && await ctx.db.collection(collection).findOne({ _id: id })) return;
   throw Object.assign(new Error(`No agent "${id}" that you know of.`), { code: "invalid" });
+}
+
+/**
+ * Throws where an agent from outside would join a Personal space: it reaches
+ * nothing there (lib/outside.ts), so it couldn't even read what it's asked.
+ */
+export async function mustFit(
+  ctx: Context,
+  id: string,
+  space: Record<string, unknown> | null | undefined,
+) {
+  if (space?.kind !== PERSONAL) return;
+  const collection = backing(ctx, "agent");
+  const made = collection &&
+    await ctx.as().db.collection<OrgAgent>(collection).findOne({ _id: id });
+  const declared = ((ctx.resources.agents ?? {}) as Declared)[id];
+  if (!declared?.outside && !(made && made.outside)) return;
+  throw forbidden("An agent from outside doesn't work in a Personal space.");
 }
 
 /**

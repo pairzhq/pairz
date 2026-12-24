@@ -62,6 +62,7 @@ const encode = (bytes: Uint8Array) => {
 };
 
 export default tool({
+  outside: false,
   description: "Sends a file from this space's folder on a computer into this chat, for its " +
     "people to open or download (a report, a chart, a zip you made): up to about 10 MB. text: " +
     "what you say with it, if anything.",

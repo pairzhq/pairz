@@ -1214,6 +1214,7 @@
             "by",
             "columns",
             "description",
+            "fields",
             "in",
             "name",
             "updated",
@@ -1251,6 +1252,28 @@
               },
               "description": {
                 "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "type"
+                  ]
+                }
               },
               "in": {
                 "type": "string"
@@ -1296,6 +1319,7 @@
             "column",
             "description",
             "due",
+            "fields",
             "in",
             "labels",
             "order",
@@ -1326,6 +1350,16 @@
               },
               "due": {
                 "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
               },
               "in": {
                 "type": "string"
@@ -1389,7 +1423,7 @@
       "actions": [
         {
           "name": "board.create",
-          "summary": "Makes a board in a space, with the usual columns unless given its own",
+          "summary": "Makes a board in a space, with the usual columns unless given its own, and maybe fields of its own",
           "input": {
             "type": "object",
             "properties": {
@@ -1406,6 +1440,49 @@
               "description": {
                 "maxLength": 20000,
                 "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "maxLength": 60,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "maxLength": 60,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "maxItems": 50
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checkbox",
+                        "choice",
+                        "date",
+                        "link",
+                        "number",
+                        "text"
+                      ],
+                      "description": "What a board's own field holds."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 30
               },
               "in": {
                 "type": "string",
@@ -1468,7 +1545,7 @@
         },
         {
           "name": "board.update",
-          "summary": "Changes a board: its name, description, columns, or whether it's archived",
+          "summary": "Changes a board: its name, description, columns, its cards' own fields, or whether it's archived",
           "input": {
             "type": "object",
             "properties": {
@@ -1501,6 +1578,9 @@
                 "minItems": 1,
                 "maxItems": 20
               },
+              "confirm": {
+                "type": "boolean"
+              },
               "description": {
                 "anyOf": [
                   {
@@ -1511,6 +1591,63 @@
                     "type": "null"
                   }
                 ]
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "maxLength": 60,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "maxLength": 60,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checkbox",
+                        "choice",
+                        "date",
+                        "link",
+                        "number",
+                        "text"
+                      ],
+                      "description": "What a board's own field holds."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 30
               },
               "into": {
                 "type": "string"
@@ -1537,11 +1674,12 @@
             "routine": "yes",
             "maintenance": "no"
           },
-          "helper": "people"
+          "helper": "people",
+          "tool": "update_board"
         },
         {
           "name": "card.create",
-          "summary": "Adds a card to a board: a title, and maybe its column, description, assignee, labels and due date",
+          "summary": "Adds a card to a board: a title, and maybe its column, description, assignee, labels, due date and the board's own fields",
           "input": {
             "type": "object",
             "properties": {
@@ -1570,6 +1708,17 @@
               "due": {
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                 "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                }
               },
               "labels": {
                 "items": {
@@ -1682,7 +1831,7 @@
         },
         {
           "name": "card.update",
-          "summary": "Changes a card: its title, description, assignee, labels or due date (null clears)",
+          "summary": "Changes a card: its title, description, assignee, labels, due date or its board's own fields (null clears)",
           "input": {
             "type": "object",
             "properties": {
@@ -1723,6 +1872,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                }
               },
               "labels": {
                 "anyOf": [
@@ -1769,7 +1929,7 @@
       "tools": [
         {
           "name": "create_board",
-          "summary": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. In another space you can work in, give in (its id).",
+          "summary": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -1785,6 +1945,48 @@
               "description": {
                 "type": "string",
                 "description": "What it's for, in a line or two."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "A choice's options, by name."
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "A card needs it filled in to leave the first column."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checkbox",
+                        "choice",
+                        "date",
+                        "link",
+                        "number",
+                        "text"
+                      ],
+                      "description": "What it holds."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "What each card holds besides its title, owner, labels and due date."
               },
               "in": {
                 "type": "string",
@@ -1805,7 +2007,7 @@
         },
         {
           "name": "create_card",
-          "summary": "Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The board is the space's first unless you name one; the column, its first. In another space you can work in, give in (its id).",
+          "summary": "Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The board is the space's first unless you name one; the column, its first. read_board says which fields of its own the board has. In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -1836,6 +2038,18 @@
               "due": {
                 "type": "string",
                 "description": "YYYY-MM-DD"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "description": "The board's own fields, by name, a choice by its option's: {\"Pages\": 12, \"Size\": \"Small\"}."
               },
               "in": {
                 "type": "string",
@@ -1917,7 +2131,7 @@
         },
         {
           "name": "read_board",
-          "summary": "Read a board in this space (by its name or id; without one, the space's first): its columns in order, with their cards, each with its id, title, owner, labels, due date and a line of its description. Read it before you change it. In another space you can work in, give in (its id).",
+          "summary": "Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description. Read it before you change it. In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -1935,8 +2149,96 @@
           "offer": "decides"
         },
         {
+          "name": "update_board",
+          "summary": "Change a board in this space (its first unless you name one): its name, what it's for, or its cards' own fields: add one, rename it, change what it holds or its options, move it, take it off or bring it back. Fields you don't name stay as they are. In another space you can work in, give in (its id).",
+          "input": {
+            "type": "object",
+            "properties": {
+              "board": {
+                "type": "string",
+                "description": "Its name or id."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What it's for, in a line or two; empty to clear."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The field's name now, or a new field's.",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "A choice's options, by name: the whole list, in order. Cards keep one you take off."
+                    },
+                    "place": {
+                      "type": "number",
+                      "description": "Its place among the fields: 1 is first, and the first two show on the cards."
+                    },
+                    "remove": {
+                      "type": "boolean",
+                      "description": "Take it off the board. Cards keep their values: name it again to bring it back."
+                    },
+                    "rename": {
+                      "type": "string",
+                      "description": "Its new name.",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "A card needs it filled in to leave the first column."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checkbox",
+                        "choice",
+                        "date",
+                        "link",
+                        "number",
+                        "text"
+                      ],
+                      "description": "What it holds: say it for a new field."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The fields to change, by name, one change each."
+              },
+              "in": {
+                "type": "string",
+                "description": "Another space, by its id (your context lists them)."
+              },
+              "name": {
+                "type": "string",
+                "description": "Its new name.",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "additionalProperties": false
+          },
+          "offer": "decides"
+        },
+        {
           "name": "update_card",
-          "summary": "Change a card in this space (by its id from read_board, or its title): its title, description, assignee, labels (the whole set) or due date. An empty value, or null, clears one. Moving it is move_card. In another space you can work in, give in (its id).",
+          "summary": "Change a card in this space (by its id from read_board, or its title): its title, description, assignee, labels (the whole set), due date or the board's own fields. An empty value, or null, clears one. Moving it is move_card. In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -1968,6 +2270,18 @@
                   "null"
                 ],
                 "description": "YYYY-MM-DD; empty to clear."
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "description": "The board's own fields to change, by name: {\"Pages\": 12}. The others stay as they are."
               },
               "in": {
                 "type": "string",
@@ -2019,6 +2333,10 @@
           "place": "prompt"
         },
         {
+          "name": "tool:update_board",
+          "place": "prompt"
+        },
+        {
           "name": "tool:update_card",
           "place": "prompt"
         }
@@ -2048,10 +2366,10 @@
           },
           "tools": {
             "create_board": {
-              "description": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. In another space you can work in, give in (its id)."
+              "description": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id)."
             },
             "create_card": {
-              "description": "Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The board is the space's first unless you name one; the column, its first. In another space you can work in, give in (its id)."
+              "description": "Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The board is the space's first unless you name one; the column, its first. read_board says which fields of its own the board has. In another space you can work in, give in (its id)."
             },
             "list_boards": {
               "description": "List the boards in this conversation's space: each one's name, link, and how many cards are in each column. Read one with read_board. In another space you can work in, give in (its id)."
@@ -2060,14 +2378,24 @@
               "description": "Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later. At the column's bottom unless you say top. In another space you can work in, give in (its id)."
             },
             "read_board": {
-              "description": "Read a board in this space (by its name or id; without one, the space's first): its columns in order, with their cards, each with its id, title, owner, labels, due date and a line of its description. Read it before you change it. In another space you can work in, give in (its id)."
+              "description": "Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description. Read it before you change it. In another space you can work in, give in (its id)."
+            },
+            "update_board": {
+              "description": "Change a board in this space (its first unless you name one): its name, what it's for, or its cards' own fields: add one, rename it, change what it holds or its options, move it, take it off or bring it back. Fields you don't name stay as they are. In another space you can work in, give in (its id)."
             },
             "update_card": {
-              "description": "Change a card in this space (by its id from read_board, or its title): its title, description, assignee, labels (the whole set) or due date. An empty value, or null, clears one. Moving it is move_card. In another space you can work in, give in (its id)."
+              "description": "Change a card in this space (by its id from read_board, or its title): its title, description, assignee, labels (the whole set), due date or the board's own fields. An empty value, or null, clears one. Moving it is move_card. In another space you can work in, give in (its id)."
             }
           }
         },
-        "reads": []
+        "reads": [
+          {
+            "kind": "boardUses",
+            "found": [
+              "source"
+            ]
+          }
+        ]
       },
       "adapters": {},
       "workers": [],
@@ -2147,10 +2475,17 @@
             "list_boards": {},
             "move_card": {},
             "read_board": {},
+            "update_board": {},
             "update_card": {}
           }
         },
         "reads": [
+          {
+            "kind": "boardColumnItems",
+            "found": [
+              "source"
+            ]
+          },
           {
             "kind": "boardsText",
             "found": [
@@ -2191,6 +2526,7 @@
             "agent",
             "answers",
             "at",
+            "byEvent",
             "call",
             "covers",
             "decided",
@@ -2207,6 +2543,8 @@
             "preview",
             "question",
             "reply",
+            "routines",
+            "run",
             "staff",
             "status",
             "text",
@@ -2236,6 +2574,9 @@
               },
               "at": {
                 "type": "string"
+              },
+              "byEvent": {
+                "type": "boolean"
               },
               "call": {
                 "type": "string"
@@ -2315,6 +2656,15 @@
                 "type": "string"
               },
               "reply": {
+                "type": "string"
+              },
+              "routines": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "run": {
                 "type": "string"
               },
               "staff": {
@@ -4944,6 +5294,9 @@
                   "retry": {
                     "type": "boolean"
                   },
+                  "run": {
+                    "type": "string"
+                  },
                   "step": {
                     "type": "string"
                   },
@@ -5275,6 +5628,35 @@
         }
       ],
       "emits": [
+        {
+          "type": "approval.answered",
+          "summary": "A person answered what a run with no agent waits on",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "allowed": {
+                "type": "boolean"
+              },
+              "approval": {
+                "type": "string"
+              },
+              "call": {
+                "type": "string"
+              },
+              "run": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "allowed",
+              "approval",
+              "call",
+              "run"
+            ],
+            "additionalProperties": false
+          },
+          "internal": true
+        },
         {
           "type": "turn.requested",
           "summary": "An agent is to take a turn in a thread, because of a message",
@@ -10003,40 +10385,49 @@
           "summary": "",
           "kind": "live",
           "fields": [
-            "budget",
-            "credits",
-            "limit",
-            "lowBudget",
-            "lowCredits",
-            "until"
+            "charged",
+            "left"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "budget": {
+              "charged": {
                 "type": "number"
               },
-              "credits": {
-                "type": "number"
-              },
-              "limit": {
-                "type": "number"
-              },
-              "lowBudget": {
-                "type": "number"
-              },
-              "lowCredits": {
-                "type": "number"
-              },
-              "until": {
-                "type": "string"
+              "left": {
+                "type": "object",
+                "properties": {
+                  "budget": {
+                    "type": "number"
+                  },
+                  "credits": {
+                    "type": "number"
+                  },
+                  "from": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  },
+                  "lowBudget": {
+                    "type": "number"
+                  },
+                  "lowCredits": {
+                    "type": "number"
+                  },
+                  "until": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "budget",
+                  "credits",
+                  "from",
+                  "until"
+                ],
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "budget",
-              "credits",
-              "until"
-            ]
+            }
           },
           "durable": false,
           "recorded": false,
@@ -10525,25 +10916,6 @@
           "internal": true
         },
         {
-          "name": "billing.spent",
-          "summary": "Takes a use's price off what the org can still spend",
-          "input": {
-            "type": "object",
-            "properties": {
-              "price": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "price"
-            ],
-            "additionalProperties": false
-          },
-          "recorded": false,
-          "private": [],
-          "internal": true
-        },
-        {
           "name": "billing.state",
           "summary": "Where the org stands: whether it can spend; its plan and credits for who runs it",
           "input": {
@@ -10711,8 +11083,24 @@
         "billingPlan.updated",
         "billingPlan.deleted"
       ],
-      "listens": [],
-      "processors": [],
+      "listens": [
+        "*"
+      ],
+      "processors": [
+        {
+          "name": "billing.charged",
+          "on": [
+            "*"
+          ],
+          "where": {
+            "usage": {
+              "$exists": true
+            }
+          },
+          "keyed": true,
+          "start": "now"
+        }
+      ],
       "schedules": [
         {
           "name": "billing.settle",
@@ -10746,8 +11134,7 @@
             "may": {}
           },
           "usage": {
-            "priceList": {},
-            "spent": {}
+            "priceList": {}
           }
         },
         "reads": [
@@ -11229,6 +11616,7 @@
             "by",
             "kind",
             "name",
+            "partner",
             "placement",
             "summary",
             "suspended"
@@ -11250,6 +11638,9 @@
                 ]
               },
               "name": {
+                "type": "string"
+              },
+              "partner": {
                 "type": "string"
               },
               "placement": {
@@ -11300,12 +11691,15 @@
           "indexes": [
             [
               "by"
+            ],
+            [
+              "partner"
             ]
           ],
           "queries": [
             {
               "name": "info",
-              "summary": "An org as the directory opens it: its name, kind, placement, if suspended",
+              "summary": "An org as the directory opens it: its name, kind, placement, if suspended, its partner",
               "internal": true
             }
           ]
@@ -11355,6 +11749,202 @@
             {
               "name": "resolve",
               "summary": "Whose a host is, and where its requests go",
+              "internal": true
+            }
+          ]
+        },
+        {
+          "name": "partner",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "by",
+            "ended",
+            "org",
+            "plugin",
+            "plugins",
+            "terms",
+            "title"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "org": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "plugins": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "terms": {
+                "type": "object",
+                "properties": {
+                  "keep": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "percent"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by",
+              "org",
+              "plugins",
+              "terms",
+              "title"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "org"
+            ]
+          ],
+          "queries": [
+            {
+              "name": "joinable",
+              "summary": "Whether a partner's link works",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "partner": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "partner"
+                ],
+                "additionalProperties": false
+              },
+              "internal": true
+            }
+          ]
+        },
+        {
+          "name": "pluginVersion",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "by",
+            "plugin",
+            "version",
+            "withdrawn",
+            "withdrawnBy"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "withdrawn": {
+                "type": "string"
+              },
+              "withdrawnBy": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by",
+              "plugin",
+              "version"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "plugin"
+            ]
+          ],
+          "queries": [
+            {
+              "name": "approved",
+              "summary": "Whether an exact version of a plugin is approved, to set prices",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[0-9A-Za-z][0-9A-Za-z:_+/=-]{31,199}$"
+                  },
+                  "plugin": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                  }
+                },
+                "required": [
+                  "hash",
+                  "plugin",
+                  "version"
+                ],
+                "additionalProperties": false,
+                "description": "Plugins, as the directory knows them: by name, exact version and content,\nall just text to it. What one holds and what installing it does are the\napp's (its orgs' runtimes')."
+              },
               "internal": true
             }
           ]
@@ -11740,6 +12330,9 @@
               },
               "name": {
                 "type": "string"
+              },
+              "partner": {
+                "type": "string"
               }
             },
             "required": [
@@ -12013,6 +12606,296 @@
             "routine": "no",
             "maintenance": "no"
           }
+        },
+        {
+          "name": "partner.change",
+          "summary": "Changes a partner's title, plugins and share, from now on",
+          "input": {
+            "type": "object",
+            "properties": {
+              "partner": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "plugins": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 100
+              },
+              "terms": {
+                "type": "object",
+                "properties": {
+                  "keep": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "percent"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "partner",
+              "terms",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "partner.create",
+          "summary": "Makes an org a partner, with a link that brings people to the app",
+          "input": {
+            "type": "object",
+            "properties": {
+              "org": {
+                "type": "string"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "plugins": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 100
+              },
+              "terms": {
+                "type": "object",
+                "properties": {
+                  "keep": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "percent"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "org",
+              "partner",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "partner.end",
+          "summary": "Ends a partner's link or opens it again; the orgs it brought stay its orgs",
+          "input": {
+            "type": "object",
+            "properties": {
+              "ended": {
+                "type": "boolean"
+              },
+              "partner": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ended",
+              "partner"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "partner.list",
+          "summary": "Every partner, newest first, with how many orgs its link brought",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "pluginVersion.approve",
+          "summary": "Approves an exact version of a plugin, by its content's hash, to set prices",
+          "input": {
+            "type": "object",
+            "properties": {
+              "hash": {
+                "type": "string",
+                "pattern": "^[0-9A-Za-z][0-9A-Za-z:_+/=-]{31,199}$"
+              },
+              "plugin": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+              }
+            },
+            "required": [
+              "hash",
+              "plugin",
+              "version"
+            ],
+            "additionalProperties": false,
+            "description": "Plugins, as the directory knows them: by name, exact version and content,\nall just text to it. What one holds and what installing it does are the\napp's (its orgs' runtimes')."
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "pluginVersion.list",
+          "summary": "The plugin versions approved to set prices, newest first",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "pluginVersion.withdraw",
+          "summary": "Takes back the approval of an exact version of a plugin",
+          "input": {
+            "type": "object",
+            "properties": {
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "hash"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
         }
       ],
       "tools": [],
@@ -12055,6 +12938,16 @@
           "method": "GET",
           "methods": [
             "GET"
+          ],
+          "host": false,
+          "underName": false
+        },
+        {
+          "path": "/join/*",
+          "method": "GET, HEAD",
+          "methods": [
+            "GET",
+            "HEAD"
           ],
           "host": false,
           "underName": false
@@ -12128,6 +13021,13 @@
         },
         {
           "kind": "setting",
+          "path": "directory.partners",
+          "summary": "The share a new partner gets unless staff say another; none: staff say each one's.",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "kind": "setting",
           "path": "directory.orgs",
           "summary": "The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them.",
           "required": false,
@@ -12165,6 +13065,12 @@
         "orgHost.created",
         "orgHost.updated",
         "orgHost.deleted",
+        "partner.created",
+        "partner.updated",
+        "partner.deleted",
+        "pluginVersion.created",
+        "pluginVersion.updated",
+        "pluginVersion.deleted",
         "staff.created",
         "staff.updated",
         "staff.deleted"
@@ -12218,6 +13124,13 @@
               "secret": false
             },
             {
+              "name": "partners",
+              "type": "object",
+              "optional": true,
+              "doc": "The share a new partner gets unless staff say another; none: staff say each one's.",
+              "secret": false
+            },
+            {
               "name": "orgs",
               "type": "Runtimes",
               "optional": true,
@@ -12249,6 +13162,7 @@
           "Route \"/__copilotz/hosts/resolve\" isn't under /directory.",
           "Route \"/__pairz/hosts/resolve\" isn't under /directory.",
           "Route \"/console/orgs/:org/export\" isn't under /directory.",
+          "Route \"/join/*\" isn't under /directory.",
           "Route \"/o/:org\" isn't under /directory.",
           "Route \"/o/:org/*\" isn't under /directory.",
           "Route \"/orgs\" isn't under /directory.",
@@ -12311,6 +13225,8 @@
             "invites": {},
             "leave": {},
             "nameFree": {},
+            "partner": {},
+            "pluginApproved": {},
             "releaseHost": {},
             "releaseName": {},
             "rename": {}
@@ -16480,7 +17396,8 @@
             "setup",
             "status",
             "tools",
-            "url"
+            "url",
+            "usage"
           ],
           "schema": {
             "type": "object",
@@ -16544,6 +17461,39 @@
               },
               "url": {
                 "type": "string"
+              },
+              "usage": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "cost": {
+                      "type": "string",
+                      "maxLength": 600
+                    },
+                    "quantities": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "tool": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "type": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "required": [
+                    "quantities",
+                    "tool",
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "description": "What an integration's tool uses that its people pay for (an outside\nservice's own meter), and where its answer says how much: each quantity's\nfield in the structured part (`pages`, or `usage.pages`), and its cost's\n(USD). Each call is then on the record as a use of that `type`. A tool\nreports; what's charged for it is never the tool's to say.\n\n  { tool: \"audit_site\", type: \"audit\", quantities: { pages: \"pages\" }, cost: \"cost\" }"
+                }
               }
             },
             "required": [
@@ -16618,6 +17568,40 @@
               "url": {
                 "type": "string",
                 "maxLength": 2000
+              },
+              "usage": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "cost": {
+                      "type": "string",
+                      "maxLength": 600
+                    },
+                    "quantities": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "tool": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "type": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "required": [
+                    "quantities",
+                    "tool",
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "description": "What an integration's tool uses that its people pay for (an outside\nservice's own meter), and where its answer says how much: each quantity's\nfield in the structured part (`pages`, or `usage.pages`), and its cost's\n(USD). Each call is then on the record as a use of that `type`. A tool\nreports; what's charged for it is never the tool's to say.\n\n  { tool: \"audit_site\", type: \"audit\", quantities: { pages: \"pages\" }, cost: \"cost\" }"
+                },
+                "maxItems": 50
               }
             },
             "required": [
@@ -17360,6 +18344,14 @@
           "place": "other"
         },
         {
+          "name": "mcp.agent",
+          "place": "other"
+        },
+        {
+          "name": "mcp.ask",
+          "place": "other"
+        },
+        {
           "name": "mcp.composer",
           "place": "other"
         },
@@ -17382,6 +18374,16 @@
       "powers": [],
       "resources": {
         "provides": {
+          "agentPanels": {
+            "integrations": {
+              "view": "mcp.agent"
+            }
+          },
+          "askViews": {
+            "app": {
+              "view": "mcp.ask"
+            }
+          },
           "composerNotes": {
             "integrations": {
               "view": "mcp.composer"
@@ -19359,6 +20361,453 @@
     },
     {
       "format": 1,
+      "name": "plugins",
+      "summary": "Plugins: skills, agents, integrations, boards and routines that go together, installed in a space in one step, and what using them costs.",
+      "requires": [
+        "chat",
+        "spaces"
+      ],
+      "package": {
+        "name": "@pairz/plugins",
+        "version": "1.0.0-rc.119"
+      },
+      "runtime": "1.0.0-rc.119",
+      "layer": "package",
+      "keeps": [
+        {
+          "name": "pluginInstall",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "by",
+            "digest",
+            "found",
+            "hashes",
+            "installed",
+            "parts",
+            "plugin",
+            "problem",
+            "rev",
+            "scope",
+            "space",
+            "state",
+            "title",
+            "tried",
+            "version"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              },
+              "found": {
+                "type": "object"
+              },
+              "hashes": {
+                "type": "object"
+              },
+              "installed": {
+                "type": "string"
+              },
+              "parts": {
+                "type": "object"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "problem": {
+                "type": "string"
+              },
+              "rev": {
+                "type": "integer"
+              },
+              "scope": {
+                "enum": [
+                  "space",
+                  "org"
+                ]
+              },
+              "space": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "installing",
+                  "installed",
+                  "removing"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "tried": {
+                "type": "object"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by",
+              "digest",
+              "hashes",
+              "parts",
+              "plugin",
+              "rev",
+              "scope",
+              "space",
+              "state",
+              "title",
+              "tried",
+              "version"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": true,
+          "vectors": [],
+          "indexes": [
+            [
+              "space"
+            ]
+          ],
+          "queries": []
+        }
+      ],
+      "indexes": [],
+      "shared": [
+        {
+          "collection": "pluginInstall",
+          "options": {
+            "field": "space",
+            "write": "manage"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "name": "plugin.get",
+          "summary": "Shows what a plugin adds, reaches and charges, and where it stands in a space",
+          "input": {
+            "type": "object",
+            "properties": {
+              "plugin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "space": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "plugin",
+              "space"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "plugin.install",
+          "summary": "Installs a plugin in a space: its skills, agents, integrations, boards and routines",
+          "input": {
+            "type": "object",
+            "properties": {
+              "plugin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "space": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "plugin",
+              "space"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "plugin.list",
+          "summary": "Lists the plugins a space may have, and where each stands there",
+          "input": {
+            "type": "object",
+            "properties": {
+              "space": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "space"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        }
+      ],
+      "tools": [],
+      "views": [],
+      "routes": [],
+      "needs": [],
+      "emits": [],
+      "changes": [
+        "pluginInstall.created",
+        "pluginInstall.updated",
+        "pluginInstall.deleted"
+      ],
+      "listens": [],
+      "processors": [],
+      "schedules": [],
+      "powers": [
+        "guard"
+      ],
+      "resources": {
+        "provides": {
+          "shared": {
+            "pluginInstall": {}
+          }
+        },
+        "reads": [
+          {
+            "kind": "plugins",
+            "found": [
+              "check",
+              "source"
+            ]
+          },
+          {
+            "kind": "routineEvents",
+            "found": [
+              "source"
+            ]
+          }
+        ]
+      },
+      "adapters": {},
+      "workers": [],
+      "check": {
+        "reads": [
+          "plugins"
+        ],
+        "asks": []
+      },
+      "settings": [],
+      "listing": {
+        "listable": true,
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "format": 1,
+      "name": "plugins-pt-br",
+      "summary": "Plugins' words in Brazilian Portuguese (`plugins.*`.",
+      "requires": [],
+      "package": {
+        "name": "@pairz/plugins",
+        "version": "1.0.0-rc.119"
+      },
+      "runtime": "1.0.0-rc.119",
+      "layer": "package",
+      "keeps": [],
+      "indexes": [],
+      "shared": [],
+      "actions": [],
+      "tools": [],
+      "views": [],
+      "routes": [],
+      "needs": [],
+      "emits": [],
+      "changes": [],
+      "listens": [],
+      "processors": [],
+      "schedules": [],
+      "powers": [],
+      "resources": {
+        "provides": {
+          "words": {
+            "plugins.adds": {},
+            "plugins.agents": {},
+            "plugins.ask": {},
+            "plugins.atMost": {},
+            "plugins.boardFields": {},
+            "plugins.boardHas": {},
+            "plugins.boards": {},
+            "plugins.by": {},
+            "plugins.cantInstall": {},
+            "plugins.charges": {},
+            "plugins.confirmNote": {},
+            "plugins.confirmPrices": {},
+            "plugins.confirmReaches": {},
+            "plugins.confirmTitle": {},
+            "plugins.connect": {},
+            "plugins.couldntLoad": {},
+            "plugins.empty": {},
+            "plugins.emptyTitle": {},
+            "plugins.failed": {},
+            "plugins.follows": {},
+            "plugins.free": {},
+            "plugins.goOn": {},
+            "plugins.hasPrices": {},
+            "plugins.install": {},
+            "plugins.installed": {},
+            "plugins.installing": {},
+            "plugins.integrationTools": {},
+            "plugins.integrations": {},
+            "plugins.intro": {},
+            "plugins.kindAgent": {},
+            "plugins.kindBoard": {},
+            "plugins.kindIntegration": {},
+            "plugins.kindRoutine": {},
+            "plugins.kindSkill": {},
+            "plugins.kindTools": {},
+            "plugins.kindUses": {},
+            "plugins.managersInstall": {},
+            "plugins.noCharge": {},
+            "plugins.noMatch": {},
+            "plugins.notOffered": {},
+            "plugins.nothingReached": {},
+            "plugins.offered": {},
+            "plugins.open": {},
+            "plugins.perEvent": {},
+            "plugins.perOnce": {},
+            "plugins.perUse": {},
+            "plugins.progress": {},
+            "plugins.reaches": {},
+            "plugins.removing": {},
+            "plugins.routinePaused": {},
+            "plugins.routines": {},
+            "plugins.search": {},
+            "plugins.skills": {},
+            "plugins.stopped": {},
+            "plugins.tab": {},
+            "plugins.tryAgain": {},
+            "plugins.turnOn": {},
+            "plugins.turnOnNote": {},
+            "plugins.uses": {},
+            "plugins.usual": {},
+            "plugins.version": {}
+          }
+        },
+        "reads": []
+      },
+      "adapters": {},
+      "workers": [],
+      "check": null,
+      "settings": [],
+      "listing": {
+        "listable": true,
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "format": 1,
+      "name": "plugins-web",
+      "summary": "Plugins' web front end, for the browser: a space's Toolbox → Plugins (spaces' `spaceTabs`, `under: \"toolbox\"`).",
+      "requires": [
+        "plugins",
+        "web-shell"
+      ],
+      "package": {
+        "name": "@pairz/plugins",
+        "version": "1.0.0-rc.119"
+      },
+      "runtime": "1.0.0-rc.119",
+      "layer": "package",
+      "keeps": [],
+      "indexes": [],
+      "shared": [],
+      "actions": [],
+      "tools": [],
+      "views": [
+        {
+          "name": "plugins.space",
+          "place": "web"
+        }
+      ],
+      "routes": [],
+      "needs": [],
+      "emits": [],
+      "changes": [],
+      "listens": [],
+      "processors": [],
+      "schedules": [],
+      "powers": [],
+      "resources": {
+        "provides": {
+          "spaceTabs": {
+            "plugins": {
+              "title": "Plugins",
+              "view": "plugins.space"
+            }
+          }
+        },
+        "reads": []
+      },
+      "adapters": {},
+      "workers": [],
+      "check": null,
+      "settings": [],
+      "listing": {
+        "listable": true,
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "format": 1,
       "name": "push",
       "summary": "Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight.",
       "requires": [],
@@ -19851,7 +21300,7 @@
     {
       "format": 1,
       "name": "routines",
-      "summary": "Routines: a message sent to an agent on a schedule, in a space (\"every weekday at 9:00, ask @researcher for the news on X\").",
+      "summary": "Routines: something done by itself in a space, on a schedule or when something happens there (\"every weekday at 9:00, ask @researcher for the news on X\"; \"when a card is done, ask @writer for a summary\").",
       "requires": [
         "chat",
         "spaces"
@@ -19873,17 +21322,21 @@
             "by",
             "chatName",
             "in",
+            "key",
             "last",
             "name",
             "next",
             "paused",
+            "pausedFor",
             "post",
             "rev",
+            "routine",
             "runs",
             "schedule",
             "since",
             "text",
             "thread",
+            "tool",
             "updated"
           ],
           "schema": {
@@ -19904,6 +21357,9 @@
               "in": {
                 "type": "string"
               },
+              "key": {
+                "type": "string"
+              },
               "last": {
                 "type": "object",
                 "properties": {
@@ -19915,9 +21371,13 @@
                   },
                   "outcome": {
                     "enum": [
+                      "running",
                       "sent",
+                      "done",
+                      "waiting",
                       "failed",
-                      "forbidden"
+                      "forbidden",
+                      "refused"
                     ]
                   },
                   "thread": {
@@ -19938,14 +21398,21 @@
               "paused": {
                 "type": "string"
               },
+              "pausedFor": {
+                "type": "string"
+              },
               "post": {
                 "enum": [
                   "new",
-                  "same"
+                  "same",
+                  "card"
                 ]
               },
               "rev": {
                 "type": "integer"
+              },
+              "routine": {
+                "type": "string"
               },
               "runs": {
                 "type": "integer"
@@ -19962,19 +21429,32 @@
               "thread": {
                 "type": "string"
               },
+              "tool": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
               "updated": {
                 "type": "string"
               }
             },
             "required": [
-              "agent",
               "at",
               "by",
               "in",
               "name",
               "post",
-              "schedule",
-              "text"
+              "schedule"
             ]
           },
           "durable": true,
@@ -20015,6 +21495,20 @@
                 "maintenance": "no"
               },
               "helper": "people"
+            },
+            {
+              "name": "starts",
+              "summary": "The events that may start a routine, each with how people read it",
+              "callers": {
+                "person": "yes",
+                "agent": "yes",
+                "contact": "no",
+                "anonymous": "no",
+                "key": "yes",
+                "routine": "yes",
+                "maintenance": "no"
+              },
+              "helper": "people"
             }
           ]
         },
@@ -20023,25 +21517,71 @@
           "summary": "",
           "kind": "documents",
           "fields": [
+            "about",
             "at",
             "by",
+            "call",
             "due",
             "error",
+            "event",
             "in",
+            "key",
             "message",
             "note",
             "outcome",
+            "output",
             "routine",
-            "thread"
+            "started",
+            "thread",
+            "times"
           ],
           "schema": {
             "type": "object",
             "properties": {
+              "about": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "collection",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "description": "A document, by its collection and id: what a run is about, as it's kept."
+              },
               "at": {
                 "type": "string"
               },
               "by": {
                 "type": "string"
+              },
+              "call": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "input",
+                  "name"
+                ],
+                "additionalProperties": false
               },
               "due": {
                 "type": "string"
@@ -20049,7 +21589,13 @@
               "error": {
                 "type": "string"
               },
+              "event": {
+                "type": "string"
+              },
               "in": {
+                "type": "string"
+              },
+              "key": {
                 "type": "string"
               },
               "message": {
@@ -20060,16 +21606,29 @@
               },
               "outcome": {
                 "enum": [
+                  "running",
                   "sent",
+                  "done",
+                  "waiting",
                   "failed",
-                  "forbidden"
+                  "forbidden",
+                  "refused"
                 ]
+              },
+              "output": {
+                "type": "string"
               },
               "routine": {
                 "type": "string"
               },
+              "started": {
+                "type": "string"
+              },
               "thread": {
                 "type": "string"
+              },
+              "times": {
+                "type": "integer"
               }
             },
             "required": [
@@ -20088,6 +21647,10 @@
             [
               "routine",
               "at"
+            ],
+            [
+              "routine",
+              "key"
             ]
           ],
           "queries": []
@@ -20107,7 +21670,7 @@
       "actions": [
         {
           "name": "routine.create",
-          "summary": "Makes a routine: a message sent to an agent on a schedule, in a space",
+          "summary": "Makes a routine: a message to an agent, a tool or another routine, run in a space on a schedule or when something happens there",
           "input": {
             "type": "object",
             "properties": {
@@ -20123,6 +21686,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "key": {
+                "type": "string",
+                "maxLength": 120
+              },
               "name": {
                 "type": "string",
                 "minLength": 1,
@@ -20134,8 +21701,13 @@
               "post": {
                 "enum": [
                   "new",
-                  "same"
+                  "same",
+                  "card"
                 ]
+              },
+              "routine": {
+                "type": "string",
+                "minLength": 1
               },
               "schedule": {
                 "additionalProperties": false,
@@ -20168,7 +21740,25 @@
                       "weekly",
                       "hours",
                       "once",
-                      "cron"
+                      "cron",
+                      "event"
+                    ]
+                  },
+                  "on": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "minItems": 1,
+                        "type": "array"
+                      }
                     ]
                   },
                   "time": {
@@ -20176,6 +21766,9 @@
                   },
                   "timezone": {
                     "type": "string"
+                  },
+                  "where": {
+                    "type": "object"
                   }
                 },
                 "required": [
@@ -20191,13 +21784,28 @@
               "thread": {
                 "type": "string",
                 "minLength": 1
+              },
+              "tool": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "A tool a routine calls itself, with no agent, and what it's given."
               }
             },
             "required": [
-              "agent",
               "in",
-              "schedule",
-              "text"
+              "schedule"
             ],
             "additionalProperties": false
           },
@@ -20294,6 +21902,11 @@
               "routine": {
                 "type": "string",
                 "minLength": 1
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
               }
             },
             "required": [
@@ -20345,10 +21958,33 @@
         },
         {
           "name": "routine.run",
-          "summary": "Runs a routine now: its message goes to its agent at once",
+          "summary": "Runs a routine now, about a document when it's one that events start",
           "input": {
             "type": "object",
             "properties": {
+              "about": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "collection",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "description": "A document, by its collection and id: what a run is about, as it's kept."
+              },
+              "after": {
+                "type": "string",
+                "minLength": 1
+              },
               "routine": {
                 "type": "string",
                 "minLength": 1
@@ -20373,8 +22009,37 @@
           "helper": "people"
         },
         {
+          "name": "routine.tools",
+          "summary": "The tools a routine in a space can call with no agent",
+          "input": {
+            "type": "object",
+            "properties": {
+              "in": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "in"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
           "name": "routine.update",
-          "summary": "Changes a routine: its name, message, agent, schedule or where it posts",
+          "summary": "Changes a routine: its name, what it does, its schedule or what starts it, where it posts",
           "input": {
             "type": "object",
             "properties": {
@@ -20389,6 +22054,10 @@
                 "type": "string",
                 "maxLength": 120
               },
+              "key": {
+                "type": "string",
+                "maxLength": 120
+              },
               "name": {
                 "type": "string",
                 "minLength": 1,
@@ -20397,10 +22066,15 @@
               "post": {
                 "enum": [
                   "new",
-                  "same"
+                  "same",
+                  "card"
                 ]
               },
               "routine": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runs": {
                 "type": "string",
                 "minLength": 1
               },
@@ -20435,7 +22109,25 @@
                       "weekly",
                       "hours",
                       "once",
-                      "cron"
+                      "cron",
+                      "event"
+                    ]
+                  },
+                  "on": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "minItems": 1,
+                        "type": "array"
+                      }
                     ]
                   },
                   "time": {
@@ -20443,6 +22135,9 @@
                   },
                   "timezone": {
                     "type": "string"
+                  },
+                  "where": {
+                    "type": "object"
                   }
                 },
                 "required": [
@@ -20454,6 +22149,23 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 8000
+              },
+              "tool": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "A tool a routine calls itself, with no agent, and what it's given."
               }
             },
             "required": [
@@ -20534,7 +22246,7 @@
         },
         {
           "name": "schedule_routine",
-          "summary": "Make a routine: a message sent to an agent on a schedule, here, as the person you work for (\"every weekday at 9:00, ask @researcher for the news on X\", \"remind me every Monday to send the report\"). text is what's sent each time, written as the person would ask it; agent defaults to you. Give the person's timezone when you know it (ask when the time matters and you don't); without one, it's UTC. Where it posts: by default back in this chat (reminders, monitoring, anything that reads as one thread). Use post \"new\" when each run is its own piece of work to open later (a daily analysis), and give chat_name. Tell them what you set up, and where it posts. In another space you can work in, give in (its id): a routine there starts a new chat there each run.",
+          "summary": "Make a routine: a message sent to an agent on a schedule, here, as the person you work for (\"every weekday at 9:00, ask @researcher for the news on X\", \"remind me every Monday to send the report\"). text is what's sent each time, written as the person would ask it; agent defaults to you. Give the person's timezone when you know it (ask when the time matters and you don't); without one, it's UTC. Where it posts: by default back in this chat (reminders, monitoring, anything that reads as one thread). Use post \"new\" when each run is its own piece of work to open later (a daily analysis), and give chat_name. Tell them what you set up, and where it posts. In another space you can work in, give in (its id): a routine there starts a new chat there each run. It can also start when something happens there (a card changes) instead of at a time: the person is asked first. {card.title} in text is filled in from what started it.",
           "input": {
             "type": "object",
             "properties": {
@@ -20594,7 +22306,25 @@
                       "weekly",
                       "hours",
                       "once",
-                      "cron"
+                      "cron",
+                      "event"
+                    ]
+                  },
+                  "on": {
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "minItems": 1,
+                        "type": "array"
+                      }
                     ]
                   },
                   "time": {
@@ -20602,13 +22332,16 @@
                   },
                   "timezone": {
                     "type": "string"
+                  },
+                  "where": {
+                    "type": "object"
                   }
                 },
                 "required": [
                   "kind"
                 ],
                 "type": "object",
-                "description": "kind daily, weekdays or weekly (days, 0 = Sunday) take time (24h, \"09:00\"); hours takes every (how many); once takes at (\"2026-11-03T09:00\", in timezone); cron takes cron (five fields). All but hours take timezone (IANA)."
+                "description": "kind daily, weekdays or weekly (days, 0 = Sunday) take time (24h, \"09:00\"); hours takes every (how many); once takes at (\"2026-11-03T09:00\", in timezone); cron takes cron (five fields). All but hours take timezone (IANA). event takes on (the event types that start it: \"card.updated\") and where (a filter on the event: { \"doc.column\": \"done\", \"changed\": \"column\" }), and no time."
               },
               "text": {
                 "type": "string",
@@ -20626,7 +22359,15 @@
       ],
       "views": [],
       "routes": [],
-      "needs": [],
+      "needs": [
+        {
+          "kind": "setting",
+          "path": "routines.runsPerHour",
+          "summary": "",
+          "required": false,
+          "type": "number"
+        }
+      ],
       "emits": [],
       "changes": [
         "routine.created",
@@ -20636,8 +22377,29 @@
         "routineRun.updated",
         "routineRun.deleted"
       ],
-      "listens": [],
-      "processors": [],
+      "listens": [
+        "approval.answered",
+        "routineEvents"
+      ],
+      "processors": [
+        {
+          "name": "routine.answered",
+          "on": [
+            "approval.answered"
+          ],
+          "keyed": true,
+          "as": "routines"
+        },
+        {
+          "name": "routine.start",
+          "on": [
+            "routineEvents"
+          ],
+          "keyed": true,
+          "as": "routines",
+          "start": "now"
+        }
+      ],
       "schedules": [],
       "powers": [
         "guard"
@@ -20648,6 +22410,10 @@
             "routine": {
               "action": "routine.origin"
             }
+          },
+          "routineEvents": {},
+          "routines": {
+            "runsPerHour": {}
           },
           "shared": {
             "routine": {},
@@ -20664,16 +22430,56 @@
               "description": "Name this chat for what you found, once you have: people pick a run from a list by its name (\"Nov 2 · Competitor cut 8%, we hold\"). One short line, with the conclusion."
             },
             "schedule_routine": {
-              "description": "Make a routine: a message sent to an agent on a schedule, here, as the person you work for (\"every weekday at 9:00, ask @researcher for the news on X\", \"remind me every Monday to send the report\"). text is what's sent each time, written as the person would ask it; agent defaults to you. Give the person's timezone when you know it (ask when the time matters and you don't); without one, it's UTC. Where it posts: by default back in this chat (reminders, monitoring, anything that reads as one thread). Use post \"new\" when each run is its own piece of work to open later (a daily analysis), and give chat_name. Tell them what you set up, and where it posts. In another space you can work in, give in (its id): a routine there starts a new chat there each run."
+              "description": "Make a routine: a message sent to an agent on a schedule, here, as the person you work for (\"every weekday at 9:00, ask @researcher for the news on X\", \"remind me every Monday to send the report\"). text is what's sent each time, written as the person would ask it; agent defaults to you. Give the person's timezone when you know it (ask when the time matters and you don't); without one, it's UTC. Where it posts: by default back in this chat (reminders, monitoring, anything that reads as one thread). Use post \"new\" when each run is its own piece of work to open later (a daily analysis), and give chat_name. Tell them what you set up, and where it posts. In another space you can work in, give in (its id): a routine there starts a new chat there each run. It can also start when something happens there (a card changes) instead of at a time: the person is asked first. {card.title} in text is filled in from what started it."
             }
           }
         },
-        "reads": []
+        "reads": [
+          {
+            "kind": "routineEvents",
+            "found": [
+              "check",
+              "source"
+            ]
+          },
+          {
+            "kind": "routines",
+            "found": [
+              "source"
+            ]
+          },
+          {
+            "kind": "shared",
+            "found": [
+              "source"
+            ]
+          }
+        ]
       },
       "adapters": {},
       "workers": [],
-      "check": null,
-      "settings": [],
+      "check": {
+        "reads": [
+          "routineEvents"
+        ],
+        "asks": []
+      },
+      "settings": [
+        {
+          "kind": "routines",
+          "type": "RoutineSettings",
+          "inContract": true,
+          "fields": [
+            {
+              "name": "runsPerHour",
+              "type": "number",
+              "optional": true,
+              "secret": false
+            }
+          ],
+          "doc": "The `routines` resource: the most times an hour events and other routines start each one."
+        }
+      ],
       "listing": {
         "listable": true,
         "problems": [],
@@ -23247,10 +25053,12 @@
             "icon",
             "in",
             "instructions",
+            "integrations",
             "like",
             "model",
             "name",
             "off",
+            "outside",
             "tools"
           ],
           "schema": {
@@ -23277,6 +25085,12 @@
               "instructions": {
                 "type": "string"
               },
+              "integrations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "like": {
                 "type": "string"
               },
@@ -23287,6 +25101,9 @@
                 "type": "string"
               },
               "off": {
+                "type": "boolean"
+              },
+              "outside": {
                 "type": "boolean"
               },
               "tools": {
@@ -23413,6 +25230,17 @@
               "instructions": {
                 "type": "string"
               },
+              "integrations": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "maxItems": 100
+              },
               "like": {
                 "type": "string"
               },
@@ -23424,6 +25252,9 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60
+              },
+              "outside": {
+                "const": true
               },
               "tools": {
                 "type": "array",
@@ -23675,6 +25506,17 @@
               },
               "instructions": {
                 "type": "string"
+              },
+              "integrations": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "maxItems": 100
               },
               "like": {
                 "type": "string"
@@ -23928,6 +25770,12 @@
         "reads": [
           {
             "kind": "agentKinds",
+            "found": [
+              "source"
+            ]
+          },
+          {
+            "kind": "agentPanels",
             "found": [
               "source"
             ]
@@ -24971,7 +26819,7 @@
     {
       "format": 1,
       "name": "usage",
-      "summary": "The usage ledger: records, rating, totals, rollups and re-rating.",
+      "summary": "What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections.",
       "requires": [],
       "package": {
         "name": "pairz",
@@ -24983,34 +26831,36 @@
         {
           "name": "usage",
           "summary": "",
-          "kind": "records",
+          "kind": "usage",
           "fields": [
-            "adjusts",
             "at",
             "catalog",
+            "corrects",
             "cost",
             "costs",
-            "kind",
-            "meter",
+            "event",
+            "failed",
             "price",
             "prices",
             "quantities",
             "rated",
+            "rule",
             "saved",
             "subject",
             "tags",
+            "type",
             "unpriced"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "adjusts": {
-                "type": "string"
-              },
               "at": {
                 "type": "string"
               },
               "catalog": {
+                "type": "string"
+              },
+              "corrects": {
                 "type": "string"
               },
               "cost": {
@@ -25022,11 +26872,11 @@
                   "type": "number"
                 }
               },
-              "kind": {
+              "event": {
                 "type": "string"
               },
-              "meter": {
-                "type": "string"
+              "failed": {
+                "type": "boolean"
               },
               "price": {
                 "type": "number"
@@ -25045,6 +26895,9 @@
               },
               "rated": {
                 "type": "object"
+              },
+              "rule": {
+                "type": "string"
               },
               "saved": {
                 "type": "object",
@@ -25066,6 +26919,9 @@
                   "type": "string"
                 }
               },
+              "type": {
+                "type": "string"
+              },
               "unpriced": {
                 "type": "array",
                 "items": {
@@ -25075,9 +26931,10 @@
             },
             "required": [
               "at",
-              "meter",
+              "event",
               "quantities",
-              "subject"
+              "subject",
+              "type"
             ]
           },
           "durable": true,
@@ -25085,35 +26942,16 @@
           "private": [],
           "shared": false,
           "vectors": [],
-          "indexes": [
-            [
-              "at"
-            ],
-            [
-              "meter",
-              "at"
-            ],
-            [
-              "subject",
-              "at"
-            ],
-            [
-              "tags.thread",
-              "at"
-            ],
-            [
-              "tags.turn"
-            ]
-          ],
+          "indexes": [],
           "queries": [
             {
               "name": "list",
-              "summary": "The usage records matching a filter, newest first",
+              "summary": "What was used, matching a filter, newest first",
               "internal": true
             },
             {
               "name": "totals",
-              "summary": "Totals of the usage records matching a filter, grouped by fields",
+              "summary": "Totals of what was used, matching a filter, grouped by fields",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -25173,25 +27011,28 @@
           "kind": "documents",
           "fields": [
             "catalog",
+            "corrects",
             "cost",
             "costs",
             "day",
-            "kind",
-            "meter",
+            "failed",
             "n",
             "price",
             "prices",
             "quantities",
-            "rated",
             "saved",
             "subject",
             "tags",
+            "type",
             "unpriced"
           ],
           "schema": {
             "type": "object",
             "properties": {
               "catalog": {
+                "type": "string"
+              },
+              "corrects": {
                 "type": "string"
               },
               "cost": {
@@ -25206,11 +27047,8 @@
               "day": {
                 "type": "string"
               },
-              "kind": {
-                "type": "string"
-              },
-              "meter": {
-                "type": "string"
+              "failed": {
+                "type": "boolean"
               },
               "n": {
                 "type": "integer"
@@ -25228,14 +27066,6 @@
                 "type": "object",
                 "additionalProperties": {
                   "type": "number"
-                }
-              },
-              "rated": {
-                "type": "object",
-                "properties": {
-                  "price": {
-                    "type": "string"
-                  }
                 }
               },
               "saved": {
@@ -25258,6 +27088,9 @@
                   "type": "string"
                 }
               },
+              "type": {
+                "type": "string"
+              },
               "unpriced": {
                 "type": "array",
                 "items": {
@@ -25267,10 +27100,10 @@
             },
             "required": [
               "day",
-              "meter",
               "n",
               "quantities",
-              "subject"
+              "subject",
+              "type"
             ]
           },
           "durable": true,
@@ -25283,7 +27116,7 @@
               "day"
             ],
             [
-              "meter",
+              "type",
               "day"
             ],
             [
@@ -25341,7 +27174,7 @@
         },
         {
           "name": "usage.close",
-          "summary": "Rolls up whole days of the ledger, so totals over them read each day's groups",
+          "summary": "Rolls up whole days of use, so totals over them read each day's groups",
           "input": {
             "type": "object",
             "properties": {
@@ -25359,6 +27192,47 @@
           "recorded": true,
           "private": [],
           "internal": true
+        },
+        {
+          "name": "usage.correct",
+          "summary": "Puts right what one use was charged or cost (a refund: charged nothing), once",
+          "input": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "number",
+                "minimum": 0
+              },
+              "entry": {
+                "type": "string",
+                "minLength": 1
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "entry"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
         },
         {
           "name": "usage.org",
@@ -25406,9 +27280,6 @@
               "catalog": {
                 "type": "string"
               },
-              "meter": {
-                "type": "string"
-              },
               "quantities": {
                 "type": "object",
                 "additionalProperties": {
@@ -25417,12 +27288,15 @@
               },
               "subject": {
                 "type": "string"
+              },
+              "type": {
+                "type": "string"
               }
             },
             "required": [
-              "meter",
               "quantities",
-              "subject"
+              "subject",
+              "type"
             ],
             "additionalProperties": false
           },
@@ -25453,9 +27327,6 @@
                     "catalog": {
                       "type": "string"
                     },
-                    "meter": {
-                      "type": "string"
-                    },
                     "quantities": {
                       "type": "object",
                       "additionalProperties": {
@@ -25464,12 +27335,15 @@
                     },
                     "subject": {
                       "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "meter",
                     "quantities",
-                    "subject"
+                    "subject",
+                    "type"
                   ],
                   "additionalProperties": false
                 }
@@ -25481,63 +27355,6 @@
             "additionalProperties": false
           },
           "recorded": false,
-          "private": [],
-          "internal": true
-        },
-        {
-          "name": "usage.record",
-          "summary": "Records a use in the ledger, rated",
-          "input": {
-            "type": "object",
-            "properties": {
-              "at": {
-                "type": "string"
-              },
-              "catalog": {
-                "type": "string"
-              },
-              "meter": {
-                "type": "string"
-              },
-              "quantities": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "number"
-                }
-              },
-              "subject": {
-                "type": "string"
-              },
-              "tags": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "meter",
-              "quantities",
-              "subject"
-            ],
-            "additionalProperties": false
-          },
-          "recorded": false,
-          "private": [],
-          "internal": true
-        },
-        {
-          "name": "usage.rerate",
-          "summary": "Appends adjustments for what today's rates would change, never changing a record",
-          "input": {
-            "type": "object",
-            "properties": {
-              "filter": {
-                "type": "object"
-              }
-            }
-          },
-          "recorded": true,
           "private": [],
           "internal": true
         }
@@ -25556,7 +27373,7 @@
         {
           "kind": "setting",
           "path": "usage.categories",
-          "summary": "What each category holds, by name: its meters (`CATEGORIES` unless said).",
+          "summary": "What each category holds, by name: its types (`CATEGORIES` unless said).",
           "required": false,
           "type": "Categories"
         },
@@ -25566,16 +27383,30 @@
           "summary": "Whoever keeps an org's plan: the Action naming its price list among `resources.priceLists` (none: `resources.price`). Answers its name or null.",
           "required": false,
           "type": "string"
-        },
-        {
-          "kind": "setting",
-          "path": "usage.spent",
-          "summary": "The Action told what each use was charged (`{ price }`), before it's recorded, so what's left is known without reading the ledger.",
-          "required": false,
-          "type": "string"
         }
       ],
-      "emits": [],
+      "emits": [
+        {
+          "type": "usage.corrected",
+          "summary": "What a use cost or was charged, put right: its own entry holds the difference",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entry"
+            ],
+            "additionalProperties": false
+          },
+          "internal": true
+        }
+      ],
       "changes": [],
       "listens": [],
       "processors": [],
@@ -25583,7 +27414,7 @@
         {
           "name": "usage.close",
           "when": "cron 10 0 * * * (UTC)",
-          "summary": "Rolls up whole days of the ledger, so totals over them read each day's groups",
+          "summary": "Rolls up whole days of use, so totals over them read each day's groups",
           "call": "usage.close",
           "cron": "10 0 * * *"
         }
@@ -25592,7 +27423,7 @@
       "resources": {
         "provides": {
           "modelUse": {
-            "ledger": {}
+            "usage": {}
           },
           "usage": {
             "categories": {},
@@ -25660,7 +27491,7 @@
               "name": "categories",
               "type": "Categories",
               "optional": true,
-              "doc": "What each category holds, by name: its meters (`CATEGORIES` unless said).",
+              "doc": "What each category holds, by name: its types (`CATEGORIES` unless said).",
               "secret": false
             },
             {
@@ -25668,13 +27499,6 @@
               "type": "string",
               "optional": true,
               "doc": "Whoever keeps an org's plan: the Action naming its price list among `resources.priceLists` (none: `resources.price`). Answers its name or null.",
-              "secret": false
-            },
-            {
-              "name": "spent",
-              "type": "string",
-              "optional": true,
-              "doc": "The Action told what each use was charged (`{ price }`), before it's recorded, so what's left is known without reading the ledger.",
               "secret": false
             }
           ]
@@ -29354,7 +31178,60 @@
       "resources": {
         "provides": {
           "words": {
+            "boards.addField": {},
+            "boards.addOption": {},
+            "boards.addingCard": {},
+            "boards.bringBack": {},
+            "boards.cancel": {},
+            "boards.changingBoard": {},
+            "boards.changingCard": {},
+            "boards.checkbox": {},
+            "boards.choice": {},
+            "boards.clearValue": {},
+            "boards.close": {},
+            "boards.date": {},
+            "boards.fieldHolds": {},
+            "boards.fieldName": {},
+            "boards.fieldNamePlaceholder": {},
+            "boards.fieldNumber": {},
+            "boards.fieldRequired": {},
+            "boards.fieldRequiredFirst": {},
+            "boards.fields": {},
+            "boards.fieldsAbout": {},
+            "boards.fieldsMenu": {},
+            "boards.fieldsOf": {},
+            "boards.inUse": {},
+            "boards.inUseConfirm": {},
+            "boards.inUseKeep": {},
+            "boards.link": {},
+            "boards.lookingAtBoards": {},
+            "boards.makingBoard": {},
+            "boards.moveDown": {},
+            "boards.moveUp": {},
+            "boards.movingCard": {},
+            "boards.nameNeeded": {},
+            "boards.needed": {},
+            "boards.no": {},
+            "boards.noValue": {},
+            "boards.notLink": {},
+            "boards.notNumber": {},
+            "boards.number": {},
+            "boards.oldChoice": {},
+            "boards.openLink": {},
+            "boards.optionNeeded": {},
+            "boards.optionNumber": {},
+            "boards.options": {},
+            "boards.readingBoard": {},
+            "boards.save": {},
             "boards.tab": {},
+            "boards.takeOff": {},
+            "boards.takenOff": {},
+            "boards.takenOffAbout": {},
+            "boards.text": {},
+            "boards.thisField": {},
+            "boards.thisOption": {},
+            "boards.workingOnBoard": {},
+            "boards.yes": {},
             "documents.tab": {}
           }
         },

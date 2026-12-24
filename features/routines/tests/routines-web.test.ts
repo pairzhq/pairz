@@ -157,7 +157,10 @@ test("what a routine says of what started it", () => {
   // Only what's the document's own: never what every object has.
   assertEquals(filled("{doc.constructor}{doc.title.length}", about), "");
   assertEquals(
-    filledIn({ a: "{card.n}", b: "{card.who}", c: "{card.gone}", d: ["{card.gone}", "#{doc.n}"] }, about),
+    filledIn(
+      { a: "{card.n}", b: "{card.who}", c: "{card.gone}", d: ["{card.gone}", "#{doc.n}"] },
+      about,
+    ),
     { a: 3, b: { id: 7 }, d: ["#3"] },
   );
   assertEquals(

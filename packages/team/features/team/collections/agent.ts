@@ -14,6 +14,10 @@
  * of the app's agents: it takes that one's model, where the app chooses
  * models (tiers).
  *
+ * One from outside (`outside`: installed, made by someone its people don't
+ * know) stays so for good: chat holds its work to less, and nothing here
+ * takes the mark off.
+ *
  * Its queries:
  *
  * - `known`: every agent the asker has met, to add one where they work:
@@ -44,6 +48,10 @@ interface AgentFields {
   // (`{ add, remove }`); a whole list there, saved before rc.83, reads as the app's plus what it
   // has beyond them, and is kept as changes when it's next saved.
   tools?: string[] | { add?: string[]; remove?: string[] };
+  // The integrations it may use, by their ids (mcpClient's); not said, all its person has.
+  integrations?: string[];
+  // It came from outside, and is held to less (chat's `Agent.outside`): said as it's made.
+  outside?: boolean;
   // An emoji it's shown with.
   icon?: string;
   // Where it was made: who manage that space change it; `*`, the org's own.

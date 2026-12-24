@@ -127,9 +127,7 @@ export function RoutineForm(
           ...(draft.does === "routine" ? { routine: draft.routine } : workOf(draft, given)),
           schedule: givenOf(picking),
           post,
-          ...(post !== "same" && draft.chatName?.trim()
-            ? { chatName: draft.chatName.trim() }
-            : {}),
+          ...(post !== "same" && draft.chatName?.trim() ? { chatName: draft.chatName.trim() } : {}),
         });
       done(made.routine);
     } catch (e) {
@@ -217,7 +215,11 @@ export function RoutineForm(
                     ))}
                   </div>
                 )
-                : <p className="routine-note">No agent answers in this space yet: add one first.</p>}
+                : (
+                  <p className="routine-note">
+                    No agent answers in this space yet: add one first.
+                  </p>
+                )}
               {shown("agent") ? <p className="routine-error">{shown("agent")}</p> : null}
             </div>
           </>
@@ -319,7 +321,12 @@ export function RoutineForm(
               {valid
                 ? (
                   <>
-                    : “{chatTitle({ name: named, chatName: draft.chatName, schedule: valid, post })}”.
+                    : “{chatTitle({
+                      name: named,
+                      chatName: draft.chatName,
+                      schedule: valid,
+                      post,
+                    })}”.
                   </>
                 )
                 : "."} The agent can rename it for what it found.

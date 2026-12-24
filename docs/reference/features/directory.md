@@ -22,7 +22,8 @@ import { directory } from "@pairz/directory";
 It knows who signs in (the identity feature's people, by their sign-in method), which orgs each
 belongs to, invitations to orgs by email, where each org lives, the hosts orgs claimed (a custom
 domain, an app's; or a name, a first label on every domain: a published app's, a preview's;
-`orgHost.resolve` says whose), and platform staff. An org's own data (its people's roles, spaces,
+`orgHost.resolve` says whose), and platform staff; the partners whose links bring people to the app;
+and the plugin versions staff approved to set prices. An org's own data (its people's roles, spaces,
 conversations) lives in the org: each is a runtime of its own, opened on its first use and closed
 when idle (the app's `runtimes(open)`, in `directory.orgs`), with `directoryMember(dir, org)` among
 its features.
@@ -39,14 +40,16 @@ else, untouched, to the org's runtime:
 
 Its own: `GET /orgs`, `POST /orgs`, `POST /orgs/enter`, `POST
 /orgs/invites/answer`, `POST /signout`
-out of every org, and staff's download of an org's rows, `GET
+out of every org, a partner's link, `GET /join/<partner>`, which remembers who brought someone until
+they make an org, and staff's download of an org's rows, `GET
 /console/orgs/<id>/export`. Staff's
 console calls the rest as the staff member, over the directory's REST API (`org.list`,
-`org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`, `code.create`, `code.revoke`:
-see lib/staff.ts). People sign in at the directory, with its features' routes (`/signin/google`,
-`/signin/dev`); its session is identity's, in the `dir` cookie (`__Host-dir` wherever it's Secure);
-which org a browser is in, `org`; each org's session, `s_<org>`. Today's names, so nobody signs in
-again.
+`org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`, `code.create`, `code.revoke`,
+`partner.list`, `partner.create`, `partner.change`, `partner.end`, `pluginVersion.list`,
+`pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
+directory, with its features' routes (`/signin/google`, `/signin/dev`); its session is identity's,
+in the `dir` cookie (`__Host-dir` wherever it's Secure); which org a browser is in, `org`; each
+org's session, `s_<org>`. Today's names, so nobody signs in again.
 
 ```ts
 import { identity } from "pairz/features/identity";
@@ -78,38 +81,49 @@ Deno.serve(dir.fetch);
 
 ## What it keeps
 
-It keeps 6 collections, each on the record: every change to one is an event.
+It keeps 8 collections, each on the record: every change to one is an event.
 
-| Collection   | Kept as   | Fields                                                                                  |
-| ------------ | --------- | --------------------------------------------------------------------------------------- |
-| `creditCode` | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until` |
-| `invite`     | documents | `at`, `by`, `email`, `from`, `org`, `role`                                              |
-| `membership` | documents | `at`, `entered`, `org`, `person`, `role`                                                |
-| `org`        | documents | `at`, `by`, `kind`, `name`, `placement`, `summary`, `suspended`                         |
-| `orgHost`    | documents | `at`, `org`, `preview`, `target`                                                        |
-| `staff`      | documents | `at`                                                                                    |
+| Collection      | Kept as   | Fields                                                                                  |
+| --------------- | --------- | --------------------------------------------------------------------------------------- |
+| `creditCode`    | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until` |
+| `invite`        | documents | `at`, `by`, `email`, `from`, `org`, `role`                                              |
+| `membership`    | documents | `at`, `entered`, `org`, `person`, `role`                                                |
+| `org`           | documents | `at`, `by`, `kind`, `name`, `partner`, `placement`, `summary`, `suspended`              |
+| `orgHost`       | documents | `at`, `org`, `preview`, `target`                                                        |
+| `partner`       | documents | `at`, `by`, `ended`, `org`, `plugin`, `plugins`, `terms`, `title`                       |
+| `pluginVersion` | documents | `at`, `by`, `plugin`, `version`, `withdrawn`, `withdrawnBy`                             |
+| `staff`         | documents | `at`                                                                                    |
 
 Its named queries read for callers, as the rules let them:
 
-| Query             | Who outside runs it |
-| ----------------- | ------------------- |
-| `org.info`        | the app's code      |
-| `orgHost.resolve` | the app's code      |
+| Query                    | Who outside runs it |
+| ------------------------ | ------------------- |
+| `org.info`               | the app's code      |
+| `orgHost.resolve`        | the app's code      |
+| `partner.joinable`       | the app's code      |
+| `pluginVersion.approved` | the app's code      |
 
 ## What it lets callers do
 
-Of its 22 Actions, people may call 8; agents, contacts and someone signed out may call none.
+Of its 29 Actions, people may call 15; agents, contacts and someone signed out may call none.
 
-| Action        | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                              |
-| ------------- | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------------------- |
-| `code.create` | yes    | no    | no      | no     | no  | no      | Makes a gift code of credits; it's shown this once.                                       |
-| `code.list`   | yes    | no    | no      | no     | no  | no      | Gift codes, newest first.                                                                 |
-| `code.revoke` | yes    | no    | no      | no     | no  | no      | Takes back a gift code nobody has claimed.                                                |
-| `org.delete`  | yes    | no    | no      | no     | no  | no      | Forgets an org: it, who belonged, its invitations and hosts (its rows are dropped apart). |
-| `org.list`    | yes    | no    | no      | no     | no  | no      | Every org, newest first, with what each last reported: for staff's console.               |
-| `org.place`   | yes    | no    | no      | no     | no  | no      | Says where an org's rows now live (after they were moved there).                          |
-| `org.rename`  | yes    | no    | no      | no     | no  | no      | Renames an org.                                                                           |
-| `org.suspend` | yes    | no    | no      | no     | no  | no      | Suspends an org (nobody but staff goes in) or lifts it.                                   |
+| Action                   | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                              |
+| ------------------------ | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------------------- |
+| `code.create`            | yes    | no    | no      | no     | no  | no      | Makes a gift code of credits; it's shown this once.                                       |
+| `code.list`              | yes    | no    | no      | no     | no  | no      | Gift codes, newest first.                                                                 |
+| `code.revoke`            | yes    | no    | no      | no     | no  | no      | Takes back a gift code nobody has claimed.                                                |
+| `org.delete`             | yes    | no    | no      | no     | no  | no      | Forgets an org: it, who belonged, its invitations and hosts (its rows are dropped apart). |
+| `org.list`               | yes    | no    | no      | no     | no  | no      | Every org, newest first, with what each last reported: for staff's console.               |
+| `org.place`              | yes    | no    | no      | no     | no  | no      | Says where an org's rows now live (after they were moved there).                          |
+| `org.rename`             | yes    | no    | no      | no     | no  | no      | Renames an org.                                                                           |
+| `org.suspend`            | yes    | no    | no      | no     | no  | no      | Suspends an org (nobody but staff goes in) or lifts it.                                   |
+| `partner.change`         | yes    | no    | no      | no     | no  | no      | Changes a partner's title, plugins and share, from now on.                                |
+| `partner.create`         | yes    | no    | no      | no     | no  | no      | Makes an org a partner, with a link that brings people to the app.                        |
+| `partner.end`            | yes    | no    | no      | no     | no  | no      | Ends a partner's link or opens it again; the orgs it brought stay its orgs.               |
+| `partner.list`           | yes    | no    | no      | no     | no  | no      | Every partner, newest first, with how many orgs its link brought.                         |
+| `pluginVersion.approve`  | yes    | no    | no      | no     | no  | no      | Approves an exact version of a plugin, by its content's hash, to set prices.              |
+| `pluginVersion.list`     | yes    | no    | no      | no     | no  | no      | The plugin versions approved to set prices, newest first.                                 |
+| `pluginVersion.withdraw` | yes    | no    | no      | no     | no  | no      | Takes back the approval of an exact version of a plugin.                                  |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
@@ -137,32 +151,39 @@ Only the app's own code calls `code.claim`, `host.claim`, `host.free`, `host.rel
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action          | Required                              | Optional                     |
-| --------------- | ------------------------------------- | ---------------------------- |
-| `code.claim`    | `code`, `org`, `person`               |                              |
-| `code.create`   | `amount`, `by`                        | `expires`, `note`, `until`   |
-| `code.list`     | nothing                               |                              |
-| `code.revoke`   | `id`                                  |                              |
-| `host.claim`    | `host`, `org`                         | `preview`, `target`          |
-| `host.free`     | `host`, `org`                         |                              |
-| `host.release`  | `host`, `org`                         |                              |
-| `invite.answer` | `accept`, `email`, `invite`, `person` |                              |
-| `invite.cancel` | `email`, `org`                        |                              |
-| `invite.mine`   | `email`                               |                              |
-| `invite.org`    | `org`                                 |                              |
-| `invite.send`   | `by`, `email`, `org`, `role`          | `from`                       |
-| `org.create`    | `by`, `name`                          | `id`, `kind`                 |
-| `org.delete`    | `org`                                 | `confirm`                    |
-| `org.enter`     | `org`, `person`                       | `email`, `staff`             |
-| `org.leave`     | `org`, `person`                       |                              |
-| `org.list`      |                                       | `limit`, `skip`              |
-| `org.mine`      | `person`                              | `email`                      |
-| `org.place`     | `org`, `placement`                    |                              |
-| `org.rename`    | `name`, `org`                         |                              |
-| `org.report`    | `org`                                 | `active`, `people`, `spaces` |
-| `org.suspend`   | `org`, `suspended`                    |                              |
+| Action                   | Required                              | Optional                     |
+| ------------------------ | ------------------------------------- | ---------------------------- |
+| `code.claim`             | `code`, `org`, `person`               |                              |
+| `code.create`            | `amount`, `by`                        | `expires`, `note`, `until`   |
+| `code.list`              | nothing                               |                              |
+| `code.revoke`            | `id`                                  |                              |
+| `host.claim`             | `host`, `org`                         | `preview`, `target`          |
+| `host.free`              | `host`, `org`                         |                              |
+| `host.release`           | `host`, `org`                         |                              |
+| `invite.answer`          | `accept`, `email`, `invite`, `person` |                              |
+| `invite.cancel`          | `email`, `org`                        |                              |
+| `invite.mine`            | `email`                               |                              |
+| `invite.org`             | `org`                                 |                              |
+| `invite.send`            | `by`, `email`, `org`, `role`          | `from`                       |
+| `org.create`             | `by`, `name`                          | `id`, `kind`, `partner`      |
+| `org.delete`             | `org`                                 | `confirm`                    |
+| `org.enter`              | `org`, `person`                       | `email`, `staff`             |
+| `org.leave`              | `org`, `person`                       |                              |
+| `org.list`               |                                       | `limit`, `skip`              |
+| `org.mine`               | `person`                              | `email`                      |
+| `org.place`              | `org`, `placement`                    |                              |
+| `org.rename`             | `name`, `org`                         |                              |
+| `org.report`             | `org`                                 | `active`, `people`, `spaces` |
+| `org.suspend`            | `org`, `suspended`                    |                              |
+| `partner.change`         | `partner`, `terms`, `title`           | `plugin`, `plugins`          |
+| `partner.create`         | `org`, `partner`, `title`             | `plugin`, `plugins`, `terms` |
+| `partner.end`            | `ended`, `partner`                    |                              |
+| `partner.list`           | nothing                               |                              |
+| `pluginVersion.approve`  | `hash`, `plugin`, `version`           |                              |
+| `pluginVersion.list`     | nothing                               |                              |
+| `pluginVersion.withdraw` | `hash`                                |                              |
 
-It answers 11 routes over HTTP:
+It answers 12 routes over HTTP:
 
 | Method    | Path                        |
 | --------- | --------------------------- |
@@ -171,6 +192,7 @@ It answers 11 routes over HTTP:
 | GET       | `/__copilotz/hosts/resolve` |
 | GET       | `/__pairz/hosts/resolve`    |
 | GET       | `/console/orgs/:org/export` |
+| GET, HEAD | `/join/*`                   |
 | ANY       | `/o/:org`                   |
 | ANY       | `/o/:org/*`                 |
 | GET, POST | `/orgs`                     |
@@ -192,6 +214,7 @@ You set it in `resources.directory`.
 | ---------------------- | ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `directory.pool`       | `string`     | no       | The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its placement.                                                             |
 | `directory.staff`      | `string[]`   | no       | The emails of platform staff to start with.                                                                                                                        |
+| `directory.partners`   | `object`     | no       | The share a new partner gets unless staff say another; none: staff say each one's.                                                                                 |
 | `directory.orgs`       | `Runtimes`   | no       | The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them. |
 | `directory.lobby`      | `object`     | no       | What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).   |
 | `directory.operations` | `Operations` | no       | What staff may do to an org's rows: move them to another placement, export them, drop them.                                                                        |
@@ -207,13 +230,14 @@ install it beside `pairz`.
 
 ## Listing
 
-It breaks 11 listing rules as it is:
+It breaks 12 listing rules as it is:
 
 - Route "_://_:_/_" takes whole hosts, not paths under /directory.
 - Route "/*" isn't under /directory.
 - Route "/__copilotz/hosts/resolve" isn't under /directory.
 - Route "/__pairz/hosts/resolve" isn't under /directory.
 - Route "/console/orgs/:org/export" isn't under /directory.
+- Route "/join/*" isn't under /directory.
 - Route "/o/:org" isn't under /directory.
 - Route "/o/:org/*" isn't under /directory.
 - Route "/orgs" isn't under /directory.

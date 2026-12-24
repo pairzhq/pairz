@@ -264,11 +264,12 @@ function Routines(
               {standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
             </span>
             <span className="routines-row-when">
-              {whenSaid(r.schedule, starts, { here })} · {r.tool
-                ? say("usesTool", { tool: r.tool.name })
-                : r.routine
-                ? say("runsRoutine")
-                : <>asks <b>{named(r.agent!)}</b></>}
+              {whenSaid(r.schedule, starts, { here })} ·{" "}
+              {r.tool ? say("usesTool", { tool: r.tool.name }) : r.routine ? say("runsRoutine") : (
+                <>
+                  asks <b>{named(r.agent!)}</b>
+                </>
+              )}
             </span>
             {next
               ? <span className="routines-row-soon">Next {soon(next, zone, { now })}</span>

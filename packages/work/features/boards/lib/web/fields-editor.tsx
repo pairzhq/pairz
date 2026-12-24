@@ -204,8 +204,7 @@ function Options(
           placeholder={say("optionNumber", { n: i + 1 })}
           maxLength={60}
           value={option.name}
-          onChange={(event) =>
-            onChange(options.with(i, { ...option, name: event.target.value }))}
+          onChange={(event) => onChange(options.with(i, { ...option, name: event.target.value }))}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
             event.preventDefault();

@@ -514,9 +514,7 @@ function RoutinePage(
                 </dd>
                 <dt>Posts</dt>
                 <dd>
-                  {r.routine
-                    ? <span>{say("postsRoutine")}</span>
-                    : r.post === "same"
+                  {r.routine ? <span>{say("postsRoutine")}</span> : r.post === "same"
                     ? (
                       <span>
                         Always in the same chat

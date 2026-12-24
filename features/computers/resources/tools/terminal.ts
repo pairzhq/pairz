@@ -33,6 +33,7 @@ const NOTE = "You'll be told in this chat when it ends: go on with other work, o
   "turn, rather than check on it.";
 
 export default tool({
+  outside: false,
   // Used most turns: offered as itself even where tools are many (chat's toolSearch).
   always: true,
   description: "Runs a command in your own shell on your person's computer, in this space's " +

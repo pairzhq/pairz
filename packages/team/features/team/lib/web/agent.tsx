@@ -11,7 +11,8 @@
  * version of it, its model still the tier's) and take it off the team;
  * anyone else reads it, and a space's manager starts a new agent from one.
  * Its menu adds it to another space they manage, and has it answer new chats
- * where the person is.
+ * where the person is. Other front ends show more of it under what it's told
+ * (`agentPanels`: the integrations it may use).
  */
 import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
@@ -26,6 +27,7 @@ import {
   go,
   Icon,
   IconButton,
+  LazyView,
   LongText,
   Menu,
   type MenuItem,
@@ -39,6 +41,7 @@ import {
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { runs, useStanding } from "pairz/features/web-shell/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
+import type { AgentPanel } from "../../contract.ts";
 import { KindField, type KindOption } from "./agent-describe.tsx";
 import { spaceStep } from "./agent-steps.tsx";
 import { agentPath, listed, type Options, shownAs } from "./agents.ts";
@@ -123,14 +126,21 @@ export const agentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
           agents: k.agents.map((a) => a.name),
         }))}
         editing={query.edit === "1"}
+        panels={panelsOf(ctx.resources.agentPanels)}
         call={ctx.call}
       />
     </>
   );
 };
 
+/** The Views an `agentPanels` resource draws on an agent's page, in order. */
+const panelsOf = (given: unknown) =>
+  Object.entries((given ?? {}) as Record<string, AgentPanel | null>)
+    .flatMap(([key, panel]) => panel?.view ? [{ ...panel, key }] : [])
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
+
 function AgentPage(
-  { id, agent, here, answers, places, seats, options, kinds, editing: asked, call }: {
+  { id, agent, here, answers, places, seats, options, kinds, editing: asked, panels, call }: {
     id: string;
     agent: Agent;
     /** The space the person is in. */
@@ -145,6 +155,8 @@ function AgentPage(
     kinds?: KindOption[];
     /** The address asks for it changed (`?edit=1`). */
     editing: boolean;
+    /** What other front ends show of it (`agentPanels`). */
+    panels: (AgentPanel & { key: string })[];
     call: Call;
   },
 ): ReactNode {
@@ -265,6 +277,7 @@ function AgentPage(
                 {home ? say("madeIn", { place: placeName(home) }) : say("madeElsewhere")}
               </Badge>
             )}
+          {agent.outside ? <Badge tone="warning">{say("fromOutside")}</Badge> : null}
           {answers && here ? <Badge tone="success">{say("answersNewChatsHere")}</Badge> : null}
         </>
       }
@@ -427,6 +440,20 @@ function AgentPage(
                 ]}
               />
             </section>
+            {panels.map((p) => (
+              <LazyView
+                key={p.key}
+                kind={p.view}
+                item={{ _id: id }}
+                hints={{
+                  agent,
+                  edits,
+                  save: (integrations: string[] | null) =>
+                    call("agent.update", { agent: id, integrations }),
+                }}
+                fallback={null}
+              />
+            ))}
           </div>
         )}
       {edits

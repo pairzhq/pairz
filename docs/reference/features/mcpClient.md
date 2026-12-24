@@ -25,6 +25,12 @@ for each person (ready, as whom; needs them; needs its setup; waits on a manager
 rule, `mcp.here`'s. The app is the client: tokens stay here, never on a computer, and every engine
 gets the tools through chat's one tool path.
 
+A tool its server doesn't say only reads asks its person first. An agent uses the integrations its
+settings list (`integrations`; all, when absent; none, for one from outside that lists none),
+checked where tools are listed and where they're called. An entry may say what its tools use that's
+paid for (`mcp.add`'s `usage`): each call that did has it on its event, as `ctx.use` puts it there,
+and never at a price its server names.
+
 ```ts
 features: [
   models,
@@ -50,7 +56,7 @@ It keeps 5 collections.
 | `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `url`, `verifier`                                                                                                                                                         |
 | `mcpPolicy`       | documents                  | `spaces`                                                                                                                                                                                                                                                                                                             |
 | `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                                                              |
-| `mcpServer`       | documents                  | `approved`, `asked`, `by`, `clientId`, `in`, `mode`, `name`, `setup`, `status`, `tools`, `url`; private: `secret`                                                                                                                                                                                                    |
+| `mcpServer`       | documents                  | `approved`, `asked`, `by`, `clientId`, `in`, `mode`, `name`, `setup`, `status`, `tools`, `url`, `usage`; private: `secret`                                                                                                                                                                                           |
 
 ## What it lets callers do
 
@@ -82,7 +88,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required                        | Optional                                                                                 |
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `mode`                                                       |
+| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `mode`, `usage`                                              |
 | `mcp.approve`    | `yes`                           | `connection`, `server`, `tools`                                                          |
 | `mcp.authorize`  | `connection`                    |                                                                                          |
 | `mcp.callback`   |                                 | `code`, `error`, `iss`, `state`                                                          |

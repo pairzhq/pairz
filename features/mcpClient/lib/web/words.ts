@@ -101,6 +101,28 @@ export const say = defineWords("mcpClient", {
   reasonChanged: "{name}'s address or client changed. Sign in again to keep using it.",
   reasonSignedOut: "{name} wants a sign-in before agents can use it.",
 
+  // What the person lets agents do without asking, and what one asks
+  allowedTitle: "What you let agents do without asking",
+  allowedUse: "{agent} may use {tool}",
+  allowedAlways: "in any conversation",
+  allowedThread: "in one conversation",
+  allowedRoutine: "when your routine runs",
+  takeBack: "Take back",
+  wantsToUse: "{agent} wants to use {tool} in {app}",
+  inSideThread: "in a side thread",
+  wouldGive: "What it would send",
+
+  // On an agent's page: which it may use
+  agentApps: "Integrations",
+  agentAppsChange: "Change",
+  agentAppsAll: "All those the person it works for has connected",
+  agentAppsListed: "Only these",
+  agentAppsNone: "None: it uses no integration.",
+  agentAppsNothing: "Nothing is installed here yet.",
+  agentAppsElsewhere: { one: "And {count} you don't see.", other: "And {count} you don't see." },
+  agentOutside:
+    "This agent came from outside: it uses only what's listed here, and reaches nobody's Personal space and no computer.",
+
   // Outcomes
   connected: "Connected",
   connectedNote: "Agents can use its tools now. Switch off any you'd rather they didn't use.",

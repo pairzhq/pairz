@@ -14,15 +14,21 @@ import {
   type Feature,
   type Runtime,
   type Store,
-} from "pairz";
-import { accounts } from "pairz/features/accounts";
-import { mcpClient } from "pairz/features/mcpClient";
-import { webTools } from "pairz/features/webTools";
-import { memoryStore } from "pairz/stores/memory";
-import { postgresStore } from "pairz/stores/postgres";
-import { sqliteStore } from "pairz/stores/sqlite";
-import { env, tempFile, temporary, test } from "pairz/testing";
-import { type Install, type Listed, type Plugin, pluginOf, type Shown } from "@pairz/plugins";
+} from "../../runtime/mod.ts";
+import { accounts } from "../../features/accounts/mod.ts";
+import { mcpClient } from "../../features/mcpClient/mod.ts";
+import { webTools } from "../../features/webTools/mod.ts";
+import { memoryStore } from "../../stores/memory/mod.ts";
+import { postgresStore } from "../../stores/sql/postgres/mod.ts";
+import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
+import { env, tempFile, temporary, test } from "../../testing/mod.ts";
+import {
+  type Install,
+  type Listed,
+  type Plugin,
+  pluginOf,
+  type Shown,
+} from "../../packages/plugins/mod.ts";
 import { idsOf } from "../../packages/plugins/features/plugins/lib/ids.ts";
 import { app, features, reviews } from "./app.ts";
 
@@ -78,8 +84,7 @@ const failed = (promise: Promise<unknown>): Promise<{ code?: string; message: st
 
 /** Everything of a kind there is, whoever's: read as the system. */
 type Row = Record<string, unknown> & { _id: string };
-const everything = (rt: Runtime, collection: string) =>
-  rt.call<Row[]>("test.all", { collection });
+const everything = (rt: Runtime, collection: string) => rt.call<Row[]>("test.all", { collection });
 const reading = defineFeature({
   name: "reading",
   actions: {
@@ -572,7 +577,9 @@ test("the ids a plugin's prices name are those a board gives its columns", async
       name: "Jobs",
       columns: names,
     }, { actor: ana });
-    const [{ columns }] = (await everything(rt, "board")).filter(({ _id }) => _id === board) as {
+    const [{ columns }] = (await everything(rt, "board")).filter(({ _id }) =>
+      _id === board
+    ) as unknown as {
       columns: { id: string }[];
     }[];
     assertEquals(idsOf(names, "column"), columns.map(({ id }) => id));

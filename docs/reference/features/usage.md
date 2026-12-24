@@ -1,6 +1,6 @@
 ---
 title: "usage"
-description: "The usage ledger: records, rating, totals, rollups and re-rating."
+description: "What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections."
 section: "Reference"
 order: 3
 ---
@@ -9,7 +9,7 @@ order: 3
 
 # usage
 
-The usage ledger: records, rating, totals, rollups and re-rating.
+What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections.
 
 ```ts
 import { usage } from "pairz/features/usage";
@@ -17,13 +17,15 @@ import { usage } from "pairz/features/usage";
 
 ## How it works
 
-Usage: what was used, what it cost, and what to charge for it, as a ledger.
+Uses live on the events of the work that made them (`Event.usage`), and nowhere else.
 
-- **Uses** reach the ledger, which appends one record each (`ctx.record`: no round trip of its own,
-  kept even if the job fails). Every model call does on its own: the ledger plugs into the models
-  feature's `modelUse`. An app records its own (a to-do app's API calls) with `usage.record`, which
-  runs inline in its job.
-- **Rating** happens as a use is recorded, so a record keeps what applied:
+- **Uses** are said by the code that makes them, in its own job (`ctx.use`: no round trip of its
+  own, kept even if the work fails). Every model call is on its own: usage plugs into the models
+  feature's `modelUse`. An app says its own (a to-do app's API calls) with
+  `use(ctx, { type, subject,
+  quantities })`, which rates it first.
+- **Reading them:** the `usage` collection, a document each, which nothing writes.
+- **Rating** happens as a use is said, so an entry keeps what applied:
   - its **cost** comes from `resources.cost` (the app's rates: negotiated, a subscription at 0, a
     terminal's seconds), else from the models.dev catalog for models it knows;
   - its **price** (what the app charges) is its cost (a margin of 0) unless `resources.price` says:
@@ -31,18 +33,21 @@ Usage: what was used, what it cost, and what to charge for it, as a ledger.
     the cost);
   - each is kept by part (input, cached, cacheWrite, output, reasoning, seconds…), with what caching
     saved;
-  - a use nothing prices is recorded all the same, and flagged `unpriced`.
+  - a use nothing prices is kept all the same, and flagged `unpriced`;
+  - a call that failed or was stopped before its provider said what it used is kept as `failed`,
+    with no quantities and no charge.
 - **Who sees what:** people see prices (what they're charged); costs, and so margins, only platform
   staff and the system.
 - **Totals** by any field or tag: `runtime.query("usage.totals", { filter, by })`, and by category
-  (agents, computers, apps: what a use's meter is). Whole closed days come from rollups
-  (`usage.close`, scheduled daily), the rest from the records, with the same result.
+  (agents, computers, apps: what a use's type is). Whole closed days come from rollups
+  (`usage.close`, scheduled daily), the rest from the events, with the same result.
 - **Quotes** (`usage.quote`): what a use would be charged now, rated the same way and recorded
   nowhere, for showing prices before use.
 - **A use on an org's own key** (`paid: "own-key"`) costs the app nothing and is charged nothing;
   what it used is kept all the same.
-- **Re-rating** (`usage.rerate`) never changes a record: it appends adjustments for what new rates
-  would change, so totals follow.
+- **What's recorded never changes.** New rates apply to new uses. A refund, or a cost put right
+  (`usage.correct`, for platform staff), is an entry of its own on a `usage.corrected` event, once
+  per use, and totals follow.
 - **Across an org** (where the app serves many): `usage.org` (totals, with names for what they're
   grouped by) and `usage.activity` (what was done, newest first: turns, computers' sessions, apps'
   days) give its owners, admins and finance everyone's, and anyone else their own, at their price
@@ -60,11 +65,11 @@ date.
 
 It keeps 3 collections.
 
-| Collection    | Kept as                             | Fields                                                                                                                                         |
-| ------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usage`       | records, appended and never changed | `adjusts`, `at`, `catalog`, `cost`, `costs`, `kind`, `meter`, `price`, `prices`, `quantities`, `rated`, `saved`, `subject`, `tags`, `unpriced` |
-| `usageClosed` | documents                           | `at`, `groups`, `records`, `shape`                                                                                                             |
-| `usageRollup` | documents                           | `catalog`, `cost`, `costs`, `day`, `kind`, `meter`, `n`, `price`, `prices`, `quantities`, `rated`, `saved`, `subject`, `tags`, `unpriced`      |
+| Collection    | Kept as                                  | Fields                                                                                                                                                            |
+| ------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usage`       | what events used, read and never written | `at`, `catalog`, `corrects`, `cost`, `costs`, `event`, `failed`, `price`, `prices`, `quantities`, `rated`, `rule`, `saved`, `subject`, `tags`, `type`, `unpriced` |
+| `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`                                                                                                                                |
+| `usageRollup` | documents                                | `catalog`, `corrects`, `cost`, `costs`, `day`, `failed`, `n`, `price`, `prices`, `quantities`, `saved`, `subject`, `tags`, `type`, `unpriced`                     |
 
 Its named queries read for callers, as the rules let them:
 
@@ -75,44 +80,44 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 7 Actions, people and agents may call 3; contacts and someone signed out may call none.
+Of its 6 Actions, people may call 4; agents may call 3; contacts and someone signed out may call
+none.
 
-| Action           | Person | Agent | Contact | Anyone | Key | What it does                                                                                                                                                                        |
-| ---------------- | ------ | ----- | ------- | ------ | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usage.activity` | yes    | yes   | no      | no     | yes | What was done, newest first (agents' turns, computers' sessions, apps' days), with what each was charged: everyone's for the org's owners, admins and finance, your own for others. |
-| `usage.org`      | yes    | yes   | no      | no     | yes | Usage totals across the whole org, for its owners, admins and finance; your own for others.                                                                                         |
-| `usage.quote`    | yes    | yes   | no      | no     | yes | What a use would be charged now (its price), without recording it.                                                                                                                  |
+| Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                                                                                        |
+| ---------------- | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usage.activity` | yes    | yes   | no      | no     | yes | yes     | What was done, newest first (agents' turns, computers' sessions, apps' days), with what each was charged: everyone's for the org's owners, admins and finance, your own for others. |
+| `usage.correct`  | yes    | no    | no      | no     | no  | no      | Puts right what one use was charged or cost (a refund: charged nothing), once.                                                                                                      |
+| `usage.org`      | yes    | yes   | no      | no     | yes | yes     | Usage totals across the whole org, for its owners, admins and finance; your own for others.                                                                                         |
+| `usage.quote`    | yes    | yes   | no      | no     | yes | yes     | What a use would be charged now (its price), without recording it.                                                                                                                  |
 
-An agent works for a person, and calls what both may. A key calls only what its scope names.
+An agent works for a person, and calls what both may. A key calls only what its scope names. A
+routine is work done for a person, which they set going.
 
-Only the app's own code calls `usage.close`, `usage.quotes`, `usage.record` and `usage.rerate`: its
-features, its schedules and the system.
+Only the app's own code calls `usage.close` and `usage.quotes`: its features, its schedules and the
+system.
 
-| Action the app calls | What it does                                                                      |
-| -------------------- | --------------------------------------------------------------------------------- |
-| `usage.close`        | Rolls up whole days of the ledger, so totals over them read each day's groups.    |
-| `usage.quotes`       | What many uses would be charged now, without recording them.                      |
-| `usage.record`       | Records a use in the ledger, rated.                                               |
-| `usage.rerate`       | Appends adjustments for what today's rates would change, never changing a record. |
+| Action the app calls | What it does                                                            |
+| -------------------- | ----------------------------------------------------------------------- |
+| `usage.close`        | Rolls up whole days of use, so totals over them read each day's groups. |
+| `usage.quotes`       | What many uses would be charged now, without recording them.            |
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action           | Required                         | Optional                |
-| ---------------- | -------------------------------- | ----------------------- |
-| `usage.activity` |                                  | `filter`, `limit`       |
-| `usage.close`    |                                  | `from`, `through`       |
-| `usage.org`      |                                  | `by`, `filter`, `units` |
-| `usage.quote`    | `meter`, `quantities`, `subject` | `catalog`               |
-| `usage.quotes`   | `uses`                           |                         |
-| `usage.record`   | `meter`, `quantities`, `subject` | `at`, `catalog`, `tags` |
-| `usage.rerate`   |                                  | `filter`                |
+| Action           | Required                        | Optional                  |
+| ---------------- | ------------------------------- | ------------------------- |
+| `usage.activity` |                                 | `filter`, `limit`         |
+| `usage.close`    |                                 | `from`, `through`         |
+| `usage.correct`  | `entry`                         | `cost`, `price`, `reason` |
+| `usage.org`      |                                 | `by`, `filter`, `units`   |
+| `usage.quote`    | `quantities`, `subject`, `type` | `catalog`                 |
+| `usage.quotes`   | `uses`                          |                           |
 
 ## Where it shows
 
 It has no Views of its own: its front ends show it, [`usage-terminal`](usage-terminal.md) and
 [`usage-web`](usage-web.md).
 
-- **What it adds to resources:** `modelUse` (`ledger`).
+- **What it adds to resources:** `modelUse` (`usage`).
 
 ## What it needs
 
@@ -121,9 +126,8 @@ You set it in `resources.usage`.
 | Setting            | Type         | Required | What it is                                                                                                                                                                                                                                                                                                                          |
 | ------------------ | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `usage.rollups`    | `Rollups`    | no       | How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said. |
-| `usage.categories` | `Categories` | no       | What each category holds, by name: its meters (`CATEGORIES` unless said).                                                                                                                                                                                                                                                           |
+| `usage.categories` | `Categories` | no       | What each category holds, by name: its types (`CATEGORIES` unless said).                                                                                                                                                                                                                                                            |
 | `usage.priceList`  | `string`     | no       | Whoever keeps an org's plan: the Action naming its price list among `resources.priceLists` (none: `resources.price`). Answers its name or null.                                                                                                                                                                                     |
-| `usage.spent`      | `string`     | no       | The Action told what each use was charged (`{ price }`), before it's recorded, so what's left is known without reading the ledger.                                                                                                                                                                                                  |
 
 It also reads `cost`, `price`, `priceLists` and `usageNames`, resource kinds the app and other
 features fill.
@@ -138,8 +142,10 @@ It ships with `pairz@1.0.0-rc.119`.
 
 Some of its work starts without a caller: an event, or the time.
 
-- `usage.close` calls `usage.close`, cron 10 0 * * * (UTC). Rolls up whole days of the ledger, so
-  totals over them read each day's groups.
+- `usage.close` calls `usage.close`, cron 10 0 * * * (UTC). Rolls up whole days of use, so totals
+  over them read each day's groups.
+- It emits `usage.corrected`. What a use cost or was charged, put right: its own entry holds the
+  difference.
 
 ## Listing
 

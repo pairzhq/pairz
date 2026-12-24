@@ -13,6 +13,7 @@ import { settingsOf } from "../../lib/settings.ts";
 import { desksIn } from "../../lib/where.ts";
 
 export default tool({
+  outside: false,
   description: "Publishes what one of your background jobs serves under a name, for anyone to " +
     "open, at https://<name>.<domain>/ on each of the app's domains, kept running (started " +
     "again if it stops). Give the name (3 to 40 lowercase letters, digits and hyphens) and the " +

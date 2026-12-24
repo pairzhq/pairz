@@ -19,7 +19,7 @@ import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
 import { answererOf, staffOn, stateOf } from "../../lib/where.ts";
-import { nameOf, namesIn } from "../../../spaces/contract.ts";
+import { nameOf, namesIn, outsideOf } from "../../../spaces/contract.ts";
 
 const ASKED = { terminal: "run commands", jobs: "start jobs", writes: "write or edit files" };
 
@@ -66,6 +66,8 @@ function lineOf(
 export default (thread: Thread, ctx: ViewContext): string | undefined => {
   const name = ctx.viewer?.name ?? "";
   const agent = agentsShown(ctx, [name])?.[name];
+  // An agent from outside has none of its tools: nor is it told of them.
+  if (agent?.outside || outsideOf(ctx.actor)) return undefined;
   // The computer's tools this agent has: listed, and still these (not another feature's of the
   // name, as webTools' web_search). Without one, the computer is nothing to it.
   const app = (ctx.resources.tools ?? {}) as Record<string, { run?: unknown }>;

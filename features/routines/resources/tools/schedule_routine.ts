@@ -15,6 +15,8 @@ import { type In, line, offer, postsIn, whereFor } from "../../lib/tools.ts";
 import { nameOf, namesFor } from "../../../spaces/contract.ts";
 
 export default tool({
+  // A routine runs as its person, with nothing of who asked for it.
+  outside: false,
   offer,
   description: "Make a routine: a message sent to an agent on a schedule, here, as the person " +
     'you work for ("every weekday at 9:00, ask @researcher for the news on X", "remind me ' +

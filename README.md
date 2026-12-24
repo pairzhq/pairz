@@ -277,8 +277,8 @@ beside it (`pairz/features/chat/web`).
 - **Access:** `access` for spaces, people and contacts, with `googleSignIn`, `emailSignIn` and
   `email` (Resend or SMTP), `passwordSignIn` (a username and a password), and `devSignIn` for this
   machine. `accounts` connects a person's own accounts.
-- **Billing:** `usage` keeps what every model call used and cost, on the event of the work
-  that made it.
+- **Billing:** `usage` keeps what every model call used and cost, on the event of the work that made
+  it.
 - **Compute:** `computers`, people's own machines, where agents run commands once their person says
   yes.
 - **Product packages,** released with Pairz at its version: `@pairz/work` has `boards` for kanban

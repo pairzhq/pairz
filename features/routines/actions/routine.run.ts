@@ -33,9 +33,7 @@ export default defineAction({
     const chained = routinesOf(ctx.actor).length > 0;
     const by = chained ? undefined : personOf(ctx.actor);
     return await fire(ctx, found, {
-      id: `${routine}@${
-        chained && input.after ? input.after : `now:${crypto.randomUUID()}`
-      }`,
+      id: `${routine}@${chained && input.after ? input.after : `now:${crypto.randomUUID()}`}`,
       ...(by ? { by } : {}),
       ...(about ? { about, key: keyOf(found, about) } : {}),
     });

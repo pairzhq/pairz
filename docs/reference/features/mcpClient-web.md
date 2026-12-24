@@ -49,9 +49,10 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show elsewhere.
 
-- **Elsewhere:** `connected-tools`, `mcp.composer`, `mcp.org`, `mcp.space`.
-- **What it adds to resources:** `composerNotes` (`integrations`), `orgSettings` (`integrations`),
-  `spaceTabs` (`tools`), `userMenu` (`connected-tools`).
+- **Elsewhere:** `connected-tools`, `mcp.agent`, `mcp.ask`, `mcp.composer`, `mcp.org`, `mcp.space`.
+- **What it adds to resources:** `agentPanels` (`integrations`), `askViews` (`app`), `composerNotes`
+  (`integrations`), `orgSettings` (`integrations`), `spaceTabs` (`tools`), `userMenu`
+  (`connected-tools`).
 
 ## What it needs
 

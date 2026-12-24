@@ -1,6 +1,20 @@
 /** Where and as whom an agent's turn works: for whom it started, in its conversation's space. */
-import { type Context, principalOf } from "../../../runtime/mod.ts";
+import { type Actor, type Context, principalOf } from "../../../runtime/mod.ts";
+import { type Outside, outsideOf } from "../../spaces/contract.ts";
 import type { Thread } from "../collections/thread.ts";
+import type { Agent } from "./types.ts";
+
+/**
+ * What an agent's turn is held to when one from outside is behind it: itself
+ * (`agent`), with the integrations it lists, or whoever set the turn going
+ * (`by`: another handed it on); both, what both are let.
+ */
+function heldTo(agent?: Agent, by?: Actor): Outside | undefined {
+  const from = outsideOf(by);
+  if (!agent?.outside) return from;
+  const mine = agent.integrations ?? [];
+  return { integrations: from ? mine.filter((id) => from.integrations.includes(id)) : mine };
+}
 
 /**
  * A turn someone started (a person, or a contact in its chat) acts as its
@@ -9,7 +23,9 @@ import type { Thread } from "../collections/thread.ts";
  * there, and what everyone the conversation is shared with reaches (an agent
  * is a member of spaces, like a person), and its tools know where they are
  * (`ctx.in`). The places its person said yes to sharing into, for one call,
- * it carries (`approved`). Without anyone, it runs as the system.
+ * it carries (`approved`). Without anyone, it runs as the system; but one
+ * from outside (`agent.outside`), or set going by one, always as itself, with
+ * what it's held to (`outside`).
  *
  * Whom it works for, it keeps as they are, with who works on their behalf
  * (`behalf`), never their past: the runtime's `acting` makes it so. So the
@@ -20,22 +36,26 @@ import type { Thread } from "../collections/thread.ts";
  */
 export const asAgent = (
   ctx: Context,
-  agent: string,
+  name: string,
   thread: string,
   where?: string,
   approved: string[] = [],
   /** Whose writing set the turn going: by default, the event's (`ctx.actor`). */
   by = ctx.actor,
+  /** What the agent is, once it's known. */
+  agent?: Agent,
 ): Context => {
   const principal = principalOf(by);
-  return principal
+  const outside = heldTo(agent, by);
+  return principal || outside
     ? ctx.as({
       kind: "agent",
-      id: agent,
-      for: principal,
+      id: name,
+      ...(principal ? { for: principal } : {}),
       in: where,
       thread,
       ...(approved.length ? { approved } : {}),
+      ...(outside ? { outside } : {}),
     })
     : ctx;
 };

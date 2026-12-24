@@ -48,7 +48,6 @@ export const agents: PartKind<Its> = {
       "effort",
       "like",
     ]),
-  update: (ctx, id, part, place) =>
-    ctx.call("agent.update", { ...input(part, place), agent: id }),
+  update: (ctx, id, part, place) => ctx.call("agent.update", { ...input(part, place), agent: id }),
   remove: (ctx, id) => ctx.call("agent.delete", { agent: id }),
 };

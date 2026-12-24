@@ -20,7 +20,7 @@
  * - `starts`: the events that may start one, each with how people read it.
  */
 import { defineCollection, type Infer, people } from "../../../runtime/mod.ts";
-import type { Call, Outcome, OUTCOME, POST } from "../lib/routines.ts";
+import type { Call, OUTCOME, Outcome, POST } from "../lib/routines.ts";
 import type { Schedule } from "../lib/schedule.ts";
 import { eventsOf } from "../lib/about.ts";
 import type { RoutineRun } from "./routineRun.ts";

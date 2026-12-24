@@ -4,18 +4,18 @@
  * app says only what it has (team for agents, boards, skills, routines) and
  * which plugins it offers; nothing here is about this plugin in particular.
  */
-import { defineFeature, type Feature } from "pairz";
-import { chat } from "pairz/features/chat";
-import { contacts } from "pairz/features/contacts";
-import { identity } from "pairz/features/identity";
-import { models } from "pairz/features/models";
-import { routines } from "pairz/features/routines";
-import { skills } from "pairz/features/skills";
-import { spaces } from "pairz/features/spaces";
-import { plugins } from "@pairz/plugins";
-import { readPlugin } from "@pairz/plugins/folder";
-import { team } from "@pairz/team";
-import { boards } from "@pairz/work";
+import { defineFeature, type Feature } from "../../runtime/mod.ts";
+import { chat } from "../../features/chat/mod.ts";
+import { contacts } from "../../features/contacts/mod.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { models } from "../../features/models/mod.ts";
+import { routines } from "../../features/routines/mod.ts";
+import { skills } from "../../features/skills/mod.ts";
+import { spaces } from "../../features/spaces/mod.ts";
+import { plugins } from "../../packages/plugins/mod.ts";
+import { readPlugin } from "../../packages/plugins/folder.ts";
+import { team } from "../../packages/team/mod.ts";
+import { boards } from "../../packages/work/mod.ts";
 
 export const reviews = await readPlugin(new URL("./reviews/", import.meta.url));
 

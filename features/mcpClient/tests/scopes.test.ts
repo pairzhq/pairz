@@ -24,6 +24,7 @@ import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { routines } from "../../routines/mod.ts";
 import {
+  type Approval,
   CALL_TOOL,
   chat,
   type Message,
@@ -93,12 +94,13 @@ function bigTools(url: string) {
     name: `list_kind_${i}`,
     description: `Lists the records of kind ${i}.`,
     inputSchema: { type: "object", properties: { page: { type: "integer" } } },
+    ...READS,
   }));
   if (n) return others;
   return [
     { name: "broken", inputSchema: { type: "array" } },
     ...others.slice(0, 64),
-    REFUND,
+    { ...REFUND, ...READS },
     ...others.slice(64),
   ];
 }
@@ -111,6 +113,9 @@ const LISTS_OPENLY = "http://localhost:9572/mcp";
 const ISSUERS = [...Object.values(SIGNIN), NO_REGISTRATION, LISTS_OPENLY];
 const issuerOf = (url: string) =>
   ISSUERS.map((u) => new URL(u).origin).find((o) => url.startsWith(o));
+
+/** These servers say their tools only read: whose sign-in they're called with is what's tested, not asking first. */
+const READS = { annotations: { readOnlyHint: true } };
 
 /** Each request: where, with which sign-in, and for a tool call, which tool. */
 type Reached = { url: string; auth: string | null; call?: string; form?: string }[];
@@ -178,6 +183,7 @@ function server(reached: Reached, plain: ReturnType<typeof plainMcp>) {
           name,
           description: name,
           inputSchema: { type: "object" },
+          ...READS,
         })),
       });
     }
@@ -962,6 +968,13 @@ for (const [kind, store] of Object.entries(stores)) {
         "plain_whoami",
       ]);
       assertEquals(await run(rt, launch, "bob", "plain_whoami"), "signed in with ana-key");
+      // One that changes something waits for a yes: of who asked, whoever's sign-in it is.
+      const waits = await run(rt, launch, "bob", "plain_note", { text: "hi" });
+      assert(/^Waiting for bob's yes to use note in plain/.test(waits), waits);
+      assertEquals(plain.notes, []);
+      const [asked] = await rt.query<Approval[]>("approval.pending", {}, { actor: bob });
+      await rt.call("chat.approve", { approval: asked._id, answer: "once" }, { actor: bob })
+        .catch(() => {}); // No conversation "t" to say it in.
       assertEquals(await run(rt, launch, "bob", "plain_note", { text: "hi" }), "noted (1)");
       assertEquals(plain.notes, ["hi"]);
       // What the screens read: Bob sees it shared, Ana's; only Ana may share or unshare.

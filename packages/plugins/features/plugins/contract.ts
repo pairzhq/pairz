@@ -14,7 +14,7 @@ import type { Plugin } from "./lib/plugin.ts";
 
 export { type App, appOf } from "./lib/app.ts";
 export { check } from "./lib/check.ts";
-export { type Formula, type Manifest, MANIFEST } from "./lib/manifest.ts";
+export { type Formula, MANIFEST, type Manifest } from "./lib/manifest.ts";
 export { type Plugin, type PluginAgent, pluginOf, type Problem } from "./lib/plugin.ts";
 export type { Attempt as InstallAttempt, KindName as PluginPart } from "./lib/kinds/kind.ts";
 
@@ -123,4 +123,3 @@ export type Shown = Omit<Listed, "adds" | "charges"> & {
   answers?: { id: string; name: string };
   installed?: string;
 };
-

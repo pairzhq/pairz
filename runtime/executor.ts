@@ -32,8 +32,8 @@ import { presenter } from "./views.ts";
 import { callId, callText, deliveryCaller, sameCall } from "./call-ids.ts";
 import { refuseBlobKeys } from "./blobs.ts";
 import {
-  querying as queryingOver,
   type Keeps,
+  querying as queryingOver,
   reading as readingOver,
   type Recorder,
   type RunAs,

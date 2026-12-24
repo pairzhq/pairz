@@ -407,6 +407,8 @@ import type { CollectionDef } from "pairz";
 type CollectionDef = {
   /** What every document keeps to: inserts and replaces are checked against it, and so are updates, as MongoDB's `$jsonSchema` validator checks them (`validationLevel: "strict"`): what they set, unset, count and add, and the documents they leave. */
   schema: JSONSchema;
+  /** Where its documents come from, for one that isn't stored: `"usage"`, what events used (`Context.use`), each entry a document, with its event's id (`event`). It's read as any collection, and nothing writes it. It holds what things cost, so nobody outside reads it directly, whatever a rule says: its queries and the app's Actions decide what of it goes out. */
+  from?: "usage";
   /** Record `<name>.created/updated/deleted` events for its writes (default true). */
   events?: boolean;
   /** A ledger: documents are appended (`ctx.record`, or inserts), never changed or deleted, and are their own record (no lifecycle events). An `_id` sent again is the record already kept, so sending twice is safe. */
@@ -434,7 +436,7 @@ type CollectionPatch = {
 ```
 
 A later feature's addition to a collection another declared: more indexes,
-for what it reads that collection by (`{ usage: { indexes: [["tags.tenant", "at"]] } }`).
+for what it reads that collection by (`{ message: { indexes: [["topic", "at"]] } }`).
 
 ### ContactsPool
 
@@ -486,7 +488,7 @@ type Context = {
   retry: boolean;
   signal: AbortSignal;
   /** Commits an event. Inside `transaction`, events commit with the writes. */
-  emit(type: string, data?: Record<string, unknown>, options?: { id?: string }): Promise<void>;
+  emit(type: string, data?: Record<string, unknown>, options?: EmitOptions): Promise<void>;
   transaction<R>(work: (tx: TransactionScope) => Promise<R>): Promise<R>;
   /** Live, non-durable frames for subscribers (for example tokens being generated). */
   stream(channel: string): { write(data: unknown): void };
@@ -498,12 +500,14 @@ type Context = {
   schedule(action: string, input: unknown, when: ScheduleOptions): Promise<string>;
   /** Removes a timer; false when there was none. */
   unschedule(id: string): Promise<boolean>;
-  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. With `event`, a lane stops only while it's delivering that event, or one whose id goes on from it (`<event>:...`); another one's work there goes on. False when nothing was running. */
+  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on, and has a second to end: what it said it used goes on record with that end (`use`). With `event`, a lane stops only while it's delivering that event, or one whose id goes on from it (`<event>:...`); another one's work there goes on. False when nothing was running. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the transaction commits, and none if it rolls back: it answers 0 at once. */
   disconnect(actor: Actor): Promise<number>;
   /** Appends a document to a records collection, and returns its `_id`. It goes with this job's next write, or when the job ends (even failing), so it costs no round trip of its own and is kept whatever the job does next. */
   record(collection: string, doc: Record<string, unknown>): string;
+  /** Says what this work used, and what that cost and is charged, when it's known: `ctx.use({ type: "search", subject: "serper", quantities: { queries: 1 } })`. Who used it and where (`tags`) and when are filled in. It's saved on the event of the nearest recorded Action around it as that ends, completed or failed, or, with none around, on one `job.used` event that goes with this job's next write or its end. So it costs no round trip, and a transaction that rolls back doesn't take it along. What was used reads as the documents of a collection `from: "usage"`. The usage feature's `use` rates one first. */
+  use(use: Use): void;
   /** What the app's features declare, as `runtime.describe()` says it: its collections (with their schemas), Actions and Views, by name, and its resources. Whether another feature's Action is there before an optional call, which a feature that doesn't `require` it can't know: `if (ctx.describe().actions["register.clear"]) await ctx.call("register.clear", {})`. */
   describe(): Description;
   /** This context acting as someone else: a person (a webhook mapping a number to its person), the system (no argument), which no rule restricts, or a named grant of the system's (`grant("hand-over")`). Trusted code only; what it does records the actor it acts as, `via` its own, and stays where the work is (`in`) unless `actor` says where (`in`, or `in: undefined` for nowhere). It keeps who acted (`via`) and whom it works for as they are, with who works on their behalf (`behalf`), never who came before them (the record keeps that): an actor is as large however much work came before it. And it names the job it's made in (`root`), which the owner holds it to, however many times code acts on (`.as()` of `.as()`…). */
@@ -581,6 +585,8 @@ type Description = {
   collections: Record<string, { schema: unknown }>;
   /** `record: false`: unrecorded, so nothing of its calls is in the log (a sign-in's). */
   actions: Record<string, { description?: string; input?: unknown; record?: false }>;
+  /** Every type of event there can be: collections' changes, calls' lifecycle, features' own. */
+  events: string[];
   /** The names of the Views features register. */
   views: string[];
   resources: Resources;
@@ -626,6 +632,19 @@ type Edge = {
 
 A directed relation between two documents.
 
+### EmitOptions
+
+```ts
+import type { EmitOptions } from "pairz";
+type EmitOptions = {
+  id?: string;
+  usage?: Use[];
+}
+```
+
+What an emit may say beside its data: an `id`, which makes the same event sent again the one
+already there, and what it used, or gives back (`usage`: see `Context.use`), beside its data.
+
 ### Event
 
 ```ts
@@ -639,6 +658,8 @@ type Event = {
   cause?: string;
   /** Who did it: the log is the audit trail. None: the system. */
   actor?: Actor;
+  /** What the work it records used, and what that cost: read as rows of `sys.usage` (see usage-rows.ts). Never in `data`, so nothing that copies an event's data shows a cost. */
+  usage?: UsageEntry[];
   at: string;
 }
 ```
@@ -1155,7 +1176,7 @@ type Owner<Action extends string = AppName<"actions">, Query extends string = Ap
   /** Commits an event, as a client does: Processors that handle its type react to it. */
   emit(type: string, data?: Record<string, unknown>, options?: { id?: string; actor?: Actor }): Promise<void>;
   subscribe(listener: (item: Feed) => void): () => void;
-  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a cancelled delivery isn't retried. False when nothing was running. */
+  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a cancelled delivery isn't retried (see `Context.cancel`). False when nothing was running. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): their resume credentials go and each connection closes (one let in but not yet ready is never ready); one comes back only with a new ticket, which only a cookie that's still someone gets. How many connections it ended. */
   disconnect(actor: Actor): number;
@@ -1208,9 +1229,9 @@ One point: a sum, a gauge's value, or a histogram's buckets.
 ```ts
 import type { ProcessorDef } from "pairz";
 type ProcessorDef = {
-  /** Event types handled, or "*". */
-  on: string | string[];
-  /** Only events whose data matches this MongoDB filter. The owner skips the rest. */
+  /** Event types handled, or "*"; or the types a resource names (`{ resource: "routineEvents" }`: its keys), for what only the app knows. None named, it hears nothing. */
+  on: string | string[] | { resource: string };
+  /** Only events whose data matches this MongoDB filter. The owner skips the rest. `usage` in it is what the event used, not a field of its data: `{ usage: { $exists: true } }` hears every event that used something. */
   where?: Filter;
   /** Run as this named system grant (`{ kind: "system", id }`), on its own authority, rather than as the event's actor: with no `via`, where the event was (`in`). Its writes record the grant, caused by the event. It reads as the grant too; `ctx.as(event.actor)` reads as whoever acted. */
   as?: string;
@@ -1281,8 +1302,10 @@ type ReadContext = {
   };
   graph: Pick<Graph, "edges">;
   render: Render;
-  /** Records what a read used (an embedding's tokens…): the only write a read makes. */
+  /** Appends to a records collection, as `Context.record`. */
   record: Context["record"];
+  /** Says what a read used (an embedding's tokens…), as `Context.use`. */
+  use: Context["use"];
   metrics: Metrics;
   /** Calls to outside services: the platform's `fetch`, or the one `createRuntime({ fetch })` gave. */
   fetch: typeof fetch;
@@ -1673,7 +1696,7 @@ type TransactionScope = {
     collection<T = unknown, C extends AppName<"collections"> = AppName<"collections">>(name: C): Collection<AppDocument<C, T>, C>;
   };
   graph: Omit<Graph, "edges">;
-  emit(type: string, data?: Record<string, unknown>, options?: { id?: string }): void;
+  emit(type: string, data?: Record<string, unknown>, options?: EmitOptions): void;
   /** Sets a timer with the transaction's writes, and returns its id (see `Context.schedule`). */
   schedule(action: string, input: unknown, when: ScheduleOptions): string;
   /** Removes a timer with the transaction's writes. */
@@ -1766,6 +1789,84 @@ type UpdateResult = {
   upsertedId: string | null;
 }
 ```
+
+### UsageEntry
+
+```ts
+import type { UsageEntry } from "pairz";
+type UsageEntry = {
+  [field: string]: unknown;
+  /** What kind of use: `llm`, `embeddings`, `search`, `computer`. */
+  type: string;
+  /** What was used: a model, a tool, a size of computer. */
+  subject: string;
+  /** The catalog entry it was rated by, when no rate named it. */
+  catalog?: string;
+  /** How much of each unit: tokens, seconds, calls. */
+  quantities: Record<string, number>;
+  /** Whose use it was: the agent, space, thread and person, and what else code says. */
+  tags?: Record<string, string>;
+  cost?: number;
+  price?: number;
+  /** The cost and the price of each unit. */
+  costs?: Record<string, number>;
+  prices?: Record<string, number>;
+  /** What caching saved, less what writing the cache cost more. */
+  saved?: {
+    cost?: number;
+    price?: number;
+  };
+  /** What rated each: the app, or the catalog and its date. */
+  rated?: Record<string, unknown>;
+  /** What nothing could rate: `cost`, `price`. */
+  unpriced?: string[];
+  /** The price rule that set its price, when one did. */
+  rule?: string;
+  /** On a correction: the `_id` of the entry it corrects. */
+  corrects?: string;
+  /** The use failed: nothing says how much of it there was. */
+  failed?: true;
+  /** When. One later than the event that records it is given that event's time, and an event keeps its entries in order of theirs (reads by time find them by both). */
+  at: string;
+}
+```
+
+One use: what of, how much, for whom and at what money (USD). Written once,
+with its event, and never changed: a correction is another event's entry,
+which names the one it corrects.
+
+### Use
+
+```ts
+import type { Use } from "pairz";
+type Use = {
+  /** Anything else about it: what rated it (`rated`), what caching saved… */
+  [field: string]: unknown;
+  /** What kind of use: `llm`, `embeddings`, `search`, `computer`. */
+  type: string;
+  /** What was used: a model, a tool, a size of computer. */
+  subject: string;
+  /** The catalog entry it was rated by, when no rate named it. */
+  catalog?: string;
+  /** How much of each unit: tokens, seconds, calls. */
+  quantities: Record<string, number | undefined>;
+  /** Whose use it was. The runtime fills in who acted (`agent`, `person`) and where (`space`, `thread`); one given here stays. */
+  tags?: Record<string, string>;
+  /** What it cost, and what's charged for it (USD); by part, too. None: not known. */
+  cost?: number;
+  price?: number;
+  costs?: Record<string, number>;
+  prices?: Record<string, number>;
+  /** It failed, and nothing says how much was used. */
+  failed?: true;
+  /** The `_id` of the entry whose cost and price it puts right: no tags are filled in. */
+  corrects?: string;
+  /** When (now, by default). */
+  at?: string;
+}
+```
+
+A use, as code says it: what and how much. The runtime adds whose it was, and when.
 
 ### ViewCollection
 
@@ -2082,6 +2183,15 @@ The unit a cookie names (`name`, or `__Host-<name>` over https), under
 `<at>/<id>` (`at`: the prefix `atPath` reaches it by, so its page shows
 the address that needs no cookie), or at the root without `at`.
 
+### byEvent
+
+```ts
+import { byEvent } from "pairz";
+function byEvent(actor: Actor | undefined): boolean
+```
+
+Whether something that happened started an actor's work, not a person (`byEvent`).
+
 ### byHost
 
 ```ts
@@ -2140,6 +2250,17 @@ function checkBlobId(id: unknown): string
 ```
 
 The id, when it is a blob's; else `invalid`. Stores check it before they look anything up.
+
+### checkFilter
+
+```ts
+import { checkFilter } from "pairz";
+function checkFilter(filter: Filter): void
+```
+
+Throws for anything the reference doesn't implement, before reading any
+document, as the SQL stores do when they translate the filter. A `$regex`
+outside what every store reads alike is `invalid`.
 
 ### clientAddress
 
@@ -2551,6 +2672,15 @@ HMAC-SHA256 key derived from it with HKDF-SHA256 (the use is its info):
 each use's signatures are its own, and none is made with the secret itself.
 A secret `secretsOf` marked as before 1.0 derives with the salt then.
 
+### ledBy
+
+```ts
+import { ledBy } from "pairz";
+function ledBy(...actors: (Actor | undefined)[]): { routines?: string[]; byEvent?: true }
+```
+
+What led to the work of an actor made from `actors`, as it keeps it: nothing, most often.
+
 ### linksOf
 
 ```ts
@@ -2589,6 +2719,13 @@ function manualClock(start?: string | number | Date): Clock & { advance(ms: numb
 ```
 
 A clock that moves only when told to: for tests, and for replaying time.
+
+### matches
+
+```ts
+import { matches } from "pairz";
+function matches(doc: unknown, filter?: Filter): boolean
+```
 
 ### nearby
 
@@ -2719,6 +2856,18 @@ A statement as the record keeps it: a password literal in it
 (`PASSWORD '…'`, any quoting) as `PASSWORD '***'`. Statements that set
 one are refused anyway; this is what's said of one that slipped by.
 
+### routinesOf
+
+```ts
+import { routinesOf } from "pairz";
+function routinesOf(actor: Actor | undefined): string[]
+```
+
+The routines whose runs led to an actor's work, by id: those it keeps
+(`routines`), and the one that set it, or whom it works for, going
+(`origin`). Read from `origin` too, so an actor stored before actors kept
+them says the one it had.
+
 ### runtimes
 
 ```ts
@@ -2824,6 +2973,15 @@ there's no unit, or `send` says there's none (undefined); what a way or
 import { validator } from "pairz";
 function validator(schema: unknown, label: string): (value: unknown) => void
 ```
+
+### valueAt
+
+```ts
+import { valueAt } from "pairz";
+function valueAt(doc: unknown, path: string): unknown
+```
+
+The value at a dotted path, through the document's own fields only (never its prototype's).
 
 ### verifyLink
 
@@ -4227,6 +4385,7 @@ type ActionTool = {
   annotations?: ToolAnnotations;
   always?: boolean;
   group?: string;
+  outside?: false;
 }
 ```
 
@@ -4295,6 +4454,10 @@ type Agent = {
   tools?: string[];
   /** The skills it may read (the skills feature's), by name; all of them when not said. */
   skills?: string[];
+  /** The integrations it may use, by their ids (mcpClient's: a catalog entry's, or a connection's own when it has none); none when it's empty. All its person has connected when not said. */
+  integrations?: string[];
+  /** It came from outside: made by someone its people don't know. What it does, and what it hands to other agents, reaches no Personal space, uses no integration but those it lists (none when it lists none), no tool that isn't for one (`Tool.outside`), and stays in its space. */
+  outside?: boolean;
   /** What it does, for other agents deciding whom to message. */
   description?: string;
   /** Joins new conversations; with the access feature, joins new spaces (the first answering their new chats). When no agent does, the first declared does. */
@@ -4802,6 +4965,7 @@ type Ran = {
   sent?: string;
   asked?: string;
   awaits?: string[];
+  waiting?: true;
 }
 ```
 
@@ -4810,8 +4974,8 @@ output; failed, what its caller is told of it, and whether those words are
 for anyone (`public`); input that didn't fit (`unchecked`); a write refused
 as a share, where it would go (`share`, which its person is asked about);
 and what it sent through `chat.post`: its message (`send_message`'s,
-`sent`), its question (`asked`), and the replies its step waits for
-(`awaits`).
+`sent`), its question (`asked`), the replies its step waits for
+(`awaits`), and that it waits for a yes, where no turn does (`waiting`).
 
 ### RefusalView
 
@@ -4999,6 +5163,8 @@ type Tool<I = Record<string, unknown>> = {
   group?: string;
   /** Callable from `run_code`'s code, past the threshold: for what never waits on anyone or sends anything (reading, a plain change, a server's tool). One that asks for a yes all the same, at run time, fails there without running: its agent calls it with `call_tool`. */
   code?: boolean;
+  /** `false`: never for an agent from outside (`Agent.outside`), nor for work one is behind: neither offered nor run. For what reaches past the space it works in (its computers), or what would act later as its person (a routine). */
+  outside?: false;
   run(input: I, ctx: ToolContext): unknown;
 }
 ```
@@ -5042,7 +5208,7 @@ was cut short where nothing recorded it (MCP's receipt), else the call's
 own `retry`. `approved`: the places its person said yes to sharing into,
 which its agent's work carries for this call. `in`: its thread's space,
 where what it sends is written (the tool itself works where its agent's
-work is: `ctx.in`).
+work is: `ctx.in`). `run`: a run with no agent, instead of a turn.
 
 ### ToolContext
 
@@ -5061,6 +5227,8 @@ type ToolContext = Context & {
   /** In an agent's turn: the step this call is in (`<turn>:<n>`), and the chat its thread belongs to: where what it sends goes from. A call that can't go on without a person's answer (a yes) asks them with chat's `question` (or `ask`, for a yes), a message `chat.post` sends: the turn waits for the reply as it does for what it sends, and the call runs again, the same input, as `<callId>:again`, before its model goes on. Absent where no turn waits (a model outside, over MCP): there, a tool says in its output what it waits for. */
   step?: string;
   chat?: string;
+  /** No agent's turn, but a run that goes on once a yes is given (a routine that calls a tool itself): its id. A call that needs one asks with chat's `ask`, and runs again, the same input, as `<callId>:again`, once `approval.answered` says it was let. */
+  run?: string;
   /** Called from `run_code`'s code, which waits on nobody: what would ask its person (a yes, a question) fails instead, before doing anything, telling its agent to use `call_tool`. */
   code?: boolean;
 }
@@ -5218,15 +5386,16 @@ reads. A front end's Views run without the app's `agents` and
 
 ```ts
 import { ask } from "pairz/features/chat/contract";
-function ask<A extends Ask>(ctx: Asker, a: A): Promise<true | string>
+function ask<A extends Ask>(ctx: Asker, given: A): Promise<true | string>
 ```
 
 True: go ahead. A string: what the agent is told instead. In an agent's
 turn (`ask`), a call that needs a yes asks its person (a question to `for`,
 its own request, by its `callId`) and the turn waits for the answer; run
-again once answered, it goes ahead if this call was let, or says no.
-Elsewhere (a model outside), it says what it waits for: one request for
-the same thing, however often it's asked.
+again once answered, it goes ahead if this call was let, or says no. A run
+with no agent (`run`) waits the same way. Elsewhere (a model outside), it
+says what it waits for: one request for the same thing, however often it's
+asked.
 
 ### defaults
 
@@ -5389,7 +5558,9 @@ there, a tool says in its output what it waits for.
 
 ```ts
 import { ranAgain } from "pairz/features/chat/contract";
-function ranAgain(ctx: Pick<ToolContext, "callId">): boolean
+function ranAgain(ctx: {
+  callId: string;
+}): boolean
 ```
 
 Whether a call runs again once the question it asked was answered (its id is `<callId>:again`):
@@ -5542,9 +5713,10 @@ import { withdraw } from "pairz/features/chat/contract";
 function withdraw(ctx: Context, filter: Record<string, unknown>): Promise<void>
 ```
 
-What's asked about something that's gone (a computer forgotten): each
-turn waiting on it is told no (`No: <detail>`), as its person would, and
-goes on without it; the asks go.
+What's asked about something that's gone (a computer forgotten, an
+integration uninstalled): the asks go, but those a turn waits on, answered
+no as their person would (`No: <detail>`): it goes on without it. Answered
+before it's told, and kept so: a turn that found no answer would ask again.
 
 ### workIn
 
@@ -5568,7 +5740,8 @@ function workingFor(actor: Actor | undefined): Actor | undefined
 Whom an agent's run works for, as what comes back to it works for them
 again (a reply that resumes it, a notification, a job's end): the person
 as they are (staff, a key's limit), with what set the work going (a
-routine's run), never where they asked from nor who acted before them.
+routine's run), what led to it and what it's held to (an agent from
+outside behind it), never where they asked from nor who acted before them.
 None when the run works for nobody (it runs as the system).
 
 ## `pairz/features/chat-channels`
@@ -7552,6 +7725,14 @@ needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
 The app is the client: tokens stay here, never on a computer, and every
 engine gets the tools through chat's one tool path.
 
+A tool its server doesn't say only reads asks its person first (lib/ask.ts).
+An agent uses the integrations its settings list (`integrations`; all, when
+absent; none, for one from outside that lists none), checked where tools are
+listed and where they're called (lib/apps.ts). An entry may say what its
+tools use that's paid for (`mcp.add`'s `usage`): each call that did has it
+on its event, as `ctx.use` puts it there (lib/usage.ts), and never at a
+price its server names.
+
   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
     name: "app",
     resources: { mcpClient: { url: "https://app.example", key: secrets.mcpKey } },
@@ -7560,6 +7741,25 @@ engine gets the tools through chat's one tool path.
 - Everything in `pairz/features/mcpClient/contract`.
 
 ## `pairz/features/mcpClient/contract`
+
+### McpAllowed
+
+```ts
+import type { McpAllowed } from "pairz/features/mcpClient/contract";
+type McpAllowed = {
+  grant: string;
+  tool: string;
+  /** The agent, and what it's shown as. */
+  agent: string;
+  name: string;
+  for: "always" | "thread" | "origin";
+  at: string;
+}
+```
+
+A tool the caller lets an agent use without asking again: always, in one
+conversation (`thread`), or whenever a routine of theirs runs (`origin`).
+Taken back with chat's `chat.forgetGrant`, by its `grant`.
 
 ### McpClientSettings
 
@@ -7651,6 +7851,8 @@ type McpIntegration = {
   /** Its own client, for who may change it: never the secret. */
   clientId?: string;
   hasSecret?: boolean;
+  /** What the caller lets agents do with it without asking. */
+  allowed?: McpAllowed[];
 }
 ```
 
@@ -7756,6 +7958,26 @@ type McpTool = {
 ```
 
 A tool as a connection's server last listed it.
+
+### McpUsage
+
+```ts
+import type { McpUsage } from "pairz/features/mcpClient/contract";
+type McpUsage = {
+  tool: string;
+  type: string;
+  quantities: Record<string, string>;
+  cost?: string;
+}
+```
+
+What an integration's tool uses that its people pay for (an outside
+service's own meter), and where its answer says how much: each quantity's
+field in the structured part (`pages`, or `usage.pages`), and its cost's
+(USD). Each call is then on the record as a use of that `type`. A tool
+reports; what's charged for it is never the tool's to say.
+
+  { tool: "audit_site", type: "audit", quantities: { pages: "pages" }, cost: "cost" }
 
 ### McpWaitingOn
 
@@ -8032,7 +8254,7 @@ models.dev catalog fill in what it leaves out (see `lib/choice.ts`).
   (`gpt-image-2`…), and `fake` for offline runs (`"fake/image"`).
 
 Other features' startup checks ask `models.check` about the models they're
-configured with; the usage ledger asks `models.price` what the catalog says
+configured with; the usage feature asks `models.price` what the catalog says
 a model costs. `models.offered` lists what an agent can be given,
 `models.efforts` the efforts a model takes, and `models.plans` the app's
 plans, each with the models it pays for.
@@ -8055,7 +8277,7 @@ Any feature adds adapters of its own under `adapters.llm`,
 Before every call, whoever plugs into the `modelUse` resource may refuse
 it, and so may the `spending` check (an org's limits) unless the org's own
 key pays; after it, they hear what it used, in the job that made it (the
-usage ledger records it, rated).
+usage feature rates it, and keeps it on that job's event).
 
 - Everything in `pairz/features/models/contract`.
 
@@ -8180,7 +8402,7 @@ type Generate = {
   instructions?: string;
   messages: LlmMessage[];
   tools?: LlmTool[];
-  /** What the call is for (thread, agent, purpose…): its usage record's tags. */
+  /** What the call is for (thread, agent, purpose…): its use's tags. */
   tags?: Record<string, string>;
 }
 ```
@@ -8427,7 +8649,7 @@ Media a model may read besides text.
 
 ```ts
 import type { ModelCall } from "pairz/features/models/contract";
-type ModelCall = Pick<ModelUse, "meter" | "subject" | "tags">
+type ModelCall = Pick<ModelUse, "type" | "subject" | "tags">
 ```
 
 A model call about to be made: which port, which model, and whom it's for.
@@ -8491,7 +8713,7 @@ Settings next to a model. Each port reads its own (llm: `effort`, `maxTokens`, �
 import type { ModelUse } from "pairz/features/models/contract";
 type ModelUse = {
   /** Which port: `llm`, `embeddings`, `transcription`, `image`. */
-  meter: string;
+  type: string;
   /** The model that answered (`"provider/model"`). */
   subject: string;
   /** Its catalog entry, which prices it when nothing else does. */
@@ -8500,6 +8722,8 @@ type ModelUse = {
   quantities: Record<string, number | undefined>;
   /** Who and what it was for (thread, agent, purpose…). */
   tags?: Record<string, string>;
+  /** It failed or was stopped, and its provider said nothing of what it used (no quantities). */
+  failed?: true;
   /** When (now, by default). */
   at?: string;
 }
@@ -8744,14 +8968,14 @@ import type { UseContext } from "pairz/features/models/contract";
 type UseContext = Pick<Context, "resources"> & {
   actor?: Actor;
   call?: ReadContext["call"];
-  record?: Context["record"];
+  use?: Context["use"];
   metrics?: Context["metrics"];
   as?: Context["as"];
 }
 ```
 
-What a listener reaches: the resources, Actions to ask, where a job records
-(missing in plain calls), who the call was made as, and, in a job, the
+What a listener reaches: the resources, Actions to ask, where a job says
+what it used (missing in plain calls), who the call was made as, and, in a job, the
 system to act as (`as`: a grant), for bookkeeping that isn't the actor's to
 ask for (none in a read).
 
@@ -8810,6 +9034,16 @@ function plansInOrder(providers: Record<string, Provider | null | undefined>): s
 
 The app's plans (providers with `harness`), by name, in their order: lowest `order` first.
 
+### unasked
+
+```ts
+import { unasked } from "pairz/features/models/contract";
+function unasked(error: unknown): boolean
+```
+
+Whether a call that failed never reached its provider, having nothing to ask it with: a key,
+or a person's own account. It used nothing, so there's nothing to tell.
+
 ### used
 
 ```ts
@@ -8818,8 +9052,8 @@ function used(ctx: UseContext, use: ModelUse): Promise<void>
 ```
 
 Tells every `modelUse` listener about a use, and waits for them: what one
-records has to go with the job that made the call, and a job's last write
-can be close behind. One that fails is logged; the call goes on.
+says was used has to go with the work that made the call, whose end can be
+close behind. One that fails is logged; the call goes on.
 
 ## `pairz/features/openapi`
 
@@ -9318,15 +9552,30 @@ import routines from "pairz/features/routines";
 const routines: Feature
 ```
 
-Routines: a message sent to an agent on a schedule, in a space ("every
-weekday at 9:00, ask @researcher for the news on X").
+Routines: something done by itself in a space, on a schedule or when
+something happens there ("every weekday at 9:00, ask @researcher for the
+news on X"; "when a card is done, ask @writer for a summary").
 
-- **A routine** (`routine`) says what to send, to which agent answering
-  there, when (every day, weekdays or some days at a time, every few
-  hours, once, or a cron expression, each in a timezone), and where it
-  posts: always the same chat (the one it was made from, or its first
-  run's), or a new chat each run, to open later, named by `chatName`
-  (`{date}`, `{time}`, `{run}`, `{name}`). Its messages say they're its.
+- **A routine** (`routine`) does one thing: sends a message to an agent
+  answering there (`text`, `agent`), calls a tool one of them has, with no
+  agent (`tool`), or runs another routine (`routine`). It says when (every
+  day, weekdays or some days at a time, every few hours, once, or a cron
+  expression, each in a timezone; or on an event), and where it posts:
+  always the same chat (the one it was made from, or its first run's), a
+  new chat each run, to open later, named by `chatName` (`{date}`,
+  `{time}`, `{run}`, `{name}`), or one chat for each document that starts
+  it (`post: "card"`). Its messages say they're its.
+- **On an event:** `{ kind: "event", on: "card.updated", where: {
+  "doc.column": "done" } }`, the types the app names (`routineEvents`)
+  and a filter on the event's data, as a Processor's. Only events of its
+  own space start it, whoever caused them. What it says of the event's
+  document is filled in (`{card.title}`, `{doc.fields.site}`), and an agent
+  gets the whole document after it, marked as content. The run is the
+  routine's and the event's: the same event never runs it twice.
+- **Loops stop.** Work carries every routine that led to it, however far
+  it goes: a routine never starts from its own work, five in a row is the
+  most, and events start each one 200 times an hour at most (the
+  `routines` resource's `runsPerHour`).
 - **It runs as whoever made it,** reaching only what they reach: its timer
   (the runtime's, `routine:<id>`) is always set as its maker, whoever
   changes it, and time runs it as whoever set it. Each run calls
@@ -9336,11 +9585,15 @@ weekday at 9:00, ask @researcher for the news on X").
 - **Nobody watching:** a run's work carries the routine as its `origin`, on
   the actor (chat's lib/origin.ts), so what needs a yes can be allowed
   for this routine alone (computers do, on its page through `routinePanels`).
-  Changing what it does makes a new version (`rev`): that yes ends.
+  Changing what it does makes a new version (`rev`): that yes ends. A tool
+  it calls itself waits for a yes too, and its run goes on once it's given.
+  Work an event started doesn't read its maker's Personal space.
 - **Actions:** `routine.create` (those who may write in the space),
-  `routine.update`, `routine.pause`, `routine.resume`, `routine.delete`
-  and `routine.run` (now), by its maker or a manager there; queries for a
-  space's routines and a routine's runs.
+  `routine.update`, `routine.pause` (with why, when something else does),
+  `routine.resume`, `routine.delete` and `routine.run` (now, about a
+  document when events start it), by its maker or a manager there;
+  `routine.tools`, those one may call; queries for a space's routines, a
+  routine's runs, and the events that may start one.
 - **From a conversation:** agents have `schedule_routine`, `list_routines`
   and `cancel_routine` where the person they work for may make routines,
   so "remind me every Monday…" works from chat, and posts back there unless
@@ -9349,6 +9602,7 @@ weekday at 9:00, ask @researcher for the news on X").
 
 ```ts
 features: [models, chat, ...access, routines, app]
+// app: resources: { routineEvents: { "card.updated": { title: "A card changes" } } }
 ```
 
 - Everything in `pairz/features/routines/contract`.
@@ -9366,7 +9620,8 @@ const routinesWeb: Feature
 Routines' web front end, for the browser: a space's Routines tab
 (spaces' `spaceTabs`: each routine who it asks, when it runs next and
 how its last run went; "Run now", pausing and resuming from its row; a new
-one with a friendly schedule picker, from scratch or an example), a
+one with a friendly schedule picker, or what starts it, from scratch or an
+example), a
 routine's page (`/routine/<id>`: what it does, its next runs, its runs
 with their chats; changed in place, taken over when its maker left), the
 command palette's (the web shell's `palette`), and a routine an agent made
@@ -9381,6 +9636,18 @@ await web({ features: [webShell, chatWeb, spacesWeb, routinesWeb], root });
 
 ## `pairz/features/routines/contract`
 
+### Call
+
+```ts
+import type { Call } from "pairz/features/routines/contract";
+type Call = {
+  name: string;
+  input?: Record<string, unknown>;
+}
+```
+
+A tool a routine calls itself, with no agent, and what it's given.
+
 ### ListedRoutine
 
 ```ts
@@ -9393,6 +9660,18 @@ type ListedRoutine = Routine & {
 
 A routine as `routine.list` answers: with what the asker may do, and whether it can run.
 
+### Ref
+
+```ts
+import type { Ref } from "pairz/features/routines/contract";
+type Ref = {
+  collection: string;
+  id: string;
+}
+```
+
+A document, by its collection and id: what a run is about, as it's kept.
+
 ### Routine
 
 ```ts
@@ -9401,13 +9680,17 @@ type Routine = {
   _id: string;
   in: string;
   name: string;
-  text: string;
-  agent: string;
+  text?: string;
+  agent?: string;
+  tool?: Call;
+  routine?: string;
   schedule: Schedule;
-  post: "new" | "same";
+  post: "new" | "same" | "card";
+  key?: string;
   chatName?: string;
   thread?: string;
   paused?: string;
+  pausedFor?: string;
   by: string;
   rev?: number;
   at: string;
@@ -9416,13 +9699,27 @@ type Routine = {
   since?: string;
   last?: {
     at: string;
-    outcome: "sent" | "failed" | "forbidden";
+    outcome: Outcome;
     thread?: string;
     error?: string;
   };
   runs?: number;
 }
 ```
+
+### RoutineEvent
+
+```ts
+import type { RoutineEvent } from "pairz/features/routines/contract";
+type RoutineEvent = {
+  title: string;
+  space?: string;
+}
+```
+
+A `routineEvents` resource entry, by event type (`card.updated`): that this event may start
+routines. `title` is how people read it ("A card changes"). `space` is where its data says the
+space it happened in, for an event that isn't a shared collection's change (`order.in`).
 
 ### RoutinePanel
 
@@ -9445,12 +9742,35 @@ type RoutineRun = RoutineRunFields & {
 }
 ```
 
+### RoutineSettings
+
+```ts
+import type { RoutineSettings } from "pairz/features/routines/contract";
+type RoutineSettings = {
+  runsPerHour?: number;
+}
+```
+
+The `routines` resource: the most times an hour events and other routines start each one.
+
 ### Schedule
 
 ```ts
 import type { Schedule } from "pairz/features/routines/contract";
-type Schedule = { kind: "daily"; time: string; timezone: string } | { kind: "weekdays"; time: string; timezone: string } | { kind: "weekly"; days: number[]; time: string; timezone: string } | { kind: "hours"; every: number } | { kind: "once"; at: string; timezone: string } | { kind: "cron"; cron: string; timezone: string }
+type Schedule = { kind: "daily"; time: string; timezone: string } | { kind: "weekdays"; time: string; timezone: string } | { kind: "weekly"; days: number[]; time: string; timezone: string } | { kind: "hours"; every: number } | { kind: "once"; at: string; timezone: string } | { kind: "cron"; cron: string; timezone: string } | { kind: "event"; on: string[]; where?: Filter }
 ```
+
+### Starts
+
+```ts
+import type { Starts } from "pairz/features/routines/contract";
+type Starts = {
+  type: string;
+  title: string;
+}
+```
+
+An event that may start a routine, as `routine.starts` answers: its type, and how it reads.
 
 ## `pairz/features/skills`
 
@@ -9573,6 +9893,38 @@ type SkillFile = SkillFileFields & {
   _id: string;
 }
 ```
+
+### SkillMd
+
+```ts
+import type { SkillMd } from "pairz/features/skills/contract";
+type SkillMd = {
+  name?: string;
+  description?: string;
+  instructions: string;
+}
+```
+
+What a SKILL.md says.
+
+### frontMatter
+
+```ts
+import { frontMatter } from "pairz/features/skills/contract";
+function frontMatter(source: string): { fields: Record<string, string>; body: string }
+```
+
+A Markdown file's front matter, each field as text (a list, as it's written: `[a, b]`), and what
+follows it, whole when it has none.
+
+### parseSkillMd
+
+```ts
+import { parseSkillMd } from "pairz/features/skills/contract";
+function parseSkillMd(source: string): SkillMd
+```
+
+Reads a SKILL.md; without a front matter, it's all instructions.
 
 ### planning
 
@@ -9858,6 +10210,17 @@ Values: `owner`, `admin`, `finance`, `member`, `guest`.
 import type { OrgRole } from "pairz/features/spaces/contract";
 type OrgRole = typeof ORG_ROLES[number]
 ```
+
+### Outside
+
+```ts
+import type { Outside } from "pairz/features/spaces/contract";
+type Outside = {
+  integrations: string[];
+}
+```
+
+What's let of an outside agent's work: the integrations it may use, by their ids.
 
 ### PERSONAL
 
@@ -10190,6 +10553,17 @@ function orgRoleOf(actor: Actor, ctx: ReadContext): Promise<OrgRole | undefined>
 
 Someone's role in the org, if they have one: never a key's.
 
+### outsideOf
+
+```ts
+import { outsideOf } from "pairz/features/spaces/contract";
+function outsideOf(actor: Actor | undefined): Outside | undefined
+```
+
+What an actor's work is held to, when an agent from outside is behind it:
+the actor itself, whom it works for (as chat keeps them between turns), or
+who works on their behalf.
+
 ### picturesIn
 
 ```ts
@@ -10462,15 +10836,18 @@ import usage from "pairz/features/usage";
 const usage: Feature
 ```
 
-The usage ledger: records, rating, totals, rollups and re-rating. Usage:
-what was used, what it cost, and what to charge for it, as a ledger.
+What was used, what it cost, and what to charge for it: rating, totals,
+rollups and corrections. Uses live on the events of the work that made
+them (`Event.usage`), and nowhere else.
 
-- **Uses** reach the ledger, which appends one record each (`ctx.record`:
-  no round trip of its own, kept even if the job fails). Every model call
-  does on its own: the ledger plugs into the models feature's `modelUse`.
-  An app records its own (a to-do app's API calls) with `usage.record`,
-  which runs inline in its job.
-- **Rating** happens as a use is recorded, so a record keeps what applied:
+- **Uses** are said by the code that makes them, in its own job (`ctx.use`:
+  no round trip of its own, kept even if the work fails). Every model call
+  is on its own: usage plugs into the models feature's `modelUse`. An app
+  says its own (a to-do app's API calls) with `use(ctx, { type, subject,
+  quantities })`, which rates it first.
+- **Reading them:** the `usage` collection, a document each, which nothing
+  writes.
+- **Rating** happens as a use is said, so an entry keeps what applied:
   - its **cost** comes from `resources.cost` (the app's rates: negotiated,
     a subscription at 0, a terminal's seconds), else from the models.dev
     catalog for models it knows;
@@ -10479,20 +10856,23 @@ what was used, what it cost, and what to charge for it, as a ledger.
     cost (`{ "*": { margin: 0.2 } }`; 0.9 is ten times the cost);
   - each is kept by part (input, cached, cacheWrite, output, reasoning,
     seconds…), with what caching saved;
-  - a use nothing prices is recorded all the same, and flagged `unpriced`.
+  - a use nothing prices is kept all the same, and flagged `unpriced`;
+  - a call that failed or was stopped before its provider said what it used
+    is kept as `failed`, with no quantities and no charge.
 - **Who sees what:** people see prices (what they're charged); costs, and
   so margins, only platform staff and the system.
 - **Totals** by any field or tag: `runtime.query("usage.totals", { filter, by })`,
-  and by category (agents, computers, apps: what a use's meter is, see
+  and by category (agents, computers, apps: what a use's type is, see
   lib/categories.ts). Whole closed days come from rollups
-  (`usage.close`, scheduled daily), the rest from the records, with the
+  (`usage.close`, scheduled daily), the rest from the events, with the
   same result.
 - **Quotes** (`usage.quote`): what a use would be charged now, rated the
   same way and recorded nowhere, for showing prices before use.
 - **A use on an org's own key** (`paid: "own-key"`) costs the app nothing and
   is charged nothing; what it used is kept all the same.
-- **Re-rating** (`usage.rerate`) never changes a record: it appends
-  adjustments for what new rates would change, so totals follow.
+- **What's recorded never changes.** New rates apply to new uses. A refund,
+  or a cost put right (`usage.correct`, for platform staff), is an entry of
+  its own on a `usage.corrected` event, once per use, and totals follow.
 - **Across an org** (where the app serves many): `usage.org` (totals, with
   names for what they're grouped by) and `usage.activity` (what was done,
   newest first: turns, computers' sessions, apps' days) give its owners,
@@ -10511,6 +10891,7 @@ for seconds), and a list of rates with `since` dates applies each from its
 date.
 
 - Everything in `pairz/features/usage/contract`.
+- From `pairz`: `Use`.
 
 ## `pairz/features/usage/web`
 
@@ -10533,6 +10914,7 @@ else, their own; platform staff, what it cost and the margin too. Add it beside
 the web shell, where the browser draws.
 
 - Everything in `pairz/features/usage/contract`.
+- From `pairz`: `Use`.
 
 ## `pairz/features/usage/terminal`
 
@@ -10548,6 +10930,7 @@ Usage's terminal front end: how totals look there, and `/usage`. Add it
 beside `usage()` where the terminal draws.
 
 - Everything in `pairz/features/usage/contract`.
+- From `pairz`: `Use`.
 
 ## `pairz/features/usage/contract`
 
@@ -10557,7 +10940,7 @@ beside `usage()` where the terminal draws.
 import type { ActivityCall } from "pairz/features/usage/contract";
 type ActivityCall = {
   _id: string;
-  meter: string;
+  type: string;
   subject: string;
   quantities: Quantities;
   price?: number;
@@ -10602,7 +10985,7 @@ type ActivityItem = {
   purposes?: string[];
   /** A turn's main model; a session's or a day's subject (a computer's size, its disk). */
   subject?: string;
-  meter?: string;
+  type?: string;
   calls?: ActivityCall[];
 }
 ```
@@ -10628,7 +11011,7 @@ import type { Categories } from "pairz/features/usage/contract";
 type Categories = Record<string, string[]>
 ```
 
-Each category's meters: the `usage` resource's `categories`, these by default.
+Each category's types: the `usage` resource's `categories`, these by default.
 
 ### Parts
 
@@ -10677,7 +11060,7 @@ Prices per `per` units (1,000,000 by default), from `since` on; any unit of your
 ```ts
 import type { Rollups } from "pairz/features/usage/contract";
 type Rollups = {
-  /** Record fields grouped by besides meter and subject: `tags.<name>` or `catalog`. */
+  /** Record fields grouped by besides type and subject: `tags.<name>` or `catalog`. */
   dimensions: string[];
   /** Quantities summed. */
   units: string[];
@@ -10706,7 +11089,7 @@ type Totals = {
     cost: number;
     price: number;
   };
-  /** Uses counted (adjustments aren't uses). */
+  /** Uses counted: corrections aren't uses, nor calls that failed saying nothing of theirs. */
   uses: number;
   /** Uses with no cost or price. */
   unpriced: number;
@@ -10759,36 +11142,25 @@ import type { UsageSettings } from "pairz/features/usage/contract";
 type UsageSettings = {
   /** How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said. */
   rollups?: Rollups;
-  /** What each category holds, by name: its meters (`CATEGORIES` unless said). */
+  /** What each category holds, by name: its types (`CATEGORIES` unless said). */
   categories?: Categories;
   /** Whoever keeps an org's plan: the Action naming its price list among `resources.priceLists` (none: `resources.price`). Answers its name or null. */
   priceList?: string;
-  /** The Action told what each use was charged (`{ price }`), before it's recorded, so what's left is known without reading the ledger. */
-  spent?: string;
 }
 ```
 
-### Use
+### UseContext
 
 ```ts
-import type { Use } from "pairz/features/usage/contract";
-type Use = {
-  /** What measures it: `llm`, `embeddings`, `transcription`, `image`, `tool`, `compute`… */
-  meter: string;
-  /** What was used: a model (`"provider/model"`), a tool, a machine size. */
-  subject: string;
-  /** The catalog entry that prices it when nothing else does (a model's). */
-  catalog?: string;
-  /** What it's measured in: tokens (`input`, `output`, …), `seconds`, `calls`, or units of your own. */
-  quantities: Record<string, number | undefined>;
-  /** Who and what it was for (thread, agent, tenant…). */
-  tags?: Record<string, string>;
-  /** When it was used (now, by default). */
-  at?: string;
+import type { UseContext } from "pairz/features/usage/contract";
+type UseContext = Pick<Context, "resources"> & {
+  call?: Context["call"];
+  use?: Context["use"];
+  metrics?: Context["metrics"];
 }
 ```
 
-One use of something: a model call, an API call, a machine's seconds.
+What using reaches: the resources that rate it, and the job that keeps it, when there's one.
 
 ### partsOf
 
@@ -10841,6 +11213,20 @@ function totals(records: ReadCollection<UsageRecord>, params?: {
 Totals of what `filter` matches, grouped `by` fields, summing `units`.
 With `db` and `rollups`, whole closed days come from rollups; `categories`
 says what each category holds (the defaults, unless given).
+
+### use
+
+```ts
+import { use } from "pairz/features/usage/contract";
+function use(ctx: UseContext, given: Use): Promise<void>
+```
+
+Rates a use with the app's books and says it was used (`ctx.use`, which adds whose it was, and
+when): `await use(ctx, { type: "search", subject: "serper", quantities: { queries: 1 } })`. Its
+cost and price are counted as metrics too. One that failed with nothing said of how much it used
+is kept as that: no quantities, and no charge.
+
+- From `pairz`: `Use`.
 
 ## `pairz/features/voice`
 
@@ -11111,7 +11497,7 @@ space, with a chat of its own answered by the site's agent (`contact.sending`, c
 says it: the `caller` resource, as MCP's; else as the socket's) and its wider networks (an IPv4
 /24, an IPv6 /56 and /48), and a visitor's messages a minute and a day, its networks', and the
 site's (some of it kept for those who spoke before); past any, it's refused plainly (429), only
-that caller. A site may have a budget (what its visitors' turns cost a day, as the usage ledger
+that caller. A site may have a budget (what its visitors' turns cost a day, as the usage feature
 prices them: `contact.spent`, through `modelUse`) and a challenge (an Action of the app's a
 newcomer passes first). Files only when the site takes them, transcribed only when it says. A
 visitor reaches what any contact does: their chat, never its agents' private steps, and what's
@@ -11584,9 +11970,9 @@ Markdown, CSV); a PDF or any other type is refused. One turn reads at most
 that changes its answer between them (DNS rebinding) is not caught here:
 an app that must be sure puts the runtime behind an egress filter.
 
-**Metered.** A search is a `search` use of the ledger (an `agents`
-category meter), subject the adapter's, one `queries`; the
-`modelUse` listeners and the `spending` check are asked before it, as
+**What it uses.** A search is a `search` use (in the `agents` category),
+its subject the adapter's, one `queries`, tagged as its turn's model calls
+are; the `modelUse` listeners and the `spending` check are asked before it, as
 before a model call, and a refusal is final and stops the turn with its reason, as for a model.
 Priced from resources: DuckDuckGo's is 0 unless the app sets it; Serper's is
 the app's to set: `cost: { serper: { queries: 0.001, per: 1 } }`.
@@ -11621,7 +12007,7 @@ Finds a host's addresses; the default asks the platform's resolver. Tests give t
 ```ts
 import type { SearchAdapter } from "pairz/features/webTools/contract";
 type SearchAdapter = {
-  /** What the engine's use is recorded as in the usage ledger (`subject`). */
+  /** What the engine's use is told as (`subject`). */
   subject?: string;
   search(request: SearchRequest): Promise<SearchResult[]>;
 }
@@ -17284,8 +17670,8 @@ type CollectionDeclaration = {
   name: string;
   /** Its schema's `description`, when it has one. */
   summary: string;
-  /** `documents` change; `records` are appended and never change (a ledger); `live` is memory only. */
-  kind: "documents" | "records" | "live";
+  /** `documents` change; `records` are appended and never change (a ledger); `live` is memory only; `usage` is what events used, read and never written. */
+  kind: "documents" | "records" | "live" | "usage";
   /** Its schema's top-level properties. */
   fields: string[];
   schema: JSONSchema;

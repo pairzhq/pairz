@@ -41,7 +41,8 @@
  * nothing written there gets a person's own notes said. A
  * person acting themselves isn't (they reach what they reach from any page),
  * nor is code acting as them for themselves, nor work that's nowhere in
- * particular.
+ * particular. Work an agent from outside is behind (outside.ts) reaches no
+ * Personal space at all, its person's nor anyone's.
  *
  * **Kept.** Reach is asked on every op an actor's work makes. It's kept in
  * the owner by everything it depends on (who, for whom, where: `reachKey`)
@@ -50,14 +51,9 @@
  * so they're worked out once for every place it works. What's kept is
  * shared: callers never change a `Reach` they're given.
  */
-import {
-  type Actor,
-  byEvent,
-  onBehalf,
-  type ReadContext,
-  whereOf,
-} from "../../../runtime/mod.ts";
+import { type Actor, byEvent, onBehalf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import { outsideOf } from "./outside.ts";
 import { PERSONAL } from "./personal.ts";
 
 export type Verb = "read" | "write" | "manage";
@@ -192,13 +188,28 @@ async function everything(ctx: ReadContext): Promise<Reach> {
  * never change what it answers.
  */
 export function reachOf(actor: Actor, ctx: ReadContext): Promise<Reach> {
-  return ctx.kept(`spaces.reach:${reachKey(actor)}`, (ctx) => reaching(actor, ctx));
+  return ctx.kept(`spaces.reach:${reachKey(actor)}`, async (ctx) => {
+    const reach = await reaching(actor, ctx);
+    return outsideOf(actor) ? await sharedOnly(reach, ctx) : reach;
+  });
+}
+
+/** `reach` without any Personal space, nor a document that lives in one: an outside agent's. */
+async function sharedOnly(reach: Reach, ctx: ReadContext): Promise<Reach> {
+  const at = (key: string, held: Reached) => held.on ? held.home : key;
+  const places = [...new Set([...reach].flatMap(([key, held]) => at(key, held) ?? []))];
+  const personal = new Set(
+    (await ctx.db.collection("space").find({ _id: { $in: places }, kind: PERSONAL }))
+      .map((s) => String(s._id)),
+  );
+  return new Map([...reach].filter(([key, held]) => !personal.has(at(key, held) ?? "")));
 }
 
 /**
  * What an actor's reach depends on besides what it reads: who, a key, staff,
- * for whom (as theirs), and where, for work for someone (a person's own
- * isn't narrowed, so it's the same on every page).
+ * for whom (as theirs), where, for work for someone (a person's own isn't
+ * narrowed, so it's the same on every page), and whether an agent from
+ * outside is behind it.
  */
 export function reachKey(actor: Actor): string {
   return JSON.stringify([
@@ -210,6 +221,7 @@ export function reachKey(actor: Actor): string {
     narrows(actor) ? whereOf(actor) ?? null : null,
     narrows(actor) ? threadOf(actor) ?? null : null,
     narrows(actor) && byEvent(actor),
+    !!outsideOf(actor),
   ]);
 }
 

@@ -2,8 +2,8 @@
  * Integrations' layout on the web, on the theme's variables: the list (a row
  * each: its mark, name, where it stands, its one action), an integration's own
  * screen (its facts, its tools, each with its switch), the install and setup
- * forms, the org's approvals, and "Can use" over the composer. Only layout:
- * the pieces are the toolkit's.
+ * forms, the org's approvals, "Can use" over the composer, and an agent's own
+ * list on its page. Only layout: the pieces are the toolkit's.
  */
 .mcp { display: grid; gap: 16px; min-width: 0; }
 .mcp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -61,6 +61,11 @@ a.mcp-row-name:hover { text-decoration: underline; }
 .mcp-can-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 2px; }
 .mcp-can-item > .pairz-icon { color: var(--muted-foreground); flex: none; }
 .mcp-can-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* On an agent's page: which it may use. */
+.mcp-agent { display: grid; gap: 8px; min-width: 0; }
+.mcp-agent .mcp-head { align-items: center; }
+.mcp-agent-card { display: grid; gap: 12px; }
 
 @media (max-width: 560px) {
   .mcp-facts { grid-template-columns: 1fr; gap: 2px; }

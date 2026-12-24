@@ -305,8 +305,8 @@ other than `$each`, the positional `$`, `arrayFilters`.
 ## Usage
 
 What the work an event records used (`Event.usage`, a column of `events`) reads as documents of the
-collection `sys.usage`, one an entry: `{ _id, event, ...entry }`, where `event` is the event's id and
-`_id` is that id, `#` and the entry's place in it. `find`, `findOne`, `countDocuments` and
+collection `sys.usage`, one an entry: `{ _id, event, ...entry }`, where `event` is the event's id
+and `_id` is that id, `#` and the entry's place in it. `find`, `findOne`, `countDocuments` and
 `aggregate` take the filters, sorts and groups any collection takes, through the same translation
 (`sql/shared/usage.ts` has what differs). Nothing writes to it: entries appear as their event
 commits, which is also when a transaction starts to see them.
@@ -316,8 +316,8 @@ commits, which is also when a transaction starts to see them.
   event's, and the index holds both. The store sees to it as it commits: an entry dated after its
   event gets the event's time, and entries are kept in order of theirs.
 - **By `_id`, or by `event`:** equal to a string or `$in` strings, the event is looked up by its id.
-- **Any other filter** reads every event that has usage: give it a time. So does a sort by `at`
-  with no range, however few it keeps.
+- **Any other filter** reads every event that has usage: give it a time. So does a sort by `at` with
+  no range, however few it keeps.
 
 `clear(collection)`, in a transaction, empties a collection of documents and their vectors without
 reading them, for a move: no event records it.

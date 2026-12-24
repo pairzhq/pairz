@@ -45,10 +45,15 @@ export default defineAction({
     }
     if (!found) throw invalid(`No agent "${agent}" to change.`);
     if (given.like) likeOf(ctx, given.like);
-    await checked(ctx, { ...given, effort: given.effort ?? found.effort });
-    const cleared = (["description", "icon", "effort", "like"] as const).filter((f) =>
-      given[f] === ""
+    await checked(
+      ctx,
+      { ...given, effort: given.effort ?? found.effort },
+      !!(found.outside || app?.outside),
     );
+    const cleared = [
+      ...(["description", "icon", "effort", "like"] as const).filter((f) => given[f] === ""),
+      ...(given.integrations === null ? ["integrations" as const] : []),
+    ];
     const set: Record<string, unknown> = Object.fromEntries(
       Object.entries(given).filter(([field, value]) =>
         value !== undefined && !cleared.includes(field as never)

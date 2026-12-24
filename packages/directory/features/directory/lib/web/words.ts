@@ -224,7 +224,8 @@ const shell = {
   },
   newPartner: "New partner",
   noPartners: "No partners yet",
-  noPartnersAbout: "A partner is an org with a link. Whoever signs up from it is counted as theirs.",
+  noPartnersAbout:
+    "A partner is an org with a link. Whoever signs up from it is counted as theirs.",
   copyLink: "Copy the link",
   partnerSince: "· since {time}",
   share: "{percent} of what its orgs pay",

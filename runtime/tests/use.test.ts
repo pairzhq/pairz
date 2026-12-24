@@ -225,8 +225,7 @@ const each = (name: string, fn: (runtime: Runtime, store: Store) => Promise<void
 const uses = async (store: Store) =>
   (await store.events(0, 10_000)).filter((event) => event.usage?.length);
 /** What an event used, by name: entries go by time, and two may share a millisecond, or not. */
-const types = (event: Event | undefined) =>
-  event?.usage?.map((entry) => entry.type).sort() ?? [];
+const types = (event: Event | undefined) => event?.usage?.map((entry) => entry.type).sort() ?? [];
 const rows = (runtime: Runtime) => runtime.query<Row[]>("usage.all");
 const paid = async (runtime: Runtime) =>
   (await rows(runtime)).reduce((sum, row) => sum + (row.price ?? 0), 0);
@@ -254,9 +253,10 @@ each("an Action's uses are on its end, whoever said them, and a failed one keeps
   // Read as a collection, each a document.
   const read = await rows(runtime);
   assertEquals(read.length, 5);
-  assertEquals(read.map((row) => row._id).sort(), found.flatMap((e) =>
-    e.usage!.map((_, i) => `${e.id}#${i}`)
-  ).sort());
+  assertEquals(
+    read.map((row) => row._id).sort(),
+    found.flatMap((e) => e.usage!.map((_, i) => `${e.id}#${i}`)).sort(),
+  );
   assertEquals(await paid(runtime), 10);
 });
 

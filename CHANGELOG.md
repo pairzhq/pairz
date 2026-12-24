@@ -74,8 +74,8 @@
   field is needed for a card to leave the first column. Agents name fields as they do columns, and
   change them with a new tool, `update_board`. Boards and cards from before open as they were.
 - **Features can say what they use on a board** (`boardUses`, a resource): taking off a column or a
-  field that's in use is refused as `in_use`, naming what uses it, until it's confirmed. And they can
-  add to a column's menu on the web (`boardColumnItems`).
+  field that's in use is refused as `in_use`, naming what uses it, until it's confirmed. And they
+  can add to a column's menu on the web (`boardColumnItems`).
 
 ### For apps
 
@@ -107,11 +107,12 @@ for the directory passed to `directoryMember` needs `query` as well as `call` an
 
 - **Plugins (`@pairz/plugins`).** Things that go together (skills, agents, boards, routines,
   integrations) are installed in a space in one step. A plugin is a folder of text: `plugin.json`,
-  its skills and its agents. An app offers it in its `plugins` resource, and those who manage a space
-  install it from Toolbox → Plugins, after seeing what it adds, reaches and charges. Each part is
-  made as that person would by hand. Everything wrong with a plugin is said before anything is made,
-  and an install that stops goes on when it's run again. `check(plugin, appOf(runtime.describe()))`
-  says the same in a test. See [plugins](docs/guides/plugins.md).
+  its skills and its agents. An app offers it in its `plugins` resource, and those who manage a
+  space install it from Toolbox → Plugins, after seeing what it adds, reaches and charges. Each part
+  is made as that person would by hand. Everything wrong with a plugin is said before anything is
+  made, and an install that stops goes on when it's run again.
+  `check(plugin, appOf(runtime.describe()))` says the same in a test. See
+  [plugins](docs/guides/plugins.md).
 - **`runtime.describe()` lists every event type** (`events`): collections' changes, calls' lifecycle
   and features' own.
 - **`frontMatter` and `parseSkillMd`** (`pairz/features/skills/contract`) read a `SKILL.md`.
@@ -141,6 +142,39 @@ for the directory passed to `directoryMember` needs `query` as well as `call` an
   events, since it may call a tool or run another routine instead. A run's `outcome` may also be
   `running`, `done`, `waiting` or `refused`, and a run is written as it starts, then as it ended, so
   `routineRun.created` no longer says how it went: listen to `routineRun.updated`.
+
+## Unreleased
+
+### Added
+
+- **An integration's tools ask first.** A tool that may change something (its server doesn't say it
+  only reads) now waits for its person's yes, on a card in the chat: once, in this conversation, for
+  this routine, always, or no. Until now the page said so and the tool ran anyway. What you let
+  agents do is listed on the integration's page, where you take it back, and is forgotten when the
+  integration is removed or moves to another address.
+- **Which integrations an agent may use.** An agent's `integrations` lists them, on its page too:
+  all when it isn't there, none when it's empty. It holds where tools are listed and where they're
+  called.
+- **Agents from outside.** An agent made with `outside: true` reads nothing of its person's Personal
+  space or personal memories, uses only the integrations on its list, gets no computers, and writes
+  only in the conversation it's in. What it hands to another agent is held to the same. A tool says
+  it's not for them with `outside: false`. See
+  [Agents](docs/guides/agents.md#an-agent-from-outside).
+- **What an integration's tools use.** `mcp.add` takes `usage`: for each tool, what it uses and
+  which numbers of its answers say how much. They go on the call's event as usage. A price its
+  server sends is ignored.
+- **`agentPanels`:** a feature adds its part to an agent's page (`@pairz/team`).
+
+### Fixed
+
+- **A yes for once isn't asked again** when the run it let was cut short and starts over.
+- **An ask that's taken back stays on the record**, answered no, instead of being deleted while
+  something was still waiting for it.
+
+### Breaking
+
+- An agent or a routine that uses an integration's tool without `readOnlyHint` now stops for a yes
+  the first time. "Yes, for this routine" or "Always" lets it go on by itself.
 
 ## 1.0.0-rc.119 — 2026-12-23
 

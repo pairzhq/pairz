@@ -19,9 +19,9 @@ import {
   Time,
 } from "pairz/web";
 import {
-  approvePlugin,
   type ApprovedPlugin,
   approvedPlugins,
+  approvePlugin,
   type ExactPlugin,
   withdrawPlugin,
 } from "./orgs.ts";

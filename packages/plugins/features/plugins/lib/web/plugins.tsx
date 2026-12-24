@@ -269,9 +269,7 @@ export function InstallDialog(
           )
           : null}
         {shown.made && shown.made < shown.parts
-          ? (
-            <p role="status">{say("progress", { made: shown.made, parts: shown.parts })}</p>
-          )
+          ? <p role="status">{say("progress", { made: shown.made, parts: shown.parts })}</p>
           : null}
       </div>
     </ConfirmDialog>
@@ -468,9 +466,9 @@ export function PluginScreen(
             <section className="plugins-section">
               <h3>{say("charges")}</h3>
               <Card as="div">
-                {shown.charges.length ? <Charges shown={shown} /> : (
-                  <p className="plugins-none">{say("noCharge")}</p>
-                )}
+                {shown.charges.length
+                  ? <Charges shown={shown} />
+                  : <p className="plugins-none">{say("noCharge")}</p>}
               </Card>
             </section>
           </>
@@ -504,9 +502,9 @@ const Item = (
     <Icon name={icon} size={16} />
     <div className="plugins-text">
       <span className="plugins-kind">{kind}</span>
-      {href && !more ? <a className="plugins-name" href={href}>{name}</a> : (
-        <span className="plugins-name">{name}</span>
-      )}
+      {href && !more
+        ? <a className="plugins-name" href={href}>{name}</a>
+        : <span className="plugins-name">{name}</span>}
       {about ? <p className="plugins-about">{about}</p> : null}
       {more ? <a href={href}>{more}</a> : null}
     </div>

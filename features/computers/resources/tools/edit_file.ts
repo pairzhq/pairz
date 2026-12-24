@@ -7,6 +7,7 @@ import { type Computer, on, preview } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  outside: false,
   // Used most turns: offered as itself even where tools are many (chat's toolSearch).
   always: true,
   description: "Changes a file in this space's folder: replaces text that occurs exactly once in " +

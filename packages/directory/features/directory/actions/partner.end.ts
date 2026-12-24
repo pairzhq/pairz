@@ -13,9 +13,7 @@ export default defineAction({
   run: async (ctx, input: { partner: string; ended: boolean }) => {
     await staffCaller(ctx);
     const { matchedCount } = await ctx.db.collection("partner").updateOne({ _id: input.partner }, {
-      ...(input.ended
-        ? { $set: { ended: new Date().toISOString() } }
-        : { $unset: { ended: "" } }),
+      ...(input.ended ? { $set: { ended: new Date().toISOString() } } : { $unset: { ended: "" } }),
     });
     if (!matchedCount) throw failure("not_found", "No such partner", { public: true });
     return { ended: input.ended };

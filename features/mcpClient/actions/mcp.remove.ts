@@ -1,9 +1,11 @@
 /**
- * `mcp.remove`: a server out of the catalog, its client secret with it, and
- * every connection to it (and sign-in under way): by whoever may change it
+ * `mcp.remove`: a server out of the catalog, its client secret with it,
+ * every connection to it (and sign-in under way), and what people let agents
+ * do with it: by whoever may change it
  * (lib/catalog.ts `mayChange`): a personal one, only its person.
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
+import { forget } from "../lib/ask.ts";
 import { changeable, servers, signOutAll } from "../lib/catalog.ts";
 
 export default defineAction({
@@ -16,6 +18,7 @@ export default defineAction({
     const entry = await changeable(ctx, input.server);
     await signOutAll(ctx, entry._id);
     await servers(ctx).deleteOne({ _id: entry._id });
+    await forget(ctx, entry._id);
     return {};
   },
 });

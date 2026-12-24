@@ -9,6 +9,7 @@ import { type Computer, on } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  outside: false,
   description: "Stops one of your background jobs (you aren't told it ended: you stopped it).",
   run: (input: { id: string; computer?: Computer }, ctx) =>
     on(ctx, WORK.jobsStop, input, undefined, {

@@ -38,7 +38,19 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `words` (`boards.tab`, `documents.tab`).
+- **What it adds to resources:** `words` (`boards.addField`, `boards.addOption`,
+  `boards.addingCard`, `boards.bringBack`, `boards.cancel`, `boards.changingBoard`,
+  `boards.changingCard`, `boards.checkbox`, `boards.choice`, `boards.clearValue`, `boards.close`,
+  `boards.date`, `boards.fieldHolds`, `boards.fieldName`, `boards.fieldNamePlaceholder`,
+  `boards.fieldNumber`, `boards.fieldRequired`, `boards.fieldRequiredFirst`, `boards.fields`,
+  `boards.fieldsAbout`, `boards.fieldsMenu`, `boards.fieldsOf`, `boards.inUse`,
+  `boards.inUseConfirm`, `boards.inUseKeep`, `boards.link`, `boards.lookingAtBoards`,
+  `boards.makingBoard`, `boards.moveDown`, `boards.moveUp`, `boards.movingCard`,
+  `boards.nameNeeded`, `boards.needed`, `boards.no`, `boards.noValue`, `boards.notLink`,
+  `boards.notNumber`, `boards.number`, `boards.oldChoice`, `boards.openLink`, `boards.optionNeeded`,
+  `boards.optionNumber`, `boards.options`, `boards.readingBoard`, `boards.save`, `boards.tab`,
+  `boards.takeOff`, `boards.takenOff`, `boards.takenOffAbout`, `boards.text`, `boards.thisField`,
+  `boards.thisOption`, `boards.workingOnBoard`, `boards.yes`, `documents.tab`).
 
 ## What it needs
 

@@ -113,6 +113,42 @@ export type McpIntegration = {
   /** Its own client, for who may change it: never the secret. */
   clientId?: string;
   hasSecret?: boolean;
+  /** What the caller lets agents do with it without asking. */
+  allowed?: McpAllowed[];
+};
+
+/**
+ * A tool the caller lets an agent use without asking again: always, in one
+ * conversation (`thread`), or whenever a routine of theirs runs (`origin`).
+ * Taken back with chat's `chat.forgetGrant`, by its `grant`.
+ */
+export type McpAllowed = {
+  grant: string;
+  tool: string;
+  /** The agent, and what it's shown as. */
+  agent: string;
+  name: string;
+  for: "always" | "thread" | "origin";
+  at: string;
+};
+
+/**
+ * What an integration's tool uses that its people pay for (an outside
+ * service's own meter), and where its answer says how much: each quantity's
+ * field in the structured part (`pages`, or `usage.pages`), and its cost's
+ * (USD). Each call is then on the record as a use of that `type`. A tool
+ * reports; what's charged for it is never the tool's to say.
+ *
+ *   { tool: "audit_site", type: "audit", quantities: { pages: "pages" }, cost: "cost" }
+ */
+export type McpUsage = {
+  /** @maxLength 500 */
+  tool: string;
+  /** @maxLength 40 */
+  type: string;
+  quantities: Record<string, string>;
+  /** @maxLength 600 */
+  cost?: string;
 };
 
 /** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */

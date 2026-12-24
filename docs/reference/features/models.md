@@ -46,9 +46,9 @@ what it leaves out (see `lib/choice.ts`).
   (`"fake/image"`).
 
 Other features' startup checks ask `models.check` about the models they're configured with; the
-usage ledger asks `models.price` what the catalog says a model costs. `models.offered` lists what an
-agent can be given, `models.efforts` the efforts a model takes, and `models.plans` the app's plans,
-each with the models it pays for.
+usage feature asks `models.price` what the catalog says a model costs. `models.offered` lists what
+an agent can be given, `models.efforts` the efforts a model takes, and `models.plans` the app's
+plans, each with the models it pays for.
 
 Where another feature keeps orgs' own keys (the `modelKeys` resource), any provider in the catalog
 with an address of its own and a protocol we speak can be chosen, and an org's key for a provider
@@ -65,7 +65,7 @@ Any feature adds adapters of its own under `adapters.llm`, `adapters.embeddings`
 
 Before every call, whoever plugs into the `modelUse` resource may refuse it, and so may the
 `spending` check (an org's limits) unless the org's own key pays; after it, they hear what it used,
-in the job that made it (the usage ledger records it, rated).
+in the job that made it (the usage feature rates it, and keeps it on that job's event).
 
 ## What it keeps
 

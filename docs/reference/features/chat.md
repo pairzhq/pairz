@@ -157,7 +157,7 @@ It keeps 10 collections, 6 of them on the record.
 
 | Collection | Kept as                             | Fields                                                                                                                                                                                                                                                                                                                                               |
 | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `approval` | documents                           | `agent`, `answers`, `at`, `call`, `covers`, `decided`, `detail`, `doing`, `for`, `grant`, `in`, `name`, `on`, `origin`, `owner`, `people`, `preview`, `question`, `reply`, `staff`, `status`, `text`, `thread`, `work`                                                                                                                               |
+| `approval` | documents                           | `agent`, `answers`, `at`, `byEvent`, `call`, `covers`, `decided`, `detail`, `doing`, `for`, `grant`, `in`, `name`, `on`, `origin`, `owner`, `people`, `preview`, `question`, `reply`, `routines`, `run`, `staff`, `status`, `text`, `thread`, `work`                                                                                                 |
 | `call`     | documents                           | `agent`, `at`, `by`, `hops`, `job`, `kind`, `mode`, `parked`, `pending`, `silent`, `thread`, `to`, `trigger`, `turn`                                                                                                                                                                                                                                 |
 | `file`     | documents                           | `at`, `data`, `draft`, `in`, `name`, `private`, `size`, `thread`, `transcript`, `type`, `voice`                                                                                                                                                                                                                                                      |
 | `grant`    | documents                           | `agent`, `at`, `call`, `on`, `once`, `origin`, `owner`, `rev`, `thread`, `work`                                                                                                                                                                                                                                                                      |
@@ -337,6 +337,7 @@ Some of its work starts without a caller: an event, or the time.
   within a day.
 - `chat.unmark` calls `chat.unmark`, once, when the runtime first starts with it. Takes the old
   marks off messages: each goes where only those who could read it see it.
+- It emits `approval.answered`. A person answered what a run with no agent waits on.
 - It emits `turn.requested`. An agent is to take a turn in a thread, because of a message.
 
 ## Listing

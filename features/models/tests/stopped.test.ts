@@ -8,11 +8,7 @@
  * too.
  */
 import { assertEquals, assertRejects } from "@std/assert";
-import {
-  createRuntime,
-  defineAction,
-  defineFeature,
-} from "../../../runtime/mod.ts";
+import { createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type ModelUse } from "../mod.ts";
 import { serve, test } from "../../../testing/mod.ts";

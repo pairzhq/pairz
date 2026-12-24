@@ -7,7 +7,8 @@
  * adds their face, `picturesIn`), and whether what an agent's work writes
  * somewhere goes beyond what everyone there reaches (`beyond`: an answer
  * handed back) and who'd see it there (`audience`: a share's ask); who
- * reaches what (`reachOf`, `orgRoleOf`, `memberKey`, the roles), the shape
+ * reaches what (`reachOf`, `orgRoleOf`, `memberKey`, the roles), whether work
+ * is an outside agent's, held to less (`outsideOf`), the shape
  * of the `shared` resource and of the `directory` port. They
  * reach the rest by name: its collections (`space`, `member`, `request`,
  * `invitation`, `profile`), its queries `space.reached` (each space with what the asker
@@ -84,6 +85,7 @@ export {
   PROFILE,
   withNames,
 } from "./lib/names.ts";
+export { type Outside, outsideOf } from "./lib/outside.ts";
 export { audience, beyond, may, must, mustOwnOr, present, sharedWith } from "./lib/can.ts";
 export type { Beyond } from "./lib/audience.ts";
 export {

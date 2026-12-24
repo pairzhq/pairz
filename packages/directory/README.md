@@ -91,8 +91,10 @@ what it starts with. See
 [Partners and their links](https://github.com/pairzhq/pairz/blob/main/docs/guides/many-orgs.md#partners-and-their-links).
 
 **Plugin versions that may set prices.** Staff approve one exact version of a plugin at a time, by
-the hash of its content. An org's runtime asks `resources.directory.pluginApproved({ plugin,
-version, hash })` before it takes a plugin's prices. See
+the hash of its content. An org's runtime asks
+`resources.directory.pluginApproved({ plugin,
+version, hash })` before it takes a plugin's prices.
+See
 [Approving a plugin's prices](https://github.com/pairzhq/pairz/blob/main/docs/guides/many-orgs.md#approving-a-plugins-prices).
 
 A limit: `org.place` and `org.delete` close the org's runtime, and forget what's cached of it, in

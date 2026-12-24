@@ -208,9 +208,7 @@ export function ManyPicker<T extends string>(
   },
 ): ReactNode {
   const [typed, setTyped] = useState("");
-  const shown = options.filter((o) =>
-    fold(`${o.group ?? ""} ${o.label}`).includes(fold(typed))
-  );
+  const shown = options.filter((o) => fold(`${o.group ?? ""} ${o.label}`).includes(fold(typed)));
   return (
     <Popover label={label} trigger={trigger} width={280}>
       <div role="menu" aria-label={label}>

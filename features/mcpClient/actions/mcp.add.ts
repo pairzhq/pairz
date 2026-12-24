@@ -9,7 +9,7 @@
  * for everyone (`none`).
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import type { McpInstallMode } from "../contract.ts";
+import type { McpInstallMode, McpUsage } from "../contract.ts";
 import { add } from "../lib/catalog.ts";
 
 /** @maxLength 500 */
@@ -32,6 +32,9 @@ export default defineAction({
     // The tools it may offer, by its server's names; ["*"]: all, those it adds later too.
     /** @maxItems 500 */
     tools: ToolName[];
+    // What its tools use that's paid for, and where their answers say how much.
+    /** @maxItems 50 */
+    usage?: McpUsage[];
     // How it's used: each person signs in (the default), one account for the space, or none.
     mode?: McpInstallMode;
     /** @maxLength 500 */

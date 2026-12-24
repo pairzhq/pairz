@@ -17,18 +17,18 @@ import { credits } from "@pairz/billing";
 
 ## How it works
 
-Built on the usage ledger, whose prices it counts.
+Built on what events say was used (the usage feature), whose prices it counts.
 
 - **The org pays.** Its plan (`billingPlan`), credits (`credit`) and payments (`payment`) are its
   own rows. A plan's terms are data, so a contract is a record, not code. Nothing asks a payment
   provider what an org has.
-- **Balance:** credits less what the ledger charged since its plan began, walked day by day, so
-  usage from before never counts, and credits lapse on their day. Own keys and subscriptions are
-  charged nothing.
+- **Balance:** credits less what was charged since its plan began, walked day by day, so usage from
+  before never counts, and credits lapse on their day. Own keys and subscriptions are charged
+  nothing.
 - **The check** (`billing.check`, named by the `spending` resource, which whatever spends reads):
-  `room` is the smaller of balance and budget left, in the owner's memory, so asking costs no
-  database read, and each use takes its price off. Memory can only say yes: before anyone's stopped,
-  it's worked out again from what's kept.
+  what's left of the balance and the budget is kept in the owner's memory, so asking costs no
+  database read, and what each saved event charged comes off it (`billing.charged`). Memory can only
+  say yes: before anyone's stopped, it's worked out again from what's kept.
 - **By hand now, by provider later:** staff change plans, give credits, waive and record payments
   (`billing.setPlan`, `billing.grant`, `billing.waive`, `billing.pay`); a provider's webhook calls
   `billing.apply` with its own event id, which lands in the same place.
@@ -54,13 +54,13 @@ It keeps 4 collections, 1 of them on the record.
 | Collection    | Kept as                             | Fields                                                                                                                                                                       |
 | ------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `billingPlan` | documents                           | `anchor`, `at`, `budget`, `channel`, `counting`, `customer`, `ended`, `name`, `sandbox`, `seats`, `seller`, `since`, `status`, `statusAt`, `subscription`, `terms`, `waived` |
-| `billingRoom` | in memory, gone on restart          | `budget`, `credits`, `limit`, `lowBudget`, `lowCredits`, `until`                                                                                                             |
+| `billingRoom` | in memory, gone on restart          | `charged`, `left`                                                                                                                                                            |
 | `credit`      | records, appended and never changed | `amount`, `at`, `by`, `expires`, `kind`, `note`, `reason`, `sandbox`, `takes`                                                                                                |
 | `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `purpose`, `rate`, `ref`, `sandbox`, `seller`                                                         |
 
 ## What it lets callers do
 
-Of its 17 Actions, people may call 8; agents may call 2; contacts and someone signed out may call
+Of its 16 Actions, people may call 8; agents may call 2; contacts and someone signed out may call
 none.
 
 | Action            | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                      |
@@ -78,8 +78,8 @@ An agent works for a person, and calls what both may. A key calls only what its 
 routine is work done for a person, which they set going.
 
 Only the app's own code calls `billing.apply`, `billing.check`, `billing.credits`, `billing.may`,
-`billing.plan`, `billing.priceList`, `billing.settle`, `billing.spent` and `billing.tier`: its
-features, its schedules and the system.
+`billing.plan`, `billing.priceList`, `billing.settle` and `billing.tier`: its features, its
+schedules and the system.
 
 | Action the app calls | What it does                                                                   |
 | -------------------- | ------------------------------------------------------------------------------ |
@@ -90,7 +90,6 @@ features, its schedules and the system.
 | `billing.plan`       | The org's plan, started if it hasn't one.                                      |
 | `billing.priceList`  | The price list the org's plan names.                                           |
 | `billing.settle`     | Writes what's come due: the trial, this period's credits, a waiver that ended. |
-| `billing.spent`      | Takes a use's price off what the org can still spend.                          |
 | `billing.tier`       | The model tier the org's plan gives its agents.                                |
 
 What each Action takes (`features.json` has each whole schema):
@@ -110,7 +109,6 @@ What each Action takes (`features.json` has each whole schema):
 | `billing.redeem`    | `code`                                 |                                     |
 | `billing.setPlan`   | `name`                                 | `channel`, `note`, `seats`, `terms` |
 | `billing.settle`    | nothing                                |                                     |
-| `billing.spent`     | `price`                                |                                     |
 | `billing.state`     | nothing                                |                                     |
 | `billing.tier`      | nothing                                |                                     |
 | `billing.waive`     | `what`                                 | `lift`, `people`, `reason`, `until` |
@@ -120,7 +118,7 @@ What each Action takes (`features.json` has each whole schema):
 It has no Views of its own: its front ends show it, [`credits-web`](credits-web.md).
 
 - **What it adds to resources:** `planCredits` (`action`), `planTier` (`action`), `spending`
-  (`check`, `may`), `usage` (`priceList`, `spent`).
+  (`check`, `may`), `usage` (`priceList`).
 
 ## What it needs
 
@@ -153,6 +151,7 @@ it beside `pairz`.
 
 Some of its work starts without a caller: an event, or the time.
 
+- `billing.charged` runs on `*`.
 - `billing.settle` calls `billing.settle`, cron 20 0 * * * (UTC). Writes what's come due: the trial,
   this period's credits, a waiver that ended.
 

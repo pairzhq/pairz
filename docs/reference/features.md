@@ -76,8 +76,9 @@ the same, as data.
 - [`push-web`](features/push-web.md): Push notifications' web front end, for the browser:
   Notifications (`/notifications`), in the person's menu, where they turn them on for this device
   and off for any of theirs.
-- [`routines`](features/routines.md): Routines: a message sent to an agent on a schedule, in a space
-  ("every weekday at 9:00, ask @researcher for the news on X").
+- [`routines`](features/routines.md): Routines: something done by itself in a space, on a schedule
+  or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when
+  a card is done, ask @writer for a summary").
 - [`routines-web`](features/routines-web.md): Routines' web front end, for the browser.
 - [`skills`](features/skills.md): Skills: know-how an agent reads only when it needs it.
 - [`skills-web`](features/skills-web.md): Skills' web front end, for the browser.
@@ -90,7 +91,8 @@ the same, as data.
 - [`terminal-shell`](features/terminal-shell.md): The terminal's front end, for the process that
   draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt,
   and the View any kind without its own falls back to.
-- [`usage`](features/usage.md): The usage ledger: records, rating, totals, rollups and re-rating.
+- [`usage`](features/usage.md): What was used, what it cost, and what to charge for it: rating,
+  totals, rollups and corrections.
 - [`usage-terminal`](features/usage-terminal.md): Usage's terminal front end: how totals look there,
   and `/usage`.
 - [`usage-web`](features/usage-web.md): Usage's web front end: where the app serves many orgs, the
@@ -132,6 +134,12 @@ the same, as data.
   agents: the canonical artifact of the thing being made, and its working memory. In `@pairz/work`.
 - [`documents-web`](features/documents-web.md): Documents' web front end, for the browser. In
   `@pairz/work`.
+- [`plugins`](features/plugins.md): Plugins: skills, agents, integrations, boards and routines that
+  go together, installed in a space in one step, and what using them costs. In `@pairz/plugins`.
+- [`plugins-pt-br`](features/plugins-pt-br.md): Plugins' words in Brazilian Portuguese (`plugins.*`.
+  In `@pairz/plugins`.
+- [`plugins-web`](features/plugins-web.md): Plugins' web front end, for the browser: a space's
+  Toolbox → Plugins (spaces' `spaceTabs`, `under: "toolbox"`). In `@pairz/plugins`.
 - [`stripe`](features/stripe.md): Stripe: one way an org pays for `credits`, through Stripe's
   Checkout and customer portal. In `@pairz/billing`.
 - [`stripe-webhook`](features/stripe-webhook.md): Stripe's webhook, `POST /__stripe/<seller>`, where

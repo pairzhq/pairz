@@ -337,26 +337,26 @@ treats them all alike.
 
 A feature is a plain object. `defineFeature` only types it.
 
-| Field         | What it declares                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| `name`        | its name                                                                                     |
-| `requires`    | the features it builds on, by name: the runtime doesn't start without them                   |
-| `collections` | its collections, and indexes it adds to another's (`{ message: { indexes: [["app"]] } }`)    |
-| `defaults`    | `{ allow }` supplies the rule for this feature's Actions and named queries that omit one     |
-| `actions`     | what can be done                                                                             |
-| `events`      | the events it emits, beyond its collections' changes and its Actions' lifecycle              |
-| `processors`  | what happens when events happen                                                              |
-| `views`       | how its data shows, by name; `null` removes an earlier feature's View                        |
-| `resources`   | configuration, by kind and name                                                              |
-| `adapters`    | implementations of a port, by port and name                                                  |
-| `schedules`   | Actions time calls (see [Schedules](#schedules))                                             |
-| `upgrades`    | Actions that move its data once per store, before anything runs (see [Upgrades](#upgrades))  |
-| `check`       | a startup check of the merged configuration it understands                                   |
-| `guard`       | the rules: who reaches which documents                                                       |
-| `labels`      | what reads reveal, carried to what the same job writes                                       |
-| `workers`     | kinds of worker: programs that do its work but aren't feature code (a computer)              |
-| `routes`      | its HTTP, by `URLPattern` pathname                                                           |
-| `who`         | who a request is, by a credential it knows                                                   |
+| Field         | What it declares                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `name`        | its name                                                                                    |
+| `requires`    | the features it builds on, by name: the runtime doesn't start without them                  |
+| `collections` | its collections, and indexes it adds to another's (`{ message: { indexes: [["app"]] } }`)   |
+| `defaults`    | `{ allow }` supplies the rule for this feature's Actions and named queries that omit one    |
+| `actions`     | what can be done                                                                            |
+| `events`      | the events it emits, beyond its collections' changes and its Actions' lifecycle             |
+| `processors`  | what happens when events happen                                                             |
+| `views`       | how its data shows, by name; `null` removes an earlier feature's View                       |
+| `resources`   | configuration, by kind and name                                                             |
+| `adapters`    | implementations of a port, by port and name                                                 |
+| `schedules`   | Actions time calls (see [Schedules](#schedules))                                            |
+| `upgrades`    | Actions that move its data once per store, before anything runs (see [Upgrades](#upgrades)) |
+| `check`       | a startup check of the merged configuration it understands                                  |
+| `guard`       | the rules: who reaches which documents                                                      |
+| `labels`      | what reads reveal, carried to what the same job writes                                      |
+| `workers`     | kinds of worker: programs that do its work but aren't feature code (a computer)             |
+| `routes`      | its HTTP, by `URLPattern` pathname                                                          |
+| `who`         | who a request is, by a credential it knows                                                  |
 
 Features merge in order. Collections, Actions, events, Processors and kinds of worker are unique: a
 second of one name stops the runtime from starting. Resources and schedules patch: a later feature's
@@ -728,7 +728,7 @@ once and in order, and runs as their actor. A collection's `<name>.updated` even
 | Field   | What it does                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------- |
 | `on`    | the event types it handles, or `{ resource: "<kind>" }`: those that resource names, by key      |
-| `where` | a MongoDB filter on the event's data (`usage`: on what it used): the owner skips the rest        |
+| `where` | a MongoDB filter on the event's data (`usage`: on what it used): the owner skips the rest       |
 | `key`   | `(event) => key`: events of one key run in order, and different keys run at once                |
 | `as`    | a named grant it runs as, on its own authority, instead of as the event's actor                 |
 | `start` | `"now"`: new, it starts at the log's end. Without it, a new Processor starts at the first event |
@@ -856,7 +856,7 @@ views: { "context:today": () => `Today is ${new Date().toISOString().slice(0, 10
 ### Tools
 
 Agents act through the `tools` resource, which chat reads: each entry a tool, by name.
-`tool({ description, input?, run, offer?, title?, annotations?, aside? })`, from
+`tool({ description, input?, run, offer?, title?, annotations?, outside?, aside? })`, from
 `pairz/features/chat`, types one from its JSON Schema. Its `run` is `(input, ctx)`, the other way
 round from an Action's. Without `input`, the type of `run`'s first parameter is its input: in a file
 of its own, `resources/tools/<name>.ts`, `pairz gen` writes `input` from it
@@ -896,6 +896,8 @@ const tasks = defineFeature({
 - **`offer`** gives a tool to agents that don't list it in their `tools`: `true`, a list of names,
   or a function of the agent and the chat. **`annotations`** say what it does to the world
   (`readOnly`, `destructive`, `idempotent`, `openWorld`), for whoever decides how to call it.
+  **`outside: false`** keeps it from agents that came from outside
+  ([an agent from outside](guides/agents.md#an-agent-from-outside)).
 - **`ctx.callId`** is the call's idempotency key for what it does outside: a retried turn runs a
   call that returned never again, and one cut short again as itself.
 

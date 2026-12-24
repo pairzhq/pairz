@@ -9,6 +9,7 @@ import { type Computer, on } from "../../lib/on.ts";
 import { WORK } from "../../lib/workloads.ts";
 
 export default tool({
+  outside: false,
   description: browserDescription,
   run: (input: {
     /**

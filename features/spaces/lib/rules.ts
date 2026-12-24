@@ -21,6 +21,7 @@
  */
 import { type Actor, failure, type Filter, type Guard } from "../../../runtime/mod.ts";
 import { membersOf } from "./agents.ts";
+import { outsideOf } from "./outside.ts";
 import { homeOf, keyOf, memberKey, type Reach, reachOf, type Verb, where } from "./reach.ts";
 
 /**
@@ -124,8 +125,9 @@ export const rules: Guard = async (
   }
   if (collection === "space" || collection === "member") {
     // Who's where isn't content: an agent reads it as far as the person it works for reaches, and
-    // anyone reads it wherever their work is (`in` narrows what's in spaces, not who's in them).
-    const by = access !== "read"
+    // anyone reads it wherever their work is (`in` narrows what's in spaces, not who's in them);
+    // work an agent from outside is behind, only where it works.
+    const by = access !== "read" || outsideOf(actor)
       ? reach
       : await reachOf(actor.for ? actor.for as Actor : { ...actor, in: undefined }, ctx);
     const spaces = where(by, access === "read" ? "read" : "manage");

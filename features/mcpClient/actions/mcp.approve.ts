@@ -9,6 +9,7 @@
 import { defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
 import { digest } from "../../accounts/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
+import { forget } from "../lib/ask.ts";
 import { ALL, probeEntry, servers } from "../lib/catalog.ts";
 import { runsTheOrg } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
@@ -43,6 +44,7 @@ export default defineAction({
       }
       if (!input.yes) {
         await connections(ctx).deleteOne({ _id: doc._id });
+        await forget(ctx, doc._id);
         return { status: "refused" };
       }
       const _id = (await digest(`${doc.in}\n${doc.name}`)).slice(0, 32);
@@ -74,6 +76,7 @@ export default defineAction({
     }
     if (!input.yes) {
       await servers(ctx).deleteOne(waiting);
+      await forget(ctx, input.server);
       return { status: "refused" };
     }
     await servers(ctx).updateOne(waiting, {

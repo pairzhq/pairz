@@ -33,7 +33,8 @@ Add it beside the web shell's, in the browser; without it, the shell has no org 
   (the shell's `orgSettings` resource: spaces' About and Members, usage's Usage), each for the roles
   it names.
 - **Staff's console** (`console`, at `/console`): every org, to enter, rename, suspend, move, export
-  or delete, and gift codes of credits.
+  or delete, gift codes of credits, partners with their links, and the plugin versions approved to
+  set prices.
 
 Its browser half (`useOrgs`, `enterOrg`, `refreshOrgs`…) is in its contract.ts, for it and for other
 features' front ends. Its words keep the keys they had in the shell (`shell.<key>`; see

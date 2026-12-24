@@ -68,6 +68,9 @@ archiving, orgs. It gives `in` its meaning:
 - **Work an event started** (a routine that runs when a card moves, `byEvent` on the actor) reads no
   Personal space from elsewhere, and in its person's own it's narrowed as in any other: whoever can
   write there starts it, with words of their own, and its person didn't ask.
+- **An agent from outside never reaches a Personal space** (`outside`, on the actor): someone else
+  wrote its instructions, so it isn't her chief of staff. It's on the actor, not looked up from the
+  agent, because what it hands to a trusted agent has to be held to the same.
 - **A person acting themselves isn't narrowed,** nor is code acting as them for themselves (asking
   whether they may write somewhere): they reach what they reach from any page, and what they cause
   (a turn) is narrowed where it runs.

@@ -20,7 +20,8 @@ import {
 import { boardOf, cardOf, inSpace } from "../lib/load.ts";
 
 export default defineAction({
-  description: "Changes a card: its title, description, assignee, labels, due date or its board's " +
+  description:
+    "Changes a card: its title, description, assignee, labels, due date or its board's " +
     "own fields (null clears)",
   allow: people,
   run: async (ctx, input: {

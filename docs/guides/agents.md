@@ -1,6 +1,6 @@
 ---
 title: "Agents: their settings, tools and prompt"
-description: "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+description: "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
 section: Guides
 order: 12
 ---
@@ -46,6 +46,11 @@ export const desk: Feature = defineFeature({
   chats. When no agent says so, the first declared does.
 - **`history: { maxAge }`** (ms) keeps what's older than that, back from the newest message, out of
   its prompt (and in the chat).
+- **`integrations`** lists the outside apps it may use, by id (`mcpClient`'s: an integration's own
+  id, or the server's name for one the app declares). Not said, all that its person can use; empty,
+  none. It's checked where its tools are listed and again when one is called.
+- **`outside: true`** says it was written by someone else and brought in, so it's held to less
+  ([an agent from outside](#an-agent-from-outside)).
 - `name` and `icon` are how people see it; `in` and `like` are for agents people make (the team
   feature).
 
@@ -132,7 +137,17 @@ offered to contacts or the public goes past no one's reach unless it says so wit
 A tool's other fields: **`offer`** gives it to agents that don't list it (`true`, a list of agents,
 or a function of the agent and the chat that decides, for those that list it too); **`title`** is
 what people see it called; **`annotations`** (`readOnly`, `destructive`, `idempotent`, `openWorld`)
-are hints for whoever calls it, MCP's clients included.
+are hints for whoever calls it, MCP's clients included; **`outside: false`** keeps it from
+[agents from outside](#an-agent-from-outside).
+
+**An integration's tool asks first.** The tools of the MCP servers people connect (`mcpClient`) come
+with their servers' own hints. One its server says only reads (`readOnlyHint`) runs. Any other may
+change something, so the turn asks its person on a card before it runs: yes once, yes in this
+conversation, yes for this routine (in one's run), always, or no. A yes covers that tool of that
+integration, for that agent. It's forgotten when the integration is removed or moves to another
+address, and people take it back where they gave it, on the integration's page. A tool a person
+calls themselves isn't asked about. An assistant outside, calling over MCP with their key, is: with
+no turn to wait, it's told what it waits for, and calls again once they've answered in the app.
 
 ## What a model reads of a call
 
@@ -190,6 +205,22 @@ reads only spaces that have it as a viewer, and writes nothing.
 
 [spaces](../reference/features/spaces.md) keeps the rule; [chat](../reference/features/chat.md) asks
 the person.
+
+## An agent from outside
+
+An agent with `outside: true` works with what it's given and no more, whoever asks it:
+
+- it reads nothing of its person's Personal space, nor their personal memories, not even in a chat
+  there;
+- it uses only the integrations on its list, and with no list, none;
+- it can't call a tool marked `outside: false`: the computers' (a computer holds its person's files
+  and sign-ins), scheduling a routine, making an agent, asking for access to a space. Mark your own
+  tools so when what they do is too much for instructions you didn't write;
+- it works in the conversation it's in, and sends to no other.
+
+It's a fact about the work, not about one agent: what it hands to another agent is held to the same,
+so it can't ask one that may. The mark is set when the agent is made and never comes off, and such
+an agent works in spaces, never across an org or in someone's Personal space.
 
 ## The prompt is a View
 
@@ -354,7 +385,8 @@ await runtime.call("routine.create", {
   repeats nothing.
 - **A yes.** A tool that needs one leaves the run `waiting`, and it goes on once it's given: this
   once, or for the routine, until what it does or what starts it changes.
-- **Paused by something else,** a routine says why: `ctx.as().call("routine.pause", { routine, why:
+- **Paused by something else,** a routine says why:
+  `ctx.as().call("routine.pause", { routine, why:
   "Its column was removed." })`.
 
 `routine.run` runs one now. One that events start takes what to run it about:

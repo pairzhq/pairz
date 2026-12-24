@@ -19,10 +19,12 @@
 import {
   type Context,
   type Description,
+  failure,
   isPublic,
   type Resources,
   type Viewer,
 } from "../../../runtime/mod.ts";
+import { outsideOf } from "../../spaces/contract.ts";
 import type { Posted } from "../actions/chat.post.ts";
 import { check } from "./agents.ts";
 import { kept } from "./kept.ts";
@@ -105,11 +107,13 @@ export async function sourcedTools(
 ): Promise<Record<string, Tool>> {
   const sources = Object.entries((ctx.resources.toolSources ?? {}) as Record<string, ToolSource>);
   const fixed = toolsOf(ctx);
+  const outside = outsideOf(ctx.actor);
   const found: Record<string, Tool> = {};
   for (const [key, source] of sources) {
     try {
       for (const [name, tool] of Object.entries(await source.tools(at, ctx))) {
-        if (!Object.hasOwn(fixed, name)) found[name] ??= tool;
+        if (Object.hasOwn(fixed, name) || (outside && tool.outside === false)) continue;
+        found[name] ??= tool;
       }
     } catch (error) {
       console.warn(`The tool source "${key}" failed:`, (error as Error).message);
@@ -201,6 +205,12 @@ export async function runTool(
   };
   const misfit = unchecked(name, tool, input);
   if (misfit || !tool) return misfit!;
+  if (tool.outside === false && outsideOf(ctx.actor)) {
+    const error = failure("forbidden", `An agent from outside can't use ${name}.`, {
+      public: true,
+    });
+    return { output: failed(error), error };
+  }
   try {
     const result = await tool.run(input as Record<string, unknown>, {
       ...ctx,

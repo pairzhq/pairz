@@ -11,6 +11,7 @@
  * keeps it too (`workingFor`): an answer, a job's end, go on as the same run.
  */
 import { type Actor, ledBy, principalOf } from "../../../runtime/mod.ts";
+import { outsideOf } from "../../spaces/contract.ts";
 
 export type Origin = {
   /** What it is: `routine`. */
@@ -39,14 +40,20 @@ export const originKey = (origin: Pick<Origin, "kind" | "id">) => `${origin.kind
  * Whom an agent's run works for, as what comes back to it works for them
  * again (a reply that resumes it, a notification, a job's end): the person
  * as they are (staff, a key's limit), with what set the work going (a
- * routine's run) and what led to it, never where they asked from nor who
- * acted before them.
+ * routine's run), what led to it and what it's held to (an agent from
+ * outside behind it), never where they asked from nor who acted before them.
  * None when the run works for nobody (it runs as the system).
  */
 export function workingFor(actor: Actor | undefined): Actor | undefined {
   const principal = principalOf(actor);
   if (!principal) return undefined;
   const origin = originOf(actor);
+  const outside = outsideOf(actor);
   const { in: _in, via: _via, behalf: _behalf, for: _for, thread: _thread, ...who } = principal;
-  return { ...who, ...(origin ? { origin } : {}), ...ledBy(actor) } as Actor;
+  return {
+    ...who,
+    ...(origin ? { origin } : {}),
+    ...(outside ? { outside } : {}),
+    ...ledBy(actor),
+  } as Actor;
 }

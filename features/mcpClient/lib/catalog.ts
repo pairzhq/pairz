@@ -8,13 +8,15 @@ import { type Context, failure, forbidden, personOf } from "../../../runtime/mod
 import { digest, seal } from "../../accounts/contract.ts";
 import { may, must } from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import type { McpInstallMode } from "../contract.ts";
+import type { McpInstallMode, McpUsage } from "../contract.ts";
 import { discover } from "./auth.ts";
+import { forget } from "./ask.ts";
 import { guarded, plausible, reachable } from "./http.ts";
 import { open as session, type Unauthorized } from "./rpc.ts";
 import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
 import { connections, listed, PROBLEMS } from "./session.ts";
 import { settingsOf } from "./settings.ts";
+import { declared, sameUsage } from "./usage.ts";
 
 export const servers = (ctx: Context) => ctx.as().db.collection<Server>("mcpServer");
 
@@ -30,6 +32,7 @@ export type Entry = {
   url: string;
   tools?: string[];
   mode?: McpInstallMode;
+  usage?: McpUsage[];
   clientId?: string;
   clientSecret?: string;
 };
@@ -77,11 +80,13 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   );
   const before = await servers(ctx).findOne({ _id });
   const tools = input.tools ? [...new Set(input.tools)] : before?.tools ?? [ALL];
+  const usage = input.usage ? declared(input.usage) : before?.usage;
   // Unsaid, its mode stays as it was (narrowing its tools changes nobody's sign-in).
   const mode = input.mode ?? (before ? modeOf(before) : "each");
   const remode = !!before && modeOf(before) !== mode;
   if (
     before && before.url === url && same(before.tools, tools) && !remode &&
+    sameUsage(usage, before.usage) &&
     (input.clientId ?? before.clientId) === before.clientId && input.clientSecret === undefined
   ) return before;
   if (before && before.by !== person && !admin && !await may(ctx, "manage", space)) {
@@ -106,6 +111,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     url,
     tools,
     ...(mode !== "each" ? { mode } : {}),
+    ...(usage?.length ? { usage } : {}),
     ...(before?.setup && mode !== "none" ? { setup: true } : {}),
     by: before?.by ?? person,
     status: yes ? "approved" : "pending",
@@ -127,6 +133,8 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     }
   }
   if (remode) await signOutAll(ctx, _id);
+  // What was let of it was for the address it had.
+  if (before && before.url !== url) await forget(ctx, _id);
   return done;
 }
 
@@ -286,6 +294,8 @@ export async function change(ctx: Context, id: string, input: Change) {
       throw error;
     }
   }
+  // What was let of it was for the address it had.
+  if (moved) await forget(ctx, entry._id);
   const signedIn = await connections(ctx).find({ server: entry._id });
   for (const c of signedIn) {
     await connections(ctx).updateOne({ _id: c._id }, {

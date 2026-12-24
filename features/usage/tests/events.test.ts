@@ -179,57 +179,64 @@ each("a step that fails keeps what it used, and one that's stopped, that it was"
   }
 });
 
-each("totals by day and agent are the entries' sums: moved, live, after a restart, rolled up", async (kept) => {
-  const first = await kept.open();
-  const { epoch } = await first.open();
-  const agents = ["north", "east", undefined];
-  await first.transaction(epoch, (tx) =>
-    tx.insert(
-      "usage",
-      Array.from({ length: 60 }, (_, i) => ({
-        _id: `u${i}`,
-        meter: i % 2 ? "llm" : "mail",
-        subject: "script/lead",
-        quantities: { input: i },
-        cost: Math.round(1e8 * i / 700) / 1e8,
-        ...(i % 5
-          ? { price: Math.round(1e8 * i / 350) / 1e8, rated: { cost: "app", price: "app" } }
-          : {}),
-        tags: { person: "ana", ...(agents[i % 3] ? { agent: agents[i % 3] } : {}) },
-        at: new Date(Date.UTC(2026, 9, 1 + i % 20, 12)).toISOString(),
-      })),
-    ));
-  await first.close();
-  let rt = await started(kept);
-  const say = (agent: string, day: string, calls: number) =>
-    rt.call("use.say", {
-      type: "mail",
-      subject: "mail/send",
-      quantities: { calls },
-      at: `${day}T09:00:00.000Z`,
-      tags: { agent },
-    });
-  try {
-    assertEquals((await agree(rt, "moved")).size, 60);
-    for (let i = 0; i < 12; i++) {
-      await say(i % 2 ? "north" : "west", `2026-10-${String(15 + i % 4).padStart(2, "0")}`, i + 1);
+each(
+  "totals by day and agent are the entries' sums: moved, live, after a restart, rolled up",
+  async (kept) => {
+    const first = await kept.open();
+    const { epoch } = await first.open();
+    const agents = ["north", "east", undefined];
+    await first.transaction(epoch, (tx) =>
+      tx.insert(
+        "usage",
+        Array.from({ length: 60 }, (_, i) => ({
+          _id: `u${i}`,
+          meter: i % 2 ? "llm" : "mail",
+          subject: "script/lead",
+          quantities: { input: i },
+          cost: Math.round(1e8 * i / 700) / 1e8,
+          ...(i % 5
+            ? { price: Math.round(1e8 * i / 350) / 1e8, rated: { cost: "app", price: "app" } }
+            : {}),
+          tags: { person: "ana", ...(agents[i % 3] ? { agent: agents[i % 3] } : {}) },
+          at: new Date(Date.UTC(2026, 9, 1 + i % 20, 12)).toISOString(),
+        })),
+      ));
+    await first.close();
+    let rt = await started(kept);
+    const say = (agent: string, day: string, calls: number) =>
+      rt.call("use.say", {
+        type: "mail",
+        subject: "mail/send",
+        quantities: { calls },
+        at: `${day}T09:00:00.000Z`,
+        tags: { agent },
+      });
+    try {
+      assertEquals((await agree(rt, "moved")).size, 60);
+      for (let i = 0; i < 12; i++) {
+        await say(
+          i % 2 ? "north" : "west",
+          `2026-10-${String(15 + i % 4).padStart(2, "0")}`,
+          i + 1,
+        );
+      }
+      await rt.call("use.say", { type: "mail", subject: "mail/send", quantities: { calls: 3 } });
+      const before = await agree(rt, "live");
+      await rt.close();
+      rt = await started(kept);
+      assertEquals(await agree(rt, "after a restart"), before);
+      await rt.call("usage.close", {});
+      for (const [key, sum] of await agree(rt, "rolled up")) {
+        assertAlmostEquals(sum.price, before.get(key)!.price, 1e-9, key);
+      }
+      // A person sees their own, at its price.
+      const [mine] = await rt.query<Record<string, unknown>[]>("usage.totals", {}, { actor: ana });
+      assert(typeof mine.price === "number" && !("cost" in mine) && !("costs" in mine));
+    } finally {
+      await rt.close();
     }
-    await rt.call("use.say", { type: "mail", subject: "mail/send", quantities: { calls: 3 } });
-    const before = await agree(rt, "live");
-    await rt.close();
-    rt = await started(kept);
-    assertEquals(await agree(rt, "after a restart"), before);
-    await rt.call("usage.close", {});
-    for (const [key, sum] of await agree(rt, "rolled up")) {
-      assertAlmostEquals(sum.price, before.get(key)!.price, 1e-9, key);
-    }
-    // A person sees their own, at its price.
-    const [mine] = await rt.query<Record<string, unknown>[]>("usage.totals", {}, { actor: ana });
-    assert(typeof mine.price === "number" && !("cost" in mine) && !("costs" in mine));
-  } finally {
-    await rt.close();
-  }
-});
+  },
+);
 
 each("a use is corrected once, by who may, and every total it's in follows", async (kept) => {
   const rt = await started(kept);

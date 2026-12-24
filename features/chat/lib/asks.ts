@@ -13,7 +13,7 @@
  *   lets it go without asking. A yes once is used up by what it let: asked
  *   in a turn, it's the asking call's, and only that call's run again
  *   (`<callId>:again`) takes it; two calls asking the same thing are two
- *   yeses.
+ *   yeses. That run cut short and run again as itself (`retry`) still has it.
  * - **Asked in a turn.** The call asks its person (a question to `for`, its
  *   own request, by its `callId`) and the turn waits for the answer. On a
  *   yes, the turn runs the call again (`<callId>:again`), which the yes now
@@ -141,6 +141,16 @@ export async function ask<A extends Ask>(ctx: Asker, given: A): Promise<true | s
     found &&
     (found.once === undefined || (await grants.deleteOne({ _id: found._id })).deletedCount === 1)
   ) return true;
+  // Its yes once was used up by this same run, cut short since: it's still that call's.
+  if (
+    asker && turn?.retry && await approvals.findOne({
+      call: asker,
+      on: a.on,
+      work: a.work,
+      detail: a.detail,
+      status: "allowed",
+    })
+  ) return true;
   // In run_code's code, nothing waits: it fails here, before anything is done or asked.
   if (ctx.code) throw inCode(`it needs a yes to ${doing}`);
   // People by name.
@@ -252,8 +262,7 @@ export async function question(
  * a reply came, whatever it says. What it asked for is there now (a sign-in), or it isn't, and
  * asking again would only loop. Never a yes: a call that needs one asks with `ask`, which says.
  */
-export const ranAgain = (ctx: { callId: string }): boolean =>
-  ctx.callId.endsWith(":again");
+export const ranAgain = (ctx: { callId: string }): boolean => ctx.callId.endsWith(":again");
 
 /**
  * The answer, in the conversation, as part of what set it going: a reply to
@@ -300,9 +309,10 @@ export async function told(
 }
 
 /**
- * What's asked about something that's gone (a computer forgotten): each
- * turn waiting on it is told no (`No: <detail>`), as its person would, and
- * goes on without it; the asks go.
+ * What's asked about something that's gone (a computer forgotten, an
+ * integration uninstalled): the asks go, but those a turn waits on, answered
+ * no as their person would (`No: <detail>`): it goes on without it. Answered
+ * before it's told, and kept so: a turn that found no answer would ask again.
  */
 export async function withdraw(ctx: Context, filter: Record<string, unknown>): Promise<void> {
   const approvals = ctx.as().db.collection<Approval>("approval");
@@ -311,8 +321,12 @@ export async function withdraw(ctx: Context, filter: Record<string, unknown>): P
     status: "pending",
     $or: [{ question: { $exists: true } }, { run: { $exists: true } }],
   });
+  const _id = { $in: waiting.map((asked) => asked._id) };
+  await approvals.updateMany({ _id, status: "pending" }, {
+    $set: { status: "denied", decided: new Date().toISOString() },
+  });
+  await approvals.deleteMany({ $and: [filter, { _id: { $nin: _id.$in } }] });
   for (const asked of waiting) await told(ctx, asked, `No: ${asked.detail}`, false);
-  await approvals.deleteMany(filter);
 }
 
 /** A yes for what a person set up to run, for one agent's kind of work on one thing. */

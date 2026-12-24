@@ -4,7 +4,9 @@ import type { Context } from "../../../runtime/mod.ts";
 import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
 import type { McpNotLoaded, McpTool } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
-import { usable, usableServer } from "../lib/usable.ts";
+import { appsFor } from "../lib/apps.ts";
+import { allowed } from "../lib/ask.ts";
+import { appOf, usable, usableServer } from "../lib/usable.ts";
 import { connections } from "../lib/session.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import { modeOf, offers, open, servers, visible } from "../lib/catalog.ts";
@@ -20,6 +22,8 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   input: tool.input,
   ...(tool.annotations ? { annotations: tool.annotations } : {}),
   run: async (args: Record<string, unknown>, ctx: ToolContext) => {
+    const may = await allowed(ctx, { id: appOf(doc), name: doc.name }, tool, args);
+    if (may !== true) return may;
     try {
       const said = await ctx.call<string>("mcp.use", {
         connection: doc._id,
@@ -47,6 +51,8 @@ const serverToolOf = (entry: Server, tool: McpTool): Tool => ({
   input: tool.input,
   ...(tool.annotations ? { annotations: tool.annotations } : {}),
   run: async (args: Record<string, unknown>, ctx: ToolContext) => {
+    const may = await allowed(ctx, { id: entry._id, name: entry.name }, tool, args);
+    if (may !== true) return may;
     try {
       return await ctx.call<string>("mcp.use", {
         server: entry._id,
@@ -113,10 +119,11 @@ const noteOf = (doc: { name: string; notLoaded?: McpNotLoaded }) => {
 async function usableHere(ctx: Context, agent: string) {
   const mine = personOf(ctx.actor);
   if (!ctx.in || ctx.in === SELF || !mine || settingsOf(ctx).settingsOnly) return undefined;
+  const may = await appsFor(ctx);
   const theirs = await connections(ctx).find({ person: mine, in: { $in: [ctx.in, SELF, ORG] } });
   const lent = (await connections(ctx).find({ in: ctx.in, shared: true }))
     .filter((doc) => doc.person !== mine);
-  const found = [...theirs, ...lent];
+  const found = [...theirs, ...lent].filter((doc) => may(appOf(doc)));
   // Their own first (here, then personal), then the space's shared ones, then the
   // org's: a wider one doesn't take their names.
   const rank = (doc: Connection) =>
@@ -127,7 +134,7 @@ async function usableHere(ctx: Context, agent: string) {
     (await servers(ctx).find({
       $or: [{ in: { $in: [ctx.in, ORG] } }, { in: SELF, by: mine }, { _id: { $in: ids } }],
     }))
-      .map((e) => [e._id, e]),
+      .filter((e) => may(e._id)).map((e) => [e._id, e]),
   );
   // Nobody signs in to these: their entries are used as they are (lib/usable.ts).
   const direct: Server[] = [];

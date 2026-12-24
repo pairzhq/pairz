@@ -430,9 +430,11 @@ for (const [kind, store] of Object.entries(STORES)) {
       );
       const terms = { percent: 5 };
       // Asked twice at once, by two staff members: one partner.
-      const asked = await Promise.allSettled(["lee", "lee-2"].map((partner) =>
-        dir.call("partner.create", { partner, org, title: "Lee", terms })
-      ));
+      const asked = await Promise.allSettled(
+        ["lee", "lee-2"].map((partner) =>
+          dir.call("partner.create", { partner, org, title: "Lee", terms })
+        ),
+      );
       assertEquals(asked.filter((a) => a.status === "fulfilled").length, 1);
       const list = () =>
         dir.call<{ partners: { partner: string; brought: number; terms: unknown }[] }>(

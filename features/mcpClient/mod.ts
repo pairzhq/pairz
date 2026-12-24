@@ -41,6 +41,14 @@ export * from "./contract.ts";
  * The app is the client: tokens stay here, never on a computer, and every
  * engine gets the tools through chat's one tool path.
  *
+ * A tool its server doesn't say only reads asks its person first (lib/ask.ts).
+ * An agent uses the integrations its settings list (`integrations`; all, when
+ * absent; none, for one from outside that lists none), checked where tools are
+ * listed and where they're called (lib/apps.ts). An entry may say what its
+ * tools use that's paid for (`mcp.add`'s `usage`): each call that did has it
+ * on its event, as `ctx.use` puts it there (lib/usage.ts), and never at a
+ * price its server names.
+ *
  *   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
  *     name: "app",
  *     resources: { mcpClient: { url: "https://app.example", key: secrets.mcpKey } },
@@ -91,6 +99,40 @@ export const mcpClient: Feature = defineFeature({
           "url": {
             "type": "string",
             "maxLength": 2000
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cost": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "quantities": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "tool": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "type": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "quantities",
+                "tool",
+                "type"
+              ],
+              "additionalProperties": false,
+              "description": "What an integration's tool uses that its people pay for (an outside\nservice's own meter), and where its answer says how much: each quantity's\nfield in the structured part (`pages`, or `usage.pages`), and its cost's\n(USD). Each call is then on the record as a use of that `type`. A tool\nreports; what's charged for it is never the tool's to say.\n\n  { tool: \"audit_site\", type: \"audit\", quantities: { pages: \"pages\" }, cost: \"cost\" }"
+            },
+            "maxItems": 50
           }
         },
         "required": [
@@ -708,6 +750,39 @@ export const mcpClient: Feature = defineFeature({
           },
           "url": {
             "type": "string"
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cost": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "quantities": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "tool": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "type": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "quantities",
+                "tool",
+                "type"
+              ],
+              "additionalProperties": false,
+              "description": "What an integration's tool uses that its people pay for (an outside\nservice's own meter), and where its answer says how much: each quantity's\nfield in the structured part (`pages`, or `usage.pages`), and its cost's\n(USD). Each call is then on the record as a use of that `type`. A tool\nreports; what's charged for it is never the tool's to say.\n\n  { tool: \"audit_site\", type: \"audit\", quantities: { pages: \"pages\" }, cost: \"cost\" }"
+            }
           }
         },
         "required": [

@@ -40,9 +40,9 @@ features: [models, chat, ...access, team, app];
 
 It keeps 1 collection, on the record: every change to it is an event.
 
-| Collection | Kept as   | Fields                                                                                                     |
-| ---------- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent`    | documents | `at`, `by`, `description`, `effort`, `icon`, `in`, `instructions`, `like`, `model`, `name`, `off`, `tools` |
+| Collection | Kept as   | Fields                                                                                                                                |
+| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent`    | documents | `at`, `by`, `description`, `effort`, `icon`, `in`, `instructions`, `integrations`, `like`, `model`, `name`, `off`, `outside`, `tools` |
 
 The access rules cover `agent`: each document is in a space, and only those who reach the space
 reach it.
@@ -81,16 +81,16 @@ Only the app's own code calls `agent.define`: its features, its schedules and th
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action          | Required              | Optional                                                                                |
-| --------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `like`, `model`, `tools` |
-| `agent.define`  | `names`               |                                                                                         |
-| `agent.delete`  | `agent`               |                                                                                         |
-| `agent.draft`   | `description`, `name` | `model`                                                                                 |
-| `agent.reset`   | `agent`               |                                                                                         |
-| `agent.restore` | `agent`               |                                                                                         |
-| `agent.sketch`  | `asked`               | `kinds`                                                                                 |
-| `agent.update`  | `agent`               | `description`, `effort`, `icon`, `instructions`, `like`, `model`, `name`, `tools`       |
+| Action          | Required              | Optional                                                                                                           |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `integrations`, `like`, `model`, `outside`, `tools` |
+| `agent.define`  | `names`               |                                                                                                                    |
+| `agent.delete`  | `agent`               |                                                                                                                    |
+| `agent.draft`   | `description`, `name` | `model`                                                                                                            |
+| `agent.reset`   | `agent`               |                                                                                                                    |
+| `agent.restore` | `agent`               |                                                                                                                    |
+| `agent.sketch`  | `asked`               | `kinds`                                                                                                            |
+| `agent.update`  | `agent`               | `description`, `effort`, `icon`, `instructions`, `integrations`, `like`, `model`, `name`, `tools`                  |
 
 Agents act through its tool, as whoever they work for:
 

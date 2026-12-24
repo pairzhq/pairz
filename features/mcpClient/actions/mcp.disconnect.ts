@@ -1,5 +1,6 @@
 /** `mcp.disconnect`: a connection goes, and its tokens with it. */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
+import { forget } from "../lib/ask.ts";
 import { own } from "../lib/own.ts";
 import { connections } from "../lib/session.ts";
 
@@ -12,6 +13,8 @@ export default defineAction({
   }) => {
     const doc = await own(ctx, input.connection);
     await connections(ctx).deleteOne({ _id: doc._id });
+    // One from before the catalog is its own integration: what was let of it goes too.
+    if (!doc.server) await forget(ctx, doc._id);
     return {};
   },
 });

@@ -14,8 +14,9 @@
  *
  * A row opens its integration's own screen in place (`?item=`, the web
  * shell's items: the page draws Back to the list above it): its tools, each
- * with a switch, and what may be done with it. Everything goes through the feature's Actions; nothing
- * here sees a token.
+ * with a switch, what the person lets agents do with it without asking
+ * (allowed.tsx), and what may be done with it. Everything goes through the
+ * feature's Actions; nothing here sees a token.
  */
 import { type ReactNode, useState } from "react";
 import {
@@ -34,6 +35,7 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import { ItemLink, useItems } from "../../../../hosts/web/mod.ts";
 import type { McpIntegration } from "../../contract.ts";
+import { Allowed } from "./allowed.tsx";
 import { InstallDialog, SetupDialog } from "./dialogs.tsx";
 import { OrgPolicy } from "./org.tsx";
 import {
@@ -569,6 +571,7 @@ function Integration(
           </Card>
         )
         : null}
+      <Allowed allowed={row.allowed} call={call} reload={reload} />
       <SetupDialog
         key={setting}
         open={setting > 0}

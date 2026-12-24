@@ -11,7 +11,8 @@ import { mayInstall, offered } from "../lib/offered.ts";
 import { install, startOf } from "../lib/install.ts";
 
 export default defineAction({
-  description: "Installs a plugin in a space: its skills, agents, integrations, boards and routines",
+  description:
+    "Installs a plugin in a space: its skills, agents, integrations, boards and routines",
   allow: inPerson,
   run: async (ctx, input: {
     /** @minLength 1 */

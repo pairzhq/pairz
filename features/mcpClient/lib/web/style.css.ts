@@ -56,6 +56,11 @@ a.mcp-row-name:hover { text-decoration: underline; }
 .mcp-can-item > .pairz-icon { color: var(--muted-foreground); flex: none; }
 .mcp-can-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
+/* On an agent's page: which it may use. */
+.mcp-agent { display: grid; gap: 8px; min-width: 0; }
+.mcp-agent .mcp-head { align-items: center; }
+.mcp-agent-card { display: grid; gap: 12px; }
+
 @media (max-width: 560px) {
   .mcp-facts { grid-template-columns: 1fr; gap: 2px; }
   .mcp-facts dd { margin-bottom: 8px; }

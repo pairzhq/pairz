@@ -72,6 +72,17 @@ export const team: Feature = defineFeature({
           "instructions": {
             "type": "string"
           },
+          "integrations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 100
+          },
           "like": {
             "type": "string"
           },
@@ -83,6 +94,9 @@ export const team: Feature = defineFeature({
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "outside": {
+            "const": true
           },
           "tools": {
             "type": "array",
@@ -252,6 +266,17 @@ export const team: Feature = defineFeature({
           "instructions": {
             "type": "string"
           },
+          "integrations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 100
+          },
           "like": {
             "type": "string"
           },
@@ -306,6 +331,12 @@ export const team: Feature = defineFeature({
           "instructions": {
             "type": "string"
           },
+          "integrations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "like": {
             "type": "string"
           },
@@ -316,6 +347,9 @@ export const team: Feature = defineFeature({
             "type": "string"
           },
           "off": {
+            "type": "boolean"
+          },
+          "outside": {
             "type": "boolean"
           },
           "tools": {

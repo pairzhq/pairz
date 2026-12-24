@@ -67,8 +67,7 @@ boundary: the runtime enforces, so agents can be naive and still safe.
   private field is refused, over REST and the socket alike. An actor can carry what set it going
   (`origin`: a routine), which only code can set, and what led to it, however far its code went on:
   every routine whose run did (`routines`), so none starts from its own work, and whether an event
-  started it (`byEvent`). A message's `via` is only what people are shown:
-  anyone can claim it.
+  started it (`byEvent`). A message's `via` is only what people are shown: anyone can claim it.
 - **A space put away** (archived) is read and managed, not written in: reach says so.
 - **Leaving** follows the membership (`member.deleted`), however someone left: their computers'
   desks, their yeses and keys for that space end; out of the org, all of them and their own

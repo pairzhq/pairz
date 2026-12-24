@@ -387,9 +387,7 @@ export function EndPartner(
       open={!!partner}
       onClose={close}
       size="sm"
-      title={partner
-        ? say(reopening ? "reopenTitle" : "endTitle", { title: partner.title })
-        : ""}
+      title={partner ? say(reopening ? "reopenTitle" : "endTitle", { title: partner.title }) : ""}
       footer={
         <>
           <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>

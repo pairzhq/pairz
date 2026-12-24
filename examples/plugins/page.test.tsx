@@ -6,11 +6,11 @@
 import { assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
 import { Window } from "happy-dom";
 import { act, type ReactNode } from "react";
-import type { ViewContext } from "pairz";
-import { ItemsOf } from "pairz/web";
-import { test } from "pairz/testing";
-import type { Install, Listed, Shown } from "@pairz/plugins/contract";
-import { pluginsWeb } from "@pairz/plugins/web";
+import type { ViewContext } from "../../runtime/mod.ts";
+import { ItemsOf } from "../../hosts/web/mod.ts";
+import { test } from "../../testing/mod.ts";
+import type { Install, Listed, Shown } from "../../packages/plugins/contract.ts";
+import { pluginsWeb } from "../../packages/plugins/web.tsx";
 
 const view = pluginsWeb.views!["plugins.space"]!;
 

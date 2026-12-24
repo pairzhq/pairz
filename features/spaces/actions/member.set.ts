@@ -20,7 +20,7 @@
  * last manager is never given an end.
  */
 import { defineAction, forbidden, inPerson, invalid } from "../../../runtime/mod.ts";
-import { mustKnow, unseat } from "../lib/agents.ts";
+import { mustFit, mustKnow, unseat } from "../lib/agents.ts";
 import { joinable } from "../lib/personal.ts";
 import { checkRole, seat } from "../lib/seat.ts";
 import { memberKey, ORG } from "../lib/reach.ts";
@@ -55,8 +55,12 @@ export default defineAction({
     const before = await membershipOf(ctx, place, key);
     if (!input.on && input.role !== "editor") appsOwn(ctx, input.space, input.member);
     if (!input.on) {
-      joinable(await ctx.as().db.collection("space").findOne({ _id: input.space }), key);
-      if (input.member.kind === "agent") await mustKnow(ctx, input.member.id);
+      const space = await ctx.as().db.collection("space").findOne({ _id: input.space });
+      joinable(space, key);
+      if (input.member.kind === "agent") {
+        await mustKnow(ctx, input.member.id);
+        await mustFit(ctx, input.member.id, space);
+      }
       // Trusted code seats people itself; a person managing a space invites them.
       if (input.member.kind === "person" && !before && ctx.actor && ctx.actor.kind !== "system") {
         throw Object.assign(

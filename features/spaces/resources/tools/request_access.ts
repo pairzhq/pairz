@@ -16,6 +16,8 @@ import { nameOf, namesFor } from "../../lib/names.ts";
 type Asking = { space: string; reason: string; [field: string]: unknown };
 
 export default {
+  // Nor for an agent from outside: it's told of no other space.
+  outside: false,
   offer: (_agent, _thread, ctx) => principalOf(ctx.actor)?.kind !== "contact",
   description: "Ask the managers of a space you can't see to let the person you work for in, " +
     "saying why. Use it when what you need is somewhere you aren't allowed.",

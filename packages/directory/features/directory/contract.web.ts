@@ -11,8 +11,8 @@
  */
 export {
   answerOrgInvite,
-  approvedPlugins,
   type ApprovedPlugin,
+  approvedPlugins,
   approvePlugin,
   arrived,
   asStaff,

@@ -1073,9 +1073,7 @@ export async function postgresStore(options: {
     );
     return `${head}${
       appending(
-        `SELECT * FROM (VALUES ${
-          values.join(", ")
-        }) v(id, type, data, cause, actor, usage, at, i)`,
+        `SELECT * FROM (VALUES ${values.join(", ")}) v(id, type, data, cause, actor, usage, at, i)`,
         "x.i",
         take(emitted.length),
       )

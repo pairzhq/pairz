@@ -26,6 +26,17 @@ export type Agent = {
   tools?: string[];
   /** The skills it may read (the skills feature's), by name; all of them when not said. */
   skills?: string[];
+  /**
+   * The integrations it may use, by their ids (mcpClient's: a catalog entry's, or a connection's
+   * own when it has none); none when it's empty. All its person has connected when not said.
+   */
+  integrations?: string[];
+  /**
+   * It came from outside: made by someone its people don't know. What it does, and what it hands
+   * to other agents, reaches no Personal space, uses no integration but those it lists (none when
+   * it lists none), no tool that isn't for one (`Tool.outside`), and stays in its space.
+   */
+  outside?: boolean;
   /** What it does, for other agents deciding whom to message. */
   description?: string;
   /**
@@ -69,6 +80,7 @@ export type ActionTool = {
   annotations?: ToolAnnotations;
   always?: boolean;
   group?: string;
+  outside?: false;
 };
 
 export type Tool<I = Record<string, unknown>> = {
@@ -110,6 +122,12 @@ export type Tool<I = Record<string, unknown>> = {
    * same, at run time, fails there without running: its agent calls it with `call_tool`.
    */
   code?: boolean;
+  /**
+   * `false`: never for an agent from outside (`Agent.outside`), nor for work one is behind:
+   * neither offered nor run. For what reaches past the space it works in (its computers), or
+   * what would act later as its person (a routine).
+   */
+  outside?: false;
 };
 
 /**

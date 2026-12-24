@@ -5,6 +5,7 @@
  */
 import { type Actor, defineCollection, people } from "../../../runtime/mod.ts";
 import { rosterIn } from "../lib/agents.ts";
+import { outsideOf } from "../lib/outside.ts";
 import { reachOf, type Verb, where } from "../lib/reach.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -47,7 +48,8 @@ export default defineCollection<SpaceFields>({
     },
     /**
      * Where an agent can hand work, for the person it works for: the spaces they
-     * may write in (not someone else's Personal one), each with who answers there.
+     * may write in (not someone else's Personal one), each with who answers there. None for
+     * work an agent from outside is behind: it stays where it is.
      */
     handoffs: {
       description: "Where an agent can hand work for its person: the spaces they may write in",
@@ -55,7 +57,7 @@ export default defineCollection<SpaceFields>({
       allow: people,
       run: async (spaces, _, ctx) => {
         const person = ctx.actor?.for as Actor | undefined;
-        if (!person) return [];
+        if (!person || outsideOf(ctx.actor)) return [];
         const found = await spaces.find({
           _id: { $in: where(await reachOf(person, ctx), "write") },
         }, {

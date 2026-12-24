@@ -25,10 +25,13 @@ export const installId = (plugin: string, space: string): string => `${plugin}@$
 
 /** JSON with its keys in one order, so equal values read the same. */
 const plain = (value: unknown): string =>
-  JSON.stringify(value, (_key, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1))
-      : v) ?? "";
+  JSON.stringify(
+    value,
+    (_key, v) =>
+      v && typeof v === "object" && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1))
+        : v,
+  ) ?? "";
 
 /** What tells one value from another: 32 hex digits. */
 export async function hashOf(value: unknown): Promise<string> {
@@ -170,8 +173,11 @@ export async function install(
     });
   }
   // A plugin that changed while its install was stopped: what's there is written again, as it is now.
-  let record = await save(ctx, _id, (now) =>
-    now.digest === digest ? undefined : { version, title, digest, hashes: {} });
+  let record = await save(
+    ctx,
+    _id,
+    (now) => now.digest === digest ? undefined : { version, title, digest, hashes: {} },
+  );
 
   const place = async (): Promise<Place> => ({
     space,
@@ -205,10 +211,14 @@ export async function install(
     await save(ctx, _id, () => ({ problem: said.message })).catch(() => {});
     throw said;
   }
-  return await save(ctx, _id, (now) =>
-    now.state === "installed"
-      ? undefined
-      : { state: "installed", installed: new Date().toISOString(), problem: "" });
+  return await save(
+    ctx,
+    _id,
+    (now) =>
+      now.state === "installed"
+        ? undefined
+        : { state: "installed", installed: new Date().toISOString(), problem: "" },
+  );
 }
 
 /** Makes one part and keeps its id; one another run made meanwhile stays, and this one goes. */
@@ -222,10 +232,14 @@ async function make(
   const { kind: name } = kind;
   const { key } = part;
   const mine = { by, at: new Date().toISOString() };
-  const begun = await save(ctx, place.install, (now) =>
-    now.parts[name]?.[key] !== undefined || now.tried[name]?.[key]
-      ? undefined
-      : { tried: withPart(now.tried, name, key, mine), problem: "" });
+  const begun = await save(
+    ctx,
+    place.install,
+    (now) =>
+      now.parts[name]?.[key] !== undefined || now.tried[name]?.[key]
+        ? undefined
+        : { tried: withPart(now.tried, name, key, mine), problem: "" },
+  );
   if (begun.parts[name]?.[key] !== undefined) return begun;
   // Another run was at it, stopped or still going: it may have made it.
   const theirs = begun.tried[name]![key];
@@ -246,13 +260,17 @@ async function make(
     ? await hashOf(await kind.read(ctx, made.id))
     : undefined;
   const { id, found } = made;
-  const after = await save(ctx, place.install, (now) =>
-    now.parts[name]?.[key] !== undefined ? undefined : {
-      parts: withPart(now.parts, name, key, id),
-      ...(hash === undefined ? {} : { hashes: withPart(now.hashes, name, key, hash) }),
-      ...(found ? { found: withPart(now.found, name, key, true) } : {}),
-      tried: without(now.tried, name, key),
-    });
+  const after = await save(
+    ctx,
+    place.install,
+    (now) =>
+      now.parts[name]?.[key] !== undefined ? undefined : {
+        parts: withPart(now.parts, name, key, id),
+        ...(hash === undefined ? {} : { hashes: withPart(now.hashes, name, key, hash) }),
+        ...(found ? { found: withPart(now.found, name, key, true) } : {}),
+        tried: without(now.tried, name, key),
+      },
+  );
   if (after.parts[name]![key] !== id && !found) await kind.remove?.(ctx, id);
   return after;
 }

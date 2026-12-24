@@ -635,6 +635,19 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.address` | Address |
 | `mcpClient.advanced` | Advanced: your own OAuth client |
 | `mcpClient.advancedNote` | For an app that registers no outside apps by itself, like Google Workspace. Create an OAuth client (a web application) in its developer console, with this redirect URI: |
+| `mcpClient.agentApps` | Integrations |
+| `mcpClient.agentAppsAll` | All those the person it works for has connected |
+| `mcpClient.agentAppsChange` | Change |
+| `mcpClient.agentAppsElsewhere` | one: And {count} you don't see. / other: And {count} you don't see. |
+| `mcpClient.agentAppsListed` | Only these |
+| `mcpClient.agentAppsNone` | None: it uses no integration. |
+| `mcpClient.agentAppsNothing` | Nothing is installed here yet. |
+| `mcpClient.agentOutside` | This agent came from outside: it uses only what's listed here, and reaches nobody's Personal space and no computer. |
+| `mcpClient.allowedAlways` | in any conversation |
+| `mcpClient.allowedRoutine` | when your routine runs |
+| `mcpClient.allowedThread` | in one conversation |
+| `mcpClient.allowedTitle` | What you let agents do without asking |
+| `mcpClient.allowedUse` | {agent} may use {tool} |
 | `mcpClient.apiKey` | It uses an API key instead of a sign-in |
 | `mcpClient.apiKeyField` | API key |
 | `mcpClient.approve` | Approve |
@@ -684,6 +697,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.failedAction` | That didn't work. Try again. |
 | `mcpClient.finishSignIn` | Finish sign-in |
 | `mcpClient.howUsed` | How it's used |
+| `mcpClient.inSideThread` | in a side thread |
 | `mcpClient.inSpace` | In {space} |
 | `mcpClient.install` | Install |
 | `mcpClient.installedNote` | {name} is installed. Everyone it's for can connect their own account now. |
@@ -751,6 +765,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.stateSignIn` | Sign in again |
 | `mcpClient.stateWaitingAdmin` | Waiting for an admin |
 | `mcpClient.stateWaitingManager` | Waiting for a manager |
+| `mcpClient.takeBack` | Take back |
 | `mcpClient.tools` | Tools |
 | `mcpClient.toolsOn` | {on} of {count} tools on |
 | `mcpClient.toolUse` | {name}: let agents use it |
@@ -765,6 +780,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.waitingAdminNote` | Your organization's admins set it up, or approve it. Until then, agents can't use it. |
 | `mcpClient.waitingManagerNote` | A manager of this space sets it up. Until then, agents can't use it. |
 | `mcpClient.waitingYes` | Waiting for your yes |
+| `mcpClient.wantsToUse` | {agent} wants to use {tool} in {app} |
+| `mcpClient.wouldGive` | What it would send |
 | `mcpClient.you` | you |
 
 ## memory

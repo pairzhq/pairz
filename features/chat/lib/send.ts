@@ -6,7 +6,7 @@ import { type Context, principalOf, type Resources } from "../../../runtime/mod.
 import type { LlmTool } from "../../models/contract.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import { beyond, nameOf, namesFor } from "../../spaces/contract.ts";
+import { beyond, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
 import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
 import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
 import { previewOf, type Refused } from "./share.ts";
@@ -281,6 +281,10 @@ export const prepare = async (
     : undefined;
   const space = typeof input.space === "string" ? input.space : undefined;
   const elsewhere = (chat && chat !== t.thread && !into) || (space && space !== where);
+  // Elsewhere it would go as its person, who reaches what an agent from outside doesn't.
+  if (elsewhere && outsideOf(ctx.actor)) {
+    return { output: "Not sent: an agent from outside works in this conversation only." };
+  }
   if (elsewhere && asked.length > 1) {
     return { output: "Not sent: to another chat or space, send to one agent at a time." };
   }

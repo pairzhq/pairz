@@ -30,7 +30,7 @@ caller's address (as the app's front says it: the `caller` resource, as MCP's; e
 and its wider networks (an IPv4 /24, an IPv6 /56 and /48), and a visitor's messages a minute and a
 day, its networks', and the site's (some of it kept for those who spoke before); past any, it's
 refused plainly (429), only that caller. A site may have a budget (what its visitors' turns cost a
-day, as the usage ledger prices them: `contact.spent`, through `modelUse`) and a challenge (an
+day, as the usage feature prices them: `contact.spent`, through `modelUse`) and a challenge (an
 Action of the app's a newcomer passes first). Files only when the site takes them, transcribed only
 when it says. A visitor reaches what any contact does: their chat, never its agents' private steps,
 and what's shared with them. Erasing the contact ends its cookie and its connections with it (a
