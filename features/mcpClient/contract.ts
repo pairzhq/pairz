@@ -1,4 +1,8 @@
-/** The MCP client feature's contract: its settings and what a connection looks like. */
+/**
+ * The MCP client feature's contract: its settings, what a connection looks like, and why a key
+ * can't go in a header (`headerProblem`), for a feature that says one.
+ */
+export { headerProblem } from "./lib/header.ts";
 
 export type PreregisteredClient = {
   clientId: string;

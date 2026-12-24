@@ -342,6 +342,12 @@ test("a server from the registry: one integration, its key's header, and one tak
     now({ remotes: [{ type: "streamable-http", url }] });
     assertEquals(await code(get(name)), "invalid", url);
   }
+  // A key can't go where a request says something else, so nobody could connect it.
+  for (const header of ["Cookie", "Host", "Content-Type", "X Key", "X-Key\r\nHost"]) {
+    const headers = [{ name: header, isRequired: true }];
+    now({ remotes: [{ type: "streamable-http", url: "https://ok.example.com/mcp", headers }] });
+    assertEquals(await code(get(name)), "invalid", header);
+  }
   // Another's entry isn't this one.
   web.servers[name] = [listing("com.evil/tickets", "1.0.0")];
   assertEquals(await code(get(name)), "unreachable");

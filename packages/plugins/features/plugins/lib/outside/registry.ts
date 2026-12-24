@@ -4,11 +4,12 @@
  * nothing to download.
  */
 import type { Context } from "pairz";
+import { headerProblem } from "pairz/features/mcpClient/contract";
 import type { Address } from "./address.ts";
 import { getter, jsonOf, refused, settingsOf } from "./get.ts";
 import { plainWords } from "./hidden.ts";
 import type { Left } from "./left.ts";
-import { headerFits, headerOf, integrationName, integrationOf } from "./servers.ts";
+import { headerOf, integrationName, integrationOf } from "./servers.ts";
 import type { Source } from "./source.ts";
 import type { Turned } from "./turned.ts";
 
@@ -77,7 +78,7 @@ export async function turnedListing(listing: Listing): Promise<Turned> {
     const needs = asked(remote);
     const [need] = needs;
     const header = need && headerOf(String(need.name), need.value);
-    const made = needs.length > 1 || (header && !headerFits(header))
+    const made = needs.length > 1 || (header && headerProblem(header))
       ? {
         what: String(remote.url),
         why: "setting" as const,

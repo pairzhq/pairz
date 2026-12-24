@@ -10,23 +10,30 @@ import type { McpHeader } from "../contract.ts";
 const KEY = "{key}";
 
 const TAKEN =
-  /^(accept.*|connection|content-.*|cookie|host|keep-alive|last-event-id|mcp-.*|origin|proxy-.*|referer|te|trailer|transfer-encoding|upgrade|user-agent)$/i;
+  /^(accept.*|connection|content-.*|cookie|expect|host|keep-alive|last-event-id|mcp-.*|origin|proxy-.*|referer|te|trailer|transfer-encoding|upgrade|user-agent)$/i;
 
 /** What a header may hold: what's written on one line, in plain characters. */
 const PLAIN = /^[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?$/;
 
 const invalid = (message: string) => failure("invalid", message, { public: true });
 
-/** The header as an entry keeps it, or why it can't be one. */
-export function headerSaid({ name, format }: McpHeader): McpHeader {
+/** Why a key can't go in a header, if it can't. */
+export function headerProblem({ name, format = KEY }: McpHeader): string | undefined {
   if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(name) || TAKEN.test(name)) {
-    throw invalid(`A key can't go in a header called "${name}".`);
+    return `A key can't go in a header called "${name}".`;
   }
-  if (format === undefined || format === KEY) return { name };
   if (format.split(KEY).length !== 2 || !PLAIN.test(format)) {
-    throw invalid(`A header's format says where the key goes, once: "Token ${KEY}".`);
+    return `A header's format says where the key goes, once: "Token ${KEY}".`;
   }
-  return { name, format };
+  return undefined;
+}
+
+/** The header as an entry keeps it; refused when it can't be one. */
+export function headerSaid(header: McpHeader): McpHeader {
+  const problem = headerProblem(header);
+  if (problem) throw invalid(problem);
+  const { name, format } = header;
+  return format === undefined || format === KEY ? { name } : { name, format };
 }
 
 export const sameHeader = (one?: McpHeader, other?: McpHeader): boolean =>

@@ -5,6 +5,7 @@
  * command on someone's computer has nowhere to run here, and is left out, as
  * is one whose address needs a setting nobody gives.
  */
+import { headerProblem } from "pairz/features/mcpClient/contract";
 import { allowed } from "pairz/features/webTools/contract";
 import type { IntegrationSaid } from "../manifest.ts";
 import { storable } from "./hidden.ts";
@@ -17,9 +18,6 @@ export type ServerSaid = {
   command?: unknown;
   headers?: unknown;
 };
-
-/** What a header may be called. */
-const HEADER = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/;
 
 /** What a header's value holds where its key goes: `${API_KEY}`, `{api_key}`, `<token>`. */
 const BLANK = /\$\{[^{}]*\}|\{[^{}]*\}|<[^<>]*>|\$[A-Z_][A-Z0-9_]*/;
@@ -37,11 +35,6 @@ export function headerOf(name: string, value: unknown): NonNullable<IntegrationS
     : "{key}";
   return { name, ...(format === "{key}" ? {} : { format }) };
 }
-
-/** Whether a key can go in it: what isn't plain text on one line isn't a header. */
-export const headerFits = ({ name, format }: NonNullable<IntegrationSaid["header"]>): boolean =>
-  HEADER.test(name) &&
-  (format === undefined || (/^[\x21-\x7e][\x20-\x7e]*$/.test(format) && format.includes("{key}")));
 
 /** Why an address can't be a server's here, if it can't: judged as it's written, reaching nothing. */
 export async function addressProblem(url: string): Promise<Left["why"] | undefined> {
@@ -94,7 +87,7 @@ export async function integrationOf(
   // One header takes one key; with more, nobody could give it both.
   if (headers.length > 1) return left("setting", headers.map(([one]) => one).join(", "));
   const header = headers[0] && headerOf(...headers[0]);
-  if (header && !headerFits(header)) return left("setting", header.name);
+  if (header && headerProblem(header)) return left("setting", header.name);
   return {
     name: integrationName(name),
     url: new URL(url).toString(),
