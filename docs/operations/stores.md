@@ -124,7 +124,8 @@ Action's `retain: false` keeps its calls' for good past that.
 - **What goes:** `input` from the call's `action.started`, `result` from its `action.completed`, and
   a result kept whole apart (`sys.results`). Each event then says `dropped: true`. Everything else
   stays: every event, with its `seq`, `id`, `cause`, actor and `at`, and its `action`, `inputHash`,
-  `startedAt`, `attempt` and `ms`. An `action.failed` keeps its `error`.
+  `startedAt`, `attempt` and `ms`. An `action.failed` keeps its `error`. What the call used stays
+  too (`usage`), so what was billed is there for good ([usage](../guides/usage-and-billing.md)).
 - **When:** the owner sweeps as it starts, then every hour (`createRuntime({ retainSweep })`, in
   ms), 500 events a commit. SQLite and PostgreSQL find them by an index of the calls' events not
   dropped yet (`events_action`: the action and `at`), so a sweep never reads the whole log. It's

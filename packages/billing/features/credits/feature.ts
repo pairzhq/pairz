@@ -1,18 +1,18 @@
 /**
  * Credits: what an org has to spend, and the check that stops it at its limit.
- * Built on the usage ledger, whose prices it counts.
+ * Built on what events say was used (the usage feature), whose prices it counts.
  *
  * - **The org pays.** Its plan (`billingPlan`), credits (`credit`) and payments
  *   (`payment`) are its own rows. A plan's terms are data, so a contract is a
  *   record, not code. Nothing asks a payment provider what an org has.
- * - **Balance:** credits less what the ledger charged since its plan began,
+ * - **Balance:** credits less what was charged since its plan began,
  *   walked day by day (lib/walk.ts), so usage from before never counts, and
  *   credits lapse on their day. Own keys and subscriptions are charged nothing.
  * - **The check** (`billing.check`, named by the `spending` resource, which
- *   whatever spends reads): `room` is the smaller of balance and budget left,
- *   in the owner's memory, so asking costs no database read, and each use takes
- *   its price off. Memory can only say yes: before anyone's stopped, it's worked
- *   out again from what's kept.
+ *   whatever spends reads): what's left of the balance and the budget is kept
+ *   in the owner's memory, so asking costs no database read, and what each saved
+ *   event charged comes off it (`billing.charged`). Memory can only say yes:
+ *   before anyone's stopped, it's worked out again from what's kept.
  * - **By hand now, by provider later:** staff change plans, give credits, waive
  *   and record payments (`billing.setPlan`, `billing.grant`, `billing.waive`,
  *   `billing.pay`); a provider's webhook calls

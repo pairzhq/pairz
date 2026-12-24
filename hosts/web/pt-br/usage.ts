@@ -69,7 +69,7 @@ export const usage: Words = {
   "usage.marginOf": "margem de {percent}",
   "usage.meterLabel": "Gasto neste mês, em relação ao orçamento",
   "usage.meterNow": "Quanto do mês já passou",
-  "usage.meterTitle": "{meter}: {model}",
+  "usage.typeTitle": "{type}: {model}",
   "usage.meterValue": "{spent} de {limit}",
   "usage.minutes": "{count} min",
   "usage.model": "Modelo",

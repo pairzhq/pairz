@@ -6,7 +6,7 @@
  * nobody who sees everyone's. Totals group and filter by category (agents,
  * computers, apps) and name what they're grouped by as the caller reads
  * it; activity shows turns, computers' sessions, apps' days and
- * conversations' upkeep, not ledger records.
+ * conversations' upkeep, not entries.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
@@ -19,6 +19,7 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
 import usage, { type ActivityItem } from "../mod.ts";
+import { says } from "./says.ts";
 import { test } from "../../../testing/mod.ts";
 
 type Totals = {
@@ -51,7 +52,7 @@ const person = (id: string, staff = false): Actor => ({
 async function started(roles?: Record<string, string>) {
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, usage, ...(roles ? [org(roles)] : [])],
+    features: [models, usage, says, ...(roles ? [org(roles)] : [])],
   });
   const uses = [
     ["ana", "assistant", "openai/gpt-5.4-mini", 1000],
@@ -60,10 +61,10 @@ async function started(roles?: Record<string, string>) {
     ["carol", "assistant", "openai/gpt-5.4-mini", 8000],
   ] as const;
   for (const [n, [who, agent, subject, input]] of uses.entries()) {
-    await runtime.call("usage.record", {
+    await runtime.call("use.say", {
       // A second apart, so the latest are in a known order.
       at: new Date(Date.now() - (uses.length - n) * 1000).toISOString(),
-      meter: "llm",
+      type: "llm",
       subject,
       catalog: subject,
       quantities: { input, output: 10 },
@@ -277,13 +278,13 @@ async function kinds({ named = true } = {}) {
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, usage, org({ ana: "owner", carol: "member" }), app],
+    features: [models, usage, says, org({ ana: "owner", carol: "member" }), app],
   });
   await runtime.call("seed.spaces", {});
   const at = (time: string) => `2026-11-02T${time}.000Z`;
-  const record = (use: Record<string, unknown>) => runtime.call("usage.record", use);
+  const record = (use: Record<string, unknown>) => runtime.call("use.say", use);
   const llm = (time: string, subject: string, input: number, tags: Record<string, string>) =>
-    record({ meter: "llm", subject, quantities: { input, output: 10 }, tags, at: at(time) });
+    record({ type: "llm", subject, quantities: { input, output: 10 }, tags, at: at(time) });
   const turn = { thread: "t1", agent: "north", turn: "r1", person: "ana", space: "research" };
   // A turn of two calls (the second on the main model, charged more), then its upkeep.
   await llm("10:00:01", "script/small", 100, turn);
@@ -303,7 +304,7 @@ async function kinds({ named = true } = {}) {
   // A computer's session: three minutes awake, from its wake at 11:00.
   for (const time of ["11:01:00", "11:02:00", "11:03:00"]) {
     await record({
-      meter: "computer",
+      type: "computer",
       subject: "cloud/small",
       quantities: { seconds: 60 },
       tags: {
@@ -317,7 +318,7 @@ async function kinds({ named = true } = {}) {
   }
   // Minutes from before sessions were recorded: that computer's day.
   await record({
-    meter: "computer",
+    type: "computer",
     subject: "cloud/small",
     quantities: { seconds: 120 },
     tags: { computer: "c1", person: "carol" },
@@ -325,22 +326,22 @@ async function kinds({ named = true } = {}) {
   });
   // An app's day: a build, then what it ran.
   await record({
-    meter: "app",
+    type: "app",
     subject: "app/build",
     quantities: { minutes: 2 },
     tags: { app: "a1", person: "ana", space: "launch" },
     at: at("12:00:00"),
   });
   await record({
-    meter: "app",
+    type: "app",
     subject: "app/run",
     quantities: { requests: 500, vcpuSeconds: 30 },
     tags: { app: "a1", person: "ana", space: "launch" },
     at: at("13:00:00"),
   });
-  // An app's own meter.
+  // An app's own type.
   await record({
-    meter: "tool",
+    type: "tool",
     subject: "tool/search",
     quantities: { calls: 3 },
     tags: { person: "ana" },
@@ -362,14 +363,14 @@ test("totals by category (agents, computers, apps, an app's own), and filtered b
       Object.fromEntries(totals.map((t) => [t.key.category, t.uses])),
       { agents: 4, computers: 4, apps: 2, tool: 1 },
     );
-    // Its meter too, when asked.
+    // Its type too, when asked.
     const both = await runtime.call<{ totals: Totals[] }>(
       "usage.org",
-      { by: ["category", "meter"] },
+      { by: ["category", "type"] },
       ana,
     );
     assertEquals(
-      both.totals.map((t) => `${t.key.category}/${t.key.meter}`).sort(),
+      both.totals.map((t) => `${t.key.category}/${t.key.type}`).sort(),
       ["agents/llm", "apps/app", "computers/computer", "tool/tool"],
     );
     const computers = await runtime.call<{ totals: Totals[] }>(
@@ -387,7 +388,7 @@ test("totals by category (agents, computers, apps, an app's own), and filtered b
     );
     assertEquals(some.totals.map((t) => t.key.category).sort(), ["apps", "tool"]);
     await assertRejects(() =>
-      runtime.call("usage.org", { filter: { category: "agents", meter: { $in: ["llm"] } } }, ana)
+      runtime.call("usage.org", { filter: { category: "agents", type: { $in: ["llm"] } } }, ana)
     );
   } finally {
     await runtime.close();

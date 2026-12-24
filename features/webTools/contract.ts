@@ -27,7 +27,7 @@ export type SearchRequest = {
  * `webTools.search.adapter`. Brave or Google are one more of these.
  */
 export type SearchAdapter = {
-  /** What the engine's use is recorded as in the usage ledger (`subject`). */
+  /** What the engine's use is told as (`subject`). */
   subject?: string;
   search(request: SearchRequest): Promise<SearchResult[]>;
 };

@@ -32,7 +32,7 @@ before them is the events that caused this one, `cause`), and who works on the p
 (`behalf`), as Pairz works it out when the actor is made. So the log tells Ana from an agent working
 for her, and both from a stranger's assistant, and it says where each acted.
 
-The runtime records 3 kinds of events of its own:
+The runtime records 4 kinds of events of its own:
 
 - **A collection's changes:** `<collection>.created`, `.updated` and `.deleted`, with
   `{ _id, doc }`. An update also says which fields `changed` and which were `removed`. The document
@@ -43,6 +43,8 @@ The runtime records 3 kinds of events of its own:
   (`record: false`) leaves no events of its calls; what it writes is recorded as any write is, with
   no call as its cause.
 - **A Processor's trouble:** `processor.retried`, and `processor.failed` with what failed.
+- **What a job used outside any recorded Action:** `job.used`, one a job, and only when it used
+  something. An Action's own use is on its end ([usage](../guides/usage-and-billing.md)).
 
 Maintenance SQL records `maintenance.sql`. Every other event is a feature's, and a feature declares
 it with a schema. Emitting a type nobody declared fails, so every event is in some feature's

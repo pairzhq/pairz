@@ -1,7 +1,7 @@
 # @pairz/billing
 
 What an org has to spend, and paying for it, for [Pairz](https://github.com/pairzhq/pairz): plans,
-credits and budgets on Pairz's usage ledger, and Stripe as one way to pay.
+credits and budgets on what Pairz's events say was used, and Stripe as one way to pay.
 
 ```sh
 npm install @pairz/billing pairz          # Node 24+, Bun
@@ -34,10 +34,11 @@ import { creditsWeb } from "@pairz/billing/web";
 
 - **`credits`**: the org pays. Its plan (`billingPlan`), credits (`credit`) and payments (`payment`)
   are its own rows; a plan's terms are data, so a contract is a record, not code. Its balance is its
-  credits less what the ledger charged since its plan began, and the check (`billing.check`, named
-  by the `spending` resource that whatever spends reads) stops it at its limit. Staff change plans,
-  give credits, waive and record payments by hand; a provider's webhook calls `billing.apply`. The
-  ledger itself, `usage`, stays Pairz's (`pairz/features/usage`): metering every use is.
+  credits less what was charged since its plan began, and the check (`billing.check`, named by the
+  `spending` resource that whatever spends reads) stops it at its limit: it reads what's left from
+  memory, where `billing.charged` takes off what each saved event charged. Staff change plans, give
+  credits, waive and record payments by hand; a provider's webhook calls `billing.apply`. Rating
+  what's used is Pairz's own (`pairz/features/usage`).
 - **`stripe`**: Checkout and the customer portal are Stripe's pages, so no card reaches the app;
   what was paid lands by a signed webhook (`stripeWebhook`, `POST /__stripe/<seller>`, in the
   runtime of the app's one address: the directory's, with many orgs).

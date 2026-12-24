@@ -9,9 +9,8 @@
  * price list (`resources.priceLists`). A use on the org's own key is the org's
  * to pay its provider, so it costs the app nothing and is charged nothing.
  */
-import type { Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Context, ReadContext, Use } from "../../../runtime/mod.ts";
 import type { Cost, Prices } from "../../models/contract.ts";
-import type { Use } from "./use.ts";
 
 /** What a use is measured in: tokens (`input`, `output`, …), `seconds`, `calls`, or units of your own. */
 export type Quantities = Record<string, number | undefined>;

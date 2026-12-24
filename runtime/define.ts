@@ -18,6 +18,7 @@ import type {
 } from "./collection.ts";
 import type { Actor, Edge, Event, Filter, FindOptions, Update } from "./store.ts";
 import type { Owner } from "./owner.ts";
+import type { Use } from "./use.ts";
 
 /** The TypeScript type a JSON Schema describes. Deferred so generics stay cheap. */
 export type Infer<S> = S extends JSONSchema ? FromSchema<S> : never;
@@ -44,6 +45,12 @@ export type NoFields = Record<string, never>;
 export type Resources = Record<string, Record<string, unknown>>;
 /** Implementations of a port (llm, …) mapped by name; a later feature's replaces. Opaque to the runtime. */
 export type Adapters = Record<string, Record<string, unknown>>;
+
+/**
+ * What an emit may say beside its data: an `id`, which makes the same event sent again the one
+ * already there, and what it used, or gives back (`usage`: see `Context.use`), beside its data.
+ */
+export type EmitOptions = { id?: string; usage?: Use[] };
 
 export type Graph = {
   link(from: string, type: string, to: string, data?: Record<string, unknown>): Promise<void>;
@@ -74,7 +81,7 @@ export type TransactionScope = {
     >(name: C): Collection<AppDocument<C, T>, C>;
   };
   graph: Omit<Graph, "edges">;
-  emit(type: string, data?: Record<string, unknown>, options?: { id?: string }): void;
+  emit(type: string, data?: Record<string, unknown>, options?: EmitOptions): void;
   /** Sets a timer with the transaction's writes, and returns its id (see `Context.schedule`). */
   schedule(action: string, input: unknown, when: ScheduleOptions): string;
   /** Removes a timer with the transaction's writes. */
@@ -104,7 +111,7 @@ export type Context = {
   };
   graph: Graph;
   /** Commits an event. Inside `transaction`, events commit with the writes. */
-  emit(type: string, data?: Record<string, unknown>, options?: { id?: string }): Promise<void>;
+  emit(type: string, data?: Record<string, unknown>, options?: EmitOptions): Promise<void>;
   transaction<R>(work: (tx: TransactionScope) => Promise<R>): Promise<R>;
   /** Live, non-durable frames for subscribers (for example tokens being generated). */
   stream(channel: string): { write(data: unknown): void };
@@ -143,7 +150,9 @@ export type Context = {
   /**
    * Stops work that's running: an Action call by id (one a client or a timer
    * started), or what a Processor is doing for a key. It ends as failed with
-   * code `cancelled`, and a stopped delivery isn't retried. With `event`, a
+   * code `cancelled`, and a stopped delivery isn't retried. Its code hears it on
+   * `ctx.signal`, writes nothing from then on, and has a second to end: what it
+   * said it used goes on record with that end (`use`). With `event`, a
    * lane stops only while it's delivering that event, or one whose id goes on
    * from it (`<event>:...`); another one's work there goes on. False when nothing was running.
    */
@@ -175,6 +184,18 @@ export type Context = {
    * it costs no round trip of its own and is kept whatever the job does next.
    */
   record(collection: string, doc: Record<string, unknown>): string;
+  /**
+   * Says what this work used, and what that cost and is charged, when it's
+   * known: `ctx.use({ type: "search", subject: "serper", quantities: { queries: 1 } })`.
+   * Who used it and where (`tags`) and when are filled in. It's saved on the
+   * event of the nearest recorded Action around it as that ends, completed or
+   * failed, or, with none around, on one `job.used` event that goes with this
+   * job's next write or its end. So it costs no round trip, and a transaction
+   * that rolls back doesn't take it along. What was used reads as the
+   * documents of a collection `from: "usage"`. The usage feature's `use`
+   * rates one first.
+   */
+  use(use: Use): void;
   /** Counters, histograms and gauges (see runtime/metrics.ts); they do nothing unless configured. */
   metrics: Metrics;
   /**
@@ -248,8 +269,10 @@ export type ReadContext = {
   describe(): Description;
   graph: Pick<Graph, "edges">;
   render: Render;
-  /** Records what a read used (an embedding's tokens…): the only write a read makes. */
+  /** Appends to a records collection, as `Context.record`. */
   record: Context["record"];
+  /** Says what a read used (an embedding's tokens…), as `Context.use`. */
+  use: Context["use"];
   metrics: Metrics;
   /** Calls to outside services: the platform's `fetch`, or the one `createRuntime({ fetch })` gave. */
   fetch: typeof fetch;
@@ -442,6 +465,14 @@ export type CollectionDef = {
    * what they set, unset, count and add, and the documents they leave.
    */
   schema: JSONSchema;
+  /**
+   * Where its documents come from, for one that isn't stored: `"usage"`, what
+   * events used (`Context.use`), each entry a document, with its event's id
+   * (`event`). It's read as any collection, and nothing writes it. It holds
+   * what things cost, so nobody outside reads it directly, whatever a rule
+   * says: its queries and the app's Actions decide what of it goes out.
+   */
+  from?: "usage";
   /** Record `<name>.created/updated/deleted` events for its writes (default true). */
   events?: boolean;
   /**
@@ -556,7 +587,11 @@ export type ActionDef = {
 export type ProcessorDef = {
   /** Event types handled, or "*". */
   on: string | string[];
-  /** Only events whose data matches this MongoDB filter. The owner skips the rest. */
+  /**
+   * Only events whose data matches this MongoDB filter. The owner skips the rest.
+   * `usage` in it is what the event used, not a field of its data:
+   * `{ usage: { $exists: true } }` hears every event that used something.
+   */
   where?: Filter;
   /** Events with the same key run in order; different keys run concurrently. */
   key?(event: Event): string;
@@ -593,7 +628,7 @@ export type EventDef = {
 
 /**
  * A later feature's addition to a collection another declared: more indexes,
- * for what it reads that collection by (`{ usage: { indexes: [["tags.tenant", "at"]] } }`).
+ * for what it reads that collection by (`{ message: { indexes: [["topic", "at"]] } }`).
  */
 export type CollectionPatch = { indexes: string[][] };
 

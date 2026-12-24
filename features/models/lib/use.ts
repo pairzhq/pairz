@@ -1,11 +1,15 @@
 /**
  * Model use: after every call, the models feature tells whoever plugs into
- * its `modelUse` resource what was used (the usage ledger records it, rated);
+ * its `modelUse` resource what was used (the usage feature rates and keeps it);
  * before one, a listener may refuse it (`may`: a budget spent), and so may
  * the org's limits (the `spending` resource), unless its own key pays.
- * It's called in the job that made the call, so what a listener records
- * (`ctx.record`) rides that job's next write and is kept even if the job
- * fails. Models' own metrics (tokens, time) are its telemetry.
+ * It's called in the job that made the call, so what a listener says was used
+ * (`ctx.use`) goes on the event of the Action that made it, however that ends.
+ * Models' own metrics (tokens, time) are its telemetry.
+ *
+ * A call that fails, or is stopped, before its provider says what it used is
+ * told too, as `failed` with no quantities: what it cost isn't known, so
+ * nothing is made up. One whose provider had said by then is told as any.
  */
 import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
 import { personOf } from "../../../runtime/mod.ts";
@@ -15,7 +19,7 @@ import { keyable, type ModelKeys, type Resolved } from "./choice.ts";
 /** One model call's use. */
 export type ModelUse = {
   /** Which port: `llm`, `embeddings`, `transcription`, `image`. */
-  meter: string;
+  type: string;
   /** The model that answered (`"provider/model"`). */
   subject: string;
   /** Its catalog entry, which prices it when nothing else does. */
@@ -24,26 +28,37 @@ export type ModelUse = {
   quantities: Record<string, number | undefined>;
   /** Who and what it was for (thread, agent, purpose…). */
   tags?: Record<string, string>;
+  /** It failed or was stopped, and its provider said nothing of what it used (no quantities). */
+  failed?: true;
   /** When (now, by default). */
   at?: string;
 };
 
 /**
- * What a listener reaches: the resources, Actions to ask, where a job records
- * (missing in plain calls), who the call was made as, and, in a job, the
+ * What a listener reaches: the resources, Actions to ask, where a job says
+ * what it used (missing in plain calls), who the call was made as, and, in a job, the
  * system to act as (`as`: a grant), for bookkeeping that isn't the actor's to
  * ask for (none in a read).
  */
 export type UseContext = Pick<Context, "resources"> & {
   actor?: Actor;
   call?: ReadContext["call"];
-  record?: Context["record"];
+  use?: Context["use"];
   metrics?: Context["metrics"];
   as?: Context["as"];
 };
 
+/**
+ * Whether a call that failed never reached its provider, having nothing to ask it with: a key,
+ * or a person's own account. It used nothing, so there's nothing to tell.
+ */
+export const unasked = (error: unknown): boolean =>
+  ["key_missing", "account_missing", "account_needs_reconnect"].includes(
+    (error as { code?: string } | undefined)?.code ?? "",
+  );
+
 /** A model call about to be made: which port, which model, and whom it's for. */
-export type ModelCall = Pick<ModelUse, "meter" | "subject" | "tags">;
+export type ModelCall = Pick<ModelUse, "type" | "subject" | "tags">;
 
 /**
  * A `modelUse` resource: hears every model call's use; and may say, before
@@ -76,8 +91,8 @@ export async function mayUse(ctx: UseContext, call: ModelCall): Promise<void> {
 
 /**
  * Tells every `modelUse` listener about a use, and waits for them: what one
- * records has to go with the job that made the call, and a job's last write
- * can be close behind. One that fails is logged; the call goes on.
+ * says was used has to go with the work that made the call, whose end can be
+ * close behind. One that fails is logged; the call goes on.
  */
 export async function used(ctx: UseContext, use: ModelUse): Promise<void> {
   const listeners = Object.values((ctx.resources.modelUse ?? {}) as Record<string, UseListener>);
@@ -129,12 +144,12 @@ export async function keyed(ctx: UseContext, m: Resolved): Promise<Resolved> {
 export async function mayRun(
   ctx: UseContext,
   m: Resolved,
-  meter: string,
+  type: string,
   tags?: Record<string, string>,
 ): Promise<void> {
   // Whoever listens to model use may refuse it first (a web line's budget, spent): a model
   // the app doesn't pay for too, since the line's budget counts a visitor's use of any.
-  await mayUse(ctx, { meter, subject: m.id, ...(tags ? { tags } : {}) });
+  await mayUse(ctx, { type, subject: m.id, ...(tags ? { tags } : {}) });
   if (m.tags?.paid) return;
   const spending = ctx.resources.spending as { check?: string } | undefined;
   if (!spending?.check || !ctx.as) return;

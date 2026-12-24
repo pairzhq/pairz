@@ -20,7 +20,7 @@
  * - model calls, by OpenTelemetry's GenAI conventions:
  *   `gen_ai.client.operation.duration`, `gen_ai.client.token.usage`, and
  *   `pairz.llm.time_to_first_token`;
- * - the ledger: `pairz.usage.cost` and `pairz.usage.price` (USD).
+ * - uses: `pairz.usage.cost` and `pairz.usage.price` (USD).
  */
 export { otlp } from "./otlp.ts";
 export { exposition, text } from "./prometheus.ts";

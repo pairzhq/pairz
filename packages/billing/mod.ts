@@ -1,7 +1,7 @@
 /**
  * Billing (`@pairz/billing`): what an org has to spend, and paying for it,
- * built on Pairz's usage ledger (`usage`, in `pairz/features/usage`),
- * whose prices it counts.
+ * built on what events say was used (`usage`, in
+ * `pairz/features/usage`), whose prices it counts.
  *
  * - `credits`: an org's plan, credits and payments, its balance and budget,
  *   and the check that stops it at its limit (the `spending` resource

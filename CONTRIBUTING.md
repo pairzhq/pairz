@@ -73,7 +73,7 @@ features/       the features, one per folder (features/<name>/), each with its o
                 memory-extraction, skills, routines, webTools, mcpClient, openapi (a function
                 that makes one per API); spaces (members, reach, rules), identity, contacts,
                 google-sign-in, email, email-sign-in, password-sign-in, dev-sign-in, accounts;
-                usage (the ledger); computers (desks per space, agents' tools, approvals;
+                usage (what's used, rated); computers (desks per space, agents' tools, approvals;
                 lib/program/, the computer program); web-shell, web-lines, chat-channels and
                 chat-channels-pt-br, terminal, terminal-shell, the developer API (api), mcp,
                 whatsapp, voice, push and maintenance

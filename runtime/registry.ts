@@ -29,6 +29,7 @@ import type { Actor } from "./store.ts";
 import { acting, allows, grant } from "./actor.ts";
 import { failure, invalid } from "./errors.ts";
 import { retention } from "./retain.ts";
+import { MOVED } from "./use.ts";
 
 /** Everything crossing the runtime boundary is JSON: undefined fields disappear. */
 export const json = <T>(value: T): T =>
@@ -313,6 +314,23 @@ function warningsOf(
   return out;
 }
 
+/** A collection that isn't stored has nothing to index. */
+const unstored = (name: string, from: string) =>
+  invalid(`"${name}" isn't stored (from: "${from}"), so it takes no indexes: leave them out`);
+
+/** Checks a collection read from what others keep (`from`): it says what it reads, and no more. */
+function derived(name: string, def: CollectionDef) {
+  if (def.from !== "usage") {
+    throw invalid(`Collection "${name}" can only be read from "usage", not "${def.from}"`);
+  }
+  if (def.indexes?.length) throw unstored(name, def.from);
+  for (const field of ["records", "events", "durable", "private", "vectors"] as const) {
+    if (def[field] !== undefined) {
+      throw invalid(`Collection "${name}" isn't stored (from: "usage"): it takes no \`${field}\``);
+    }
+  }
+}
+
 /** Every named query, as `collection.query`. */
 export const queriesOf = (registry: Pick<Registry, "collections">): string[] =>
   Object.entries(registry.collections).flatMap(([name, def]) =>
@@ -409,6 +427,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
             `Collection "${name}" has no schema: run \`pairz gen\` or write \`schema\`.`,
           );
         }
+        if (def.from !== undefined) derived(name, def);
         const allow = feature.defaults?.allow;
         const queries = allow && def.queries && Object.fromEntries(
           Object.entries(def.queries).map(([key, q]) => [
@@ -427,6 +446,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
           `${feature.name} adds indexes to "${name}", which no earlier feature declares`,
         );
       }
+      if (declared.from !== undefined) throw unstored(name, declared.from);
       registry.collections[name] = {
         ...declared,
         indexes: [...declared.indexes ?? [], ...def.indexes],
@@ -499,7 +519,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
       type.slice(type.lastIndexOf(".") + 1),
     ];
     if (
-      /^(action|processor)\./.test(type) ||
+      /^(action|processor|job)\./.test(type) || type === MOVED ||
       (owner in registry.collections && ["created", "updated", "deleted"].includes(change))
     ) {
       throw invalid(`Event "${type}" is the runtime's own: it can't be declared`);

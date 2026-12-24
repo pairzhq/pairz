@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { mayUse, used } from "./use.ts";
+import { mayUse, type ModelUse, used } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What a transcription model choice may set, next to `model`. */
@@ -43,7 +43,7 @@ export type TranscriptionAdapter = {
 type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
   actor?: Actor;
   call?: ReadContext["call"];
-  record?: Context["record"];
+  use?: Context["use"];
   metrics?: Context["metrics"];
 };
 
@@ -67,10 +67,19 @@ export async function transcribe(
   for (const [i, m] of choices.entries()) {
     // Whoever listens to model use may refuse it first (a web line's budget, spent): for good.
     await mayUse(ctx, {
-      meter: "transcription",
+      type: "transcription",
       subject: m.id,
       ...(request.tags ? { tags: request.tags } : {}),
     });
+    const tell = (quantities: ModelUse["quantities"], failed?: true) =>
+      used(ctx, {
+        type: "transcription",
+        subject: m.id,
+        catalog: m.catalog,
+        quantities,
+        tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
+        ...(failed ? { failed } : {}),
+      });
     const call = measure(ctx.metrics, m, "transcription");
     try {
       const { options } = m.settings as TranscriptionSettings;
@@ -85,16 +94,12 @@ export async function transcribe(
       call.end();
       if (!transcript.usage) return transcript;
       call.usage(transcript.usage);
-      await used(ctx, {
-        meter: "transcription",
-        subject: m.id,
-        catalog: m.catalog,
-        quantities: { ...transcript.usage, model: undefined },
-        tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-      });
+      const { model: _, ...quantities } = transcript.usage;
+      await tell(quantities);
       return { ...transcript, usage: { ...transcript.usage, model: m.id } };
     } catch (error) {
       call.end(error);
+      await tell({}, true);
       if (i === choices.length - 1 || ctx.signal.aborted) throw error;
     }
   }

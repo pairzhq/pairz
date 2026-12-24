@@ -44,7 +44,7 @@ test("instruments aggregate per attribute set, as OpenTelemetry's do", () => {
   assertEquals(points.at(-1)!.attributes, { "otel.metric.overflow": true });
 });
 
-test("the runtime, the models and the ledger record what they do", async () => {
+test("the runtime, the models and usage record what they do", async () => {
   const meter = createMetrics();
   const script: LlmAdapter = {
     async *generate() {
@@ -103,7 +103,7 @@ test("the runtime, the models and the ledger record what they do", async () => {
     tokens.map((p) => [p.attributes["gen_ai.token.type"], "sum" in p && p.sum]),
     [["input", 120], ["output", 8]],
   );
-  // What each use cost (the ledger's).
+  // What each use cost (usage's).
   const [cost] = find(metrics, "pairz.usage.cost")!.points;
   assertEquals("value" in cost && cost.value, (120 * 1 + 8 * 2) / 1e6);
 });

@@ -1,8 +1,9 @@
 /**
- * Usage's contract: what a use is, what the ledger keeps, how it rates and
- * totals, and the shapes of its resources and answers.
+ * Usage's contract: rating a use and saying it was used (`use`), what's kept
+ * of one, how uses rate and total, and the shapes of its resources and answers.
  */
-export type { Use } from "./lib/use.ts";
+export { use, type UseContext } from "./lib/use.ts";
+export type { Use } from "../../runtime/mod.ts";
 export type { UsageRecord } from "./collections/usage.ts";
 export {
   type Parts,

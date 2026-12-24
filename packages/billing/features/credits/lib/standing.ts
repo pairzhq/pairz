@@ -1,6 +1,7 @@
 /**
  * Where an org stands: its plan, credits and spending worked out from what's
- * kept, what's due written, and `room`, the short form every check reads.
+ * kept, what's due written, and what's left (`leftOf`), the short form every
+ * check reads.
  *
  * `settle` writes what's come due, and only it does: the trial, this period's
  * credits, a waiver that ended. Each has an `_id` of its own, so running it
@@ -9,19 +10,19 @@
 import type { Context } from "pairz";
 import type { Credit } from "../collections/credit.ts";
 import type { Plan } from "../collections/billingPlan.ts";
-import type { Room } from "../collections/billingRoom.ts";
+import type { Left, Room } from "../collections/billingRoom.ts";
 import { type PlanTerms, settingsOf } from "./settings.ts";
 import { monthOf, periodOf, walk, type Walked } from "./walk.ts";
 
-/** What stands for "no limit" in `room`: taking prices off it never gets near zero. */
+/** What stands for "no limit" in what's left: taking prices off it never gets near zero. */
 export const NO_LIMIT = 1e15;
 const HOUR = 3_600_000;
 const PLAN = "plan";
-const ROOM = "room";
+const ROOM = { _id: "room" };
 
 const plans = (ctx: Context) => ctx.as().db.collection<Plan>("billingPlan");
 const credits = (ctx: Context) => ctx.as().db.collection<Credit>("credit");
-export const rooms = (ctx: Context) => ctx.as().db.collection<Room>("billingRoom");
+const rooms = (ctx: Context) => ctx.as().db.collection<Room>("billingRoom");
 
 export const planOf = (ctx: Context) => plans(ctx).findOne({ _id: PLAN });
 
@@ -209,7 +210,7 @@ export async function standingOf(ctx: Context, now: string): Promise<Standing> {
   };
 }
 
-/** The soonest a date changes what `room` should say. */
+/** The soonest a date changes what's left. */
 function untilOf(standing: Standing, now: string): string {
   const days = [
     standing.month.end,
@@ -224,13 +225,12 @@ function untilOf(standing: Standing, now: string): string {
   return times.sort()[0];
 }
 
-/** `room`, worked out from where it stands. */
-function roomFrom(ctx: Context, standing: Standing, now: string): Room {
+/** What's left, from where it stands. */
+function leftFrom(ctx: Context, standing: Standing, now: string): Left {
   const { warnAt } = settingsOf(ctx);
   const { limit, spent } = standing.month;
   const granted = standing.walked.buckets.reduce((sum, bucket) => sum + bucket.amount, 0);
   return {
-    _id: ROOM,
     credits: standing.waivedUsage ? NO_LIMIT : standing.walked.balance,
     budget: limit === undefined ? NO_LIMIT : limit - spent,
     ...(limit !== undefined ? { limit, lowBudget: limit * (1 - warnAt) } : {}),
@@ -239,16 +239,31 @@ function roomFrom(ctx: Context, standing: Standing, now: string): Room {
   };
 }
 
-/** Settles, works out `room` again, and keeps it. */
-export async function refresh(ctx: Context, now: string): Promise<Room> {
+/** What's left as last worked out, less what was charged since; none: to be worked out. */
+export async function leftOf(ctx: Context): Promise<Left | undefined> {
+  const room = await rooms(ctx).findOne(ROOM);
+  if (!room?.left) return undefined;
+  const { from, credits, budget, ...left } = room.left;
+  const since = (room.charged ?? 0) - from;
+  return { ...left, credits: credits - since, budget: budget - since };
+}
+
+/** Takes what was just charged off what's left. */
+export const charge = (ctx: Context, price: number) =>
+  rooms(ctx).updateOne(ROOM, { $inc: { charged: price } }, { upsert: true });
+
+/** Settles, works out what's left again, and keeps it. */
+export async function refresh(ctx: Context, now: string): Promise<Left> {
   await settle(ctx, now);
-  const room = roomFrom(ctx, await standingOf(ctx, now), now);
-  await rooms(ctx).replaceOne({ _id: ROOM }, room, { upsert: true });
-  return room;
+  // Before what's kept is read: what's charged from here on is taken off what it says.
+  const from = (await rooms(ctx).findOne(ROOM))?.charged ?? 0;
+  const left = leftFrom(ctx, await standingOf(ctx, now), now);
+  await rooms(ctx).updateOne(ROOM, { $set: { left: { ...left, from } } }, { upsert: true });
+  return left;
 }
 
 /** Something changed what's left: the next check works it out again. */
-export const forget = (ctx: Context) => rooms(ctx).deleteOne({ _id: ROOM });
+export const forget = (ctx: Context) => rooms(ctx).updateOne(ROOM, { $unset: { left: "" } });
 
 export type Verdict = { ok: true } | { ok: false; why: "credits" | "budget"; message: string };
 
@@ -260,17 +275,17 @@ const usd = (amount: number) => `$${amount % 1 ? amount.toFixed(2) : amount}`;
 /** Where it's changed, as a link where the words are shown as a message. */
 const BILLING = "[Billing](/org?tab=billing)";
 
-/** What a check answers for `room`, in the words people see when it stops them. */
-export function verdictOf(room: Room): Verdict {
-  if (room.credits <= 0) {
+/** What a check answers for what's left, in the words people see when it stops them. */
+export function verdictOf(left: Left): Verdict {
+  if (left.credits <= 0) {
     return {
       ok: false,
       why: "credits",
       message: `This org is out of credits. Its owners and admins can add more in ${BILLING}.`,
     };
   }
-  if (room.budget <= 0) {
-    const limit = room.limit !== undefined ? `its ${usd(room.limit)} budget` : "its budget";
+  if (left.budget <= 0) {
+    const limit = left.limit !== undefined ? `its ${usd(left.limit)} budget` : "its budget";
     return {
       ok: false,
       why: "budget",

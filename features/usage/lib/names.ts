@@ -1,6 +1,6 @@
 /**
  * Tags by name, for pages: a space's name, a conversation's title, a
- * computer's, an app's. The ledger knows none of them: whoever owns what a
+ * computer's, an app's. Usage knows none of them: whoever owns what a
  * tag points to says where it's named, in the `usageNames` resource kind,
  * and the names are read there as whoever asks, so only what they reach is
  * named. A tag nobody names stays an id.

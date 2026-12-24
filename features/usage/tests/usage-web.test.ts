@@ -199,7 +199,7 @@ test("a month: its days, the month before, and the same point of it", () => {
 test("rows by kind, space, person, agent and model, each with the filter that keeps to it", () => {
   const llm = (key: Record<string, unknown>, price: number) =>
     total({ category: "agents", ...key }, price, 100, 1);
-  // Kinds; a meter of an app's own is its own kind.
+  // Kinds; a type of an app's own is its own kind.
   assertEquals(rowOf("kind", { category: "computers" }), {
     key: "computers",
     filter: { category: "computers" },
@@ -210,7 +210,7 @@ test("rows by kind, space, person, agent and model, each with the filter that ke
   const agents = rowsOf([
     llm({ "tags.agent": "north" }, 3),
     llm({ "tags.purpose": "history" }, 0.5),
-    llm({ "tags.purpose": "memory" }, 0.25),
+    llm({ "tags.purpose": "memory", "tags.agent": "north" }, 0.25),
     llm({ "tags.purpose": "agent.draft" }, 0.1),
     total({ category: "computers" }, 2, 0, 60),
   ], "agent");
@@ -221,11 +221,9 @@ test("rows by kind, space, person, agent and model, each with the filter that ke
     "purpose:agent.draft",
   ]);
   assertEquals(agents[2].spend, 0.75);
-  assertEquals(agents[2].filter, {
-    "tags.agent": { $exists: false },
-    category: "agents",
-    "tags.purpose": { $in: ["history", "memory", "transcription"] },
-  });
+  const upkeep = ["history", "memory", "transcription"];
+  assertEquals(agents[2].filter, { category: "agents", "tags.purpose": { $in: upkeep } });
+  assertEquals(agents[0].filter, { "tags.agent": "north", "tags.purpose": { $nin: upkeep } });
   // Models are agents' only: a computer's size is never a model.
   const models = rowsOf([
     llm({ subject: "anthropic/claude-opus-5-5" }, 4),

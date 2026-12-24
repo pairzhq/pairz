@@ -16,7 +16,6 @@ import actionBillingPriceList from "./actions/billing.priceList.ts";
 import actionBillingRedeem from "./actions/billing.redeem.ts";
 import actionBillingSetPlan from "./actions/billing.setPlan.ts";
 import actionBillingSettle from "./actions/billing.settle.ts";
-import actionBillingSpent from "./actions/billing.spent.ts";
 import actionBillingState from "./actions/billing.state.ts";
 import actionBillingTier from "./actions/billing.tier.ts";
 import actionBillingWaive from "./actions/billing.waive.ts";
@@ -24,6 +23,7 @@ import collectionBillingPlan from "./collections/billingPlan.ts";
 import collectionBillingRoom from "./collections/billingRoom.ts";
 import collectionCredit from "./collections/credit.ts";
 import collectionPayment from "./collections/payment.ts";
+import processorBillingCharged from "./processors/billing.charged.ts";
 import resourceBilling from "./resources/billing.ts";
 import resourcePlanCredits from "./resources/planCredits.ts";
 import resourcePlanTier from "./resources/planTier.ts";
@@ -35,19 +35,19 @@ export * from "./contract.ts";
 
 /**
  * Credits: what an org has to spend, and the check that stops it at its limit.
- * Built on the usage ledger, whose prices it counts.
+ * Built on what events say was used (the usage feature), whose prices it counts.
  *
  * - **The org pays.** Its plan (`billingPlan`), credits (`credit`) and payments
  *   (`payment`) are its own rows. A plan's terms are data, so a contract is a
  *   record, not code. Nothing asks a payment provider what an org has.
- * - **Balance:** credits less what the ledger charged since its plan began,
+ * - **Balance:** credits less what was charged since its plan began,
  *   walked day by day (lib/walk.ts), so usage from before never counts, and
  *   credits lapse on their day. Own keys and subscriptions are charged nothing.
  * - **The check** (`billing.check`, named by the `spending` resource, which
- *   whatever spends reads): `room` is the smaller of balance and budget left,
- *   in the owner's memory, so asking costs no database read, and each use takes
- *   its price off. Memory can only say yes: before anyone's stopped, it's worked
- *   out again from what's kept.
+ *   whatever spends reads): what's left of the balance and the budget is kept
+ *   in the owner's memory, so asking costs no database read, and what each saved
+ *   event charged comes off it (`billing.charged`). Memory can only say yes:
+ *   before anyone's stopped, it's worked out again from what's kept.
  * - **By hand now, by provider later:** staff change plans, give credits, waive
  *   and record payments (`billing.setPlan`, `billing.grant`, `billing.waive`,
  *   `billing.pay`); a provider's webhook calls
@@ -282,21 +282,6 @@ export const credits: Feature = defineFeature({
       ...actionBillingSettle,
       input: {
         "type": "object",
-        "additionalProperties": false
-      },
-    },
-    "billing.spent": {
-      ...actionBillingSpent,
-      input: {
-        "type": "object",
-        "properties": {
-          "price": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "price"
-        ],
         "additionalProperties": false
       },
     },
@@ -536,30 +521,43 @@ export const credits: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
-          "budget": {
+          "charged": {
             "type": "number"
           },
-          "credits": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
-          },
-          "lowBudget": {
-            "type": "number"
-          },
-          "lowCredits": {
-            "type": "number"
-          },
-          "until": {
-            "type": "string"
+          "left": {
+            "type": "object",
+            "properties": {
+              "budget": {
+                "type": "number"
+              },
+              "credits": {
+                "type": "number"
+              },
+              "from": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "lowBudget": {
+                "type": "number"
+              },
+              "lowCredits": {
+                "type": "number"
+              },
+              "until": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "budget",
+              "credits",
+              "from",
+              "until"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "budget",
-          "credits",
-          "until"
-        ]
+        }
       },
     },
     "credit": {
@@ -672,6 +670,9 @@ export const credits: Feature = defineFeature({
         ]
       },
     },
+  },
+  processors: {
+    "billing.charged": processorBillingCharged,
   },
   resources: {
     "billing": resourceBilling,

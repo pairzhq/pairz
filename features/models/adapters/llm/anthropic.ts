@@ -5,6 +5,7 @@ import {
   answerable,
   type Effort,
   type LlmAdapter,
+  type LlmChunk,
   type LlmMessage,
   type StopReason,
   type Usage,
@@ -201,81 +202,95 @@ const anthropic: LlmAdapter = {
     };
     // Its thinking comes in pieces long before it writes: alive all the same.
     const beat = alive();
-    for await (const { data } of sse(response.body!)) {
-      const event = JSON.parse(data);
-      if (beat()) yield { type: "thinking" };
-      switch (event.type) {
-        case "message_start":
-          counted(event.message?.usage);
-          break;
-        case "content_block_start":
-          if (
-            event.content_block?.type === "thinking" ||
-            event.content_block?.type === "redacted_thinking"
-          ) {
-            thoughts.set(event.index, { ...event.content_block });
-          } else if (event.content_block?.type === "tool_use") {
-            blocks.set(event.index, {
-              id: event.content_block.id,
-              name: event.content_block.name,
-              json: "",
-            });
-          }
-          break;
-        case "content_block_delta":
-          if (event.delta?.type === "text_delta" && event.delta.text) {
-            yield { type: "text", text: event.delta.text };
-          } else if (event.delta?.type === "input_json_delta") {
+    // What it said it used, once: at its end, or, cut short, what it had said by then (the prompt's
+    // count comes first).
+    let told = false;
+    const used = function* (): Generator<LlmChunk> {
+      if (told || !Object.keys(counts).length) return;
+      told = true;
+      yield { type: "usage", ...usageOf(usageFrom(counts)) };
+    };
+    try {
+      for await (const { data } of sse(response.body!)) {
+        const event = JSON.parse(data);
+        if (beat()) yield { type: "thinking" };
+        switch (event.type) {
+          case "message_start":
+            counted(event.message?.usage);
+            break;
+          case "content_block_start":
+            if (
+              event.content_block?.type === "thinking" ||
+              event.content_block?.type === "redacted_thinking"
+            ) {
+              thoughts.set(event.index, { ...event.content_block });
+            } else if (event.content_block?.type === "tool_use") {
+              blocks.set(event.index, {
+                id: event.content_block.id,
+                name: event.content_block.name,
+                json: "",
+              });
+            }
+            break;
+          case "content_block_delta":
+            if (event.delta?.type === "text_delta" && event.delta.text) {
+              yield { type: "text", text: event.delta.text };
+            } else if (event.delta?.type === "input_json_delta") {
+              const block = blocks.get(event.index);
+              if (block) block.json += event.delta.partial_json ?? "";
+            } else if (event.delta?.type === "thinking_delta") {
+              const thought = thoughts.get(event.index);
+              if (thought) {
+                thought.thinking = `${thought.thinking ?? ""}${event.delta.thinking ?? ""}`;
+              }
+            } else if (event.delta?.type === "signature_delta") {
+              const thought = thoughts.get(event.index);
+              if (thought) {
+                thought.signature = `${thought.signature ?? ""}${event.delta.signature ?? ""}`;
+              }
+            }
+            break;
+          case "content_block_stop": {
             const block = blocks.get(event.index);
-            if (block) block.json += event.delta.partial_json ?? "";
-          } else if (event.delta?.type === "thinking_delta") {
-            const thought = thoughts.get(event.index);
-            if (thought) {
-              thought.thinking = `${thought.thinking ?? ""}${event.delta.thinking ?? ""}`;
+            if (block) {
+              blocks.delete(event.index);
+              yield {
+                type: "tool_call",
+                call: { id: block.id, name: block.name, input: JSON.parse(block.json || "{}") },
+              };
             }
-          } else if (event.delta?.type === "signature_delta") {
-            const thought = thoughts.get(event.index);
-            if (thought) {
-              thought.signature = `${thought.signature ?? ""}${event.delta.signature ?? ""}`;
+            break;
+          }
+          case "message_delta":
+            counted(event.usage);
+            if (event.delta?.stop_reason) stop = stopOf(event.delta.stop_reason);
+            break;
+          case "message_stop":
+            if (stop) yield { type: "stop", reason: stop };
+            // Its thinking goes back with this answer when tools continue it (or, cut off
+            // thinking, with the call that asks it to answer).
+            if (thoughts.size) {
+              const data = [...thoughts].sort(([a], [b]) => a - b).map(([, t]) => t);
+              // Sent back, its thinking counts about as its text (redacted: as its data, encrypted).
+              const tokens = data.reduce(
+                (n, t) =>
+                  n + Math.ceil(String(t.thinking ?? "").length / 4) +
+                  Math.ceil(String(t.data ?? "").length / 12),
+                0,
+              );
+              yield { type: "state", state: { data, ...(tokens ? { tokens } : {}) } };
             }
-          }
-          break;
-        case "content_block_stop": {
-          const block = blocks.get(event.index);
-          if (block) {
-            blocks.delete(event.index);
-            yield {
-              type: "tool_call",
-              call: { id: block.id, name: block.name, input: JSON.parse(block.json || "{}") },
-            };
-          }
-          break;
+            yield* used();
+            break;
+          case "error":
+            throw new Error(`Anthropic: ${event.error?.message ?? JSON.stringify(event.error)}`);
         }
-        case "message_delta":
-          counted(event.usage);
-          if (event.delta?.stop_reason) stop = stopOf(event.delta.stop_reason);
-          break;
-        case "message_stop":
-          if (stop) yield { type: "stop", reason: stop };
-          // Its thinking goes back with this answer when tools continue it (or, cut off
-          // thinking, with the call that asks it to answer).
-          if (thoughts.size) {
-            const data = [...thoughts].sort(([a], [b]) => a - b).map(([, t]) => t);
-            // Sent back, its thinking counts about as its text (redacted: as its data, encrypted).
-            const tokens = data.reduce(
-              (n, t) =>
-                n + Math.ceil(String(t.thinking ?? "").length / 4) +
-                Math.ceil(String(t.data ?? "").length / 12),
-              0,
-            );
-            yield { type: "state", state: { data, ...(tokens ? { tokens } : {}) } };
-          }
-          yield { type: "usage", ...usageOf(usageFrom(counts)) };
-          break;
-        case "error":
-          throw new Error(`Anthropic: ${event.error?.message ?? JSON.stringify(event.error)}`);
       }
+    } catch (error) {
+      yield* used();
+      throw error;
     }
+    yield* used();
   },
 };
 

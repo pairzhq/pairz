@@ -877,7 +877,7 @@ function modelDetail(row: Row): string {
   ].filter(Boolean).join(" · ");
 }
 
-/** A kind by name: Agents, Computers, Apps, or an app's own meter. */
+/** A kind by name: Agents, Computers, Apps, or an app's own type. */
 const kindName = (kind: string) => KIND[kind]?.name() ?? agentName(kind);
 
 /** A row's name in its dimension. */
@@ -1174,8 +1174,8 @@ function Item(
           <Icon name="tool" size={14} />
         </span>
       );
-      title = say("meterTitle", {
-        meter: agentName(item.meter ?? ""),
+      title = say("typeTitle", {
+        type: agentName(item.type ?? ""),
         model: modelOf(item.subject ?? "").name,
       });
       details = [
@@ -1259,7 +1259,7 @@ export function Calls(
                 <td>
                   <span className="usage-model">
                     {namer.modelName(c.subject)}
-                    {c.meter !== "llm" ? <span className="usage-quiet">{c.meter}</span> : null}
+                    {c.type !== "llm" ? <span className="usage-quiet">{c.type}</span> : null}
                   </span>
                 </td>
                 <td className="usage-num">{compact(input)}</td>

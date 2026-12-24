@@ -41,7 +41,7 @@ const RANK: Record<string, number> = {
   purchase: 6,
 };
 
-/** USD to a millionth of a cent, as the ledger keeps it. */
+/** USD to a millionth of a cent, as uses keep it. */
 const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
 
 const order = (a: Bucket, b: Bucket) =>

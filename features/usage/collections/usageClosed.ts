@@ -1,6 +1,6 @@
 /**
  * The days closed: rolled up whole. Closing goes day by day from the
- * ledger's first, so they run without gaps, and each keeps how many records
+ * first use's, so they run without gaps, and each keeps how many records
  * it rolled up (a later count that differs means records came late) and
  * what by (another shape means it's closed again).
  */

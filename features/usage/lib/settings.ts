@@ -12,18 +12,13 @@ export type UsageSettings = {
    * `tags.space` unless said.
    */
   rollups?: Rollups;
-  /** What each category holds, by name: its meters (`CATEGORIES` unless said). */
+  /** What each category holds, by name: its types (`CATEGORIES` unless said). */
   categories?: Categories;
   /**
    * Whoever keeps an org's plan: the Action naming its price list among
    * `resources.priceLists` (none: `resources.price`). Answers its name or null.
    */
   priceList?: string;
-  /**
-   * The Action told what each use was charged (`{ price }`), before it's
-   * recorded, so what's left is known without reading the ledger.
-   */
-  spent?: string;
 };
 
 export const DEFAULTS: Required<Pick<UsageSettings, "rollups" | "categories">> = {

@@ -5,14 +5,14 @@ import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
 import actionUsageActivity from "./actions/usage.activity.ts";
 import actionUsageClose from "./actions/usage.close.ts";
+import actionUsageCorrect from "./actions/usage.correct.ts";
 import actionUsageOrg from "./actions/usage.org.ts";
 import actionUsageQuote from "./actions/usage.quote.ts";
 import actionUsageQuotes from "./actions/usage.quotes.ts";
-import actionUsageRecord from "./actions/usage.record.ts";
-import actionUsageRerate from "./actions/usage.rerate.ts";
 import collectionUsage from "./collections/usage.ts";
 import collectionUsageClosed from "./collections/usageClosed.ts";
 import collectionUsageRollup from "./collections/usageRollup.ts";
+import eventUsageCorrected from "./events/usage.corrected.ts";
 import resourceModelUse from "./resources/modelUse.ts";
 import resourceUsage from "./resources/usage.ts";
 import scheduleUsageClose from "./schedules/usage.close.ts";
@@ -20,15 +20,18 @@ import scheduleUsageClose from "./schedules/usage.close.ts";
 export * from "./contract.ts";
 
 /**
- * The usage ledger: records, rating, totals, rollups and re-rating. Usage:
- * what was used, what it cost, and what to charge for it, as a ledger.
+ * What was used, what it cost, and what to charge for it: rating, totals,
+ * rollups and corrections. Uses live on the events of the work that made
+ * them (`Event.usage`), and nowhere else.
  *
- * - **Uses** reach the ledger, which appends one record each (`ctx.record`:
- *   no round trip of its own, kept even if the job fails). Every model call
- *   does on its own: the ledger plugs into the models feature's `modelUse`.
- *   An app records its own (a to-do app's API calls) with `usage.record`,
- *   which runs inline in its job.
- * - **Rating** happens as a use is recorded, so a record keeps what applied:
+ * - **Uses** are said by the code that makes them, in its own job (`ctx.use`:
+ *   no round trip of its own, kept even if the work fails). Every model call
+ *   is on its own: usage plugs into the models feature's `modelUse`. An app
+ *   says its own (a to-do app's API calls) with `use(ctx, { type, subject,
+ *   quantities })`, which rates it first.
+ * - **Reading them:** the `usage` collection, a document each, which nothing
+ *   writes.
+ * - **Rating** happens as a use is said, so an entry keeps what applied:
  *   - its **cost** comes from `resources.cost` (the app's rates: negotiated,
  *     a subscription at 0, a terminal's seconds), else from the models.dev
  *     catalog for models it knows;
@@ -37,20 +40,23 @@ export * from "./contract.ts";
  *     cost (`{ "*": { margin: 0.2 } }`; 0.9 is ten times the cost);
  *   - each is kept by part (input, cached, cacheWrite, output, reasoning,
  *     seconds…), with what caching saved;
- *   - a use nothing prices is recorded all the same, and flagged `unpriced`.
+ *   - a use nothing prices is kept all the same, and flagged `unpriced`;
+ *   - a call that failed or was stopped before its provider said what it used
+ *     is kept as `failed`, with no quantities and no charge.
  * - **Who sees what:** people see prices (what they're charged); costs, and
  *   so margins, only platform staff and the system.
  * - **Totals** by any field or tag: `runtime.query("usage.totals", { filter, by })`,
- *   and by category (agents, computers, apps: what a use's meter is, see
+ *   and by category (agents, computers, apps: what a use's type is, see
  *   lib/categories.ts). Whole closed days come from rollups
- *   (`usage.close`, scheduled daily), the rest from the records, with the
+ *   (`usage.close`, scheduled daily), the rest from the events, with the
  *   same result.
  * - **Quotes** (`usage.quote`): what a use would be charged now, rated the
  *   same way and recorded nowhere, for showing prices before use.
  * - **A use on an org's own key** (`paid: "own-key"`) costs the app nothing and
  *   is charged nothing; what it used is kept all the same.
- * - **Re-rating** (`usage.rerate`) never changes a record: it appends
- *   adjustments for what new rates would change, so totals follow.
+ * - **What's recorded never changes.** New rates apply to new uses. A refund,
+ *   or a cost put right (`usage.correct`, for platform staff), is an entry of
+ *   its own on a `usage.corrected` event, once per use, and totals follow.
  * - **Across an org** (where the app serves many): `usage.org` (totals, with
  *   names for what they're grouped by) and `usage.activity` (what was done,
  *   newest first: turns, computers' sessions, apps' days) give its owners,
@@ -106,6 +112,34 @@ export const usage: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "usage.correct": {
+      ...actionUsageCorrect,
+      input: {
+        "type": "object",
+        "properties": {
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "entry": {
+            "type": "string",
+            "minLength": 1
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "entry"
+        ],
+        "additionalProperties": false
+      },
+    },
     "usage.org": {
       ...actionUsageOrg,
       input: {
@@ -138,9 +172,6 @@ export const usage: Feature = defineFeature({
           "catalog": {
             "type": "string"
           },
-          "meter": {
-            "type": "string"
-          },
           "quantities": {
             "type": "object",
             "additionalProperties": {
@@ -149,12 +180,15 @@ export const usage: Feature = defineFeature({
           },
           "subject": {
             "type": "string"
+          },
+          "type": {
+            "type": "string"
           }
         },
         "required": [
-          "meter",
           "quantities",
-          "subject"
+          "subject",
+          "type"
         ],
         "additionalProperties": false
       },
@@ -172,9 +206,6 @@ export const usage: Feature = defineFeature({
                 "catalog": {
                   "type": "string"
                 },
-                "meter": {
-                  "type": "string"
-                },
                 "quantities": {
                   "type": "object",
                   "additionalProperties": {
@@ -183,12 +214,15 @@ export const usage: Feature = defineFeature({
                 },
                 "subject": {
                   "type": "string"
+                },
+                "type": {
+                  "type": "string"
                 }
               },
               "required": [
-                "meter",
                 "quantities",
-                "subject"
+                "subject",
+                "type"
               ],
               "additionalProperties": false
             }
@@ -200,55 +234,6 @@ export const usage: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "usage.record": {
-      ...actionUsageRecord,
-      input: {
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "string"
-          },
-          "catalog": {
-            "type": "string"
-          },
-          "meter": {
-            "type": "string"
-          },
-          "quantities": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "number"
-            }
-          },
-          "subject": {
-            "type": "string"
-          },
-          "tags": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "meter",
-          "quantities",
-          "subject"
-        ],
-        "additionalProperties": false
-      },
-    },
-    "usage.rerate": {
-      ...actionUsageRerate,
-      input: {
-        "type": "object",
-        "properties": {
-          "filter": {
-            "type": "object"
-          }
-        }
-      },
-    },
   },
   collections: {
     "usage": {
@@ -256,13 +241,13 @@ export const usage: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
-          "adjusts": {
-            "type": "string"
-          },
           "at": {
             "type": "string"
           },
           "catalog": {
+            "type": "string"
+          },
+          "corrects": {
             "type": "string"
           },
           "cost": {
@@ -274,11 +259,11 @@ export const usage: Feature = defineFeature({
               "type": "number"
             }
           },
-          "kind": {
+          "event": {
             "type": "string"
           },
-          "meter": {
-            "type": "string"
+          "failed": {
+            "type": "boolean"
           },
           "price": {
             "type": "number"
@@ -297,6 +282,9 @@ export const usage: Feature = defineFeature({
           },
           "rated": {
             "type": "object"
+          },
+          "rule": {
+            "type": "string"
           },
           "saved": {
             "type": "object",
@@ -318,6 +306,9 @@ export const usage: Feature = defineFeature({
               "type": "string"
             }
           },
+          "type": {
+            "type": "string"
+          },
           "unpriced": {
             "type": "array",
             "items": {
@@ -327,9 +318,10 @@ export const usage: Feature = defineFeature({
         },
         "required": [
           "at",
-          "meter",
+          "event",
           "quantities",
-          "subject"
+          "subject",
+          "type"
         ]
       },
     },
@@ -366,6 +358,9 @@ export const usage: Feature = defineFeature({
           "catalog": {
             "type": "string"
           },
+          "corrects": {
+            "type": "string"
+          },
           "cost": {
             "type": "number"
           },
@@ -378,11 +373,8 @@ export const usage: Feature = defineFeature({
           "day": {
             "type": "string"
           },
-          "kind": {
-            "type": "string"
-          },
-          "meter": {
-            "type": "string"
+          "failed": {
+            "type": "boolean"
           },
           "n": {
             "type": "integer"
@@ -400,14 +392,6 @@ export const usage: Feature = defineFeature({
             "type": "object",
             "additionalProperties": {
               "type": "number"
-            }
-          },
-          "rated": {
-            "type": "object",
-            "properties": {
-              "price": {
-                "type": "string"
-              }
             }
           },
           "saved": {
@@ -430,6 +414,9 @@ export const usage: Feature = defineFeature({
               "type": "string"
             }
           },
+          "type": {
+            "type": "string"
+          },
           "unpriced": {
             "type": "array",
             "items": {
@@ -439,11 +426,31 @@ export const usage: Feature = defineFeature({
         },
         "required": [
           "day",
-          "meter",
           "n",
           "quantities",
-          "subject"
+          "subject",
+          "type"
         ]
+      },
+    },
+  },
+  events: {
+    "usage.corrected": {
+      ...eventUsageCorrected,
+      schema: {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry"
+        ],
+        "additionalProperties": false
       },
     },
   },

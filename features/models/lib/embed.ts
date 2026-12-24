@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { used } from "./use.ts";
+import { type ModelUse, used } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What an embeddings model choice may set, next to `model`. */
@@ -34,7 +34,7 @@ export type EmbeddingsAdapter = { embed(request: EmbeddingRequest): Promise<Embe
 type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
   actor?: Actor;
   call?: ReadContext["call"];
-  record?: Context["record"];
+  use?: Context["use"];
   metrics?: Context["metrics"];
 };
 
@@ -64,6 +64,15 @@ export async function embed(
   await loadCatalog();
   const m = embedder(ctx, request.model);
   const { dimensions, options } = m.settings as EmbeddingSettings;
+  const tell = (quantities: ModelUse["quantities"], failed?: true) =>
+    used(ctx, {
+      type: "embeddings",
+      subject: m.id,
+      catalog: m.catalog,
+      quantities,
+      tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
+      ...(failed ? { failed } : {}),
+    });
   const call = measure(ctx.metrics, m, "embeddings");
   let embedding: Embedding;
   try {
@@ -77,17 +86,13 @@ export async function embed(
     });
   } catch (error) {
     call.end(error);
+    await tell({}, true);
     throw error;
   }
   call.end();
   if (embedding.usage) call.usage(embedding.usage);
   if (!embedding.usage) return embedding;
-  await used(ctx, {
-    meter: "embeddings",
-    subject: m.id,
-    catalog: m.catalog,
-    quantities: { ...embedding.usage, model: undefined },
-    tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-  });
+  const { model: _, ...quantities } = embedding.usage;
+  await tell(quantities);
   return { ...embedding, usage: { ...embedding.usage, model: m.id } };
 }

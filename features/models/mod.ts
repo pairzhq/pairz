@@ -66,7 +66,7 @@ export * from "./contract.ts";
  *   (`gpt-image-2`…), and `fake` for offline runs (`"fake/image"`).
  *
  * Other features' startup checks ask `models.check` about the models they're
- * configured with; the usage ledger asks `models.price` what the catalog says
+ * configured with; the usage feature asks `models.price` what the catalog says
  * a model costs. `models.offered` lists what an agent can be given,
  * `models.efforts` the efforts a model takes, and `models.plans` the app's
  * plans, each with the models it pays for.
@@ -89,7 +89,7 @@ export * from "./contract.ts";
  * Before every call, whoever plugs into the `modelUse` resource may refuse
  * it, and so may the `spending` check (an org's limits) unless the org's own
  * key pays; after it, they hear what it used, in the job that made it (the
- * usage ledger records it, rated).
+ * usage feature rates it, and keeps it on that job's event).
  */
 export const models: Feature = defineFeature({
   name: "models",

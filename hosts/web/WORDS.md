@@ -1357,7 +1357,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.marginOf` | {percent} margin |
 | `usage.meterLabel` | Spent this month, against the budget |
 | `usage.meterNow` | How far into the month we are |
-| `usage.meterTitle` | {meter}: {model} |
+| `usage.typeTitle` | {type}: {model} |
 | `usage.meterValue` | {spent} of {limit} |
 | `usage.minutes` | {count} min |
 | `usage.model` | Model |

@@ -7,6 +7,61 @@
   store made before gains the column and its index as it opens. A store of your own implements both,
   `at` on an emitted event, and `Transaction.clear(collection)`: the conformance tests in
   `stores/tests/usage.test.ts` say what each does.
+- **Work says what it used, on its own event.**
+  `ctx.use({ type, subject, quantities, cost?, price? })` puts an entry on the event the work ends
+  with: the nearest recorded Action's `action.completed` or `action.failed`, or one `job.used` event
+  for work outside any. A transaction that rolls back keeps the entry on the event of its failure.
+  It's one line in the job's memory: no call to the owner. Entries are tagged with the agent,
+  person, space and thread from the actor. `use(ctx, …)` from `pairz/features/usage/contract` rates
+  a use first. `ctx.emit(type, data, { usage })` puts entries on an event of yours. New guide:
+  [usage and billing](docs/guides/usage-and-billing.md).
+- **A correction, or a refund:** `usage.correct { entry, price?, cost?, reason? }`, for platform
+  staff and the system, once per use. The use stays as it was, and the difference is an entry of its
+  own (`corrects`) on a `usage.corrected` event, with the use's tags.
+- **A Processor hears what's used** with `where: { usage: { $exists: true } }`.
+- **A search belongs to its agent and turn:** it's tagged as the turn's model calls are, and shows
+  in the turn's activity.
+
+### Changed
+
+- **What was used moves onto events, once,** the first time a store opens with this release: each
+  document of `usage` becomes a `usage.moved` event with its own date, in one transaction. Each
+  day's count, cost and price must come to what they were, or nothing changes and the app doesn't
+  start, with the day named. No Processor hears those events. 200,000 uses took 3.5 seconds on
+  SQLite and 14 on PostgreSQL, using about a gigabyte of memory. **Back up first:** an earlier
+  release opened on the store afterwards finds no usage.
+- **Stopped work says how it ended.** Work stopped with `ctx.cancel` (a chat's Stop) hears it on
+  `ctx.signal`, writes nothing more, and has a second to end. Its calls now end on record as
+  `action.failed` with code `cancelled`, with what they had used.
+- **A model call cut short is accounted for.** Anthropic and Gemini say what was used so far, and
+  that's charged. A call that fails, or is stopped, before its provider said leaves an entry marked
+  `failed`, with no quantities and no charge.
+- **Billing:** what's left of an org's credits and budget follows its saved events
+  (`billing.charged`, a Processor), a few milliseconds behind them. A correction gives credit back.
+
+### What breaks for apps
+
+- `usage.record` and `ctx.record("usage", …)` are gone: say
+  `use(ctx, { type, subject, quantities })` (from `pairz/features/usage/contract`), or `ctx.use`.
+  Nothing writes `usage`.
+- `meter` is `type`: in entries, in `usage.totals`' filters and `by`, in `usage.quote`'s input, in a
+  `modelUse` listener's `use` and `may`, and in the attributes of the `pairz.usage.cost` and
+  `pairz.usage.price` metrics. Update the queries of dashboards.
+- `usage.rerate` is gone: new rates apply to new uses, and `usage.correct` puts one right. A
+  document's `kind: "adjustment"` and `adjusts` are an entry's `corrects`.
+- The `usage` resource's `spent`, and `billing.spent`, are gone: a Processor hears events with
+  usage.
+- `usage` takes no indexes: an app that adds one (`collections: { usage: { indexes } }`) doesn't
+  start until it's removed. SQL that read its rows in `nodes` finds none: read `events.usage`.
+- An entry's `_id` is `<event>#<n>`, and `usage:<old id>#0` for one that moved.
+- `usage` in a Processor's `where` is what the event used, no longer a field of its data by that
+  name.
+- New event types: `job.used`, `usage.moved` and `usage.corrected`. The types `job.*` and
+  `usage.moved` are the runtime's.
+- `failed` entries are listed by `usage.list` and heard by `modelUse` listeners (`failed: true`, no
+  quantities). Totals don't count them as uses.
+- A conversation's upkeep (summaries, memory notes, transcription) now names its agent
+  (`tags.agent`) when one's at work. Filter on `tags.purpose` to tell it apart.
 
 ## 1.0.0-rc.119 — 2026-12-23
 

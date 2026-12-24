@@ -17,7 +17,7 @@ const row = (
   quantities: Record<string, number>,
   more: Partial<PriceTotals> = {},
 ): PriceTotals => ({
-  key: { meter: "llm", subject },
+  key: { type: "llm", subject },
   quantities,
   price,
   prices: {},

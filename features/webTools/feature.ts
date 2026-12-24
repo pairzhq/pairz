@@ -30,9 +30,9 @@
  * that changes its answer between them (DNS rebinding) is not caught here:
  * an app that must be sure puts the runtime behind an egress filter.
  *
- * **Metered.** A search is a `search` use of the ledger (an `agents`
- * category meter), subject the adapter's, one `queries`; the
- * `modelUse` listeners and the `spending` check are asked before it, as
+ * **What it uses.** A search is a `search` use (in the `agents` category),
+ * its subject the adapter's, one `queries`, tagged as its turn's model calls
+ * are; the `modelUse` listeners and the `spending` check are asked before it, as
  * before a model call, and a refusal is final and stops the turn with its reason, as for a model.
  * Priced from resources: DuckDuckGo's is 0 unless the app sets it; Serper's is
  * the app's to set: `cost: { serper: { queries: 0.001, per: 1 } }`.

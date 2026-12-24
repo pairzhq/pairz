@@ -14,7 +14,7 @@ import {
 import { filesFor } from "./files.ts";
 import { calledBy } from "./provider.ts";
 import { backoff, quietly, RETRY, SILENCE, transient, wait } from "./retry.ts";
-import { keyed, mayRun, used } from "./use.ts";
+import { keyed, mayRun, type ModelUse, unasked, used } from "./use.ts";
 import { measure } from "./telemetry.ts";
 import {
   type Effort,
@@ -32,13 +32,13 @@ import {
 
 /**
  * What a call needs: providers, adapters, cancellation, who it's for (a
- * provider's `headers` hear it), and (to meter it) where to record.
+ * provider's `headers` hear it), and where to say what it used.
  */
 type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
   as?: Context["as"];
   actor?: Actor;
   call?: ReadContext["call"];
-  record?: Context["record"];
+  use?: Context["use"];
   metrics?: Context["metrics"];
 };
 
@@ -48,7 +48,7 @@ export type Generate = {
   instructions?: string;
   messages: LlmMessage[];
   tools?: LlmTool[];
-  /** What the call is for (thread, agent, purpose…): its usage record's tags. */
+  /** What the call is for (thread, agent, purpose…): its use's tags. */
   tags?: Record<string, string>;
 };
 
@@ -256,9 +256,10 @@ const whyOf = (error: unknown) => {
  * having spent it all thinking, is asked again with what it thought (its
  * state, as a next step sends it) and told to answer (`OUT_OF_ROOM`); still
  * nothing, once more an effort lower (`lowerEffort`), when it has one; still
- * nothing, it fails `out_of_room`, and the next model answers. Each call is
- * metered as any, its usage tagged with how it stopped (`stop`) when that
- * wasn't `end`. Blanks it writes first wait to be followed by more: blanks
+ * nothing, it fails `out_of_room`, and the next model answers. Each call's
+ * use is told as any, tagged with how it stopped (`stop`) when that wasn't
+ * `end`; one that broke, or was stopped, before its provider said what it
+ * used, as `failed`. Blanks it writes first wait to be followed by more: blanks
  * alone are nothing written.
  */
 export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<LlmChunk> {
@@ -299,6 +300,34 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
       const call = measure(ctx.metrics, m, "chat");
       const quiet = new AbortController();
       const began = Date.now();
+      /** Tells who listens (the usage feature) what this call used, wherever it's made. */
+      const tell = (
+        quantities: ModelUse["quantities"],
+        more: Record<string, string> = {},
+        failed?: true,
+      ) => {
+        const tags = {
+          ...m.tags,
+          ...request.tags,
+          ...more,
+          ...(fallback ? { fallback: fallback.from, fallbackWhy: fallback.why } : {}),
+        };
+        return used(ctx, {
+          type: "llm",
+          subject: m.id,
+          catalog: m.catalog,
+          quantities,
+          ...(Object.keys(tags).length ? { tags } : {}),
+          ...(failed ? { failed } : {}),
+        });
+      };
+      // Told, or over with nothing to tell: else it broke, or was let go of, before its count.
+      let settled = false;
+      const unsettled = async () => {
+        if (settled) return;
+        settled = true;
+        await tell({}, {}, true);
+      };
       let thinking = false;
       // Kept until the call ends: its state and how it stopped go with an answer.
       let state: LlmState | undefined;
@@ -332,20 +361,8 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
           else if (chunk.type === "usage") {
             const { type: _, model: __, ...quantities } = chunk;
             call.usage(quantities);
-            // Every call tells who listens (the usage ledger), wherever it's made.
-            const tags = {
-              ...m.tags,
-              ...request.tags,
-              ...(stop && stop !== "end" ? { stop } : {}),
-              ...(fallback ? { fallback: fallback.from, fallbackWhy: fallback.why } : {}),
-            };
-            await used(ctx, {
-              meter: "llm",
-              subject: m.id,
-              catalog: m.catalog,
-              quantities,
-              ...(Object.keys(tags).length ? { tags } : {}),
-            });
+            settled = true;
+            await tell(quantities, stop && stop !== "end" ? { stop } : {});
             yield { ...chunk, model: m.id };
           } else if (chunk.type === "thinking") {
             // At work, nothing written yet: the silence it ends isn't a dropped call.
@@ -364,6 +381,7 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
             yield chunk;
           }
         }
+        settled = true;
         if (stop === "length" && !wrote) {
           // Thought to its limit, with nothing to show: asked again, or the next model's turn.
           const lower = rung === 1 ? lowerEffort(effort, m.info) : undefined;
@@ -402,6 +420,9 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
         return;
       } catch (error) {
         call.end(error);
+        // One that never reached its provider used nothing: there's nothing to tell.
+        if (unasked(error)) settled = true;
+        else await unsettled();
         if (ctx.signal.aborted) throw error;
         // A final failure (out of room) is what's told if the rest fail too: a later failure that
         // isn't final mustn't make the turn be delivered again, running this model's ladder anew.
@@ -433,6 +454,9 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
         });
         fallback ??= { from: m.id, why: whyOf(error) };
         break;
+      } finally {
+        // Whoever reads it stopped listening: the provider had said nothing yet.
+        await unsettled();
       }
     }
   }

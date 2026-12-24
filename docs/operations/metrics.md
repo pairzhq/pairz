@@ -85,8 +85,8 @@ Pairz's standard features:
 
 | Metric                         | Kind, unit   | What it measures                                                               |
 | ------------------------------ | ------------ | ------------------------------------------------------------------------------ |
-| `pairz.usage.cost`             | counter, USD | the cost of uses, from the usage ledger, by `meter` and `subject`              |
-| `pairz.usage.price`            | counter, USD | the price of uses, from the usage ledger, by `meter` and `subject`             |
+| `pairz.usage.cost`             | counter, USD | the cost of uses, as the usage feature rates them, by `type` and `subject`     |
+| `pairz.usage.price`            | counter, USD | the price of uses, as the usage feature rates them, by `type` and `subject`    |
 | `pairz.memory.recall_failures` | counter      | turns that went on without recalled memories because recall failed             |
 | `pairz.engine.refused`         | counter      | tools of its own a plan's CLI asked to use, refused on a computer, by `engine` |
 
@@ -94,9 +94,10 @@ Pairz's standard features:
 allowed in its settings, so it never asks: a count above zero means a CLI's version asks anyway (see
 [Agents on people's own plans](../guides/agents-on-peoples-plans.md#permissions-one-approval-system)).
 
-## Metrics and the ledger
+## Metrics and what's billed
 
-Metrics are for dashboards and alerts. The usage ledger stays the record for billing.
+Metrics are for dashboards and alerts. What's billed is what events say was used (`Event.usage`):
+read it with `usage.totals`.
 
 ## In Build Compass
 

@@ -9,7 +9,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { createRuntime, defineAction, defineFeature } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import usage from "../../usage/mod.ts";
+import usage, { type UsageRecord } from "../../usage/mod.ts";
 import { chat, type Message, type Step } from "../../chat/mod.ts";
 import { webTools, type WebToolsSettings } from "../mod.ts";
 import { blocked } from "../lib/address.ts";
@@ -142,17 +142,37 @@ test("a search asks Serper through ctx.fetch and returns title, url and snippet"
   await runtime.close();
 });
 
-test("a search is a metered use, priced from resources", async () => {
+test("a search is a use, priced from resources, and tagged as its turn's model calls are", async () => {
   const { runtime, ask } = await start(
     [[{ name: "web_search", input: { query: "a" } }], [{
       name: "web_search",
       input: { query: "b" },
-    }]],
-    () => Response.json({ organic: [] }),
+    }], [{ name: "web_search", input: { query: "c" } }]],
+    (_url, init) =>
+      String(init.body).includes('"c"')
+        ? new Response("down", { status: 500 })
+        : Response.json({ organic: [] }),
   );
-  await ask();
+  const { thread, messages } = await ask();
+  const uses = await runtime.query<UsageRecord[]>("usage.list");
+  for (const use of uses) {
+    assertEquals(use.tags, {
+      agent: "scout",
+      thread,
+      turn: messages.findLast((m) => m.turn)!.turn!,
+      purpose: "search",
+    });
+  }
+  // The one its engine never answered may have cost nothing: it says it failed, and no more.
+  const [failed] = uses.filter((use) => use.failed);
+  assertEquals([failed.type, failed.quantities, failed.cost, failed.price], [
+    "search",
+    {},
+    undefined,
+    undefined,
+  ]);
   const [totals] = await runtime.query<{ uses: number; cost: number }[]>("usage.totals", {
-    filter: { meter: "search" },
+    filter: { type: "search" },
   });
   assertEquals(totals.uses, 2);
   assertEquals(+totals.cost.toFixed(6), 0.002);
@@ -182,7 +202,7 @@ test("a spending refusal stops the search before the engine is called", async ()
   assertStringIncludes(messages.at(-1)!.text!, "No credits left.");
   assertEquals(seen.length, 0);
   const totals = await runtime.query<{ uses: number }[]>("usage.totals", {
-    filter: { meter: "search" },
+    filter: { type: "search" },
   });
   assertEquals(totals.reduce((n, t) => n + t.uses, 0), 0);
   await runtime.close();
@@ -454,7 +474,7 @@ test("browser headers are coherent, and language and country shape region and Ac
   assertEquals(pick(profiles.slice(1).map((p) => p.name)).name, profiles[0].name);
 });
 
-test("web_search works with no key: DuckDuckGo by default, the region sent, free in the ledger", async () => {
+test("web_search works with no key: DuckDuckGo by default, the region sent, free", async () => {
   const { runtime, seen, ask } = await start(
     [[{ name: "web_search", input: { query: "bondes", language: "pt", country: "br" } }]],
     () => new Response(DDG),
@@ -473,7 +493,7 @@ test("web_search works with no key: DuckDuckGo by default, the region sent, free
   const [totals] = await runtime.query<{ uses: number; cost: number; price: number }[]>(
     "usage.totals",
     {
-      filter: { meter: "search" },
+      filter: { type: "search" },
     },
   );
   assertEquals([totals.uses, totals.cost], [1, 0]);

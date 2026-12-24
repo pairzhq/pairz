@@ -34,7 +34,7 @@ export default defineAction({
     units?: string[];
   }) => {
     const { all, costs, mine } = await sight(ctx);
-    // The ledger is read as the system: everyone's once the org says they run it, else theirs.
+    // Uses are read as the system: everyone's once the org says they run it, else theirs.
     const system = ctx.as();
     const by = input.by ?? [];
     const found = await totals(

@@ -98,7 +98,8 @@ that feature and what it imports, and nothing else. By what they're for:
 - **Ways in:** `web-shell` (the web's root View), `chat-channels` and `chat-channels-pt-br` (a
   space's chats as channels), `terminal` (the terminal's data) and `terminal-shell` (its root View),
   `api`, `mcp`, `whatsapp`, `voice`, `web-lines` (site chats), `push` (Web Push) and `maintenance`.
-- **Usage:** `usage` (the ledger, and the port an app's pricing plugs into, `spending`).
+- **Usage:** `usage` (what's used, rated and totaled, and the port an app's pricing plugs into,
+  `spending`).
 - **Computers:** `computers` (people's machines, where agents work), with `computerDownloads` (the
   computer program's release, served by the app) and `startPool` (its pool mode, in a process of the
   app's own) in its contract.
@@ -339,7 +340,7 @@ A feature is a plain object. `defineFeature` only types it.
 | ------------- | -------------------------------------------------------------------------------------------- |
 | `name`        | its name                                                                                     |
 | `requires`    | the features it builds on, by name: the runtime doesn't start without them                   |
-| `collections` | its collections, and indexes it adds to another's (`{ usage: { indexes: [["tags.app"]] } }`) |
+| `collections` | its collections, and indexes it adds to another's (`{ message: { indexes: [["app"]] } }`)    |
 | `defaults`    | `{ allow }` supplies the rule for this feature's Actions and named queries that omit one     |
 | `actions`     | what can be done                                                                             |
 | `events`      | the events it emits, beyond its collections' changes and its Actions' lifecycle              |
@@ -398,6 +399,7 @@ One written by hand names each field and its type, says what's required, and clo
 | `records` | `true`: a ledger, appended to and never changed, whose documents are their own record       |
 | `durable` | `false`: kept in the owner's memory, never in the store, with no events                     |
 | `events`  | `false`: its writes record no events                                                        |
+| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it    |
 
 `ctx.db.collection(name)` has `insertOne`, `insertMany`, `find` (a cursor), `findOne`,
 `countDocuments`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`, `aggregate`,
@@ -725,7 +727,7 @@ once and in order, and runs as their actor. A collection's `<name>.updated` even
 | Field   | What it does                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------- |
 | `on`    | the event types it handles                                                                      |
-| `where` | a MongoDB filter on the event's data: the owner never dispatches the events it skips            |
+| `where` | a MongoDB filter on the event's data (`usage`: on what it used): the owner skips the rest        |
 | `key`   | `(event) => key`: events of one key run in order, and different keys run at once                |
 | `as`    | a named grant it runs as, on its own authority, instead of as the event's actor                 |
 | `start` | `"now"`: new, it starts at the log's end. Without it, a new Processor starts at the first event |
@@ -1015,9 +1017,10 @@ What feature code gets. `Context` is an Action's, a Processor's and a tool's.
 | `call(action, input)`                   | calls an Action as `actor`, asking its `allow`                                                              |
 | `as(actor?)`                            | this context acting as someone else, or as the system (`as()`), or as a grant. Trusted code only            |
 | `transaction(tx => …)`                  | several writes, events and timers, atomic; `tx.call(action, input)` runs an atomic Action in it             |
-| `emit(type, data, { id? })`             | commits a declared event                                                                                    |
+| `emit(type, data, { id?, usage? })`     | commits a declared event, with what it used, or gives back                                                  |
 | `schedule(action, input, when)`         | has time call an Action, and returns the timer's id; `unschedule(id)` removes it                            |
 | `record(collection, doc)`               | appends to a ledger with the job's next write, kept even if the job fails                                   |
+| `use({ type, subject, quantities, … })` | says what the work used: it goes on the event the work ends with, even if it fails                          |
 | `stream(channel)`                       | live frames for subscribers, never stored (tokens being written)                                            |
 | `render(name, item)`                    | renders a View                                                                                              |
 | `graph`                                 | `link`, `unlink` and `edges` between documents                                                              |

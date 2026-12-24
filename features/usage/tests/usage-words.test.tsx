@@ -64,7 +64,7 @@ const items: ActivityItem[] = [
   item({
     calls: [{
       _id: "c1",
-      meter: "llm",
+      type: "llm",
       subject: "acme/lyra-1",
       quantities: { input: 100, output: 10, cached: 50 },
       price: 0.1,
@@ -98,7 +98,7 @@ const items: ActivityItem[] = [
   item({
     id: "i7",
     kind: "other",
-    meter: "search",
+    type: "search",
     subject: "acme/web",
     uses: 1,
     tags: { paid: "own-key" },

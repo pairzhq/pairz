@@ -2,7 +2,7 @@
  * What a computer the app keeps costs the person asking (`computer.cost`): an
  * hour awake at its size's price and how long it stays awake after, its disk
  * a month, how far the org plan's credits go at that, and, for one of
- * theirs, what this month came to so far (from the usage ledger). The app
+ * theirs, what this month came to so far (from what was used). The app
  * says the prices (the `computerWake` resource's `prices` query); nothing is
  * priced here. A person's own machine, or an app that prices none, has none.
  */
@@ -17,6 +17,7 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
 import usage from "../../usage/mod.ts";
+import { says } from "../../usage/tests/says.ts";
 import { chat } from "../../chat/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
@@ -56,13 +57,13 @@ async function setup(
         ? {}
         : { computerWake: { wake: "test.wake", prices: "cloudPrice.sizes" } }),
       planCredits: { action: "test.credits" },
-      // A computer's hour as the ledger rates it (at cost: no price book).
+      // A computer's hour as usage rates it (at cost: no price book).
       cost: { "cloud/small": { seconds: 0.16, per: 3600 }, "cloud/disk": { gbHours: 1, per: 1 } },
     },
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, usage, chat, spaces, identity, contacts, computers, app],
+    features: [models, usage, says, chat, spaces, identity, contacts, computers, app],
   });
   const cost = (computer?: string) =>
     rt.query<ComputerCost | null>("computer.cost", computer ? { computer } : {}, { actor: ana });
@@ -109,14 +110,14 @@ test("credits each month go as far; without credits, or with nothing past the di
   }
 });
 
-test("one of hers the app keeps: its size's price, and this month so far from the ledger", async () => {
+test("one of hers the app keeps: its size's price, and this month so far", async () => {
   const { rt, cost, made } = await setup();
   try {
     const cloud = await made("small");
     const other = await made("small");
     const record = (computer: string, quantities: Record<string, number>, at?: string) =>
-      rt.call("usage.record", {
-        meter: "computer",
+      rt.call("use.say", {
+        type: "computer",
         subject: "seconds" in quantities ? "cloud/small" : "cloud/disk",
         quantities,
         tags: { computer, person: "ana" },

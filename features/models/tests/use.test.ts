@@ -3,7 +3,7 @@ import { assertEquals } from "@std/assert";
 import { used } from "../lib/use.ts";
 import { test } from "../../../testing/mod.ts";
 
-const use = { meter: "llm", subject: "fake/echo", quantities: { input: 1 } };
+const use = { type: "llm", subject: "fake/echo", quantities: { input: 1 } };
 
 test("a use's listeners are waited for, and one that fails leaves the others and the call alone", async () => {
   const heard: string[] = [];

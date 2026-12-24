@@ -5,10 +5,10 @@
  */
 import { type Pipeline, plan } from "./aggregate.ts";
 import type {
-  Actor,
   Change,
   Doc,
   Edge,
+  Emitted,
   Filter,
   FindOptions,
   Reader,
@@ -59,16 +59,8 @@ export type WriteOp =
   | { op: "delete"; collection: string; filter: Filter; options: { many?: boolean } }
   | { op: "link"; edge: Edge }
   | { op: "unlink"; edge: Omit<Edge, "data"> }
-  | {
-    op: "emit";
-    event: {
-      id?: string;
-      type: string;
-      data: Record<string, unknown>;
-      cause?: string;
-      actor?: Actor;
-    };
-  };
+  /** An event, dated as it commits: only the owner's own moves bring a date (`Emitted.at`). */
+  | { op: "emit"; event: Omit<Emitted, "at"> };
 
 /**
  * Timers (see schedules.ts): the owner, whose clock they run on, turns them
@@ -206,6 +198,10 @@ function filterPaths(filter: unknown, into: string[] = []): string[] {
   return into;
 }
 
+/** Whether a filter asks about a field, at any depth of it. */
+export const names = (filter: Filter, field: string): boolean =>
+  filterPaths(filter).some((path) => meet(path, field));
+
 /** Whether a document holds a value at a dot path. */
 function holds(doc: unknown, path: string): boolean {
   let at = doc;
@@ -285,6 +281,8 @@ export type Hooks = {
   checkResult(collection: string, changes: Change[]): Promise<void>;
   /** Moves large values out to blobs, within the same transaction. */
   offload<T>(value: T): Promise<T>;
+  /** Adds an event to the log, its large values already moved out. */
+  log(event: Emitted): void;
   /** Hears which documents a write changed, to record them as events. */
   changed(collection: string, changes: Change[]): void;
   /** A collection's vector fields: kept as the store's vectors, not in documents. */
@@ -443,7 +441,7 @@ export async function perform(tx: Transaction, op: StoreOp, hooks: Hooks): Promi
     case "unlink":
       return tx.unlink(op.edge);
     case "emit":
-      tx.emit({ ...op.event, data: await hooks.offload(op.event.data) });
+      hooks.log({ ...op.event, data: await hooks.offload(op.event.data) });
       return undefined;
     default:
       return read(tx, op);

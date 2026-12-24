@@ -1,5 +1,5 @@
 /**
- * Totals of records, grouped by fields: `meter`, `subject`, `day`, `month`,
+ * Totals of records, grouped by fields: `type`, `subject`, `day`, `month`,
  * `category` (see categories.ts), `tags.<name>`, or any other. The store
  * sums them (`aggregate`): only the groups come back, however many records
  * there are.
@@ -19,7 +19,7 @@ import type {
 } from "../../../runtime/mod.ts";
 import type { UsageRecord } from "../collections/usage.ts";
 import type { ClosedDay } from "../collections/usageClosed.ts";
-import { byMeters, CATEGORIES, type Categories, categoryOf } from "./categories.ts";
+import { byTypes, CATEGORIES, type Categories, categoryOf } from "./categories.ts";
 import { addDays, firstWholeDay, lastWholeDay } from "./days.ts";
 import { type Quantities, round } from "./rate.ts";
 
@@ -37,7 +37,7 @@ export type Totals = {
   prices: Quantities;
   /** What caching saved (USD), less what writing the cache cost more. */
   saved: { cost: number; price: number };
-  /** Uses counted (adjustments aren't uses). */
+  /** Uses counted: corrections aren't uses, nor calls that failed saying nothing of theirs. */
   uses: number;
   /** Uses with no cost or price. */
   unpriced: number;
@@ -53,7 +53,7 @@ export const priceOnly = ({ cost: _cost, costs: _costs, saved, ...rest }: Totals
 
 /** How usage is rolled up by day. */
 export type Rollups = {
-  /** Record fields grouped by besides meter and subject: `tags.<name>` or `catalog`. */
+  /** Record fields grouped by besides type and subject: `tags.<name>` or `catalog`. */
   dimensions: string[];
   /** Quantities summed. */
   units: string[];
@@ -85,10 +85,10 @@ const ofRollups = (field: string): Expr =>
 
 /**
  * Sums what `filter` matches, grouped by `key`, and also by whether it's a
- * use or an adjustment, what it left unpriced and who rated its price (few
- * kinds of each), so `fold` can count uses and price at cost what was
- * recorded before every use had a price. Records and rollups are summed
- * alike; `count` is how a group counts what it holds.
+ * correction (`""` for one, whatever it corrects; null for a use), whether
+ * it failed and what it left unpriced (few kinds of each), so `fold` can
+ * count uses. Entries and rollups are summed alike; `count` is how a group
+ * counts what it holds.
  */
 export const summing = (
   filter: Filter,
@@ -99,7 +99,12 @@ export const summing = (
   { $match: filter },
   {
     $group: {
-      _id: { ...key, _kind: "$kind", _unpriced: "$unpriced", _rated: "$rated.price" },
+      _id: {
+        ...key,
+        _corrects: { $substr: ["$corrects", 0, 0] },
+        _failed: "$failed",
+        _unpriced: "$unpriced",
+      },
       ...Object.fromEntries(units.flatMap((unit) => [
         [unit, { $sum: `$quantities.${unit}` }],
         [`cost_${unit}`, { $sum: `$costs.${unit}` }],
@@ -116,19 +121,19 @@ export const summing = (
 
 /**
  * Groups (from records, rollups or both) folded into totals by their key.
- * Asked by `category`, they were grouped by meter: each says its category
- * instead (and its meter only when asked), and those of one category fold
+ * Asked by `category`, they were grouped by type: each says its category
+ * instead (and its type only when asked), and those of one category fold
  * together.
  */
 function fold(groups: Group[], units: string[], by: string[], categories: Categories): Totals[] {
   const out = new Map<string, Totals>();
   const sorted = by.includes("category");
   for (const group of groups) {
-    const { _kind, _unpriced, _rated, ...grouped } = group._id;
+    const { _corrects, _failed, _unpriced, ...grouped } = group._id;
     const key = sorted
       ? Object.fromEntries(by.map((field) => [
         field,
-        field === "category" ? categoryOf(grouped.meter, categories) : grouped[field],
+        field === "category" ? categoryOf(grouped.type, categories) : grouped[field],
       ]))
       : grouped;
     const id = JSON.stringify(key);
@@ -152,14 +157,11 @@ function fold(groups: Group[], units: string[], by: string[], categories: Catego
       add(sum.costs, unit, group[`cost_${unit}`]);
       add(sum.prices, unit, group[`price_${unit}`]);
     }
-    const cost = Number(group.cost ?? 0);
-    // Uses recorded before every use had a price are priced at their cost.
-    const atCost = _kind !== "adjustment" && (_rated === null || _rated === undefined);
-    sum.cost = round(sum.cost + cost);
-    sum.price = round(sum.price + Number(group.price ?? 0) + (atCost ? cost : 0));
+    sum.cost = round(sum.cost + Number(group.cost ?? 0));
+    sum.price = round(sum.price + Number(group.price ?? 0));
     sum.saved.cost = round(sum.saved.cost + Number(group.savedCost ?? 0));
     sum.saved.price = round(sum.saved.price + Number(group.savedPrice ?? 0));
-    if (_kind !== "adjustment") {
+    if (typeof _corrects !== "string" && !_failed) {
       sum.uses += Number(group.n);
       if (Array.isArray(_unpriced) && _unpriced.length) sum.unpriced += Number(group.n);
     }
@@ -190,7 +192,7 @@ async function rolled(
   by: string[],
   units: string[],
 ): Promise<{ from: string; through: string } | undefined> {
-  const fields = new Set(["meter", "subject", "kind", ...rollups.dimensions]);
+  const fields = new Set(["type", "subject", ...rollups.dimensions]);
   if (!by.every((field) => field === "day" || field === "month" || fields.has(field))) return;
   if (!units.every((unit) => rollups.units.includes(unit))) return;
   if (!Object.keys(filter).every((key) => key === "at" || fields.has(key))) return;
@@ -233,11 +235,11 @@ export async function totals(
   options: { db?: ReadContext["db"]; rollups?: Rollups; categories?: Categories } = {},
 ): Promise<Totals[]> {
   const categories = options.categories ?? CATEGORIES;
-  const filter = byMeters(params.filter ?? {}, categories);
+  const filter = byTypes(params.filter ?? {}, categories);
   const asked = params.by ?? [];
-  // A category is its meters: grouped by meter, then folded (see `fold`).
+  // A category is its types: grouped by type, then folded (see `fold`).
   const by = asked.includes("category")
-    ? [...new Set(asked.map((field) => field === "category" ? "meter" : field))]
+    ? [...new Set(asked.map((field) => field === "category" ? "type" : field))]
     : asked;
   const units = params.units ?? UNITS;
   const done = (groups: Group[]) => fold(groups, units, asked, categories);

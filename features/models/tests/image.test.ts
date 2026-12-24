@@ -218,12 +218,12 @@ test("an image from a prompt: Gemini asked for images, the image kept and answer
     });
     // Asked before, told after: an image's use, priced by its catalog entry.
     assertEquals(asked, [{
-      meter: "image",
+      type: "image",
       subject: "google/gemini-3-pro-image",
       tags: { thread: "t1", purpose: "post" },
     }]);
     assertEquals(uses, [{
-      meter: "image",
+      type: "image",
       subject: "google/gemini-3-pro-image",
       catalog: "google/gemini-3-pro-image",
       quantities: { input: 600, output: 1320, reasoning: 200 },
@@ -329,8 +329,12 @@ test("a list: a model that fails or makes nothing hands over to the next, at onc
       mock.seen.map((s) => s.path.split("/").at(-1)),
       ["broken:generateContent", "wordy:generateContent", "gemini-3.1-flash-image:generateContent"],
     );
-    // What the one that made nothing used is told too.
-    assertEquals(uses.map((use) => use.subject), ["google/wordy", "google/gemini-3.1-flash-image"]);
+    // What the one that made nothing used is told too, and that the first failed, with no count.
+    assertEquals(uses.map((use) => [use.subject, use.failed ? use.quantities : undefined]), [
+      ["google/broken", {}],
+      ["google/wordy", undefined],
+      ["google/gemini-3.1-flash-image", undefined],
+    ]);
     // The last one making nothing says so, with what it said.
     const error = await assertRejects(() =>
       runtime.call("image.generate", { model: "google/wordy", prompt: "A cat" })

@@ -285,6 +285,8 @@ function sections(d: Declaration, found: Scan, off: OffRecord[]): [string, strin
       ? ", records (appended, never changed)"
       : c.kind === "live"
       ? ", in memory only"
+      : c.kind === "usage"
+      ? ", what events used (read, never written)"
       : "";
     return [
       `${code(c.name)}: ${schema.additionalProperties === false ? "closed" : "open"} schema${kind}`,

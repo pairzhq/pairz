@@ -36,7 +36,7 @@ export function cacheLine(totals: PriceTotals[]): string | undefined {
 export const totalsView = (t: { totals: PriceTotals[]; scope?: string }): string => {
   if (!t.totals.length) return dim("Nothing used yet.");
   const lines = t.totals.map((row) => {
-    const key = row.key as { subject?: string; meter?: string };
+    const key = row.key as { subject?: string; type?: string };
     const used = UNITS.filter((unit) => row.quantities[unit])
       .map((unit) => `${unit} ${row.quantities[unit]!.toLocaleString()}`).join(" · ");
     // What nothing priced is charged nothing: said, so a total doesn't look whole.
@@ -44,7 +44,7 @@ export const totalsView = (t: { totals: PriceTotals[]; scope?: string }): string
       ? dim("unpriced")
       : `${usd(row.price)}${row.unpriced ? dim(` (${row.unpriced} unpriced)`) : ""}`;
     return `${accent(key.subject ?? "")} ${
-      dim(key.meter ?? "")
+      dim(key.type ?? "")
     } · ${row.uses} uses · ${used} · ${spend}`;
   });
   const sum = t.totals.reduce((n, row) => n + row.price, 0);

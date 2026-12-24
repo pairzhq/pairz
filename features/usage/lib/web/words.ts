@@ -177,7 +177,7 @@ export const say = defineWords("usage", {
   appTitle: "App {app}",
   requests: "{requests} requests",
   buildMinutes: { one: "{minutes} build minute", other: "{minutes} build minutes" },
-  meterTitle: "{meter}: {model}",
+  typeTitle: "{type}: {model}",
   uses: { one: "{count} use", other: "{count} uses" },
   hideModelCalls: "Hide its model calls",
   showModelCalls: { one: "Show its {count} model call", other: "Show its {count} model calls" },

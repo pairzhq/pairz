@@ -286,7 +286,7 @@ async function modelsShown(
     return tokens;
   };
   const keyOf = (id: string, agent: string) => typical ? `${id} ${agent}` : id;
-  // Every model each tries that's on the app's keys, when there's a ledger, each call asked once.
+  // Every model each tries that's on the app's keys, with the usage feature, each asked once.
   const charged = lists.map((list) =>
     ctx.resources.usage ? list.filter((entry) => !known.get(entry.id)?.ownKey) : []
   );
@@ -304,7 +304,7 @@ async function modelsShown(
         const slash = id.indexOf("/");
         const from = declared[id.slice(0, slash)]?.catalog;
         return {
-          meter: "llm",
+          type: "llm",
           subject: id,
           catalog: `${typeof from === "string" ? from : id.slice(0, slash)}${id.slice(slash)}`,
           quantities: callOf(agent)!,

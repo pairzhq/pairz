@@ -14,6 +14,9 @@ import { actionInput } from "./action-input.ts";
 import { allows, callIdOf, deliveryActor, inScope, rootless, rootOf } from "./actor.ts";
 import { createApi } from "./api.ts";
 import { migrateActors } from "./actor-migration.ts";
+import { moveUsage } from "./usage-migration.ts";
+import { JOB_USED, MOVED } from "./use.ts";
+import { USAGE, usageRows } from "./usage-rows.ts";
 import { createExecutor, type Executor } from "./executor.ts";
 import { pendingUpgrades, upgradeCall, upgradeFailed, UPGRADES } from "./upgrades.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
@@ -61,6 +64,7 @@ import { memoryStore } from "./memory.ts";
 import {
   type Hooks,
   isRead,
+  names,
   type Op,
   type Outcome,
   perform,
@@ -108,6 +112,7 @@ import type {
   Change,
   Command,
   Doc,
+  Emitted,
   Event,
   Filter,
   Projection,
@@ -128,6 +133,9 @@ import {
   type OpRequest,
   raise,
   RUN,
+  type Running,
+  STOP,
+  STOP_MS,
   WORK_MS,
 } from "./wire.ts";
 
@@ -262,7 +270,8 @@ export type Owner<
   /**
    * Stops work that's running: an Action call by id (one a client or a
    * timer started), or what a Processor is doing for a key. It ends as
-   * failed with code `cancelled`, and a cancelled delivery isn't retried.
+   * failed with code `cancelled`, and a cancelled delivery isn't retried
+   * (see `Context.cancel`).
    * False when nothing was running.
    */
   cancel(
@@ -630,6 +639,13 @@ export async function createOwner(
   );
   const memory = fleeting.size ? memoryStore() : undefined;
   const inMemory = (op: Op): boolean => "collection" in op && fleeting.has(op.collection);
+  // Collections read from what events used (`from: "usage"`): not in the store, never written.
+  const used = new Set(
+    Object.entries(registry.collections).flatMap(([name, def]) => def.from ? [name] : []),
+  );
+  /** A read as the store takes it: of a collection from `usage`, the events' entries. */
+  const lowered = <O extends ReadOp>(op: O): O =>
+    "collection" in op && used.has(op.collection) ? { ...op, collection: USAGE } : op;
   const known = (op: Op) => {
     // What feature code writes holds no `$blob` key (see blobs.ts). Offloading looks as it walks
     // what's stored; an upsert's filter (it seeds the new document) and in-memory writes (never
@@ -644,9 +660,24 @@ export async function createOwner(
       }
     }
     if (inMemory(op) && !isRead(op)) refuseBlobKeys(op);
-    if (!("collection" in op) || op.collection.startsWith(SYSTEM)) return;
+    if (op.op === "emit") {
+      // What it used is stored beside its data, out of `offload`'s sight; its date is the owner's.
+      if (op.event.usage) refuseBlobKeys(op.event.usage);
+      if ("at" in op.event) throw invalid("An event is dated as it commits");
+    }
+    if (!("collection" in op)) return;
+    if (op.collection === USAGE) {
+      throw invalid(`"${USAGE}" is read through a collection \`from: "usage"\``);
+    }
+    if (op.collection.startsWith(SYSTEM)) return;
     if (!validators[op.collection]) {
       throw unknown("collection", op.collection, Object.keys(registry.collections));
+    }
+    if (used.has(op.collection) && !isRead(op)) {
+      throw invalid(
+        `"${op.collection}" reads what events used, and nothing writes it: ` +
+          "say what was used with ctx.use",
+      );
     }
     // An update says what changes, with operators: one with none would replace the whole
     // document unchecked. MongoDB refuses it too; replaceOne replaces.
@@ -736,7 +767,7 @@ export async function createOwner(
   await store.describe?.(
     Object.fromEntries(
       Object.entries(registry.collections).flatMap(([name, def]) =>
-        fleeting.has(name) ? [] : [[name, def.schema]]
+        fleeting.has(name) || used.has(name) ? [] : [[name, def.schema]]
       ),
     ),
   );
@@ -758,6 +789,9 @@ export async function createOwner(
         "someone else if anything runs as them.",
     );
   }
+  // What was used, kept as documents by 1.0.0-rc.119 and older, moves onto events before anything
+  // reads it, or hears of it.
+  if (used.has("usage")) await moveUsage(store, epoch);
   // The upgrades this store hasn't done (upgrades.ts): they run before anything else (below).
   const upgrades = await pendingUpgrades(store, epoch, registry.upgrades);
   /** While upgrades run: what they commit waits for Processors and timers until they're done. */
@@ -837,7 +871,14 @@ export async function createOwner(
   /** The documents a command changed, by collection. The cache hears them once committed. */
   type Seen = [string, Change[]][];
 
-  const committed = (saving: [string, number][], events: Event[], seen: Seen = []) => {
+  const committed = (saving: [string, number][], events: Event[], written: Seen = []) => {
+    // What they used is new to whoever read it: a document each, as it's read.
+    const rows = used.size
+      ? events.flatMap(usageRows).map((after): Change => ({ _id: after._id, before: null, after }))
+      : [];
+    const seen: Seen = rows.length
+      ? [...written, ...[...used].map((name): Seen[number] => [name, rows])]
+      : written;
     // Before the events go out, so anything reacting to them reads the new state.
     for (const [collection, changes] of seen) {
       if (!fleeting.has(collection)) cache?.apply(collection, changes);
@@ -1003,7 +1044,7 @@ export async function createOwner(
           op.collection,
           op.filter,
           op.options,
-          () => store.find(op.collection, op.filter, op.options),
+          () => read(store, lowered(op)) as Promise<Doc[]>,
         );
       case "findOne": {
         const options = { ...op.options, limit: 1 };
@@ -1011,16 +1052,20 @@ export async function createOwner(
           op.collection,
           op.filter,
           options,
-          () => store.find(op.collection, op.filter, options),
+          () => read(store, lowered({ ...op, op: "find", options })) as Promise<Doc[]>,
         ).then((docs) => docs[0] ?? null);
       }
       case "count":
-        return cache!.count(op.collection, op.filter, () => store.count(op.collection, op.filter));
+        return cache!.count(
+          op.collection,
+          op.filter,
+          () => read(store, lowered(op)) as Promise<number>,
+        );
       case "aggregate":
         return cache!.aggregate(
           op.collection,
           op.pipeline,
-          () => store.aggregate(op.collection, plan(op.pipeline)),
+          () => read(store, lowered(op)) as Promise<Doc[]>,
         );
       default:
         return read(store, op);
@@ -1056,7 +1101,7 @@ export async function createOwner(
           ? read(memory, op)
           : reader === store && cache
           ? cached(op)
-          : read(reader, op),
+          : read(reader, lowered(op)),
     );
   const answer = async (reader: Reader, op: ReadOp, staged?: Reader) => {
     if (staged && inMemory(op)) return projecting(op, (readOp) => read(staged, readOp));
@@ -1136,25 +1181,38 @@ export async function createOwner(
     return reading(
       registry,
       runFor(actor, !!actor),
-      (collection, doc, origin) => {
-        // What a read used (an embedding's tokens): recorded on its own.
-        const _id = typeof doc._id === "string" ? doc._id : crypto.randomUUID();
-        const op: StoreOp = { op: "insert", collection, docs: [{ ...doc, _id }] };
-        known(op);
-        const who = origin?.actor ?? actor;
-        void (async () => {
-          await checkElevation(who, origin?.action, rules, track, load);
-          const { ops, keep } = await guard([op], who, rules);
-          await writeEach(ops, { actor: who, keep, foreign: true });
-        })().catch((error) =>
-          warn(
-            `A record in "${collection}", made by an Action a watched View called, was refused ` +
-              `for its caller and not kept: ${
+      {
+        // What a read used (an embedding's tokens), on an event of its own.
+        use: (entry) =>
+          void writeEach([{
+            op: "emit",
+            event: { type: JOB_USED, data: view ? { view } : {}, usage: [entry] },
+          }], { ...(actor ? { actor } : {}), foreign: true }).catch((error) =>
+            warn(
+              `What a watched View used wasn't kept: ${
                 error instanceof Error ? error.message : String(error)
               }`,
-          )
-        );
-        return _id;
+            )
+          ),
+        record: (collection, doc, origin) => {
+          const _id = typeof doc._id === "string" ? doc._id : crypto.randomUUID();
+          const op: StoreOp = { op: "insert", collection, docs: [{ ...doc, _id }] };
+          known(op);
+          const who = origin?.actor ?? actor;
+          void (async () => {
+            await checkElevation(who, origin?.action, rules, track, load);
+            const { ops, keep } = await guard([op], who, rules);
+            await writeEach(ops, { actor: who, keep, foreign: true });
+          })().catch((error) =>
+            warn(
+              `A record in "${collection}", made by an Action a watched View called, was refused ` +
+                `for its caller and not kept: ${
+                  error instanceof Error ? error.message : String(error)
+                }`,
+            )
+          );
+          return _id;
+        },
       },
       metrics,
       outside,
@@ -1187,6 +1245,11 @@ export async function createOwner(
     const hidden = unlogged(collection);
     return { record: recorded(collection), ...(hidden.length ? { private: hidden } : {}) };
   };
+  /**
+   * The one place an event joins the log in a transaction, a collection's change or one emitted:
+   * what it carries (`usage`) is final from here on.
+   */
+  const log = (tx: Transaction, event: Emitted) => tx.emit(event);
   const lifecycle = (tx: Transaction, collection: string, changes: Change[], by: By) => {
     if (!recorded(collection)) return;
     const { cause } = by;
@@ -1195,14 +1258,14 @@ export async function createOwner(
     const open = <D extends Record<string, unknown>>(doc: D): D => unprivate(doc, hidden);
     for (const { _id, before, after } of changes) {
       if (!before) {
-        tx.emit({
+        log(tx, {
           type: `${collection}.created`,
           data: { _id, doc: open(after!) },
           cause,
           ...actor,
         });
       } else if (!after) {
-        tx.emit({
+        log(tx, {
           type: `${collection}.deleted`,
           data: { _id, doc: open(before) },
           cause,
@@ -1212,7 +1275,7 @@ export async function createOwner(
         const changed = Object.keys(after).filter((key) => !sameJson(after[key], before[key]))
           .sort();
         const removed = Object.keys(before).filter((key) => !(key in after)).sort();
-        tx.emit({
+        log(tx, {
           type: `${collection}.updated`,
           data: { _id, doc: open(after), changed, removed },
           cause,
@@ -1249,6 +1312,7 @@ export async function createOwner(
           options.blobThreshold,
           by.foreign,
         ),
+      log: (event) => log(tx, event),
       changed: (collection, changes) => {
         // What an actor's write leaves must stay within what they reach.
         const keep = by.keep?.get(collection);
@@ -1293,7 +1357,11 @@ export async function createOwner(
         }
         return load ? load(op as ReadOp) : answer(store, op as ReadOp);
       },
-      (_, doc) => typeof doc._id === "string" ? doc._id : crypto.randomUUID(),
+      // A rule only reads: what it would keep goes nowhere.
+      {
+        record: (_, doc) => typeof doc._id === "string" ? doc._id : crypto.randomUUID(),
+        use: () => {},
+      },
       metrics,
       outside,
       undefined,
@@ -1351,6 +1419,10 @@ export async function createOwner(
       throw forbidden(
         `${actor.kind} ${actor.id} may not ${access} "${collection}": not in its scope.`,
       );
+    }
+    // What things cost is in it: only what the app's queries and Actions answer goes out.
+    if (used.has(collection)) {
+      throw forbidden(`"${collection}" is what events used: nobody outside reads it directly.`);
     }
     let found = false;
     const speaking: string[] = [];
@@ -2262,13 +2334,37 @@ export async function createOwner(
       : job.actor?.root === undefined
       ? job
       : { ...job, actor: rootless(job.actor) };
-    const linked = signal ? either(closing.signal, signal) : undefined;
-    const handle = await hypervisor.dispatch({
+    // Stopped before an executor has it, it's dropped; from then on, its executor stops it.
+    const cut = signal ? new AbortController() : undefined;
+    const linked = cut ? either(closing.signal, cut.signal) : undefined;
+    let handle: Awaited<ReturnType<typeof hypervisor.dispatch>> | undefined;
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      if (!handle) return cut!.abort(signal!.reason);
+      late = setTimeout(() => cut!.abort(signal!.reason), STOP_MS);
+      handle.metadata.then((running) => {
+        const { worker, job } = running as Running;
+        return hypervisor.dispatch({
+          workload: STOP,
+          target: { workerId: worker },
+          body: encode(job),
+          signal: linked!.signal,
+        });
+      }).then((told) => told.completed).catch(() => cut!.abort(signal!.reason));
+    };
+    const settled = () => {
+      clearTimeout(late);
+      signal?.removeEventListener("abort", stop);
+      linked?.unlink();
+    };
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
+    handle = await hypervisor.dispatch({
       workload: RUN,
       body: encode(job),
       signal: linked?.signal ?? closing.signal,
     }).catch((error) => {
-      linked?.unlink();
+      settled();
       throw error;
     });
     // A delivery's authority is the event's actor, or the Processor's own grant (`as`).
@@ -2298,7 +2394,7 @@ export async function createOwner(
       labelled.delete(handle.operationId);
       pinned.delete(handle.operationId);
       acting.delete(handle.operationId);
-      linked?.unlink();
+      settled();
     }
     if (signal?.aborted && !closing.signal.aborted && !(outcome && "result" in outcome)) {
       // Stopped: what it committed stays; `recorded` when it ended on its own record.
@@ -2417,7 +2513,9 @@ export async function createOwner(
               cause: id,
             })]
             : []),
+          // Named as the call names its end (executor.ts): if that did commit, this adds nothing.
           emit({
+            id: `${id}:end:${attempt}`,
             type: "action.failed",
             data: { action, error: failure(error), ms, attempt },
             cause: id,
@@ -2444,9 +2542,19 @@ export async function createOwner(
     });
   };
 
+  /** The Processors whose filter asks what an event used (`usage`), which its data doesn't hold. */
+  const asksUsage = new Set(
+    Object.values(registry.processors).filter(({ where }) => where && names(where, "usage")),
+  );
   const wants = (processor: ProcessorDef, event: Event) =>
+    // What the owner moved onto the log happened before: whoever hears events heard it then.
+    event.type !== MOVED &&
     [processor.on].flat().some((type) => type === "*" || type === event.type) &&
-    (!processor.where || matches(event.data, processor.where));
+    (!processor.where ||
+      matches(
+        asksUsage.has(processor) ? { ...event.data, usage: event.usage } : event.data,
+        processor.where,
+      ));
 
   // The latest event routed: a Processor's lag is how far its cursor is behind it.
   let head = 0;

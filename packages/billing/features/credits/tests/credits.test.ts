@@ -1,8 +1,8 @@
 /**
  * Credits: an org starts with its trial, spends it, and is stopped in plain
  * words; gifts, budgets, waivers, codes, plans and payments change that, each
- * by who may; what's left is known without the ledger, and stays right across
- * executors and restarts; and with limits off, nothing starts.
+ * by who may; what's left is known without reading what was used, and stays
+ * right across executors and restarts; and with limits off, nothing starts.
  */
 import { assert, assertAlmostEquals, assertEquals, assertRejects } from "@std/assert";
 import {
@@ -12,6 +12,7 @@ import {
   defineFeature,
   type Feature,
   type Store,
+  type Use,
 } from "pairz";
 import { postgresPool, postgresStore } from "pairz/stores/postgres";
 import { sqliteStore } from "pairz/stores/sqlite";
@@ -21,7 +22,10 @@ import { spaces } from "pairz/features/spaces";
 import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { usage, type UsageRecord } from "pairz/features/usage";
+import { use } from "pairz/features/usage/contract";
 import { credits } from "../mod.ts";
+import type { Left } from "../collections/billingRoom.ts";
+import { leftOf } from "../lib/standing.ts";
 import { walk } from "../lib/walk.ts";
 import { env, tempFile, test } from "pairz/testing";
 
@@ -32,9 +36,12 @@ const staff: Actor = { kind: "person", id: "sam", staff: true };
 /** A model that costs $1 a call at a margin of 0; `calls`: those it took. */
 let calls = 0;
 let retried = 0;
+/** What its calls wait for before they answer, when a test sets it. */
+let hold: Promise<void> | undefined;
 const script: LlmAdapter = {
   async *generate() {
     calls++;
+    await hold;
     yield { type: "text", text: "done" };
     yield { type: "usage", input: 1_000_000, output: 0 };
   },
@@ -70,8 +77,17 @@ const app = (settings: Record<string, unknown> = {}, resources: Record<string, u
     actions: {
       "test.use": defineAction({
         input: { type: "object" },
-        run: (ctx, input) => ctx.call("usage.record", input),
+        run: (ctx, input) => use(ctx, input as Use),
       }),
+      "test.fails": defineAction({
+        input: { type: "object" },
+        run: async (ctx, input) => {
+          await use(ctx, input as Use);
+          throw new Error("no");
+        },
+      }),
+      // What memory says is left, as every check reads it.
+      "test.left": defineAction({ record: false, run: async (ctx) => await leftOf(ctx) ?? null }),
       "test.all": defineAction({
         input: { type: "object", properties: { collection: { type: "string" } } },
         run: (ctx, input) => ctx.as().db.collection(input.collection!).find({}),
@@ -168,7 +184,7 @@ test("a new org gets its trial, spends it, and is stopped in plain words, once, 
 test("usage from before an org's billing began doesn't count", async () => {
   await setup(async (rt) => {
     await rt.call("test.use", {
-      meter: "llm",
+      type: "llm",
       subject: "script/m",
       quantities: { input: 50_000_000 },
       at: "2026-01-01T00:00:00.000Z",
@@ -267,11 +283,8 @@ test("people see whether work can go on; balances are for those who run the org"
       undefined,
     ]);
     assert((await stateOf<{ plans?: unknown }>(rt, staff)).plans, "staff see the plans to set");
-    for (const action of ["billing.check", "billing.spent", "billing.apply", "billing.settle"]) {
-      await assertRejects(
-        () => rt.call(action, action === "billing.spent" ? { price: 1 } : {}, { actor: ana }),
-        Error,
-      );
+    for (const action of ["billing.check", "billing.apply", "billing.settle"]) {
+      await assertRejects(() => rt.call(action, {}, { actor: ana }), Error);
     }
   });
 });
@@ -281,10 +294,11 @@ test("running low is said to who can act on it; being out, to everyone", async (
     assertEquals(await rt.call("billing.notice", {}, { actor: ana }), null);
     // $2 of credits, $1.70 of it spent.
     await rt.call("test.use", {
-      meter: "llm",
+      type: "llm",
       subject: "script/m",
       quantities: { input: 1_700_000 },
     });
+    await rt.idle();
     const low = await rt.call<{ tone: string; why: string; left: number }>(
       "billing.notice",
       {},
@@ -294,7 +308,7 @@ test("running low is said to who can act on it; being out, to everyone", async (
     assertAlmostEquals(low.left, 0.3);
     assertEquals(await rt.call("billing.notice", {}, { actor: bob }), null);
     await rt.call("test.use", {
-      meter: "llm",
+      type: "llm",
       subject: "script/m",
       quantities: { input: 1_000_000 },
     });
@@ -338,7 +352,7 @@ test("a contract is a record: its own terms, seats and price list", async () => 
       const state = await stateOf<{ seats: number; balance: number }>(rt);
       assertEquals([state.seats, state.balance], [40, 100]);
       await rt.call("test.use", {
-        meter: "llm",
+        type: "llm",
         subject: "script/m",
         quantities: { input: 1_000_000 },
       });
@@ -427,21 +441,84 @@ test("two executors share one number: neither misses what the other spent", asyn
           { length: 8 },
           () =>
             rt.call("test.use", {
-              meter: "llm",
+              type: "llm",
               subject: "script/m",
               quantities: { input: 1_000_000 },
             }),
         ),
       );
-      const [room] = await rt.call<{ credits: number }[]>("test.all", {
-        collection: "billingRoom",
-      });
-      assertAlmostEquals(room.credits, 4);
+      await rt.idle();
+      assertAlmostEquals((await rt.call<Left>("test.left")).credits, 4);
       assertAlmostEquals((await stateOf(rt)).balance, 4);
     },
     {},
     { executors: 2 },
   );
+});
+
+test("what memory says is left is what's kept says: failures, corrections, own keys, many at once", async () => {
+  const store = await sqliteStore({ path: tempFile() });
+  await agrees(store);
+});
+
+/** Checks what memory says is left against what's kept, after each kind of use. */
+async function agrees(store: Store) {
+  const rt = await started(store, { budget: 50 }, { executors: 2 });
+  const same = async (credits: number, what: string) => {
+    await rt.idle();
+    const memory = (await rt.call<Left>("test.left"))!;
+    const kept = await stateOf<{ month: { spent: number } }>(rt);
+    assertAlmostEquals(memory.credits, credits, 1e-9, what);
+    assertAlmostEquals(kept.balance, credits, 1e-9, what);
+    assertAlmostEquals(memory.budget, 50 - kept.month.spent, 1e-9, what);
+  };
+  const llm = (input: number, more: Record<string, unknown> = {}) => ({
+    type: "llm",
+    subject: "script/m",
+    quantities: { input },
+    ...more,
+  });
+  try {
+    await rt.call("billing.grant", { amount: 18, reason: "x" }, { actor: staff });
+    assertEquals(await rt.call("test.left"), null, "a grant: to be worked out again");
+    assertEquals(await rt.call("billing.check", {}), { ok: true });
+    await same(20, "nothing used");
+    await rt.call("test.use", llm(1_000_000));
+    await same(19, "a use");
+    await assertRejects(() => rt.call("test.fails", llm(2_000_000)), Error, "no");
+    await same(17, "a call that failed used it all the same");
+    await rt.call("test.use", llm(0, { failed: true }));
+    await rt.call("test.use", llm(5_000_000, { subject: "plan/m" }));
+    await same(17, "failed with nothing known, and what a person's own plan paid for");
+    await Promise.all(Array.from({ length: 40 }, () => rt.call("test.use", llm(100_000))));
+    await same(13, "many at once");
+    // Given back, then charged less than it was: the difference, once each.
+    const uses = await rt.call<UsageRecord[]>("test.all", { collection: "usage" });
+    const entry = uses.find((u) => u.price === 2)!._id;
+    await rt.call("usage.correct", { entry }, { actor: staff });
+    await rt.call("usage.correct", { entry }, { actor: staff });
+    await same(15, "a refund");
+    assert(await rt.call<Left>("test.left"), "it was taken off as it came, not worked out again");
+  } finally {
+    await rt.close();
+  }
+}
+
+test("what starts at the same moment sees the balance before; what starts after them doesn't", async () => {
+  await setup(async (rt) => {
+    assertEquals((await ask(rt)).text, "done");
+    // $1 left: each of these was let through before any had used it.
+    const go = Promise.withResolvers<void>();
+    hold = go.promise;
+    const together = Promise.all(Array.from({ length: 3 }, () => rt.call("test.generate", {})));
+    while (calls < 4) await new Promise((resolve) => setTimeout(resolve, 5));
+    hold = undefined;
+    go.resolve();
+    await together;
+    await rt.idle();
+    assertAlmostEquals((await rt.call<Left>("test.left")).credits, -2);
+    await assertRejects(() => rt.call("test.generate", {}), Error, "out of credits");
+  });
 });
 
 test("a restart loses nothing: the number comes back from what's kept", async () => {
@@ -497,6 +574,7 @@ test({
   fn: async () => {
     const pool = await postgresPool({ url: POSTGRES! });
     const schema = `credits_${crypto.randomUUID().slice(0, 8)}`;
+    await agrees(await postgresStore({ pool, schema, tenant: "agrees" }));
     calls = 0;
     const rt = await started(await postgresStore({ pool, schema, tenant: "org" }), {}, {
       executors: 2,
@@ -558,7 +636,7 @@ test("it says which it's running low on; seats waived aren't billed", async () =
     await rt.call("billing.budget", { usd: 10 }, { actor: ana });
     await rt.call("billing.grant", { amount: 100, reason: "x" }, { actor: staff });
     await rt.call("test.use", {
-      meter: "llm",
+      type: "llm",
       subject: "script/m",
       quantities: { input: 9_000_000 },
     });
@@ -609,7 +687,7 @@ test("a waiver gives back what the balance lost: all it let through, and nothing
     });
     await rt.call("billing.waive", { what: "usage", reason: "internal" }, { actor: staff });
     await rt.call("test.use", {
-      meter: "llm",
+      type: "llm",
       subject: "script/m",
       quantities: { input: 50_000_000 },
     });
@@ -663,7 +741,7 @@ test("what it used while limits were off doesn't count when they come on; what i
   const off = await started(await sqliteStore({ path }), { enforce: false });
   await off.call("billing.grant", { amount: 100, reason: "ready" }, { actor: staff });
   await off.call("test.use", {
-    meter: "llm",
+    type: "llm",
     subject: "script/m",
     quantities: { input: 300_000_000 },
   });
