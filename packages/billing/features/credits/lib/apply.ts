@@ -13,10 +13,8 @@ import type { Credit } from "../collections/credit.ts";
 import type { Payment } from "../collections/payment.ts";
 import type { Plan } from "../collections/billingPlan.ts";
 import { orgKind, settingsOf, unfit } from "./settings.ts";
-import { shareOf } from "./shares.ts";
+import { round, shareOf } from "./shares.ts";
 import { ensurePlan, forget, termsFor } from "./standing.ts";
-
-const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
 
 export type PaymentFact = {
   channel: string;
