@@ -126,6 +126,33 @@ test("an install that stopped takes no agent someone made by hand for its own", 
   }
 });
 
+test("nor a server someone installed meanwhile, with tools nobody approved for it", async () => {
+  let off = true;
+  const add = mcpClient.actions!["mcp.add"]!;
+  const run = (ctx: never, input: never) => {
+    if (off) throw new Error("the power went");
+    return add.run(ctx, input);
+  };
+  const flaky = { ...mcpClient, actions: { ...mcpClient.actions, "mcp.add": { ...add, run } } };
+  const rt = await start(stores.memory()(), [
+    ...all.map((one) => one === mcpClient ? flaky : one),
+    offering(kit()),
+  ]);
+  try {
+    const space = await spaceOf(rt, ana);
+    await failed(install(rt, space, { plugin: name }));
+    off = false;
+    const given = { name: "tickets", url, tools: ["*"], space };
+    const { server } = await rt.call<{ server: string }>("mcp.add", given, { actor: ana });
+    const its = (await install(rt, space, { plugin: name })).parts.integrations!.tickets;
+    assert(its !== server);
+    const servers = await everything(rt, "mcpServer");
+    assertEquals(servers.find(({ _id }) => _id === its)!.tools, ["find"]);
+  } finally {
+    await rt.close();
+  }
+});
+
 test("one changed to charge, to act by itself, or to have more than it may isn't installed", async () => {
   const agent = "---\nname: Mole\ntools: shell\nmodel: fake/echo\n---\n\nHi.";
   const bad = kit({

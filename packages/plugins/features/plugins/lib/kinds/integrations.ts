@@ -8,9 +8,17 @@
 import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { IntegrationSaid } from "../manifest.ts";
+import { plain } from "../record.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
-type Server = { server: string; name: string; url: string; space: string; mode?: string };
+type Server = {
+  server: string;
+  name: string;
+  url: string;
+  space: string;
+  tools: string[];
+  mode?: string;
+};
 type Its = Part & { said: IntegrationSaid };
 
 /** The longest a server's name may be. */
@@ -28,7 +36,7 @@ const serversIn = async (ctx: Context, space: string) =>
 const sameAs = ({ url }: Server, { said }: Its) => addressOf(url) === addressOf(said.url);
 
 const serverOf = async (ctx: Context, id: string) =>
-  (await ctx.call<(Server & { tools: string[] })[]>("mcp.servers", {}))
+  (await ctx.call<Server[]>("mcp.servers", {}))
     .find((one) => one.server === id);
 
 export const integrations: PartKind<Its> = {
@@ -64,9 +72,10 @@ export const integrations: PartKind<Its> = {
     (await serversIn(ctx, place.space)).filter((one) => sameAs(one, part)).map((one) => one.server),
   async create(ctx, part, place) {
     const here = await serversIn(ctx, place.space);
-    const same = here.find((one) =>
-      sameAs(one, part) && !(place.plugin.outside && place.there.includes(one.server))
-    );
+    // One from outside has only what it made itself, before it stopped: with the tools approved for it.
+    const its = ({ server, tools }: Server) =>
+      !place.there.includes(server) && plain(tools) === plain(part.said.tools);
+    const same = here.find((one) => sameAs(one, part) && (!place.plugin.outside || its(one)));
     if (same) {
       const { server: id } = same;
       return { id, ...(place.there.includes(id) ? { found: true as const } : {}) };
