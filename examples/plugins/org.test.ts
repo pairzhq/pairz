@@ -3,7 +3,7 @@
  * in every space, its agents working in each and in new ones, and a board,
  * routines and prices of its own in each space that turns it on; another
  * version, and taking it away, for all of them at once; one put away in the
- * meantime; and either one, stopped anywhere, changes nothing.
+ * meantime; and either one, stopped anywhere, leaves no space half changed.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, defineFeature, type Feature, type Runtime } from "../../runtime/mod.ts";
@@ -249,7 +249,45 @@ for (const [store, make] of Object.entries(stores)) {
   });
 }
 
-test("the whole org's, stopped anywhere, changes nothing: installed, updated, removed", async () => {
+test("an agent the org took off, then dropped its changes to, isn't back where nothing brings it", async () => {
+  const rt = await start(stores.memory()(), [reading, usage, withdrawn, offering(one1)], all);
+  try {
+    const { launch } = await org(rt);
+    const drop = () => rt.call("agent.reset", { agent: "helper" }, { actor: ana });
+    await install(rt, ORG);
+    await rt.call("agent.delete", { agent: "helper" }, { actor: ana });
+    assertEquals((await here(rt, launch)).includes("helper"), false);
+    await drop();
+    assertEquals(await here(rt, launch), TEAM, "the plugin still brings it");
+    await rt.call("agent.delete", { agent: "helper" }, { actor: ana });
+    await remove(rt, ORG);
+    await drop();
+    assertEquals(await here(rt, launch), ["assistant"]);
+  } finally {
+    await rt.close();
+  }
+});
+
+/** Every part an install's record names is there, and each one there is named: none is half made. */
+async function noneHalfMade(rt: Runtime, said: string) {
+  const on = (await everything(rt, "pluginInstall") as unknown as Install[])
+    .filter(({ state }) => state === "installed");
+  for (const kind of ["agent", "skill", "routine", "priceRule"]) {
+    const field = kind === "priceRule" ? "prices" : `${kind}s` as "agents";
+    assertEquals(
+      (await everything(rt, kind)).map(({ _id }) => _id).sort(),
+      on.flatMap(({ parts }) => Object.values(parts[field] ?? {})).sort(),
+      `${said}: ${kind}`,
+    );
+  }
+  // Each space's routine is of the version its record says.
+  for (const { in: space, text } of await everything(rt, "routine")) {
+    const { version } = on.find((one) => one.space === space)!;
+    assertEquals(String(text).startsWith("Say what changed"), version === "1.1.0", said);
+  }
+}
+
+test("the whole org's, stopped anywhere, leaves no space half changed, and goes on when asked again", async () => {
   const whole = { agents: 2, skills: 1, boards: 2, routines: 2, installs: 3 };
   const work = {
     install: {
@@ -269,32 +307,38 @@ test("the whole org's, stopped anywhere, changes nothing: installed, updated, re
     },
   };
   for (const [name, { run, left, team }] of Object.entries(work)) {
-    const [open, stop] = [stores.memory(), { at: 0 }];
-    const old = await at(open, one1, undefined, all);
-    const { launch, shop } = await org(old);
-    if (name !== "install") {
-      await install(old, ORG);
-      await install(old, launch);
-      await install(old, shop, {}, bob);
-    }
-    const before = await everyPart(old);
-    await old.close();
-    const rt = await at(stopping(open, stop), name === "update" ? two2 : one1, "last", all);
-    try {
-      let steps = 0;
-      for (let n = 1; !steps; n++) {
+    let steps = 0;
+    for (let n = 1; !steps; n++) {
+      const [open, stop] = [stores.memory(), { at: 0 }];
+      const old = await at(open, one1, undefined, all);
+      const { launch, shop } = await org(old);
+      if (name !== "install") {
+        await install(old, ORG);
+        await install(old, launch);
+        await install(old, shop, {}, bob);
+      }
+      const before = await everyPart(old);
+      await old.close();
+      const rt = await at(stopping(open, stop), name === "update" ? two2 : one1, "last", all);
+      try {
         stop.at = n;
         const error = await run(rt).then(() => undefined, (e: Error) => e);
-        if (error) assertEquals(await everyPart(rt), before, `${name}, stopped at ${n}`);
-        else steps = n - 1;
+        stop.at = 0;
+        if (error) {
+          await noneHalfMade(rt, `${name}, stopped at ${n}`);
+          if (name === "install") assertEquals(await everyPart(rt), before, `stopped at ${n}`);
+          await run(rt);
+        } else steps = n - 1;
+        assertEquals(await counts(rt), left, `${name}, stopped at ${n}`);
+        for (const space of [launch, shop]) assertEquals(await here(rt, space), team, name);
+        for (const { _id, version } of await everything(rt, "pluginInstall")) {
+          if (name === "update") assertEquals(version, "1.1.0", _id);
+        }
+      } finally {
+        await rt.close();
       }
-      stop.at = 0;
-      assert(steps > 6, `${name}: stopped at each of ${steps} writes`);
-      assertEquals(await counts(rt), left, name);
-      for (const space of [launch, shop]) assertEquals(await here(rt, space), team, name);
-    } finally {
-      await rt.close();
     }
+    assert(steps > 6, `${name}: stopped at each of ${steps} writes`);
   }
 });
 
