@@ -5,11 +5,12 @@
  * and nothing else of the org's. See `closeShares` in lib/payouts.ts.
  */
 import { defineCollection } from "pairz";
+import type { OrgShares } from "../lib/payouts.ts";
 
 interface ClosedOrgFields {
   partner: string;
-  // USD, each due from `at` on as a payment of then is.
-  shares: { amount: number; at: string; sandbox?: true }[];
+  // As the app said them.
+  shares: OrgShares[];
   at: string;
   // Open: a document may hold other fields.
   [field: string]: unknown;

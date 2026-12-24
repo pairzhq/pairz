@@ -77,7 +77,9 @@ async function withLee(
             payouts: { hold: 14, adapter: "pays", ...(live ? { live } : {}) },
             operations: {
               shares: ({ orgs }: { orgs: string[] }): Promise<OrgShares[]> =>
-                Promise.resolve(orgs.map((org) => ({ org, partner: "lee", due, total: due }))),
+                Promise.resolve(
+                  orgs.map((org) => ({ org, partner: "lee", day: "2020-01-01", amount: due })),
+                ),
             },
           },
         },

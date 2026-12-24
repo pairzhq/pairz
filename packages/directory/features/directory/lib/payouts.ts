@@ -34,21 +34,19 @@ const RESEND_DAYS = 25;
 /** How long one that was paid is still asked about: a bank may send it back days later. */
 const WATCH_DAYS = 30;
 
-/** What an org's payments gave a partner, in dollars, as the app adds them up. */
+/** What an org's payments of a day gave a partner, in dollars, as the app adds them up. */
 export type OrgShares = {
   org: string;
   partner: string;
   /** From a test mode: no real money. */
   sandbox?: true;
-  /** Of payments before the moment asked about (their refunds taken off), and of all of them. */
-  due: number;
-  total: number;
+  /** `YYYY-MM-DD` (UTC): when they were paid; their refunds are taken off that day's. */
+  day: string;
+  amount: number;
 };
 
 /** How an app adds up what orgs' payments gave their partners: those of one schema, at once. */
-export type ReadShares = (
-  ask: { schema: string; orgs: string[]; before: string },
-) => Promise<OrgShares[]>;
+export type ReadShares = (ask: { schema: string; orgs: string[] }) => Promise<OrgShares[]>;
 
 /** What a provider says of a payout: its own id for it, and where it is. */
 export type PayoutSaid = {
@@ -130,13 +128,9 @@ export const accountOf = (set: PayoutSettings, payee: Partner["payee"]): string 
 /** This month (UTC), as `YYYY-MM`. */
 export const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
 
-/** The first moment that isn't due in a month's payout. */
-export const monthDue = (month: string, hold: number): string =>
-  new Date(Date.parse(`${month}-01T00:00:00.000Z`) - hold * DAY).toISOString();
-
-/** The first moment that isn't due now. */
-export const nowDue = (now: number, hold: number): string =>
-  new Date(now - hold * DAY).toISOString();
+/** The first day (`YYYY-MM-DD`) that isn't due yet, at a moment: a month's is as it begins. */
+export const dueBefore = (at: number | string, hold: number): string =>
+  new Date(new Date(at).getTime() - hold * DAY).toISOString().slice(0, 10);
 
 /** Whether what's from a test mode counts: until the app says it's live, and only it then. */
 const counts = (set: PayoutSettings, sandbox: boolean | undefined) => !set.live || !sandbox;
@@ -156,24 +150,8 @@ export type Standing = {
   paying: number;
 };
 
-/** What closed orgs had given, as the app's own answer would say it. */
-const closedShares = (closed: ClosedOrg[], before: string): OrgShares[] =>
-  closed.flatMap(({ _id: org, partner, shares }) =>
-    shares.map(({ amount, at, sandbox }) => ({
-      org,
-      partner,
-      ...(sandbox ? { sandbox } : {}),
-      due: at < before ? amount : 0,
-      total: amount,
-    }))
-  );
-
 /** What each org gave its partner: the open ones' as the app says, and what closed ones had. */
-async function sharesOf(
-  ctx: ReadContext,
-  before: string,
-  only?: string,
-): Promise<OrgShares[]> {
+async function sharesOf(ctx: ReadContext, only?: string): Promise<OrgShares[]> {
   const set = payoutsOf(ctx);
   const partner = only ?? { $exists: true };
   const [orgs, closed] = await Promise.all([
@@ -185,11 +163,12 @@ async function sharesOf(
     placed.set(schema, (placed.get(schema) ?? new Set()).add(_id));
   }
   const open = await Promise.all([...placed].map(async ([schema, ids]) => {
-    const said = await set.shares({ schema, orgs: [...ids], before });
+    const said = await set.shares({ schema, orgs: [...ids] });
     return said.filter((share) => ids.has(share.org));
   }));
   const still = new Set(orgs.map((org) => org._id));
-  return [...open.flat(), ...closedShares(closed.filter((org) => !still.has(org._id)), before)]
+  const gone = closed.filter((org) => !still.has(org._id)).flatMap((org) => org.shares);
+  return [...open.flat(), ...gone]
     .filter((share) => counts(set, share.sandbox));
 }
 
@@ -201,7 +180,7 @@ export async function standings(
 ): Promise<Map<string, Standing>> {
   const set = payoutsOf(ctx);
   const [shares, payouts] = await Promise.all([
-    sharesOf(ctx, before, only),
+    sharesOf(ctx, only),
     ctx.db.collection<PartnerPayout>("partnerPayout").find(only ? { partner: only } : {}),
   ]);
   const sums = new Map<string, { due: number; total: number; orgs: Map<string, number> }>();
@@ -210,11 +189,11 @@ export async function standings(
     sums.set(partner, sum);
     return sum;
   };
-  for (const { org, partner, due, total } of shares) {
+  for (const { org, partner, day, amount } of shares) {
     const sum = of(partner);
-    sum.due += due;
-    sum.total += total;
-    sum.orgs.set(org, (sum.orgs.get(org) ?? 0) + total);
+    if (day < before) sum.due += amount;
+    sum.total += amount;
+    sum.orgs.set(org, (sum.orgs.get(org) ?? 0) + amount);
   }
   const paid = new Map<string, number>();
   for (const payout of payouts) {
@@ -236,7 +215,7 @@ export async function standings(
 /** What a month pays each partner, once staff approve it: at least the app's minimum. */
 export async function payable(ctx: ReadContext, month: string) {
   const set = payoutsOf(ctx);
-  const found = await standings(ctx, monthDue(month, set.hold));
+  const found = await standings(ctx, dueBefore(month, set.hold));
   const least = Math.max(set.minimum ?? 0, 0.01);
   return new Map([...found].map(([partner, standing]) => [partner, {
     ...standing,
@@ -250,30 +229,19 @@ export const payoutId = (set: PayoutSettings, partner: string, month: string): s
 
 /**
  * What an org about to be deleted had given its partner, kept in its place, because its payments
- * go with it: what was due as this month began, and the rest as if paid now. Written before the
- * rows go and counted only once the org has, so one stopped halfway can be run again.
+ * go with it. Written before the rows go and counted only once the org has, so one stopped halfway
+ * can be run again.
  */
 export async function closeShares(ctx: Context, id: string): Promise<void> {
   const set = payoutsOn(ctx);
   const org = set && await ctx.db.collection<Org>("org").findOne({ _id: id });
   if (!set || !org?.partner) return;
-  const before = monthDue(monthOf(Date.now()), set.hold);
-  const said = await set.shares({ schema: org.placement.schema, orgs: [id], before });
+  const shares = await set.shares({ schema: org.placement.schema, orgs: [id] });
   // Its rows went already, the last time this was tried: what was kept then stands.
-  if (!said.length) return;
-  const at = new Date().toISOString();
-  const shares = said.flatMap(({ due, total, sandbox }) =>
-    [{ amount: due, at: new Date(Date.parse(before) - 1).toISOString() }, {
-      amount: Math.round((total - due) * 1e8) / 1e8,
-      at,
-    }].filter((share) => share.amount).map((share) => ({
-      ...share,
-      ...(sandbox ? { sandbox } : {}),
-    }))
-  );
+  if (!shares.length) return;
   await ctx.db.collection<ClosedOrg>("closedOrg").updateOne(
     { _id: id },
-    { $set: { partner: org.partner, shares, at } },
+    { $set: { partner: org.partner, shares, at: new Date().toISOString() } },
     { upsert: true },
   );
 }

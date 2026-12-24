@@ -756,14 +756,6 @@ export const credits: Feature = defineFeature({
         ...collectionPayment.queries,
         "shares": withInput(collectionPayment.queries?.["shares"], {
           "type": "object",
-          "properties": {
-            "before": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "before"
-          ],
           "additionalProperties": false
         }),
       },

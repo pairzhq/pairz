@@ -177,18 +177,18 @@ directory: {
   operations: {
     ...operations,
     // What a schema's orgs gave their partners, in one read, with none of them opened.
-    shares: ({ schema, orgs, before }) =>
+    shares: ({ schema, orgs }) =>
       sharesBy(async (pipeline) => {
         const found = await aggregateTenants({
           pool, schema, tenants: orgs, collection: "payment", pipeline,
         });
         return found.map(({ tenant, row }) => ({ org: tenant, row }));
-      }, before),
+      }),
   },
 },
 ```
 
-Without PostgreSQL, ask each org's runtime for `payment.shares` (`{ before }`) instead.
+Without PostgreSQL, ask each org's runtime for `payment.shares` instead.
 [`examples/partners`](https://github.com/pairzhq/pairz/blob/main/examples/partners/payouts.test.ts)
 does both, whole, with a stand-in for Stripe.
 

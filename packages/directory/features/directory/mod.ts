@@ -1055,18 +1055,29 @@ export const directory: Feature = defineFeature({
                 "amount": {
                   "type": "number"
                 },
-                "at": {
+                "day": {
+                  "type": "string",
+                  "description": "`YYYY-MM-DD` (UTC): when they were paid; their refunds are taken off that day's."
+                },
+                "org": {
+                  "type": "string"
+                },
+                "partner": {
                   "type": "string"
                 },
                 "sandbox": {
-                  "const": true
+                  "const": true,
+                  "description": "From a test mode: no real money."
                 }
               },
               "required": [
                 "amount",
-                "at"
+                "day",
+                "org",
+                "partner"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "What an org's payments of a day gave a partner, in dollars, as the app adds them up."
             }
           }
         },

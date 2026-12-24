@@ -14,8 +14,8 @@ import type { PluginVersion } from "../collections/pluginVersion.ts";
 import {
   accountOf,
   adapterOf,
+  dueBefore,
   inMode,
-  nowDue,
   partnerIn,
   payoutsOn,
   standings,
@@ -37,7 +37,7 @@ export default defineAction({
         plugin: { $in: plugins.map((p) => p.name) },
         withdrawn: { $exists: false },
       }),
-      set && standings(ctx, nowDue(Date.now(), set.hold), name).then((found) => found.get(name)),
+      set && standings(ctx, dueBefore(Date.now(), set.hold), name).then((found) => found.get(name)),
       set &&
       ctx.db.collection<PartnerPayout>("partnerPayout").find({ partner: name, ...inMode(set) }, {
         sort: { month: -1 },

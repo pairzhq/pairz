@@ -65,15 +65,15 @@ export async function shareOf(
   };
 }
 
-/** What an org's payments gave a partner, in dollars. */
+/** What an org's payments of a day gave a partner, in dollars, refunds of them taken off. */
 export type OrgShares = {
   org: string;
   partner: string;
   /** From a test mode: no real money. */
   sandbox?: true;
-  /** Of payments before the day asked about, refunds of them taken off; and of all of them. */
-  due: number;
-  total: number;
+  /** `YYYY-MM-DD` (UTC): when they were paid. */
+  day: string;
+  amount: number;
 };
 
 /** Reads payments with a pipeline: those of one org, or of many at once, each row with its org. */
@@ -82,30 +82,27 @@ type ReadPayments = (
 ) => Promise<{ org: string; row: Record<string, unknown> }[]>;
 
 /**
- * What orgs' payments gave their partners, however the app reads many orgs at once (with
- * PostgreSQL, `aggregateTenants`): `before` is the first moment (ISO) that isn't due yet.
+ * What orgs' payments gave their partners, by day, however the app reads many orgs at once (with
+ * PostgreSQL, `aggregateTenants`).
  */
-export async function sharesBy(read: ReadPayments, before: string): Promise<OrgShares[]> {
-  const sums = (match: Record<string, unknown>) =>
-    read([{ $match: match }, {
-      $group: {
-        _id: { partner: "$share.partner", sandbox: "$sandbox" },
-        amount: { $sum: "$share.amount" },
+export async function sharesBy(read: ReadPayments): Promise<OrgShares[]> {
+  const found = await read([{ $match: { "share.at": { $exists: true } } }, {
+    $group: {
+      _id: {
+        partner: "$share.partner",
+        sandbox: "$sandbox",
+        day: { $substr: ["$share.at", 0, 10] },
       },
-    }]);
-  // A payment kept between the two is only not counted as due, which is on the safe side.
-  const due = await sums({ "share.at": { $lt: before } });
-  const all = await sums({ "share.at": { $exists: true } });
-  const key = (org: string, row: Record<string, unknown>) => JSON.stringify([org, row._id]);
-  const dues = new Map(due.map(({ org, row }) => [key(org, row), Number(row.amount)]));
-  return all.map(({ org, row }) => {
-    const { partner, sandbox } = row._id as { partner: string; sandbox: boolean | null };
-    return {
-      org,
-      partner,
-      ...(sandbox ? { sandbox: true as const } : {}),
-      due: round(dues.get(key(org, row)) ?? 0),
-      total: round(Number(row.amount)),
+      amount: { $sum: "$share.amount" },
+    },
+  }]);
+  return found.map(({ org, row }) => {
+    const { partner, sandbox, day } = row._id as {
+      partner: string;
+      sandbox: boolean | null;
+      day: string;
     };
+    const amount = round(Number(row.amount));
+    return { org, partner, ...(sandbox ? { sandbox: true as const } : {}), day, amount };
   });
 }

@@ -64,13 +64,10 @@ export default defineCollection<PaymentFields>({
      */
     shares: {
       description: "What this org's payments gave the partner that brought it",
-      run: async (payments, { before }: { before: string }) => {
-        const rows = await sharesBy(
-          async (pipeline) => (await payments.aggregate(pipeline)).map((row) => ({ org: "", row })),
-          before,
-        );
-        return rows.map(({ org: _, ...shares }) => shares);
-      },
+      run: async (payments, _params: Record<string, never>) =>
+        (await sharesBy(async (pipeline) =>
+          (await payments.aggregate(pipeline)).map((row) => ({ org: "", row }))
+        )).map(({ org: _, ...shares }) => shares),
     },
   },
 });

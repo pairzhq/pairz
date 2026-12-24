@@ -41,6 +41,7 @@ import {
   directoryMember,
   type Operations,
   type OrgInfo,
+  type OrgShares,
   type PayoutAdapter,
   type PayoutSettings,
 } from "../../packages/directory/mod.ts";
@@ -73,13 +74,10 @@ const places: Record<string, () => Promise<Place>> = {
       store: async (schema, org) => await sqliteStore({ path: file(schema, org) }),
       // Each org has a file of its own, so each is asked.
       operations: (orgs) => ({
-        shares: async ({ orgs: ids, before }) =>
+        shares: async ({ orgs: ids }) =>
           (await Promise.all(ids.map(async (org) => {
             const runtime = (await orgs().get(org))!;
-            const shares = await runtime.query<{ partner: string; due: number; total: number }[]>(
-              "payment.shares",
-              { before },
-            );
+            const shares = await runtime.query<Omit<OrgShares, "org">[]>("payment.shares", {});
             return shares.map((share) => ({ org, ...share }));
           }))).flat(),
         drop: () => Promise.resolve(),
@@ -100,7 +98,7 @@ const places: Record<string, () => Promise<Place>> = {
           },
           operations: () => ({
             // One statement for all of a schema's orgs, none of them opened.
-            shares: ({ schema, orgs, before }) =>
+            shares: ({ schema, orgs }) =>
               sharesBy(async (pipeline) =>
                 (await aggregateTenants({
                   pool,
@@ -108,7 +106,8 @@ const places: Record<string, () => Promise<Place>> = {
                   tenants: orgs,
                   collection: "payment",
                   pipeline,
-                })).map(({ tenant, row }) => ({ org: tenant, row })), before),
+                })).map(({ tenant, row }) => ({ org: tenant, row }))
+              ),
             async move(org, to) {
               made.add(to.schema);
               await copyTenant({

@@ -93,10 +93,9 @@ for (const [name, open] of Object.entries(STORES)) {
       // They're due when the payment is, so a refund is never paid out first.
       assert(found.every((p) => p.share?.at === found[0].at && p.share?.percent === 25));
 
-      const later = new Date(Date.now() + 1000).toISOString();
-      const asked = (before: string) => rt.query("payment.shares", { before });
-      assertEquals(await asked(later), [{ partner: "lee", due: 1, total: 1 }]);
-      assertEquals(await asked(found[0].at), [{ partner: "lee", due: 0, total: 1 }]);
+      assertEquals(await rt.query("payment.shares", {}), [
+        { partner: "lee", day: found[0].at.slice(0, 10), amount: 1 },
+      ]);
     });
   });
 
@@ -191,7 +190,7 @@ for (const [name, open] of Object.entries(STORES)) {
         const path of [
           "collections/payment",
           "collections/payment/stripe:in_a",
-          "queries/payment.shares?before=2999-01-01",
+          "queries/payment.shares",
         ]
       ) {
         const answer = await ask(path);
@@ -206,7 +205,7 @@ for (const [name, open] of Object.entries(STORES)) {
       for (const text of said) {
         assert(!/"share"|percent|"lee"/.test(text), text);
       }
-      await assertRejects(() => rt.query("payment.shares", { before: "2999" }, { actor: ANA }));
+      await assertRejects(() => rt.query("payment.shares", {}, { actor: ANA }));
     });
   });
 }
@@ -224,9 +223,8 @@ test("shares: what comes from a test mode says so", async () => {
   try {
     const { paid } = app.account.invoice("a", "org-1", { list: 2000 });
     await app.rt.fetch(await signed({ ...paid, livemode: false }));
-    assertEquals(await app.rt.query("payment.shares", { before: "2999" }), [
-      { partner: "lee", sandbox: true, due: 10, total: 10 },
-    ]);
+    const [share] = await app.rt.query<{ sandbox?: true; amount: number }[]>("payment.shares", {});
+    assertEquals([share.sandbox, share.amount], [true, 10]);
   } finally {
     await app.rt.close();
   }
