@@ -12,6 +12,7 @@
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 import type {
+  McpHeader,
   McpInstallMode,
   McpNotLoaded,
   McpServerStatus,
@@ -36,6 +37,8 @@ interface ServerFields {
   usage?: McpUsage[];
   // Its sign-in server registers no clients by itself: it needs one (`clientId`) first.
   setup?: boolean;
+  // Where a key pasted for it goes: a header of its own, never the key.
+  header?: McpHeader;
   // A client registered at its authorization server ahead of time.
   clientId?: string;
   // Open: a client secret is a private field beside these.
@@ -61,6 +64,7 @@ export type Server = {
   mode?: McpInstallMode;
   usage?: McpUsage[];
   setup?: boolean;
+  header?: McpHeader;
   clientId?: string;
   secret?: unknown;
   // With no sign-in (`none`): its tools as listed to anyone, checked when it's

@@ -143,7 +143,13 @@ export async function using<T>(
     let session: Session | undefined;
     try {
       session = await open(
-        { url: doc.url, fetch: guarded(ctx, settings), token, maxBytes: settings.maxBytes },
+        {
+          url: doc.url,
+          fetch: guarded(ctx, settings),
+          token,
+          header: doc.header,
+          maxBytes: settings.maxBytes,
+        },
         doc.era,
       );
       return await use(session);

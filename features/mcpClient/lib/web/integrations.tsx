@@ -36,7 +36,7 @@ import {
 import { ItemLink, useItems } from "../../../../hosts/web/mod.ts";
 import type { McpIntegration } from "../../contract.ts";
 import { Allowed } from "./allowed.tsx";
-import { InstallDialog, SetupDialog } from "./dialogs.tsx";
+import { InstallDialog, KeyDialog, SetupDialog } from "./dialogs.tsx";
 import { OrgPolicy } from "./org.tsx";
 import {
   type Call,
@@ -284,7 +284,22 @@ function useActs(
       if (started.status === "pending") onPending?.();
       else follow(started);
     });
-  return { busy, problem, run, connect };
+  // One that takes a key asks for it first, and signs in only if they'd rather.
+  const [keying, setKeying] = useState<{ onPending?(): void }>();
+  const keyDialog = keying
+    ? (
+      <KeyDialog
+        row={row}
+        call={call}
+        onSignIn={() => (setKeying(undefined), void connect(keying.onPending))}
+        onClose={() => setKeying(undefined)}
+        onDone={() => (setKeying(undefined), void reload())}
+      />
+    )
+    : null;
+  const begin = (onPending?: () => void) =>
+    row.header && row.server ? setKeying({ onPending }) : void connect(onPending);
+  return { busy, problem, run, connect: begin, keyDialog };
 }
 
 /** The one action a row offers for where it stands, if any. */
@@ -311,7 +326,7 @@ function Row(
     onPending(): void;
   },
 ): ReactNode {
-  const { busy, problem, connect } = useActs(row, conn, call, reload);
+  const { busy, problem, connect, keyDialog } = useActs(row, conn, call, reload);
   const [setting, setSetting] = useState(0);
   const reconnect = !!conn && conn.status === "needs_reconnect" && row.state === "needs_you";
   const state = stateOf(row, reconnect);
@@ -358,7 +373,7 @@ function Row(
                 variant="primary"
                 loading={busy === "connect"}
                 onClick={() =>
-                  row.state === "needs_setup" ? setSetting((n) => n + 1) : void connect(onPending)}
+                  row.state === "needs_setup" ? setSetting((n) => n + 1) : connect(onPending)}
               >
                 {action}
               </Button>
@@ -374,6 +389,7 @@ function Row(
         </div>
       </div>
       {problem ? <Notice tone="destructive" className="mcp-row-note">{problem}</Notice> : null}
+      {keyDialog}
       <SetupDialog
         key={setting}
         open={setting > 0}
@@ -404,7 +420,7 @@ function Integration(
     callback?: string;
   },
 ): ReactNode {
-  const { busy, problem, run, connect } = useActs(row, conn, call, reload);
+  const { busy, problem, run, connect, keyDialog } = useActs(row, conn, call, reload);
   const [note, setNote] = useState<string>();
   const [setting, setSetting] = useState(0);
   const [dialog, confirm] = useConfirm();
@@ -456,7 +472,7 @@ function Integration(
       }]
       : []),
     ...(mine && row.mode !== "none"
-      ? [{ label: say("signInAgain"), icon: "retry" as const, onSelect: () => void connect() }]
+      ? [{ label: say("signInAgain"), icon: "retry" as const, onSelect: () => connect() }]
       : []),
     ...(row.manage && row.server && row.mode !== "none"
       ? [{
@@ -500,7 +516,7 @@ function Integration(
                 onClick={() =>
                   row.state === "needs_setup"
                     ? setSetting((n) => n + 1)
-                    : void connect(() => setNote(say("pendingNote")))}
+                    : connect(() => setNote(say("pendingNote")))}
               >
                 {action}
               </Button>
@@ -513,6 +529,7 @@ function Integration(
       </header>
       {note ? <Notice tone="info" role="status">{note}</Notice> : null}
       {problem ? <Notice tone="destructive" role="alert">{problem}</Notice> : null}
+      {keyDialog}
       {why ? <Notice tone="warning">{why}</Notice> : null}
       {row.state === "needs_setup"
         ? <Notice tone="warning">{say("needsSetupNote")}</Notice>

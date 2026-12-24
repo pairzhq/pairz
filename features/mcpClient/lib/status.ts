@@ -105,6 +105,7 @@ export async function integrations(
       in: entry.in,
       mode,
       manage,
+      ...(entry.header ? { header: entry.header } : {}),
       ...(manage && entry.clientId ? { clientId: entry.clientId } : {}),
       ...(manage && entry.secret ? { hasSecret: true } : {}),
     };

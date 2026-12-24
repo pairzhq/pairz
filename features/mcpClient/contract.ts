@@ -90,6 +90,21 @@ export type McpInstallMode = "each" | "space" | "none";
  */
 export type McpIntegrationState = "ready" | "needs_you" | "needs_setup" | "waiting";
 
+/**
+ * Where a server without a sign-in wants its key: the header's name, and how
+ * the key is written in it, `{key}` standing for it (`Token {key}`; the key
+ * alone, unless said). Without one, a key goes in as `Authorization: Bearer`.
+ */
+export type McpHeader = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string;
+  /** @maxLength 200 */
+  format?: string;
+};
+
 /** Whom an integration waits on: a space's manager, or the org's owners and admins. */
 export type McpWaitingOn = "manager" | "admin";
 
@@ -113,6 +128,8 @@ export type McpIntegration = {
   /** Its own client, for who may change it: never the secret. */
   clientId?: string;
   hasSecret?: boolean;
+  /** It takes a key, in this header: whoever connects it pastes theirs. */
+  header?: McpHeader;
   /** What the caller lets agents do with it without asking. */
   allowed?: McpAllowed[];
 };

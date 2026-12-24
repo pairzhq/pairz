@@ -8,9 +8,10 @@ import { type Context, failure, forbidden, personOf } from "../../../runtime/mod
 import { digest, seal } from "../../accounts/contract.ts";
 import { may, must } from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import type { McpInstallMode, McpUsage } from "../contract.ts";
+import type { McpHeader, McpInstallMode, McpUsage } from "../contract.ts";
 import { discover } from "./auth.ts";
 import { forget } from "./ask.ts";
+import { headerSaid, sameHeader } from "./header.ts";
 import { guarded, plausible, reachable } from "./http.ts";
 import { open as session, type Unauthorized } from "./rpc.ts";
 import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
@@ -33,6 +34,7 @@ export type Entry = {
   tools?: string[];
   mode?: McpInstallMode;
   usage?: McpUsage[];
+  header?: McpHeader;
   clientId?: string;
   clientSecret?: string;
 };
@@ -45,7 +47,8 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
  * again, under `approval`); a personal one by its person. Only a space has one
  * account for everyone (`mode: "space"`); nobody signs in to one with
  * `mode: "none"`. Asked for as it is, it's answered as it is. Another mode
- * ends every sign-in to it: they were made for the old one.
+ * ends every sign-in to it: they were made for the old one. So does another
+ * header for its key.
  */
 export async function add(ctx: Context, input: Entry): Promise<Server> {
   const person = personOf(ctx.actor)!;
@@ -63,8 +66,10 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
       public: true,
     });
   }
-  if (input.mode === "none" && (input.clientId || input.clientSecret)) {
-    throw failure("invalid", "Nobody signs in to it: it takes no client", { public: true });
+  if (input.mode === "none" && (input.clientId || input.clientSecret || input.header)) {
+    throw failure("invalid", "Nobody signs in to it: it takes no client, and no key", {
+      public: true,
+    });
   }
   const policy = org ? "allowed" : await policyOf(ctx);
   if (policy === "off") throw forbidden("This org's spaces have no servers: only the org's own.");
@@ -83,9 +88,15 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   const usage = input.usage ? declared(input.usage) : before?.usage;
   // Unsaid, its mode stays as it was (narrowing its tools changes nobody's sign-in).
   const mode = input.mode ?? (before ? modeOf(before) : "each");
+  const header = input.header
+    ? headerSaid(input.header)
+    : mode === "none"
+    ? undefined
+    : before?.header;
+  const rekeyed = !!before && !sameHeader(before.header, header);
   const remode = !!before && modeOf(before) !== mode;
   if (
-    before && before.url === url && same(before.tools, tools) && !remode &&
+    before && before.url === url && same(before.tools, tools) && !remode && !rekeyed &&
     sameUsage(usage, before.usage) &&
     (input.clientId ?? before.clientId) === before.clientId && input.clientSecret === undefined
   ) return before;
@@ -112,6 +123,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     tools,
     ...(mode !== "each" ? { mode } : {}),
     ...(usage?.length ? { usage } : {}),
+    ...(header ? { header } : {}),
     ...(before?.setup && mode !== "none" ? { setup: true } : {}),
     by: before?.by ?? person,
     status: yes ? "approved" : "pending",
@@ -132,7 +144,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
       throw error;
     }
   }
-  if (remode) await signOutAll(ctx, _id);
+  if (remode || rekeyed) await signOutAll(ctx, _id);
   // What was let of it was for the address it had.
   if (before && before.url !== url) await forget(ctx, _id);
   return done;

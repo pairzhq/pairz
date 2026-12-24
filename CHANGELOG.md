@@ -35,6 +35,21 @@
 
 ### Added
 
+- **An integration can say where its key goes.** `mcp.add` takes `header: { name, format }`, for an
+  MCP server that wants a key as `X-API-Key: …` or `Authorization: Token {key}`. A key pasted in
+  `mcp.connect` goes there, and nowhere else; without it, it's `Authorization: Bearer`, as before. On
+  the web, connecting one that takes a key asks for it. Another header signs out those who gave a key
+  for the old one.
+
+### Fixed
+
+- **A pasted key that can't be one is refused before it's sent,** without repeating it. One copied
+  with a line break failed with the key in the error.
+
+## Unreleased
+
+### Added
+
 - **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's
   description, its language, whether it asks search engines not to list it (a robots meta or the
   `X-Robots-Tag` header), its header, main and footer text, its forms with their fields and where

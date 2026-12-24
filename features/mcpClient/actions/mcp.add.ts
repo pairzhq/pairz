@@ -9,7 +9,7 @@
  * for everyone (`none`).
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import type { McpInstallMode, McpUsage } from "../contract.ts";
+import type { McpHeader, McpInstallMode, McpUsage } from "../contract.ts";
 import { add } from "../lib/catalog.ts";
 
 /** @maxLength 500 */
@@ -37,6 +37,8 @@ export default defineAction({
     usage?: McpUsage[];
     // How it's used: each person signs in (the default), one account for the space, or none.
     mode?: McpInstallMode;
+    // Where the key each person pastes goes, when that isn't `Authorization: Bearer`.
+    header?: McpHeader;
     /** @maxLength 500 */
     clientId?: string;
     /** @maxLength 2000 */

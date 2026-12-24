@@ -6,6 +6,8 @@
  * handshake server gets a session per use, ended after.
  */
 import { failure } from "../../../runtime/mod.ts";
+import type { McpHeader } from "../contract.ts";
+import { carried } from "./header.ts";
 import { parts, textOf } from "./http.ts";
 
 export const MODERN = "2026-07-28";
@@ -22,6 +24,8 @@ export type Server = {
   url: string;
   fetch: typeof globalThis.fetch;
   token?: string;
+  /** Where the token goes, when it isn't `Authorization: Bearer`. */
+  header?: McpHeader;
   maxBytes: number;
 };
 
@@ -112,7 +116,7 @@ export async function open(server: Server, known?: "modern" | "legacy"): Promise
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
     });
-    if (server.token) headers.set("authorization", `Bearer ${server.token}`);
+    if (server.token) headers.set(...carried(server.token, server.header));
     let sent = params;
     if (modern) {
       headers.set("mcp-protocol-version", version);
@@ -260,7 +264,7 @@ export async function open(server: Server, known?: "modern" | "legacy"): Promise
     async close() {
       if (!session) return;
       const headers = new Headers({ "mcp-session-id": session, "mcp-protocol-version": version });
-      if (server.token) headers.set("authorization", `Bearer ${server.token}`);
+      if (server.token) headers.set(...carried(server.token, server.header));
       await server.fetch(server.url, { method: "DELETE", headers })
         .then((r) => r.body?.cancel(), () => {});
     },
