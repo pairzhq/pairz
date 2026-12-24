@@ -29,6 +29,7 @@ import {
 } from "../features/directory/lib/web/codes.ts";
 import { partnerAsked, type PartnerForm } from "../features/directory/lib/web/partners.ts";
 import { standingName } from "../features/directory/lib/web/lists.ts";
+import { refreshOrgs } from "../features/directory/lib/web/orgs.ts";
 import { orgView } from "../features/directory/lib/web/org.tsx";
 import { NewOrg, orgsPalette, OrgSwitcher } from "../features/directory/lib/web/switcher.tsx";
 import {
@@ -214,7 +215,11 @@ const shown = (markup: string) =>
     return tag === "code" ? "<c>" : `<${tag}${kept.map((k) => ` ${k[1]}`).join("")}>`;
   }).replace(/<\/code>/g, "</c>").replace(/ aria-label="Close"/g, ""); // the toolkit dialog's own button: the toolkit's word
 
-function draw(): string {
+/** Everything, as staff see it: said here, since the page's orgs are what the last test left them. */
+async function draw(): Promise<string> {
+  const fetched = globalThis.fetch;
+  globalThis.fetch = (() => Promise.resolve(Response.json(orgs))) as typeof fetch;
+  await refreshOrgs().finally(() => globalThis.fetch = fetched);
   const parts: ReactNode[] = [];
   parts.push(
     <OrgSwitcher
@@ -370,10 +375,10 @@ test("approving payouts says what it does, and each amount; saying what became o
   assert(settled.includes("Lee · November 2026") && settled.includes("$20"), settled);
 });
 
-test("with every word replaced, no English of the directory's front end is left", () => {
+test("with every word replaced, no English of the directory's front end is left", async () => {
   const restore = setWords({ ...pseudoWords("shell"), ...pseudoWords("directory") });
   try {
-    const markup = draw();
+    const markup = await draw();
     assertEquals(englishLeft(shown(markup), "shell"), []);
     assertEquals(englishLeft(shown(markup), "directory"), []);
     for (
@@ -403,8 +408,8 @@ test("with every word replaced, no English of the directory's front end is left"
   }
 });
 
-test("with none given, the directory's front end says what the shell always did", () => {
-  const markup = draw();
+test("with none given, the directory's front end says what the shell always did", async () => {
+  const markup = await draw();
   for (
     const phrase of [
       "Signed in as",
@@ -432,7 +437,7 @@ test("with none given, the directory's front end says what the shell always did"
   });
 });
 
-test("in another language a plural and a blank follow that language", () => {
+test("in another language a plural and a blank follow that language", async () => {
   const restore = setWords({
     "shell.footAll": { one: "{count} organização", other: "{count} organizações" },
     "shell.codesCount": { one: "{count} código", other: "{count} códigos" },
@@ -443,7 +448,7 @@ test("in another language a plural and a blank follow that language", () => {
     assertEquals(say("footAll", { count: 1 }), "1 organização");
     assertEquals(say("footAll", { count: 3 }), "3 organizações");
     assertEquals(say("codesCount", { count: 2 }), "2 códigos");
-    const markup = draw();
+    const markup = await draw();
     assertStringIncludes(markup, "Os créditos vencem em ");
     assertStringIncludes(markup, "Aguardando");
   } finally {
