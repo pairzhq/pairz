@@ -3,7 +3,7 @@
  * feature.ts for what it needs, and for what hasn't been run against Stripe.
  */
 import type { Resources } from "pairz";
-import { settingsOf, stripeJson } from "../../../stripe/contract.ts";
+import { settingsOf, stripeCall } from "../../../stripe/contract.ts";
 
 type Use = { resources: Resources; fetch: typeof fetch };
 
@@ -26,7 +26,7 @@ function reach({ resources, fetch }: Use) {
     path: string,
     body: Any = {},
     more: { idempotency?: string; context?: string } = {},
-  ) => stripeJson<Any>({ key: payouts.key, fetch, ...more }, method, path, body);
+  ) => stripeCall<Any>({ key: payouts.key, fetch, ...more }, method, path, body);
   return { payouts, url, ask };
 }
 
