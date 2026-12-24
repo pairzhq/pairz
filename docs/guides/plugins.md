@@ -374,8 +374,9 @@ const { import: id } = await runtime.call("plugin.import", {
 
 `address` is one of these:
 
-- **A folder of a public repository on GitHub:** its page, or `owner/repository` with `path` and
-  `ref` beside it. A plugin written for Claude Code (`.claude-plugin/plugin.json`) or Codex
+- **A folder of a public repository on GitHub:** its page there, at a branch, a tag or a commit
+  (`https://github.com/acme/tools/tree/v1/plugins/kit`), or `owner/repository` for all of it. A
+  plugin written for Claude Code (`.claude-plugin/plugin.json`) or Codex
   (`.codex-plugin/plugin.json`), or a folder with a `SKILL.md`. An address that holds several is
   answered with the list of them (`pick_one`).
 - **A server's name in the [MCP registry](https://registry.modelcontextprotocol.io):**

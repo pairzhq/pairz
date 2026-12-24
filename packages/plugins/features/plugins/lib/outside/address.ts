@@ -4,7 +4,6 @@
  * registry (`com.example/tickets`: it has a dot before the slash, which no
  * owner on GitHub has).
  */
-import { inside } from "./folder.ts";
 import { refused } from "./get.ts";
 import { hides } from "./hidden.ts";
 
@@ -12,8 +11,8 @@ export type Address =
   | {
     from: "github";
     repo: string;
-    /** The folder, when it's known apart from the branch. */
-    path: string;
+    /** The folder and the branch, once a source says them. */
+    path?: string;
     ref?: string;
     /** What follows `/tree/`: a branch, whose name may have slashes, then a folder. */
     rest?: string[];
@@ -31,15 +30,8 @@ const unknown = () =>
       "or a server's name in the MCP registry (com.example/tickets).",
   );
 
-const pathOf = (path = ""): string => {
-  if (/^\.?\/*$/.test(path)) return "";
-  const at = inside(path.replace(/^\/+/, ""));
-  if (at === undefined) throw refused("invalid", `"${path}" isn't a folder's path.`);
-  return at;
-};
-
-/** Reads what was pasted; `path` and `ref` say the folder and the branch apart from it. */
-export function addressOf(said: string, more: { path?: string; ref?: string } = {}): Address {
+/** Reads what was pasted. */
+export function addressOf(said: string): Address {
   const text = said.trim();
   const [name, version] = text.split("@");
   if (SERVER.test(name) && !/^(www\.)?github\.com\//i.test(name)) {
@@ -67,26 +59,15 @@ export function addressOf(said: string, more: { path?: string; ref?: string } = 
   const repo = named.replace(/\.git$/, "");
   if (!OWNER.test(owner) || !REPO.test(repo)) throw unknown();
   if (kind !== undefined && kind !== "tree" && kind !== "blob") throw unknown();
-  const { path, ref } = more;
-  if (ref !== undefined && !refFits(ref)) {
-    throw refused("invalid", `"${ref}" isn't a branch's name.`);
-  }
-  if (!rest.length) return { from: "github", repo: `${owner}/${repo}`, path: pathOf(path), ref };
+  if (!rest.length) return { from: "github", repo: `${owner}/${repo}` };
   // A file's own page stands for the folder it's in.
   const at = kind === "blob" ? rest.slice(0, -1) : rest;
-  if (!at.length || !at.every((part) => part !== "." && part !== ".." && refFits(part))) {
-    throw unknown();
-  }
-  return {
-    from: "github",
-    repo: `${owner}/${repo}`,
-    path: pathOf(path),
-    ...(ref === undefined ? { rest: at } : { ref }),
-  };
+  if (!at.length || !at.every(fits)) throw unknown();
+  return { from: "github", repo: `${owner}/${repo}`, rest: at };
 }
 
-/** Whether a branch, a tag or a commit may be called that. */
-export const refFits = (ref: string): boolean =>
-  ref.length > 0 && ref.length <= 200 && !ref.includes("..") && !hides(ref) &&
+/** Whether a folder, or a part of a branch's name, may be called that. */
+const fits = (part: string): boolean =>
+  part.length <= 200 && part !== "." && !part.includes("..") && !hides(part) &&
   // deno-lint-ignore no-control-regex
-  !/[\x00-\x20\x7f~^:?*[\\]/.test(ref);
+  !/[\x00-\x1f\x7f~^:?*[\\]/.test(part);

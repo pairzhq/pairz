@@ -29,11 +29,11 @@ const setup = () => {
 const code = (work: Promise<unknown>) => work.then(() => "none", (error) => error.code);
 
 test("an address says a repository, a folder and a branch, or a server in the registry", () => {
-  const github = (said: string, more = {}) => {
-    const { from: _, ...rest } = addressOf(said, more) as Github;
+  const github = (said: string) => {
+    const { from: _, ...rest } = addressOf(said) as Github;
     return JSON.parse(JSON.stringify(rest));
   };
-  const plain = { repo: "acme/kit", path: "" };
+  const plain = { repo: "acme/kit" };
   for (
     const said of [
       "acme/kit",
@@ -42,11 +42,6 @@ test("an address says a repository, a folder and a branch, or a server in the re
       "https://www.github.com/acme/kit/",
     ]
   ) assertEquals(github(said), plain, said);
-  assertEquals(github("acme/kit", { path: "/plugins/a/", ref: "v1" }), {
-    repo: "acme/kit",
-    path: "plugins/a",
-    ref: "v1",
-  });
   assertEquals(github("https://github.com/acme/kit/tree/main/plugins/a?tab=readme#top"), {
     ...plain,
     rest: ["main", "plugins", "a"],
@@ -74,14 +69,13 @@ test("an address says a repository, a folder and a branch, or a server in the re
       "https://github.com/../x",
       "git@github.com:acme/kit.git",
       "https://127.0.0.1/acme/kit",
+      "https://github.com/acme/kit/tree/main/a..b",
+      "https://github.com/acme/kit/tree/main/%2E%2E%2Fx",
+      // Where it's from is read by whoever approves it: nothing in it hides, nor turns it around.
+      "https://github.com/acme/kit/tree/main/kit%E2%80%AEtik",
+      "https://github.com/acme/kit/tree/main%E2%80%8B",
     ]
   ) assertThrows(() => addressOf(said), Error, undefined, said);
-  assertThrows(() => addressOf("acme/kit", { path: "../x" }));
-  assertThrows(() => addressOf("acme/kit", { ref: "a..b" }));
-  // Where it's from is read by whoever approves it: nothing in it hides, nor turns it around.
-  assertThrows(() => addressOf("acme/kit", { path: "kit\u202etik" }));
-  assertThrows(() => addressOf("acme/kit", { ref: "main\u200b" }));
-  assertThrows(() => addressOf("https://github.com/acme/kit/tree/main/kit%E2%80%AEtik"));
 });
 
 test("a folder at one exact commit, only what's in it, its license wherever it is", async () => {
@@ -96,7 +90,7 @@ test("a folder at one exact commit, only what's in it, its license wherever it i
   };
   web.repos["acme/tools"] = { id: 7, refs: { main: files, "feat/new": files, v1: files } };
   const commit = await web.commitOf(files);
-  const get = (said: string, more = {}) => fromGithub(ctx(), addressOf(said, more) as Github);
+  const get = (said: string) => fromGithub(ctx(), addressOf(said) as Github);
   const { folder, source } = await get("https://github.com/acme/tools/tree/feat/new/plugins/kit");
   assertEquals(source, {
     from: "github",
@@ -123,8 +117,8 @@ test("a folder at one exact commit, only what's in it, its license wherever it i
   const several = await assertRejects(() => get("acme/tools"), Error);
   assertEquals((several as { code?: string }).code, "pick_one");
   assertMatch(several.message, /- plugins\/kit\/skills\/triage/);
-  assertEquals(await code(get("acme/tools", { path: "nope" })), "not_found");
-  assertEquals(await code(get("acme/tools", { ref: "nope" })), "not_found");
+  assertEquals(await code(get("https://github.com/acme/tools/tree/main/nope")), "not_found");
+  assertEquals(await code(get("https://github.com/acme/tools/tree/nope")), "not_found");
   assertEquals(await code(get("acme/none")), "not_found");
 });
 
@@ -134,9 +128,9 @@ test("a newer commit is one that changed the folder; another repository by that 
     main: { "kit/SKILL.md": SKILL, "README.md": "a" },
   };
   web.repos["acme/tools"] = { id: 7, refs };
-  const at = (more = {}) =>
-    fromGithub(ctx(), addressOf("acme/tools", { path: "kit", ...more }) as Github);
-  const { source } = await at();
+  const at = (ref: string) =>
+    fromGithub(ctx(), addressOf(`https://github.com/acme/tools/tree/${ref}/kit`) as Github);
+  const { source } = await at("main");
   assertEquals(await newerOnGithub(ctx(), source), undefined);
   refs.main = { ...refs.main, "README.md": "b" };
   assertEquals(await newerOnGithub(ctx(), source), undefined);
@@ -145,9 +139,10 @@ test("a newer commit is one that changed the folder; another repository by that 
     from: "github",
     repo: "acme/tools",
     path: "kit",
+    ref: "main",
   });
   // One brought at a commit follows nothing.
-  const fixed = await at({ ref: await web.commitOf(refs.main) });
+  const fixed = await at(await web.commitOf(refs.main));
   refs.main = { "kit/SKILL.md": SKILL };
   assertEquals(await newerOnGithub(ctx(), fixed.source), undefined);
   web.repos["acme/tools"] = { id: 8, refs };
@@ -163,12 +158,14 @@ test("a commit of somebody's fork isn't the repository's, though GitHub answers 
     refs: { main: files },
     forks: { "refs/pull/9/head": theirs, "pull/9/head": theirs },
   };
-  const get = (said: string, more = {}) => fromGithub(ctx(), addressOf(said, more) as Github);
+  const get = (said: string) => fromGithub(ctx(), addressOf(said) as Github);
   const commit = await web.commitOf(theirs);
   assertEquals(await code(get(`https://github.com/acme/kit/tree/${commit}`)), "invalid");
-  assertEquals(await code(get("acme/kit", { ref: commit })), "invalid");
   assertEquals(await code(get("https://github.com/acme/kit/tree/pull/9/head")), "not_found");
-  assertEquals(await code(get("acme/kit", { ref: "refs/pull/9/head" })), "not_found");
+  assertEquals(
+    await code(get("https://github.com/acme/kit/tree/refs/pull/9/head")),
+    "not_found",
+  );
   const own = await web.commitOf(files);
   assertEquals((await get(`https://github.com/acme/kit/tree/${own}`)).source.commit, own);
 });

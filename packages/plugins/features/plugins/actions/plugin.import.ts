@@ -26,21 +26,13 @@ export default defineAction({
     address: string;
     /** @minLength 1 */
     space: string;
-    // The folder, and the branch, tag or commit, when the address doesn't say them.
-    /** @maxLength 500 */
-    path?: string;
-    /** @maxLength 200 */
-    ref?: string;
   }) => {
-    const { space, path, ref } = input;
+    const { address, space } = input;
     if (space === ORG) {
       throw refused("invalid", "A plugin from outside is for one space, not the whole org.");
     }
     await mayChange(ctx, space);
-    const record = await bring(ctx, addressOf(input.address, { path, ref }), {
-      space,
-      by: byOf(ctx),
-    });
+    const record = await bring(ctx, addressOf(address), { space, by: byOf(ctx) });
     return {
       import: record._id,
       plugin: record.plugin,

@@ -151,7 +151,7 @@ async function blobOf(body: Uint8Array): Promise<string> {
 type Repository = ReturnType<typeof repository>;
 
 /** The branch and the folder an address says, the branch being whichever of its first words is one. */
-async function placeIn(repo: Repository, { rest, ref, path }: Where, branch: string) {
+async function placeIn(repo: Repository, { rest, ref, path = "" }: Where, branch: string) {
   if (!rest) {
     const commit = await repo.commit(ref ?? branch, branch);
     if (!commit) throw refused("not_found", `It has no branch, tag or commit "${ref ?? branch}".`);
@@ -160,7 +160,7 @@ async function placeIn(repo: Repository, { rest, ref, path }: Where, branch: str
   for (let n = 1; n <= Math.min(rest.length, 4); n++) {
     const ref = rest.slice(0, n).join("/");
     const commit = await repo.commit(ref, branch);
-    if (commit) return { commit, path: [...rest.slice(n), path].filter(Boolean).join("/"), ref };
+    if (commit) return { commit, path: rest.slice(n).join("/"), ref };
   }
   throw refused("not_found", `It has no branch, tag or commit "${rest[0]}".`);
 }
