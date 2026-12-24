@@ -129,7 +129,6 @@ export function check(plugin: Plugin, app: App): Problem[] {
     plugin: { ...plugin, manifest },
     names,
     running: false,
-    shared: false,
     apps: [],
     there: [],
   };

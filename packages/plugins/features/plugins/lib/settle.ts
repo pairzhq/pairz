@@ -114,7 +114,6 @@ export const placeOf = async (
   plugin,
   names: await namesOf(ctx, plugin, record),
   running,
-  shared: !!record.under,
   apps: (plugin.manifest.integrations ?? [])
     .flatMap(({ name }) => record.parts.integrations?.[name] ?? []),
   there: [],

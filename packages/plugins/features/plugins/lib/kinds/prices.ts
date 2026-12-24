@@ -23,8 +23,8 @@ const ruleOf = (
   place: Place,
 ): Omit<PriceRule, "_id"> => ({
   ...filled(said, place.names),
-  // Its agents work in every space, and it prices what they do in those that use the plugin.
-  ...(said.use && place.shared
+  // An agent can work in any space: it prices what's used in the plugin's own, and nowhere else.
+  ...(said.use
     ? { use: filled({ $and: [said.use, { "tags.space": place.space }] }, place.names) }
     : {}),
   space: place.space,
