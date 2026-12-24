@@ -6,8 +6,8 @@
  * Until it can be paid there, it may say another country or kind: that's
  * another account, since a provider asks each country's for other things.
  * The system's: the partner's own org asks (lib/member.ts), once it knows it's
- * one of its owners or admins. Unrecorded, since the page's address opens it
- * for whoever has it; the account kept is on the partner's own record.
+ * one of its owners or admins. On the record, but for the page's address, which opens it for
+ * whoever has it.
  */
 import { defineAction, failure, invalid } from "pairz";
 import { accountOf, adapterOf, partnerIn, type PayeeKind, payoutsOf } from "../lib/payouts.ts";
@@ -22,7 +22,7 @@ async function said(what: Record<string, unknown>): Promise<string> {
 export default defineAction({
   description: "The payout provider's page where a partner says how it's paid",
   // Its answer lets whoever has it say where the money goes.
-  record: false,
+  private: ["url", "email"],
   run: async (ctx, input: {
     org: string;
     back: string;

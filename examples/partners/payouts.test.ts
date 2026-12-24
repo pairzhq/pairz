@@ -152,11 +152,14 @@ type Listed = {
 async function paid(at: string, more: Partial<PayoutSettings> = {}, stripe = true) {
   const place = await places[at]();
   const account = payeesServed();
+  /** Everything on record, in the directory and in the orgs. */
+  const stores: Store[] = [];
+  const keeping = (store: Store) => (stores.push(store), store);
   const orgs = runtimes(async (id) => {
     const org = await dir.query<OrgInfo | null>("org.info", { org: id });
     return org
       ? await createRuntime({
-        store: await place.store(org.placement.schema, org.id),
+        store: keeping(await place.store(org.placement.schema, org.id)),
         features: [
           spaces,
           identity,
@@ -170,7 +173,7 @@ async function paid(at: string, more: Partial<PayoutSettings> = {}, stripe = tru
       : undefined;
   });
   const dir: Runtime = await createRuntime({
-    store: memoryStore(),
+    store: keeping(memoryStore()),
     fetch: account.fetch,
     features: [
       identity,
@@ -226,6 +229,7 @@ async function paid(at: string, more: Partial<PayoutSettings> = {}, stripe = tru
     account,
     lees,
     lee,
+    logged: async () => (await Promise.all(stores.map((store) => store.events(0, 10_000)))).flat(),
     made,
     staff,
     list,
@@ -684,6 +688,17 @@ test("how a partner is paid is typed on Stripe's page: only its account's id is 
     assertEquals(account.accounts.size, 1);
     const list = await dir.call<{ partners: Record<string, unknown>[] }>("partner.list", {});
     assert(!JSON.stringify(list).includes("acct_"));
+    // Who said where the money goes is on their org's record, without the page that takes it.
+    const logged = await app.logged();
+    const asked = logged.filter(({ type, data, actor }) =>
+      type === "action.started" && data.action === "partner.payee" && actor?.id === "lee"
+    );
+    assertEquals(asked.map(({ data }) => data.input), [
+      {},
+      { country: "br", kind: "individual" },
+      {},
+    ]);
+    assert(!JSON.stringify(logged).includes("connect.stripe.test"));
   } finally {
     await app.close();
   }

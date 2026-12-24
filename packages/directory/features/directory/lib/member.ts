@@ -96,8 +96,8 @@ const asPartner = (
   }),
   "partner.payee": defineAction({
     description: "The payout provider's page where the partner says how it's paid",
-    // Its answer is a link that works once, for whoever has it.
-    record: false,
+    // Its answer is a link that works once, for whoever has it. Who asked, and for where, is kept.
+    private: ["url"],
     allow: inPerson,
     input: {
       type: "object",
