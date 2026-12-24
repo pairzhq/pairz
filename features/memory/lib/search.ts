@@ -132,7 +132,15 @@ export async function keep(
     at: now(),
     ...embedded,
   } as Memory);
-  if (embedding) await catchUp(ctx);
+  if (embedding) {
+    // This one's kept: those before it, which words find meanwhile, are tried again with the next.
+    await catchUp(ctx).catch((error) =>
+      console.error(
+        "memory: giving vectors to memories kept without:",
+        error instanceof Error ? error.message : error,
+      )
+    );
+  }
   return `Remembered [${_id}].`;
 }
 

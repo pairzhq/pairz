@@ -100,7 +100,11 @@ async function start(
   const app = defineFeature({
     name: "app",
     resources: {
-      provider: { script: { adapter: "script" }, down: { adapter: "down" } },
+      provider: {
+        script: { adapter: "script" },
+        down: { adapter: "down" },
+        picky: { adapter: "picky" },
+      },
       agents: { agent: { instructions: "Help.", model: "script/main" } },
       memory: {
         embedder,
@@ -135,6 +139,13 @@ async function start(
       // An embedding provider that refuses every call (a revoked key).
       embeddings: {
         down: { embed: () => Promise.reject(new Error("401 Unauthorized")) },
+        // One that refuses a text it finds too long, and all that come with it.
+        picky: {
+          embed: ({ input }) =>
+            input.some((text) => text.includes("endless"))
+              ? Promise.reject(new Error("400 Too long"))
+              : Promise.resolve({ vectors: input.map((text) => [text.length, 1]) }),
+        },
       },
     },
   });
@@ -473,6 +484,24 @@ each(
       await say("recall the budget in euros");
       assertStringIncludes(tools.at(-1)!, "five hundred euros");
       assertEquals(failures, []);
+    } finally {
+      await runtime.close();
+    }
+  },
+);
+
+each(
+  "a memory kept without credit that can't have a vector doesn't fail the next ones",
+  async (make) => {
+    const purse = { empty: true };
+    const { runtime, tools, say } = await start(make, "picky/m", { purse });
+    try {
+      await say("remember the endless list of venues");
+      purse.empty = false;
+      await say("remember Bob arrives on Tuesday");
+      assertMatch(tools.at(-1)!, /^Remembered/);
+      const kept = await runtime.call<{ unembedded?: boolean }[]>("test.memories", {});
+      assertEquals(kept.map((m) => m.unembedded), [true, undefined]);
     } finally {
       await runtime.close();
     }
