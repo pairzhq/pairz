@@ -10802,6 +10802,33 @@ function idsIn(text: string): string[]
 
 The ids of people a text may name (sign-in methods' ids: `google:1139…`, `email:ana@…`).
 
+### joinEverywhere
+
+```ts
+import { joinEverywhere } from "pairz/features/spaces/contract";
+function joinEverywhere(ctx: Context, agent: string): Promise<void>
+```
+
+The agent joins every space in use it isn't in.
+
+### joinSpace
+
+```ts
+import { joinSpace } from "pairz/features/spaces/contract";
+function joinSpace(ctx: Context, space: string, agent: string): Promise<unknown>
+```
+
+The agent joins a space, as an editor.
+
+### leaveEverywhere
+
+```ts
+import { leaveEverywhere } from "pairz/features/spaces/contract";
+function leaveEverywhere(ctx: Context, agent: string, stays?: readonly string[]): Promise<void>
+```
+
+The agent leaves every space it works in, but those in `stays`.
+
 ### may
 
 ```ts
@@ -10949,6 +10976,15 @@ function runsOrg(role?: string | null): boolean
 ```
 
 Whether an org role runs the org.
+
+### seatsOf
+
+```ts
+import { seatsOf } from "pairz/features/spaces/contract";
+function seatsOf(ctx: Context, agent: string): Promise<string[]>
+```
+
+The spaces an agent works in.
 
 ### seesOrgUsage
 

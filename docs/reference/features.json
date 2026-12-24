@@ -22037,6 +22037,15 @@
             {
               "name": "mine",
               "summary": "What the org started with, and what the asker could add where they are",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "in": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -28081,12 +28090,6 @@
             ]
           },
           {
-            "kind": "roster",
-            "found": [
-              "source"
-            ]
-          },
-          {
             "kind": "team",
             "found": [
               "source"
@@ -29255,73 +29258,83 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "plugin",
-            "install",
-            "space",
-            "order",
-            "installedAt",
-            "on",
-            "where",
-            "use",
-            "once",
-            "type",
             "cost",
+            "install",
+            "installedAt",
+            "max",
+            "on",
+            "once",
+            "order",
+            "plugin",
             "price",
-            "max"
+            "space",
+            "type",
+            "use",
+            "where"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "plugin": {
-                "type": "string"
-              },
+              "cost": {},
               "install": {
                 "type": "string"
-              },
-              "space": {
-                "type": "string"
-              },
-              "order": {
-                "type": "number"
               },
               "installedAt": {
                 "type": "string"
               },
+              "max": {
+                "type": "number",
+                "description": "The most one price may be.",
+                "minimum": 0
+              },
               "on": {
-                "type": [
-                  "string",
-                  "array"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
                 ],
-                "items": {
-                  "type": "string"
-                }
-              },
-              "where": {
-                "type": "object",
-                "additionalProperties": true
-              },
-              "use": {
-                "type": "object",
-                "additionalProperties": true
+                "description": "The events it's for, by type. Any that says what it used, for one with `use` alone."
               },
               "once": {
+                "type": "string",
+                "description": "A field of the event's data: charged one time for each of its values."
+              },
+              "order": {
+                "type": "number",
+                "description": "Its place in the plugin's list, and when the install was made: who goes first."
+              },
+              "plugin": {
+                "type": "string",
+                "description": "The plugin it came with, the install that brought it, and where (none: everywhere)."
+              },
+              "price": {},
+              "space": {
                 "type": "string"
               },
               "type": {
-                "type": "string"
+                "type": "string",
+                "description": "The type of the entry it adds: `plugin`, unless said."
               },
-              "cost": {},
-              "price": {},
-              "max": {
-                "type": "number",
-                "minimum": 0
+              "use": {
+                "type": "object",
+                "description": "Which of the event's entries it prices. None: it adds one of its own."
+              },
+              "where": {
+                "type": "object",
+                "description": "Which of them, by their data."
               }
             },
             "required": [
-              "plugin",
               "install",
+              "installedAt",
               "order",
-              "installedAt"
+              "plugin"
             ],
             "additionalProperties": false
           },
@@ -29478,6 +29491,18 @@
             {
               "name": "uncharged",
               "summary": "What uses nobody was charged for cost since a time",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from"
+                ],
+                "additionalProperties": false
+              },
               "internal": true
             }
           ]

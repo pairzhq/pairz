@@ -120,8 +120,7 @@ You set it in `resources.team`.
 | ------------------------ | -------- | -------- | ----------------------------------------------------------------- |
 | `team.instructionsLimit` | `number` | no       | How long an agent's instructions may be, in characters (100,000). |
 
-It also reads `agents`, `model`, `roster` and `tools`, resource kinds the app and other features
-fill.
+It also reads `agents`, `model` and `tools`, resource kinds the app and other features fill.
 
 ## What it requires
 

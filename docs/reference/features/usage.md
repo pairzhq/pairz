@@ -67,7 +67,7 @@ It keeps 4 collections, 1 of them on the record.
 
 | Collection    | Kept as                                  | Fields                                                                                                                                                                       |
 | ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priceRule`   | documents                                | `plugin`, `install`, `space`, `order`, `installedAt`, `on`, `where`, `use`, `once`, `type`, `cost`, `price`, `max`                                                           |
+| `priceRule`   | documents                                | `cost`, `install`, `installedAt`, `max`, `on`, `once`, `order`, `plugin`, `price`, `space`, `type`, `use`, `where`                                                           |
 | `usage`       | what events used, read and never written | `at`, `catalog`, `clashes`, `corrects`, `cost`, `costs`, `event`, `failed`, `price`, `prices`, `quantities`, `rated`, `rule`, `saved`, `subject`, `tags`, `type`, `unpriced` |
 | `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`, `uncharged`                                                                                                                              |
 | `usageRollup` | documents                                | `catalog`, `corrects`, `cost`, `costs`, `day`, `failed`, `n`, `price`, `prices`, `quantities`, `saved`, `subject`, `tags`, `type`, `unpriced`                                |
