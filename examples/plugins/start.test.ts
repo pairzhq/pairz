@@ -550,9 +550,9 @@ test("a partner's plugin for a space goes in the first one, whose person has its
     assertEquals(plugins, ["crew@org", `garden@${mine}`]);
     assertEquals(team, { agents: ["abe", "kit", "zoe", "fern"], default: "fern" });
     assertEquals((await record(rt)).map(({ by }) => by), ["system", "person:ana@example.com"]);
-    // Its routine is hers, and waits for her to turn it on.
+    // Its routine is hers, and on: nobody was there to say whether it should be.
     const [routine] = await all(rt, "routine");
-    assertEquals([routine.by, !!routine.paused], ["ana@example.com", true]);
+    assertEquals([routine.by, !!routine.paused], ["ana@example.com", false]);
     const told = await started(rt, actor, mine);
     assertEquals(told.plugins.map((one) => [one.plugin, one.from, one.start]), [
       ["garden", "kay's studio", "Tell fern what you grow."],

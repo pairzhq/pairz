@@ -142,7 +142,8 @@ async function installed(system: Context, chose: Start, plugin: Plugin): Promise
   const place = await placeOf(system, chose);
   if (!place) return false;
   const person = system.as({ kind: "person", id: place.person, in: place.space });
-  await install(person, plugin, place.space, { answers: true });
+  // On from the start: nobody is there to turn its routines on, and a plugin that waits does nothing.
+  await install(person, plugin, place.space, { answers: true, running: true });
   return true;
 }
 

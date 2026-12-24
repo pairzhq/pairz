@@ -223,8 +223,9 @@ const { state, parts, start, answers } = await runtime.call("plugin.install", {
 
 - **As the person installing.** Each part is made with the Action they'd call by hand, so a plugin
   never does more than they could, and what an app refuses them it refuses the plugin.
-- **Routines arrive paused,** unless they turn them on as they install it (`running: true`). They
-  run as that person.
+- **Routines arrive paused,** unless they turn them on as they install it (`running: true`). Those
+  of [what a new org starts with](#what-a-new-org-starts-with) are on, as nobody is there to say.
+  They run as that person.
 - **One that stops goes on.** An install can stop anywhere: a server restarts, an Action refuses.
   The record keeps what was made, so running it again goes on from there and makes nothing twice.
 - **What was there is used as it is.** An integration the space has already, or an agent that works
