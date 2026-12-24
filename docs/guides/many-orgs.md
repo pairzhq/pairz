@@ -127,7 +127,10 @@ and says nothing.
   their own aren't;
 - someone who already has a personal org keeps it as it is, and their next team org is the
   partner's;
-- joining an org by invitation takes nothing from the link.
+- joining an org by invitation takes nothing from the link;
+- one made by somebody who belongs to the partner's own org starts with the partner's plugin, but
+  gives it no share (`terms: { percent: 0 }`) and isn't counted. That's settled as the org is made,
+  and leaving the partner's org after changes nothing.
 
 The cookie isn't signed: writing one by hand does no more than following the link. What it says is
 checked when the org is made.

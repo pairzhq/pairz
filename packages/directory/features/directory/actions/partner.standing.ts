@@ -23,7 +23,7 @@ export default defineAction({
     const set = payoutsOn(ctx);
     const on = set && adapterOf(ctx, set);
     const [brought, versions, standing, payouts, ready] = await Promise.all([
-      ctx.db.collection<Org>("org").countDocuments({ partner: name }),
+      ctx.db.collection<Org>("org").countDocuments({ partner: name, own: { $exists: false } }),
       ctx.db.collection<PluginVersion>("pluginVersion").find({
         plugin: { $in: plugins.map((p) => p.name) },
         withdrawn: { $exists: false },

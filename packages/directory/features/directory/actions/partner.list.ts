@@ -22,7 +22,7 @@ export default defineAction({
       ? await Promise.all([
         orgs.find({ _id: { $in: partners.map((p) => p.org) } }),
         orgs.aggregate<{ _id: string; n: number }>([
-          { $match: { partner: { $in: partners.map((p) => p._id) } } },
+          { $match: { partner: { $in: partners.map((p) => p._id) }, own: { $exists: false } } },
           { $group: { _id: "$partner", n: { $sum: 1 } } },
         ]),
       ])

@@ -634,6 +634,30 @@ test("a partner sees its link, counts and amounts, and nothing of its customers"
   }
 });
 
+test("a partner earns nothing from an org its own people made by its link", async () => {
+  const app = await paid("sqlite");
+  const { dir, orgs, lee, lees, pays, stands } = app;
+  try {
+    // Made by Lee, who belongs to the partner's org; and by somebody who does no more.
+    const make = (by: string) =>
+      dir.call<{ org: string }>("org.create", { name: by, by, partner: "lee" });
+    const { org: own } = await make("lee");
+    const { org: other } = await make("ana");
+    for (const org of [own, other]) await pays(org, "in_1", { amount: 100, at: ago(OLD) });
+    assertEquals(await stands(), [25, 0, 0, 25]);
+    // It starts as any other of the partner's does, which is how a partner tries its link.
+    const told = async (org: string) => (await dir.query<OrgInfo>("org.info", { org })).partner;
+    assertEquals([(await told(own))?.name, (await told(own))?.terms], ["lee", { percent: 0 }]);
+    assertEquals((await told(other))?.terms, TERMS);
+    const mine = await (await orgs.get(lees))!.call<{ brought: number }>("partner.mine", {}, {
+      actor: lee,
+    });
+    assertEquals(mine.brought, 1);
+  } finally {
+    await app.close();
+  }
+});
+
 test("how a partner is paid is typed on Stripe's page: only its account's id is kept", async () => {
   const app = await paid("sqlite");
   const { dir, orgs, lee, lees, account } = app;

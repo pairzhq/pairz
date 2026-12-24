@@ -20,6 +20,8 @@ interface OrgFields {
   suspended?: boolean;
   // The partner whose link brought it (its link's name): said as it's made, never changed.
   partner?: string;
+  // Made by someone of that partner's own org: it starts as its others do, and gives it no share.
+  own?: true;
   summary?: {
     people?: number;
     spaces?: number;
@@ -59,7 +61,7 @@ export default defineCollection<OrgFields>({
             kind: found.kind,
             placement: found.placement,
             ...(found.suspended ? { suspended: true } : {}),
-            ...(partner ? { partner: toldOf(partner) } : {}),
+            ...(partner ? { partner: toldOf(partner, found.own) } : {}),
           }
           : null;
       },

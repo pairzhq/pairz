@@ -96,13 +96,16 @@ export function newPartnerName(typed: string): string {
   return name;
 }
 
-/** A partner as its orgs are told of it. */
-export const toldOf = (partner: Partner): OrgPartner => ({
+/**
+ * A partner as its orgs are told of it. One its own people made (`own`) gives it no share: a
+ * partner earns from who it brings, not from what it pays itself.
+ */
+export const toldOf = (partner: Partner, own = false): OrgPartner => ({
   name: partner._id,
   title: partner.title,
   ...(partner.plugin ? { plugin: partner.plugin } : {}),
   plugins: partner.plugins,
-  terms: partner.terms,
+  terms: own ? { percent: 0 } : partner.terms,
 });
 
 /** What staff said of a partner, as it's kept, or why it can't be. */
