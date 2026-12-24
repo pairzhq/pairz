@@ -21,7 +21,8 @@ interface PartnerFields {
   // Its share, as agreed with it.
   terms: PartnerTerms;
   // Its account at the provider that pays it (a `payouts` adapter's). Its bank details are there.
-  payee?: { adapter: string; account: string };
+  // One of its test mode (`sandbox`) is nobody's in its live one.
+  payee?: { adapter: string; account: string; sandbox?: true };
   // When its link ended; none: it works.
   ended?: string;
   // The staff member who made it.

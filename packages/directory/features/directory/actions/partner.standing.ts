@@ -11,7 +11,15 @@ import { defineAction } from "pairz";
 import type { Org } from "../collections/org.ts";
 import type { PartnerPayout } from "../collections/partnerPayout.ts";
 import type { PluginVersion } from "../collections/pluginVersion.ts";
-import { adapterOf, nowDue, partnerIn, payoutsOn, standings } from "../lib/payouts.ts";
+import {
+  accountOf,
+  adapterOf,
+  inMode,
+  nowDue,
+  partnerIn,
+  payoutsOn,
+  standings,
+} from "../lib/payouts.ts";
 
 export default defineAction({
   description: "What the partner an org is sees of itself: its link, plugins, counts and earnings",
@@ -22,6 +30,7 @@ export default defineAction({
     const { _id: name, title, plugin, plugins, ended, payee } = partner;
     const set = payoutsOn(ctx);
     const on = set && adapterOf(ctx, set);
+    const account = set && accountOf(set, payee);
     const [brought, versions, standing, payouts, ready] = await Promise.all([
       ctx.db.collection<Org>("org").countDocuments({ partner: name, own: { $exists: false } }),
       ctx.db.collection<PluginVersion>("pluginVersion").find({
@@ -30,13 +39,11 @@ export default defineAction({
       }),
       set && standings(ctx, nowDue(Date.now(), set.hold), name).then((found) => found.get(name)),
       set &&
-      ctx.db.collection<PartnerPayout>("partnerPayout").find({ partner: name }, {
+      ctx.db.collection<PartnerPayout>("partnerPayout").find({ partner: name, ...inMode(set) }, {
         sort: { month: -1 },
         limit: 36,
       }),
-      on && payee?.adapter === set?.adapter
-        ? on.adapter.ready(payee!.account, on.use).then((to) => !!to, () => undefined)
-        : false,
+      on && account ? on.adapter.ready(account, on.use).then((to) => !!to, () => undefined) : false,
     ]);
     return {
       name,
@@ -67,7 +74,7 @@ export default defineAction({
         }
         : {}),
       // Where it's paid: typed on the provider's page. Absent when the app pays by hand, or not yet.
-      ...(on ? { payee: { made: !!payee, ...(ready === undefined ? {} : { ready }) } } : {}),
+      ...(on ? { payee: { made: !!account, ...(ready === undefined ? {} : { ready }) } } : {}),
     };
   },
 });

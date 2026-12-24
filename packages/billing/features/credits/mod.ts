@@ -738,6 +738,9 @@ export const credits: Feature = defineFeature({
               "percent"
             ],
             "additionalProperties": false
+          },
+          "undoes": {
+            "type": "string"
           }
         },
         "required": [

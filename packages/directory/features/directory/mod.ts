@@ -1158,6 +1158,9 @@ export const directory: Feature = defineFeature({
           "name": {
             "type": "string"
           },
+          "own": {
+            "const": true
+          },
           "partner": {
             "type": "string"
           },
@@ -1251,6 +1254,9 @@ export const directory: Feature = defineFeature({
               },
               "adapter": {
                 "type": "string"
+              },
+              "sandbox": {
+                "const": true
               }
             },
             "required": [

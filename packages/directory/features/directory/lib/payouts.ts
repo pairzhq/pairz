@@ -93,8 +93,8 @@ export type PayoutAdapter = {
 
 export type PayeeKind = "individual" | "company";
 
-/** Dollars as whole cents: a part of a cent waits. */
-const cents = (usd: number) => Math.floor(usd * 100 + 1e-6);
+/** Dollars as whole cents: a part of a cent waits (what adding up many shares leaves isn't one). */
+const cents = (usd: number) => Math.floor(usd * 100 + 1e-4);
 const usd = (whole: number) => whole / 100;
 
 /** The app's payout settings, when it pays partners and can add up what they're owed. */
@@ -117,6 +117,15 @@ export function adapterOf(ctx: Context | ReadContext, set: PayoutSettings) {
   if (!adapter) throw new Error(`directory.payouts: there's no payouts adapter "${set.adapter}"`);
   return { adapter, use: { resources: ctx.resources, fetch: (ctx as Context).fetch } };
 }
+
+/** The payouts of the mode the app is in: a test mode's are no real money, nor real ones a test's. */
+export const inMode = (set: PayoutSettings) => ({ sandbox: set.live ? { $exists: false } : true });
+
+/** The partner's account at the provider the app pays with now, in the mode it's in. */
+export const accountOf = (set: PayoutSettings, payee: Partner["payee"]): string | undefined =>
+  payee && payee.adapter === set.adapter && !payee.sandbox === !!set.live
+    ? payee.account
+    : undefined;
 
 /** This month (UTC), as `YYYY-MM`. */
 export const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
@@ -300,6 +309,8 @@ export const byHand = (payout: PartnerPayout): boolean =>
 export async function follow(ctx: Context, payout: PartnerPayout): Promise<void> {
   const set = payoutsOf(ctx);
   if (!payout.adapter || !payout.account || !payout.to) return;
+  // Approved while the app was in a test mode, it's never sent with a live key, nor the other way.
+  if (!payout.sandbox !== !!set.live) return;
   const on = adapterOf(ctx, { ...set, adapter: payout.adapter })!;
   if (payout.state === "sending" || payout.state === "paid") {
     if (payout.ref) await heard(ctx, payout, await on.adapter.check(payout.ref, on.use));
@@ -319,9 +330,11 @@ export async function follow(ctx: Context, payout: PartnerPayout): Promise<void>
     const why = error instanceof Error ? error.message : String(error);
     const refused = (error as { refused?: boolean }).refused === true;
     if (!refused) console.error(`payouts: ${payout._id} isn't sent yet:`, why);
-    await ctx.db.collection<PartnerPayout>("partnerPayout").updateOne({ _id: payout._id }, {
-      $set: { why, ...(refused ? { state: "failed" as const } : {}) },
-    });
+    // Sent meanwhile by another call, it's on its way: this one's answer says nothing of it.
+    await ctx.db.collection<PartnerPayout>("partnerPayout").updateOne(
+      { _id: payout._id, state: "approved" },
+      { $set: { why, ...(refused ? { state: "failed" as const } : {}) } },
+    );
   }
 }
 
@@ -329,6 +342,7 @@ export async function follow(ctx: Context, payout: PartnerPayout): Promise<void>
 export const unsettled = async (ctx: ReadContext): Promise<PartnerPayout[]> => {
   const since = new Date(Date.now() - WATCH_DAYS * DAY).toISOString();
   return await ctx.db.collection<PartnerPayout>("partnerPayout").find({
+    ...inMode(payoutsOf(ctx)),
     $or: [{ state: { $in: ["approved", "sending"] } }, { state: "paid", sent: { $gte: since } }],
   });
 };

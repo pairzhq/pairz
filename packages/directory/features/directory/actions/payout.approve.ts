@@ -10,7 +10,7 @@
 import { defineAction, failure } from "pairz";
 import type { Partner } from "../collections/partner.ts";
 import type { PartnerPayout } from "../collections/partnerPayout.ts";
-import { adapterOf, monthOf, payable, payoutId, payoutsOf } from "../lib/payouts.ts";
+import { accountOf, adapterOf, monthOf, payable, payoutId, payoutsOf } from "../lib/payouts.ts";
 import { atDirectory, staffCaller } from "../lib/staff.ts";
 
 const changed = () =>
@@ -40,14 +40,14 @@ export default defineAction({
     const set = payoutsOf(ctx);
     if (input.month !== monthOf(Date.now())) throw changed();
     if (new Set(input.payouts.map((p) => p.partner)).size !== input.payouts.length) throw changed();
+    const at = new Date().toISOString();
     const owed = await payable(ctx, input.month);
     const on = adapterOf(ctx, set);
-    const at = new Date().toISOString();
     const docs = await Promise.all(
       input.payouts.map(async ({ partner, amount }): Promise<PartnerPayout> => {
         if (owed.get(partner)?.pays !== amount) throw changed();
         const found = await ctx.db.collection<Partner>("partner").findOne({ _id: partner });
-        const account = found?.payee?.adapter === set.adapter ? found?.payee?.account : undefined;
+        const account = accountOf(set, found?.payee);
         const ready = on && account ? await on.adapter.ready(account, on.use) : null;
         if (on && !ready) {
           throw failure("no_payee", `${found?.title ?? partner} has nowhere to be paid yet`, {
@@ -71,8 +71,14 @@ export default defineAction({
       const payouts = tx.db.collection<PartnerPayout>("partnerPayout");
       // Another staff member approved it meanwhile, or the month's was made already.
       if (await payouts.findOne({ _id: { $in: docs.map((d) => d._id) } })) throw changed();
+      // Or approved the month before as this one began, once these amounts were worked out.
+      const partner = { $in: docs.map((d) => d.partner) };
+      if (await payouts.findOne({ partner, at: { $gte: at } })) throw changed();
       for (const doc of docs) await payouts.insertOne(doc);
     });
-    return { payouts: docs.length, amount: docs.reduce((sum, d) => sum + d.amount * 100, 0) / 100 };
+    return {
+      payouts: docs.length,
+      amount: Math.round(docs.reduce((sum, d) => sum + d.amount * 100, 0)) / 100,
+    };
   },
 });

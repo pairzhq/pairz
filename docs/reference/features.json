@@ -10708,7 +10708,8 @@
             "ref",
             "sandbox",
             "seller",
-            "share"
+            "share",
+            "undoes"
           ],
           "schema": {
             "type": "object",
@@ -10790,6 +10791,9 @@
                   "percent"
                 ],
                 "additionalProperties": false
+              },
+              "undoes": {
+                "type": "string"
               }
             },
             "required": [
@@ -11922,6 +11926,7 @@
             "by",
             "kind",
             "name",
+            "own",
             "partner",
             "placement",
             "summary",
@@ -11945,6 +11950,9 @@
               },
               "name": {
                 "type": "string"
+              },
+              "own": {
+                "const": true
               },
               "partner": {
                 "type": "string"
@@ -12097,6 +12105,9 @@
                   },
                   "adapter": {
                     "type": "string"
+                  },
+                  "sandbox": {
+                    "const": true
                   }
                 },
                 "required": [

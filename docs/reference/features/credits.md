@@ -62,7 +62,7 @@ It keeps 4 collections, 1 of them on the record.
 | `billingPlan` | documents                           | `anchor`, `at`, `budget`, `channel`, `counting`, `customer`, `ended`, `name`, `sandbox`, `seats`, `seller`, `since`, `status`, `statusAt`, `subscription`, `terms`, `waived` |
 | `billingRoom` | in memory, gone on restart          | `charged`, `left`, `uncharged`                                                                                                                                               |
 | `credit`      | records, appended and never changed | `amount`, `at`, `by`, `expires`, `kind`, `note`, `reason`, `sandbox`, `takes`                                                                                                |
-| `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `of`, `part`, `purpose`, `rate`, `ref`, `sandbox`, `seller`, `share`                                  |
+| `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `of`, `part`, `purpose`, `rate`, `ref`, `sandbox`, `seller`, `share`, `undoes`                        |
 
 Its named queries read for callers, as the rules let them:
 

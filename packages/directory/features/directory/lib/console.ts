@@ -56,5 +56,7 @@ export async function dropRows(ctx: Context, org: string, confirm?: string): Pro
   await orgsIn(ctx.resources).close(info.id);
   // Its payments go with its rows, and what they gave a partner is still the partner's.
   await closeShares(ctx, info.id);
+  // Asking what they gave may have opened it again, where each org is asked in turn.
+  await orgsIn(ctx.resources).close(info.id);
   await drop(info);
 }

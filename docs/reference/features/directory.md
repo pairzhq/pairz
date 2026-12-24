@@ -90,7 +90,7 @@ It keeps 10 collections, each on the record: every change to one is an event.
 | `creditCode`    | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until`                                 |
 | `invite`        | documents | `at`, `by`, `email`, `from`, `org`, `role`                                                                              |
 | `membership`    | documents | `at`, `entered`, `org`, `person`, `role`                                                                                |
-| `org`           | documents | `at`, `by`, `kind`, `name`, `partner`, `placement`, `summary`, `suspended`                                              |
+| `org`           | documents | `at`, `by`, `kind`, `name`, `own`, `partner`, `placement`, `summary`, `suspended`                                       |
 | `orgHost`       | documents | `at`, `org`, `preview`, `target`                                                                                        |
 | `partner`       | documents | `at`, `by`, `ended`, `org`, `payee`, `plugin`, `plugins`, `terms`, `title`                                              |
 | `partnerPayout` | documents | `account`, `adapter`, `amount`, `at`, `by`, `heard`, `month`, `partner`, `ref`, `sandbox`, `sent`, `state`, `to`, `why` |

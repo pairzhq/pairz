@@ -208,6 +208,9 @@ One that's deleted leaves only what its payments gave the partner (`closedOrg`: 
 4. Each day, `payout.check` sends again what got no clear answer, and asks after what was sent. One
    that failed or came back is owed again, and goes with the next month's.
 
+A payout approved while `payouts.live` was off is a test's: once it's on, it's never sent nor
+listed, and each partner says again where it's paid.
+
 A refund that comes after its payment was paid out comes off the next payout. A partner that owes
 more than it's due carries that over.
 

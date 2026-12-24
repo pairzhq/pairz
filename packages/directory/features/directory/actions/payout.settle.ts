@@ -32,7 +32,7 @@ export default defineAction({
       });
     }
     const now = new Date().toISOString();
-    await payouts.updateOne({ _id }, {
+    await payouts.updateOne({ _id, state: "approved" }, {
       $set: input.paid
         ? { state: "paid", sent: now, heard: now, ...(input.ref ? { ref: input.ref } : {}) }
         : { state: "failed", heard: now },

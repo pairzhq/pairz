@@ -10,7 +10,16 @@
 import { defineAction } from "pairz";
 import type { Partner } from "../collections/partner.ts";
 import type { PartnerPayout } from "../collections/partnerPayout.ts";
-import { adapterOf, byHand, monthOf, payable, payoutId, payoutsOn } from "../lib/payouts.ts";
+import {
+  accountOf,
+  adapterOf,
+  byHand,
+  inMode,
+  monthOf,
+  payable,
+  payoutId,
+  payoutsOn,
+} from "../lib/payouts.ts";
 import { atDirectory, staffCaller } from "../lib/staff.ts";
 
 export default defineAction({
@@ -25,7 +34,10 @@ export default defineAction({
     const [owed, partners, payouts] = await Promise.all([
       payable(ctx, month),
       ctx.db.collection<Partner>("partner").find({}, { sort: { at: -1 } }),
-      ctx.db.collection<PartnerPayout>("partnerPayout").find({}, { sort: { at: -1 }, limit: 200 }),
+      ctx.db.collection<PartnerPayout>("partnerPayout").find(inMode(set), {
+        sort: { at: -1 },
+        limit: 200,
+      }),
     ]);
     const made = new Set(payouts.map((p) => p._id));
     const on = adapterOf(ctx, set);
@@ -33,8 +45,9 @@ export default defineAction({
       const standing = owed.get(partner) ?? { pending: 0, held: 0, paid: 0, paying: 0, pays: 0 };
       const done = made.has(payoutId(set, partner, month));
       const pays = done ? 0 : standing.pays;
-      const to = pays && on && payee && payee.adapter === set.adapter
-        ? await on.adapter.ready(payee.account, on.use).catch(() => null)
+      const account = accountOf(set, payee);
+      const to = pays && on && account
+        ? await on.adapter.ready(account, on.use).catch(() => null)
         : null;
       return { partner, title, ...standing, pays, can: !on || !!to };
     }));
