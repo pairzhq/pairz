@@ -309,6 +309,8 @@ test("a newer commit waits beside the approved one, which goes on; only a yes br
     web.repos["acme/tools"].id = 8;
     next("---\nname: Mole\n---\n\nMine now.\n");
     assertStringIncludes((await look({ import: id })).problem!, "another repository");
+    // Nor by hand, as a newer version of what was approved.
+    assertEquals(await code(bring({ ...at, space }, bob)), "moved");
     assertEquals((await imported({ import: id })).waiting, undefined);
   } finally {
     await rt.close();

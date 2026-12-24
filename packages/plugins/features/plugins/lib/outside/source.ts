@@ -37,6 +37,12 @@ const keyOf = (source: Source) =>
     ? `github:${source.repo.toLowerCase()}/${source.path}`
     : `registry:${source.name}`;
 
+/** Whether two are one source, at whatever version: a repository by its own id, since its name can be somebody else's later. */
+export const sameSource = (one: Source, other: Source): boolean =>
+  one.from === "github" && other.from === "github"
+    ? one.id === other.id && one.path === other.path
+    : one.from === "registry" && other.from === "registry" && one.name === other.name;
+
 const hex = async (text: string) => {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");

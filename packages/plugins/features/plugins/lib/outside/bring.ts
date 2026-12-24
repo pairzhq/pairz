@@ -12,7 +12,7 @@ import { refused, settingsOf } from "./get.ts";
 import { fromGithub, newerOnGithub } from "./github.ts";
 import { filesIn, importsOf, keep, sameFiles, tidy } from "./imports.ts";
 import { fromRegistry, listingOf, metaOf } from "./registry.ts";
-import { filesOf, nameFor, type Source } from "./source.ts";
+import { filesOf, nameFor, sameSource, type Source } from "./source.ts";
 import { type Turned, turned } from "./turned.ts";
 
 /** The most plugins from outside one space keeps. */
@@ -43,6 +43,15 @@ async function wait(
   const files = await filesOf(made, source, name);
   const imports = importsOf(ctx);
   const before = await imports.findOne({ _id });
+  const its = before?.approved ?? before?.waiting;
+  // What was approved of one source is nothing to go by for another that has its name.
+  if (its && !sameSource(its.source, source)) {
+    throw refused(
+      "moved",
+      `${source.from === "github" ? source.repo : source.name} isn't where “${before!.title}” ` +
+        "came from, though it has its name: forget that one first, to bring this.",
+    );
+  }
   const checked = new Date().toISOString();
   for (const copy of [before?.approved, before?.waiting]) {
     const its = copy && await filesIn(ctx, _id, copy.digest);
