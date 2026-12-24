@@ -48,7 +48,6 @@ export const say = defineWords("routines", {
   uses: "Uses",
   runs: "Runs",
   runsGone: "a routine that's gone",
-  onlyWhen: "Only when",
   waitsForEvent: "It runs when that happens.",
   pausedFor: "Paused {when}: {why}",
   changedYours: "{name} changed what it does. It runs as you, without your Personal space or " +

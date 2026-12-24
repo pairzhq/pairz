@@ -898,7 +898,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.on` | On |
 | `routines.onEvent` | When: {events} |
 | `routines.onEventFiltered` | When: {events} (only those that match) |
-| `routines.onlyWhen` | Only when |
 | `routines.onNote` | It runs from the next time that happens. |
 | `routines.or` | {one}, or {other} |
 | `routines.parts` | Fill in |
