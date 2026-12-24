@@ -6,8 +6,9 @@
  * on the fly, so what's measured is Pairz.
  *
  * It prints one line of JSON: RSS and heap used after a full GC once loaded, once started and
- * called once, after `WARM` calls and after `CALLS` (each MCP `tools/call` a new conversation),
- * how many failed, and whether the model catalog was loaded (nothing here resolves a model).
+ * called once, after `WARM` calls, halfway from there and after `CALLS` (each MCP `tools/call` a
+ * new conversation), how many failed, and whether the model catalog was loaded (nothing here
+ * resolves a model).
  *
  *   deno run -A --v8-flags=--expose-gc bench/memory/docs-app.ts [calls]
  *   node --expose-gc bench/memory/docs-app.ts [calls]
@@ -30,9 +31,10 @@ import { identity } from "../../features/identity/mod.ts";
 import { contacts } from "../../features/contacts/mod.ts";
 import { mcp } from "../../features/mcp/mod.ts";
 
-const CALLS = Number(process.argv[2] ?? 200);
+const CALLS = Number(process.argv[2] ?? 350);
 /** Calls before the per-call growth is measured: what the first ones fill (caches, code) aside. */
 const WARM = Math.min(50, CALLS);
+const HALFWAY = WARM + Math.floor((CALLS - WARM) / 2);
 const ORIGIN = "https://docs.example";
 const WORDS = ("runtime feature action collection view processor resource adapter actor space " +
   "contact chat agent tool model store event commit query rule guard schedule").split(" ");
@@ -41,9 +43,12 @@ const WORDS = ("runtime feature action collection view processor resource adapte
 const g = globalThis as any;
 if (typeof g.gc !== "function") throw new Error("run with the GC exposed (--expose-gc)");
 
-/** RSS and heap used (bytes) after a full collection, a few times over. */
+/**
+ * RSS and heap used (bytes) after a full collection, many times over: V8 lets go of code it has
+ * not run lately only after several, and it was in one reading and out of the next.
+ */
 async function reading() {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 12; i++) {
     g.gc();
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -226,11 +231,14 @@ let failed = (await call(runtime, 0)) ? 0 : 1;
 await runtime.idle();
 const started = await reading();
 let warm = started;
+let halfway = started;
 for (let i = 1; i <= CALLS; i++) {
   if (!(await call(runtime, i))) failed++;
-  if (i === WARM) {
+  if (i === WARM || i === HALFWAY) {
     await runtime.idle();
-    warm = await reading();
+    const now = await reading();
+    if (i === WARM) warm = now;
+    else halfway = now;
   }
 }
 await runtime.idle();
@@ -246,11 +254,13 @@ console.log(
   JSON.stringify({
     calls: CALLS,
     warm: WARM,
+    half: HALFWAY,
     failed,
     catalogLoaded,
     loaded,
     started,
     warmed: warm,
+    halfway,
     end,
   }),
 );

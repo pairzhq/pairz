@@ -18,13 +18,16 @@ import { runtime, test } from "../../testing/mod.ts";
 // deno-lint-ignore no-explicit-any
 const g = globalThis as any;
 const MiB = 1024 * 1024;
-const CALLS = 200;
+const CALLS = 350;
 
 /**
  * The bounds, about twice what it measured (2026-11-12, a Mac; Node runs the TypeScript as it is,
  * which costs it ~25 MiB): MiB of RSS and heap used after a full GC once started and called once,
- * KiB of heap each call keeps (calls 50 to 200: the memory store keeps every event), and MiB of
- * RSS after the 200 calls.
+ * KiB of heap each call keeps (the memory store keeps every event), and MiB of RSS after the calls.
+ *
+ * What a call keeps is measured over calls 50 to 200 and again over 200 to 350, and the smaller
+ * counts: V8 takes some 4.5 MiB of its own once, sooner or later, which reads as 30 KiB a call in
+ * the half it falls in. A leak is in both. (2026-12-24, Node on Linux: 16 and 48.)
  *
  *         started RSS   heap   KiB a call   RSS after
  *   Deno       90       11.8      36–41       170
@@ -39,11 +42,13 @@ type Reading = { rss: number; heapUsed: number };
 type Measured = {
   calls: number;
   warm: number;
+  half: number;
   failed: number;
   catalogLoaded: boolean;
   loaded: Reading;
   started: Reading;
   warmed: Reading;
+  halfway: Reading;
   end: Reading;
 };
 
@@ -75,7 +80,10 @@ test({
     const budget = BUDGET[runtime as "deno" | "node"];
     const m = await measure();
     const mib = (bytes: number) => Math.round(bytes / MiB * 10) / 10;
-    const perCall = (m.end.heapUsed - m.warmed.heapUsed) / (m.calls - m.warm) / 1024;
+    const perCall = Math.min(
+      (m.halfway.heapUsed - m.warmed.heapUsed) / (m.half - m.warm),
+      (m.end.heapUsed - m.halfway.heapUsed) / (m.calls - m.half),
+    ) / 1024;
     const said = `${runtime}: started ${mib(m.started.rss)} MiB RSS, ${
       mib(m.started.heapUsed)
     } MiB heap; ${perCall.toFixed(1)} KiB heap a call; ${mib(m.end.rss)} MiB RSS after ${m.calls}`;
