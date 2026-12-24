@@ -525,3 +525,40 @@ test("activity: a turn and its calls, a conversation's upkeep, a session, an app
     await runtime.close();
   }
 });
+
+test("what a use cost is told to platform staff alone: not as a group, nor by filtering on it", async () => {
+  const runtime = await started({ ana: "owner" });
+  const asks: ((who: Actor, asked: { by?: string[]; filter?: Record<string, unknown> }) => Promise<
+    unknown
+  >)[] = [
+    (actor, asked) => runtime.call("usage.org", asked, { actor }),
+    (actor, asked) => runtime.query("usage.totals", asked, { actor }),
+    (actor, { filter }) => runtime.call("usage.activity", { filter }, { actor }),
+  ];
+  try {
+    const [org, own, activity] = asks;
+    for (const by of ["cost", "costs", "costs.input", "saved", "saved.cost", "rated"]) {
+      for (const ask of [org, own]) {
+        await assertRejects(() => ask(person("ana"), { by: [by] }), Error, "Only platform staff");
+      }
+    }
+    for (
+      const filter of [
+        { cost: { $gt: 0.001 } },
+        { $or: [{ type: "none" }, { $and: [{ "costs.input": { $gt: 0.001 } }] }] },
+        { saved: { cost: 1 } },
+      ]
+    ) {
+      for (const ask of asks) {
+        await assertRejects(() => ask(person("ana"), { filter }), Error, "Only platform staff");
+      }
+    }
+    // Prices are everyone's to ask by; costs, staff's.
+    const priced = { filter: { price: { $gt: 0 }, "saved.price": { $exists: false } } };
+    for (const ask of [org, own, activity]) await ask(person("ana"), priced);
+    const { totals } = await org(person("sue", true), { by: ["cost"] }) as { totals: Totals[] };
+    assert(totals.every((t) => Number(t.key.cost) > 0));
+  } finally {
+    await runtime.close();
+  }
+});

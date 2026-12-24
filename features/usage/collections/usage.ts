@@ -12,6 +12,7 @@ import {
   type ReadCollection,
 } from "../../../runtime/mod.ts";
 import { categoriesOf, rollupsOf } from "../lib/settings.ts";
+import { pricesOnly } from "../lib/sight.ts";
 import { priceOnly, totals } from "../lib/totals.ts";
 import { unchargedSince } from "../lib/uncharged.ts";
 
@@ -72,6 +73,7 @@ export default defineCollection<UsageFields>({
         const params = untyped as { filter?: Filter; by?: string[]; units?: string[] };
         // Anyone but the system sees their person's own (an agent, its person's).
         const person = !!ctx.actor && ctx.actor.kind !== "system";
+        if (person) pricesOnly(params);
         const found = await totals(
           records as ReadCollection<UsageRecord>,
           person

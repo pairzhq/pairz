@@ -9,7 +9,7 @@ import { byTypes, type Categories, UPKEEP } from "./categories.ts";
 import { named } from "./names.ts";
 import { type Quantities, round } from "./rate.ts";
 import { categoriesOf } from "./settings.ts";
-import { sight } from "./sight.ts";
+import { pricesOnly, sight } from "./sight.ts";
 
 export type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "plugin" | "other";
 
@@ -308,6 +308,7 @@ export async function activity(
   costs: boolean;
 }> {
   const { all, costs, mine } = await sight(ctx);
+  if (!costs) pricesOnly(input);
   const limit = input.limit ?? 30;
   const categories = categoriesOf(ctx);
   // Things done only, not corrections or calls that failed; yours unless you run it.
