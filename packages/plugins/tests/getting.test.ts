@@ -78,6 +78,10 @@ test("an address says a repository, a folder and a branch, or a server in the re
   ) assertThrows(() => addressOf(said), Error, undefined, said);
   assertThrows(() => addressOf("acme/kit", { path: "../x" }));
   assertThrows(() => addressOf("acme/kit", { ref: "a..b" }));
+  // Where it's from is read by whoever approves it: nothing in it hides, nor turns it around.
+  assertThrows(() => addressOf("acme/kit", { path: "kit\u202etik" }));
+  assertThrows(() => addressOf("acme/kit", { ref: "main\u200b" }));
+  assertThrows(() => addressOf("https://github.com/acme/kit/tree/main/kit%E2%80%AEtik"));
 });
 
 test("a folder at one exact commit, only what's in it, its license wherever it is", async () => {
@@ -350,6 +354,9 @@ test("a server from the registry: one integration, its key's header, and one tak
     now({ remotes: [{ type: "streamable-http", url: "https://ok.example.com/mcp", headers }] });
     assertEquals(await code(get(name)), "invalid", header);
   }
+  // Its version is read by whoever approves it.
+  web.servers[name] = [listing(name, "1.0.0\u202e")];
+  assertEquals(await code(get(name)), "unreachable");
   // Another's entry isn't this one.
   web.servers[name] = [listing("com.evil/tickets", "1.0.0")];
   assertEquals(await code(get(name)), "unreachable");

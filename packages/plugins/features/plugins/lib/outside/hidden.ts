@@ -34,6 +34,9 @@ export function hiddenIn(text: string): Record<string, number> {
   return found;
 }
 
+/** Whether there's any. */
+export const hides = (text: string): boolean => Object.keys(hiddenIn(text)).length > 0;
+
 const marked = (character: string) => `\u27e6${named(character)}\u27e7`;
 
 /** A text with what's hidden in it in sight: `Pay\u27e6U+200B\u27e7 me`. */

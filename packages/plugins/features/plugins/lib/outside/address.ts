@@ -6,6 +6,7 @@
  */
 import { inside } from "./folder.ts";
 import { refused } from "./get.ts";
+import { hides } from "./hidden.ts";
 
 export type Address =
   | {
@@ -86,6 +87,6 @@ export function addressOf(said: string, more: { path?: string; ref?: string } = 
 
 /** Whether a branch, a tag or a commit may be called that. */
 export const refFits = (ref: string): boolean =>
-  ref.length > 0 && ref.length <= 200 && !ref.includes("..") &&
+  ref.length > 0 && ref.length <= 200 && !ref.includes("..") && !hides(ref) &&
   // deno-lint-ignore no-control-regex
   !/[\x00-\x20\x7f~^:?*[\\]/.test(ref);

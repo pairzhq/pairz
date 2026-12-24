@@ -10,7 +10,7 @@ import type { McpLook } from "pairz/features/mcpClient/contract";
 import type { Install } from "../contract.ts";
 import { deciding } from "../lib/outside/approve.ts";
 import { refused } from "../lib/outside/get.ts";
-import { hiddenIn, inSight, plainWords } from "../lib/outside/hidden.ts";
+import { hides, inSight, plainWords } from "../lib/outside/hidden.ts";
 import { filesIn } from "../lib/outside/imports.ts";
 import { outsidePlugin } from "../lib/outside/source.ts";
 import { installsOf } from "../lib/record.ts";
@@ -49,7 +49,7 @@ export default defineAction({
       : await ctx.call<McpLook>("mcp.look", { url: its.url });
     return {
       // A tool whose name hides something couldn't be read by who names it.
-      tools: tools.filter(({ name }) => !Object.keys(hiddenIn(name)).length).map((tool) => ({
+      tools: tools.filter(({ name }) => !hides(name)).map((tool) => ({
         ...tool,
         description: plainWords(inSight(tool.description), 1_500),
       })),

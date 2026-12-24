@@ -7,7 +7,7 @@ import type { Context } from "pairz";
 import { headerProblem } from "pairz/features/mcpClient/contract";
 import type { Address } from "./address.ts";
 import { getter, type Got, jsonOf, refused, settingsOf } from "./get.ts";
-import { plainWords } from "./hidden.ts";
+import { hides, plainWords } from "./hidden.ts";
 import type { Left } from "./left.ts";
 import { headerOf, integrationName, integrationOf } from "./servers.ts";
 import type { Source } from "./source.ts";
@@ -62,7 +62,7 @@ export async function listingOf(ctx: Context, name: string, version = "latest"):
   answered(got);
   const listing = jsonOf(got, host) as Listing;
   const { name: its, version: at } = listing?.server ?? {};
-  if (its !== name || typeof at !== "string") {
+  if (its !== name || typeof at !== "string" || at.length > 255 || hides(at)) {
     throw refused("unreachable", "The MCP registry answered something else than expected.");
   }
   return listing;

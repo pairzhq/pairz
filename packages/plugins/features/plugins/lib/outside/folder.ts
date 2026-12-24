@@ -4,6 +4,7 @@
  * downloaded. Where it comes from (a repository: ./github.ts; a test's plain
  * data) is whoever makes it's business.
  */
+import { hides } from "./hidden.ts";
 
 /** Something in a folder: a file, or what isn't one (a link to another file, another repository). */
 export type Entry = { path: string; size?: number; is: "file" | "link" | "module" };
@@ -30,13 +31,12 @@ export const LIMITS = {
 
 /**
  * A path as it's safe to use: inside its folder, plain, with no link's or
- * another system's tricks in it; undefined for any other.
+ * another system's tricks in it, nor anything hidden; undefined for any other.
  */
 export function inside(path: string): string | undefined {
   const parts = path.replace(/^\.\//, "").replace(/\/+$/, "").split("/");
   const odd = parts.some((part) => part === "" || part === "." || part === "..");
-  // deno-lint-ignore no-control-regex
-  return odd || /[\\\x00-\x1f\x7f]/.test(path) ? undefined : parts.join("/");
+  return odd || /[\\\r\n\t]/.test(path) || hides(path) ? undefined : parts.join("/");
 }
 
 /** A folder held in memory, each file its text. */
