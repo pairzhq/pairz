@@ -1001,17 +1001,19 @@ export async function postgresStore(options: {
     };
   };
 
-  /** Events as VALUES rows (id, type, data, cause, actor, usage, at, i), parameters bound. */
+  /** An event's columns, as VALUES names them, but for its place in the log. */
+  const EVENT = "id, type, data, cause, actor, usage, at";
+  /** An event as those, each as `bind` writes it, typed: a bare NULL in VALUES would be text. */
+  const cells = (e: Stamped, bind: Bind) => {
+    const json = (value: unknown) => `${bind(value ? JSON.stringify(value) : null)}::jsonb`;
+    return `${bind(e.id)}::text, ${bind(e.type)}::text, ${json(e.data)}, ` +
+      `${bind(e.cause ?? null)}::text, ${json(e.actor)}, ${json(e.usage)}, ${bind(e.at)}::text`;
+  };
+  /** Events as VALUES rows, in order (`i`). */
   const rows = (emitted: Stamped[], bind: Bind) =>
     `SELECT * FROM (VALUES ${
-      emitted.map((e, i) =>
-        `(${bind(e.id)}::text, ${bind(e.type)}::text, ${bind(JSON.stringify(e.data))}::jsonb, ` +
-        `${bind(e.cause ?? null)}::text, ${
-          bind(e.actor ? JSON.stringify(e.actor) : null)
-        }::jsonb, ` +
-        `${bind(e.usage ? JSON.stringify(e.usage) : null)}::jsonb, ${bind(e.at)}::text, ${i})`
-      ).join(", ")
-    }) v(id, type, data, cause, actor, usage, at, i)`;
+      emitted.map((e, i) => `(${cells(e, bind)}, ${i})`).join(", ")
+    }) v(${EVENT}, i)`;
   const committedEvents = (
     emitted: Stamped[],
     inserted: { id: string; seq: number }[],
@@ -1052,9 +1054,7 @@ export async function postgresStore(options: {
    * tag the text can't end early, so nothing needs escaping.
    */
   const final = (emitted: Stamped[], positions: Positions, held: Held) => {
-    const text = constant;
-    // Typed, as VALUES rows: a bare NULL there would be text.
-    const nullable = (value?: string) => `${value === undefined ? "NULL" : text(value)}::text`;
+    const text: Bind = (value) => value === null ? "NULL" : constant(String(value));
     const ctes: string[] = [];
     const entries = inOrder(positions).map(([name, seq]) => {
       if (!Number.isSafeInteger(seq)) throw new Error(`Invalid position ${seq}`);
@@ -1082,7 +1082,9 @@ export async function postgresStore(options: {
     }
     if (held.blobs.length) {
       const values = held.blobs.map((b) =>
-        `(${T}, ${text(b.id)}::text, decode(${text(hex(b.data))}, 'hex'), ${nullable(b.type)})`
+        `(${T}, ${text(b.id)}::text, decode(${text(hex(b.data))}, 'hex'), ${
+          text(b.type ?? null)
+        }::text)`
       );
       ctes.push(
         `b AS (INSERT INTO ${t("blobs")} (tenant, id, data, type) VALUES ${values.join(", ")} ` +
@@ -1091,18 +1093,8 @@ export async function postgresStore(options: {
     }
     const head = ctes.length ? `WITH ${ctes.join(", ")} ` : "";
     if (!emitted.length) return `${head}SELECT 1`;
-    const values = emitted.map((e, i) =>
-      `(${text(e.id)}::text, ${text(e.type)}::text, ${text(JSON.stringify(e.data))}::jsonb, ` +
-      `${nullable(e.cause)}, ${e.actor ? text(JSON.stringify(e.actor)) : "NULL"}::jsonb, ` +
-      `${e.usage ? text(JSON.stringify(e.usage)) : "NULL"}::jsonb, ${text(e.at)}::text, ${i})`
-    );
-    return `${head}${
-      appending(
-        `SELECT * FROM (VALUES ${values.join(", ")}) v(id, type, data, cause, actor, usage, at, i)`,
-        "x.i",
-        take(emitted.length),
-      )
-    } RETURNING seq, id`;
+    const events = appending(rows(emitted, text), "x.i", take(emitted.length));
+    return `${head}${events} RETURNING seq, id`;
   };
 
   /**
@@ -1400,17 +1392,8 @@ export async function postgresStore(options: {
         ),
       );
       if (emits.length) {
-        const values = emits.map((e) =>
-          `(${e.i}, 0, ${bind(e.id)}::text, ${bind(e.type)}::text, ` +
-          `${bind(JSON.stringify(e.data))}::jsonb, ${bind(e.cause ?? null)}::text, ` +
-          `${bind(e.actor ? JSON.stringify(e.actor) : null)}::jsonb, ` +
-          `${bind(e.usage ? JSON.stringify(e.usage) : null)}::jsonb, ${bind(e.at)}::text)`
-        );
-        sources.push(
-          `SELECT * FROM (VALUES ${
-            values.join(", ")
-          }) e(grp, ord, id, type, data, cause, actor, usage, at)`,
-        );
+        const values = emits.map((e) => `(${e.i}, 0, ${cells(e, bind)})`).join(", ");
+        sources.push(`SELECT * FROM (VALUES ${values}) e(grp, ord, ${EVENT})`);
       }
       if (c.blobs.length) {
         const values = c.blobs.map((b) =>
