@@ -7,7 +7,7 @@
  */
 import { type ReactNode, useState } from "react";
 import { Button, Card, Checkbox, CodeBlock, ConfirmDialog, Notice } from "pairz/web";
-import { formatList } from "pairz/web/words";
+import { formatList, sayText } from "pairz/web/words";
 import type { Asks, Named, Offer, Shown, Update } from "../../contract.ts";
 import { actsSaid, chargeSaid, fieldSaid, kindSaid, type Where } from "./said.ts";
 import { say } from "./words.ts";
@@ -23,7 +23,7 @@ const Parts = ({ title, parts }: { title: string; parts: Named[] }): ReactNode =
     : null;
 
 /** What it reaches or charges past what was agreed to. */
-function Asked({ asks, shown }: { asks: Asks; shown: Shown }): ReactNode {
+export function Asked({ asks, shown }: { asks: Asks; shown: Shown }): ReactNode {
   const said = (charge: Asks["usual"][number]) => chargeSaid(charge, shown.adds.boards);
   const more = [...asks.tools, ...asks.agents, ...asks.events];
   return (
@@ -37,12 +37,16 @@ function Asked({ asks, shown }: { asks: Asks; shown: Shown }): ReactNode {
         {asks.charges.map(({ now, before }) => (
           <li key={now.name}>
             {before
-              ? say("asksPrice", { name: now.title, price: said(now), before: said(before) })
-              : say("asksNewPrice", { name: now.title, price: said(now) })}
+              ? say("asksPrice", {
+                name: sayText(now.title),
+                price: said(now),
+                before: said(before),
+              })
+              : say("asksNewPrice", { name: sayText(now.title), price: said(now) })}
           </li>
         ))}
         {asks.usual.map((charge) => (
-          <li key={charge.name}>{say("asksUsual", { name: charge.title })}</li>
+          <li key={charge.name}>{say("asksUsual", { name: sayText(charge.title) })}</li>
         ))}
       </ul>
     </Notice>

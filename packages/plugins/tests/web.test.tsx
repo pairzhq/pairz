@@ -12,6 +12,7 @@ import { test } from "pairz/testing";
 import type { Imported, ImportLeftWhy, Listed, Offer, Shown, Update } from "../contract.ts";
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
+import { Asked } from "../features/plugins/lib/web/changing.tsx";
 import { Choices } from "../features/plugins/lib/web/start.tsx";
 import {
   between,
@@ -294,6 +295,48 @@ test("one from outside says so to everyone, whatever it calls itself", () => {
   const list = (one: Listed) => html(<PluginList plugins={[one]} space="s1" records={[]} />);
   assertStringIncludes(list({ ...listed, outside: "zz@s1" }), "From outside");
   assertFalse(list(listed).includes("From outside"));
+});
+
+test("what a plugin says of itself shows in the app's words, where it gives them", () => {
+  const restore = setWords({
+    "text.Zyx": "Descreve",
+    "text.Go.": "Comece.",
+    "text.Dd": "Por card",
+    "text.Bb": "IA",
+  });
+  try {
+    const agent = { id: "e", name: "Rex", description: "Zyx" };
+    const started = {
+      plugins: [{
+        plugin: "a",
+        title: "A",
+        description: "Zyx",
+        state: "installed" as const,
+        start: "Go.",
+        agents: [agent],
+      }],
+      others: [{ plugin: "f", title: "F", description: "Zyx" }],
+    };
+    for (
+      const [drawn, words, times] of [
+        [html(<PluginList plugins={[listed]} space="s1" records={[]} />), "Descreve", 1],
+        [html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />), "Descreve", 1],
+        // Its own, its agent's and its skill's.
+        [screen(THERE), "Descreve", 3],
+        [screen(THERE), "Comece.", 1],
+        [screen(THERE), "Por card", 1],
+        [html(<Asked asks={UPDATE.asks!} shown={shown()} />), "Por card", 1],
+        [html(<Asked asks={UPDATE.asks!} shown={shown()} />), "IA", 1],
+        [html(<StartedWith started={started} call={never} space="s1" />), "Descreve", 3],
+        [html(<StartedWith started={started} call={never} space="s1" />), "Comece.", 1],
+      ] as const
+    ) {
+      assertEquals(drawn.split(words).length - 1, times, words);
+      assertFalse(/Zyx|Go\.|Dd|Bb/.test(drawn), drawn);
+    }
+  } finally {
+    restore();
+  }
 });
 
 test("with every word replaced, plugins show no English of their own", () => {

@@ -27,7 +27,7 @@ import {
   type Tone,
 } from "pairz/web";
 import { ORG } from "pairz/features/spaces/contract";
-import { formatList } from "pairz/web/words";
+import { formatList, sayText } from "pairz/web/words";
 import type { Install, Listed, Shown, State } from "../../contract.ts";
 import { actsSaid, chargeSaid, counted, type Where, whereOf } from "./said.ts";
 import { Offers, RemoveDialog, UpdateDialog } from "./changing.tsx";
@@ -152,7 +152,7 @@ export function PluginList(
   };
   const typed = words.trim().toLowerCase();
   const found = plugins.filter((one) =>
-    `${one.title} ${one.description ?? ""}`.toLowerCase().includes(typed)
+    `${one.title} ${sayText(one.description ?? "")}`.toLowerCase().includes(typed)
   );
   return (
     <>
@@ -184,7 +184,9 @@ export function PluginList(
                     >
                       {one.title}
                     </ItemLink>
-                    {one.description ? <p className="plugins-about">{one.description}</p> : null}
+                    {one.description
+                      ? <p className="plugins-about">{sayText(one.description)}</p>
+                      : null}
                     <span className="plugins-meta">
                       <StateBadge
                         state={one.state}
@@ -361,7 +363,7 @@ const Charges = ({ shown }: { shown: Shown }): ReactNode => (
   <dl className="plugins-charges">
     {shown.charges.map((charge) => (
       <div key={charge.name}>
-        <dt>{charge.title}</dt>
+        <dt>{sayText(charge.title)}</dt>
         <dd>{chargeSaid(charge, shown.adds.boards)}</dd>
       </div>
     ))}
@@ -404,7 +406,7 @@ export function PluginScreen(
         <Mark icon={shown.icon} size={22} />
         <div className="plugins-text">
           <h2>{shown.title}</h2>
-          {shown.description ? <p className="plugins-about">{shown.description}</p> : null}
+          {shown.description ? <p className="plugins-about">{sayText(shown.description)}</p> : null}
           <span className="plugins-meta">
             <StateBadge
               state={state}
@@ -522,7 +524,7 @@ export function PluginScreen(
               )
               : null}
           >
-            {shown.start}
+            {shown.start && sayText(shown.start)}
           </Notice>
         )
         : null}
@@ -538,7 +540,7 @@ export function PluginScreen(
                 kind={say("kindAgent")}
                 icon="bot"
                 name={one.name}
-                about={one.description}
+                about={one.description && sayText(one.description)}
                 {...page("agent", one.id, "")}
               />
             ))}
@@ -548,7 +550,7 @@ export function PluginScreen(
                 kind={say("kindSkill")}
                 icon="sparkles"
                 name={one.name}
-                about={one.description}
+                about={one.description && sayText(one.description)}
                 {...page("skill", one.id)}
               />
             ))}

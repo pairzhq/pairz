@@ -18,7 +18,7 @@ import {
   zoneName,
   zones,
 } from "../schedule.ts";
-import { DAYS, EVERY, givenOf, KIND_NAMES, type Picking, whenSaid } from "./routines.ts";
+import { DAYS, eventSaid, EVERY, givenOf, KIND_NAMES, type Picking, whenSaid } from "./routines.ts";
 import { say } from "./words.ts";
 
 /** What the picker says now: the schedule it makes, or what's wrong. */
@@ -229,10 +229,10 @@ function Events(
   return (
     <>
       <div className="picker-events" role="group" aria-label={say("startsOn")}>
-        {starts.map(({ type, title }) => (
+        {starts.map(({ type }) => (
           <Checkbox
             key={type}
-            label={title}
+            label={eventSaid(type, starts)}
             checked={value.on.includes(type)}
             disabled={disabled}
             onChange={(event) =>

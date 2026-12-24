@@ -11,6 +11,7 @@ import { aboutOf, filled, filledIn } from "../lib/about.ts";
 import { chatTitle, nameFrom } from "../lib/routines.ts";
 import { normalize, oftenPerDay, type Schedule } from "../lib/schedule.ts";
 import {
+  eventSaid,
   EXAMPLES,
   givenOf,
   picking,
@@ -20,6 +21,7 @@ import {
   threadPath,
   whenSaid,
 } from "../lib/web/routines.ts";
+import { setWords } from "../../../hosts/web/words.ts";
 import { test } from "../../../testing/mod.ts";
 
 test("a run's chat: named by its template, in its timezone; a frequent one says how many", () => {
@@ -127,6 +129,17 @@ test("what starts a routine, in words, in the picker, and as it's saved", () => 
     "When: A card is added, or a card changes (only those that match)",
   );
   assertEquals(whenSaid({ kind: "event", on: ["order.paid"] }, starts), "When: order.paid");
+  // The app says its events' titles once, and gives them in another language with its words.
+  const restore = setWords({ "text.A card is added": "Um card novo" });
+  try {
+    assertEquals(eventSaid("card.created", starts), "Um card novo");
+    assertEquals(
+      whenSaid({ kind: "event", on: ["card.created"] }, starts),
+      "When: Um card novo",
+    );
+  } finally {
+    restore();
+  }
   assertEquals(
     whenSaid({ kind: "daily", time: "09:00", timezone: "UTC" }, starts, {
       locale: "en-US",

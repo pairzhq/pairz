@@ -16,6 +16,8 @@ import type { ListedRoutine, RoutineRun } from "../contract.ts";
 import { routinesView } from "../lib/web/list.tsx";
 import { newRoutineView } from "../lib/web/new.tsx";
 import { routineView } from "../lib/web/page.tsx";
+import { SchedulePicker } from "../lib/web/picker.tsx";
+import { picking } from "../lib/web/routines.ts";
 
 const at = "2026-11-02T09:00:00.000Z";
 const starts = [{ type: "card.updated", title: "A card changes" }];
@@ -189,5 +191,19 @@ test("every new word is the app's to say", () => {
     assertEquals(left, []);
   } finally {
     back();
+  }
+});
+
+test("the picker offers the app's events by its own words for them", () => {
+  const restore = setWords({ "text.A card changes": "Um card muda" });
+  try {
+    const { schedule } = routine({});
+    const drawn = renderToStaticMarkup(
+      <SchedulePicker value={picking("UTC", schedule)} starts={starts} onChange={() => {}} />,
+    );
+    assertStringIncludes(drawn, "Um card muda");
+    assert(!drawn.includes("A card changes"));
+  } finally {
+    restore();
   }
 });

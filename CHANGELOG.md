@@ -144,19 +144,21 @@
   server from the registry: `plugin.import` with its address. It's turned into a plugin of ours,
   waits for the org's owners and admins, who read it whole and approve that exact copy and the tools
   it may use, and is then installed like any other. It never has prices, and its agents are held to
-  less. A newer version waits for a yes of its own. See the guide's
+  less. A newer version waits for a yes of its own. A commit has to be in the repository's main
+  branch, since GitHub also answers for anyone's fork of it. See the guide's
   [From outside](docs/guides/plugins.md#from-outside).
 - **Finding MCP servers.** `plugin.search` looks in the MCP registry by words. An app with many orgs
   keeps one copy of its list, read again each hour (`mcpRegistry: {}` in the `directory` resource of
-  `@pairz/directory`). A server the registry takes down leaves the search, and the orgs that have it
-  are told.
+  `@pairz/directory`). A server the registry takes down leaves the search, isn't approved or
+  installed any more, and the orgs that have it are told.
 - **`mcp.look`** shows the tools of an MCP server to whoever decides on it: before it's installed,
   as it tells anyone, or after, with those its entry doesn't let.
 - **An integration can say where its key goes.** `mcp.add` takes `header: { name, format }`, for an
   MCP server that wants a key as `X-API-Key: …` or `Authorization: Token {key}`. A key pasted in
   `mcp.connect` goes there, and nowhere else; without it, it's `Authorization: Bearer`, as before.
-  On the web, connecting one that takes a key asks for it. Another header signs out those who gave a
-  key for the old one.
+  On the web, connecting one that takes a key asks for it. Another header, or none (`header: null`),
+  signs out those who gave a key for the old one. `headerProblem`, in the feature's contract, says
+  why a key can't go in one.
 - **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's
   description, its language, whether it asks search engines not to list it (a robots meta or the
   `X-Robots-Tag` header), its header, main and footer text, its forms with their fields and where
@@ -284,6 +286,9 @@
   of `<`, and 4 times that for each doubling, with nothing else running meanwhile, `timeout`
   included. It now goes over a page once: about a second at most for 2 MB.
 - **PostgreSQL: commits at the same moment no longer deadlock** on the positions they save.
+- **The events that start routines show in the app's words.** Their titles, and what plugins say of
+  themselves (descriptions, first words, prices' titles), go through `sayText`: an app gives them in
+  another language as `"text.A card changes": "Um card muda"`.
 
 ### What breaks for apps
 

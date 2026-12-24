@@ -7,6 +7,7 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Button, Card, Dialog, go, Notice } from "pairz/web";
+import { sayText } from "pairz/web/words";
 import type { Listed, Shown } from "../../contract.ts";
 import { type Call, useList, wordsOf } from "./load.ts";
 import { InstallDialog, Mark } from "./plugins.tsx";
@@ -80,7 +81,7 @@ export const Choices = (
           <Mark icon={one.icon} size={18} />
           <div className="plugins-text">
             <span className="plugins-name">{one.title}</span>
-            {one.description ? <p className="plugins-about">{one.description}</p> : null}
+            {one.description ? <p className="plugins-about">{sayText(one.description)}</p> : null}
             <span className="plugins-meta">
               <span>{counted(one.adds)}</span>
               {one.charges ? <span>{say("hasPrices")}</span> : null}

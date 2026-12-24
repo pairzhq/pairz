@@ -8,6 +8,7 @@
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
 import { describe, type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
+import { sayText } from "../../../../hosts/web/words.ts";
 import { say } from "./words.ts";
 
 /** A routine's page, where the person is; `edit`, open to change it. */
@@ -47,9 +48,9 @@ export function standingOf(
   return { key: "set", label: "On", tone: "success" };
 }
 
-/** An event that starts routines, as people read it: by its title, else its type. */
+/** An event that starts routines, as people read it: by its title, in the app's words, else its type. */
 export const eventSaid = (type: string, starts: Starts[]): string =>
-  starts.find((e) => e.type === type)?.title ?? type;
+  sayText(starts.find((e) => e.type === type)?.title ?? type);
 
 /** When a routine runs, in words: its schedule's (`describe`), or what starts it, by its title. */
 export function whenSaid(

@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { Avatar, Button, Card, go, Notice } from "pairz/web";
+import { sayText } from "pairz/web/words";
 import type { Started } from "../../contract.ts";
 import type { Call } from "./load.ts";
 import { Mark } from "./plugins.tsx";
@@ -32,7 +33,7 @@ export function StartedWith(
             <Mark icon={one.icon} size={22} />
             <div className="plugins-text">
               <h2>{one.title}</h2>
-              {one.description ? <p className="plugins-about">{one.description}</p> : null}
+              {one.description ? <p className="plugins-about">{sayText(one.description)}</p> : null}
               {one.from
                 ? <span className="plugins-meta">{say("by", { maker: one.from })}</span>
                 : null}
@@ -48,7 +49,7 @@ export function StartedWith(
                       <div className="plugins-text">
                         <span className="plugins-name">{agent.name}</span>
                         {agent.description
-                          ? <p className="plugins-about">{agent.description}</p>
+                          ? <p className="plugins-about">{sayText(agent.description)}</p>
                           : null}
                       </div>
                     </li>
@@ -60,7 +61,7 @@ export function StartedWith(
           {one.state === "installing"
             ? <Notice tone="info" role="status">{say("arriving")}</Notice>
             : one.start
-            ? <Notice tone="success" title={say("first")}>{one.start}</Notice>
+            ? <Notice tone="success" title={say("first")}>{sayText(one.start)}</Notice>
             : null}
         </section>
       ))}
@@ -75,7 +76,9 @@ export function StartedWith(
                     <Mark icon={one.icon} size={18} />
                     <div className="plugins-text">
                       <span className="plugins-name">{one.title}</span>
-                      {one.description ? <p className="plugins-about">{one.description}</p> : null}
+                      {one.description
+                        ? <p className="plugins-about">{sayText(one.description)}</p>
+                        : null}
                     </div>
                     <Button
                       size="sm"
