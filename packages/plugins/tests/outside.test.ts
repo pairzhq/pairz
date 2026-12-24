@@ -57,7 +57,7 @@ test("a plugin written for Claude Code: what's ours comes, and all the rest is s
     "agents/checker.md": "---\nname: checker\ndescription: Checks\ntools: Read, Bash\n" +
       "model: opus\ncolor: red\n---\n\nCheck {{agent.x}} and {{agents}}.\n",
     "commands/git/ship.md":
-      "---\nallowed-tools: Bash(git:*)\n---\n\n# Ship\n\nShip what's ready.\n",
+      "---\nallowed-tools: Bash(git:*)\nhooks:\n  PreToolUse:\n    - matcher: Bash\n---\n\n# Ship\n\nShip what's ready.\n",
     ".mcp.json": JSON.stringify({
       mcpServers: {
         "My Search!": {
@@ -112,6 +112,7 @@ test("a plugin written for Claude Code: what's ours comes, and all the rest is s
     "README.md: unused",
     "agents/checker.md: tools",
     "bin: nomatch",
+    "commands/git/ship.md: guard",
     "commands/git/ship.md: tools",
     "docs/: unused",
     "hooks: guard",

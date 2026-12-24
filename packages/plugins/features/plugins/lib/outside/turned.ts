@@ -179,9 +179,23 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       if (!taken.includes(one) && !(one in {})) return one;
     }
   };
-  /** Another app's tools and model, which a file asks for by its own names. */
-  const theirTools = (what: string, fields: Record<string, string>) => {
-    const asked = ["tools", "allowed-tools", "disallowedTools", "model", "permissionMode"]
+  /** Code its own app runs as things happen: said with its events, and that a protection is gone where it was one. */
+  const hooked = (what: string, events: string[]) => {
+    const guards = events.some((event) => GUARDS.has(event));
+    // One nobody could read may have been there to stop something.
+    leave(what, guards || !events.length ? "guard" : "hook", events.join(", "));
+  };
+  /** Another app's tools and model, which a file asks for by its own names; and its hooks. */
+  const theirs = (what: string, fields: Record<string, string>) => {
+    if (fields.hooks) hooked(what, fields.hooks.match(/\b[A-Z][A-Za-z]+(?=:)/g) ?? []);
+    const asked = [
+      "tools",
+      "allowed-tools",
+      "disallowedTools",
+      "disallowed-tools",
+      "model",
+      "permissionMode",
+    ]
       .filter((field) => fields[field]).map((field) =>
         `${field}: ${plainWords(fields[field], 200)}`
       );
@@ -242,7 +256,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
     if (text === undefined) return;
     const { fields } = frontMatter(text);
     const { name, description, instructions } = parseSkillMd(text);
-    theirTools(file, fields);
+    theirs(file, fields);
     const mine = under(at).filter((path) => at || !told.has(path));
     await skill({
       what: file,
@@ -302,7 +316,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
 
   const command = async (what: string, name: string, text: string, about?: unknown) => {
     const { fields, body } = frontMatter(text);
-    theirTools(what, fields);
+    theirs(what, fields);
     const words = plainWords(about, SKILL_LIMITS.description) || fields.description ||
       plainWords(firstWords(body), 300) || asTitle(name);
     await skill({ what, name, description: words, body });
@@ -333,7 +347,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       leave(path, "unfit", "It has no instructions.");
       continue;
     }
-    theirTools(path, fields);
+    theirs(path, fields);
     // Its description says whom to ask for what, in a line; its instructions stay whole.
     const description = plainWords(fields.description, 500);
     if (description.endsWith("…")) {
@@ -395,9 +409,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   for (const path of hookFiles) await hooksOf(path);
   await hooksOf(said.hooks);
   if (events.size || hookFiles.length || said.hooks !== undefined || under("hooks").length) {
-    const guards = [...events].filter((event) => GUARDS.has(event));
-    // One nobody could read may have been there to stop something.
-    leave("hooks", guards.length || !events.size ? "guard" : "hook", [...events].join(", "));
+    hooked("hooks", [...events]);
     for (const path of under("hooks")) told.add(path);
   }
 
