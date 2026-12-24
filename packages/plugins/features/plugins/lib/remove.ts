@@ -48,6 +48,8 @@ async function clear(
     for (const kind of [...KINDS].reverse().filter((one) => !one.lasting && only(one))) {
       const { kind: name } = kind;
       for (const key of Object.keys(record.parts[name] ?? {})) {
+        // Another run took it meanwhile.
+        if (record.parts[name]?.[key] === undefined) continue;
         const part = nameOf(name, key);
         at(part);
         if (!discard.includes(part) && await keeps(ctx, kind, key, record)) {

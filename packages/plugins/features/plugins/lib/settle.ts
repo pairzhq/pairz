@@ -261,6 +261,8 @@ export async function settle(
     // What this version hasn't goes, but what someone changed, which is theirs now.
     for (const [kind, key] of recorded(record)) {
       if (kind.lasting || all.some((one) => one.kind === kind && one.part.key === key)) continue;
+      // Another run took it meanwhile.
+      if (record.parts[kind.kind]?.[key] === undefined) continue;
       at(nameOf(kind.kind, key));
       if (!await changedSince(ctx, kind, key, record)) await takeAway(ctx, kind, key, record);
       record = await save(ctx, _id, (now) => forgotten(now, kind.kind, key), state);
