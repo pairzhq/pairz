@@ -170,34 +170,26 @@ export async function ask<A extends Ask>(ctx: Asker, given: A): Promise<true | s
     ...(outside ? { outside } : {}),
     ...(staff ? { staff } : {}),
   };
-  if (run) {
+  if (call) {
+    // A turn asks as itself: what it asks, the person sees as the agent's question, and answers on
+    // its card; the turn waits for that answer, then runs this call again. A run just waits.
+    const asked = run
+      ? { run: run.id }
+      : { question: await question(ctx, { to: a.for, text: words }) };
     if (!mine) {
       await approvals.insertOne({
         ...kept,
-        call: run.callId,
-        run: run.id,
-        status: "pending",
-        at: new Date().toISOString(),
-      });
-    }
-    return `Waiting for ${owner}'s yes to ${doing}: ${a.detail}`;
-  }
-  if (turn) {
-    // Asked as itself: what it asks, the person sees as the agent's question, and answers on its
-    // card; the turn waits for that answer, then runs this call again.
-    const asked = await question(turn, { to: a.for, text: words });
-    if (!mine) {
-      await approvals.insertOne({
-        ...kept,
-        call: turn.callId,
-        question: asked,
+        call: call.callId,
+        ...asked,
         status: "pending",
         at: new Date().toISOString(),
       });
     }
     // A question on their card, not a refusal: it goes on once they answer.
-    return `Waiting for ${owner}'s yes to ${doing}: ${a.detail}\n` +
-      "It's a question on a card in this conversation: you go on once it's answered.";
+    return `Waiting for ${owner}'s yes to ${doing}: ${a.detail}` +
+      (run
+        ? ""
+        : "\nIt's a question on a card in this conversation: you go on once it's answered.");
   }
   const waiting = await approvals.findOne({
     ...scope,
