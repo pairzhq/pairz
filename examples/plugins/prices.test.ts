@@ -441,7 +441,9 @@ test("nobody writes a plugin's prices, or reads what they cost: not REST, not an
           headers: { "content-type": "application/json", [TEST_ACTOR]: JSON.stringify(actor) },
         }),
       );
-    const rules = await rt.call<{ _id: string }[]>("test.all", { collection: "priceRule" });
+    const rules = await rt.call<{ _id: string; install: string }[]>("test.all", {
+      collection: "priceRule",
+    });
     const id = encodeURIComponent(rules[0]._id);
     const rule = { plugin: "x", install: "x", order: 0, installedAt: "", use: {}, price: 0 };
     for (const actor of [ana, bob, staff]) {
@@ -459,6 +461,14 @@ test("nobody writes a plugin's prices, or reads what they cost: not REST, not an
       }
     }
     assertEquals(await rt.call("test.all", { collection: "priceRule" }), rules);
+    // Nor what the install keeps of them: a hash of a price is as good as the price, tried enough.
+    const kept = await outside(
+      "GET",
+      `collections/pluginInstall/${encodeURIComponent(rules[0].install)}`,
+      ana,
+    ).then((answer) => answer.json());
+    assertEquals(kept.plugin, "reviews");
+    for (const field of ["agreed", "hashes", "said", "tried"]) assertEquals(kept[field], undefined);
     // How the prices went is staff's to see.
     assertEquals((await failed(rt.call("usage.prices", {}, { actor: ana }))).code, "forbidden");
   });

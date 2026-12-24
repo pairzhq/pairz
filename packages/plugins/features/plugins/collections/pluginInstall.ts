@@ -5,7 +5,9 @@
  * it, which tells a part someone changed since, and what whoever installed
  * it said yes to. It's its space's: everyone there reads it, and those who
  * manage the space change it, by `plugin.install`, `plugin.update` and
- * `plugin.remove`, which leaves it saying what stays. The whole org's
+ * `plugin.remove`, which leaves it saying what stays. But its hashes, which
+ * only these Actions read: a hash of a price that says what it costs the
+ * business tells it to whoever tries enough of them. The whole org's
  * say which agents join its new spaces (`team`, which spaces reads: its
  * `orgTeams` resource), and which of them the org took off.
  */
@@ -54,4 +56,7 @@ interface InstallFields {
   [field: string]: unknown;
 }
 
-export default defineCollection<InstallFields>({ indexes: [["space"]] });
+export default defineCollection<InstallFields>({
+  indexes: [["space"]],
+  private: ["agreed", "hashes", "said", "tried"],
+});
