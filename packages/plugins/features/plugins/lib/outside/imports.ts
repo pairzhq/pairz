@@ -11,7 +11,7 @@ import { ORG } from "pairz/features/spaces/contract";
 import type { CopyDoc } from "../../collections/pluginCopy.ts";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
 import type { Plugin } from "../plugin.ts";
-import { hashOf, installsOf, plain } from "../record.ts";
+import { hashOf, installsIn, plain } from "../record.ts";
 import { settingsOf } from "./get.ts";
 import { outsidePlugin } from "./source.ts";
 
@@ -128,7 +128,7 @@ export async function brought(ctx: Context, space: string, name?: string): Promi
   if (space === ORG || !settingsOf(ctx)) return [];
   const records = await importsOf(ctx).find({ space, ...(name ? { plugin: name } : {}) });
   const there = records.some((one) => one.gone)
-    ? (await installsOf(ctx.as()).find({ space, state: { $ne: "removed" } })).map(({ _id }) => _id)
+    ? (await installsIn(ctx.as(), { space })).map(({ _id }) => _id)
     : [];
   const all = await Promise.all(
     records.map((one) =>

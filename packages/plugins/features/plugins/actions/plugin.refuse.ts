@@ -6,11 +6,10 @@
  * isn't installed.
  */
 import { defineAction, inPerson } from "pairz";
-import type { Install } from "../contract.ts";
 import { importFor } from "../lib/outside/approve.ts";
 import { refused } from "../lib/outside/get.ts";
 import { changed } from "../lib/outside/imports.ts";
-import { installsOf } from "../lib/record.ts";
+import { installsIn } from "../lib/record.ts";
 
 export default defineAction({
   description: "Refuses what waits of a plugin brought from outside, or forgets the plugin",
@@ -34,11 +33,13 @@ export default defineAction({
       );
       return { import: _id, state: "approved" };
     }
-    const install = await installsOf(ctx.as()).findOne({ _id }) as Install | null;
-    if (approved && install && install.state !== "removed") {
-      throw refused("invalid", `“${record.title}” is installed here: remove it first.`);
-    }
-    await changed(ctx, _id, (imports) => imports.deleteOne({ _id }));
+    await changed(ctx, _id, async (imports, db) => {
+      // Read in the commit that forgets it: an install at the same moment comes before, or after.
+      if ((await installsIn({ db }, { _id })).length) {
+        throw refused("invalid", `“${record.title}” is installed here: remove it first.`);
+      }
+      await imports.deleteOne({ _id });
+    });
     return { import: _id, state: "gone" };
   },
 });

@@ -88,6 +88,7 @@
   an hour at most (`resources: { routines: { runsPerHour } }`).
 - **A routine paused by something else says why** (`routine.pause { why }`, `pausedFor`).
 - **A Processor may hear the events a resource names:** `on: { resource: "routineEvents" }`.
+- `bodyOf(response, most)` reads a response within a limit, as it does a request.
 - `pairz` exports `matches`, `checkFilter` and `valueAt`: a filter's reading, as Processors do it.
 - **A board's column starts work when a card enters it** (`@pairz/work`, `columnActions` and
   `columnActionsWeb`, beside `boards` and Pairz's `routines`). "When a card enters", in a column's
@@ -123,7 +124,8 @@
 - **What a new org starts with** (`@pairz/plugins`). `pluginDefaults: { org: "crew" }` names the
   plugin that's installed by itself as a new org first opens. In an org made from a partner's link
   it's the partner's plugin instead, when the app offers it and it's approved for them. The first
-  page never waits for it, and one cut short goes on. An org from before gets none by itself.
+  page never waits for it, and one that fails is tried again. An org from before gets none by
+  itself.
 - **A plugin for the whole org,** installed once by its owners and admins (`plugin.install` with
   `space: "*"`, or the org's page). Its skills and integrations are kept once, and its agents work
   in every space and in new ones. A space turns it on for a board, routines and prices of its own.
@@ -168,7 +170,7 @@
   `X-Robots-Tag` header), its header, main and footer text, its forms with their fields and where
   they send, its images with their descriptions, and every link with its words, its real address
   (`tel:`, `mailto:` and `#` ones too) and where on the page it is. It comes in parts and counts
-  towards `readsPerTurn` as before. Without `details` the answer is what it was.
+  towards `readsPerTurn` as before.
 - **Partners and their links** (`@pairz/directory`). Staff make an org a partner in the console's
   new Partners tab, with a link of its own, `/join/<name>`. Whoever signs up from it gets a personal
   org that's the partner's, and so is the first team org they make. That's saved as the org is made
@@ -190,8 +192,9 @@
   back with it.
 - **Paying partners** (`@pairz/directory`). The console's new Payouts tab shows what each month pays
   each partner, worked out over every org it brought, less what was paid. Staff approve the exact
-  amounts, and each partner is paid once a month. Off until an app sets `directory.payouts` and
-  `operations.shares`. See [paying partners](docs/guides/many-orgs.md#paying-partners).
+  amounts, and each partner is paid once a month. Who said where a partner's money goes is on
+  record. Off until an app sets `directory.payouts` and `operations.shares`. See
+  [paying partners](docs/guides/many-orgs.md#paying-partners).
 - **`stripePayouts`** (`@pairz/billing`) sends them with Stripe's Global Payouts. It hasn't been run
   against Stripe: it's written from the public documentation and tested with a stand-in.
 - **A Partner tab** in the settings of an org that's a partner: its link, its default plugin, its
@@ -246,6 +249,9 @@
 - **An agent's prompt names only the agents who work where the chat is.** One that spoke in it and
   has left the space since isn't listed as there.
 - A space's agents are listed with all of the app's before those people made.
+- **An agent of the org's team joins every space, or leaves them, in one write.** The log has a
+  `member.created` or `member.deleted` for each space, as before, and no `member.set` or
+  `member.remove` call.
 - **A payment's `amount` is what was paid**, after its coupon and before tax. A plan's was its price
   before the coupon. Payments kept before stay as they were.
 - **A bank's inquiry about a charge takes no credits back.** It used to, for good. They go when the
@@ -290,6 +296,8 @@
 - **A page written to be slow no longer holds the process.** `read_page` took 9 seconds over 100 kB
   of `<`, and 4 times that for each doubling, with nothing else running meanwhile, `timeout`
   included. It now goes over a page once: about a second at most for 2 MB.
+- **`read_page` keeps what follows a plain `<`** ("if a < b" lost its text up to the next `>`), and
+  reads accented letters written as names (`&ccedil;`).
 - **PostgreSQL: commits at the same moment no longer deadlock** on the positions they save.
 - **The events that start routines show in the app's words.** Their titles, and what plugins say of
   themselves (descriptions, first words, prices' titles), go through `sayText`: an app gives them in
@@ -341,8 +349,8 @@
   invoices. Without that, a refund answers 500 and Stripe sends it again for days.
 - Stop recording plans' refunds by hand: they would count twice.
 - An API key can't make, change or schedule a routine: a person does, signed in.
-- `agreed`, `hashes`, `said` and `tried` of a `pluginInstall` are private: a query doesn't answer
-  them. `plugin.get` says what it charges.
+- `agreed`, `hashes` and `said` of a `pluginInstall` are private: a query doesn't answer them.
+  `plugin.get` says what it charges.
 
 ## 1.0.0-rc.119 — 2026-12-23
 
