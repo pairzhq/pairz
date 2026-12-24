@@ -25,16 +25,22 @@ export const fold = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[\s_-]+/g, " ")
     .trim();
 
-/** A new column's id, from its name, free among `taken`: `qa`, then `qa-2`. */
-export function columnId(name: string, taken: Iterable<string>): string {
+/**
+ * An id from a name, free among `taken`: `qa`, then `qa-2`; from `otherwise` when the name has
+ * nothing to make one of ("✨").
+ */
+export function idFrom(name: string, taken: Iterable<string>, otherwise: string): string {
   const used = new Set(taken);
   const base = fold(name).replace(/[^a-z0-9 ]+/g, "").trim().replace(/ +/g, "-").slice(0, 24) ||
-    "column";
+    otherwise;
   for (let n = 1;; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     if (!used.has(id)) return id;
   }
 }
+
+/** A new column's id. */
+export const columnId = (name: string, taken: Iterable<string>) => idFrom(name, taken, "column");
 
 /** Columns from their names alone (a new board's own), each with an id. */
 export function columnsNamed(names: string[]): Column[] {

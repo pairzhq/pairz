@@ -1,9 +1,10 @@
 /**
  * What boards' tools for agents share (`resources/tools/`), wherever their
- * conversation is in a space: that space's boards. `list_boards`, `read_board` (one by name or id, or the
- * space's first: its columns and their cards, each with its id),
- * `create_board`, `create_card`, `update_card` and `move_card`. They call
- * the boards' Actions as the agent working for its person, so the rules
+ * conversation is in a space: that space's boards. `list_boards`,
+ * `read_board` (one by name or id, or the space's first: its columns and
+ * their cards, each with its id), `create_board`, `update_board`,
+ * `create_card`, `update_card` and `move_card`. They call the boards'
+ * Actions as the agent working for its person, so the rules
  * keep them to that space and to what both may do there. People and agents
  * are named as people say them (`me`, "North", an email), matched against
  * who's in the space. Answers are short and name the board with its link.
@@ -12,7 +13,8 @@
  * (`needs_approval`) waits for it: neither is caught here.
  */
 import type { Thread, ToolContext } from "pairz/features/chat/contract";
-import type { Board, Card, Column } from "../contract.ts";
+import type { Board, BoardField, Card, Column } from "../contract.ts";
+import { fieldOf, fieldSaid, type GivenValues, kept, onBoard, valueSaid } from "./board-fields.ts";
 import { columnOf, fold } from "./columns.ts";
 import { everyone, shown, type Someone, whoIs } from "./people.ts";
 import { cardNamed, named } from "./said.ts";
@@ -91,6 +93,51 @@ export function columnNamed(board: Board, typed: string): Column | string {
     }.`;
 }
 
+/** The board's fields, as an answer lists them. */
+export const fieldsSaid = (fields: BoardField[]) => fields.map(fieldSaid).join(", ");
+
+/**
+ * What a call gives for the board's own fields, named as people name them (`{ Pages: 12 }`), by
+ * their ids, each said for the answer; or why not. A choice is its option's name; a number or a
+ * checkbox given as text is what it says. What doesn't fit, the Action refuses in words.
+ */
+export function valuesNamed(
+  board: Board,
+  given: GivenValues = {},
+): { fields: GivenValues; said: string[] } | string {
+  const fields: GivenValues = {};
+  const said: string[] = [];
+  for (const [typed, value] of Object.entries(given)) {
+    const field = fieldOf(onBoard(board), typed);
+    if (!field) {
+      const has = onBoard(board);
+      return `“${board.name}” has no field “${typed}”. ` +
+        (has.length ? `Its fields: ${fieldsSaid(has)}.` : "It has no fields of its own.");
+    }
+    const meant = value === null || value === "" ? null : meantBy(field, value);
+    fields[field.id] = meant;
+    said.push(
+      meant === null ? `${field.name} cleared` : `${field.name}: ${gist(valueSaid(field, meant))}`,
+    );
+  }
+  return { fields, said };
+}
+
+function meantBy(field: BoardField, value: string | number | boolean) {
+  const text = String(value).trim();
+  if (field.type === "choice") {
+    return (kept(field.options).find((o) => o.id === text) ??
+      field.options?.find((o) => fold(o.name) === fold(text)))?.id ?? text;
+  }
+  if (field.type === "number" && /^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  if (field.type === "checkbox" && typeof value === "string") {
+    if (["true", "yes", "done"].includes(fold(text))) return true;
+    if (["false", "no"].includes(fold(text))) return false;
+  }
+  // A number typed where the field holds text is its text.
+  return field.type === "text" && typeof value === "number" ? text : value;
+}
+
 /** Who `typed` is in the space (`me`, a name, an email), or why not. */
 export function someoneNamed(typed: string, people: Someone[], agent: string): Someone | string {
   const found = whoIs(typed, people, agent);
@@ -105,6 +152,9 @@ export function someoneNamed(typed: string, people: Someone[], agent: string): S
 export const clears = (value: unknown) =>
   value === null || value === "" || (Array.isArray(value) && !value.length) ||
   (typeof value === "string" && ["none", "nobody", "unassigned"].includes(fold(value)));
+
+/** The board's own fields, by name. */
+export type Values = Record<string, string | number | boolean | null>;
 
 /** Another space, by its id (your context lists them). */
 export type In = string;

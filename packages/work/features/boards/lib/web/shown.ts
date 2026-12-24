@@ -2,15 +2,18 @@
  * Boards as their web front end says them, pure (so tested): a label's hue
  * (the same label is the same colour everywhere), a due date against today
  * (overdue, today, soon), who someone is (people by their profiles' names,
- * agents by the name they're shown as, with their emoji), what a filter keeps, and
- * a board's cards by column, with moves still on their way shown where
- * they're going.
+ * agents by the name they're shown as, with their emoji), a value of the
+ * board's own fields, what a filter keeps, and a board's cards by column,
+ * with moves still on their way shown where they're going.
  */
 import { nameOf } from "pairz/features/spaces/contract";
-import type { Board, Card, Column } from "../../contract.ts";
+import { formatNumber } from "pairz/web/words";
+import type { Board, BoardField, Card, Column, FieldValue } from "../../contract.ts";
+import { optionOf } from "../board-fields.ts";
 import { fold, stageOf } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
 import { byOrder } from "../order.ts";
+import { say } from "./words.ts";
 
 /** How many hues labels take (see style.css: `--board-hue-0` … `-7`). */
 export const HUES = 8;
@@ -125,21 +128,100 @@ export function peopleOf(
   );
 }
 
-/** What the board is filtered by: words, owners (`none` for nobody), labels. */
-export type Filters = { search: string; assignees: string[]; labels: string[] };
+/** A card's value for a field as it's read: a choice by its name, a link by its site. */
+export function valueShown(field: BoardField, value: FieldValue, today: string): string {
+  switch (field.type) {
+    case "number":
+      return formatNumber(Number(value), { maximumFractionDigits: 20 });
+    case "date":
+      return dayOf(String(value), today);
+    case "choice": {
+      const option = optionOf(field, value);
+      return option.removed ? say("oldChoice", { name: option.name }) : option.name;
+    }
+    case "checkbox":
+      return value ? say("yes") : say("no");
+    case "link":
+      return String(value).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+    case "text":
+      return String(value);
+  }
+}
 
-export const NO_FILTERS: Filters = { search: "", assignees: [], labels: [] };
+/** How many of its own fields a card shows on its board. */
+const ON_TILE = 2;
+
+/** What a card shows of its board's fields: the first it has a value for (a box, once ticked). */
+export const onTile = (fields: BoardField[], card: Pick<Card, "fields">) =>
+  fields.flatMap((field) => {
+    const value = card.fields?.[field.id];
+    return value === undefined || value === false ? [] : [{ field, value }];
+  }).slice(0, ON_TILE);
+
+/**
+ * What the board is filtered by: words, owners (`none` for nobody), labels,
+ * and its own choices and checkboxes (`<field>:<option>`, `<field>:yes`).
+ */
+export type Filters = { search: string; assignees: string[]; labels: string[]; fields: string[] };
+
+export const NO_FILTERS: Filters = { search: "", assignees: [], labels: [], fields: [] };
 
 export const filtering = (f: Filters) =>
-  !!f.search.trim() || f.assignees.length > 0 || f.labels.length > 0;
+  !!f.search.trim() || f.assignees.length > 0 || f.labels.length > 0 || f.fields.length > 0;
 
-/** Whether a card shows under the filters: every word in it, one of the owners, one of the labels. */
-export function kept(card: Card, f: Filters, names: (key: string) => string = (k) => k): boolean {
+/** A choice or a checkbox of a card's, as filters name it: one not ticked is `no`. */
+const picked = (field: BoardField, card: Card) =>
+  `${field.id}:${
+    field.type === "checkbox" ? card.fields?.[field.id] ? "yes" : "no" : card.fields?.[field.id]
+  }`;
+
+/** What a board can be filtered by among its own fields, each with how many cards have it. */
+export function fieldFilters(fields: BoardField[], cards: Card[]) {
+  return fields.flatMap((field) => {
+    const has = (value: string) => cards.filter((c) => picked(field, c) === value).length;
+    const options = field.type === "checkbox"
+      ? [{ id: "yes", name: say("yes") }, { id: "no", name: say("no") }]
+      : field.type === "choice"
+      ? field.options ?? []
+      : [];
+    return options.map((option) => ({
+      value: `${field.id}:${option.id}`,
+      label: option.removed ? say("oldChoice", { name: option.name }) : option.name,
+      group: field.name,
+      count: has(`${field.id}:${option.id}`),
+      old: !!option.removed,
+    })).filter((o) => !o.old || o.count);
+  });
+}
+
+/** The filters that still mean something: not on a field, or an option, that's gone since. */
+export const standing = (f: Filters, fields: BoardField[], cards: Card[]): Filters => {
+  const there = new Set(fieldFilters(fields, cards).map((o) => o.value));
+  return f.fields.every((v) => there.has(v))
+    ? f
+    : { ...f, fields: f.fields.filter((v) => there.has(v)) };
+};
+
+/**
+ * Whether a card shows under the filters: every word in it, one of the
+ * owners, one of the labels, and for each field filtered by, one of what's
+ * chosen there.
+ */
+export function kept(
+  card: Card,
+  f: Filters,
+  names: (key: string) => string = (k) => k,
+  fields: BoardField[] = [],
+): boolean {
   if (f.assignees.length && !f.assignees.includes(card.assignee ?? "none")) return false;
   if (
     f.labels.length &&
     !card.labels?.some((l) => f.labels.some((wanted) => fold(wanted) === fold(l)))
   ) return false;
+  for (const field of fields) {
+    if (!f.fields.some((v) => v.startsWith(`${field.id}:`))) continue;
+    if (!f.fields.includes(picked(field, card))) return false;
+  }
   const words = fold(f.search).split(" ").filter(Boolean);
   if (!words.length) return true;
   const text = fold(
@@ -148,6 +230,11 @@ export function kept(card: Card, f: Filters, names: (key: string) => string = (k
       card.description ?? "",
       ...(card.labels ?? []),
       card.assignee ? names(card.assignee) : "",
+      ...fields.flatMap((field) => {
+        const value = card.fields?.[field.id];
+        if (value === undefined || field.type === "checkbox") return [];
+        return [field.type === "choice" ? optionOf(field, value).name : String(value)];
+      }),
     ]
       .join(" "),
   );

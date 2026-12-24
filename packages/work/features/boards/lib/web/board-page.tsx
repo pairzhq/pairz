@@ -10,10 +10,12 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Badge, Button, EmptyState, Menu, message, Notice, Page, Skeleton, Title } from "pairz/web";
-import type { Board } from "../../contract.ts";
+import type { Board, BoardColumnItem } from "../../contract.ts";
 import { boardPath, boardsTab } from "../../contract.ts";
 import { BoardAbout, boardMenu, BoardName, DeleteBoard, NewBoard } from "./board-head.tsx";
 import { BoardView } from "./board-view.tsx";
+import { columnItems } from "./column.tsx";
+import { FieldsSheet } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
 import { boardData, type Loaded, type Place, placeName, placesOf } from "./load.ts";
 import STYLE from "./style.css.ts";
@@ -58,6 +60,7 @@ export const boardPageView = (item: { _id?: string }, ctx: ViewContext<ReactNode
         mode="page"
         space={space}
         opened={query.card}
+        columnItems={columnItems(ctx.resources.boardColumnItems)}
         call={ctx.call}
       />
     </>
@@ -82,6 +85,7 @@ export const boardInlineView = (item: { _id?: string }, ctx: ViewContext<ReactNo
         me={ctx.viewer?.name}
         mode={mode}
         space={typeof ctx.hints.in === "string" ? ctx.hints.in : board.in}
+        columnItems={columnItems(ctx.resources.boardColumnItems)}
         call={ctx.call}
       />
     </>
@@ -108,7 +112,7 @@ function Loading({ page }: { page?: boolean }): ReactNode {
 }
 
 function BoardScreen(
-  { board, data, place, me, mode, space, opened, call }: {
+  { board, data, place, me, mode, space, opened, columnItems, call }: {
     board: Board;
     data: Loaded;
     place?: Place;
@@ -116,11 +120,13 @@ function BoardScreen(
     mode: "page" | "inline" | "panel";
     space: string;
     opened?: string;
+    columnItems: BoardColumnItem[];
     call: Call;
   },
 ): ReactNode {
   const [renaming, setRenaming] = useState(false);
   const [describing, setDescribing] = useState(false);
+  const [fielding, setFielding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [addingColumn, setAddingColumn] = useState(false);
   const [making, setMaking] = useState(false);
@@ -133,6 +139,7 @@ function BoardScreen(
     ...(mode === "page" ? {} : { inline: { space } }),
     onRename: () => setRenaming(true),
     onDescribe: () => setDescribing(true),
+    onFields: () => setFielding(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
     ...(mode === "page" ? {} : { onNewBoard: () => setMaking(true) }),
@@ -182,6 +189,7 @@ function BoardScreen(
         space={space}
         call={call}
         opened={opened}
+        columnItems={columnItems}
         addingColumn={addingColumn}
         onAddingColumn={setAddingColumn}
         head={mode === "page" ? undefined : (
@@ -232,6 +240,9 @@ function BoardScreen(
     );
   const extras = (
     <>
+      {fielding
+        ? <FieldsSheet board={board} onClose={() => setFielding(false)} call={call} />
+        : null}
       {deleting
         ? (
           <DeleteBoard

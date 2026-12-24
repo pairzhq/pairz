@@ -14,6 +14,8 @@ interface BoardFields {
   description?: string;
   // Its columns in order, left to right.
   columns: { id: string; name: string; [field: string]: unknown }[];
+  // Its cards' own fields, in order, then the removed ones.
+  fields?: { id: string; name: string; type: string; [field: string]: unknown }[];
   archived?: string;
   by?: string;
   at: string;

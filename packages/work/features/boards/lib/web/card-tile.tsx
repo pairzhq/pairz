@@ -1,20 +1,21 @@
 /**
- * A card on a board: its labels, its title, when it's due (an overdue one
- * says so, unless it's done), a mark when it has a description, and who
- * owns it (a person's initial, an agent's emoji). It opens its details; it
- * drags by pointer (a mouse at once, a finger after a short press); with the
- * keyboard, Space picks it up and the arrows move it. Its menu: open it,
+ * A card on a board: its labels, its title, up to two of the board's own
+ * fields, when it's due (an overdue one says so, unless it's done), a mark
+ * when it has a description, and who owns it (a person's initial, an
+ * agent's emoji). It opens its details; it drags by pointer (a mouse at
+ * once, a finger after a short press); with the keyboard, Space picks it up and the arrows move it. Its menu: open it,
  * move it (to a column, the top, the bottom), take it, delete it.
  */
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
-import { Avatar, Menu, type MenuItem, Tooltip } from "pairz/web";
-import type { Card } from "../../contract.ts";
+import { Avatar, Icon, Menu, type MenuItem, Tooltip } from "pairz/web";
+import type { BoardField, Card } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { dueShown, hueOf, says, type Someone } from "./shown.ts";
+import { dueShown, hueOf, onTile, says, type Someone, valueShown } from "./shown.ts";
 
 export function CardTile(
   {
     card,
+    fields,
     done,
     today,
     owner,
@@ -28,6 +29,8 @@ export function CardTile(
     onKeys,
   }: {
     card: Card;
+    /** The board's own fields. */
+    fields: BoardField[];
     /** In a column of finished work: a past due date isn't overdue there. */
     done: boolean;
     today: string;
@@ -44,6 +47,7 @@ export function CardTile(
     onKeys?(event: KeyboardEvent<HTMLElement>): void;
   },
 ): ReactNode {
+  const values = onTile(fields, card);
   const due = card.due ? dueShown(card.due, today, done) : undefined;
   return (
     <li
@@ -75,6 +79,26 @@ export function CardTile(
           )
           : null}
         <span className="board-card-title">{card.title}</span>
+        {values.length
+          ? (
+            <span className="board-card-fields">
+              {values.map(({ field, value }) => (
+                <span key={field.id} className="board-card-field">
+                  <span>{field.name}</span>
+                  <span className="board-sr">:</span>
+                  {field.type === "checkbox"
+                    ? (
+                      <>
+                        <Icon name="check" size={13} />
+                        <span className="board-sr">{valueShown(field, value, today)}.</span>
+                      </>
+                    )
+                    : <b>{valueShown(field, value, today)}</b>}
+                </span>
+              ))}
+            </span>
+          )
+          : null}
         {due || says(card) || owner
           ? (
             <span className="board-card-meta">

@@ -63,6 +63,25 @@
 - A conversation's upkeep (summaries, memory notes, transcription) now names its agent
   (`tags.agent`) when one's at work. Filter on `tags.purpose` to tell it apart.
 
+## Unreleased
+
+### Added
+
+- **Boards have fields of their own** (`@pairz/work`). A board says what each card holds (text, a
+  number, a date, a choice, a checkbox or a link), when it's made or later, from its menu's
+  "Fields…". Cards show and edit them, two show on the board, and it filters by choices, checkboxes
+  and words. Taking a field off keeps the cards' values, and bringing it back shows them. A required
+  field is needed for a card to leave the first column. Agents name fields as they do columns, and
+  change them with a new tool, `update_board`. Boards and cards from before open as they were.
+- **Features can say what they use on a board** (`boardUses`, a resource): taking off a column or a
+  field that's in use is refused as `in_use`, naming what uses it, until it's confirmed. And they can
+  add to a column's menu on the web (`boardColumnItems`).
+
+### For apps
+
+- Agents in a space are offered one more tool, `update_board`, which counts towards
+  `toolSearch.above`.
+
 ## 1.0.0-rc.119 — 2026-12-23
 
 ### Added

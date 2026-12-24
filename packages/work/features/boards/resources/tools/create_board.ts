@@ -1,8 +1,11 @@
-/** `create_board`, for agents: a board in this space, with the usual columns or the ones named. */
+/**
+ * `create_board`, for agents: a board in this space, with the usual columns or the ones named, and
+ * fields of its own.
+ */
 import { tool, workIn } from "pairz/features/chat/contract";
-import type { Column } from "../../contract.ts";
+import type { BoardField, Column, FieldType } from "../../contract.ts";
 import { named } from "../../lib/said.ts";
-import { ELSEWHERE, type In, inSpace } from "../../lib/tools.ts";
+import { ELSEWHERE, fieldsSaid, type In, inSpace } from "../../lib/tools.ts";
 
 /**
  * @minLength 1
@@ -10,13 +13,27 @@ import { ELSEWHERE, type In, inSpace } from "../../lib/tools.ts";
  */
 type ColumnName = string;
 
+type NewField = {
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  name: string;
+  /** What it holds. */
+  type: FieldType;
+  /** A card needs it filled in to leave the first column. */
+  required?: boolean;
+  /** A choice's options, by name. */
+  options?: string[];
+};
+
 export default tool({
   code: true,
   offer: inSpace,
   description: "Make a board in this space, for work that takes more than one step. It starts " +
-    "with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns." +
-    ELSEWHERE,
-  run: async ({ name, description, columns, in: there }: {
+    "with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. Give " +
+    "it fields for what every card should say (a link, a number, a choice…)." + ELSEWHERE,
+  run: async ({ name, description, columns, fields, in: there }: {
     in?: In;
     /**
      * @minLength 1
@@ -27,20 +44,27 @@ export default tool({
     description?: string;
     /** Its columns' names, left to right (only if the usual ones don't fit). */
     columns?: ColumnName[];
+    /** What each card holds besides its title, owner, labels and due date. */
+    fields?: NewField[];
   }, ctx) => {
     const where = await workIn(ctx, there, "write");
     if (typeof where === "string") return where;
     const space = where.in;
-    const made = await ctx.call<{ board: string; name: string; columns: Column[] }>(
+    const made = await ctx.call<
+      { board: string; name: string; columns: Column[]; fields: BoardField[] }
+    >(
       "board.create",
       {
         in: space,
         name,
         ...(description ? { description } : {}),
         ...(columns?.length ? { columns } : {}),
+        ...(fields?.length ? { fields } : {}),
       },
     );
     return `Made the board ${named({ _id: made.board, name: made.name })}, with columns ` +
-      `${made.columns.map((c) => c.name).join(", ")}. Add cards with create_card.`;
+      `${made.columns.map((c) => c.name).join(", ")}${
+        made.fields.length ? `, and fields ${fieldsSaid(made.fields)}` : ""
+      }. Add cards with create_card.`;
   },
 });

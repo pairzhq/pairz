@@ -144,6 +144,13 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-label[data-hue="7"] { --hue: var(--board-hue-7); }
 .board-card-title { display: -webkit-box; overflow: hidden; font-size: 14px; font-weight: 560; line-height: 1.42;
   overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.board-card-fields { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; color: var(--muted-foreground);
+  font-size: 12px; line-height: 1.5; }
+.board-card-field { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.board-card-field > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.board-card-field > b { flex: 0 1 auto; min-width: 3ch; overflow: hidden; color: var(--foreground); font-weight: 600;
+  text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .board-card-meta { display: flex; align-items: center; gap: 8px; min-height: 22px; color: var(--muted-foreground);
   font-size: 12px; }
 .board-card-mark { display: inline-flex; align-items: center; color: var(--muted-foreground); }
@@ -259,6 +266,18 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .card-due-said { color: var(--muted-foreground); font-size: 12.5px; }
 .card-due-said[data-tone=overdue] { color: var(--destructive-text); font-weight: 600; }
 .card-due-said[data-tone=today] { color: var(--warning-text); font-weight: 600; }
+.card-field { display: contents; }
+.card-field dt { align-self: start; min-height: 36px; }
+.card-field dt > span { min-width: 0; overflow-wrap: anywhere; }
+.card-field-needed { margin-left: 3px; color: var(--destructive-text); }
+.card-field dd { padding-left: 8px; }
+.card-field-input { flex: 1; max-width: 340px; min-width: 0; }
+.card-field-day { width: 170px; }
+.card-props .card-field-text { flex: 1; min-width: 0; min-height: 36px; padding: 7px 10px; font-size: 14px; }
+.card-field-wrong { flex: 1 0 100%; margin: 0; color: var(--destructive-text); font-size: 12.5px; }
+.card-field-read, .card-field-link { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.card-field-read { white-space: pre-wrap; }
+.card-field-link { color: var(--primary-text); text-underline-offset: 3px; }
 .card-desc { display: grid; gap: 8px; }
 .card-desc-head { display: flex; align-items: center; gap: 10px; min-height: 30px; }
 .card-desc-head h3 { flex: 1; margin: 0; font-size: 13px; font-weight: 650; color: var(--muted-foreground);
@@ -289,6 +308,22 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
   .card-sheet-title.pairz-textarea { font-size: 20px; }
   .card-sheet-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
 }
+
+/* A board's own fields: the form that sets them */
+.board-field { display: grid; gap: 8px; min-width: 0; }
+.board-field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.board-field-name { flex: 1 1 160px; min-width: 0; }
+.board-field-head .pairz-select { flex: 0 1 130px; min-width: 110px; }
+.board-field-moves { display: inline-flex; }
+.board-field-up { rotate: 180deg; }
+.board-field-options { display: grid; justify-items: start; gap: 6px; padding-left: 12px;
+  border-left: 2px solid var(--border); }
+.board-field-options .pairz-input { width: min(100%, 320px); }
+.board-fields-off { display: grid; gap: 8px; }
+.board-fields-off h3, .board-new-fields h3 { margin: 0; color: var(--muted-foreground); font-size: 13px; font-weight: 650; }
+.board-fields-off p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
+.board-fields-off ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.board-new-fields { display: grid; gap: 10px; }
 
 /* A board's page */
 .board-page.pairz-page-full > .pairz-page-inner { display: flex; flex-direction: column; height: 100%; padding-bottom: 8px; }

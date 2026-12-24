@@ -1,10 +1,11 @@
 /**
  * A card's details, over the board: a dialog, or a sheet from the bottom on
  * a phone. Its title (changed in place), its column, owner (the space's
- * people and agents), labels and due date, each saved as it's chosen; its
- * description, Markdown, written and previewed; who made it and who changed
- * it last; deleting it, after a question. Live: what others change shows at
- * once, and what you're writing stays yours until you save it.
+ * people and agents), labels, due date and the board's own fields
+ * (field-values.tsx), each saved as it's chosen; its description, Markdown,
+ * written and previewed; who made it and who changed it last; deleting it,
+ * after a question. Live: what others change shows at once, and what you're
+ * writing stays yours until you save it.
  *
  * Making a card is the same sheet with nothing saved until "Create card".
  */
@@ -25,9 +26,11 @@ import {
   Textarea,
   Time,
 } from "pairz/web";
-import type { Board, Card, Column } from "../../contract.ts";
+import type { Board, Card, Column, FieldValue } from "../../contract.ts";
 import { boardPath } from "../../contract.ts";
+import { onBoard } from "../board-fields.ts";
 import { stageOf } from "../columns.ts";
+import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
 import { dayOf, dueShown, hueOf, type Names, type Someone, someoneOf, type Team } from "./shown.ts";
@@ -81,6 +84,7 @@ type Draft = {
   assignee?: string;
   labels: string[];
   due?: string;
+  fields: Record<string, FieldValue>;
 };
 
 const draftOf = (card: Card): Draft => ({
@@ -90,6 +94,7 @@ const draftOf = (card: Card): Draft => ({
   ...(card.assignee ? { assignee: card.assignee } : {}),
   labels: card.labels ?? [],
   ...(card.due ? { due: card.due } : {}),
+  fields: card.fields ?? {},
 });
 
 export function CardSheet(
@@ -137,6 +142,7 @@ export function CardSheet(
       column: startIn ?? board.columns[0]?.id ?? "",
       description: "",
       labels: [],
+      fields: {},
     }
   );
   const [writing, setWriting] = useState(false);
@@ -145,6 +151,7 @@ export function CardSheet(
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const props = useRef<HTMLDListElement>(null);
   /** Escape in the title puts it back: the blur that follows saves nothing. */
   const reverting = useRef(false);
 
@@ -192,6 +199,15 @@ export function CardSheet(
   };
   const set = (change: Partial<Record<keyof Draft, unknown>>) => void save(change).catch(() => {});
 
+  /** A value of the board's own fields: refused, it says why by its control. */
+  const saveField = async (field: string, value: FieldValue | null) => {
+    if (card) return void await call("card.update", { card: card._id, fields: { [field]: value } });
+    setDraft(({ fields: { [field]: _, ...others }, ...d }) => ({
+      ...d,
+      fields: value === null ? others : { ...others, [field]: value },
+    }));
+  };
+
   const saveTitle = async () => {
     const title = draft.title.trim();
     if (reverting.current) {
@@ -209,6 +225,9 @@ export function CardSheet(
       titleRef.current?.focus();
       return;
     }
+    // A value that doesn't fit isn't in the draft: never made without it, unsaid.
+    const amiss = props.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    if (amiss) return amiss.focus();
     setBusy(true);
     setError(undefined);
     try {
@@ -220,6 +239,7 @@ export function CardSheet(
         ...(draft.assignee ? { assignee: draft.assignee } : {}),
         ...(draft.labels.length ? { labels: draft.labels } : {}),
         ...(draft.due ? { due: draft.due } : {}),
+        ...(Object.keys(draft.fields).length ? { fields: draft.fields } : {}),
       });
       onClose();
     } catch (e) {
@@ -346,7 +366,7 @@ export function CardSheet(
             }
           }}
         />
-        <dl className="card-props">
+        <dl className="card-props" ref={props}>
           <dt>
             <StageMark stage={stageOf(column)} size={14} />
             Column
@@ -484,6 +504,14 @@ export function CardSheet(
               : <span>{shown.due ? dayOf(shown.due, today) : "None"}</span>}
             {due ? <span className="card-due-said" data-tone={due.tone}>{due.title}</span> : null}
           </dd>
+          <FieldValues
+            fields={onBoard(board)}
+            values={shown.fields}
+            today={today}
+            editable={editable}
+            first={board.columns[0]?.name ?? ""}
+            onChange={saveField}
+          />
         </dl>
         <section className="card-desc" aria-labelledby="card-desc-title">
           <div className="card-desc-head">

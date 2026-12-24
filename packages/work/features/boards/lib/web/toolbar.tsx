@@ -1,19 +1,31 @@
 /**
  * What a board shows, chosen above its columns: a search (words in a card's
- * title, description, labels or owner), owners and labels (several at once;
- * "Nobody yet" for cards without an owner), how many cards show, and "New
- * card". Filters are the viewer's own: they change nothing for anyone else.
+ * title, description, labels, owner or fields), owners, labels and the
+ * board's own choices and checkboxes (several at once; "Nobody yet" for cards
+ * without an owner), how many cards show, and "New card". Filters are the
+ * viewer's own: they change nothing for anyone else.
  */
 import type { ReactNode } from "react";
 import { Badge, Button, IconButton, Input } from "pairz/web";
-import type { Card } from "../../contract.ts";
+import type { BoardField, Card } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
 import { Face, ManyPicker } from "./pickers.tsx";
-import { filtering, type Filters, hueOf, labelsOn, NO_FILTERS, type Someone } from "./shown.ts";
+import {
+  fieldFilters,
+  filtering,
+  type Filters,
+  hueOf,
+  labelsOn,
+  NO_FILTERS,
+  type Someone,
+} from "./shown.ts";
+import { say } from "./words.ts";
 
 export function Toolbar(
-  { cards, people, filters, onFilters, shown, can, compact, onNew }: {
+  { cards, fields, people, filters, onFilters, shown, can, compact, onNew }: {
     cards: Card[];
+    /** The board's own fields: its choices and checkboxes are filters too. */
+    fields: BoardField[];
     /** Who cards can go to, and who they already have. */
     people: Someone[];
     filters: Filters;
@@ -36,6 +48,7 @@ export function Toolbar(
     })),
   ].filter((o) => o.count > 0 || o.value !== "none");
   const labels = labelsOn(cards);
+  const byField = fieldFilters(fields, cards);
   const chosen = people.filter((p) => filters.assignees.includes(p.key));
   return (
     <div className="board-toolbar" role="group" aria-label="Filter the board">
@@ -101,6 +114,31 @@ export function Toolbar(
                 {compact ? null : "Label"}
                 {filters.labels.length
                   ? <Badge tone="primary">{filters.labels.length}</Badge>
+                  : null}
+              </Button>
+            )}
+          />
+        )
+        : null}
+      {byField.length
+        ? (
+          <ManyPicker
+            label={say("fields")}
+            search={byField.length > 8 ? say("fields") : undefined}
+            options={byField}
+            value={filters.fields}
+            onChange={(chosenFields) => onFilters({ ...filters, fields: chosenFields })}
+            trigger={(props) => (
+              <Button
+                size="sm"
+                className="board-filter"
+                icon="tags"
+                data-on={filters.fields.length ? "" : undefined}
+                {...props}
+              >
+                {compact ? null : say("fields")}
+                {filters.fields.length
+                  ? <Badge tone="primary">{filters.fields.length}</Badge>
                   : null}
               </Button>
             )}

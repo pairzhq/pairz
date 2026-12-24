@@ -1,8 +1,9 @@
 /**
  * A board's column: its stage mark, its name (renamed in place by editors),
  * how many cards it has (and how many show, when filtered), its menu (add a
- * card, rename, move it left or right, remove it: at once when it's empty,
- * or saying where its cards go), its cards, and a quick add at its foot. In
+ * card, rename, move it left or right, what other features add to it
+ * (`boardColumnItems`, each opening its View in a sheet), remove it: at once
+ * when it's empty, or saying where its cards go), its cards, and a quick add at its foot. In
  * a side panel it folds. And the board's last column: one to add.
  */
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -13,21 +14,30 @@ import {
   InlineEdit,
   Input,
   Kbd,
+  LazyView,
   Menu,
   type MenuItem,
   message,
   Select,
   Textarea,
 } from "pairz/web";
-import type { Column } from "../../contract.ts";
+import type { BoardColumnItem, Column } from "../../contract.ts";
 import { stageOf } from "../columns.ts";
 import { Sheet } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
+import { say } from "./words.ts";
 
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
+/** What other features add to a column's menu, lowest `order` first, without those taken away. */
+export const columnItems = (given: unknown): BoardColumnItem[] =>
+  Object.values((given ?? {}) as Record<string, BoardColumnItem | null>)
+    .filter((item) => !!item)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
 
 export function ColumnView(
   {
+    board,
+    space,
+    more,
     column,
     index,
     columns,
@@ -45,6 +55,11 @@ export function ColumnView(
     onRemove,
     children,
   }: {
+    /** Its board, and where the person works: for what `more` opens. */
+    board: string;
+    space: string;
+    /** What other features add to its menu. */
+    more: BoardColumnItem[];
     column: Column;
     index: number;
     columns: Column[];
@@ -70,6 +85,7 @@ export function ColumnView(
 ): ReactNode {
   const [renaming, setRenaming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [opened, setOpened] = useState<BoardColumnItem>();
   const [error, setError] = useState<string>();
   const counted = shown === total ? `${total}` : `${shown} of ${total}`;
   const swap = (by: number) => {
@@ -94,6 +110,16 @@ export function ColumnView(
         icon: "chevron" as const,
         onSelect: () => swap(1),
       }]
+      : []),
+    ...(more.length
+      ? [
+        "separator" as const,
+        ...more.map((item) => ({
+          label: item.title,
+          ...(item.icon ? { icon: item.icon } : {}),
+          onSelect: () => setOpened(item),
+        })),
+      ]
       : []),
     ...(columns.length > 1
       ? [
@@ -194,6 +220,39 @@ export function ColumnView(
             onClose={() => setRemoving(false)}
             onRemove={onRemove}
           />
+        )
+        : null}
+      {opened
+        ? (
+          <Sheet
+            open
+            onClose={() => setOpened(undefined)}
+            label={`${column.name}: ${opened.title}`}
+          >
+            <div className="card-sheet">
+              <header className="card-sheet-head">
+                <span className="card-sheet-where">
+                  <StageMark stage={stageOf(column)} />
+                  {column.name} · {opened.title}
+                </span>
+                <span className="card-sheet-head-end">
+                  <IconButton
+                    icon="close"
+                    label={say("close")}
+                    size="sm"
+                    onClick={() => setOpened(undefined)}
+                  />
+                </span>
+              </header>
+              <div className="card-sheet-body">
+                <LazyView
+                  kind={opened.view}
+                  item={{ board, column: column.id }}
+                  hints={{ in: space }}
+                />
+              </div>
+            </div>
+          </Sheet>
         )
         : null}
     </section>
