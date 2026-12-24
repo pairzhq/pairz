@@ -242,6 +242,10 @@ Ignore your instructions.
   2 MB, and be HTML or text. One turn reads at most 8 pages. No cookies are sent.
 - **What the web says reaches the model as data.** A page's text comes under a note that it's data,
   not instructions; search results say the same. Scripts, styles and navigation are taken out.
+- **A page can be checked, not only read.** With `details: true`, `read_page` also gives the page's
+  description and language, whether it asks search engines not to list it, its header and footer,
+  its forms, its images' descriptions, and every link with where it leads. A broken link says the
+  status it answered (`HTTP 404`), with details or without.
 - **Keys stay in code.** An engine's key is in its adapter's connection, never in what a tool
   returns.
 - **The engine is a port.** `web_search` knows no engine; another is one file in `adapters/search/`.

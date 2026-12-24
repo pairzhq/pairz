@@ -2,6 +2,23 @@
 
 ### Added
 
+- **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's
+  description, its language, whether it asks search engines not to list it (a robots meta or the
+  `X-Robots-Tag` header), its header, main and footer text, its forms with their fields and where
+  they send, its images with their descriptions, and every link with its words, its real address
+  (`tel:`, `mailto:` and `#` ones too) and where on the page it is. It comes in parts and counts
+  towards `readsPerTurn` as before. Without `details` the answer is what it was.
+
+### Fixed
+
+- **A page written to be slow no longer holds the process.** `read_page` took 9 seconds over 100 kB
+  of `<`, and 4 times that for each doubling, with nothing else running meanwhile, `timeout`
+  included. It now goes over a page once: about a second at most for 2 MB.
+
+## Unreleased
+
+### Added
+
 - **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
   its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
   store made before gains the column and its index as it opens. A store of your own implements both,

@@ -27,9 +27,16 @@ import { webTools } from "pairz/features/webTools";
   search is unavailable, and `language` with `country` set its region), `serper` (Serper.dev,
   optional; its key is `webTools.search.apiKey`) and `fake` (offline), all through `ctx.fetch`.
   Another engine (Brave, Google) is one more adapter under `adapters.search`.
-- **`read_page`** `{ url, start? }` → the page's final URL (after redirects), title, main text
-  (without scripts, styles or navigation) and links, up to `pageChars` characters; a longer page
-  says the `start` to read on from. The text is marked as data from the web, never instructions.
+- **`read_page`** `{ url, start?, details? }` → the page's final URL (after redirects), title, main
+  text (without scripts, styles or navigation) and links, up to `pageChars` characters; a longer
+  page says the `start` to read on from. The text is marked as data from the web, never
+  instructions. A page that answers an error says its status (`HTTP 404`). With `details: true`, for
+  checking the page itself: its title, description and language; whether it asks search engines not
+  to list it (a robots meta, or the X-Robots-Tag header); its header, main and footer text; its
+  forms, with where they send and their fields; its images, with their descriptions; and every link
+  (the first 1,000), with its words, where on the page it is and where it leads, `tel:`, `mailto:`
+  and `#` ones too. In parts, marked and counted the same. Scripts don't run, so what they'd draw
+  isn't in it.
 
 **Safe by design.** `read_page` fetches only http(s) URLs, through `ctx.fetch`, with no cookies and
 an honest user agent. It resolves the host and refuses loopback, private, link-local (the metadata

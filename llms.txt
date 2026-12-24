@@ -147,7 +147,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [web-lines](docs/reference/features/web-lines.md) (10 kB): Web lines: sites the app declares (`resources.web.<name>`), where anyone with a browser talks to the site's agent as a visitor, in a chat of their own.
 - [web-page](docs/reference/features/web-page.md) (4 kB): The page: the app's code, its files, its manifest and worker, and the page itself.
 - [web-shell](docs/reference/features/web-shell.md) (5 kB): The web shell: the web's root View, which the web host observes for the address it's at.
-- [webTools](docs/reference/features/webTools.md) (7 kB): Web tools: agents that search the web and read a page, without a computer.
+- [webTools](docs/reference/features/webTools.md) (8 kB): Web tools: agents that search the web and read a page, without a computer.
 - [whatsapp](docs/reference/features/whatsapp.md) (21 kB): WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API.
 - [whatsapp-web](docs/reference/features/whatsapp-web.md) (1 kB): WhatsApp's web front end, for the browser.
 - [work-pt-br](docs/reference/features/work-pt-br.md) (3 kB): Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`.

@@ -1,8 +1,10 @@
-/** `read_page`, as chat's tool: a page's title, main text and links, in parts. */
+/** `read_page`, as chat's tool: a page's title, main text and links, or all it holds, in parts. */
+import { details } from "../../lib/details.ts";
 import { refused } from "../../lib/refused.ts";
 import { tool } from "../../../chat/contract.ts";
 import { fetchPage } from "../../lib/read.ts";
 import { settingsOf } from "../../lib/settings.ts";
+import { readable } from "../../lib/text.ts";
 
 /** Pages read by each turn so far, so one turn can't read without end. */
 const reads = new Map<string, number>();
@@ -26,6 +28,11 @@ export default tool({
      * @integer
      */
     start?: number;
+    /**
+     * To check the page itself: also its description, language, header, footer, forms, images and
+     * every link.
+     */
+    details?: boolean;
   }, ctx) => {
     const s = settingsOf(ctx);
     const turn = `${ctx.thread}/${ctx.trigger}`;
@@ -39,7 +46,12 @@ export default tool({
       if (reads.size > 2000) reads.delete(reads.keys().next().value!);
       reads.set(turn, count);
     }
-    const page = await fetchPage(ctx, input.url);
+    const { url, html, body, robots } = await fetchPage(ctx, input.url);
+    const page = !html
+      ? { title: "", text: body.trim(), links: [] }
+      : input.details
+      ? { title: "", text: details(body, new URL(url), robots), links: [] } // Its title's in it.
+      : readable(body, new URL(url));
     const end = Math.min(page.text.length, start + s.pageChars);
     if (start >= page.text.length && page.text.length > 0) {
       throw refused("invalid", `The page's text is ${page.text.length} characters long`);
@@ -47,10 +59,12 @@ export default tool({
     const more = end < page.text.length;
     return [
       NOTE,
-      `URL: ${page.url}`,
+      `URL: ${url}`,
       ...(page.title ? [`Title: ${page.title}`] : []),
       `Characters ${start} to ${end} of ${page.text.length}.` +
-      (more ? ` Read on with read_page, start: ${end}.` : ""),
+      (more
+        ? ` Read on with read_page, ${input.details ? "details: true, " : ""}start: ${end}.`
+        : ""),
       "",
       page.text.slice(start, end) || "(The page has no text.)",
       ...(!start && page.links.length

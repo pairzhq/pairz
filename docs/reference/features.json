@@ -29300,6 +29300,10 @@
           "input": {
             "type": "object",
             "properties": {
+              "details": {
+                "type": "boolean",
+                "description": "To check the page itself: also its description, language, header, footer, forms, images and\nevery link."
+              },
               "start": {
                 "type": "integer",
                 "description": "Where in the page's text to start (default 0)."

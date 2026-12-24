@@ -1,20 +1,22 @@
 /**
  * Reading a page: the URL checked, fetched through `ctx.fetch` by hand
  * (redirects are followed one at a time, each address checked again), within
- * a time, a size and a kind of content, and turned into text.
+ * a time, a size and a kind of content.
  */
 import { refused } from "./refused.ts";
 import type { WebToolsContext } from "../contract.ts";
 import { allowed } from "./address.ts";
 import { platform } from "./resolve.ts";
 import { settingsOf } from "./settings.ts";
-import { readable } from "./text.ts";
 
 export type Page = {
+  /** Its final address, after redirects. */
   url: string;
-  title: string;
-  text: string;
-  links: { text: string; url: string }[];
+  /** Whether it's HTML, to turn into text; else it's text as it is. */
+  html: boolean;
+  body: string;
+  /** What its X-Robots-Tag header says. */
+  robots: string;
 };
 
 const HTML = /^(text\/html|application\/xhtml\+xml)$/i;
@@ -118,8 +120,8 @@ export async function fetchPage(
       } catch {
         text = new TextDecoder().decode(bytes);
       }
-      if (!html) return { url: url.href, title: "", text: text.trim(), links: [] };
-      return { url: url.href, ...readable(text, url) };
+      const robots = response.headers.get("x-robots-tag") ?? "";
+      return { url: url.href, html, body: text, robots };
     }
   } catch (error) {
     if (ctx.signal.aborted) throw ctx.signal.reason ?? error;
