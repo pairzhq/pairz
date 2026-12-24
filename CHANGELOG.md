@@ -1,5 +1,15 @@
 ## Unreleased
 
+### Fixed
+
+- **PostgreSQL loses no update to one made at the same moment.** An update no single statement makes
+  (`$setOnInsert`, `$min`, `$max`, `$mul`, a nested path such as `"by.day"`) read the document,
+  changed it and wrote it back with nothing held: of two at once, one could be lost. It now locks
+  what it reads until it commits, in the order other updates lock in. Updates made in one statement
+  are as they were.
+
+## Unreleased
+
 ### Added
 
 - **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's

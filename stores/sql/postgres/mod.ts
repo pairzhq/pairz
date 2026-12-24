@@ -794,8 +794,18 @@ export async function postgresStore(options: {
         const fast = expression(update);
         if (fast) return await modify(collection, filter, fast, seed, options.many ?? false);
         await flush();
-        // Other operators ($push, $pull, $addToSet, nested paths): read, apply, write.
-        const found = await read.find(collection, filter, options.many ? {} : { limit: 1 });
+        // Other operators ($setOnInsert, $min, $push with nested paths…): read, apply, write. What's
+        // read stays locked until this commits, in the order `modify` locks in, so another
+        // update of it waits, and applies to what this one leaves.
+        const { bind, params } = binder();
+        const at = source(collection, filter, bind);
+        const found = (await run(
+          tx,
+          `SELECT ${at.columns} FROM ${at.from} AND ${where(filter, at.dialect, bind, at.scalars)}${
+            page(options.many ? {} : { limit: 1 }, at.dialect, bind)
+          } FOR UPDATE`,
+          params,
+        )).map(at.read);
         const changes: Change[] = [];
         for (const doc of found) {
           const next = applyUpdate(doc, update);
