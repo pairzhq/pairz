@@ -1056,7 +1056,7 @@ export async function postgresStore(options: {
     // Typed, as VALUES rows: a bare NULL there would be text.
     const nullable = (value?: string) => `${value === undefined ? "NULL" : text(value)}::text`;
     const ctes: string[] = [];
-    const entries = Object.entries(positions).map(([name, seq]) => {
+    const entries = inOrder(positions).map(([name, seq]) => {
       if (!Number.isSafeInteger(seq)) throw new Error(`Invalid position ${seq}`);
       return `(${T}, ${text(`position:${name}`)}::text, ${seq}::bigint)`;
     });
@@ -1105,9 +1105,16 @@ export async function postgresStore(options: {
     } RETURNING seq, id`;
   };
 
+  /**
+   * Positions in one order, whichever each Processor took its place in: two commits at once lock
+   * their rows as they come, and in two orders each would wait for the other (a deadlock).
+   */
+  const inOrder = (positions: Positions) =>
+    Object.entries(positions).sort(([a], [b]) => a < b ? -1 : 1);
+
   /** Upserts Processor positions into `meta`, as a CTE named `pos`, when there are any. */
   const saving = (positions: Positions, bind: Bind, guard = "") => {
-    const entries = Object.entries(positions);
+    const entries = inOrder(positions);
     if (!entries.length) return "";
     const values = entries.map(([name, seq]) =>
       `(${bind(`position:${name}`)}::text, ${bind(seq)}::bigint)`

@@ -101,4 +101,27 @@ for (const [name, make] of Object.entries(adapters)) {
       await store.close();
     }
   });
+
+  test(`${name}: commits at once save positions in whichever order they have them`, async () => {
+    const store = await make();
+    try {
+      const { epoch } = await store.open();
+      const names = Array.from({ length: 40 }, (_, i) => `p${i}`);
+      const all = (order: string[], seq: number) =>
+        Object.fromEntries(order.map((name) => [name, seq]));
+      for (let round = 1; round <= 10; round++) {
+        await Promise.all(
+          Array.from({ length: 8 }, (_, i) =>
+            store.transaction(
+              epoch,
+              (tx) => tx.insert("doc", [{ _id: `${round}.${i}`, times: 0 }]),
+              { positions: all(i % 2 ? names : [...names].reverse(), round) },
+            )),
+        );
+      }
+      assertEquals(await store.positions(), all(names, 10));
+    } finally {
+      await store.close();
+    }
+  });
 }
