@@ -153,6 +153,8 @@
   less. A newer version waits for a yes of its own. A commit has to be in the repository's main
   branch, since GitHub also answers for anyone's fork of it. See the guide's
   [From outside](docs/guides/plugins.md#from-outside).
+- **A skill may have 200 files,** where it was 50 (`skill.create`, `skill.update`), and
+  `pairz/features/skills/contract` has `formatSkillMd`, which writes a SKILL.md.
 - **Finding MCP servers.** An app with many orgs keeps one copy of the MCP registry's list, read
   again each hour (`mcpRegistry: {}` in the `directory` resource of `@pairz/directory`), and
   `plugin.search` looks in it by words. Without one, a server is brought by its name. A server the

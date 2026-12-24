@@ -378,7 +378,8 @@ const { import: id } = await runtime.call("plugin.import", {
   (`https://github.com/acme/tools/tree/v1/plugins/kit`), or `owner/repository` for all of it. A
   plugin written for Claude Code (`.claude-plugin/plugin.json`) or Codex
   (`.codex-plugin/plugin.json`), or a folder with a `SKILL.md`. An address that holds several is
-  answered with the list of them (`pick_one`).
+  answered with the list of them (`pick_one`). One with a `SKILL.md` at its top and no manifest is
+  that skill, with all that's in it.
 - **A server's name in the [MCP registry](https://registry.modelcontextprotocol.io):**
   `com.example/tickets`. Its entry is read from the registry as it's brought. Where the app keeps
   [the registry's list](#the-registrys-list-for-many-orgs), `plugin.search` finds one by words, and
@@ -390,17 +391,17 @@ const { import: id } = await runtime.call("plugin.import", {
 It's turned into a plugin like any other, with nothing run and no AI. What has no place here is left
 out, and said:
 
-| In the folder                                           | Here                                                                                |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `skills/<name>/`, `.agents/skills/<name>/`              | the same skill, with its text files. Its scripts can be read, and nothing runs them |
-| `commands/*.md`                                         | a skill                                                                             |
-| `agents/*.md`                                           | an agent, without its tools and model, which are another app's                      |
-| an MCP server with an https address                     | an integration, with the name of the header its key goes in and never a key         |
-| an MCP server that runs as a command                    | left out                                                                            |
-| hooks                                                   | left out. If one could stop something, it's said that the protection is gone        |
-| `bin/`, themes, monitors, language servers, `.app.json` | left out                                                                            |
-| pictures, links to other files, files over 500 kB       | left out                                                                            |
-| `prices`, `boards`, `routines`, `uses`                  | left out: one from outside has none                                                 |
+| In the folder                                                                | Here                                                                                |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `skills/<name>/`, `.agents/skills/<name>/`                                   | the same skill, with its text files. Its scripts can be read, and nothing runs them |
+| `commands/*.md`                                                              | a skill                                                                             |
+| `agents/*.md`                                                                | an agent, without its tools and model, which are another app's                      |
+| an MCP server with an https address                                          | an integration, with the name of the header its key goes in and never a key         |
+| an MCP server that runs as a command                                         | left out                                                                            |
+| hooks, a skill's or an agent's own too                                       | left out. If one could stop something, it's said that the protection is gone        |
+| `bin/`, themes, monitors, language servers, `.app.json`                      | left out                                                                            |
+| pictures, links to other files, files over 500 kB, a skill of over 200 files | left out                                                                            |
+| `prices`, `boards`, `routines`, `uses`                                       | left out: one from outside has none                                                 |
 
 Its name gets the hash of where it's from (`review-kit-3f9a1c2b`), so two sources can't pass for
 each other, nor for a plugin of the app's. Its version gets the commit.
