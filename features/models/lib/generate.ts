@@ -1,5 +1,5 @@
 /** Calling a model: the model choice resolved, fallbacks, state, and its use told. */
-import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import { failure, invalid } from "../../../runtime/mod.ts";
 import {
   adapterFor,
@@ -14,7 +14,7 @@ import {
 import { filesFor } from "./files.ts";
 import { calledBy } from "./provider.ts";
 import { backoff, quietly, RETRY, SILENCE, transient, wait } from "./retry.ts";
-import { keyed, mayRun, type ModelUse, unasked, used } from "./use.ts";
+import { keyed, mayRun, type ModelUse, tell, unasked, type UseContext } from "./use.ts";
 import { measure } from "./telemetry.ts";
 import {
   type Effort,
@@ -34,13 +34,7 @@ import {
  * What a call needs: providers, adapters, cancellation, who it's for (a
  * provider's `headers` hear it), and where to say what it used.
  */
-type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
-  as?: Context["as"];
-  actor?: Actor;
-  call?: ReadContext["call"];
-  use?: Context["use"];
-  metrics?: Context["metrics"];
-};
+type Reach = UseContext & Pick<Context, "adapters" | "signal">;
 
 export type Generate = {
   /** `"provider/model"`, an alias, settings around one (`{ model, effort }`), or a list tried in order. */
@@ -301,32 +295,18 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
       const quiet = new AbortController();
       const began = Date.now();
       /** Tells who listens (the usage feature) what this call used, wherever it's made. */
-      const tell = (
-        quantities: ModelUse["quantities"],
-        more: Record<string, string> = {},
-        failed?: true,
-      ) => {
-        const tags = {
-          ...m.tags,
+      const told = (quantities?: ModelUse["quantities"], stop?: StopReason) =>
+        tell(ctx, m, "llm", {
           ...request.tags,
-          ...more,
+          ...(stop && stop !== "end" ? { stop } : {}),
           ...(fallback ? { fallback: fallback.from, fallbackWhy: fallback.why } : {}),
-        };
-        return used(ctx, {
-          type: "llm",
-          subject: m.id,
-          catalog: m.catalog,
-          quantities,
-          ...(Object.keys(tags).length ? { tags } : {}),
-          ...(failed ? { failed } : {}),
-        });
-      };
+        }, quantities);
       // Told, or over with nothing to tell: else it broke, or was let go of, before its count.
       let settled = false;
       const unsettled = async () => {
         if (settled) return;
         settled = true;
-        await tell({}, {}, true);
+        await told();
       };
       let thinking = false;
       // Kept until the call ends: its state and how it stopped go with an answer.
@@ -362,7 +342,7 @@ export async function* generate(ctx: Reach, request: Generate): AsyncGenerator<L
             const { type: _, model: __, ...quantities } = chunk;
             call.usage(quantities);
             settled = true;
-            await tell(quantities, stop && stop !== "end" ? { stop } : {});
+            await told(quantities, stop);
             yield { ...chunk, model: m.id };
           } else if (chunk.type === "thinking") {
             // At work, nothing written yet: the silence it ends isn't a dropped call.

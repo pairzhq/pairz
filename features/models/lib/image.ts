@@ -36,7 +36,7 @@ import {
 import { calledBy, type Endpoint, type Usage } from "./provider.ts";
 import { awaited, backoff, RETRY, SILENCE, transient, wait } from "./retry.ts";
 import { measure } from "./telemetry.ts";
-import { keyed, mayRun, type ModelUse, used } from "./use.ts";
+import { keyed, mayRun, tell } from "./use.ts";
 
 /** What an image model choice may set, next to `model`: anything else for the request. */
 export type ImageSettings = { options?: Record<string, unknown> };
@@ -151,23 +151,6 @@ async function referenced(ctx: Reach, reference: ImageReference, n: number): Pro
   return { type, data };
 }
 
-/** Tells whoever listens what one call used, or that it failed saying nothing of it. */
-const tell = (
-  ctx: Reach,
-  m: Resolved,
-  request: Generation,
-  quantities: ModelUse["quantities"],
-  failed?: true,
-) =>
-  used(ctx, {
-    type: "image",
-    subject: m.id,
-    catalog: m.catalog,
-    quantities,
-    tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-    ...(failed ? { failed } : {}),
-  });
-
 /**
  * One model's answer. A call that breaks is tried again, waiting longer each
  * time, while it's the last model to try and its `retry` lasts.
@@ -207,7 +190,7 @@ async function answered(
       return answer;
     } catch (error) {
       call.end(error);
-      await tell(ctx, m, request, {}, true);
+      await tell(ctx, m, "image", request.tags);
       if (ctx.signal.aborted) throw error;
       const pause = backoff(attempt + 1);
       if (last && transient(error) && Date.now() + pause <= until) {
@@ -280,7 +263,7 @@ export async function generateImages(ctx: Reach, request: Generation): Promise<I
       continue;
     }
     // What it used is told whatever it made: the provider bills a refusal's tokens too.
-    if (answer.usage) await tell(ctx, m, request, answer.usage);
+    if (answer.usage) await tell(ctx, m, "image", request.tags, answer.usage);
     if (answer.images.length) return await kept(ctx, m, answer, request.tags);
     if (answer.refused) {
       throw Object.assign(

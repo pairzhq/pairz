@@ -108,6 +108,28 @@ export async function used(ctx: UseContext, use: ModelUse): Promise<void> {
 }
 
 /**
+ * Tells what a call to a model used (`used`), tagged as its model says and as whoever asked did.
+ * With no `quantities`, it failed or was stopped before its provider said.
+ */
+export function tell(
+  ctx: UseContext,
+  m: Resolved,
+  type: string,
+  asked: Record<string, string> | undefined,
+  quantities?: ModelUse["quantities"],
+): Promise<void> {
+  const tags = { ...m.tags, ...asked };
+  return used(ctx, {
+    type,
+    subject: m.id,
+    catalog: m.catalog,
+    quantities: quantities ?? {},
+    ...(Object.keys(tags).length ? { tags } : {}),
+    ...(quantities ? {} : { failed: true }),
+  });
+}
+
+/**
  * A model with a key of its own for its provider, which goes before the
  * app's: the person's it's for (who calls, or whom an agent works for), else
  * its org's. A provider only such a key reaches, without one, is told so.

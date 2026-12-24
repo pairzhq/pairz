@@ -1,5 +1,5 @@
 /** Transcribing: the model choice resolved, fallbacks, and its use told. */
-import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import { calledBy, type Endpoint, type Usage } from "./provider.ts";
 import {
   adapterFor,
@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { mayRun, type ModelUse, used } from "./use.ts";
+import { mayRun, tell, type UseContext } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What a transcription model choice may set, next to `model`. */
@@ -40,13 +40,7 @@ export type TranscriptionAdapter = {
   transcribe(request: TranscriptionRequest): Promise<Transcript>;
 };
 
-type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
-  as?: Context["as"];
-  actor?: Actor;
-  call?: ReadContext["call"];
-  use?: Context["use"];
-  metrics?: Context["metrics"];
-};
+type Reach = UseContext & Pick<Context, "adapters" | "signal">;
 
 /** The models a choice names, in order, each checked. */
 export function transcribers(
@@ -78,15 +72,6 @@ export async function transcribe(
       if (last) throw stopped;
       continue;
     }
-    const tell = (quantities: ModelUse["quantities"], failed?: true) =>
-      used(ctx, {
-        type: "transcription",
-        subject: m.id,
-        catalog: m.catalog,
-        quantities,
-        tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-        ...(failed ? { failed } : {}),
-      });
     const call = measure(ctx.metrics, m, "transcription");
     try {
       const { options } = m.settings as TranscriptionSettings;
@@ -102,11 +87,11 @@ export async function transcribe(
       if (!transcript.usage) return transcript;
       call.usage(transcript.usage);
       const { model: _, ...quantities } = transcript.usage;
-      await tell(quantities);
+      await tell(ctx, m, "transcription", request.tags, quantities);
       return { ...transcript, usage: { ...transcript.usage, model: m.id } };
     } catch (error) {
       call.end(error);
-      await tell({}, true);
+      await tell(ctx, m, "transcription", request.tags);
       if (ctx.signal.aborted) throw error;
       // The last one failed, having been stopped earlier: that's what to tell them.
       if (last) throw stopped ?? error;
