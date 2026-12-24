@@ -5,14 +5,17 @@
  * (the schedule picker, with what it says and its next runs, or what starts
  * it), where it posts (always the same chat, a new one each run: what those
  * are called, and how many that'd be, when it's a lot; or one for each
- * document that starts it), and what it's called (from what
- * it sends, unless they say). Save sends only what changed; what's wrong is
+ * document that starts it), what it's called (from what
+ * it sends, unless they say), and whether a new one that events start is on
+ * at once. Where another feature says what starts it (`fixed`: a board's
+ * column), the form doesn't ask, and offers what may be filled in (`parts`). Save sends only what changed; what's wrong is
  * said where it is.
  */
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import {
   Avatar,
   Button,
+  Checkbox,
   Input,
   message,
   Select,
@@ -39,13 +42,20 @@ type Usable = {
   input?: { properties?: Record<string, unknown>; required?: string[] };
 };
 
+/** A part of what starts a routine, as it's offered, and as it's written: `{card.title}`. */
+export type Part = { name: string; part: string };
+
 export function RoutineForm(
-  { space, routine, was, when, agents, others, starts, call, done, cancel }: {
+  { space, routine, was, when, fixed, parts, agents, others, starts, call, done, cancel }: {
     space: string;
     /** The routine being changed; none when it's new. */
     routine?: string;
     was: Draft;
     when: Picking;
+    /** What starts it is said already: it isn't asked. */
+    fixed?: boolean;
+    /** What may be filled in of what starts it, by name: put where they're writing. */
+    parts?: Part[];
     /** The agents answering in the space. */
     agents: Pickable[];
     /** The space's other routines, which it may run. */
@@ -60,13 +70,16 @@ export function RoutineForm(
   const id = useId();
   const [draft, setDraft] = useState(was);
   const [picking, setPicking] = useState(when);
+  const [on, setOn] = useState(true);
+  const asking = useRef<HTMLTextAreaElement>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const set = (patch: Partial<Draft>) => setDraft((now) => ({ ...now, ...patch }));
   const fresh = !routine;
   const schedule = scheduleOf(picking);
-  const tools = useTools(space, draft.does === "tool", call);
+  const byEvent = picking.kind === "event";
+  const tools = useTools(space, draft.does === "tool", byEvent, call);
   const given = inputOf(draft.input);
   const problems: Record<string, string> = {
     ...(draft.does === "ask"
@@ -88,7 +101,6 @@ export function RoutineForm(
   const valid = "problem" in schedule ? undefined : schedule as Schedule;
   // What a new chat each run comes to.
   const often = draft.post === "new" && valid ? oftenPerDay(valid) : undefined;
-  const byEvent = picking.kind === "event";
   // One chat for each document is for what starts it: on time, it's one chat again.
   const post = draft.post === "card" && !byEvent ? "same" : draft.post;
   const suggested = draft.does === "ask"
@@ -128,6 +140,7 @@ export function RoutineForm(
           schedule: givenOf(picking),
           post,
           ...(post !== "same" && draft.chatName?.trim() ? { chatName: draft.chatName.trim() } : {}),
+          ...(byEvent && !on ? { paused: true } : {}),
         });
       done(made.routine);
     } catch (e) {
@@ -172,6 +185,7 @@ export function RoutineForm(
             <div className="routine-field">
               <label className="routine-label" htmlFor={`${id}-text`}>What it asks</label>
               <Textarea
+                ref={asking}
                 id={`${id}-text`}
                 autoGrow
                 autoFocus={fresh}
@@ -189,8 +203,11 @@ export function RoutineForm(
                 className={shown("text") ? "routine-error" : "routine-note"}
               >
                 {shown("text") ?? "Sent as you, each time it runs, to the agent you pick."}
-                {byEvent ? ` ${say("fills", { example: FILLS })}` : ""}
+                {byEvent && !parts ? ` ${say("fills", { example: FILLS })}` : ""}
               </p>
+              {parts
+                ? <Parts parts={parts} into={asking} busy={busy} put={(text) => set({ text })} />
+                : null}
             </div>
 
             <div className="routine-field">
@@ -232,6 +249,7 @@ export function RoutineForm(
             tools={tools}
             busy={busy}
             byEvent={byEvent}
+            parts={parts}
             shown={shown}
             set={set}
           />
@@ -256,12 +274,14 @@ export function RoutineForm(
           </div>
         )}
 
-      <SchedulePicker
-        value={picking}
-        starts={starts}
-        disabled={busy}
-        onChange={(patch) => setPicking((now) => ({ ...now, ...patch }))}
-      />
+      {fixed ? null : (
+        <SchedulePicker
+          value={picking}
+          starts={starts}
+          disabled={busy}
+          onChange={(patch) => setPicking((now) => ({ ...now, ...patch }))}
+        />
+      )}
 
       {draft.does === "routine" ? null : (
         <div className="routine-field">
@@ -348,6 +368,20 @@ export function RoutineForm(
         <p className="routine-note">How it's listed, and how its messages are marked.</p>
       </div>
 
+      {fresh && byEvent
+        ? (
+          <div className="routine-field">
+            <Checkbox
+              checked={on}
+              disabled={busy}
+              onChange={(event) => setOn(event.target.checked)}
+              label={say("on")}
+            />
+            <p className="routine-note">{say(on ? "onNote" : "offNote")}</p>
+          </div>
+        )
+        : null}
+
       <div className="routine-form-end">
         {error
           ? <p className="routine-error" role="alert">{error}</p>
@@ -371,6 +405,44 @@ export function RoutineForm(
 
 /** A part of what starts a routine, as an example shows it. */
 const FILLS = "{doc.title}";
+
+/** What may be filled in, each put where they're writing (at the end, before they've begun). */
+function Parts(
+  { parts, into, busy, put }: {
+    parts: Part[];
+    into: RefObject<HTMLTextAreaElement | null>;
+    busy: boolean;
+    put(text: string): void;
+  },
+): ReactNode {
+  return (
+    <div className="routine-parts" role="group" aria-label={say("parts")}>
+      <span className="routine-note">{say("parts")}</span>
+      {parts.map(({ name, part }) => (
+        <button
+          key={part}
+          type="button"
+          className="picker-kind"
+          title={part}
+          disabled={busy}
+          onClick={() => {
+            const field = into.current;
+            if (!field) return;
+            const { value, selectionStart: from, selectionEnd: to } = field;
+            put(`${value.slice(0, from)}${part}${value.slice(to)}`);
+            field.focus();
+            // Once it's drawn with it: the next words go after it.
+            requestAnimationFrame(() =>
+              field.setSelectionRange(from + part.length, from + part.length)
+            );
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** A tool's input as it's typed, or what's wrong with it. */
 function inputOf(typed: string): { input: Record<string, unknown> } | { problem: string } {
@@ -404,35 +476,46 @@ function workChanged(draft: Draft, was: Draft, given: ReturnType<typeof inputOf>
   };
 }
 
-/** The tools a routine here may call, asked once they're wanted; undefined meanwhile. */
-function useTools(space: string, wanted: boolean, call: Call): Usable[] | undefined {
-  const [tools, setTools] = useState<Usable[]>();
+/**
+ * The tools a routine here may call, asked once they're wanted; undefined meanwhile. What an
+ * event starts has fewer: none of the person's own apps.
+ */
+function useTools(
+  space: string,
+  wanted: boolean,
+  event: boolean,
+  call: Call,
+): Usable[] | undefined {
+  const [found, setFound] = useState<{ event: boolean; tools: Usable[] }>();
+  const tools = found?.event === event ? found.tools : undefined;
   useEffect(() => {
     if (!wanted || tools) return;
     let gone = false;
-    call<Usable[]>("routine.tools", { in: space }).then(
-      (found) => gone || setTools(found),
-      () => gone || setTools([]),
+    call<Usable[]>("routine.tools", { in: space, ...(event ? { event } : {}) }).then(
+      (tools) => gone || setFound({ event, tools }),
+      () => gone || setFound({ event, tools: [] }),
     );
     return () => {
       gone = true;
     };
-  }, [space, wanted, tools, call]);
+  }, [space, wanted, event, tools, call]);
   return tools;
 }
 
 /** The tool it calls, and what it's given, as JSON. */
 function ToolFields(
-  { id, draft, tools, busy, byEvent, shown, set }: {
+  { id, draft, tools, busy, byEvent, parts, shown, set }: {
     id: string;
     draft: Draft;
     tools?: Usable[];
     busy: boolean;
     byEvent: boolean;
+    parts?: Part[];
     shown(field: string): string | undefined;
     set(patch: Partial<Draft>): void;
   },
 ): ReactNode {
+  const given = useRef<HTMLTextAreaElement>(null);
   if (!tools) return <Skeleton height={120} radius="lg" />;
   if (!tools.length) return <p className="routine-note">{say("toolNone")}</p>;
   const picked = tools.find((t) => t.name === draft.tool);
@@ -458,6 +541,7 @@ function ToolFields(
       <div className="routine-field">
         <label className="routine-label" htmlFor={`${id}-input`}>{say("toolInput")}</label>
         <Textarea
+          ref={given}
           id={`${id}-input`}
           className="routine-json"
           autoGrow
@@ -474,8 +558,11 @@ function ToolFields(
             (fields.length
               ? say("toolInputNote", { fields: fields.join(", ") })
               : say("toolInputNoFields"))}
-          {byEvent ? ` ${say("fills", { example: FILLS })}` : ""}
+          {byEvent && !parts ? ` ${say("fills", { example: FILLS })}` : ""}
         </p>
+        {parts
+          ? <Parts parts={parts} into={given} busy={busy} put={(input) => set({ input })} />
+          : null}
       </div>
     </>
   );

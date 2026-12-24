@@ -74,6 +74,8 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routine-warning { margin: 2px 0 0; color: var(--warning-text); font-size: 12.5px; line-height: 1.45; }
 .routine-note { margin: 0; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; }
 .routine-error { margin: 0; color: var(--destructive-text); font-size: 12.5px; line-height: 1.45; }
+.routine-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.routine-parts .picker-kind { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
 .routine-json { font: 500 13px/1.5 var(--font-mono); }
 .routine-agents { display: flex; flex-wrap: wrap; gap: 6px; }
 .routine-agent { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 12px 4px 5px;

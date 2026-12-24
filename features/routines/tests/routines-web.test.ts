@@ -8,7 +8,7 @@
  */
 import { assertEquals, assertThrows } from "@std/assert";
 import { aboutOf, filled, filledIn } from "../lib/about.ts";
-import { chatTitle } from "../lib/routines.ts";
+import { chatTitle, nameFrom } from "../lib/routines.ts";
 import { normalize, oftenPerDay, type Schedule } from "../lib/schedule.ts";
 import {
   EXAMPLES,
@@ -171,4 +171,9 @@ test("what a routine says of what started it", () => {
     ),
     "Check · Fix it",
   );
+});
+
+test("a routine is called by its first words, without whom it asks or what's filled in", () => {
+  assertEquals(nameFrom("@lead check {card.fields.site} for errors"), "Check for errors");
+  assertEquals(nameFrom("{card.title}"), "Routine");
 });

@@ -1,6 +1,6 @@
 /**
  * `read_board`, for agents: a board's own fields and its columns in order, with their cards, each
- * with its id and what it holds.
+ * with its id and what it holds, and what a card entering one starts.
  */
 import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
@@ -11,6 +11,7 @@ import { dueSaid, todayOf } from "../../lib/dates.ts";
 import { byOrder } from "../../lib/order.ts";
 import { assigneeSaid, peopleIn, type Someone } from "../../lib/people.ts";
 import { named } from "../../lib/said.ts";
+import { inWords, usesOf } from "../../lib/uses.ts";
 import { boardNamed, ELSEWHERE, fieldsSaid, gist, type In, inSpace } from "../../lib/tools.ts";
 
 /** A card as `read_board` lists it: id, title, owner, labels, due, fields, a line of its text. */
@@ -42,8 +43,8 @@ export default tool({
   offer: inSpace,
   description: "Read a board in this space (by its name or id; without one, the space's " +
     "first): its own fields, and its columns in order, with their cards, each with its id, " +
-    "title, owner, labels, due date, fields and a line of its description. Read it before you " +
-    "change it." + ELSEWHERE,
+    "title, owner, labels, due date, fields and a line of its description, and which columns " +
+    "start work when a card enters them. Read it before you change it." + ELSEWHERE,
   run: async ({ board: typed, in: there }: {
     in?: In;
     /** Its name or id. */
@@ -54,9 +55,10 @@ export default tool({
     const space = where.in;
     const board = await boardNamed(ctx, space, typed);
     if (typeof board === "string") return board;
-    const [cards, people] = await Promise.all([
+    const [cards, people, uses] = await Promise.all([
       ctx.db.collection<Card>("card").find({ in: space, board: board._id }),
       peopleIn(ctx, space),
+      usesOf(ctx, board),
     ]);
     // Cards' owners since gone from the space: by their names still.
     const gone = await namesFor(
@@ -72,8 +74,11 @@ export default tool({
     const sections = board.columns.map((column) => {
       const here = byOrder(cards.filter((c) => c.column === column.id));
       const done = stageOf(column) === "done";
+      const starts = [...new Set(uses.filter((u) => u.starts && u.column === column.id))]
+        .map((u) => u.name);
       return [
         `## ${column.name} (${here.length})`,
+        ...(starts.length ? [`A card that enters it starts ${inWords(starts)}.`] : []),
         ...(here.length
           ? here.map((c) => cardLine(c, fields, people, today, done, gone))
           : ["(empty)"]),

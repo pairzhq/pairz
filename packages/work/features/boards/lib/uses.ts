@@ -1,7 +1,8 @@
 /**
  * What of other features uses a board's columns and fields (`boardUses`, see
  * contract.ts): asked before one is taken off, so whoever does it is told
- * what it would stop, by name, and says to go on (`confirm`).
+ * what it would stop, by name, and says to go on (`confirm`); and what a card
+ * entering a column starts, as `read_board` tells agents.
  */
 import { type Context, failure } from "pairz";
 import type { Board, BoardUse, BoardUses } from "../contract.ts";
@@ -15,7 +16,8 @@ export async function usesOf(ctx: Context, board: Board): Promise<BoardUse[]> {
   return found.flat();
 }
 
-const inWords = (names: string[]) =>
+/** Names in a sentence: "a, b and c". */
+export const inWords = (names: string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 /** Refuses taking off what's in use (`in_use`), naming what uses it (`detail.uses` says it alone). */

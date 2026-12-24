@@ -136,6 +136,34 @@ it away with `welcome: { plugins: null }`.
 
 ### Added
 
+- **A board's column starts work when a card enters it** (`@pairz/work`, `columnActions` and
+  `columnActionsWeb`, beside `boards` and Pairz's `routines`). "When a card enters", in a column's
+  menu: send a message to an agent, call a tool or run another routine, with the card's parts and
+  the board's fields filled in, in one chat for each card or wherever it should post. A column may
+  have several, each on or paused, with its runs and "Run now" about a card. Each is a routine of
+  the space, set up by those who may write there. A marked column has some.
+- **Taking off a column or a field that a routine uses asks first,** naming the routine. Taken off
+  anyway, or its board archived or deleted, the routine pauses and says why, and turns on again only
+  once the column is back or it starts on something else.
+- **`read_board` tells agents which columns start work** when a card enters them, and what.
+- **For features:** a `boardUses` entry may say that a column `starts` it. A `boardColumnItems`
+  entry may mark columns (`marks`). `routineChecks` says when what a routine answers to is gone, and
+  the View `routine.form` is the form a routine is made with, where a feature says what starts it
+  (`RoutineFormHints`).
+
+### Changed
+
+- **Work an event started uses no person's own app** (`mcpClient`). Whoever moves a card starts a
+  routine that runs as its maker, so it could use the maker's sign-ins. It now has only the
+  integrations with one account shared with the space, and those nobody signs in to. A routine that
+  an event starts can't be set up with a tool of anyone's own, and one that has it fails and says
+  so. Install the integration with one account for the space (`mode: "space"`) to use it there.
+  `routine.tools { event: true }` lists what one may call.
+
+## Unreleased
+
+### Added
+
 - **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
   its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
   store made before gains the column and its index as it opens. A store of your own implements both,

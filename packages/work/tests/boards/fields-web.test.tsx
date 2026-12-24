@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import { act, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
 import type { Board, Card } from "../../features/boards/contract.ts";
 import { NewBoard } from "../../features/boards/lib/web/board-head.tsx";
@@ -427,13 +428,24 @@ test("a board from before shows as it did: no fields, no filter for them", () =>
 
 test("a column's menu takes what other features add, in their order, for who may change it", () =>
   page(async (render) => {
-    const items = columnItems({
-      later: { title: "Later", view: "x.later", order: 2 },
-      gone: null,
-      action: { title: "When a card enters", view: "routine.column", icon: "play", order: 1 },
-    });
+    const ctx = {} as ViewContext<ReactNode>;
+    const items = columnItems(
+      {
+        later: { title: "Later", view: "x.later", order: 2 },
+        gone: null,
+        action: {
+          title: "When a card enters",
+          view: "routine.column",
+          icon: "play",
+          order: 1,
+          marks: (board: Board) => ({ [board.columns[1].id]: "2 actions" }),
+        },
+      },
+      BOARD,
+      ctx,
+    );
     assert.deepEqual(items.map((i) => i.title), ["When a card enters", "Later"]);
-    assert.deepEqual(columnItems(undefined), []);
+    assert.deepEqual(columnItems(undefined, BOARD, ctx), []);
     await render(view({ columnItems: items }));
     await click(button("Done: more"));
     const added = [
@@ -441,6 +453,15 @@ test("a column's menu takes what other features add, in their order, for who may
     ]
       .find((i) => i.textContent === "When a card enters")!;
     await click(added);
+    assert.match(
+      document.querySelector("dialog[open] .card-sheet-where")!.textContent!,
+      /Done · When a card enters/,
+    );
+    // Marked where it has something, for those who only look too: the mark opens the same.
+    await render(null);
+    await render(view({ columnItems: items, can: false }));
+    assert.equal(document.querySelectorAll(".board-column-mark").length, 1);
+    await click(button("When a card enters: 2 actions"));
     assert.match(
       document.querySelector("dialog[open] .card-sheet-where")!.textContent!,
       /Done · When a card enters/,

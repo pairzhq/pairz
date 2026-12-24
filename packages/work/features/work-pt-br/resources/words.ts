@@ -1,4 +1,4 @@
-// Boards' and documents' words in Brazilian Portuguese: every key of the package's WORDS.md.
+// Boards', column actions' and documents' words in Brazilian Portuguese: every key of the package's WORDS.md.
 export default {
   "boards.tab": "Quadro",
 
@@ -61,6 +61,47 @@ export default {
   "boards.openLink": "Abrir {name}",
   "boards.notNumber": "Isso não é um número.",
   "boards.notLink": "Um link começa com https:// ou http://.",
+
+  "columnActions.title": "Quando um cartão entra",
+  "columnActions.count": { one: "uma ação", other: "{count} ações" },
+  "columnActions.about":
+    "O que acontece quando um cartão é adicionado a esta coluna ou movido para ela, " +
+    "não importa por quem.",
+  "columnActions.none": "Nada ainda.",
+  "columnActions.noneYours": "Nada. Quem pode mudar este quadro configura.",
+  "columnActions.add": "Adicionar uma ação",
+  "columnActions.another": "Adicionar outra",
+  "columnActions.asks": "Pede a {agent}: {text}",
+  "columnActions.uses": "Usa {tool}",
+  "columnActions.runs": "Roda a rotina “{name}”",
+  "columnActions.runsGone": "Roda uma rotina que não existe mais",
+  "columnActions.as": "Roda como {name}",
+  "columnActions.on": "Ligada",
+  "columnActions.onFor": "Se “{name}” está ligada",
+  "columnActions.pausedFor": "Pausada: {why}",
+  "columnActions.paused": "Pausada: cartões que entram não iniciam nada.",
+  "columnActions.left":
+    "{name} saiu deste espaço, então ela não pode rodar: quem gerencia o espaço pode assumi-la.",
+  "columnActions.neverRan": "Ainda não rodou.",
+  "columnActions.ran": "Última execução {when}: {how}",
+  "columnActions.sent": "enviada",
+  "columnActions.done": "feita",
+  "columnActions.running": "rodando",
+  "columnActions.waiting": "esperando um sim",
+  "columnActions.failed": "não foi adiante",
+  "columnActions.itsRuns": "Suas execuções",
+  "columnActions.change": "Mudar",
+  "columnActions.runNow": "Rodar agora",
+  "columnActions.card": "Sobre qual cartão",
+  "columnActions.noCards": "Não há cartão neste quadro para ela rodar.",
+  "columnActions.cardIn": "{title} ({column})",
+  "columnActions.started": "Começou.",
+  "columnActions.openChat": "Abrir a conversa dele",
+  "columnActions.cardTitle": "Título",
+  "columnActions.cardDescription": "Descrição",
+  "columnActions.cardAssignee": "Dono",
+  "columnActions.cardDue": "Prazo",
+  "columnActions.cardLabels": "Etiquetas",
 
   "documents.tab": "Documentos",
 };

@@ -52,8 +52,8 @@ export default defineAction({
       throw forbidden("Only those who may write in this space make routines there.");
     }
     asked(ctx);
-    const schedule = started(ctx, normalize(input.schedule as Given));
-    const work = await worked(ctx, input.in, input);
+    const schedule = await started(ctx, input.in, normalize(input.schedule as Given));
+    const work = await worked(ctx, input.in, input, schedule);
     const post = posted(input.post ?? "same", schedule);
     // Read as the caller: a chat they can't see is as good as not there.
     const chat = post === "same" && input.thread

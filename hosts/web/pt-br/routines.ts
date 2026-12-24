@@ -31,6 +31,11 @@ export const routines: Words = {
   "routines.routinePick": "Escolha a rotina.",
   "routines.routineNone": "Não há outra rotina neste espaço.",
   "routines.fills": "{example} é preenchido com o que a iniciou.",
+  "routines.parts": "Preencher com",
+  "routines.formGone": "Esta rotina foi excluída.",
+  "routines.on": "Ligada",
+  "routines.onNote": "Ela roda a partir da próxima vez que isso acontecer.",
+  "routines.offNote": "Salva pausada: ela roda quando for retomada.",
   "routines.postCard": "Uma conversa para cada um",
   "routines.postCardNote":
     "O que a inicia tem uma conversa própria, e as próximas execuções vão para ela.",

@@ -17,13 +17,13 @@ import {
   useState,
 } from "react";
 import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep } from "pairz/web";
-import type { Board, BoardColumnItem, Card, Column, Place } from "../../contract.ts";
+import type { Board, Card, Column, Place } from "../../contract.ts";
 import { onBoard } from "../board-fields.ts";
 import { todayOf } from "../dates.ts";
 import { byOrder, indexOf, orderAt } from "../order.ts";
 import { CardSheet, Sheet } from "./card-sheet.tsx";
 import { CardTile } from "./card-tile.tsx";
-import { ColumnView, NewColumn } from "./column.tsx";
+import { type ColumnItem, ColumnView, NewColumn } from "./column.tsx";
 import { type Preview, useCardDrag } from "./drag.ts";
 import {
   byColumn,
@@ -69,7 +69,7 @@ export type BoardProps = {
   addingColumn?: boolean;
   onAddingColumn?(open: boolean): void;
   /** What other features add to its columns' menus (`boardColumnItems`). */
-  columnItems?: BoardColumnItem[];
+  columnItems?: ColumnItem[];
   /** What goes over the filters: the board's name, inline. */
   head?: ReactNode;
 };

@@ -5,8 +5,13 @@
  * in that space. An agent only where it works, and not one it's off for. An
  * integration nobody signs in to (`none`) has no connection: `usableServer`
  * says who uses its entry, the same way.
+ *
+ * Work an event started (`byEvent`: a card moved into a column) uses only what's
+ * the space's or the org's: one account a space's manager shared, or an
+ * integration nobody signs in to. Whoever moved the card isn't whose sign-in
+ * it would be, so no person's own is used, wherever it was installed.
  */
-import { type Context, personOf } from "../../../runtime/mod.ts";
+import { byEvent, type Context, personOf } from "../../../runtime/mod.ts";
 import { may } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Server } from "../collections/mcpServer.ts";
@@ -24,6 +29,7 @@ export async function usable(
 ): Promise<boolean> {
   const actor = ctx.actor;
   if (!actor || (actor.kind !== "person" && actor.kind !== "agent")) return false;
+  if (byEvent(actor) && !doc.shared) return false;
   // Someone else's: only one its space's manager shared, and only in that space.
   if (personOf(actor) !== doc.person) {
     const lent = doc.shared && doc.in !== ORG && doc.in !== SELF && ctx.in === doc.in;
@@ -59,7 +65,7 @@ export async function usableServer(
   if (actor.kind === "agent" && (!ctx.in || entry.off?.includes(actor.id))) return false;
   if (ctx.in && !await may(ctx, "write", ctx.in)) return false;
   if (!await open(ctx, entry)) return false;
-  if (entry.in === SELF) return entry.by === personOf(actor);
+  if (entry.in === SELF) return entry.by === personOf(actor) && !byEvent(actor);
   if (entry.in === ORG) return await inTheOrg(ctx);
   if (actor.kind === "agent" && ctx.in !== entry.in) return false;
   return await may(ctx, "read", entry.in);

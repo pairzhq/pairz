@@ -290,7 +290,12 @@ async function called(
 ): Promise<Ended> {
   const { name, input: given = {} } = routine.tool!;
   if (!Object.hasOwn(await toolsIn(running, routine.in), name)) {
-    throw invalid(`None of this space's agents has the tool "${name}" anymore.`);
+    throw invalid(
+      byEvent(running.actor)
+        ? `The tool "${name}" isn't here for what an event starts: none of this space's agents ` +
+          "has it anymore, or it's a person's own app."
+        : `None of this space's agents has the tool "${name}" anymore.`,
+    );
   }
   const { into, note } = await chatOf(system, routine, run);
   const thread = into ??

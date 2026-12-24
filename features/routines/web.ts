@@ -6,6 +6,7 @@ import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
+import viewRoutineForm from "./views/web/routine.form.ts";
 import viewRoutineNew from "./views/web/routine.new.ts";
 import viewRoutinePalette from "./views/web/routine.palette.ts";
 import viewRoutineStep from "./views/web/routine.step.ts";
@@ -39,6 +40,7 @@ export const routinesWeb: Feature = defineFeature({
     "toolViews": resourceToolViews,
   },
   views: {
+    "routine.form": viewRoutineForm,
     "routine.new": viewRoutineNew,
     "routine.palette": viewRoutinePalette,
     "routine.step": viewRoutineStep,

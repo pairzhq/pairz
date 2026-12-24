@@ -2,11 +2,13 @@
  * A board's column: its stage mark, its name (renamed in place by editors),
  * how many cards it has (and how many show, when filtered), its menu (add a
  * card, rename, move it left or right, what other features add to it
- * (`boardColumnItems`, each opening its View in a sheet), remove it: at once
+ * (`boardColumnItems`, each opening its View in a sheet, and marked by its
+ * name where it has something of it), remove it: at once
  * when it's empty, or saying where its cards go), its cards, and a quick add at its foot. In
  * a side panel it folds. And the board's last column: one to add.
  */
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { ViewContext } from "pairz";
 import {
   Button,
   Icon,
@@ -21,16 +23,28 @@ import {
   Select,
   Textarea,
 } from "pairz/web";
-import type { BoardColumnItem, Column } from "../../contract.ts";
+import type { Board, BoardColumnItem, Column } from "../../contract.ts";
 import { stageOf } from "../columns.ts";
 import { Sheet } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
 import { say } from "./words.ts";
 
+/** What another feature adds to a column's menu, and what each column has of it (`marks`), by id. */
+export type ColumnItem = Omit<BoardColumnItem, "marks"> & { marks: Record<string, string> };
+
 /** What other features add to a column's menu, lowest `order` first, without those taken away. */
-export const columnItems = (given: unknown): BoardColumnItem[] =>
+export const columnItems = (
+  given: unknown,
+  board: Board,
+  ctx: ViewContext<ReactNode>,
+): ColumnItem[] =>
   Object.values((given ?? {}) as Record<string, BoardColumnItem | null>)
     .filter((item) => !!item)
+    .map((item): ColumnItem => ({
+      // Its title read here: a resource's may be a getter, for its words.
+      ...item,
+      marks: item.marks?.(board, ctx) ?? {},
+    }))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
 
 export function ColumnView(
@@ -59,7 +73,7 @@ export function ColumnView(
     board: string;
     space: string;
     /** What other features add to its menu. */
-    more: BoardColumnItem[];
+    more: ColumnItem[];
     column: Column;
     index: number;
     columns: Column[];
@@ -85,7 +99,7 @@ export function ColumnView(
 ): ReactNode {
   const [renaming, setRenaming] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [opened, setOpened] = useState<BoardColumnItem>();
+  const [opened, setOpened] = useState<ColumnItem>();
   const [error, setError] = useState<string>();
   const counted = shown === total ? `${total}` : `${shown} of ${total}`;
   const swap = (by: number) => {
@@ -181,6 +195,20 @@ export function ColumnView(
           )
           : <h3 className="board-column-name">{column.name}</h3>}
         {renaming ? null : <span className="board-column-count">{counted}</span>}
+        {renaming ? null : more.map((item) =>
+          item.marks[column.id]
+            ? (
+              <IconButton
+                key={item.view}
+                icon={item.icon ?? "play"}
+                className="board-column-mark"
+                label={`${item.title}: ${item.marks[column.id]}`}
+                size="sm"
+                onClick={() => setOpened(item)}
+              />
+            )
+            : null
+        )}
         {can && !renaming
           ? (
             <span className="board-column-tools">

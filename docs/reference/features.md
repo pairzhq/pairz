@@ -118,6 +118,11 @@ the same, as data.
   team's operational source of truth: one real outcome per card, with its owner, what done looks
   like, an honest column, and any blocker. In `@pairz/work`.
 - [`boards-web`](features/boards-web.md): Boards' web front end, for the browser. In `@pairz/work`.
+- [`column-actions`](features/column-actions.md): Column actions: what happens when a card enters a
+  board's column. In `@pairz/work`.
+- [`column-actions-web`](features/column-actions-web.md): Column actions' web front end: "When a
+  card enters", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has
+  an action, which opens the same. In `@pairz/work`.
 - [`credits`](features/credits.md): Credits: what an org has to spend, and the check that stops it
   at its limit. In `@pairz/billing`.
 - [`credits-web`](features/credits-web.md): Credits' web front end: the org page's Billing section
@@ -152,5 +157,5 @@ the same, as data.
 - [`tiers`](features/tiers.md): Tiers: how hard an app's agents think, chosen by budget rather than
   model by model. In `@pairz/team`.
 - [`tiers-web`](features/tiers-web.md): Tiers' web front end, for the browser. In `@pairz/team`.
-- [`work-pt-br`](features/work-pt-br.md): Work's words in Brazilian Portuguese (boards' and
-  documents', `boards.*` and `documents.*`. In `@pairz/work`.
+- [`work-pt-br`](features/work-pt-br.md): Work's words in Brazilian Portuguese (boards', column
+  actions' and documents', `boards.*`, `columnActions.*` and `documents.*`. In `@pairz/work`.

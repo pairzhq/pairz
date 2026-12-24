@@ -67,7 +67,8 @@ archiving, orgs. It gives `in` its meaning:
   they write anywhere she may carries no label from there (see "Authority", below).
 - **Work an event started** (a routine that runs when a card moves, `byEvent` on the actor) reads no
   Personal space from elsewhere, and in its person's own it's narrowed as in any other: whoever can
-  write there starts it, with words of their own, and its person didn't ask.
+  write there starts it, with words of their own, and its person didn't ask. For the same reason it
+  uses no app its person signed in to for themselves, only what the space shares (mcpClient).
 - **An agent from outside never reaches a Personal space** (`outside`, on the actor): someone else
   wrote its instructions, so it isn't her chief of staff. It's on the actor, not looked up from the
   agent, because what it hands to a trusted agent has to be held to the same.

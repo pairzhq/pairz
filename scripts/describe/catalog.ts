@@ -158,6 +158,8 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   // Packages of their own.
   boards: work,
   boardsWeb: work,
+  columnActions: work,
+  columnActionsWeb: work,
   documents: work,
   documentsWeb: work,
   workPtBr: work,

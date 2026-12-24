@@ -3,12 +3,14 @@
  * space, for people and agents. `boards` (a board's columns and cards, and
  * the tools agents move them with) and `documents` (Markdown with versions,
  * merged when two edit at once, and who has one open), each a feature of its
- * own beside Pairz's `chat` and `spaces`, which they require:
+ * own beside Pairz's `chat` and `spaces`, which they require. With Pairz's
+ * `routines`, `columnActions` has a board's column start work when a card
+ * enters it:
  *
  * ```ts
- * import { boards, documents } from "@pairz/work";
+ * import { boards, columnActions, documents } from "@pairz/work";
  *
- * const runtime = await createRuntime({ store, features: [models, chat, ...access, boards, documents, app] });
+ * const runtime = await createRuntime({ store, features: [models, chat, ...access, routines, boards, columnActions, documents, app] });
  * ```
  *
  * Their web front ends are `@pairz/work/web`; their shapes,
@@ -17,4 +19,5 @@
  */
 export * from "./contract.ts";
 export { boards } from "./features/boards/mod.ts";
+export { columnActions } from "./features/column-actions/mod.ts";
 export { documents } from "./features/documents/mod.ts";

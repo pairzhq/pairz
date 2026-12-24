@@ -10,11 +10,11 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Badge, Button, EmptyState, Menu, message, Notice, Page, Skeleton, Title } from "pairz/web";
-import type { Board, BoardColumnItem } from "../../contract.ts";
+import type { Board } from "../../contract.ts";
 import { boardPath, boardsTab } from "../../contract.ts";
 import { BoardAbout, boardMenu, BoardName, DeleteBoard, NewBoard } from "./board-head.tsx";
 import { BoardView } from "./board-view.tsx";
-import { columnItems } from "./column.tsx";
+import { type ColumnItem, columnItems } from "./column.tsx";
 import { FieldsSheet } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
 import { boardData, type Loaded, type Place, placeName, placesOf } from "./load.ts";
@@ -60,7 +60,7 @@ export const boardPageView = (item: { _id?: string }, ctx: ViewContext<ReactNode
         mode="page"
         space={space}
         opened={query.card}
-        columnItems={columnItems(ctx.resources.boardColumnItems)}
+        columnItems={columnItems(ctx.resources.boardColumnItems, board, ctx)}
         call={ctx.call}
       />
     </>
@@ -85,7 +85,7 @@ export const boardInlineView = (item: { _id?: string }, ctx: ViewContext<ReactNo
         me={ctx.viewer?.name}
         mode={mode}
         space={typeof ctx.hints.in === "string" ? ctx.hints.in : board.in}
-        columnItems={columnItems(ctx.resources.boardColumnItems)}
+        columnItems={columnItems(ctx.resources.boardColumnItems, board, ctx)}
         call={ctx.call}
       />
     </>
@@ -120,7 +120,7 @@ function BoardScreen(
     mode: "page" | "inline" | "panel";
     space: string;
     opened?: string;
-    columnItems: BoardColumnItem[];
+    columnItems: ColumnItem[];
     call: Call;
   },
 ): ReactNode {

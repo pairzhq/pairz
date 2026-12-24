@@ -1,5 +1,5 @@
 /** Connections' tools and notes for chat, taken from snapshots, not the network. */
-import { failure, personOf } from "../../../runtime/mod.ts";
+import { byEvent, failure, personOf } from "../../../runtime/mod.ts";
 import type { Context } from "../../../runtime/mod.ts";
 import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
 import type { McpNotLoaded, McpTool } from "../contract.ts";
@@ -181,7 +181,10 @@ const connectionTools: ToolSource = {
       }
     }
     const { url: app } = settingsOf(ctx);
-    if (left.length && app) tools[UNCONNECTED] = unconnected(left, new URL(app).origin);
+    // Work an event started has nobody there to connect one, and none of theirs to use.
+    if (left.length && app && !byEvent(ctx.actor)) {
+      tools[UNCONNECTED] = unconnected(left, new URL(app).origin);
+    }
     return tools;
   },
   async notes({ agent }, ctx) {

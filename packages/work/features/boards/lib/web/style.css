@@ -91,6 +91,7 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-column-rename { flex: 1; min-width: 0; }
 .board-column-rename .pairz-input { height: 30px; }
 .board-column-count { color: var(--muted-foreground); font-size: 12.5px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.board-column-mark { color: var(--primary-text); }
 .board-column-tools { display: flex; align-items: center; gap: 0; margin-left: auto; opacity: 0; transition: opacity .12s; }
 .board-column:is(:hover, :focus-within) .board-column-tools, .board-column-tools:has([aria-expanded=true]) { opacity: 1; }
 .board-list { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 8px; margin: 0;

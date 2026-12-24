@@ -727,7 +727,8 @@ Each feature's page, in [features](reference/features.md), says what it keeps an
 
 - `routines: Feature` (default): Routines: something…
 - `routinesWeb: Feature` (`/web`, default): Routines' web front…
-- Types: Call, ListedRoutine, Ref, Routine, RoutineEvent, RoutinePanel, RoutineRun, RoutineSettings, Schedule, Starts.
+- `routinePath(id, edit?)`: A routine's page, on…
+- Types: Call, ListedRoutine, Ref, Routine, RoutineCheck, RoutineEvent, RoutineFormHints, RoutinePanel, RoutineRun, RoutineSettings, Schedule, Starts.
 
 ### `pairz/features/skills`, `/web`, `/contract`
 

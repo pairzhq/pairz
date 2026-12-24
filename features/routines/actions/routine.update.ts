@@ -65,16 +65,24 @@ export default defineAction({
       }
     }
     const schedule = input.schedule
-      ? started(ctx, normalize(input.schedule as Given))
+      ? await started(ctx, found.in, normalize(input.schedule as Given))
       : found.schedule;
     // It does one thing: given another, it does that instead.
     const asks = input.text !== undefined || input.agent !== undefined;
-    const work: Work = asks || input.tool || input.runs
-      ? await worked(ctx, found.in, {
-        ...(asks ? { text: input.text ?? found.text, agent: input.agent ?? found.agent } : {}),
-        ...(input.tool ? { tool: input.tool } : {}),
-        ...(input.runs ? { routine: input.runs } : {}),
-      }, found._id)
+    // A tool it keeps is checked again when something else starts it: an event's work has fewer.
+    const again = !!found.tool && schedule.kind === "event" && found.schedule.kind !== "event";
+    const work: Work = asks || input.tool || input.runs || again
+      ? await worked(
+        ctx,
+        found.in,
+        {
+          ...(asks ? { text: input.text ?? found.text, agent: input.agent ?? found.agent } : {}),
+          ...(input.tool ? { tool: input.tool } : asks || input.runs ? {} : { tool: found.tool }),
+          ...(input.runs ? { routine: input.runs } : {}),
+        },
+        schedule,
+        found._id,
+      )
       : { text: found.text, agent: found.agent, tool: found.tool, routine: found.routine };
     const { text: _, agent: __, tool: ___, routine: ____, chatName, key, ...rest } = found;
     // A chat for each document is for events: back on time, it's one chat again.

@@ -13,7 +13,7 @@
  * (`BoardUses`), and `boardColumnItems`, what they add to a column's menu
  * (`BoardColumnItem`, for the web).
  */
-import type { Context } from "pairz";
+import type { Context, ViewContext } from "pairz";
 import type { IconName } from "pairz/web";
 
 /** A column of a board: its id (kept when it's renamed) and its name. */
@@ -106,6 +106,8 @@ export type BoardUse = {
   name: string;
   field?: string;
   column?: string;
+  /** A card entering that column starts it, now: `read_board` says so to agents. */
+  starts?: true;
 };
 
 /**
@@ -132,6 +134,11 @@ export type BoardUses = {
  * column's menu, for those who may change the board (what happens when a card
  * enters it). Chosen, it opens its View: item `{ board, column }` (their
  * ids), hints `{ in }`.
+ *
+ * A column that has something of it shows its `icon` by its name, which opens
+ * the same View, to everyone who sees the board: `marks` says which columns,
+ * by id, and in a few words what each has ("2 actions"). It's asked as the
+ * board is drawn, with the page's live reads.
  */
 export type BoardColumnItem = {
   title: string;
@@ -139,6 +146,7 @@ export type BoardColumnItem = {
   icon?: IconName;
   /** Among what's added: lowest first. */
   order?: number;
+  marks?(board: Board, ctx: ViewContext): Record<string, string>;
 };
 
 /** A board's page; `space`, where the person is working (the sidebar marks it). */

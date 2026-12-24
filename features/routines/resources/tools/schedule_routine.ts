@@ -51,7 +51,7 @@ export default tool({
     if ("missing" in where) return where.missing;
     // A routine elsewhere can't post in this chat, which isn't there: a new chat there each run.
     const fresh = input.post === "new" || !where.here;
-    const schedule = started(ctx, normalize(input.schedule as Given));
+    const schedule = await started(ctx, where.space, normalize(input.schedule as Given));
     if (schedule.kind === "event") {
       const agent = input.agent ?? ctx.agent;
       const what = `${describe(schedule)}, ask @${agent}: ${input.text}`;

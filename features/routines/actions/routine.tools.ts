@@ -10,11 +10,13 @@ export default defineAction({
   run: async (ctx, input: {
     /** @minLength 1 */
     in: string;
+    // For one that an event starts, whose work uses no person's own apps.
+    event?: boolean;
   }) => {
     if (!await may(ctx, "write", input.in)) {
       throw forbidden("Only those who may write in this space make routines there.");
     }
-    return Object.entries(await toolsIn(ctx, input.in)).map(([name, tool]) => ({
+    return Object.entries(await toolsIn(ctx, input.in, input.event)).map(([name, tool]) => ({
       name,
       ...(tool.title ? { title: tool.title } : {}),
       description: tool.description,

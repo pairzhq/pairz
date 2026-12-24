@@ -886,11 +886,16 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.filter` | Only when |
 | `routines.filterNote` | A filter on what happened, as JSON; empty, every one. {example} is a card entering a column. |
 | `routines.filterWrong` | That filter isn't JSON: {why} |
+| `routines.formGone` | This routine was deleted. |
 | `routines.kindEvent` | When something happens |
+| `routines.offNote` | Saved paused: it runs once it's resumed. |
+| `routines.on` | On |
 | `routines.onEvent` | When: {events} |
 | `routines.onEventFiltered` | When: {events} (only those that match) |
 | `routines.onlyWhen` | Only when |
+| `routines.onNote` | It runs from the next time that happens. |
 | `routines.or` | {one}, or {other} |
+| `routines.parts` | Fill in |
 | `routines.pausedFor` | Paused {when}: {why} |
 | `routines.postCard` | One chat for each |
 | `routines.postCardNote` | What starts it has a chat of its own, and its next runs go there. |

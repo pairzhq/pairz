@@ -111,13 +111,13 @@ with Pairz at its version: `@pairz/work@1.0.0-rc.119` goes with `pairz@1.0.0-rc.
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
-| Package            | What it has                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `@pairz/work`      | `boards` (kanban) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `documentsWeb`    |
-| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console |
-| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`; `creditsWeb`                                 |
-| `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`     |
-| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`          |
+| Package            | What it has                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/work`      | `boards` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `columnActionsWeb`, `documentsWeb` |
+| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                          |
+| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`; `creditsWeb`                                                                                          |
+| `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                              |
+| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                   |
 
 They import Pairz by its entry points alone, as an app's own features would. Their collections,
 Actions, events, Views and resources keep the names they had inside Pairz, so an app's data stays as

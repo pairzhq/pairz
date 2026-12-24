@@ -115,7 +115,7 @@ What each Action takes (`features.json` has each whole schema):
 | `routine.pause`  | `routine`        | `why`                                                                                     |
 | `routine.resume` | `routine`        |                                                                                           |
 | `routine.run`    | `routine`        | `about`, `after`                                                                          |
-| `routine.tools`  | `in`             |                                                                                           |
+| `routine.tools`  | `in`             | `event`                                                                                   |
 | `routine.update` | `routine`        | `adopt`, `agent`, `chatName`, `key`, `name`, `post`, `runs`, `schedule`, `text`, `tool`   |
 
 Agents act through its 4 tools, as whoever they work for:
@@ -147,7 +147,8 @@ You set it in `resources.routines`.
 | ---------------------- | -------- | -------- | ---------- |
 | `routines.runsPerHour` | `number` | no       |            |
 
-It also reads `routineEvents` and `shared`, resource kinds the app and other features fill.
+It also reads `routineChecks`, `routineEvents` and `shared`, resource kinds the app and other
+features fill.
 
 ## What it requires
 

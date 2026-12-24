@@ -1,6 +1,6 @@
 # @pairz/work's words
 
-Every word work's web front ends show (boards', documents'), by key, with its English. An
+Every word work's web front ends show (boards', column actions', documents'), by key, with its English. An
 app changes any of them with a `words` resource (see Pairz's README, "Words"). `{name}` is a
 blank; a phrase in braces `{one, other}` has plural forms, chosen by the `{count}` blank.
 Every one of them is said in Brazilian Portuguese by `workPtBr` (features/work-pt-br).
@@ -66,6 +66,48 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `boards.thisOption` | this option |
 | `boards.workingOnBoard` | Working on a board… |
 | `boards.yes` | Yes |
+
+## columnActions
+
+| Key | English |
+|---|---|
+| `columnActions.about` | What happens when a card is added to this column or moved into it, whoever does it. |
+| `columnActions.add` | Add an action |
+| `columnActions.another` | Add another |
+| `columnActions.as` | Runs as {name} |
+| `columnActions.asks` | Asks {agent}: {text} |
+| `columnActions.card` | About which card |
+| `columnActions.cardAssignee` | Owner |
+| `columnActions.cardDescription` | Description |
+| `columnActions.cardDue` | Due date |
+| `columnActions.cardIn` | {title} ({column}) |
+| `columnActions.cardLabels` | Labels |
+| `columnActions.cardTitle` | Title |
+| `columnActions.change` | Change |
+| `columnActions.count` | one: one action / other: {count} actions |
+| `columnActions.done` | done |
+| `columnActions.failed` | it didn't go |
+| `columnActions.itsRuns` | Its runs |
+| `columnActions.left` | {name} left this space, so it can't run: someone who manages it can take it over. |
+| `columnActions.neverRan` | It hasn't run yet. |
+| `columnActions.noCards` | There's no card on this board to run it about. |
+| `columnActions.none` | Nothing yet. |
+| `columnActions.noneYours` | Nothing. Those who may change this board set it up. |
+| `columnActions.on` | On |
+| `columnActions.onFor` | Whether “{name}” is on |
+| `columnActions.openChat` | Open its chat |
+| `columnActions.paused` | Paused: cards that enter start nothing. |
+| `columnActions.pausedFor` | Paused: {why} |
+| `columnActions.ran` | Last run {when}: {how} |
+| `columnActions.running` | running |
+| `columnActions.runNow` | Run now |
+| `columnActions.runs` | Runs the routine “{name}” |
+| `columnActions.runsGone` | Runs a routine that's gone |
+| `columnActions.sent` | sent |
+| `columnActions.started` | It started. |
+| `columnActions.title` | When a card enters |
+| `columnActions.uses` | Uses {tool} |
+| `columnActions.waiting` | waiting on a yes |
 
 ## documents
 

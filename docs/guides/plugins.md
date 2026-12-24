@@ -72,7 +72,8 @@ reviews/
 | `prices`                       | what its work takes from the credits: see [prices](#prices)                                                  |
 
 A key, a password or a token never goes in a plugin. An integration arrives with nobody signed in:
-each person signs in to it, or a manager of the space does for everyone.
+each person signs in to it, or a manager of the space does for everyone. Work that an event starts
+(a routine that runs when a card moves) uses only what's everyone's: `mode` `space` or `none`.
 
 ### An agent
 

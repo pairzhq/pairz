@@ -1,6 +1,6 @@
 ---
 title: "work-pt-br"
-description: "Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`."
+description: "Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`."
 section: "Reference"
 order: 3
 ---
@@ -9,7 +9,8 @@ order: 3
 
 # work-pt-br
 
-Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`.
+Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`,
+`columnActions.*` and `documents.*`.
 
 ```ts
 import { workPtBr } from "@pairz/work/web";
@@ -17,9 +18,10 @@ import { workPtBr } from "@pairz/work/web";
 
 ## How it works
 
-Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`: the
-package's WORDS.md): a feature of the page's, after `boardsWeb` and `documentsWeb` and after Pairz's
-`ptBR`, so an app's own feature after it still has the last word.
+Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`,
+`columnActions.*` and `documents.*`: the package's WORDS.md): a feature of the page's, after
+`boardsWeb` and `documentsWeb` and after Pairz's `ptBR`, so an app's own feature after it still has
+the last word.
 
 ```ts
 import { boardsWeb, documentsWeb, workPtBr } from "@pairz/work/web";
@@ -50,7 +52,17 @@ It has no Views: it shows nowhere on its own.
   `boards.notNumber`, `boards.number`, `boards.oldChoice`, `boards.openLink`, `boards.optionNeeded`,
   `boards.optionNumber`, `boards.options`, `boards.readingBoard`, `boards.save`, `boards.tab`,
   `boards.takeOff`, `boards.takenOff`, `boards.takenOffAbout`, `boards.text`, `boards.thisField`,
-  `boards.thisOption`, `boards.workingOnBoard`, `boards.yes`, `documents.tab`).
+  `boards.thisOption`, `boards.workingOnBoard`, `boards.yes`, `columnActions.about`,
+  `columnActions.add`, `columnActions.another`, `columnActions.as`, `columnActions.asks`,
+  `columnActions.card`, `columnActions.cardAssignee`, `columnActions.cardDescription`,
+  `columnActions.cardDue`, `columnActions.cardIn`, `columnActions.cardLabels`,
+  `columnActions.cardTitle`, `columnActions.change`, `columnActions.count`, `columnActions.done`,
+  `columnActions.failed`, `columnActions.itsRuns`, `columnActions.left`, `columnActions.neverRan`,
+  `columnActions.noCards`, `columnActions.none`, `columnActions.noneYours`, `columnActions.on`,
+  `columnActions.onFor`, `columnActions.openChat`, `columnActions.paused`,
+  `columnActions.pausedFor`, `columnActions.ran`, `columnActions.runNow`, `columnActions.running`,
+  `columnActions.runs`, `columnActions.runsGone`, `columnActions.sent`, `columnActions.started`,
+  `columnActions.title`, `columnActions.uses`, `columnActions.waiting`, `documents.tab`).
 
 ## What it needs
 

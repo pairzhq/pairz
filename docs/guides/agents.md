@@ -147,8 +147,11 @@ change something, so the turn asks its person on a card before it runs: yes once
 conversation, yes for this routine (in one's run), always, or no. A yes covers that tool of that
 integration, for that agent. It's forgotten when the integration is removed or moves to another
 address, and people take it back where they gave it, on the integration's page. A tool a person
-calls themselves isn't asked about. An assistant outside, calling over MCP with their key, is: with
-no turn to wait, it's told what it waits for, and calls again once they've answered in the app.
+calls themselves isn't asked about. Work an event started (a
+[routine](#routines-an-agent-asked-by-itself) that runs when a card moves) has none of its person's
+own sign-ins: only an integration with one account shared with the space, or one nobody signs in to.
+An assistant outside, calling over MCP with their key, is: with no turn to wait, it's told what it
+waits for, and calls again once they've answered in the app.
 
 ## What a model reads of a call
 
@@ -376,8 +379,9 @@ await runtime.call("routine.create", {
 - **Only its own space's events start it.** A shared collection's change happened where its document
   lives. Any other event says where in its entry (`space`); without it, the app doesn't start.
 - **It runs as its maker, in its space.** Its maker must be able to read the document. Work an event
-  started doesn't read its maker's Personal space, since they didn't ask and others write what
-  starts it.
+  started doesn't read its maker's Personal space, nor use the apps they connected with their own
+  sign-in, since they didn't ask and others write what starts it. It uses the integrations that have
+  one account shared with the space, and those nobody signs in to.
 - **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
   tools and jobs. A routine already there doesn't start, and nor does a sixth in a row. Events and
   other routines start each one 200 times an hour at most
@@ -389,6 +393,15 @@ await runtime.call("routine.create", {
 - **Paused by something else,** a routine says why:
   `ctx.as().call("routine.pause", { routine, why:
   "Its column was removed." })`.
+
+Boards have this built in: with `@pairz/work`'s
+[`columnActions`](../reference/features/column-actions.md), the card events are named already, and a
+column's menu says what happens when a card enters it.
+
+A feature whose routines answer to something of its own (a column) says when that's gone, in
+`routineChecks`: `{ column: { gone: (routine, ctx) => "Its column was removed." } }`. One isn't made
+or turned on again until it says nothing. On the web, its page can show routines' own form, the View
+`routine.form`, with what starts one already said (`RoutineFormHints`, in the contract).
 
 `routine.run` runs one now. One that events start takes what to run it about:
 `{ routine, about: { collection: "card", id } }`.

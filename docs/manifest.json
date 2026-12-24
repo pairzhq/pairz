@@ -354,6 +354,16 @@
           "description": "Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one."
         },
         {
+          "title": "column-actions",
+          "slug": "reference/features/column-actions",
+          "description": "Column actions: what happens when a card enters a board's column."
+        },
+        {
+          "title": "column-actions-web",
+          "slug": "reference/features/column-actions-web",
+          "description": "Column actions' web front end: \"When a card enters\", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has an action, which opens the same."
+        },
+        {
           "title": "computers",
           "slug": "reference/features/computers",
           "description": "Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it."
@@ -651,7 +661,7 @@
         {
           "title": "work-pt-br",
           "slug": "reference/features/work-pt-br",
-          "description": "Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`."
+          "description": "Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`."
         }
       ]
     },

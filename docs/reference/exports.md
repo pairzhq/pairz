@@ -7787,7 +7787,9 @@ engine gets the tools through chat's one tool path.
 A tool its server doesn't say only reads asks its person first (lib/ask.ts).
 An agent uses the integrations its settings list (`integrations`; all, when
 absent; none, for one from outside that lists none), checked where tools are
-listed and where they're called (lib/apps.ts). An entry may say what its
+listed and where they're called (lib/apps.ts). Work an event started uses no
+person's own sign-in, only what's the space's or the org's (lib/usable.ts).
+An entry may say what its
 tools use that's paid for (`mcp.add`'s `usage`): each call that did has it
 on its event, as `ctx.use` puts it there (lib/usage.ts), and never at a
 price its server names.
@@ -9789,6 +9791,19 @@ type Routine = {
 }
 ```
 
+### RoutineCheck
+
+```ts
+import type { RoutineCheck } from "pairz/features/routines/contract";
+type RoutineCheck = {
+  gone(routine: Pick<Routine, "in" | "schedule">, ctx: Context): string | undefined | Promise<string | undefined>;
+}
+```
+
+A `routineChecks` resource: what a routine answers to that's another feature's (a board's
+column). `gone` says, as a sentence, why nothing would start it there now, or nothing when
+it's all there: asked before one is made, changed or turned on again.
+
 ### RoutineEvent
 
 ```ts
@@ -9802,6 +9817,26 @@ type RoutineEvent = {
 A `routineEvents` resource entry, by event type (`card.updated`): that this event may start
 routines. `title` is how people read it ("A card changes"). `space` is where its data says the
 space it happened in, for an event that isn't a shared collection's change (`order.in`).
+
+### RoutineFormHints
+
+```ts
+import type { RoutineFormHints } from "pairz/features/routines/contract";
+type RoutineFormHints = {
+  /** The space it's in. */
+  in: string;
+  /** What starts it, which the form then doesn't ask. */
+  schedule: Extract<Schedule, { kind: "event" }>;
+  /** Parts of what starts it, to put in what it asks: `{ name: "Title", part: "{card.title}" }`. */
+  parts?: { name: string; part: string }[];
+  /** Saved; or left as it was. */
+  done(routine: string): void;
+  cancel(): void;
+}
+```
+
+What the View `routine.form` takes (its item `{ _id }`: the routine to change; without, a new
+one), where another feature says what starts it: a board's column, when a card enters it.
 
 ### RoutinePanel
 
@@ -9853,6 +9888,15 @@ type Starts = {
 ```
 
 An event that may start a routine, as `routine.starts` answers: its type, and how it reads.
+
+### routinePath
+
+```ts
+import { routinePath } from "pairz/features/routines/contract";
+function routinePath(id: string, edit?: boolean)
+```
+
+A routine's page, on the web.
 
 ## `pairz/features/skills`
 

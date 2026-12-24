@@ -108,8 +108,8 @@ export default tool({
   offer: inSpace,
   description: "Change a board in this space (its first unless you name one): its name, what " +
     "it's for, or its cards' own fields: add one, rename it, change what it holds or its " +
-    "options, move it, take it off or bring it back. Fields you don't name stay as they are." +
-    ELSEWHERE,
+    "options, move it, take it off or bring it back. Fields you don't name stay as they are. " +
+    "What a card entering a column starts is set by people, on the board." + ELSEWHERE,
   run: async (input: {
     in?: In;
     /** Its name or id. */

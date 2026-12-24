@@ -161,16 +161,27 @@ const teamIn = (ctx: Pick<Context, "db">, space: string) =>
  * The tools a routine may call in a space, as whoever sets it up could have an
  * agent do: those of the agents that answer there, and those the person's
  * connected servers offer (`ctx` acts as them, there). Never `send_message`,
- * which only a turn sends with.
+ * which only a turn sends with. `event`: as work an event starts has them, with
+ * none of the person's own apps.
  */
-export async function toolsIn(ctx: Context, space: string): Promise<Record<string, Tool>> {
+export async function toolsIn(
+  ctx: Context,
+  space: string,
+  event = false,
+): Promise<Record<string, Tool>> {
   const team = await teamIn(ctx, space);
   const listed = new Set(team.here.flatMap((agent) => team.agents[agent]?.tools ?? []));
   const offered = (tool: Tool, name: string) =>
     Array.isArray(tool.offer)
       ? tool.offer.some((agent) => team.here.includes(agent))
       : !!tool.offer || listed.has(name);
-  const there = ctx.actor ? ctx.as({ ...ctx.actor, in: space }) : ctx;
+  const there = ctx.actor
+    ? ctx.as({
+      ...ctx.actor,
+      in: space,
+      ...(event ? { byEvent: true } : {}),
+    })
+    : ctx;
   return {
     ...await sourcedTools(there, { agent: "routine", thread: "" }),
     ...Object.fromEntries(
@@ -179,14 +190,23 @@ export async function toolsIn(ctx: Context, space: string): Promise<Record<strin
   };
 }
 
+/** Why a tool of a person's own app isn't one for what an event starts. */
+export const ownApp = (tool: string) =>
+  `"${tool}" is a person's own app, and whoever sets off an event would use it as them: ` +
+  "use one that's shared with the space, or that nobody signs in to.";
+
 /** What a routine does: exactly one of a message to an agent, a tool, another routine. */
 export type Work = Pick<Routine, "text" | "agent" | "tool" | "routine">;
 
-/** What a routine does, checked against what's in its space (`self`: the routine itself). */
+/**
+ * What a routine does, checked against what's in its space (`self`: the routine itself), as when
+ * it runs (`schedule`) has it.
+ */
 export async function worked(
   ctx: Context,
   space: string,
   work: Work,
+  schedule: Schedule,
   self?: string,
 ): Promise<Work> {
   const asks = work.text !== undefined || work.agent !== undefined;
@@ -197,8 +217,11 @@ export async function worked(
   }
   if (work.tool) {
     const { name, input = {} } = work.tool;
-    if (!Object.hasOwn(await toolsIn(ctx, space), name)) {
-      throw invalid(`No tool "${name}" here: none of this space's agents has it.`);
+    if (!Object.hasOwn(await toolsIn(ctx, space, schedule.kind === "event"), name)) {
+      const own = schedule.kind === "event" && Object.hasOwn(await toolsIn(ctx, space), name);
+      throw invalid(
+        own ? ownApp(name) : `No tool "${name}" here: none of this space's agents has it.`,
+      );
     }
     if (JSON.stringify(input).length > 8_000) throw invalid("That tool's input is too long.");
     return { tool: { name, input } };
@@ -221,8 +244,23 @@ export async function worked(
   return { text: work.text.trim(), agent: work.agent };
 }
 
-/** Throws unless the app lets each event a schedule names start a routine (`routineEvents`). */
-export function started(ctx: Pick<Context, "resources">, schedule: Schedule): Schedule {
+/**
+ * A `routineChecks` resource: what a routine answers to that's another feature's (a board's
+ * column). `gone` says, as a sentence, why nothing would start it there now, or nothing when
+ * it's all there: asked before one is made, changed or turned on again.
+ */
+export type RoutineCheck = {
+  gone(
+    routine: Pick<Routine, "in" | "schedule">,
+    ctx: Context,
+  ): string | undefined | Promise<string | undefined>;
+};
+
+/**
+ * Throws unless what a schedule waits for can happen: the app lets each event it names start a
+ * routine (`routineEvents`), and what it answers to is still there (`routineChecks`).
+ */
+export async function started(ctx: Context, space: string, schedule: Schedule): Promise<Schedule> {
   if (schedule.kind !== "event") return schedule;
   const known = Object.entries(eventsOf(ctx.resources)).flatMap(([type, e]) => e ? [type] : []);
   const other = schedule.on.find((type) => !known.includes(type));
@@ -232,6 +270,11 @@ export function started(ctx: Pick<Context, "resources">, schedule: Schedule): Sc
         ? `"${other}" doesn't start routines here: these do: ${known.join(", ")}.`
         : "No event starts routines in this app.",
     );
+  }
+  const checks = (ctx.resources.routineChecks ?? {}) as Record<string, RoutineCheck | null>;
+  for (const check of Object.values(checks)) {
+    const why = await check?.gone({ in: space, schedule }, ctx);
+    if (why) throw invalid(`${why} Bring it back, or change what starts the routine.`);
   }
   return schedule;
 }
@@ -276,7 +319,7 @@ export const disarm = (ctx: Context, routine: string) => ctx.unschedule(timerOf(
 
 /** A name for a routine from what it sends: its first words. */
 export function nameFrom(text: string): string {
-  const words = text.replace(/@[\w.-]+/g, "").replace(/\s+/g, " ").trim();
+  const words = text.replace(/@[\w.-]+|\{[\w.-]+\}/g, "").replace(/\s+/g, " ").trim();
   const short = words.length > 40 ? `${words.slice(0, 40).replace(/\s+\S*$/, "")}…` : words;
   return short ? short[0].toUpperCase() + short.slice(1) : "Routine";
 }

@@ -1,0 +1,61 @@
+---
+title: "column-actions-web"
+description: "Column actions' web front end: \"When a card enters\", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has an action, which opens the same."
+section: "Reference"
+order: 3
+---
+
+<!-- Made by scripts/describe.ts from the feature itself: run it again rather than edit this page. -->
+
+# column-actions-web
+
+Column actions' web front end: "When a card enters", in each column's menu (boards'
+`boardColumnItems`), and a mark on a column that has an action, which opens the same.
+
+```ts
+import { columnActionsWeb } from "@pairz/work/web";
+```
+
+## How it works
+
+There, what the column does: each action with whether it's on, how its last run went, its page with
+its runs, and "Run now" about a card they pick; and a new one, set up in routines' own form, which
+offers the card's parts and the board's fields to fill in.
+
+```ts
+await web({
+  features: [webShell, chatWeb, spacesWeb, routinesWeb, boardsWeb, columnActionsWeb],
+  root,
+});
+```
+
+## What it keeps
+
+It keeps nothing of its own.
+
+## What it lets callers do
+
+Nobody calls it: it has no Actions, tools or routes.
+
+## Where it shows
+
+Its Views show elsewhere.
+
+- **Elsewhere:** `column.actions`.
+- **What it adds to resources:** `boardColumnItems` (`actions`).
+
+## What it needs
+
+Nothing to set: it works as it comes.
+
+## What it requires
+
+The runtime doesn't start without [`column-actions`](column-actions.md),
+[`boards-web`](boards-web.md) and [`routines-web`](routines-web.md): add them too.
+
+It ships in a package of its own, `@pairz/work@1.0.0-rc.119`, for `pairz` `1.0.0-rc.119`: install it
+beside `pairz`.
+
+## Listing
+
+It keeps every listing rule.

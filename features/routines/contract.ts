@@ -1,19 +1,40 @@
 /**
  * The routines feature's contract: what features built on it may import: the
  * shapes of a routine, a run of one, a schedule, and an entry of the
- * `routineEvents` resource (an event that may start one) and of the
- * `routines` one (its settings). The rest is reached by
+ * `routineEvents` resource (an event that may start one), of the
+ * `routines` one (its settings) and of the `routineChecks` one (what a
+ * routine answers to of another feature's, and whether it's still there);
+ * and a routine's page (`routinePath`). The rest is reached by
  * name: its queries (`routine.list`, `routine.runs`, `routine.starts`), its Actions
  * (`routine.create`, `routine.update`, `routine.pause`, `routine.resume`,
  * `routine.delete`, `routine.run`, `routine.tools`) and the tools agents use
  * (`schedule_routine`, `list_routines`, `cancel_routine`). On the web, the
- * `routinePanels` resource: a View drawn on a routine's page, given the routine.
+ * `routinePanels` resource: a View drawn on a routine's page, given the routine;
+ * and the View `routine.form`, the form one is made and changed with, for a
+ * feature that says what starts it (`RoutineFormHints`).
  */
 export type { Listed as ListedRoutine, Routine, Starts } from "./collections/routine.ts";
 export type { RoutineRun } from "./collections/routineRun.ts";
-export type { Schedule } from "./lib/schedule.ts";
+import type { Schedule } from "./lib/schedule.ts";
+export type { Schedule };
 export type { Ref, RoutineEvent } from "./lib/about.ts";
-export type { Call, RoutineSettings } from "./lib/routines.ts";
+export { type Call, type RoutineCheck, routinePath, type RoutineSettings } from "./lib/routines.ts";
 
 /** A `routinePanels` resource: a View drawn on a routine's page. */
 export type RoutinePanel = { view: string; order?: number };
+
+/**
+ * What the View `routine.form` takes (its item `{ _id }`: the routine to change; without, a new
+ * one), where another feature says what starts it: a board's column, when a card enters it.
+ */
+export type RoutineFormHints = {
+  /** The space it's in. */
+  in: string;
+  /** What starts it, which the form then doesn't ask. */
+  schedule: Extract<Schedule, { kind: "event" }>;
+  /** Parts of what starts it, to put in what it asks: `{ name: "Title", part: "{card.title}" }`. */
+  parts?: { name: string; part: string }[];
+  /** Saved; or left as it was. */
+  done(routine: string): void;
+  cancel(): void;
+};

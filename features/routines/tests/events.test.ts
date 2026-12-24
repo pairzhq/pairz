@@ -991,6 +991,48 @@ each("paused by something else, it says why; resumed, events start it again", as
   }
 });
 
+each("what a routine answers to is gone: it isn't turned on, whoever's it is", async (make) => {
+  let gone: string | undefined;
+  const asked: unknown[] = [];
+  const s = await start(make, {
+    routineChecks: {
+      list: {
+        gone: (routine: { in: string; schedule: unknown }) => {
+          asked.push(routine.in);
+          return gone;
+        },
+      },
+      none: null,
+    },
+  });
+  try {
+    const paused = { tool: { name: "record" }, schedule: entering("done"), paused: true };
+    const routine = await create(s, paused);
+    assert((await listed(s, routine)).paused);
+    await add(s, { _id: "j1", in: s.space, column: "done" });
+    await s.settle();
+    assertEquals(await outcomes(s, routine), []);
+    gone = "Its list was deleted.";
+    const says = async (promise: Promise<unknown>) => {
+      const error = await assertRejects(() => promise);
+      assertStringIncludes((error as Error).message, "Its list was deleted. Bring it back");
+    };
+    await says(s.rt.call("routine.resume", { routine }, { actor: ana }));
+    await says(create(s, paused));
+    await says(
+      s.rt.call("routine.update", { routine, schedule: entering("todo") }, { actor: ana }),
+    );
+    // On time, it answers to nothing of anyone's.
+    const daily = { kind: "daily", time: "09:00", timezone: "UTC" };
+    await s.rt.call("routine.update", { routine, schedule: daily }, { actor: ana });
+    await s.rt.call("routine.resume", { routine }, { actor: ana });
+    assert((await listed(s, routine)).next);
+    assertEquals(new Set(asked), new Set([s.space]));
+  } finally {
+    await s.rt.close();
+  }
+});
+
 each("out of credits, a run says so and a tool that costs nothing still runs", async (make) => {
   const s = await start(make);
   try {

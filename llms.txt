@@ -64,9 +64,9 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [A business app's screens](docs/guides/a-business-apps-screens.md) (66 kB): The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS, and the common mistakes.
 - [The compiler: features from folders](docs/guides/the-compiler.md) (57 kB): Start an app with pairz init. Generate feature entry points, Action inputs, collection and event schemas, and resource entries' inputs from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key.
 - [Chats: their lists, archive and files](docs/guides/chats.md) (10 kB): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them.
-- [Agents: their settings, tools and prompt](docs/guides/agents.md) (21 kB): An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
-- [Plugins](docs/guides/plugins.md) (23 kB): A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; what a new org starts with; and prices for the work it does.
-- [Usage and billing](docs/guides/usage-and-billing.md) (12 kB): What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, how a plugin's price rules charge for what happens, how it's read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release.
+- [Agents: their settings, tools and prompt](docs/guides/agents.md) (22 kB): An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
+- [Plugins](docs/guides/plugins.md) (13 kB): A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing it in a space makes, who may, and what happens when it stops; and prices for the work it does.
+- [Usage and billing](docs/guides/usage-and-billing.md) (7 kB): What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release.
 
 ## Operations
 
@@ -84,13 +84,15 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [accounts-web](docs/reference/features/accounts-web.md) (2 kB): Connected accounts' web front end, for the browser.
 - [api](docs/reference/features/api.md) (5 kB): Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`.
 - [api-web](docs/reference/features/api-web.md) (2 kB): The developer API's web front end, for the browser.
-- [boards](docs/reference/features/boards.md) (10 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
+- [boards](docs/reference/features/boards.md) (11 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
 - [boards-web](docs/reference/features/boards-web.md) (3 kB): Boards' web front end, for the browser.
 - [chat](docs/reference/features/chat.md) (42 kB): Chat: threads where people and agents talk.
 - [chat-channels](docs/reference/features/chat-channels.md) (3 kB): Channels, ready made: a feature for the page that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like).
 - [chat-channels-pt-br](docs/reference/features/chat-channels-pt-br.md) (2 kB): Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 - [chat-terminal](docs/reference/features/chat-terminal.md) (2 kB): Chat's terminal front end, for the process that draws the terminal.
 - [chat-web](docs/reference/features/chat-web.md) (6 kB): Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one.
+- [column-actions](docs/reference/features/column-actions.md) (3 kB): Column actions: what happens when a card enters a board's column.
+- [column-actions-web](docs/reference/features/column-actions-web.md) (2 kB): Column actions' web front end: "When a card enters", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has an action, which opens the same.
 - [computers](docs/reference/features/computers.md) (36 kB): Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it.
 - [computers-terminal](docs/reference/features/computers-terminal.md) (1 kB): Computers' terminal front end: `/computers` and `/computer`.
 - [computers-web](docs/reference/features/computers-web.md) (4 kB): Computers' web front end, for the browser.
@@ -120,27 +122,27 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [models](docs/reference/features/models.md) (9 kB): Models: talking to models, one way for every kind.
 - [openapi](docs/reference/features/openapi.md) (8 kB): OpenAPI: an HTTP API's operations as Actions and as tools for agents, made from its OpenAPI 3 spec.
 - [password-sign-in](docs/reference/features/password-sign-in.md) (7 kB): Password sign-in: people sign in by an identifier (a username, a badge number, a CPF) and a password, with the identity feature.
-- [plugins](docs/reference/features/plugins.md) (8 kB): Plugins: skills, agents, integrations, boards and routines that go together, installed in a space in one step, and what using them costs.
-- [plugins-pt-br](docs/reference/features/plugins-pt-br.md) (4 kB): Plugins' words in Brazilian Portuguese (`plugins.*`.
+- [plugins](docs/reference/features/plugins.md) (5 kB): Plugins: skills, agents, integrations, boards and routines that go together, installed in a space in one step, and what using them costs.
+- [plugins-pt-br](docs/reference/features/plugins-pt-br.md) (3 kB): Plugins' words in Brazilian Portuguese (`plugins.*`.
 - [plugins-web](docs/reference/features/plugins-web.md) (2 kB): Plugins' web front end, for the browser: a space's Toolbox → Plugins (spaces' `spaceTabs`, `under: "toolbox"`).
 - [push](docs/reference/features/push.md) (6 kB): Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight.
 - [push-web](docs/reference/features/push-web.md) (1 kB): Push notifications' web front end, for the browser: Notifications (`/notifications`), in the person's menu, where they turn them on for this device and off for any of theirs.
 - [routines](docs/reference/features/routines.md) (13 kB): Routines: something done by itself in a space, on a schedule or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when a card is done, ask @writer for a summary").
 - [routines-web](docs/reference/features/routines-web.md) (2 kB): Routines' web front end, for the browser.
-- [skills](docs/reference/features/skills.md) (6 kB): Skills: know-how an agent reads only when it needs it.
+- [skills](docs/reference/features/skills.md) (5 kB): Skills: know-how an agent reads only when it needs it.
 - [skills-web](docs/reference/features/skills-web.md) (2 kB): Skills' web front end, for the browser.
 - [spaces](docs/reference/features/spaces.md) (17 kB): Spaces: who reaches what, for every collection that shares its documents.
 - [spaces-terminal](docs/reference/features/spaces-terminal.md) (1 kB): Spaces' terminal front end.
 - [spaces-web](docs/reference/features/spaces-web.md) (3 kB): Spaces' web front end.
 - [stripe](docs/reference/features/stripe.md) (5 kB): Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal.
 - [stripe-webhook](docs/reference/features/stripe-webhook.md) (2 kB): Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource.
-- [team](docs/reference/features/team.md) (9 kB): Team: agents people make, beside those the app declares in code.
+- [team](docs/reference/features/team.md) (8 kB): Team: agents people make, beside those the app declares in code.
 - [team-web](docs/reference/features/team-web.md) (2 kB): Team's web front end, for the browser: making and changing agents.
 - [terminal](docs/reference/features/terminal.md) (3 kB): The terminal feature: a command line's data, built from the same primitives as everything else, which every process has.
 - [terminal-shell](docs/reference/features/terminal-shell.md) (1 kB): The terminal's front end, for the process that draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt, and the View any kind without its own falls back to.
 - [tiers](docs/reference/features/tiers.md) (9 kB): Tiers: how hard an app's agents think, chosen by budget rather than model by model.
 - [tiers-web](docs/reference/features/tiers-web.md) (3 kB): Tiers' web front end, for the browser.
-- [usage](docs/reference/features/usage.md) (12 kB): What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections.
+- [usage](docs/reference/features/usage.md) (11 kB): What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections.
 - [usage-terminal](docs/reference/features/usage-terminal.md) (1 kB): Usage's terminal front end: how totals look there, and `/usage`.
 - [usage-web](docs/reference/features/usage-web.md) (2 kB): Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).
 - [voice](docs/reference/features/voice.md) (15 kB): Voice: people call the app's phone number and talk to its agents, through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and sends text).
@@ -150,7 +152,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [webTools](docs/reference/features/webTools.md) (7 kB): Web tools: agents that search the web and read a page, without a computer.
 - [whatsapp](docs/reference/features/whatsapp.md) (21 kB): WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API.
 - [whatsapp-web](docs/reference/features/whatsapp-web.md) (1 kB): WhatsApp's web front end, for the browser.
-- [work-pt-br](docs/reference/features/work-pt-br.md) (3 kB): Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`.
+- [work-pt-br](docs/reference/features/work-pt-br.md) (4 kB): Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`.
 
 ## Architecture
 

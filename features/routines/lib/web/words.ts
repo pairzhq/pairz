@@ -33,6 +33,12 @@ export const say = defineWords("routines", {
   routinePick: "Pick the routine.",
   routineNone: "There's no other routine in this space.",
   fills: "{example} is filled in from what started it.",
+  parts: "Fill in",
+  formGone: "This routine was deleted.",
+  // Whether a new one is on
+  on: "On",
+  onNote: "It runs from the next time that happens.",
+  offNote: "Saved paused: it runs once it's resumed.",
   // Where it posts
   postCard: "One chat for each",
   postCardNote: "What starts it has a chat of its own, and its next runs go there.",

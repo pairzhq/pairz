@@ -3,7 +3,7 @@
   "version": "1.0.0-rc.119",
   "private": true,
   "type": "module",
-  "description": "Kanban boards and shared Markdown documents, in a space, for people and agents: two Pairz features.",
+  "description": "Kanban boards, columns that start work and shared Markdown documents, in a space, for people and agents: Pairz features.",
   "exports": {
     ".": "./mod.ts",
     "./web": "./web.tsx",
