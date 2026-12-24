@@ -148,8 +148,8 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.orgChanges` | The whole org has it. Its owners and admins change it. |
 | `plugins.others` | You can also add |
 | `plugins.outside` | From outside |
-| `plugins.outsideAddress` | An address on GitHub, or words to find an MCP server |
-| `plugins.outsideHint` | https://github.com/owner/repository or a folder in it. Without a slash, it looks in the MCP registry, where anyone may list a server. |
+| `plugins.outsideAddress` | An address on GitHub, or an MCP server |
+| `plugins.outsideHint` | https://github.com/owner/repository, a folder in it, or a server's name in the MCP registry (com.example/tickets), where anyone may list one. Words look for a server there. |
 | `plugins.outsideNote` | A plugin, a skill or an MCP server somebody published. It's shown whole before anything of it is used, and an owner or admin of the org approves it. |
 | `plugins.outsideOpen` | What it is, and where it's from |
 | `plugins.outsideOrg` | Waiting for your yes |

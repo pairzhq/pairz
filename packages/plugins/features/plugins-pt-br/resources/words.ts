@@ -147,9 +147,9 @@ export default {
     "Um plugin, uma habilidade ou um servidor MCP que alguém publicou. Ele aparece inteiro antes que qualquer parte seja usada, e um dono ou administrador da organização aprova.",
   "plugins.outsideOrg": "Esperando seu sim",
   "plugins.outsideOrgNote": "Trazidos de fora para um espaço. Leia cada um antes de aprovar.",
-  "plugins.outsideAddress": "Um endereço no GitHub, ou palavras para achar um servidor MCP",
+  "plugins.outsideAddress": "Um endereço no GitHub, ou um servidor MCP",
   "plugins.outsideHint":
-    "https://github.com/dono/repositorio ou uma pasta dele. Sem barra, a busca é no registro MCP, onde qualquer um pode listar um servidor.",
+    "https://github.com/dono/repositorio, uma pasta dele, ou o nome de um servidor no registro MCP (com.example/tickets), onde qualquer um pode listar um. Palavras procuram um servidor lá.",
   "plugins.bringOrFind": "Ir",
   "plugins.bring": "Trazer",
   "plugins.bringNamed": "Trazer {name}",

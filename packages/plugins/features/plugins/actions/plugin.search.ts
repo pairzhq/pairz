@@ -1,8 +1,8 @@
 /**
  * `plugin.search`: servers of the MCP registry with these words, for someone
- * who could bring one to a space (`plugin.import` takes the name): from the
- * directory's copy of the list, where there's one, else asked of the
- * registry. Unrecorded.
+ * who could bring one to a space (`plugin.import` takes the name), from the
+ * directory's copy of its list. Without one it's refused, and says to give a
+ * server's name. Unrecorded.
  */
 import { defineAction, inPerson } from "pairz";
 import { mayChange } from "../lib/offered.ts";

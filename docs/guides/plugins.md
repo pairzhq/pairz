@@ -379,9 +379,10 @@ const { import: id } = await runtime.call("plugin.import", {
   (`.codex-plugin/plugin.json`), or a folder with a `SKILL.md`. An address that holds several is
   answered with the list of them (`pick_one`).
 - **A server's name in the [MCP registry](https://registry.modelcontextprotocol.io):**
-  `com.example/tickets`. `plugin.search` finds one by words, and the page does as you type one
-  without a slash. Anyone may list a server there, so a name says who made it and not that it's
-  good.
+  `com.example/tickets`. Its entry is read from the registry as it's brought. Where the app keeps
+  [the registry's list](#the-registrys-list-for-many-orgs), `plugin.search` finds one by words, and
+  the page does as you type some without a slash. Anyone may list a server there, so a name says who
+  made it and not that it's good.
 
 ### What it becomes
 
@@ -474,8 +475,8 @@ resources: {
 
 The first copy is read a minute at a time, every 5 minutes. After that, what changed is asked for
 each hour. Only servers with an https address are found. One the registry takes down leaves the
-search, and an org that has it is told within the hour it's open. Without a copy, `plugin.search`
-asks the registry, which looks at names alone.
+search, and an org that has it is told within the hour it's open. Without a copy, `plugin.search` is
+refused (`off`), and a server is brought by its name.
 
 ### Reaching GitHub
 

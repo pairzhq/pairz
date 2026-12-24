@@ -163,14 +163,6 @@ export function standin() {
     }
     if (url.host === "registry.modelcontextprotocol.io") {
       const [, , name, , version] = parts.map(decodeURIComponent);
-      if (name === undefined) {
-        const words = url.searchParams.get("search") ?? "";
-        const all = Object.values(servers).map((one) => one.at(-1)!);
-        return Response.json({
-          servers: all.filter((one) => JSON.stringify(one.server).includes(words)),
-          metadata: {},
-        });
-      }
       const versions = servers[name] ?? [];
       const found = version === "latest"
         ? versions.at(-1)

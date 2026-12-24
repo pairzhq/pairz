@@ -137,9 +137,10 @@ export const PHRASES = {
     "anything of it is used, and an owner or admin of the org approves it.",
   outsideOrg: "Waiting for your yes",
   outsideOrgNote: "Brought to a space from outside. Read each one before you approve it.",
-  outsideAddress: "An address on GitHub, or words to find an MCP server",
-  outsideHint: "https://github.com/owner/repository or a folder in it. Without a slash, it looks " +
-    "in the MCP registry, where anyone may list a server.",
+  outsideAddress: "An address on GitHub, or an MCP server",
+  outsideHint:
+    "https://github.com/owner/repository, a folder in it, or a server's name in the MCP " +
+    "registry (com.example/tickets), where anyone may list one. Words look for a server there.",
   bringOrFind: "Go",
   bring: "Bring it",
   bringNamed: "Bring {name}",

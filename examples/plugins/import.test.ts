@@ -343,13 +343,10 @@ test("a registry's server: its tools by name, one it adds waits, and one taken d
   try {
     const { bring, imported, approve, look, tools, get, update } = calls(rt);
     const search = (words: string, actor: Actor) =>
-      rt.call<{ servers: { name: string }[] }>("plugin.search", { words, space }, { actor });
-    web.servers["com.example/local"] = [listing("com.example/local", "1.0.0", { remotes: [] })];
-    assertEquals((await search("example", bob)).servers.map(({ name }) => name), [NAME]);
-    assertEquals([await code(search("ex", bob)), await code(search("example", cy))], [
-      "invalid",
-      "forbidden",
-    ]);
+      code(rt.call("plugin.search", { words, space }, { actor }));
+    assertEquals([await search("ex", bob), await search("example", cy)], ["invalid", "forbidden"]);
+    // This app keeps no list to look in: nobody else is asked for one.
+    assertEquals([await search("example", bob), web.asked], ["off", []]);
     const { import: id, plugin } = await bring({ address: NAME, space }, bob);
     const { waiting } = await imported({ import: id });
     assertEquals(waiting!.integrations, [

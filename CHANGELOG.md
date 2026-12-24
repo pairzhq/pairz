@@ -153,10 +153,11 @@
   less. A newer version waits for a yes of its own. A commit has to be in the repository's main
   branch, since GitHub also answers for anyone's fork of it. See the guide's
   [From outside](docs/guides/plugins.md#from-outside).
-- **Finding MCP servers.** `plugin.search` looks in the MCP registry by words. An app with many orgs
-  keeps one copy of its list, read again each hour (`mcpRegistry: {}` in the `directory` resource of
-  `@pairz/directory`). A server the registry takes down leaves the search, isn't approved or
-  installed any more, and the orgs that have it are told.
+- **Finding MCP servers.** An app with many orgs keeps one copy of the MCP registry's list, read
+  again each hour (`mcpRegistry: {}` in the `directory` resource of `@pairz/directory`), and
+  `plugin.search` looks in it by words. Without one, a server is brought by its name. A server the
+  registry takes down leaves the search, isn't approved or installed any more, and the orgs that
+  have it are told.
 - **`mcp.look`** shows the tools of an MCP server to whoever decides on it: before it's installed,
   as it tells anyone, or after, with those its entry doesn't let.
 - **An integration can say where its key goes.** `mcp.add` takes `header: { name, format }`, for an

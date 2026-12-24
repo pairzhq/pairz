@@ -6,7 +6,7 @@
 import type { Context } from "pairz";
 import { headerProblem } from "pairz/features/mcpClient/contract";
 import type { Address } from "./address.ts";
-import { getter, type Got, jsonOf, refused, settingsOf } from "./get.ts";
+import { getter, jsonOf, refused } from "./get.ts";
 import { hides, plainWords } from "./hidden.ts";
 import type { Left } from "./left.ts";
 import { headerOf, integrationName, integrationOf } from "./servers.ts";
@@ -15,11 +15,10 @@ import type { Turned } from "./turned.ts";
 
 const REGISTRY = "https://registry.modelcontextprotocol.io";
 const OFFICIAL = "io.modelcontextprotocol.registry/official";
-const HEADERS = { accept: "application/json", "user-agent": "pairz" };
 /** The longest one entry may be, in bytes. */
 const ENTRY = 500_000;
 
-type Header = { name?: unknown; value?: unknown; isRequired?: unknown; isSecret?: unknown };
+type Header = { name?: unknown; value?: unknown; isRequired?: unknown };
 export type Remote = { type?: unknown; url?: unknown; headers?: unknown };
 
 /** A server as the registry lists it: only what's read of it. */
@@ -32,18 +31,10 @@ export type Listing = {
     remotes?: Remote[];
     packages?: unknown[];
   };
-  _meta?: Record<string, { status?: string; isLatest?: boolean; updatedAt?: string } | undefined>;
+  _meta?: Record<string, { status?: string } | undefined>;
 };
 
 export const metaOf = (listing: Listing) => listing._meta?.[OFFICIAL] ?? {};
-
-/** Throws where the registry has no answer. */
-const answered = ({ status }: Got) => {
-  if (status === 200) return;
-  throw status === 429
-    ? refused("busy", "The MCP registry is being asked too much right now. Try again in a while.")
-    : refused("unreachable", "The MCP registry didn't answer.");
-};
 
 /** An entry as the registry has it now; `latest`, unless a version is said. */
 export async function listingOf(ctx: Context, name: string, version = "latest"): Promise<Listing> {
@@ -52,14 +43,24 @@ export async function listingOf(ctx: Context, name: string, version = "latest"):
     encodeURIComponent(version)
   }`;
   const get = getter(ctx, [host]);
-  const ask = (url: string) => get(url, { max: ENTRY, headers: HEADERS });
+  const ask = (url: string) =>
+    get(url, {
+      max: ENTRY,
+      headers: { accept: "application/json", "user-agent": "pairz" },
+    });
   // One taken down is only told of when it's asked for so.
   const first = await ask(address);
   const got = first.status === 404 ? await ask(`${address}?include_deleted=true`) : first;
   if (got.status === 404) {
     throw refused("not_found", `The MCP registry has no server called ${name}.`);
   }
-  answered(got);
+  if (got.status === 429) {
+    throw refused(
+      "busy",
+      "The MCP registry is being asked too much right now. Try again in a while.",
+    );
+  }
+  if (got.status !== 200) throw refused("unreachable", "The MCP registry didn't answer.");
   const listing = jsonOf(got, host) as Listing;
   const { name: its, version: at } = listing?.server ?? {};
   if (its !== name || typeof at !== "string" || at.length > 255 || hides(at)) {
@@ -160,39 +161,13 @@ type Directory = {
 export const directoryOf = ({ resources }: Pick<Context, "resources">): Directory =>
   (resources.directory ?? {}) as Directory;
 
-/** The largest a search's answer may be, in bytes. */
-const ANSWER = 2_000_000;
-
-/**
- * Servers with these words: from the directory's copy of the list, where the
- * app keeps one, else as the registry finds them itself, by name.
- */
+/** Servers with these words, where the app keeps the registry's list. */
 export async function find(ctx: Context, words: string): Promise<Found[]> {
   const { mcpServers } = directoryOf(ctx);
   if (mcpServers) return await mcpServers(words);
-  const { origin, host } = new URL(REGISTRY);
-  const query = new URLSearchParams({ search: words, version: "latest", limit: "50" });
-  const got = await getter(ctx, [host])(`${origin}/v0.1/servers?${query}`, {
-    max: ANSWER,
-    headers: HEADERS,
-  });
-  answered(got);
-  const said = jsonOf(got, host) as { servers?: Listing[] } | null;
-  if (!Array.isArray(said?.servers)) {
-    throw refused("unreachable", "The MCP registry didn't answer.");
-  }
-  return said.servers.flatMap((listing) => {
-    const { name, title, description, version, remotes = [] } = listing.server ?? {};
-    const url = remotes.find((one) => one.type === "streamable-http")?.url;
-    if (typeof url !== "string" || !url.startsWith("https:") || typeof name !== "string") return [];
-    if (metaOf(listing).status === "deleted") return [];
-    const [shown, about] = [plainWords(title, 80), plainWords(description, 300)];
-    return [{
-      name: plainWords(name, 300),
-      ...(shown ? { title: shown } : {}),
-      ...(about ? { description: about } : {}),
-      version: plainWords(version, 100),
-      url: plainWords(url, 2_000),
-    }];
-  }).slice(0, 30);
+  throw refused(
+    "off",
+    "This app keeps no list of MCP servers to look in: give an address on GitHub, or a server's " +
+      "name in the MCP registry (com.example/tickets).",
+  );
 }
