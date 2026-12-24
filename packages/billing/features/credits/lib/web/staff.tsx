@@ -639,7 +639,7 @@ function PayDialog({ open, state, org, call, close, onChanged }: Shared): ReactN
   const rated = amountOf(rate);
   const kept = amountOf(fee);
   const refund = purpose === "refund";
-  const payments = (state.payments ?? []).filter((one) => one.amount > 0);
+  const payments = (state.payments ?? []).filter((one) => one.amount > 0 && !one.of);
   // What it's a refund of: it goes back as it came, and so does what a partner had of it.
   const its = refund ? payments.find((one) => one._id === of) : undefined;
   const code = its?.currency ?? currency.trim().toLowerCase();

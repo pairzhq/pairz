@@ -33,6 +33,8 @@ export type PaymentRow = {
   amount: number;
   currency: string;
   purpose: string;
+  /** The payment it takes back, or gives back. */
+  of?: string;
   credits?: number;
   note?: string;
   fee?: number;

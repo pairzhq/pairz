@@ -170,6 +170,28 @@ for (const [name, open] of Object.entries(STORES)) {
     });
   });
 
+  test(`shares (${name}): what a won dispute gives back isn't a payment to refund`, async () => {
+    await withLee(async ({ rt, account, send, kept }) => {
+      const won = account.invoice("w", "org-1", { list: 2000 });
+      await send(won.paid);
+      await send(disputed(won.charge, "funds_withdrawn"));
+      await send(disputed(won.charge, "closed", "won"));
+      const [paid, , back] = await kept();
+      assertEquals([paid.amount, back.amount], [20, 20]);
+      const refund = (of: string) =>
+        rt.call("billing.pay", {
+          ref: `back-${of}`,
+          purpose: "refund",
+          currency: "usd",
+          amount: -20,
+          of,
+        }, { actor: sam });
+      await assertRejects(() => refund(back._id), Error, "Only a refund");
+      await refund(paid._id);
+      assertEquals((await kept()).reduce((sum, one) => sum + one.amount, 0), 0);
+    });
+  });
+
   test(`shares (${name}): nobody in the org is shown one, whichever way they ask`, async () => {
     await withLee(async ({ rt, account, send }) => {
       const { session } = await rt.call<{ session: string }>("session.start", { person: "ana" });

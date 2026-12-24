@@ -40,7 +40,8 @@ export default defineAction({
     if (input.of) {
       const paid = await ctx.as().db.collection<Payment>("payment").findOne({ _id: input.of });
       if (!paid) throw invalid(`There's no payment "${input.of}".`);
-      if (input.purpose !== "refund" || paid.currency !== currency || !(paid.amount > 0)) {
+      const back = paid.of !== undefined || !(paid.amount > 0);
+      if (input.purpose !== "refund" || paid.currency !== currency || back) {
         throw invalid("Only a refund is of another payment, in the money it was paid in.");
       }
       if (!(input.amount < 0 && input.amount >= -paid.amount)) {
