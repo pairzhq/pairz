@@ -75,23 +75,30 @@ export const mcpClient: Feature = defineFeature({
             "maxLength": 2000
           },
           "header": {
-            "type": "object",
-            "properties": {
-              "format": {
-                "type": "string",
-                "maxLength": 200
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
               },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "name"
-            ],
-            "additionalProperties": false,
-            "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
+            ]
           },
           "mode": {
             "type": "string",

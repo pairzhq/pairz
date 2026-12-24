@@ -8123,7 +8123,14 @@ type PreregisteredClient = {
 }
 ```
 
-The MCP client feature's contract: its settings and what a connection looks like.
+### headerProblem
+
+```ts
+import { headerProblem } from "pairz/features/mcpClient/contract";
+function headerProblem({ name, format }: McpHeader): string | undefined
+```
+
+Why a key can't go in a header, if it can't.
 
 ## `pairz/features/mcpClient/web`
 
