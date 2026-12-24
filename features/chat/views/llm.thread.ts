@@ -143,7 +143,7 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
       agent?.instructions ?? "",
       // The app's own instructions for its agents, then who's here, then what's information.
       ...rendered("system", true).map((c) => c.text),
-      String(ctx.show("participants", { thread, history }) ?? ""),
+      String(ctx.show("participants", { thread, history, here: team?.here }) ?? ""),
       here.line ?? "",
       ...(contexts.some(([, entry]) => !trusted(entry)) ? [DATA] : []),
       ...rendered("system").map((c) => c.text),

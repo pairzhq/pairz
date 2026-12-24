@@ -57,11 +57,12 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 8 Actions, people may call 7; agents may call 2; contacts and someone signed out may call
+Of its 9 Actions, people may call 8; agents may call 3; contacts and someone signed out may call
 none.
 
 | Action          | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                     |
 | --------------- | ------ | ----- | ------- | ------ | --- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `agent.brought` | yes    | yes   | no      | no     | yes | yes     | The app's agents on the org's team, and those it took off.                                                       |
 | `agent.create`  | yes    | no    | no      | no     | no  | no      | Makes an agent, where you say; it's called by a name made from what it's shown as.                               |
 | `agent.delete`  | yes    | no    | no      | no     | no  | no      | Removes an agent people made from everywhere it works, or takes one of the app's off the org's team.             |
 | `agent.draft`   | yes    | yes   | no      | no     | yes | yes     | Writes instructions for an agent from its name and what it should do.                                            |
@@ -83,6 +84,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action          | Required              | Optional                                                                                                           |
 | --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `agent.brought` | nothing               |                                                                                                                    |
 | `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `integrations`, `like`, `model`, `outside`, `tools` |
 | `agent.define`  | `names`               |                                                                                                                    |
 | `agent.delete`  | `agent`               |                                                                                                                    |

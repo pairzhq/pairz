@@ -314,8 +314,16 @@ export default defineAction({
     const hung = existing && !existing.agents?.length && existing.fork && existing.parent?.message
       ? await ctx.db.collection<Message>("message").findOne({ _id: existing.parent.message })
       : null;
+    // A channel opened while nobody worked in its space (its starter, before its first agents
+    // came) has whoever answers new chats there now, as its page shows.
     const members = existing
-      ? existing.agents?.length ? existing.agents : hung ? await underWith(ctx, hung) : []
+      ? existing.agents?.length
+        ? existing.agents
+        : hung
+        ? await underWith(ctx, hung)
+        : existing.channel
+        ? roster.default
+        : []
       : root
       ? await underWith(ctx, root)
       : roster.default;

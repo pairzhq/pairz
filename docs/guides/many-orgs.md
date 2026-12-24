@@ -110,7 +110,8 @@ does with `partner.create`. A partner has:
 - **its link's name**, which never changes: 2 to 40 letters, digits and hyphens;
 - **a title**, which people see;
 - **the plugins approved for it**, each at any version or at one exactly, and the one a new org
-  starts with. The directory only keeps their names: what they install is the app's;
+  starts with. The directory only keeps their names: with `@pairz/plugins` in the orgs' runtimes,
+  [a new org starts with it](plugins.md#what-a-new-org-starts-with);
 - **its share** of what its orgs pay: `{ percent, keep? }`, `keep` being dollars the app keeps of
   each payment first. Pairz has no number of its own: set the app's as
   `directory: { partners: { terms: { percent: 5 } } }`, or say each partner's.

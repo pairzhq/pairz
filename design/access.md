@@ -287,16 +287,19 @@ Also built:
 
 - **Agents are members:** each agent on its own (`agent:maya`), a viewer or an editor, never a
   manager; an editor answers where it's a member, a viewer only reads there. A new space starts with
-  the app's default agents, the first answering its new chats (`space.agent` changes which). Chat
-  asks who answers in a space through its optional `roster` resource (`space.roster`), so only they
-  answer, are mentioned or messaged there (`not_here` otherwise); without spaces, chat reads nothing
-  for it. People make agents with the team feature (`agent.create`, kept in its `agent` collection,
-  which it shares as `{ member: "agent", write: "manage" }`, and tells chat about through chat's
-  `agentSources`): one belongs where it was made, whose managers change it, and is read wherever it
-  works; a manager adds an agent they've met (one the app declares, or one that belongs to or works
-  in a space they reach). Removed, it leaves every space. Reading an agent labels nothing: it's
-  meant for everywhere it works. A turn acts as its agent for its person where its chat is
-  (`{ kind: "agent", id, for, in }`; `at` until 2026-11-08), reaching what both reach there.
+  the org's team, the first answering its new chats (`space.agent` changes which): the app's default
+  agents and those a plugin brings to the whole org (the `orgTeams` resource names the collection
+  that says which, and the Action that takes one off), but the ones the org took off, then the org's
+  own. Chat asks who answers in a space through its optional `roster` resource (`space.roster`), so
+  only they answer, are mentioned or messaged there (`not_here` otherwise); without spaces, chat
+  reads nothing for it. People make agents with the team feature (`agent.create`, kept in its
+  `agent` collection, which it shares as `{ member: "agent", write: "manage" }`, and tells chat
+  about through chat's `agentSources`): one belongs where it was made, whose managers change it, and
+  is read wherever it works; a manager adds an agent they've met (one the app declares, or one that
+  belongs to or works in a space they reach). Removed, it leaves every space. Reading an agent
+  labels nothing: it's meant for everywhere it works. A turn acts as its agent for its person where
+  its chat is (`{ kind: "agent", id, for, in }`; `at` until 2026-11-08), reaching what both reach
+  there.
 - **Labels:** the owner keeps, per job, the labels of what it read (a document's space and its
   sources) and hands them to each insert or replace (the runtime's `labels` hook). In a collection
   with `labels: true`, a document written into a space whose members can't all see some of them (not

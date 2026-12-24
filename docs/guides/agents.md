@@ -43,7 +43,8 @@ export const desk: Feature = defineFeature({
   agents in the conversation. `skills` names the skills it may read (all, when not said).
 - **`description`** says what it does, for other agents deciding whom to message.
 - **`default: true`** joins new conversations and, with the access feature, answers new spaces' new
-  chats. When no agent says so, the first declared does.
+  chats. When no agent says so, the first declared does. `default: false` keeps one out of new
+  spaces, for agents a [plugin](plugins.md#an-apps-own-team-as-a-plugin) brings.
 - **`history: { maxAge }`** (ms) keeps what's older than that, back from the newest message, out of
   its prompt (and in the chat).
 - **`integrations`** lists the outside apps it may use, by id (`mcpClient`'s: an integration's own

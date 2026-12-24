@@ -50,6 +50,10 @@
  *   for members of a kind this feature doesn't show itself (developer keys,
  *   `key:<id>`): a View with item `{ _id }` (the space) and the same hints;
  *   nothing when it has nothing to show.
+ * - `spaceStarts`: what a new space may start with, asked right after its
+ *   name, over its page (`/space/<id>?new=1`): a View with item `{ _id }` and
+ *   hints `{ in, done }`, a dialog that closes with `done()` (the space's
+ *   page) or goes elsewhere itself; nothing when it has nothing to offer.
  *
  * ```ts
  * resources: {
@@ -61,8 +65,13 @@
  *   spaceInvite: { agents: { title: "Agents", view: "agent.add", personal: true } },
  *   spaceAgents: { tiers: { view: "tiers.space", row: "tiers.agent" } },
  *   spaceMembers: { keys: { view: "api.members" } },
+ *   spaceStarts: { plugins: { view: "plugins.start" } },
  * }
  * ```
+ *
+ * The agents that join new spaces are the org's team: the app's defaults, and
+ * those the `orgTeams` resource's collections say (`OrgTeam`), but the ones
+ * the org took off (`broughtTo`).
  */
 import type { IconName } from "../../hosts/web/mod.ts";
 
@@ -101,6 +110,7 @@ export {
   runsOrg,
   seesOrgUsage,
 } from "./lib/reach.ts";
+export { type Brought, broughtTo, type OrgTeam, type Teammate } from "./lib/agents.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL } from "./lib/personal.ts";
@@ -164,3 +174,6 @@ export type SpaceInvite = {
   /** Whether it's added to a Personal space too. */
   personal?: boolean;
 };
+
+/** A `spaceStarts` resource: what a new space is offered after its name, item `{ _id }`, hints `{ in, done }`. */
+export type SpaceStart = { view: string; order?: number };

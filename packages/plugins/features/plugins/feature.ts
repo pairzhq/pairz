@@ -12,6 +12,15 @@
  *   person would by hand, with the same Actions, so a plugin never does more
  *   than they could. Everything wrong with one is said before anything is
  *   made; an install that stops goes on when it's run again.
+ * - **For the whole org** (`plugin.install` in `*`, by its owners and
+ *   admins): the app's agents it uses work in every space and join new ones,
+ *   the one it says to talk to first answering their new chats.
+ * - **What a new org starts with:** as it first opens, by itself, the plugin
+ *   of the partner whose link brought it (`@pairz/directory`), when the app
+ *   offers it and it's approved for them, else the app's
+ *   (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get
+ *   none by themselves. An app whose own agents become a plugin names
+ *   `plugin.adopt` in its `upgrades`, and they have it as they are.
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
  * - **The record** (`pluginInstall`) keeps the version and each part's id, in
@@ -29,7 +38,7 @@
  * ```
  */
 import { failure, type Feature } from "pairz";
-import type { Plugins } from "./contract.ts";
+import type { PluginDefaults, Plugins } from "./contract.ts";
 
 export default {
   requires: ["chat", "spaces"],
@@ -38,8 +47,14 @@ export default {
     if (collection === "pluginInstall" && direct && access === "write") {
       throw failure("forbidden", "Plugins are installed with plugin.install.", { public: true });
     }
+    // What the org started with is asked through its query.
+    if (collection === "pluginStart" && direct) {
+      throw failure("forbidden", "Ask plugin.started what the org started with.", { public: true });
+    }
     return undefined;
   },
+  // Before a new org's timer: one with something on its record isn't new.
+  upgrades: ["plugin.before"],
   // Offered by the name it's known by everywhere, so it's found by it.
   check({ resources }) {
     for (const [name, plugin] of Object.entries((resources.plugins ?? {}) as Plugins)) {
@@ -47,6 +62,10 @@ export default {
       if (plugin && own !== name) {
         throw new Error(`resources.plugins.${name} is the plugin "${own}": offer it by that name`);
       }
+    }
+    const { org } = (resources.pluginDefaults ?? {}) as PluginDefaults;
+    if (org !== undefined && !(resources.plugins as Plugins | undefined)?.[org]) {
+      throw new Error(`pluginDefaults.org is "${org}", which resources.plugins doesn't offer`);
     }
   },
 } satisfies Partial<Feature>;

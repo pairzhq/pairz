@@ -10,15 +10,21 @@ const named = (ids: string[], ctx: ViewContext) => {
   return ids.map((id) => nameOf(id, names));
 };
 
-/** Who is in the conversation, and how its messages read. */
+/**
+ * Who is in the conversation, and how its messages read. `here`: the agents
+ * answering where it is; one that spoke in it and works there no more isn't
+ * named as someone to ask.
+ */
 export default function participants(
-  { thread, history }: { thread: Thread; history: Message[] },
+  { thread, history, here }: { thread: Thread; history: Message[]; here?: string[] },
   ctx: ViewContext,
 ): string {
   const me = ctx.viewer?.name ?? "";
   const present = new Set([...(thread.agents ?? []), ...history.flatMap((m) => [m.from, ...m.to])]);
   const agents = agentsShown(ctx, [me, ...present]) ?? {};
-  const others = [...present].filter((name) => agents[name] && name !== me);
+  const others = [...present].filter((name) =>
+    agents[name] && name !== me && (!here || here.includes(name))
+  );
   const people = [...present].filter((name) => !agents[name]);
   const called = (name: string) =>
     agents[name]?.name ? `${agents[name].name}, called ${name}` : name;

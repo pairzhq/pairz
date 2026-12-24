@@ -4515,7 +4515,7 @@ type Agent = {
   outside?: boolean;
   /** What it does, for other agents deciding whom to message. */
   description?: string;
-  /** Joins new conversations; with the access feature, joins new spaces (the first answering their new chats). When no agent does, the first declared does. */
+  /** Joins new conversations; with the access feature, joins new spaces (the first answering their new chats). When no agent does, the first declared does, but one that says `false`: it joins the spaces something else brings it to (a plugin that `uses` it), or a manager adds it to. */
   default?: boolean;
   /** What it's shown as, when not its name (one people made: "Maya", called `maya`). */
   name?: string;
@@ -10193,6 +10193,22 @@ type Beyond = {
 
 Somewhere a write would show that not everyone reaches all its work may read.
 
+### Brought
+
+```ts
+import type { Brought } from "pairz/features/spaces/contract";
+type Brought = {
+  agent: string;
+  off: boolean;
+  document?: true;
+  set: string[];
+}
+```
+
+One of the agents brought to the org's team: whether it's off it, and what
+says so, everything that brings it: the org's own document of an app's
+default agent (`document`), and the `set` Actions of the rest.
+
 ### DeclaredSpace
 
 ```ts
@@ -10292,6 +10308,23 @@ Values: `owner`, `admin`, `finance`, `member`, `guest`.
 import type { OrgRole } from "pairz/features/spaces/contract";
 type OrgRole = typeof ORG_ROLES[number]
 ```
+
+### OrgTeam
+
+```ts
+import type { OrgTeam } from "pairz/features/spaces/contract";
+type OrgTeam = {
+  collection: string;
+  set: string;
+}
+```
+
+An `orgTeams` resource: who else brings agents to the org's team, by name.
+`collection` keeps a document for each thing that does, the whole org's
+(`space: "*"`), whose `team` lists its agents, the one to answer new chats
+first. `set` is the Action that takes one off or puts it back
+(`{ agent, off }`), for who runs the org: it writes that list and nothing
+else.
 
 ### Outside
 
@@ -10472,6 +10505,18 @@ type SpaceSidebar = {
 
 A `spaceSidebar` resource: a View under a space in the sidebar, item `{ _id }`, hints `{ in, path }`.
 
+### SpaceStart
+
+```ts
+import type { SpaceStart } from "pairz/features/spaces/contract";
+type SpaceStart = {
+  view: string;
+  order?: number;
+}
+```
+
+A `spaceStarts` resource: what a new space is offered after its name, item `{ _id }`, hints `{ in, done }`.
+
 ### SpaceTab
 
 ```ts
@@ -10497,6 +10542,18 @@ type SpaceTab = {
 A `spaceTabs` resource: a tab on a space's page and in its side panel, or,
 `under` another tab, one of that tab's sections (the space's settings take
 memories, skills, channels; its computer, its environment and apps).
+
+### Teammate
+
+```ts
+import type { Teammate } from "pairz/features/spaces/contract";
+type Teammate = {
+  agent: string;
+  off?: boolean;
+}
+```
+
+An agent on the org's team, as what brings it says; `off`, the org took it off.
 
 ### Verb
 
@@ -10532,6 +10589,17 @@ could, or the caller's work isn't narrowed (a person's own, the
 system's). Code that writes somewhere for an agent's work itself (an
 answer handed back) asks here first, as the rules do of the work's own
 writes. Read as the system: deciding it reads what the caller may not.
+
+### broughtTo
+
+```ts
+import { broughtTo } from "pairz/features/spaces/contract";
+function broughtTo(db: Pick<TransactionScope["db"], "collection">, ctx: Pick<Context, "resources">): Promise<Brought[]>
+```
+
+The agents the app and what's installed for the whole org bring to its
+team, in order, those it took off among them. One that several bring is on
+the team while any of them has it there. `db` reads as the system.
 
 ### idsIn
 

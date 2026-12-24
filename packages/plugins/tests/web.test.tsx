@@ -12,6 +12,8 @@ import { test } from "pairz/testing";
 import type { Listed, Shown } from "../contract.ts";
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
+import { Choices } from "../features/plugins/lib/web/start.tsx";
+import { StartedWith } from "../features/plugins/lib/web/welcome.tsx";
 
 const listed: Listed = {
   plugin: "reviews",
@@ -63,8 +65,11 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
 });
 
 const nothing = () => {};
+const never = () => new Promise<never>(() => {});
 const html = (node: ReactNode) =>
-  renderToStaticMarkup(<>{node}</>).replace(/<svg[\s\S]*?<\/svg>/g, "");
+  renderToStaticMarkup(<>{node}</>).replace(/<svg[\s\S]*?<\/svg>/g, "")
+    // Classes aren't words.
+    .replace(/pairz-avatar-agent/g, "");
 const screen = (more: Partial<Shown> = {}, refused?: string) =>
   html(
     <PluginScreen
@@ -106,9 +111,39 @@ test("with every word replaced, plugins show no English of their own", () => {
       screen(THERE),
       screen({ offered: false, state: "installed" }),
       screen({ charges: [], reaches: { integrations: [], tools: [], agents: [] } }),
+      screen({ ...THERE, everywhere: true }),
+      html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />),
+      html(<StartedWith started={{ plugins: [], others: [] }} call={never} />),
+      html(
+        <StartedWith
+          started={{
+            plugins: [
+              { plugin: "a", title: "A", from: "B", state: "installed", start: "C", agents: [] },
+              { plugin: "d", title: "D", state: "installing", agents: [{ id: "e", name: "E" }] },
+            ],
+            others: [{ plugin: "f", title: "F" }],
+          }}
+          call={never}
+          space="s1"
+        />,
+      ),
     ];
     all.forEach((markup, i) => assertEquals(englishLeft(markup, "plugins"), [], `output ${i}`));
-    for (const key of ["install", "adds", "reaches", "charges", "progress", "goOn", "ask"]) {
+    for (
+      const key of [
+        "install",
+        "adds",
+        "reaches",
+        "charges",
+        "progress",
+        "goOn",
+        "ask",
+        "everywhere",
+        "startWith",
+        "arriving",
+        "others",
+      ]
+    ) {
       assertStringIncludes(all.join("\n"), `«plugins.${key}»`);
     }
   } finally {

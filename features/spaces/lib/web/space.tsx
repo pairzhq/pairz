@@ -8,8 +8,9 @@
  * (`?tab=memories` opens Settings at Memories; see sections.tsx). The View
  * shown gets the space (`{ _id }`) and hints `{ in, mode: "page", query }` (the address's
  * query, `{ tab, … }`). An archived space
- * says so, calmly, over its tabs, with Restore for those who manage it. A
- * space the person doesn't reach says so.
+ * says so, calmly, over its tabs, with Restore for those who manage it. One
+ * just made (`?new=1`) asks over its page what it starts with (`spaceStarts`),
+ * and what closes that leaves its address as any space's. A space the person doesn't reach says so.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -29,7 +30,7 @@ import type { Member, Reached, Request } from "../../contract.ts";
 import { SpaceHeader } from "./header.tsx";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
-import { chosen, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
+import { chosen, sectionOf, type ShownTab, spacePath, startsOf, tabsOf } from "./tabs.ts";
 import { ItemBack, ItemsOf, pageItems } from "../../../../hosts/web/mod.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
@@ -99,6 +100,14 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
     >
       {style}
       <Title text={spaceName(space, ctx.viewer?.name, names)} />
+      {query.new === "1" && manage
+        ? startsOf(ctx.resources.spaceStarts).map(({ view }) =>
+          ctx.show(view, { _id: id }, {
+            in: id,
+            done: () => go(spacePath(id), { replace: true }),
+          })
+        )
+        : null}
       {space.archived ? <Archived space={space} manage={manage} call={ctx.call} /> : null}
       {tabs.length
         ? (

@@ -20,6 +20,7 @@ export const PHRASES = {
   stopped: "Stopped",
   installed: "Installed",
   removing: "Being removed",
+  everywhere: "In the whole org",
   hasPrices: "Has prices",
   // What it brings, counted
   integrations: { one: "{count} integration", other: "{count} integrations" },
@@ -70,6 +71,22 @@ export const PHRASES = {
   confirmPrices: "It has prices of its own:",
   turnOn: "Turn its routines on now",
   turnOnNote: "They run as you.",
+  // A new space, once it's named
+  startTitle: "Start with a plugin",
+  startNote: "Agents, skills and boards that go together, ready in this space. You can add one " +
+    "later, too.",
+  startWithout: "Start without one",
+  startWith: "Start with {name}",
+  choose: "Choose",
+  // The welcome: what the org started with
+  welcomeTitle: "What you start with",
+  welcomeAbout: "Who's here to work with you, and what to do first.",
+  startedNone: "Nothing is installed yet. Add a plugin when you need one.",
+  whoCame: "Who came with it",
+  arriving: "On its way: it's here in a moment.",
+  first: "What to do first",
+  others: "You can also add",
+  look: "See it",
 } as const;
 
 export const say = defineWords("plugins", PHRASES);

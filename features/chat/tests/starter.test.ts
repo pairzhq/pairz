@@ -82,6 +82,39 @@ test("a shared space starts with its starter, made once", async () => {
   }
 });
 
+test("until someone writes in it, a starter is with who answers the space's new chats", async () => {
+  const scout = defineFeature({
+    name: "scout",
+    resources: { agents: { scout: { instructions: "Look.", model: "e/scout" } } },
+  });
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [models, chat, spaces, identity, probe, app("general"), scout],
+  });
+  try {
+    const { space } = await runtime.call<{ space: string }>("space.create", { name: "Launch" }, {
+      actor: ana,
+    });
+    const answering = async (agent: string) => {
+      await runtime.call("space.agent", { space, agent }, { actor: ana });
+      return (await threadsIn(runtime, space))[0].agents;
+    };
+    await threadsIn(runtime, space);
+    await runtime.call("member.set", {
+      space,
+      member: { kind: "agent", id: "scout" },
+      role: "editor",
+    }, { actor: ana });
+    assertEquals(await answering("scout"), ["scout"]);
+    await runtime.call("chat.send", { thread: starterOf(space), text: "Hi" }, { actor: ana });
+    await runtime.idle();
+    // Now it's a conversation, with whom it was with.
+    assertEquals(await answering("lead"), ["scout"]);
+  } finally {
+    await runtime.close();
+  }
+});
+
 test("no starter for a Personal space, nor where the settings name none", async () => {
   const named = await createRuntime({
     store: memoryStore(),

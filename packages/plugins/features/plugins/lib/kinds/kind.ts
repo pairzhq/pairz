@@ -49,6 +49,8 @@ export type Attempt = { by: string; at: string };
 
 export type PartKind<P extends Part = Part> = {
   kind: KindName;
+  /** Whether it can be installed for the whole org yet, not only in a space. */
+  org?: true;
   /** Whether this app has what it takes. */
   on(app: App): boolean;
   parts(plugin: Plugin): P[];

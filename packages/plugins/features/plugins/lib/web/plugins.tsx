@@ -40,14 +40,17 @@ const STATES: Record<Listed["state"], { tone: Tone; word: "offered" | Install["s
   removing: { tone: "neutral", word: "removing" },
 };
 
-function StateBadge({ state, problem }: { state: Listed["state"]; problem?: string }): ReactNode {
-  return problem
-    ? <Badge tone="warning">{say("stopped")}</Badge>
-    : <Badge tone={STATES[state].tone}>{say(STATES[state].word)}</Badge>;
+function StateBadge(
+  { state, everywhere, problem }: Pick<Listed, "state" | "everywhere"> & { problem?: string },
+): ReactNode {
+  if (problem) return <Badge tone="warning">{say("stopped")}</Badge>;
+  const { tone, word } = STATES[state];
+  return <Badge tone={tone}>{say(everywhere && state === "installed" ? "everywhere" : word)}
+  </Badge>;
 }
 
 /** What a plugin is shown with: its own emoji, or the usual mark. */
-const Mark = ({ icon, size }: { icon?: string; size: number }): ReactNode => (
+export const Mark = ({ icon, size }: { icon?: string; size: number }): ReactNode => (
   <span className="plugins-mark" aria-hidden="true">
     {icon ?? <Icon name="gift" size={size} />}
   </span>
@@ -159,6 +162,7 @@ export function PluginList(
                     <span className="plugins-meta">
                       <StateBadge
                         state={one.state}
+                        everywhere={one.everywhere}
                         problem={records.find((r) => r.plugin === one.plugin)?.problem}
                       />
                       <span>{counted(one.adds)}</span>
@@ -319,7 +323,11 @@ export function PluginScreen(
           <h2>{shown.title}</h2>
           {shown.description ? <p className="plugins-about">{shown.description}</p> : null}
           <span className="plugins-meta">
-            <StateBadge state={state} {...(stopped && !busy ? { problem: stopped } : {})} />
+            <StateBadge
+              state={state}
+              everywhere={shown.everywhere}
+              {...(stopped && !busy ? { problem: stopped } : {})}
+            />
             <span>{about}</span>
           </span>
         </div>

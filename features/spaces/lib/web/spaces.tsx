@@ -15,7 +15,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { go, Skeleton } from "../../../../hosts/web/mod.ts";
 import type { Member, Reached, SpaceSidebar } from "../../contract.ts";
 import STYLE from "./style.css.ts";
-import { spacePath } from "./tabs.ts";
+import { newPath } from "./tabs.ts";
 import { SpaceRail, SpaceTree } from "./tree.tsx";
 import { apart, ownersOf } from "./who.ts";
 import { namesIn } from "../names.ts";
@@ -53,7 +53,7 @@ export const spacesView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =
         call={ctx.call}
         create={async (name) => {
           const { space } = await ctx.call<{ space: string }>("space.create", { name });
-          go(spacePath(space));
+          go(newPath(space, ctx.resources.spaceStarts));
         }}
       />
     </>

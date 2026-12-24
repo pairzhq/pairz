@@ -5,10 +5,12 @@
  * is wrong with one for an app (`check`, `appOf`); an install record
  * (`Install`), and what screens show of a plugin (`Listed`, `Shown`). The
  * rest is reached by name: its collection (`pluginInstall`) and its Actions
- * (`plugin.install`, `plugin.list`, `plugin.get`). An app offers its plugins
- * in the `plugins` resource, each by its name.
+ * (`plugin.install`, `plugin.list`, `plugin.get`, and `plugin.adopt`, for an
+ * app's `upgrades`). An app offers its plugins in the `plugins` resource, each
+ * by its name, and says which one new orgs start with in `pluginDefaults`.
  */
 import type { Formula } from "./lib/manifest.ts";
+import type { Teammate } from "pairz/features/spaces/contract";
 import type { Attempt, KindName } from "./lib/kinds/kind.ts";
 import type { Plugin } from "./lib/plugin.ts";
 
@@ -21,12 +23,18 @@ export type { Attempt as InstallAttempt, KindName as PluginPart } from "./lib/ki
 /** The `plugins` resource: what an app offers, by name; `null` takes one back. */
 export type Plugins = Record<string, Plugin | null>;
 
+/**
+ * The `pluginDefaults` resource: the plugin a new org starts with (`org`, one
+ * the app offers), unless a partner whose link brought it says another.
+ */
+export type PluginDefaults = { org?: string };
+
 /** Something kept for each part, by its kind and the plugin's name for it. */
 export type ByPart<T> = Partial<Record<KindName, Record<string, T>>>;
 
 /** A plugin installed somewhere. */
 export type Install = {
-  /** `<plugin>@<space>`. */
+  /** `<plugin>@<space>`; the whole org's, `<plugin>@org`. */
   _id: string;
   plugin: string;
   title: string;
@@ -46,6 +54,11 @@ export type Install = {
   hashes: ByPart<string>;
   /** Those that were there before it. */
   found?: ByPart<boolean>;
+  /**
+   * The whole org's: the app's agents it brings to every space, the one to
+   * talk to first first, and those the org took off its team.
+   */
+  team?: Teammate[];
   /** Those being made, or an attempt was making when it stopped. */
   tried: ByPart<Attempt>;
   /** How many times it changed: each change is made from the one before it. */
@@ -67,6 +80,8 @@ export type Listed = {
   icon?: string;
   maker?: string;
   state: State;
+  /** It's installed for the whole org, not in this space alone. */
+  everywhere?: true;
   /** How many of each kind it adds. */
   adds: Partial<Record<KindName, number>>;
   /** Whether using it costs something of its own. */
@@ -122,4 +137,25 @@ export type Shown = Omit<Listed, "adds" | "charges"> & {
   start?: string;
   answers?: { id: string; name: string };
   installed?: string;
+};
+
+/** What an org starts with, as a person reads it when they're welcomed. */
+export type Started = {
+  /** Those installed for the whole org, and the one it started with where they read it. */
+  plugins: {
+    plugin: string;
+    title: string;
+    description?: string;
+    icon?: string;
+    maker?: string;
+    /** The partner whose link brought the org, when it came from them. */
+    from?: string;
+    state: Install["state"];
+    /** Who came with it. */
+    agents: { id: string; name: string; icon?: string; description?: string }[];
+    /** What to do first. */
+    start?: string;
+  }[];
+  /** Others they could add where they are; none for someone who couldn't. */
+  others: { plugin: string; title: string; description?: string; icon?: string }[];
 };

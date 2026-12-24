@@ -212,8 +212,8 @@ Its Views show to the model.
 
 ## What it needs
 
-Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `roles`, `shared` and
-`spaces`, resource kinds the app and other features fill.
+Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `orgTeams`, `roles`,
+`shared` and `spaces`, resource kinds the app and other features fill.
 
 ## What it requires
 

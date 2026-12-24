@@ -3,12 +3,14 @@
  * `agent:<name>`, with a role (never manager): an editor answers there, a
  * viewer only reads it (for chats elsewhere). A new space starts with the
  * org's team, the first answering its new chats (the space's `agent`): the
- * app's default agents (its `agents` resource's), but those the org took off
- * its team (a document of the agents' collection with that name, the org's
- * own, `in: "*"`, `off`), then the org's own agents (`in: "*"`). Agents
- * people make are documents (the `shared` resource marks their collection
- * `member: "agent"`): a manager adds one they've met (where it belongs, or
- * works in a space they reach), or one the app declares.
+ * app's default agents (its `agents` resource's), those something installed
+ * for the whole org brings (the `orgTeams` resource: a plugin), but the ones
+ * the org took off, then the org's own agents (`in: "*"`). Which are off is
+ * kept with what brings them: for a default agent, on the org's document of
+ * that name (`in: "*"`, `off`); for a plugin's, on its install record.
+ * Agents people make are documents (the `shared` resource marks their
+ * collection `member: "agent"`): a manager adds one they've met (where it
+ * belongs, or works in a space they reach), or one the app declares.
  */
 import {
   type Context,
@@ -23,13 +25,36 @@ import type { Shared } from "./rules.ts";
 
 type Declared = Record<string, { default?: boolean; outside?: boolean }>;
 
-/** The app's agents that join new spaces: its defaults, or the first it declares; none from outside. */
+/**
+ * An `orgTeams` resource: who else brings agents to the org's team, by name.
+ * `collection` keeps a document for each thing that does, the whole org's
+ * (`space: "*"`), whose `team` lists its agents, the one to answer new chats
+ * first. `set` is the Action that takes one off or puts it back
+ * (`{ agent, off }`), for who runs the org: it writes that list and nothing
+ * else.
+ */
+export type OrgTeam = { collection: string; set: string };
+
+/** An agent on the org's team, as what brings it says; `off`, the org took it off. */
+export type Teammate = { agent: string; off?: boolean };
+
+/**
+ * One of the agents brought to the org's team: whether it's off it, and what
+ * says so, everything that brings it: the org's own document of an app's
+ * default agent (`document`), and the `set` Actions of the rest.
+ */
+export type Brought = { agent: string; off: boolean; document?: true; set: string[] };
+
+/**
+ * The app's agents that join new spaces by themselves: its defaults, or the
+ * first it declares that doesn't say `default: false`; none from outside.
+ */
 export function startingAgents(ctx: Pick<Context, "resources">): string[] {
-  const declared = Object.fromEntries(
-    Object.entries((ctx.resources.agents ?? {}) as Declared).filter(([, a]) => !a.outside),
-  );
-  const chosen = Object.keys(declared).filter((name) => declared[name].default);
-  return chosen.length ? chosen : Object.keys(declared).slice(0, 1);
+  const declared = Object.entries((ctx.resources.agents ?? {}) as Declared)
+    .filter(([, a]) => !a.outside);
+  const chosen = declared.filter(([, a]) => a.default);
+  return (chosen.length ? chosen : declared.filter(([, a]) => a.default !== false).slice(0, 1))
+    .map(([name]) => name);
 }
 
 /** An agent document the org keeps for itself (`in: "*"`): one of its own, or its version of the app's. */
@@ -42,23 +67,54 @@ type OrgAgent = {
 };
 
 /**
- * The org's team: the agents that join its new spaces. The app's defaults the
- * org didn't take off, then the org's own, oldest first.
+ * The agents the app and what's installed for the whole org bring to its
+ * team, in order, those it took off among them. One that several bring is on
+ * the team while any of them has it there. `db` reads as the system.
  */
+export async function broughtTo(
+  db: Pick<TransactionScope["db"], "collection">,
+  ctx: Pick<Context, "resources">,
+): Promise<Brought[]> {
+  const team = new Map<string, Brought>();
+  const bring = ({ agent, off = false }: Teammate, set?: string) => {
+    const before = team.get(agent);
+    const sets = [...before?.set ?? [], ...(set ? [set] : [])];
+    team.set(agent, {
+      agent,
+      off: off && (before?.off ?? true),
+      ...(before?.document || !set ? { document: true as const } : {}),
+      set: [...new Set(sets)],
+    });
+  };
+  const starting = startingAgents(ctx);
+  const documents = backing(ctx, "agent");
+  const off = starting.length && documents
+    ? (await db.collection<OrgAgent>(documents).find({ in: ORG, off: true })).map((a) => a._id)
+    : [];
+  for (const agent of starting) bring({ agent, off: off.includes(agent) });
+  const others = (ctx.resources.orgTeams ?? {}) as Record<string, OrgTeam | null>;
+  for (const other of Object.values(others).filter((one) => one !== null)) {
+    const kept = await db.collection<{ team?: Teammate[] }>(other.collection)
+      .find({ space: ORG }, { sort: { at: 1 } });
+    for (const one of kept.flatMap((doc) => doc.team ?? [])) bring(one, other.set);
+  }
+  return [...team.values()];
+}
+
+/** The org's team: the agents that join its new spaces, those brought first, then the org's own, oldest first. */
 export async function teamOf(
   db: TransactionScope["db"],
   ctx: Pick<Context, "resources">,
 ): Promise<string[]> {
-  const starting = startingAgents(ctx);
-  const collection = backing(ctx, "agent");
-  if (!collection) return starting;
   const declared = (ctx.resources.agents ?? {}) as Declared;
-  const kept = await db.collection<OrgAgent>(collection).find({ in: ORG });
-  const off = new Set(kept.filter((a) => a.off).map((a) => a._id));
-  const own = kept.filter((a) => !a.off && !declared[a._id])
+  const collection = backing(ctx, "agent");
+  const made = collection ? await db.collection<OrgAgent>(collection).find({ in: ORG }) : [];
+  const own = made.filter((a) => !declared[a._id])
     .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? "") || a._id.localeCompare(b._id))
     .map((a) => a._id);
-  return [...starting.filter((name) => !off.has(name)), ...own];
+  const brought = (await broughtTo(db, ctx)).filter((one) => !one.off).map((one) => one.agent)
+    .filter((agent) => declared[agent] || own.includes(agent));
+  return [...new Set([...brought, ...own])];
 }
 
 /** A new space's agents, as members (editors), and its `agent` field: who answers its new chats. */
@@ -154,16 +210,16 @@ export async function unseat(system: Context, id: string, spaces: string[]) {
 /**
  * The agents that answer in `space`: those whose role there lets them
  * write (editors); a viewer reads it for chats elsewhere. The app's
- * defaults first, then by name.
+ * defaults first, then its others, then those people made; each by name.
  */
 export async function rosterIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
   const roles = rolesOf(ctx);
   const starting = startingAgents(ctx);
+  const declared = (ctx.resources.agents ?? {}) as Declared;
+  const rank = (agent: string) => starting.includes(agent) ? 0 : declared[agent] ? 1 : 2;
   const members = await ctx.db.collection<Member>("member").find({ space });
   return members
     .filter((m) => !m.on && m.member.startsWith("agent:") && roles[m.role]?.includes("write"))
     .map((m) => m.member.slice("agent:".length))
-    .sort((a, b) =>
-      Number(!starting.includes(a)) - Number(!starting.includes(b)) || a.localeCompare(b)
-    );
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }

@@ -8,7 +8,15 @@
  */
 import { assertEquals } from "@std/assert";
 import type { Member } from "../contract.ts";
-import { chosen, kindsOf, sectionOf, spacePath, tabsOf } from "../lib/web/tabs.ts";
+import {
+  chosen,
+  kindsOf,
+  newPath,
+  sectionOf,
+  spacePath,
+  startsOf,
+  tabsOf,
+} from "../lib/web/tabs.ts";
 import type { Reached } from "../contract.ts";
 import {
   addressesOf,
@@ -47,6 +55,16 @@ test("a space's tabs: in their order, without those taken away, the one asked fo
   assertEquals(tabsOf(undefined), []);
   assertEquals(spacePath("a b"), "/space/a%20b");
   assertEquals(spacePath("s1", "computer"), "/space/s1?tab=computer");
+});
+
+test("a space just made asks what it starts with, only when there's something to", () => {
+  const starts = { late: { view: "b", order: 2 }, gone: null, plugins: { view: "a" } };
+  assertEquals(startsOf(starts).map((one) => one.view), ["a", "b"]);
+  assertEquals(newPath("a b", starts), "/space/a%20b?new=1");
+  assertEquals([newPath("s1", undefined), newPath("s1", { gone: null })], [
+    "/space/s1",
+    "/space/s1",
+  ]);
 });
 
 test("a tab's sections: under it, in their order; a section's key opens its tab there", () => {

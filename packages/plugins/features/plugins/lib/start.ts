@@ -1,0 +1,128 @@
+/**
+ * What a new org starts with, installed by itself the first time it opens:
+ * the plugin of the partner whose link brought it, when the app offers it and
+ * that version is approved for them, else the app's (`pluginDefaults.org`),
+ * else none. As the system, when nobody's waiting: a timer that runs once
+ * (`plugin.start`) as the org's runtime first opens, before anyone's page.
+ *
+ * It's chosen once and kept (collections/pluginStart.ts), then installed as
+ * any plugin is, so one cut short goes on with the same one: the timer tries
+ * again, and again each time the org opens until it's done.
+ *
+ * **For the whole org, or in a space.** One that can be the whole org's is.
+ * One that's only a space's goes in the first space someone makes (their
+ * Personal one, as their page opens), when it's made (the Processor
+ * `plugin.start`), as that person: its routines run as somebody.
+ *
+ * **Orgs from before** start with nothing by themselves: an upgrade
+ * (`plugin.before`) says so of every store with something on its record,
+ * before the timer runs. To have the app's own agents be a plugin that they
+ * have too, the app upgrades them with `plugin.adopt`.
+ */
+import { type Context, isPublic } from "pairz";
+import { ORG } from "pairz/features/spaces/contract";
+import type { Install, PluginDefaults } from "../contract.ts";
+import type { Start } from "../collections/pluginStart.ts";
+import { install, problemsOf } from "./install.ts";
+import { pluginsOf } from "./offered.ts";
+import type { Plugin } from "./plugin.ts";
+
+const ID = "org";
+
+/** The `directory` resource's part this asks (`@pairz/directory`), where there's one. */
+type Directory = {
+  partner?(): Promise<
+    {
+      title: string;
+      plugin?: string;
+      plugins: { name: string; version?: string }[];
+    } | null
+  >;
+};
+
+export const startsOf = (system: Context) => system.db.collection<Start>("pluginStart");
+
+/** What the org starts with, chosen now if it wasn't. */
+async function chosen(system: Context): Promise<Start> {
+  const starts = startsOf(system);
+  const kept = await starts.findOne({ _id: ID }) as Start | null;
+  if (kept) return kept;
+  const partner = await (system.resources.directory as Directory | undefined)?.partner?.();
+  const { org } = (system.resources.pluginDefaults ?? {}) as PluginDefaults;
+  const theirs = partner?.plugins.find(({ name }) => name === partner.plugin);
+  const wanted = [
+    ...(theirs ? [{ ...theirs, partner: partner!.title }] : []),
+    ...(org ? [{ name: org, version: undefined, partner: undefined }] : []),
+  ];
+  const at = new Date().toISOString();
+  const pick = async () => {
+    for (const { name, version, partner } of wanted) {
+      for (const scope of ["org", "space"] as const) {
+        const plugin = pluginsOf(system, scope).find(({ manifest }) => manifest.name === name);
+        // Another version than the one approved for the partner isn't theirs to bring.
+        if (!plugin || (version !== undefined && version !== plugin.manifest.version)) continue;
+        const problems = await problemsOf(system, plugin, scope === "org" ? ORG : "");
+        if (!problems.length) return { plugin: name, scope, ...(partner ? { partner } : {}) };
+        console.warn(
+          `plugins: a new org can't start with "${name}" (${scope}): ` +
+            problems.map((p) => `${p.at}: ${p.message}`).join("; "),
+        );
+      }
+    }
+    return { done: at };
+  };
+  await starts.updateOne({ _id: ID }, { $setOnInsert: { ...await pick(), at } }, { upsert: true });
+  return await starts.findOne({ _id: ID }) as Start;
+}
+
+/** The space it goes in, and whom it's installed as there: the first with a person managing it. */
+async function placeOf(system: Context, start: Start) {
+  const seats = await system.db.collection<{ space: string; member: string }>("member").find({
+    role: "manager",
+    ...(start.space ? { space: start.space } : { space: { $ne: ORG } }),
+  });
+  const seat = seats.find(({ member }) => member.startsWith("person:"));
+  if (!seat) return undefined;
+  const starts = startsOf(system);
+  await starts.updateOne({ _id: ID, space: { $exists: false } }, { $set: { space: seat.space } });
+  const { space } = await starts.findOne({ _id: ID }) as Start;
+  const owner = space === seat.space
+    ? seat
+    : seats.find((one) => one.space === space && one.member.startsWith("person:"));
+  return owner && { space: space!, person: owner.member.slice("person:".length) };
+}
+
+/** Installs what the org starts with, or goes on with it; nothing once it's done. */
+export async function start(ctx: Context): Promise<void> {
+  const system = ctx.as();
+  const chose = await chosen(system);
+  if (chose.done || !chose.plugin || !chose.scope) return;
+  const plugin = pluginsOf(system, chose.scope)
+    .find(({ manifest }) => manifest.name === chose.plugin);
+  // The app stopped offering it before it was done: what's there stays.
+  if (plugin && !await installed(system, chose, plugin)) return;
+  await startsOf(system).updateOne({ _id: ID }, { $set: { done: new Date().toISOString() } });
+}
+
+/** Whether it's installed now; not yet, while there's no space for one that needs it. */
+async function installed(system: Context, chose: Start, plugin: Plugin): Promise<boolean> {
+  if (chose.scope === "org") {
+    await install(system, plugin, ORG);
+    return true;
+  }
+  const place = await placeOf(system, chose);
+  if (!place) return false;
+  const person = system.as({ kind: "person", id: place.person, in: place.space });
+  await install(person, plugin, place.space, { answers: true });
+  return true;
+}
+
+/** Marks an org that opened before it could start with a plugin: none is installed by itself. */
+export async function before(ctx: Context, more: Partial<Start> = {}): Promise<void> {
+  const at = new Date().toISOString();
+  await startsOf(ctx.as()).updateOne(
+    { _id: ID },
+    { $setOnInsert: { before: true, done: at, at, ...more } },
+    { upsert: true },
+  );
+}

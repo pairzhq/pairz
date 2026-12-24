@@ -7,7 +7,6 @@
  */
 import { go, type PaletteControl, type PaletteStep } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
-import { spacePath } from "./tabs.ts";
 import { spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -22,10 +21,10 @@ const named = (search: string) => {
   return { name, long: name.length > LONGEST };
 };
 
-/** Naming a new space and making it; then `made` (by default, its page opens). */
+/** Naming a new space and making it; then `made`. */
 export function newSpaceStep(
   call: Call,
-  made: (space: Reached, palette: PaletteControl) => unknown = (space) => go(spacePath(space._id)),
+  made: (space: Reached, palette: PaletteControl) => unknown,
 ): PaletteStep {
   return {
     title: say("newSpace"),

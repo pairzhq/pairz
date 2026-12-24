@@ -6,11 +6,11 @@
  */
 import type { Context } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { may } from "pairz/features/spaces/contract";
+import { may, ORG } from "pairz/features/spaces/contract";
 import type { Charge, Install, Listed, Shown } from "../contract.ts";
 import { fieldsOf } from "./formula.ts";
 import { idsOf } from "./ids.ts";
-import { installId, problemsOf, startOf } from "./install.ts";
+import { problemsOf, startOf } from "./install.ts";
 import { KINDS } from "./kinds.ts";
 import type { Manifest } from "./manifest.ts";
 import { notThere, pluginsOf } from "./offered.ts";
@@ -19,20 +19,32 @@ import type { Plugin } from "./plugin.ts";
 const partsOf = (plugin: Plugin) =>
   KINDS.map((kind) => [kind.kind, kind.parts(plugin).length] as const).filter(([, n]) => n);
 
-const head = ({ manifest }: Plugin) => ({
-  plugin: manifest.name,
+/** What a plugin says of itself. */
+export const headOf = ({ manifest }: Plugin) => ({
   title: manifest.title ?? manifest.name,
-  version: manifest.version,
   ...(manifest.description ? { description: manifest.description } : {}),
   ...(manifest.icon ? { icon: manifest.icon } : {}),
   ...(manifest.maker ? { maker: manifest.maker } : {}),
+});
+
+const head = (plugin: Plugin) => ({
+  plugin: plugin.manifest.name,
+  version: plugin.manifest.version,
+  ...headOf(plugin),
 });
 
 /** Of an install record, what stands over what the plugin says now. */
 const standing = (record?: Install | null) => ({
   state: record?.state ?? "offered" as const,
   ...(record ? { version: record.version } : {}),
+  ...(record?.space === ORG ? { everywhere: true as const } : {}),
 });
+
+/** A space's install records, and the whole org's, which everyone there has: its own first. */
+const recordsIn = async (ctx: Context, space: string): Promise<Install[]> => [
+  ...await ctx.db.collection<Install>("pluginInstall").find({ space }),
+  ...await ctx.as().db.collection<Install>("pluginInstall").find({ space: ORG }),
+];
 
 /** What it takes from the credits. A rule that sets only a cost charges nobody. */
 const chargesOf = ({ prices = [] }: Manifest): Charge[] =>
@@ -52,7 +64,8 @@ export const madeOf = (record?: Pick<Install, "parts"> | null): number =>
 
 /** The plugins of a space: those the app offers, and any installed that it no longer does. */
 export async function listed(ctx: Context, space: string): Promise<Listed[]> {
-  const records = await ctx.db.collection<Install>("pluginInstall").find({ space });
+  const records = (await recordsIn(ctx, space))
+    .filter((one, i, all) => all.findIndex(({ plugin }) => plugin === one.plugin) === i);
   const all = pluginsOf(ctx).map((plugin): Listed => ({
     ...head(plugin),
     ...standing(records.find((one) => one.plugin === plugin.manifest.name)),
@@ -75,11 +88,11 @@ export async function listed(ctx: Context, space: string): Promise<Listed[]> {
 
 /** One plugin whole, in a space. */
 export async function shown(ctx: Context, name: string, space: string): Promise<Shown> {
-  const record = await ctx.db.collection<Install>("pluginInstall").findOne({
-    _id: installId(name, space),
-  });
+  const record = (await recordsIn(ctx, space)).find(({ plugin }) => plugin === name);
   const made = madeOf(record);
-  const manage = await may(ctx, "manage", space) && await may(ctx, "write", space);
+  // The whole org's isn't the space's to change.
+  const manage = record?.space !== ORG && await may(ctx, "manage", space) &&
+    await may(ctx, "write", space);
   const plugin = pluginsOf(ctx).find(({ manifest }) => manifest.name === name);
   if (!plugin) {
     if (!record) throw notThere(`No plugin called "${name}" here.`);
@@ -161,7 +174,7 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
     parts,
     made,
     problems: manage && record?.state !== "installed"
-      ? (await problemsOf(ctx, plugin)).map(({ at, message }) => `${at}: ${message}`)
+      ? (await problemsOf(ctx, plugin, space)).map(({ at, message }) => `${at}: ${message}`)
       : [],
     ...(record?.problem ? { problem: record.problem } : {}),
     ...(start ? { start } : {}),

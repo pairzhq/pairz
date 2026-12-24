@@ -90,6 +90,45 @@
 
 ### Added
 
+- **What a new org starts with** (`@pairz/plugins`). `pluginDefaults: { org: "crew" }` names the
+  plugin that's installed by itself as a new org first opens. In an org made from a partner's link
+  it's the partner's plugin instead, when the app offers it and it's approved for them. The first
+  page never waits for it, and one cut short goes on. An org from before gets none by itself.
+- **A plugin for the whole org.** One that `uses` the app's agents is installed in every space at
+  once, and in new ones, by the org's owners and admins (`plugin.install` with `space: "*"`).
+- **An app's own team can be a plugin.** Its agents stay in code, with their ids, prompts and
+  models: the plugin only `uses` them, and each says `default: false`. The app names `plugin.adopt`
+  in its `upgrades`, and every org from before has the plugin as it is, without the agents it took
+  off its team. See [what a new org starts with](docs/guides/plugins.md#what-a-new-org-starts-with).
+- **A new space can start with a plugin.** Its page asks once it's named; "Start without one" is one
+  press. The plugin's agent then answers the space's new chats (`plugin.install` takes `answers`).
+- **The welcome has a step on what the org started with:** what it does, who came with it, what to
+  do first, and the other plugins there are. An app gives it its own title with
+  `welcome: { plugins: { title } }`.
+- **For features:** `orgTeams` names what else brings agents to the org's team, and `spaceStarts`
+  what a new space may start with.
+
+### Changed
+
+- **A space's first channel is with whoever answers its new chats,** until someone writes in it. A
+  channel opened while its space had no agent is answered once it has one.
+- **An agent's prompt names only the agents who work where the chat is.** One that spoke in it and
+  has left the space since isn't listed as there.
+- A space's agents are listed with all of the app's before those people made.
+
+### Fixed
+
+- **Dropping the org's changes to one of the app's agents** (`agent.reset`) no longer takes the
+  agent out of the spaces it works in.
+
+**For apps:** nothing breaks. An agent's `default: false` now keeps it out of new spaces even when
+no other agent is a default. With `@pairz/plugins`, a page's welcome gains its step: take it away
+with `welcome: { plugins: null }`.
+
+## Unreleased
+
+### Added
+
 - **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
   its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
   store made before gains the column and its index as it opens. A store of your own implements both,

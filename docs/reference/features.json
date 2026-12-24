@@ -3415,9 +3415,6 @@
                     "type": {
                       "type": "string"
                     },
-                    "untranscribed": {
-                      "type": "string"
-                    },
                     "voice": {
                       "type": "object",
                       "properties": {
@@ -5712,6 +5709,7 @@
       "listens": [
         "processor.failed",
         "space.created",
+        "space.updated",
         "turn.requested"
       ],
       "processors": [
@@ -5728,10 +5726,23 @@
         {
           "name": "chat.starter",
           "on": [
-            "space.created"
+            "space.created",
+            "space.updated"
           ],
           "where": {
-            "doc.kind": "shared"
+            "$or": [
+              {
+                "changed": {
+                  "$exists": false
+                }
+              },
+              {
+                "changed": "agent"
+              },
+              {
+                "removed": "agent"
+              }
+            ]
           },
           "keyed": true,
           "as": "chat-starter",
@@ -10258,9 +10269,6 @@
                   "budget": {
                     "type": "object",
                     "properties": {
-                      "monthly": {
-                        "type": "number"
-                      },
                       "perSeat": {
                         "type": "number"
                       }
@@ -10392,8 +10400,7 @@
           "kind": "live",
           "fields": [
             "charged",
-            "left",
-            "uncharged"
+            "left"
           ],
           "schema": {
             "type": "object",
@@ -10411,20 +10418,7 @@
                     "type": "number"
                   },
                   "from": {
-                    "type": "object",
-                    "properties": {
-                      "charged": {
-                        "type": "number"
-                      },
-                      "uncharged": {
-                        "type": "number"
-                      }
-                    },
-                    "required": [
-                      "charged",
-                      "uncharged"
-                    ],
-                    "additionalProperties": false
+                    "type": "number"
                   },
                   "limit": {
                     "type": "number"
@@ -10435,9 +10429,6 @@
                   "lowCredits": {
                     "type": "number"
                   },
-                  "uncharged": {
-                    "type": "number"
-                  },
                   "until": {
                     "type": "string"
                   }
@@ -10446,13 +10437,9 @@
                   "budget",
                   "credits",
                   "from",
-                  "uncharged",
                   "until"
                 ],
                 "additionalProperties": false
-              },
-              "uncharged": {
-                "type": "number"
               }
             }
           },
@@ -10682,16 +10669,7 @@
           "input": {
             "type": "object",
             "properties": {
-              "subject": {
-                "type": "string"
-              },
-              "tags": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
-              },
-              "type": {
+              "purpose": {
                 "type": "string"
               }
             },
@@ -11072,10 +11050,10 @@
         },
         {
           "kind": "setting",
-          "path": "billing.uncharged",
-          "summary": "The most an org may use in a month that costs something and isn't charged for, as a price of 0 makes it (USD, at cost); none: no limit. When it's reached, only what wouldn't be charged for stops.",
+          "path": "billing.free",
+          "summary": "What's never stopped, by a call's `purpose` (`[\"history\", \"memory\"]` unless said): the app's own upkeep, which follows turns.",
           "required": false,
-          "type": "object"
+          "type": "string[]"
         },
         {
           "kind": "setting",
@@ -11151,6 +11129,7 @@
         "provides": {
           "billing": {
             "enforce": {},
+            "free": {},
             "plans": {},
             "start": {},
             "topUpMax": {},
@@ -11238,10 +11217,10 @@
               "secret": false
             },
             {
-              "name": "uncharged",
-              "type": "object",
+              "name": "free",
+              "type": "string[]",
               "optional": true,
-              "doc": "The most an org may use in a month that costs something and isn't charged for, as a price of 0 makes it (USD, at cost); none: no limit. When it's reached, only what wouldn't be charged for stops.",
+              "doc": "What's never stopped, by a call's `purpose` (`[\"history\", \"memory\"]` unless said): the app's own upkeep, which follows turns.",
               "secret": false
             },
             {
@@ -15491,8 +15470,7 @@
             "tail",
             "tailAt",
             "tailIds",
-            "tailSteps",
-            "waiting"
+            "tailSteps"
           ],
           "schema": {
             "type": "object",
@@ -15547,21 +15525,6 @@
                 "items": {
                   "type": "boolean"
                 }
-              },
-              "waiting": {
-                "type": "object",
-                "properties": {
-                  "from": {
-                    "type": "string"
-                  },
-                  "messages": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "from",
-                  "messages"
-                ]
               }
             },
             "required": [
@@ -18495,7 +18458,6 @@
             "in",
             "source",
             "text",
-            "unembedded",
             "updated",
             "was"
           ],
@@ -18533,9 +18495,6 @@
               },
               "text": {
                 "type": "string"
-              },
-              "unembedded": {
-                "type": "boolean"
               },
               "updated": {
                 "type": "string"
@@ -18591,15 +18550,11 @@
           "summary": "",
           "kind": "documents",
           "fields": [
-            "held",
             "pending"
           ],
           "schema": {
             "type": "object",
             "properties": {
-              "held": {
-                "type": "integer"
-              },
               "pending": {
                 "type": "array",
                 "items": {
@@ -20451,6 +20406,7 @@
             "scope",
             "space",
             "state",
+            "team",
             "title",
             "tried",
             "version"
@@ -20504,6 +20460,23 @@
                   "removing"
                 ]
               },
+              "team": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "agent": {
+                      "type": "string"
+                    },
+                    "off": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "agent"
+                  ]
+                }
+              },
               "title": {
                 "type": "string"
               },
@@ -20541,6 +20514,74 @@
             ]
           ],
           "queries": []
+        },
+        {
+          "name": "pluginStart",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "before",
+            "done",
+            "partner",
+            "plugin",
+            "scope",
+            "space"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "before": {
+                "type": "boolean"
+              },
+              "done": {
+                "type": "string"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "scope": {
+                "enum": [
+                  "space",
+                  "org"
+                ]
+              },
+              "space": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at"
+            ]
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [],
+          "queries": [
+            {
+              "name": "mine",
+              "summary": "What the org started with, and what the asker could add where they are",
+              "callers": {
+                "person": "yes",
+                "agent": "yes",
+                "contact": "no",
+                "anonymous": "no",
+                "key": "yes",
+                "routine": "yes",
+                "maintenance": "no"
+              },
+              "helper": "people"
+            }
+          ]
         }
       ],
       "indexes": [],
@@ -20554,6 +20595,28 @@
         }
       ],
       "actions": [
+        {
+          "name": "plugin.adopt",
+          "summary": "Gives an org from before the app's default plugin, as the org is",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "plugin.before",
+          "summary": "Marks an org from before plugins: it starts with none by itself",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
         {
           "name": "plugin.get",
           "summary": "Shows what a plugin adds, reaches and charges, and where it stands in a space",
@@ -20594,6 +20657,9 @@
           "input": {
             "type": "object",
             "properties": {
+              "answers": {
+                "type": "boolean"
+              },
               "plugin": {
                 "type": "string",
                 "minLength": 1
@@ -20653,6 +20719,67 @@
             "maintenance": "no"
           },
           "helper": "people"
+        },
+        {
+          "name": "plugin.start",
+          "summary": "Installs the plugin a new org starts with: a partner's, or the app's",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "plugin.started",
+          "summary": "Shows what the org started with, and what the asker could add where they are",
+          "input": {
+            "type": "object",
+            "properties": {
+              "in": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "plugin.team",
+          "summary": "Takes an agent a plugin brought off the org's team, or puts it back",
+          "input": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "off": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "agent",
+              "off"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
         }
       ],
       "tools": [],
@@ -20665,28 +20792,52 @@
         "pluginInstall.updated",
         "pluginInstall.deleted"
       ],
-      "listens": [],
-      "processors": [],
-      "schedules": [],
+      "listens": [
+        "space.created"
+      ],
+      "processors": [
+        {
+          "name": "plugin.start",
+          "on": [
+            "space.created"
+          ],
+          "keyed": true,
+          "as": "plugin-start",
+          "start": "now"
+        }
+      ],
+      "schedules": [
+        {
+          "name": "plugin.start",
+          "when": "once, when the runtime first starts with it",
+          "summary": "Installs the plugin a new org starts with: a partner's, or the app's",
+          "call": "plugin.start",
+          "once": true
+        }
+      ],
       "powers": [
         "guard"
       ],
       "resources": {
         "provides": {
-          "boardUses": {
-            "prices": {}
+          "orgTeams": {
+            "plugins": {}
           },
           "shared": {
             "pluginInstall": {}
-          },
-          "usageNames": {
-            "plugin": {}
           }
         },
         "reads": [
           {
             "kind": "directory",
             "found": [
+              "source"
+            ]
+          },
+          {
+            "kind": "pluginDefaults",
+            "found": [
+              "check",
               "source"
             ]
           },
@@ -20709,6 +20860,7 @@
       "workers": [],
       "check": {
         "reads": [
+          "pluginDefaults",
           "plugins"
         ],
         "asks": []
@@ -20750,6 +20902,7 @@
           "words": {
             "plugins.adds": {},
             "plugins.agents": {},
+            "plugins.arriving": {},
             "plugins.ask": {},
             "plugins.atMost": {},
             "plugins.boardFields": {},
@@ -20758,6 +20911,7 @@
             "plugins.by": {},
             "plugins.cantInstall": {},
             "plugins.charges": {},
+            "plugins.choose": {},
             "plugins.confirmNote": {},
             "plugins.confirmPrices": {},
             "plugins.confirmReaches": {},
@@ -20766,7 +20920,9 @@
             "plugins.couldntLoad": {},
             "plugins.empty": {},
             "plugins.emptyTitle": {},
+            "plugins.everywhere": {},
             "plugins.failed": {},
+            "plugins.first": {},
             "plugins.follows": {},
             "plugins.free": {},
             "plugins.goOn": {},
@@ -20784,6 +20940,7 @@
             "plugins.kindSkill": {},
             "plugins.kindTools": {},
             "plugins.kindUses": {},
+            "plugins.look": {},
             "plugins.managersInstall": {},
             "plugins.noCharge": {},
             "plugins.noMatch": {},
@@ -20791,6 +20948,7 @@
             "plugins.nothingReached": {},
             "plugins.offered": {},
             "plugins.open": {},
+            "plugins.others": {},
             "plugins.perEvent": {},
             "plugins.perOnce": {},
             "plugins.perUse": {},
@@ -20801,6 +20959,11 @@
             "plugins.routines": {},
             "plugins.search": {},
             "plugins.skills": {},
+            "plugins.startNote": {},
+            "plugins.startTitle": {},
+            "plugins.startWith": {},
+            "plugins.startWithout": {},
+            "plugins.startedNone": {},
             "plugins.stopped": {},
             "plugins.tab": {},
             "plugins.tryAgain": {},
@@ -20808,7 +20971,10 @@
             "plugins.turnOnNote": {},
             "plugins.uses": {},
             "plugins.usual": {},
-            "plugins.version": {}
+            "plugins.version": {},
+            "plugins.welcomeAbout": {},
+            "plugins.welcomeTitle": {},
+            "plugins.whoCame": {}
           }
         },
         "reads": []
@@ -20846,6 +21012,14 @@
         {
           "name": "plugins.space",
           "place": "web"
+        },
+        {
+          "name": "plugins.start",
+          "place": "web"
+        },
+        {
+          "name": "plugins.welcome",
+          "place": "web"
         }
       ],
       "routes": [],
@@ -20858,10 +21032,22 @@
       "powers": [],
       "resources": {
         "provides": {
+          "spaceStarts": {
+            "plugins": {
+              "view": "plugins.start"
+            }
+          },
           "spaceTabs": {
             "plugins": {
               "title": "Plugins",
               "view": "plugins.space"
+            }
+          },
+          "welcome": {
+            "plugins": {
+              "description": "Who's here to work with you, and what to do first.",
+              "title": "What you start with",
+              "view": "plugins.welcome"
             }
           }
         },
@@ -24490,6 +24676,12 @@
             ]
           },
           {
+            "kind": "orgTeams",
+            "found": [
+              "source"
+            ]
+          },
+          {
             "kind": "roles",
             "found": [
               "source"
@@ -25275,6 +25467,26 @@
         }
       ],
       "actions": [
+        {
+          "name": "agent.brought",
+          "summary": "The app's agents on the org's team, and those it took off",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
         {
           "name": "agent.create",
           "summary": "Makes an agent, where you say; it's called by a name made from what it's shown as",
@@ -26900,96 +27112,12 @@
       "layer": "standard",
       "keeps": [
         {
-          "name": "priceRule",
-          "summary": "",
-          "kind": "documents",
-          "fields": [
-            "plugin",
-            "install",
-            "space",
-            "order",
-            "installedAt",
-            "on",
-            "where",
-            "use",
-            "once",
-            "type",
-            "cost",
-            "price",
-            "max"
-          ],
-          "schema": {
-            "type": "object",
-            "properties": {
-              "plugin": {
-                "type": "string"
-              },
-              "install": {
-                "type": "string"
-              },
-              "space": {
-                "type": "string"
-              },
-              "order": {
-                "type": "number"
-              },
-              "installedAt": {
-                "type": "string"
-              },
-              "on": {
-                "type": [
-                  "string",
-                  "array"
-                ],
-                "items": {
-                  "type": "string"
-                }
-              },
-              "where": {
-                "type": "object",
-                "additionalProperties": true
-              },
-              "use": {
-                "type": "object",
-                "additionalProperties": true
-              },
-              "once": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string"
-              },
-              "cost": {},
-              "price": {},
-              "max": {
-                "type": "number",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "plugin",
-              "install",
-              "order",
-              "installedAt"
-            ],
-            "additionalProperties": false
-          },
-          "durable": true,
-          "recorded": true,
-          "private": [],
-          "shared": false,
-          "vectors": [],
-          "indexes": [],
-          "queries": []
-        },
-        {
           "name": "usage",
           "summary": "",
           "kind": "usage",
           "fields": [
             "at",
             "catalog",
-            "clashes",
             "corrects",
             "cost",
             "costs",
@@ -27014,12 +27142,6 @@
               },
               "catalog": {
                 "type": "string"
-              },
-              "clashes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
               },
               "corrects": {
                 "type": "string"
@@ -27123,11 +27245,6 @@
                 "maintenance": "no"
               },
               "helper": "people"
-            },
-            {
-              "name": "uncharged",
-              "summary": "What uses nobody was charged for cost since a time",
-              "internal": true
             }
           ]
         },
@@ -27139,8 +27256,7 @@
             "at",
             "groups",
             "records",
-            "shape",
-            "uncharged"
+            "shape"
           ],
           "schema": {
             "type": "object",
@@ -27156,9 +27272,6 @@
               },
               "shape": {
                 "type": "string"
-              },
-              "uncharged": {
-                "type": "number"
               }
             },
             "required": [
@@ -27304,10 +27417,6 @@
             [
               "tags.space",
               "day"
-            ],
-            [
-              "tags.plugin",
-              "day"
             ]
           ],
           "queries": []
@@ -27345,35 +27454,6 @@
             "maintenance": "no"
           },
           "helper": "people"
-        },
-        {
-          "name": "usage.charged",
-          "summary": "Whether a use like this one would be charged for",
-          "input": {
-            "type": "object",
-            "properties": {
-              "subject": {
-                "type": "string"
-              },
-              "tags": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
-              },
-              "type": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "subject",
-              "type"
-            ],
-            "additionalProperties": false
-          },
-          "recorded": false,
-          "private": [],
-          "internal": true
         },
         {
           "name": "usage.close",
@@ -27457,32 +27537,6 @@
                 "items": {
                   "type": "string"
                 }
-              }
-            },
-            "additionalProperties": false
-          },
-          "recorded": false,
-          "private": [],
-          "callers": {
-            "person": "yes",
-            "agent": "yes",
-            "contact": "no",
-            "anonymous": "no",
-            "key": "yes",
-            "routine": "yes",
-            "maintenance": "no"
-          },
-          "helper": "people"
-        },
-        {
-          "name": "usage.prices",
-          "summary": "Plugins' prices that couldn't be worked out, or that two plugins set, for staff",
-          "input": {
-            "type": "object",
-            "properties": {
-              "since": {
-                "type": "string",
-                "minLength": 10
               }
             },
             "additionalProperties": false
@@ -27595,7 +27649,7 @@
         {
           "kind": "setting",
           "path": "usage.rollups",
-          "summary": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`, `tags.space` and `tags.plugin` unless said.",
+          "summary": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said.",
           "required": false,
           "type": "Rollups"
         },
@@ -27636,11 +27690,7 @@
           "internal": true
         }
       ],
-      "changes": [
-        "priceRule.created",
-        "priceRule.updated",
-        "priceRule.deleted"
-      ],
+      "changes": [],
       "listens": [],
       "processors": [],
       "schedules": [
@@ -27717,7 +27767,7 @@
               "name": "rollups",
               "type": "Rollups",
               "optional": true,
-              "doc": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`, `tags.space` and `tags.plugin` unless said.",
+              "doc": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said.",
               "secret": false
             },
             {
@@ -29533,10 +29583,6 @@
           "input": {
             "type": "object",
             "properties": {
-              "details": {
-                "type": "boolean",
-                "description": "To check the page itself: also its description, language, header, footer, forms, images and\nevery link."
-              },
               "start": {
                 "type": "integer",
                 "description": "Where in the page's text to start (default 0)."
@@ -29682,6 +29728,12 @@
           }
         },
         "reads": [
+          {
+            "kind": "spending",
+            "found": [
+              "source"
+            ]
+          },
           {
             "kind": "webTools",
             "found": [

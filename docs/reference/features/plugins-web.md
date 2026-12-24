@@ -22,7 +22,10 @@ The list says what each plugin brings and where it stands; one opens on its own 
 (`?item=`, the web shell's items), with what it adds, reaches and charges. Those who manage the
 space install it there, after a dialog that shows its prices; its parts are counted as they arrive,
 and once it's installed the screen says what to do first and whom to ask. Every plugin has the same
-screens. Add it beside the web shell's and spaces':
+screens. Two more ask at the right moment: a new space, once it's named, may start with one (spaces'
+`spaceStarts`), and chat's `welcome` has a step on what the org started with: who came with it, what
+to do first, and the others there are. An app says that step in its own words by patching its title:
+`welcome: { plugins: { title: "Meet your team" } }`. Add it beside the web shell's and spaces':
 
 ```ts
 import { pluginsWeb } from "@pairz/plugins/web";
@@ -44,8 +47,9 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `plugins.space`.
-- **What it adds to resources:** `spaceTabs` (`plugins`).
+- **On the web:** `plugins.space`, `plugins.start`, `plugins.welcome`.
+- **What it adds to resources:** `spaceStarts` (`plugins`), `spaceTabs` (`plugins`), `welcome`
+  (`plugins`).
 
 ## What it needs
 

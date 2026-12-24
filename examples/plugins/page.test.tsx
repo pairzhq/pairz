@@ -1,7 +1,8 @@
 /**
  * Installing a plugin on its page, as `pluginsWeb` draws it: opened from its
  * row, its dialog with its prices and its routines' switch, the Action it
- * calls, what it says once it's there, and going on after it stopped.
+ * calls, what it says once it's there, and going on after it stopped. And
+ * where one's offered unasked: a space just made, and the org's welcome.
  */
 import { assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
 import { Window } from "happy-dom";
@@ -9,7 +10,7 @@ import { act, type ReactNode } from "react";
 import type { ViewContext } from "../../runtime/mod.ts";
 import { ItemsOf } from "../../hosts/web/mod.ts";
 import { test } from "../../testing/mod.ts";
-import type { Install, Listed, Shown } from "../../packages/plugins/contract.ts";
+import type { Install, Listed, Shown, Started } from "../../packages/plugins/contract.ts";
 import { pluginsWeb } from "../../packages/plugins/web.tsx";
 
 const view = pluginsWeb.views!["plugins.space"]!;
@@ -66,10 +67,15 @@ const stopped: Install = {
   at: "2026-01-01T00:00:00.000Z",
 };
 
+/** Where the page went. */
+let went: string[] = [];
+
 /** Runs in a page of its own (happy-dom), with React drawing in it. */
 async function page(run: (render: (node: ReactNode) => Promise<void>) => Promise<void>) {
   const window = new Window({ url: "http://localhost/space/s1?tab=plugins" });
-  const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  went = [];
+  const location = { assign: (path: string) => void went.push(path) };
+  const globals = { window, document: window.document, location, IS_REACT_ACT_ENVIRONMENT: true };
   const previous = Object.getOwnPropertyDescriptors(globalThis);
   for (const [key, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, key, { configurable: true, value, writable: true });
@@ -199,4 +205,94 @@ test("with no price, nothing reached and no routine, the dialog says only what t
       space: "s1",
       running: false,
     });
+  }));
+
+/** A space just made, asking what it starts with. */
+function starting(plugins: Listed[], one: Shown, manage = true) {
+  const calls: [string, unknown][] = [];
+  let done = 0;
+  const call = <R,>(action: string, input?: unknown): Promise<R> => {
+    calls.push([action, input]);
+    return Promise.resolve(
+      (action === "plugin.list" ? { manage, plugins } : action === "plugin.get" ? one : {}) as R,
+    );
+  };
+  const ctx = { call, hints: { in: "s1", done: () => done++ } } as unknown as ViewContext<
+    ReactNode
+  >;
+  const start = pluginsWeb.views!["plugins.start"]!;
+  return { calls, times: () => done, node: start({ _id: "s1" }, ctx) as ReactNode };
+}
+
+test("a new space: started with a plugin, whose agent answers there, or with none in one press", () =>
+  page(async (render) => {
+    const { calls, times, node } = starting([
+      listed,
+      { ...listed, plugin: "crew", title: "Crew", state: "installed", everywhere: true },
+    ], shown());
+    await render(node);
+    assertStringIncludes(reads(), "Start with a plugin");
+    assertFalse(reads().includes("Crew"), "what the org has is there already");
+    await press("Start with Reviews");
+    // As anywhere: what it brings and charges, before anything.
+    assertStringIncludes(reads(), "A finished review$5.00 for each one");
+    await press("Cancel");
+    await press("Start without one");
+    assertEquals(times(), 1);
+    assertFalse(calls.some(([action]) => action === "plugin.install"));
+    await press("Start with Reviews");
+    await press("Install");
+    assertEquals(calls.at(-1), ["plugin.install", {
+      plugin: "reviews",
+      space: "s1",
+      running: false,
+      answers: true,
+    }]);
+    assertEquals(went, ["/space/s1?tab=plugins&item=reviews"], "its screen says what's first");
+  }));
+
+test("a new space isn't asked where there's nothing to start with, nor of who couldn't", () =>
+  page(async (render) => {
+    for (const [plugins, manage] of [[[], true], [[listed], false]] as const) {
+      const { times, node } = starting([...plugins], shown(), manage);
+      await render(node);
+      assertEquals([reads().includes("Start with"), times()], [false, 1]);
+      await render(null);
+    }
+  }));
+
+test("the welcome says what the org started with, who came with it, and what else there is", () =>
+  page(async (render) => {
+    const welcome = pluginsWeb.views!["plugins.welcome"]!;
+    const calls: string[] = [];
+    const drawn = (value: Started) => {
+      const ctx = {
+        call: (action: string) => Promise.resolve(void calls.push(action)),
+        hints: { in: "s1" },
+        db: { collection: () => ({ query: () => ({ value }) }) },
+      } as unknown as ViewContext<ReactNode>;
+      return welcome({}, ctx) as ReactNode;
+    };
+    const plugin = {
+      plugin: "crew",
+      title: "Crew",
+      description: "Leads and builds.",
+      from: "Lee's studio",
+      agents: [{ id: "zoe", name: "Zoe", description: "Ask Zoe." }],
+    };
+    await render(drawn({ plugins: [{ ...plugin, state: "installing" }], others: [] }));
+    for (
+      const words of ["Crew", "Leads and builds.", "By Lee's studio", "Ask Zoe.", "On its way"]
+    ) {
+      assertStringIncludes(reads(), words);
+    }
+    await render(drawn({
+      plugins: [{ ...plugin, state: "installed", start: "Tell zoe." }],
+      others: [{ plugin: "reviews", title: "Reviews" }],
+    }));
+    assertStringIncludes(reads(), "What to do firstTell zoe.");
+    await press("Open Reviews");
+    assertEquals([calls, went], [["chat.welcomed"], ["/space/s1?tab=plugins&item=reviews"]]);
+    await render(drawn({ plugins: [], others: [] }));
+    assertStringIncludes(reads(), "Nothing is installed yet.");
   }));

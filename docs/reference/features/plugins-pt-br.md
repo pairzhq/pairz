@@ -38,20 +38,24 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `words` (`plugins.adds`, `plugins.agents`, `plugins.ask`,
-  `plugins.atMost`, `plugins.boardFields`, `plugins.boardHas`, `plugins.boards`, `plugins.by`,
-  `plugins.cantInstall`, `plugins.charges`, `plugins.confirmNote`, `plugins.confirmPrices`,
-  `plugins.confirmReaches`, `plugins.confirmTitle`, `plugins.connect`, `plugins.couldntLoad`,
-  `plugins.empty`, `plugins.emptyTitle`, `plugins.failed`, `plugins.follows`, `plugins.free`,
-  `plugins.goOn`, `plugins.hasPrices`, `plugins.install`, `plugins.installed`, `plugins.installing`,
+- **What it adds to resources:** `words` (`plugins.adds`, `plugins.agents`, `plugins.arriving`,
+  `plugins.ask`, `plugins.atMost`, `plugins.boardFields`, `plugins.boardHas`, `plugins.boards`,
+  `plugins.by`, `plugins.cantInstall`, `plugins.charges`, `plugins.choose`, `plugins.confirmNote`,
+  `plugins.confirmPrices`, `plugins.confirmReaches`, `plugins.confirmTitle`, `plugins.connect`,
+  `plugins.couldntLoad`, `plugins.empty`, `plugins.emptyTitle`, `plugins.everywhere`,
+  `plugins.failed`, `plugins.first`, `plugins.follows`, `plugins.free`, `plugins.goOn`,
+  `plugins.hasPrices`, `plugins.install`, `plugins.installed`, `plugins.installing`,
   `plugins.integrationTools`, `plugins.integrations`, `plugins.intro`, `plugins.kindAgent`,
   `plugins.kindBoard`, `plugins.kindIntegration`, `plugins.kindRoutine`, `plugins.kindSkill`,
-  `plugins.kindTools`, `plugins.kindUses`, `plugins.managersInstall`, `plugins.noCharge`,
-  `plugins.noMatch`, `plugins.notOffered`, `plugins.nothingReached`, `plugins.offered`,
-  `plugins.open`, `plugins.perEvent`, `plugins.perOnce`, `plugins.perUse`, `plugins.progress`,
-  `plugins.reaches`, `plugins.removing`, `plugins.routinePaused`, `plugins.routines`,
-  `plugins.search`, `plugins.skills`, `plugins.stopped`, `plugins.tab`, `plugins.tryAgain`,
-  `plugins.turnOn`, `plugins.turnOnNote`, `plugins.uses`, `plugins.usual`, `plugins.version`).
+  `plugins.kindTools`, `plugins.kindUses`, `plugins.look`, `plugins.managersInstall`,
+  `plugins.noCharge`, `plugins.noMatch`, `plugins.notOffered`, `plugins.nothingReached`,
+  `plugins.offered`, `plugins.open`, `plugins.others`, `plugins.perEvent`, `plugins.perOnce`,
+  `plugins.perUse`, `plugins.progress`, `plugins.reaches`, `plugins.removing`,
+  `plugins.routinePaused`, `plugins.routines`, `plugins.search`, `plugins.skills`,
+  `plugins.startNote`, `plugins.startTitle`, `plugins.startWith`, `plugins.startWithout`,
+  `plugins.startedNone`, `plugins.stopped`, `plugins.tab`, `plugins.tryAgain`, `plugins.turnOn`,
+  `plugins.turnOnNote`, `plugins.uses`, `plugins.usual`, `plugins.version`, `plugins.welcomeAbout`,
+  `plugins.welcomeTitle`, `plugins.whoCame`).
 
 ## What it needs
 

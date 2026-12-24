@@ -4,9 +4,9 @@
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import type { AgentDoc } from "../collections/agent.ts";
+import { broughtTo } from "pairz/features/spaces/contract";
 import { joinEverywhere } from "../lib/everywhere.ts";
-import { runsTeam } from "../lib/agents.ts";
+import { runsTeam, setOff } from "../lib/agents.ts";
 
 export default defineAction({
   description: "Drops the org's changes to one of the app's agents: back to the app's, on the team",
@@ -16,10 +16,12 @@ export default defineAction({
       throw invalid(`"${input.agent}" isn't one of the app's agents.`);
     }
     await runsTeam(ctx);
-    const known = await ctx.db.collection<AgentDoc>("agent").findOne({ _id: input.agent });
-    if (!known) return { agent: input.agent };
+    const team = await broughtTo(ctx.as().db, ctx);
+    if (team.some((one) => one.agent === input.agent && one.off)) {
+      await setOff(ctx, input.agent, false);
+      await joinEverywhere(ctx, input.agent);
+    }
     await ctx.db.collection("agent").deleteOne({ _id: input.agent });
-    if (known.off) await joinEverywhere(ctx, input.agent);
     return { agent: input.agent };
   },
 });

@@ -329,7 +329,7 @@ It ships with `pairz@1.0.0-rc.119`.
 Some of its work starts without a caller: an event, or the time.
 
 - `chat.failed` runs on `processor.failed`.
-- `chat.starter` runs on `space.created`.
+- `chat.starter` runs on `space.created` or `space.updated`.
 - `chat.turn` runs on `turn.requested`.
 - `chat.keep` calls `chat.keep`, once, when the runtime first starts with it. Keeps tool results
   saved before small: their files and long text become files.

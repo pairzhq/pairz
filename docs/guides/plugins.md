@@ -1,6 +1,6 @@
 ---
 title: "Plugins"
-description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing it in a space makes, who may, and what happens when it stops; and prices for the work it does."
+description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing it in a space or for the whole org makes, who may, and what happens when it stops; what a new org starts with; and prices for the work it does."
 section: Guides
 order: 13
 ---
@@ -61,7 +61,7 @@ reviews/
 | `version`                      | `1.0.0`                                                                                                      |
 | `title`, `description`, `icon` | what people read; the icon is an emoji                                                                       |
 | `maker`                        | who makes it                                                                                                 |
-| `where`                        | where it may be installed: `"space"`, `"org"`. Only spaces take one for now                                  |
+| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-the-whole-org))                          |
 | `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                              |
 | `uses`                         | agents the app has already, by name: they join the space                                                     |
 | `integrations`                 | MCP servers: `name`, `url` (https), `tools`, and `mode`, who signs in (`each`, the default, `space`, `none`) |
@@ -234,6 +234,93 @@ The record is a document of `pluginInstall`, read by whoever reads the space. It
 hash of the plugin's files, who installed it, and the id of each part.
 
 After that, the parts are the space's: its people change them as any other board or agent.
+
+**A new space may start with one.** Once it's named, its page asks "Start with a plugin", when the
+app offers any that space could have. The one picked is installed there, and its `answers` agent
+answers the space's new chats (`answers: true` in `plugin.install`); "Start without one" is one
+press.
+
+## For the whole org
+
+A plugin with `"org"` in `where` is installed for every space at once, by the org's owners and
+admins:
+
+```ts
+await runtime.call("plugin.install", { plugin: "crew", space: "*" }, { actor: owner });
+```
+
+The app's agents it `uses` join every space in use and each new one, and its `answers` agent answers
+their new chats where nobody was chosen to. Its record is `crew@org`. That's all such a plugin may
+bring for now: one with skills, agents or boards of its own goes in a space.
+
+The record says which agents are on the org's team (`team`). When the org's owners take one off
+(`agent.delete`), that's kept there, and `agent.restore` puts it back.
+
+## What a new org starts with
+
+An app names the plugin new orgs start with:
+
+```ts
+resources: {
+  plugins: { crew, reviews },
+  pluginDefaults: { org: "crew" },
+}
+```
+
+As the org's runtime first opens, that plugin is installed by itself. Nobody waits for it: the first
+page shows, and its agents arrive.
+
+- **A partner's comes first.** In an org made from
+  [a partner's link](many-orgs.md#partners-and-their-links), it's the partner's plugin instead, when
+  the app offers it and that version is approved for the partner. Otherwise it's the app's.
+- **For the whole org when it can be.** One that only a space takes goes in the first space someone
+  makes, usually their Personal one, as that person. Other spaces then start with no agents until
+  someone adds some, so prefer a plugin with `"org"` in `where`.
+- **Chosen once.** One cut short goes on with the same plugin, after a moment or as the org opens
+  again.
+- **An org from before gets none by itself,** nor does someone joining an org.
+- **It can't be installed?** The runtime says why on the console, and the next choice is tried.
+
+The welcome each person sees the first time has a step on it: what it does, who came with it, its
+`start`, and the other plugins they could add. The words are general; an app gives the step its own
+title in its front end:
+
+```ts
+resources: {
+  welcome: {
+    plugins: {
+      title: "Meet your team";
+    }
+  }
+}
+```
+
+### An app's own team as a plugin
+
+An app whose agents are fixed in code can make them its default plugin, so a new org can start with
+something else, or without them. The agents stay where they are, with their ids, prompts and models:
+
+1. Write a plugin with only a `plugin.json`: `"where": ["org", "space"]`, `"uses"` naming the
+   agents, `"answers"` the one that answers new chats.
+2. Say `default: false` on each of those agents, so nothing but the plugin brings them.
+3. Offer the plugin and make it the default (`plugins`, `pluginDefaults`).
+4. Name `plugin.adopt` in the app's `upgrades`:
+
+```ts
+defineFeature({
+  name: "app",
+  upgrades: ["plugin.adopt"],
+  resources: { agents, plugins: { crew }, pluginDefaults: { org: "crew" } },
+});
+```
+
+Each org from before then has the plugin as it is, once, before anything else runs: no space, chat
+or agent changes, and the agents it took off its team are still off. New orgs start with the plugin
+like any other.
+
+An agent's prompt says who else is there by itself (the agents in the conversation, and those
+`send_message` reaches). So don't name the others in its `instructions`: in an org that started with
+another plugin, they aren't there.
 
 ## Prices
 

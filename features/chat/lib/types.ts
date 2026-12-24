@@ -41,7 +41,9 @@ export type Agent = {
   description?: string;
   /**
    * Joins new conversations; with the access feature, joins new spaces (the
-   * first answering their new chats). When no agent does, the first declared does.
+   * first answering their new chats). When no agent does, the first declared
+   * does, but one that says `false`: it joins the spaces something else
+   * brings it to (a plugin that `uses` it), or a manager adds it to.
    */
   default?: boolean;
   /** What it's shown as, when not its name (one people made: "Maya", called `maya`). */

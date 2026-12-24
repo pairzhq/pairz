@@ -18,7 +18,8 @@
  * later reach it; deleted (`agent.delete`), it's off the team: it leaves
  * every space and joins no new one. `agent.restore` puts it back, as the
  * org had it; `agent.reset` drops the org's changes, back to the app's, on
- * the team.
+ * the team. That it's off is said on the org's document of it, or, for one
+ * something installed for the whole org brought (a plugin), with that.
  */
 import { type Context, invalid } from "pairz";
 import type { ModelRef } from "pairz/features/models/contract";
@@ -30,7 +31,7 @@ import {
   SEND,
   type Tool,
 } from "pairz/features/chat/contract";
-import { must, ORG } from "pairz/features/spaces/contract";
+import { broughtTo, must, ORG } from "pairz/features/spaces/contract";
 import { checkInstructions } from "./limits.ts";
 
 /** @maxLength 64 */
@@ -111,6 +112,19 @@ export async function versionOf(
     at: new Date().toISOString(),
     ...more,
   });
+}
+
+/** Takes one of the app's agents off the org's team, or puts it back, wherever that's said of it. */
+export async function setOff(ctx: Context, id: string, off: boolean) {
+  const team = await broughtTo(ctx.as().db, ctx);
+  const brought = team.find((one) => one.agent === id);
+  for (const set of brought?.set ?? []) await ctx.call(set, { agent: id, off });
+  if (!brought?.document) return;
+  const agents = ctx.db.collection("agent");
+  if (!off) await agents.updateOne({ _id: id }, { $unset: { off: "" } });
+  else if (await agents.findOne({ _id: id })) {
+    await agents.updateOne({ _id: id }, { $set: { off } });
+  } else await versionOf(ctx, id, agentsOf(ctx)[id], { off });
 }
 
 /** The kind of work it does, by name (the tiers say which there are; an unknown one is the first). */

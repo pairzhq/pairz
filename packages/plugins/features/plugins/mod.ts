@@ -3,13 +3,22 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.ts";
+import actionPluginAdopt from "./actions/plugin.adopt.ts";
+import actionPluginBefore from "./actions/plugin.before.ts";
 import actionPluginGet from "./actions/plugin.get.ts";
 import actionPluginInstall from "./actions/plugin.install.ts";
 import actionPluginList from "./actions/plugin.list.ts";
+import actionPluginStart from "./actions/plugin.start.ts";
+import actionPluginStarted from "./actions/plugin.started.ts";
+import actionPluginTeam from "./actions/plugin.team.ts";
 import collectionPluginInstall from "./collections/pluginInstall.ts";
 import resourceBoardUses from "./resources/boardUses.ts";
+import collectionPluginStart from "./collections/pluginStart.ts";
+import processorPluginStart from "./processors/plugin.start.ts";
+import resourceOrgTeams from "./resources/orgTeams.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
+import schedulePluginStart from "./schedules/plugin.start.ts";
 
 export * from "./contract.ts";
 
@@ -27,6 +36,15 @@ export * from "./contract.ts";
  *   person would by hand, with the same Actions, so a plugin never does more
  *   than they could. Everything wrong with one is said before anything is
  *   made; an install that stops goes on when it's run again.
+ * - **For the whole org** (`plugin.install` in `*`, by its owners and
+ *   admins): the app's agents it uses work in every space and join new ones,
+ *   the one it says to talk to first answering their new chats.
+ * - **What a new org starts with:** as it first opens, by itself, the plugin
+ *   of the partner whose link brought it (`@pairz/directory`), when the app
+ *   offers it and it's approved for them, else the app's
+ *   (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get
+ *   none by themselves. An app whose own agents become a plugin names
+ *   `plugin.adopt` in its `upgrades`, and they have it as they are.
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
  * - **The record** (`pluginInstall`) keeps the version and each part's id, in
@@ -47,6 +65,20 @@ export const plugins: Feature = defineFeature({
   name: "plugins",
   ...feature,
   actions: {
+    "plugin.adopt": {
+      ...actionPluginAdopt,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "plugin.before": {
+      ...actionPluginBefore,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
     "plugin.get": {
       ...actionPluginGet,
       input: {
@@ -73,6 +105,9 @@ export const plugins: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "answers": {
+            "type": "boolean"
+          },
           "plugin": {
             "type": "string",
             "minLength": 1
@@ -104,6 +139,46 @@ export const plugins: Feature = defineFeature({
         },
         "required": [
           "space"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "plugin.start": {
+      ...actionPluginStart,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "plugin.started": {
+      ...actionPluginStarted,
+      input: {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "plugin.team": {
+      ...actionPluginTeam,
+      input: {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "off": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agent",
+          "off"
         ],
         "additionalProperties": false
       },
@@ -161,6 +236,23 @@ export const plugins: Feature = defineFeature({
               "removing"
             ]
           },
+          "team": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agent": {
+                  "type": "string"
+                },
+                "off": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "agent"
+              ]
+            }
+          },
           "title": {
             "type": "string"
           },
@@ -188,11 +280,53 @@ export const plugins: Feature = defineFeature({
         ]
       },
     },
+    "pluginStart": {
+      ...collectionPluginStart,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "before": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "space",
+              "org"
+            ]
+          },
+          "space": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+    },
+  },
+  processors: {
+    "plugin.start": processorPluginStart,
   },
   resources: {
     "boardUses": resourceBoardUses,
+    "orgTeams": resourceOrgTeams,
     "shared": resourceShared,
     "usageNames": resourceUsageNames,
+  },
+  schedules: {
+    "plugin.start": schedulePluginStart,
   },
 });
 

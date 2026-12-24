@@ -12,6 +12,7 @@
  * installed, says later whether someone changed it since.
  */
 import { type Context, failure, isPublic } from "pairz";
+import { ORG } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import { appOf } from "./app.ts";
 import { unapproved } from "./approved.ts";
@@ -19,10 +20,12 @@ import { check, problemsSaid } from "./check.ts";
 import { KINDS } from "./kinds.ts";
 import type { KindName, Part, PartKind, Place } from "./kinds/kind.ts";
 import { filled, type Names, whole } from "./names.ts";
+import { answersIn, byOf, everywhere, teamFrom } from "./org.ts";
 import type { Plugin, Problem } from "./plugin.ts";
 
-/** A plugin's install record in a space: one, so its prices keep their ids when it's installed again. */
-export const installId = (plugin: string, space: string): string => `${plugin}@${space}`;
+/** A plugin's install record in a space, or the org: one, so its prices keep their ids when it's installed again. */
+export const installId = (plugin: string, space: string): string =>
+  `${plugin}@${space === ORG ? "org" : space}`;
 
 /** JSON with its keys in one order, so equal values read the same. */
 const plain = (value: unknown): string =>
@@ -42,14 +45,23 @@ export async function hashOf(value: unknown): Promise<string> {
 }
 
 /**
- * What's wrong with a plugin here: with its files, for this app, with prices nobody approved, and
- * with the models it names.
+ * What's wrong with a plugin here: with its files, for this app, for the whole org, with prices
+ * nobody approved, and with the models it names.
  */
 export async function problemsOf(
   ctx: Pick<Context, "describe" | "call" | "resources">,
   plugin: Plugin,
+  space: string,
 ) {
   const problems = [...check(plugin, appOf(ctx.describe())), ...await unapproved(ctx, plugin)];
+  if (space === ORG) {
+    problems.push(
+      ...KINDS.filter((kind) => !kind.org && kind.parts(plugin).length).map(({ kind }) => ({
+        at: `plugin.json: ${kind}`,
+        message: `${kind} are installed in one space, not for the whole org, yet`,
+      })),
+    );
+  }
   for (const [name, { model }] of Object.entries(plugin.agents)) {
     if (!model) continue;
     await ctx.call("models.check", { model, port: "llm" }).catch((error: Error) => {
@@ -81,7 +93,7 @@ async function namesOf(ctx: Context, plugin: Plugin, parts: Install["parts"]): P
 }
 
 /** A failure on the way, said with the part it was at, and that it can go on from there. */
-function stopped(title: string, part: Part, error: unknown) {
+function stopped(title: string, part: Part | undefined, error: unknown) {
   const { code, message } = error as { code?: string; message: string };
   // A refusal's words are for people; a fault's, its insides, aren't.
   const why = isPublic(error) || ["invalid", "forbidden", "not_found"].includes(code!)
@@ -89,7 +101,8 @@ function stopped(title: string, part: Part, error: unknown) {
     : "Something went wrong.";
   return failure(
     code ?? "stopped",
-    `“${title}” stopped at “${part.title}”: ${why} Install it again to go on from there.`,
+    `“${title}” stopped${part ? ` at “${part.title}”` : ""}: ${why} ` +
+      "Install it again to go on from there.",
     { public: true },
   );
 }
@@ -118,7 +131,7 @@ const without = <T>(kept: ByPart<T> = {}, kind: KindName, key: string): ByPart<T
  * Changes a record from what it says now: `change` is asked again when
  * another run changed it meanwhile (`rev`), so neither writes over the other.
  */
-async function save(
+export async function save(
   ctx: Context,
   _id: string,
   change: (now: Install) => Partial<Install> | undefined,
@@ -135,12 +148,16 @@ async function save(
   }
 }
 
-/** Installs `plugin` in `space`, as the caller, or goes on with an install that stopped. */
+/**
+ * Installs `plugin` in `space` (or `*`, the whole org), as the caller, or
+ * goes on with an install that stopped. `answers`: the agent it says to talk
+ * to first answers the space's new chats.
+ */
 export async function install(
   ctx: Context,
   plugin: Plugin,
   space: string,
-  { running = false }: { running?: boolean } = {},
+  { running = false, answers = false }: { running?: boolean; answers?: boolean } = {},
 ): Promise<Install> {
   const { name, title = name, version } = plugin.manifest;
   const installs = ctx.db.collection<Install>("pluginInstall");
@@ -153,10 +170,15 @@ export async function install(
       public: true,
     });
   }
-  const problems = await problemsOf(ctx, plugin);
+  if (!before && space !== ORG && await everywhere(ctx, name)) {
+    throw failure("invalid", `“${title}” is installed for the whole org already.`, {
+      public: true,
+    });
+  }
+  const problems = await problemsOf(ctx, plugin, space);
   if (problems.length) throw refusal(title ?? "This plugin", problems);
 
-  const by = `${ctx.actor!.kind}:${ctx.actor!.id}`;
+  const by = byOf(ctx);
   if (!before) {
     const fresh: Install = {
       _id,
@@ -164,13 +186,15 @@ export async function install(
       title,
       version,
       digest,
-      scope: "space",
+      scope: space === ORG ? "org" : "space",
       space,
       by,
       state: "installing",
       parts: {},
       hashes: {},
       tried: {},
+      // Said before its agents join the spaces there are: one made meanwhile starts with them.
+      ...(space === ORG ? { team: teamFrom(plugin) } : {}),
       rev: 0,
       at: new Date().toISOString(),
     };
@@ -213,8 +237,11 @@ export async function install(
         hashes: withPart(now.hashes, kind.kind, part.key, hash),
       }));
     }
+    at = undefined;
+    // For the whole org, it takes no space from whoever its people chose.
+    await answersIn(ctx, plugin, record, answers && space !== ORG);
   } catch (error) {
-    const said = stopped(title, at!, error);
+    const said = stopped(title, at, error);
     await save(ctx, _id, () => ({ problem: said.message })).catch(() => {});
     throw said;
   }
