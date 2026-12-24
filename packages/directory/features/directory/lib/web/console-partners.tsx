@@ -7,7 +7,17 @@
  * link, or opening it again: the orgs it brought stay its orgs.
  */
 import { type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, CopyButton, Dialog, Field, Input, Select, Textarea, Time } from "pairz/web";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  CopyButton,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  Time,
+} from "pairz/web";
 import {
   changePartner,
   type ConsoleOrg,
@@ -18,7 +28,7 @@ import {
   partners as askPartners,
   type PartnerTerms,
 } from "./orgs.ts";
-import { ConsoleList, Failed, FormDialog, useAct, useAsked } from "./console-parts.tsx";
+import { ConsoleList, FormDialog, useAct, useAsked } from "./console-parts.tsx";
 import {
   formOf,
   linkOf,
@@ -271,35 +281,21 @@ export function PartnerDialog(
   );
 }
 
-/** Ends a partner's link, or opens it again. */
+/** Asking before a partner's link ends, or opens again. */
 export function EndPartner(
   { partner, close, onDone }: { partner?: ConsolePartner; close(): void; onDone(): void },
 ): ReactNode {
-  const { busy, error, act } = useAct(partner);
-  const reopening = !!partner?.ended;
+  if (!partner) return null;
+  const reopening = !!partner.ended;
   return (
-    <Dialog
-      open={!!partner}
+    <ConfirmDialog
+      title={say(reopening ? "reopenTitle" : "endTitle", { title: partner.title })}
+      message={say(reopening ? "reopenAbout" : "endAbout")}
+      confirmLabel={say(reopening ? "reopenLink" : "endLink")}
+      cancelLabel={say("cancel")}
+      danger={!reopening}
+      onConfirm={() => endPartner(partner.partner, !reopening).then(onDone)}
       onClose={close}
-      size="sm"
-      title={partner ? say(reopening ? "reopenTitle" : "endTitle", { title: partner.title }) : ""}
-      footer={
-        <>
-          <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
-          <Button
-            variant={reopening ? "primary" : "destructive"}
-            loading={busy}
-            onClick={() =>
-              partner &&
-              void act(() => endPartner(partner.partner, !reopening), onDone)}
-          >
-            {say(reopening ? "reopenLink" : "endLink")}
-          </Button>
-        </>
-      }
-    >
-      <p className="console-text">{say(reopening ? "reopenAbout" : "endAbout")}</p>
-      <Failed error={error} />
-    </Dialog>
+    />
   );
 }

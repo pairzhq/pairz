@@ -5,8 +5,8 @@
  * approval back, which stays listed with who took it back.
  */
 import { type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, CopyButton, Dialog, Field, Input, Time } from "pairz/web";
-import { ConsoleList, Failed, FormDialog, useAct, useAsked } from "./console-parts.tsx";
+import { Badge, Button, ConfirmDialog, CopyButton, Field, Input, Time } from "pairz/web";
+import { ConsoleList, FormDialog, useAct, useAsked } from "./console-parts.tsx";
 import {
   type ApprovedPlugin,
   approvedPlugins,
@@ -179,33 +179,20 @@ export function ApproveVersion(
   );
 }
 
+/** Asking before an approval is taken back. */
 export function WithdrawVersion(
   { version, close, onDone }: { version?: ApprovedPlugin; close(): void; onDone(): void },
 ): ReactNode {
-  const { busy, error, act } = useAct(version);
+  if (!version) return null;
   return (
-    <Dialog
-      open={!!version}
+    <ConfirmDialog
+      title={say("withdrawTitle", { plugin: version.plugin, version: version.version })}
+      message={say("withdrawAbout")}
+      confirmLabel={say("withdrawApproval")}
+      cancelLabel={say("cancel")}
+      danger
+      onConfirm={() => withdrawPlugin(version.hash).then(onDone)}
       onClose={close}
-      size="sm"
-      title={version
-        ? say("withdrawTitle", { plugin: version.plugin, version: version.version })
-        : ""}
-      footer={
-        <>
-          <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
-          <Button
-            variant="destructive"
-            loading={busy}
-            onClick={() => version && void act(() => withdrawPlugin(version.hash), onDone)}
-          >
-            {say("withdrawApproval")}
-          </Button>
-        </>
-      }
-    >
-      <p className="console-text">{say("withdrawAbout")}</p>
-      <Failed error={error} />
-    </Dialog>
+    />
   );
 }
