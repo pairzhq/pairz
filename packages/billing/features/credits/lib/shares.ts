@@ -14,17 +14,18 @@ import type { PaymentFact } from "./apply.ts";
 
 const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
 
+type Terms = { percent: number; keep?: number };
 /** What the directory says of the partner whose link brought this org. */
-type Brought = {
-  partner?(): Promise<{ name: string; terms: { percent: number; keep?: number } } | null>;
-};
+type Brought = { partner?(): Promise<{ name: string; terms: Terms } | null> };
 
 /** The partner that brought the org, as it stands now, or null. */
-export const partnerOf = async (ctx: Context) =>
+export const partnerOf = async (
+  ctx: Context,
+): Promise<{ name: string; terms: Terms } | null> =>
   await (ctx.resources.directory as Brought | undefined)?.partner?.() ?? null;
 
 /** What a payment of `usd` before tax gives, on these terms. */
-export const shareIn = (usd: number, { percent, keep = 0 }: { percent: number; keep?: number }) =>
+export const shareIn = (usd: number, { percent, keep = 0 }: Terms): number =>
   round(Math.max(usd - keep, 0) * percent / 100);
 
 /** The share a payment kept now has, or nothing: it's nobody's, or it isn't money paid. */

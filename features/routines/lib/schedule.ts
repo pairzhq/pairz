@@ -181,7 +181,7 @@ const cronIn = (expression: string, zone: string) =>
  * is given), its time as "09:00", its days in order, a once's time as an
  * instant. Throws `invalid` saying what's wrong; `now` says what's past.
  */
-export function normalize(given: Given, now = Date.now()): Schedule {
+export function normalize(given: Given, now: number = Date.now()): Schedule {
   const zone = given.timezone?.trim() || "UTC";
   if (!knownZone(zone)) throw invalid(`"${zone}" isn't a timezone (try "Europe/Lisbon").`);
   const time = () => {
