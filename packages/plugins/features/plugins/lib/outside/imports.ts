@@ -10,7 +10,7 @@ import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
 import type { Plugin } from "../plugin.ts";
-import { hashOf, installsOf } from "../record.ts";
+import { hashOf, installsOf, plain } from "../record.ts";
 import { settingsOf } from "./get.ts";
 import { outsidePlugin } from "./source.ts";
 
@@ -132,10 +132,7 @@ export async function brought(ctx: Context, space: string, name?: string): Promi
 
 /** Whether two copies hold the same, whichever commit each is from. */
 export function sameFiles(one: Files, other: Files): boolean {
-  const { "plugin.json": mine, ...its } = one;
-  const { "plugin.json": theirs, ...others } = other;
-  const plain = (text: string) => JSON.stringify({ ...JSON.parse(text), version: "" });
-  const paths = Object.keys(its);
-  return plain(mine) === plain(theirs) && paths.length === Object.keys(others).length &&
-    paths.every((path) => its[path] === others[path]);
+  const bare = (files: Files) =>
+    plain({ ...files, "plugin.json": { ...JSON.parse(files["plugin.json"]), version: "" } });
+  return bare(one) === bare(other);
 }
