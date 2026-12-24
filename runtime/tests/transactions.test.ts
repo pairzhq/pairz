@@ -4,7 +4,8 @@
  * transaction, a write the rules refuse before it gets there included, and
  * one left idle is rolled back. Either way it's closed to its job, which
  * can't write on in it as if nothing had happened. Idle is waiting on its
- * executor: an op that is slow, or waits for the writer, isn't.
+ * executor: an op that is slow, or waits for the writer, isn't. And they go
+ * one after another: what one read, no other changes before it commits.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
@@ -20,7 +21,7 @@ import {
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
-import { tempFile, test } from "../../testing/mod.ts";
+import { env, tempFile, temporary, test } from "../../testing/mod.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const object = { type: "object" } as const;
@@ -115,6 +116,17 @@ const feature = defineFeature({
           return (await tally.findOne({ _id: "n" }))?.n;
         }),
     }),
+    // One for each `of`: a check, and a write that goes by it.
+    "tally.first": defineAction({
+      input: { type: "object", properties: { of: { type: "string" } }, required: ["of"] },
+      run: (ctx, input) =>
+        ctx.transaction(async (tx) => {
+          const tally = tx.db.collection("tally");
+          if (await tally.findOne({ of: input.of })) return false;
+          await tally.insertOne({ of: input.of });
+          return true;
+        }),
+    }),
     "tally.bump": defineAction({
       input: object,
       run: (ctx) =>
@@ -142,6 +154,8 @@ const slowed = (store: Store): Store => ({
       }), options),
 });
 
+const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
+
 const stores: Record<string, () => Store | Promise<Store>> = {
   memory: memoryStore,
   sqlite: () => sqliteStore({ path: tempFile(".sqlite") }),
@@ -153,6 +167,15 @@ type Run = { runtime: Runtime; store: Store; outcomes: () => unknown[] };
 /** Stores a test runs on only when it names them. */
 const more: Record<string, () => Store | Promise<Store>> = {
   "memory, slowed": () => slowed(memoryStore()),
+  ...(POSTGRES
+    ? {
+      postgres: () =>
+        temporary(postgresStore({
+          url: POSTGRES,
+          schema: `t_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+        })),
+    }
+    : {}),
 };
 
 const each = (name: string, fn: (run: Run) => Promise<void>, only?: string[]) => {
@@ -263,3 +286,14 @@ each(
   // Waiting out the idle time once is enough.
   ["memory"],
 );
+
+each("of transactions begun at the same moment, one passes a check only one may pass", async (
+  { runtime },
+) => {
+  for (let round = 0; round < 10; round++) {
+    const passed = await Promise.all(
+      Array.from({ length: 4 }, () => runtime.call("tally.first", { of: `r${round}` })),
+    );
+    assertEquals(passed.filter(Boolean).length, 1);
+  }
+}, [...Object.keys(stores), "postgres"]);

@@ -877,6 +877,17 @@ export async function createOwner(
   };
 
   /**
+   * Transactions executors hold run one after another: what one read, no other changes before it
+   * commits. PostgreSQL, with a connection each, would run them side by side.
+   */
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <R>(work: () => Promise<R>): Promise<R> => {
+    const done = turn.then(work);
+    turn = done.catch(() => {});
+    return done;
+  };
+
+  /**
    * One store transaction = one owner command. Committed events go out at once.
    * `cursors: false` keeps a commit that only records events from carrying
    * cursor writes, so a store can make it a single statement.
@@ -895,10 +906,13 @@ export async function createOwner(
         })
       );
     // The private memory store publishes its staged changes only when the durable commit returns.
-    // It has a single owner and writer, so applying that validated layer cannot be fenced.
-    const { result, events } = withMemory && memory
+    // It has a single owner and writer, so applying that validated layer cannot be fenced. It runs
+    // one transaction at a time; with no collection in memory, `inTurn` does.
+    const { result, events } = !withMemory
+      ? await durable()
+      : memory
       ? (await memory.transaction(memoryEpoch, durable)).result
-      : await durable();
+      : await inTurn(() => durable());
     measure.commits.record(performance.now() - started, { path: "transaction" });
     committed(saving, events, seen);
     return result;

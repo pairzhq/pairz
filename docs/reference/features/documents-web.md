@@ -56,7 +56,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`documents`](documents.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.119`, for `pairz` `1.0.0-rc.119`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.120`, for `pairz` `1.0.0-rc.120`: install it
 beside `pairz`.
 
 ## Listing

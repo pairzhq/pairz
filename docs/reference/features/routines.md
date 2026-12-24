@@ -153,7 +153,7 @@ It also reads `routineEvents` and `shared`, resource kinds the app and other fea
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.119`.
+It ships with `pairz@1.0.0-rc.120`.
 
 ## What it does on its own
 

@@ -116,7 +116,7 @@ You set it in `resources.webTools`.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.119`.
+It ships with `pairz@1.0.0-rc.120`.
 
 ## Listing
 
