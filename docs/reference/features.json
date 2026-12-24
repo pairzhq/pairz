@@ -1502,6 +1502,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -1532,6 +1533,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -1665,6 +1667,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -5652,13 +5655,7 @@
           "schema": {
             "type": "object",
             "properties": {
-              "allowed": {
-                "type": "boolean"
-              },
               "approval": {
-                "type": "string"
-              },
-              "call": {
                 "type": "string"
               },
               "run": {
@@ -5666,9 +5663,7 @@
               }
             },
             "required": [
-              "allowed",
               "approval",
-              "call",
               "run"
             ],
             "additionalProperties": false
@@ -6511,9 +6506,6 @@
         "provides": {
           "boardUses": {
             "routines": {}
-          },
-          "routineChecks": {
-            "column": {}
           },
           "routineEvents": {
             "card.created": {
@@ -10832,14 +10824,6 @@
               "summary": "What this org's payments gave the partner that brought it",
               "input": {
                 "type": "object",
-                "properties": {
-                  "before": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "before"
-                ],
                 "additionalProperties": false
               },
               "internal": true
@@ -11721,18 +11705,29 @@
                     "amount": {
                       "type": "number"
                     },
-                    "at": {
+                    "day": {
+                      "type": "string",
+                      "description": "`YYYY-MM-DD` (UTC): when they were paid; their refunds are taken off that day's."
+                    },
+                    "org": {
+                      "type": "string"
+                    },
+                    "partner": {
                       "type": "string"
                     },
                     "sandbox": {
-                      "const": true
+                      "const": true,
+                      "description": "From a test mode: no real money."
                     }
                   },
                   "required": [
                     "amount",
-                    "at"
+                    "day",
+                    "org",
+                    "partner"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "description": "What an org's payments of a day gave a partner, in dollars, as the app adds them up."
                 }
               }
             },
@@ -11740,7 +11735,8 @@
               "at",
               "partner",
               "shares"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": true,
@@ -11930,7 +11926,8 @@
             "required": [
               "at",
               "name"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": false,
@@ -12289,7 +12286,8 @@
               "plugins",
               "terms",
               "title"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": true,
@@ -12418,7 +12416,8 @@
               "month",
               "partner",
               "state"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": true,
@@ -13495,8 +13494,11 @@
             ],
             "additionalProperties": false
           },
-          "recorded": false,
-          "private": [],
+          "recorded": true,
+          "private": [
+            "email",
+            "url"
+          ],
           "internal": true
         },
         {
@@ -14239,8 +14241,10 @@
             },
             "additionalProperties": false
           },
-          "recorded": false,
-          "private": [],
+          "recorded": true,
+          "private": [
+            "url"
+          ],
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -18822,6 +18826,9 @@
                   }
                 ]
               },
+              "later": {
+                "const": true
+              },
               "mode": {
                 "type": "string",
                 "enum": [
@@ -18898,6 +18905,7 @@
           "private": [
             "clientSecret"
           ],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -19306,6 +19314,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -19326,6 +19335,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -20784,6 +20794,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "internal": true
         },
         {
@@ -21811,7 +21822,8 @@
               "plugin",
               "space",
               "title"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": false,
@@ -21839,15 +21851,12 @@
             "installed",
             "parts",
             "plugin",
-            "problem",
-            "rev",
             "said",
             "scope",
             "space",
             "state",
             "team",
             "title",
-            "tried",
             "under",
             "updated",
             "version"
@@ -21882,12 +21891,6 @@
               "plugin": {
                 "type": "string"
               },
-              "problem": {
-                "type": "string"
-              },
-              "rev": {
-                "type": "integer"
-              },
               "said": {
                 "type": "object"
               },
@@ -21902,35 +21905,18 @@
               },
               "state": {
                 "enum": [
-                  "installing",
                   "installed",
-                  "updating",
-                  "removing",
                   "removed"
                 ]
               },
               "team": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "agent": {
-                      "type": "string"
-                    },
-                    "off": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "agent"
-                  ]
+                  "type": "string"
                 }
               },
               "title": {
                 "type": "string"
-              },
-              "tried": {
-                "type": "object"
               },
               "under": {
                 "type": "string"
@@ -21951,23 +21937,21 @@
               "hashes",
               "parts",
               "plugin",
-              "rev",
               "said",
               "scope",
               "space",
               "state",
               "title",
-              "tried",
               "version"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": true,
           "private": [
             "agreed",
             "hashes",
-            "said",
-            "tried"
+            "said"
           ],
           "shared": true,
           "vectors": [],
@@ -22025,7 +22009,8 @@
             },
             "required": [
               "at"
-            ]
+            ],
+            "additionalProperties": false
           },
           "durable": true,
           "recorded": false,
@@ -22185,6 +22170,61 @@
           },
           "recorded": true,
           "private": [],
+          "internal": true
+        },
+        {
+          "name": "plugin.change",
+          "summary": "Installs, updates or removes a plugin: all of it, or nothing",
+          "input": {
+            "type": "object",
+            "properties": {
+              "answers": {
+                "type": "boolean"
+              },
+              "confirm": {
+                "type": "string"
+              },
+              "discard": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "running": {
+                "type": "boolean"
+              },
+              "space": {
+                "type": "string"
+              },
+              "take": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "work": {
+                "type": "string",
+                "enum": [
+                  "install",
+                  "remove",
+                  "update"
+                ]
+              }
+            },
+            "required": [
+              "plugin",
+              "space",
+              "work"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "atomic": true,
+          "transaction": true,
           "internal": true
         },
         {
@@ -22572,30 +22612,6 @@
           "helper": "people"
         },
         {
-          "name": "plugin.team",
-          "summary": "Takes an agent a plugin brought off the org's team, or puts it back",
-          "input": {
-            "type": "object",
-            "properties": {
-              "agent": {
-                "type": "string",
-                "minLength": 1
-              },
-              "off": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "agent",
-              "off"
-            ],
-            "additionalProperties": false
-          },
-          "recorded": true,
-          "private": [],
-          "internal": true
-        },
-        {
           "name": "plugin.tools",
           "summary": "Shows the tools a server of a plugin from outside offers, to name those let",
           "input": {
@@ -22823,7 +22839,6 @@
             "plugins.approveTools": {},
             "plugins.approved": {},
             "plugins.approvedNote": {},
-            "plugins.arriving": {},
             "plugins.ask": {},
             "plugins.asksMore": {},
             "plugins.asksNewPrice": {},
@@ -22882,14 +22897,12 @@
             "plugins.foundNone": {},
             "plugins.foundServers": {},
             "plugins.free": {},
-            "plugins.goOn": {},
             "plugins.goneNote": {},
             "plugins.guardNote": {},
             "plugins.hasPrices": {},
             "plugins.hiddenNote": {},
             "plugins.install": {},
             "plugins.installed": {},
-            "plugins.installing": {},
             "plugins.integrationTools": {},
             "plugins.integrations": {},
             "plugins.intro": {},
@@ -22962,7 +22975,6 @@
             "plugins.perEvent": {},
             "plugins.perOnce": {},
             "plugins.perUse": {},
-            "plugins.progress": {},
             "plugins.reaches": {},
             "plugins.readIt": {},
             "plugins.refuse": {},
@@ -22976,7 +22988,6 @@
             "plugins.removeTitle": {},
             "plugins.removeTitleOn": {},
             "plugins.removeTitleOrg": {},
-            "plugins.removing": {},
             "plugins.replaces": {},
             "plugins.routinePaused": {},
             "plugins.routines": {},
@@ -22988,7 +22999,6 @@
             "plugins.startWith": {},
             "plugins.startWithout": {},
             "plugins.startedNone": {},
-            "plugins.stopped": {},
             "plugins.tab": {},
             "plugins.take": {},
             "plugins.takeNamed": {},
@@ -23011,7 +23021,6 @@
             "plugins.update": {},
             "plugins.updateNote": {},
             "plugins.updateTitle": {},
-            "plugins.updating": {},
             "plugins.uses": {},
             "plugins.usual": {},
             "plugins.version": {},
@@ -23636,7 +23645,6 @@
             "changedBy",
             "chatName",
             "in",
-            "key",
             "last",
             "name",
             "next",
@@ -23672,9 +23680,6 @@
                 "type": "string"
               },
               "in": {
-                "type": "string"
-              },
-              "key": {
                 "type": "string"
               },
               "last": {
@@ -24003,10 +24008,6 @@
                 "type": "string",
                 "minLength": 1
               },
-              "key": {
-                "type": "string",
-                "maxLength": 120
-              },
               "name": {
                 "type": "string",
                 "minLength": 1,
@@ -24128,6 +24129,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -24158,6 +24160,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -24374,10 +24377,6 @@
                 "type": "string",
                 "maxLength": 120
               },
-              "key": {
-                "type": "string",
-                "maxLength": 120
-              },
               "name": {
                 "type": "string",
                 "minLength": 1,
@@ -24495,6 +24494,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -24731,7 +24731,6 @@
               "action": "routine.origin"
             }
           },
-          "routineChecks": {},
           "routineEvents": {},
           "routines": {
             "runsPerHour": {}
@@ -24756,12 +24755,6 @@
           }
         },
         "reads": [
-          {
-            "kind": "routineChecks",
-            "found": [
-              "source"
-            ]
-          },
           {
             "kind": "routineEvents",
             "found": [
@@ -25151,6 +25144,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -25180,6 +25174,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -25247,6 +25242,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -25939,6 +25935,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -26370,6 +26367,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "yes",
@@ -26603,6 +26601,7 @@
           },
           "recorded": false,
           "private": [],
+          "atomic": true,
           "internal": true
         }
       ],
@@ -27708,6 +27707,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -27759,6 +27759,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",
@@ -27982,6 +27983,7 @@
           },
           "recorded": true,
           "private": [],
+          "atomic": true,
           "callers": {
             "person": "yes",
             "agent": "no",

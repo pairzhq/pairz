@@ -90,7 +90,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required                        | Optional                                                                                 |
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `header`, `mode`, `usage`                                    |
+| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `header`, `later`, `mode`, `usage`                           |
 | `mcp.approve`    | `yes`                           | `connection`, `server`, `tools`                                                          |
 | `mcp.authorize`  | `connection`                    |                                                                                          |
 | `mcp.callback`   |                                 | `code`, `error`, `iss`, `state`                                                          |

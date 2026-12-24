@@ -32,7 +32,7 @@ ties the two:
   an agent that reads the board knows.
 - **A column that's gone:** its board deleted or archived, or the column taken off anyway, its
   routines pause and say why (the Processor `column.gone`), and turning one on again is refused
-  (`routineChecks`) until it's back or the routine starts on something else.
+  (`gone`) until it's back or the routine starts on something else.
 
 Its front end is `columnActionsWeb` (`@pairz/work/web`): "When a card enters" in each column's menu.
 
@@ -52,8 +52,8 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views of its own: its front ends show it, [`column-actions-web`](column-actions-web.md).
 
-- **What it adds to resources:** `boardUses` (`routines`), `routineChecks` (`column`),
-  `routineEvents` (`card.created`, `card.updated`).
+- **What it adds to resources:** `boardUses` (`routines`), `routineEvents` (`card.created`,
+  `card.updated`).
 
 ## What it needs
 

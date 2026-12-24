@@ -64,10 +64,10 @@ features: [models, chat, ...access, routines, app];
 
 It keeps 2 collections, each on the record: every change to one is an event.
 
-| Collection   | Kept as   | Fields                                                                                                                                                                                               |
-| ------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `routine`    | documents | `agent`, `at`, `by`, `changedBy`, `chatName`, `in`, `key`, `last`, `name`, `next`, `paused`, `pausedFor`, `post`, `rev`, `routine`, `runs`, `schedule`, `since`, `text`, `thread`, `tool`, `updated` |
-| `routineRun` | documents | `about`, `at`, `by`, `call`, `due`, `error`, `event`, `in`, `key`, `message`, `note`, `outcome`, `output`, `routine`, `started`, `thread`, `times`                                                   |
+| Collection   | Kept as   | Fields                                                                                                                                                                                        |
+| ------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routine`    | documents | `agent`, `at`, `by`, `changedBy`, `chatName`, `in`, `last`, `name`, `next`, `paused`, `pausedFor`, `post`, `rev`, `routine`, `runs`, `schedule`, `since`, `text`, `thread`, `tool`, `updated` |
+| `routineRun` | documents | `about`, `at`, `by`, `call`, `due`, `error`, `event`, `in`, `key`, `message`, `note`, `outcome`, `output`, `routine`, `started`, `thread`, `times`                                            |
 
 The access rules cover `routine` and `routineRun`: each document is in a space, and only those who
 reach the space reach it.
@@ -106,17 +106,17 @@ the system.
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action           | Required         | Optional                                                                                  |
-| ---------------- | ---------------- | ----------------------------------------------------------------------------------------- |
-| `routine.create` | `in`, `schedule` | `agent`, `chatName`, `key`, `name`, `paused`, `post`, `routine`, `text`, `thread`, `tool` |
-| `routine.delete` | `routine`        |                                                                                           |
-| `routine.fire`   | `routine`        |                                                                                           |
-| `routine.origin` | `id`             |                                                                                           |
-| `routine.pause`  | `routine`        | `why`                                                                                     |
-| `routine.resume` | `routine`        |                                                                                           |
-| `routine.run`    | `routine`        | `about`, `after`                                                                          |
-| `routine.tools`  | `in`             | `event`                                                                                   |
-| `routine.update` | `routine`        | `adopt`, `agent`, `chatName`, `key`, `name`, `post`, `runs`, `schedule`, `text`, `tool`   |
+| Action           | Required         | Optional                                                                           |
+| ---------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `routine.create` | `in`, `schedule` | `agent`, `chatName`, `name`, `paused`, `post`, `routine`, `text`, `thread`, `tool` |
+| `routine.delete` | `routine`        |                                                                                    |
+| `routine.fire`   | `routine`        |                                                                                    |
+| `routine.origin` | `id`             |                                                                                    |
+| `routine.pause`  | `routine`        | `why`                                                                              |
+| `routine.resume` | `routine`        |                                                                                    |
+| `routine.run`    | `routine`        | `about`, `after`                                                                   |
+| `routine.tools`  | `in`             | `event`                                                                            |
+| `routine.update` | `routine`        | `adopt`, `agent`, `chatName`, `name`, `post`, `runs`, `schedule`, `text`, `tool`   |
 
 Agents act through its 4 tools, as whoever they work for:
 
@@ -147,8 +147,7 @@ You set it in `resources.routines`.
 | ---------------------- | -------- | -------- | ---------- |
 | `routines.runsPerHour` | `number` | no       |            |
 
-It also reads `routineChecks`, `routineEvents` and `shared`, resource kinds the app and other
-features fill.
+It also reads `routineEvents` and `shared`, resource kinds the app and other features fill.
 
 ## What it requires
 

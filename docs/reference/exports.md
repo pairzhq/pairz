@@ -2198,10 +2198,10 @@ its own (which of its own works, and where).
 
 ```ts
 import { bodyOf } from "pairz";
-function bodyOf(request: Request, most: number): Promise<Uint8Array | undefined>
+function bodyOf(request: Pick<Request, "body" | "headers">, most: number): Promise<Uint8Array | undefined>
 ```
 
-A request's body, `most` bytes at most: undefined past it, said by its
+A request's body, or a response's, `most` bytes at most: undefined past it, said by its
 `content-length` before anything is read, or found while reading, which
 stops there (the rest is never read).
 
@@ -9858,7 +9858,6 @@ type Routine = {
   routine?: string;
   schedule: Schedule;
   post: "new" | "same" | "card";
-  key?: string;
   chatName?: string;
   thread?: string;
   paused?: string;
@@ -9880,19 +9879,6 @@ type Routine = {
 }
 ```
 
-### RoutineCheck
-
-```ts
-import type { RoutineCheck } from "pairz/features/routines/contract";
-type RoutineCheck = {
-  gone(routine: Pick<Routine, "in" | "schedule">, ctx: Context): string | undefined | Promise<string | undefined>;
-}
-```
-
-A `routineChecks` resource: what a routine answers to that's another feature's (a board's
-column). `gone` says, as a sentence, why nothing would start it there now, or nothing when
-it's all there: asked before one is made, changed or turned on again.
-
 ### RoutineEvent
 
 ```ts
@@ -9900,12 +9886,15 @@ import type { RoutineEvent } from "pairz/features/routines/contract";
 type RoutineEvent = {
   title: string;
   space?: string;
+  gone?(routine: Pick<Routine, "in" | "schedule">, ctx: Context): string | undefined | Promise<string | undefined>;
 }
 ```
 
 A `routineEvents` resource entry, by event type (`card.updated`): that this event may start
 routines. `title` is how people read it ("A card changes"). `space` is where its data says the
-space it happened in, for an event that isn't a shared collection's change (`order.in`).
+space it happened in, for an event that isn't a shared collection's change (`order.in`). `gone`
+says, as a sentence, why nothing would start a routine that answers to it now (its column was
+removed), or nothing when it's all there: asked before one is made, changed or turned on again.
 
 ### RoutineFormHints
 
@@ -10390,14 +10379,10 @@ import type { Brought } from "pairz/features/spaces/contract";
 type Brought = {
   agent: string;
   off: boolean;
-  document?: true;
-  set: string[];
 }
 ```
 
-One of the agents brought to the org's team: whether it's off it, and what
-says so, everything that brings it: the org's own document of an app's
-default agent (`document`), and the `set` Actions of the rest.
+One of the agents brought to the org's team, and whether the org took it off.
 
 ### DeclaredSpace
 
@@ -10505,16 +10490,13 @@ type OrgRole = typeof ORG_ROLES[number]
 import type { OrgTeam } from "pairz/features/spaces/contract";
 type OrgTeam = {
   collection: string;
-  set: string;
 }
 ```
 
 An `orgTeams` resource: who else brings agents to the org's team, by name.
 `collection` keeps a document for each thing that does, the whole org's
 (`space: "*"`), whose `team` lists its agents, the one to answer new chats
-first. `set` is the Action that takes one off or puts it back
-(`{ agent, off }`), for who runs the org: it writes that list and nothing
-else.
+first.
 
 ### Outside
 
@@ -10735,18 +10717,6 @@ A `spaceTabs` resource: a tab on a space's page and in its side panel, or,
 `under` another tab, one of that tab's sections (the space's settings take
 memories, skills, channels; its computer, its environment and apps).
 
-### Teammate
-
-```ts
-import type { Teammate } from "pairz/features/spaces/contract";
-type Teammate = {
-  agent: string;
-  off?: boolean;
-}
-```
-
-An agent on the org's team, as what brings it says; `off`, the org took it off.
-
 ### Verb
 
 ```ts
@@ -10790,8 +10760,8 @@ function broughtTo(db: Pick<TransactionScope["db"], "collection">, ctx: Pick<Con
 ```
 
 The agents the app and what's installed for the whole org bring to its
-team, in order, those it took off among them. One that several bring is on
-the team while any of them has it there. `db` reads as the system.
+team, in order, those it took off among them (its own document of one says
+so: `in: "*"`, `off`). `db` reads as the system.
 
 ### idsIn
 
@@ -10809,7 +10779,9 @@ import { joinEverywhere } from "pairz/features/spaces/contract";
 function joinEverywhere(ctx: Context, agent: string): Promise<void>
 ```
 
-The agent joins every space in use it isn't in.
+The agent joins every space in use it isn't in, in one write, but one the
+org took off its team: whether they run the org, and so manage each, is
+asked once.
 
 ### joinSpace
 
@@ -10827,7 +10799,7 @@ import { leaveEverywhere } from "pairz/features/spaces/contract";
 function leaveEverywhere(ctx: Context, agent: string, stays?: readonly string[]): Promise<void>
 ```
 
-The agent leaves every space it works in, but those in `stays`.
+The agent leaves every space it works in, but those in `stays`, in one write as well.
 
 ### may
 
@@ -10981,7 +10953,7 @@ Whether an org role runs the org.
 
 ```ts
 import { seatsOf } from "pairz/features/spaces/contract";
-function seatsOf(ctx: Context, agent: string): Promise<string[]>
+function seatsOf(ctx: Pick<Context, "db">, agent: string): Promise<string[]>
 ```
 
 The spaces an agent works in.

@@ -26,7 +26,7 @@ an app writes none for any one of them.
   (`@pairz/plugins/folder`, or `pluginOf` for files kept elsewhere).
 - **`plugin.install`** (those who manage the space) makes each part as that person would by hand,
   with the same Actions, so a plugin never does more than they could. Everything wrong with one is
-  said before anything is made; an install that stops goes on when it's run again.
+  said before anything is made, and an install that fails leaves nothing.
 - **`plugin.update`** brings one to the version the app offers now: what nobody changed is replaced,
   what someone did stays, with the plugin's own beside it to take; and one that reaches or charges
   more than what was agreed to waits for a yes to that version.
@@ -67,12 +67,12 @@ features: [models, chat, ...access, skills, routines, team, boards, plugins, app
 
 It keeps 4 collections, 1 of them on the record.
 
-| Collection      | Kept as   | Fields                                                                                                                                                                                                                                        |
-| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pluginCopy`    | documents | `at`, `files`, `import`                                                                                                                                                                                                                       |
-| `pluginImport`  | documents | `approved`, `at`, `by`, `checked`, `gone`, `plugin`, `problem`, `refused`, `space`, `title`, `waiting`                                                                                                                                        |
-| `pluginInstall` | documents | `agreed`, `at`, `by`, `digest`, `found`, `hashes`, `installed`, `parts`, `plugin`, `problem`, `rev`, `said`, `scope`, `space`, `state`, `team`, `title`, `tried`, `under`, `updated`, `version`; private: `agreed`, `hashes`, `said`, `tried` |
-| `pluginStart`   | documents | `at`, `before`, `done`, `partner`, `plugin`, `scope`, `space`, `team`                                                                                                                                                                         |
+| Collection      | Kept as   | Fields                                                                                                                                                                                                    |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pluginCopy`    | documents | `at`, `files`, `import`                                                                                                                                                                                   |
+| `pluginImport`  | documents | `approved`, `at`, `by`, `checked`, `gone`, `plugin`, `problem`, `refused`, `space`, `title`, `waiting`                                                                                                    |
+| `pluginInstall` | documents | `agreed`, `at`, `by`, `digest`, `found`, `hashes`, `installed`, `parts`, `plugin`, `said`, `scope`, `space`, `state`, `team`, `title`, `under`, `updated`, `version`; private: `agreed`, `hashes`, `said` |
+| `pluginStart`   | documents | `at`, `before`, `done`, `partner`, `plugin`, `scope`, `space`, `team`                                                                                                                                     |
 
 The access rules cover `pluginInstall`: each document is in a space, and only those who reach the
 space reach it.
@@ -108,40 +108,40 @@ none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `plugin.adopt`, `plugin.before`, `plugin.renew`, `plugin.start` and
-`plugin.team`: its features, its schedules and the system.
+Only the app's own code calls `plugin.adopt`, `plugin.before`, `plugin.change`, `plugin.renew` and
+`plugin.start`: its features, its schedules and the system.
 
 | Action the app calls | What it does                                                          |
 | -------------------- | --------------------------------------------------------------------- |
 | `plugin.adopt`       | Gives an org from before the app's default plugin, as the org is.     |
 | `plugin.before`      | Marks an org from before plugins: it starts with none by itself.      |
+| `plugin.change`      | Installs, updates or removes a plugin: all of it, or nothing.         |
 | `plugin.renew`       | Looks for newer versions of the plugins brought from outside.         |
 | `plugin.start`       | Installs the plugin a new org starts with: a partner's, or the app's. |
-| `plugin.team`        | Takes an agent a plugin brought off the org's team, or puts it back.  |
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action            | Required                | Optional                 |
-| ----------------- | ----------------------- | ------------------------ |
-| `plugin.adopt`    | nothing                 |                          |
-| `plugin.approve`  | `digest`, `import`      | `agents`, `integrations` |
-| `plugin.before`   | nothing                 |                          |
-| `plugin.check`    | `import`                |                          |
-| `plugin.get`      | `plugin`, `space`       |                          |
-| `plugin.import`   | `address`, `space`      | `path`, `ref`            |
-| `plugin.imported` | `import`                |                          |
-| `plugin.imports`  |                         | `space`                  |
-| `plugin.install`  | `plugin`, `space`       | `answers`, `running`     |
-| `plugin.list`     | `space`                 |                          |
-| `plugin.refuse`   | `import`                |                          |
-| `plugin.remove`   | `plugin`, `space`       | `discard`                |
-| `plugin.renew`    | nothing                 |                          |
-| `plugin.search`   | `space`, `words`        |                          |
-| `plugin.start`    | nothing                 |                          |
-| `plugin.started`  |                         | `in`                     |
-| `plugin.team`     | `agent`, `off`          |                          |
-| `plugin.tools`    | `import`, `integration` |                          |
-| `plugin.update`   | `plugin`, `space`       | `confirm`, `take`        |
+| Action            | Required                  | Optional                                           |
+| ----------------- | ------------------------- | -------------------------------------------------- |
+| `plugin.adopt`    | nothing                   |                                                    |
+| `plugin.approve`  | `digest`, `import`        | `agents`, `integrations`                           |
+| `plugin.before`   | nothing                   |                                                    |
+| `plugin.change`   | `plugin`, `space`, `work` | `answers`, `confirm`, `discard`, `running`, `take` |
+| `plugin.check`    | `import`                  |                                                    |
+| `plugin.get`      | `plugin`, `space`         |                                                    |
+| `plugin.import`   | `address`, `space`        | `path`, `ref`                                      |
+| `plugin.imported` | `import`                  |                                                    |
+| `plugin.imports`  |                           | `space`                                            |
+| `plugin.install`  | `plugin`, `space`         | `answers`, `running`                               |
+| `plugin.list`     | `space`                   |                                                    |
+| `plugin.refuse`   | `import`                  |                                                    |
+| `plugin.remove`   | `plugin`, `space`         | `discard`                                          |
+| `plugin.renew`    | nothing                   |                                                    |
+| `plugin.search`   | `space`, `words`          |                                                    |
+| `plugin.start`    | nothing                   |                                                    |
+| `plugin.started`  |                           | `in`                                               |
+| `plugin.tools`    | `import`, `integration`   |                                                    |
+| `plugin.update`   | `plugin`, `space`         | `confirm`, `take`                                  |
 
 It also adds rules every read and write keeps to (`guard`).
 
