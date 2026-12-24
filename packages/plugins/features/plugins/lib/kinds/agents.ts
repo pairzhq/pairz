@@ -64,7 +64,9 @@ export const agents: PartKind<Its> = {
   authored: true,
   stray: (ctx, { space }, tried) => madeSince(ctx, "agent", space, tried),
   async create(ctx, part, place, tried) {
-    const id = tried && await madeSince(ctx, "agent", place.space, tried) ||
+    // One from outside is only ever made so: one someone made by hand meanwhile isn't it.
+    const from = place.plugin.outside ? { outside: true } : {};
+    const id = tried && await madeSince(ctx, "agent", place.space, tried, from) ||
       (await ctx.call<{ agent: string }>("agent.create", made(part, place))).agent;
     if (place.space === ORG) await joinAll(ctx, place.install, id);
     else await seat(ctx, place.space, id);

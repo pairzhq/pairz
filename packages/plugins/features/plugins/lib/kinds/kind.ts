@@ -115,16 +115,18 @@ export const only = <T extends object>(doc: T | null | undefined, fields: (keyof
 /** As a document says who made it: the app itself, not said. */
 export const madeBy = (by: string) => by === "system" ? { by: { $exists: false } } : { by };
 
-/** One a stopped attempt made, if it did: by whom, called what (or one of these), since when. */
+/** One a stopped attempt made, if it did: by whom, called what, since when, and with what else (`more`). */
 export const madeSince = async (
   ctx: Context,
   collection: string,
   space: string,
   { by, at, as }: Attempt,
+  more: Record<string, unknown> = {},
 ): Promise<string | undefined> =>
   (await ctx.db.collection<{ _id: string }>(collection).findOne({
     in: space,
     name: as,
     ...madeBy(by),
     at: { $gte: at },
+    ...more,
   }))?._id;

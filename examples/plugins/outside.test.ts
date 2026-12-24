@@ -28,6 +28,7 @@ import {
   reading,
   spaceOf,
   start,
+  stopping,
   stores,
 } from "./harness.ts";
 
@@ -103,6 +104,27 @@ for (const [store, make] of Object.entries(stores)) {
     }
   });
 }
+
+test("an install that stopped takes no agent someone made by hand for its own", async () => {
+  // Its skill is there, and its agent was about to be.
+  const stop = { at: 2, done: false, seen: 0 };
+  const rt = await start(stores.memory()(), [...all, offering(kit())], stopping(stop));
+  try {
+    const space = await spaceOf(rt, ana);
+    stop.seen = 0;
+    await failed(install(rt, space, { plugin: name }));
+    const given = { name: "Mole", instructions: "Mine.", in: space };
+    const { agent } = await rt.call<{ agent: string }>("agent.create", given, { actor: ana });
+    const { parts } = await install(rt, space, { plugin: name });
+    const agents = await everything(rt, "agent");
+    assertEquals(agents.map(({ _id, instructions, outside }) => [_id, instructions, outside]), [
+      [agent, "Mine.", undefined],
+      [parts.agents!.mole, "Ask {{agent.other}}.", true],
+    ]);
+  } finally {
+    await rt.close();
+  }
+});
 
 test("one changed to charge, to act by itself, or to have more than it may isn't installed", async () => {
   const agent = "---\nname: Mole\ntools: shell\nmodel: fake/echo\n---\n\nHi.";
