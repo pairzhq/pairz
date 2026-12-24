@@ -189,9 +189,5 @@ export async function install(
 }
 
 /** The plugin's first words for whoever installed it, with its parts' names in them. */
-export const startOf = async (ctx: Context, plugin: Plugin, record?: Install | null) =>
-  plugin.manifest.start &&
-  filled(
-    plugin.manifest.start,
-    await namesOf(ctx, plugin, record ?? { scope: "space", parts: {} }),
-  );
+export const startOf = async (ctx: Context, plugin: Plugin, record: Install) =>
+  plugin.manifest.start && filled(plugin.manifest.start, await namesOf(ctx, plugin, record));

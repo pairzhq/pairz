@@ -5,14 +5,11 @@
  */
 import { type Context, grant, type PriceRule } from "pairz";
 import type { Install } from "../contract.ts";
-import { columnsHeld, fieldsHeld, heldTo } from "./filters.ts";
+import { columnsHeld, fieldIn, fieldsHeld, heldTo } from "./filters.ts";
 import { fieldsOf } from "./formula.ts";
 
 /** What uses a board, as the boards feature asks it (its `BoardUse`). */
 type Use = { name: string; column?: string; field?: string };
-
-/** The field of a card's own a path reads, if it's one: `doc.fields.pages` reads `pages`. */
-const fieldIn = (path: string) => /^\$?doc\.fields\.([^.]+)/.exec(path)?.[1];
 
 /** Each price held to a board, by the column and the field it names, said by its plugin. */
 export async function usesOnBoard(board: { _id: string }, ctx: Context): Promise<Use[]> {
