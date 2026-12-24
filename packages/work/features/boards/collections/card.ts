@@ -18,6 +18,8 @@ interface CardFields {
   assignee?: string;
   labels?: string[];
   due?: string;
+  // Its board's own fields, by their ids.
+  fields?: Record<string, string | number | boolean>;
   by?: string;
   at: string;
   updatedBy?: string;

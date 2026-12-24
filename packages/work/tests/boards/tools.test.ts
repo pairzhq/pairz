@@ -11,22 +11,7 @@ import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import type { Actor, Runtime } from "pairz";
 import { heard } from "../../features/boards/lib/said.ts";
-import { ana, bob, failure, join, outputs, peekAs, start, stores } from "./start.ts";
-
-/** Has the conversation's agent call `name` with `input`; what it answered. */
-async function ask(rt: Runtime, at: { in?: string; thread?: string }, name: string, input = {}) {
-  const sent = await rt.call<{ thread: string }>(
-    "chat.send",
-    { ...at, text: `tool ${name} ${JSON.stringify(input)}` },
-    { actor: ana },
-  );
-  await rt.idle();
-  at.thread = sent.thread;
-  delete at.in;
-  const said = outputs.splice(0);
-  assert.equal(said.length, 1, `one answer from ${name}`);
-  return said[0];
-}
+import { ana, ask, bob, failure, join, outputs, peekAs, start, stores } from "./start.ts";
 
 /** Has the agent call `name`, which waits for ana's yes before it writes in `to`: her question. */
 async function asks(rt: Runtime, at: { in?: string; thread?: string }, name: string, input = {}) {

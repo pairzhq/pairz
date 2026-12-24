@@ -9,6 +9,16 @@
  * The app is the client: tokens stay here, never on a computer, and every
  * engine gets the tools through chat's one tool path.
  *
+ * A tool its server doesn't say only reads asks its person first (lib/ask.ts).
+ * An agent uses the integrations its settings list (`integrations`; all, when
+ * absent; none, for one from outside that lists none), checked where tools are
+ * listed and where they're called (lib/apps.ts). Work an event started uses no
+ * person's own sign-in, only what's the space's or the org's (lib/usable.ts).
+ * An entry may say what its
+ * tools use that's paid for (`mcp.add`'s `usage`): each call that did has it
+ * on its event, as `ctx.use` puts it there (lib/usage.ts), and never at a
+ * price its server names.
+ *
  *   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
  *     name: "app",
  *     resources: { mcpClient: { url: "https://app.example", key: secrets.mcpKey } },

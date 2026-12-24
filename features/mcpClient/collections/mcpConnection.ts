@@ -7,7 +7,13 @@
  * key. Its changes record no events (a lifecycle event copies the document).
  */
 import { defineCollection, type Json } from "../../../runtime/mod.ts";
-import type { McpNotLoaded, McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
+import type {
+  McpHeader,
+  McpNotLoaded,
+  McpReconnectReason,
+  McpStatus,
+  McpTool,
+} from "../contract.ts";
 
 // Its document as the schema says it; `Connection` below is how code reads one.
 interface ConnectionFields {
@@ -39,6 +45,8 @@ interface ConnectionFields {
   tokenEndpoint?: string;
   clientId?: string;
   registration?: string;
+  // Where its pasted key goes, when that isn't the usual header.
+  header?: McpHeader;
   scopes?: string[];
   wanted?: string[];
   expires?: string;
@@ -81,6 +89,7 @@ export type Connection = {
   tokenEndpoint?: string;
   clientId?: string;
   registration?: string;
+  header?: McpHeader;
   scopes?: string[];
   wanted?: string[];
   expires?: string;

@@ -44,6 +44,7 @@ import collectionMessage from "./collections/message.ts";
 import collectionShown from "./collections/shown.ts";
 import collectionThread from "./collections/thread.ts";
 import collectionWelcome from "./collections/welcome.ts";
+import eventApprovalAnswered from "./events/approval.answered.ts";
 import eventTurnRequested from "./events/turn.requested.ts";
 import processorChatFailed from "./processors/chat.failed.ts";
 import processorChatStarter from "./processors/chat.starter.ts";
@@ -1283,6 +1284,9 @@ export const chat: Feature = defineFeature({
               "retry": {
                 "type": "boolean"
               },
+              "run": {
+                "type": "string"
+              },
               "step": {
                 "type": "string"
               },
@@ -1406,6 +1410,9 @@ export const chat: Feature = defineFeature({
           "at": {
             "type": "string"
           },
+          "byEvent": {
+            "type": "boolean"
+          },
           "call": {
             "type": "string"
           },
@@ -1471,6 +1478,20 @@ export const chat: Feature = defineFeature({
               "rev"
             ]
           },
+          "outside": {
+            "type": "object",
+            "properties": {
+              "integrations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "integrations"
+            ]
+          },
           "owner": {
             "type": "string"
           },
@@ -1484,6 +1505,15 @@ export const chat: Feature = defineFeature({
             "type": "string"
           },
           "reply": {
+            "type": "string"
+          },
+          "routines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run": {
             "type": "string"
           },
           "staff": {
@@ -1990,6 +2020,9 @@ export const chat: Feature = defineFeature({
                 "type": {
                   "type": "string"
                 },
+                "untranscribed": {
+                  "type": "string"
+                },
                 "voice": {
                   "type": "object",
                   "properties": {
@@ -2323,6 +2356,25 @@ export const chat: Feature = defineFeature({
     },
   },
   events: {
+    "approval.answered": {
+      ...eventApprovalAnswered,
+      schema: {
+        "type": "object",
+        "properties": {
+          "approval": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approval",
+          "run"
+        ],
+        "additionalProperties": false
+      },
+    },
     "turn.requested": {
       ...eventTurnRequested,
       schema: {

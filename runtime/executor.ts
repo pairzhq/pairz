@@ -5,7 +5,14 @@
  */
 import { createWorker, type WorkerOptions } from "@oxian/oxian-js";
 import { collection, type Query, type Run } from "./collection.ts";
-import type { ActionDef, Context, Features, ReadContext, TransactionScope } from "./define.ts";
+import type {
+  ActionDef,
+  Context,
+  EmitOptions,
+  Features,
+  ReadContext,
+  TransactionScope,
+} from "./define.ts";
 import { isRead, type Op, type Outcome, RESULTS, type TimerOp } from "./ops.ts";
 import type { Scheduled, ScheduleOptions } from "./schedules.ts";
 import {
@@ -25,16 +32,18 @@ import { presenter } from "./views.ts";
 import { callId, callText, deliveryCaller, sameCall } from "./call-ids.ts";
 import { refuseBlobKeys } from "./blobs.ts";
 import {
+  type Keeps,
   querying as queryingOver,
   reading as readingOver,
   type Recorder,
   type RunAs,
 } from "./reads.ts";
 import { type Metrics, noMetrics } from "./metrics.ts";
-import type { Actor, Edge, Event } from "./store.ts";
+import type { Actor, Edge, Emitted, Event, UsageEntry } from "./store.ts";
 import { actionInput } from "./action-input.ts";
 import { acting, allows, deliveryActor, whereOf } from "./actor.ts";
 import { forbidden } from "./errors.ts";
+import { entryOf, JOB_USED } from "./use.ts";
 import {
   decode,
   DISPATCH,
@@ -49,6 +58,8 @@ import {
   output,
   raise,
   RUN,
+  type Running,
+  STOP,
   WORK_MS,
 } from "./wire.ts";
 
@@ -58,6 +69,50 @@ type HostCaller = Parameters<WorkerOptions["workloads"][string]>[0]["callHost"];
 
 /** Ops whose result the caller already knows, so a transaction can send them later. */
 const UNANSWERED = new Set<Op["op"]>(["emit", "insert", "link", "unlink"]);
+
+/** Ops that stop other work or end browsers: they write nothing, and nothing rides with them. */
+const ALONE = new Set<Op["op"]>(["cancel", "disconnect"]);
+
+/** What work stopped where it was fails with (see `Owner.cancel`). */
+const cancelled = () => Object.assign(new Error("Cancelled"), { code: "cancelled" });
+
+/**
+ * All that a stopped job may still do: say how what it was doing ended, and what it had used; and
+ * read, since what that costs is worked out from what's kept (an org's own price list).
+ */
+const isEnding = (request: OpRequest) =>
+  "tx" in request ? request.end === "abort" : request.ops.every((op) =>
+    isRead(op) ||
+    op.op === "emit" && (op.event.type.startsWith("action.") || op.event.type === JOB_USED)
+  );
+
+/** Which work a job is, as its `job.used` event says it. */
+const workOf = (job: Job): Record<string, unknown> => {
+  switch (job.kind) {
+    case "call":
+      return { action: job.action };
+    case "process":
+      return { processor: job.processor };
+    case "query":
+      return { query: `${job.collection}.${job.query}` };
+    case "render":
+      return { view: job.view };
+  }
+};
+
+/** An event code emits, with what it says it used, or gives back, on it (see `Context.use`). */
+const emitted = (
+  type: string,
+  data: Record<string, unknown>,
+  { id, usage }: EmitOptions,
+  { cause, actor }: Who,
+): Emitted => ({
+  id,
+  type,
+  data,
+  cause,
+  ...(usage?.length ? { usage: usage.map((use) => entryOf(use, actor)) } : {}),
+});
 
 /** What one job's code can reach: the owner, its output and its cancellation. */
 type Reach = {
@@ -70,8 +125,12 @@ type Reach = {
   ): ReturnType<HostCaller>;
   /** Appends to a records collection with the job's next write (see `Context.record`). */
   record: Recorder;
+  /** Keeps what this code used, for the event that will carry it (see use.ts). */
+  use(entry: UsageEntry): void;
   frame(channel: string, data: unknown): void;
   signal: AbortSignal;
+  /** Whether it was stopped: what fails from then on was. */
+  stopped(): boolean;
   /** This job may repeat earlier work: a retried call or delivery. */
   retry: boolean;
   /**
@@ -113,6 +172,10 @@ type Held = {
   ensure(): void;
   /** Runs work in it (an atomic Action, a transaction joining it): failing, it ends it. */
   join<R>(work: () => Promise<R>): Promise<R>;
+  /** Hears what an event queued in it carries (`Emitted.usage`). */
+  carry(usage: UsageEntry[]): void;
+  /** What those carried, once it has rolled back: used all the same, for another event to carry. */
+  dropped(): UsageEntry[];
   /** Does `work` once it commits; never, if it rolls back (ending browsers: `ctx.disconnect`). */
   after(work: () => Promise<unknown>): void;
   commit(): Promise<void>;
@@ -144,6 +207,85 @@ const byWho = (ops: Sent[]): { who: Who; ops: Op[] }[] => {
     else runs.push({ who, ops: [op] });
   }
   return runs;
+};
+
+/**
+ * A recorded call's attempt as the log has it, in a transaction or out of one: what goes on record
+ * as it begins, and as it ends, with what it used. Its end is named by the call and the attempt, so
+ * one sent again (its answer lost) is the one already there.
+ */
+const attempting = (
+  { name, def, input }: Asked,
+  { id, attempt, after }: Attempt,
+  inputHash: string,
+  cause: string | undefined,
+) => {
+  const hidden = def.private ?? [];
+  const began = performance.now();
+  const elapsed = () => Math.round((performance.now() - began) * 100) / 100;
+  const emit = (event: Emitted): Op => ({ op: "emit", event });
+  const ended = (type: string, data: Record<string, unknown>, usage: UsageEntry[]): Op =>
+    emit({
+      id: `${id}:end:${attempt}`,
+      type,
+      data: { action: name, ...data },
+      cause: id,
+      ...(usage.length ? { usage } : {}),
+    });
+  return {
+    /** The call's start (once per call) and, on a retry, this attempt. */
+    marks: [
+      emit({
+        id,
+        type: "action.started",
+        data: {
+          action: name,
+          input: unprivate(input ?? null, hidden),
+          inputHash,
+          startedAt: new Date().toISOString(),
+          attempt,
+        },
+        cause,
+      }),
+      ...(after
+        ? [emit({
+          id: `${id}:retry:${attempt}`,
+          type: "action.retried",
+          data: { action: name, attempt, after },
+          cause: id,
+        })]
+        : []),
+    ],
+    /**
+     * What it answers goes on record: one the owner would refuse throws. A result with private
+     * fields is logged without them, and kept whole apart in the same commit, so a retry answers
+     * with all of it.
+     */
+    completed(result: unknown, usage: UsageEntry[]): Op[] {
+      const whole = json(result) ?? null;
+      refuseBlobKeys(whole);
+      const logged = unprivate(whole, hidden);
+      const apart = logged !== whole && JSON.stringify(logged) !== JSON.stringify(whole);
+      return [
+        ended("action.completed", {
+          result: logged,
+          ms: elapsed(),
+          attempt,
+          ...(apart ? { private: true } : {}),
+        }, usage),
+        ...(apart
+          ? [{
+            op: "insert" as const,
+            collection: RESULTS,
+            docs: [{ _id: id, result: whole }],
+            ifAbsent: true,
+          }]
+          : []),
+      ];
+    },
+    failed: (error: unknown, usage: UsageEntry[]): Op =>
+      ended("action.failed", { error: failure(error), ms: elapsed(), attempt }, usage),
+  };
 };
 
 const reply = async (callHost: HostCaller, request: OpRequest) => {
@@ -222,6 +364,8 @@ export function createExecutor(
       return result;
     } catch (error) {
       await held.abort();
+      // What the atomic Actions it called used is this code's to answer for now.
+      for (const entry of held.dropped()) job.use(entry);
       throw error;
     }
   };
@@ -236,6 +380,7 @@ export function createExecutor(
     const id = crypto.randomUUID();
     const queued: Sent[] = [];
     const later: (() => Promise<unknown>)[] = [];
+    const carried: UsageEntry[] = [];
     let begun = false;
     let active = true;
     let chain: Promise<unknown> = Promise.resolve();
@@ -280,6 +425,10 @@ export function createExecutor(
         queued.push({ op, who });
       },
       ensure,
+      carry(usage) {
+        carried.push(...usage);
+      },
+      dropped: () => carried.splice(0),
       after(work) {
         ensure();
         later.push(work);
@@ -362,7 +511,10 @@ export function createExecutor(
             run,
             querying(
               run,
-              (name, doc, origin) => job.record(name, doc, origin ?? who),
+              {
+                record: (name, doc, origin) => job.record(name, doc, origin ?? who),
+                use: job.use,
+              },
               who.actor,
               runAs,
             ),
@@ -376,8 +528,7 @@ export function createExecutor(
       emit: (type, data = {}, options = {}) => {
         held.ensure();
         declared(type, data);
-        const event = { id: options.id, type, data: json(data), cause: who.cause };
-        held.queue({ op: "emit", event }, who);
+        held.queue({ op: "emit", event: emitted(type, json(data), options, who) }, who);
       },
       schedule: (action, input, when) => {
         held.ensure();
@@ -401,7 +552,7 @@ export function createExecutor(
             (as) =>
               reading(
                 (op) => before.then(() => held.run(op, { ...who, actor: as, outside: true })),
-                job.record,
+                job,
                 as,
               ),
           );
@@ -451,17 +602,19 @@ export function createExecutor(
    * `action.started` and `action.completed` go in the transaction, so they
    * commit with its writes, or not at all; its retry check is asked there.
    * Its failure ends the transaction, which rolls back, and is on record
-   * apart, as a nested call's is.
+   * apart, as a nested call's is: with all it used, and what the Actions
+   * that rolled back with it did.
    */
   const atomic = async <R>(
     job: Reach,
     held: Held,
-    { name, def, input, text }: Asked,
+    asked: Asked,
     who: Who,
     numbering: string | undefined,
     n: number,
     own?: { given?: Attempt },
   ): Promise<R> => {
+    const { name, def, input, text } = asked;
     const { actor } = who;
     // Closed before its turn came (a call before it failed): it never ran.
     held.ensure();
@@ -500,78 +653,22 @@ export function createExecutor(
     }
     // Its own: what it writes answers to its call.
     const its: Who = { cause: id, ...(actor ? { actor } : {}) };
-    const hidden = def.private ?? [];
-    const marks: Op[] = [{
-      op: "emit",
-      event: {
-        id,
-        type: "action.started",
-        data: {
-          action: name,
-          input: unprivate(input ?? null, hidden),
-          inputHash,
-          startedAt: new Date().toISOString(),
-          attempt,
-        },
-        cause: who.cause,
-      },
-    }];
-    if (after) {
-      marks.push({
-        op: "emit",
-        event: {
-          id: `${id}:retry:${attempt}`,
-          type: "action.retried",
-          data: { action: name, attempt, after },
-          cause: id,
-        },
-      });
-    }
-    const begun = performance.now();
-    const elapsed = () => Math.round((performance.now() - begun) * 100) / 100;
+    const record = attempting(asked, { id, attempt, after }, inputHash, who.cause);
+    const outer = job;
+    const used: UsageEntry[] = [];
+    job = { ...job, use: (entry) => void used.push(entry) };
     job.frame("action", { type: "started", id, action: name, attempt });
     try {
-      for (const mark of marks) held.queue(mark, its);
+      for (const mark of record.marks) held.queue(mark, its);
       const result = await run(its, id);
-      const whole = json(result) ?? null;
-      refuseBlobKeys(whole);
-      const logged = unprivate(whole, hidden);
-      const apart = logged !== whole && JSON.stringify(logged) !== JSON.stringify(whole);
-      held.queue({
-        op: "emit",
-        event: {
-          type: "action.completed",
-          data: {
-            action: name,
-            result: logged,
-            ms: elapsed(),
-            attempt,
-            ...(apart ? { private: true } : {}),
-          },
-          cause: id,
-        },
-      }, its);
-      if (apart) {
-        held.queue({
-          op: "insert",
-          collection: RESULTS,
-          docs: [{ _id: id, result: whole }],
-          ifAbsent: true,
-        }, its);
-      }
+      for (const op of record.completed(result, [...used])) held.queue(op, its);
+      held.carry(used.splice(0));
       if (own) await held.commit();
       return result;
     } catch (error) {
       await held.abort();
-      const failed: Op = {
-        op: "emit",
-        event: {
-          type: "action.failed",
-          data: { action: name, error: failure(error), ms: elapsed(), attempt },
-          cause: id,
-        },
-      };
-      await job.send({ ops: [...marks, failed], cause: id, ...(actor ? { actor } : {}) })
+      const failed = record.failed(error, [...held.dropped(), ...used]);
+      await outer.send({ ops: [...record.marks, failed], cause: id, ...(actor ? { actor } : {}) })
         .catch(() => {});
       throw error;
     }
@@ -639,9 +736,10 @@ export function createExecutor(
         held.after(() => job.send({ ops: [ending(other)], ...who }));
         return Promise.resolve(0);
       },
-      render: presenter(registry.views, () => reading(run, job.record, actor, runAs)),
+      render: presenter(registry.views, () => reading(run, job, actor, runAs)),
       kept: (_key, work) => work(ctx),
       record: (name, doc) => job.record(name, doc),
+      use: (use) => job.use(entryOf(use, actor)),
       metrics,
       fetch: refused("ctx.fetch"),
       ...(options.testMode ? { testMode: true } : {}),
@@ -684,8 +782,9 @@ export function createExecutor(
       });
     const record: Recorder = (name, doc, origin) =>
       job.record(name, doc, { cause, ...(origin ?? { actor, action }) });
+    const keeps: Keeps = { record, use: job.use };
     const ctx: Context = {
-      db: { collection: (name) => collection(name, run, querying(run, record, actor, runAs)) },
+      db: { collection: (name) => collection(name, run, querying(run, keeps, actor, runAs)) },
       graph: {
         link: (from, type, to, data) =>
           run({ op: "link", edge: { from, type, to, data } }).then(() => {}),
@@ -694,7 +793,7 @@ export function createExecutor(
       },
       emit: async (type, data = {}, options = {}) => {
         declared(type, data);
-        await run({ op: "emit", event: { id: options.id, type, data, cause } });
+        await run({ op: "emit", event: emitted(type, data, options, { cause, actor }) });
       },
       transaction: (work) => transaction(job, work, cause, numbering, actor, action),
       stream: (channel) => ({ write: (data) => job.frame(channel, json(data)) }),
@@ -720,10 +819,11 @@ export function createExecutor(
       unschedule: async (timer) => Number(await run({ op: "unschedule", timer })) > 0,
       cancel: async (target) => Boolean(await run({ op: "cancel", ...target } as Op)),
       disconnect: async (actor) => Number(await run(ending(actor))),
-      render: presenter(registry.views, () => reading(run, record, actor, runAs)),
+      render: presenter(registry.views, () => reading(run, keeps, actor, runAs)),
       // Kept only in the owner, for its rules: here it's worked out each time.
       kept: (_key, work) => work(ctx),
       record: (name, doc) => record(name, doc),
+      use: (use) => job.use(entryOf(use, actor)),
       metrics,
       fetch: outside,
       ...(options.testMode ? { testMode: true } : {}),
@@ -795,7 +895,10 @@ export function createExecutor(
    * cause. `started` costs no commit of its own: every write carries it until
    * one commits (the store keeps the first copy), so it lands in the action's
    * earliest commit, ahead of all its effects. With no writes, it commits with
-   * the completion. The events carry the call's own start time and duration.
+   * the completion. The events carry the call's own start time and duration,
+   * and the last one what it used: its own code, and the unrecorded Actions
+   * it called, however it ended. A recorded one it called has an event of its
+   * own for that.
    */
   const call = async <R>(
     job: Reach,
@@ -832,7 +935,7 @@ export function createExecutor(
             held
               ? held.run(op, { ...who, actor: as, outside: true })
               : job.send({ ops: [op], actor: as, outside: true }),
-          job.record,
+          job,
           as,
         ),
     );
@@ -873,7 +976,6 @@ export function createExecutor(
     // made, and changed code makes a new call. It hashes the whole input, private fields
     // too, though the log never holds them.
     const inputHash = await fingerprintOf(asked.text ?? callText(name, normalized));
-    const hidden = action.private ?? [];
     let { id, attempt, after } = given ?? {
       id: numbering ? callId(numbering, name, n, inputHash) : crypto.randomUUID(),
       attempt: 1,
@@ -889,51 +991,29 @@ export function createExecutor(
       attempt = prior.attempts + 1;
       if (prior.attempts) after = prior.lost ? "lost" : "failed";
     }
+    // Stopped before it began: nothing that costs or reaches anyone starts after a stop.
+    if (job.stopped()) throw cancelled();
 
-    const begun = performance.now();
-    // Marks the call's start (once per call) and, on a retry, this attempt.
-    const marks: Op[] = [{
-      op: "emit",
-      event: {
-        id,
-        type: "action.started",
-        data: {
-          action: name,
-          input: unprivate(normalized ?? null, hidden),
-          inputHash,
-          startedAt: new Date().toISOString(),
-          attempt,
-        },
-        cause: parent,
-      },
-    }];
-    if (after) {
-      marks.push({
-        op: "emit",
-        event: {
-          id: `${id}:retry:${attempt}`,
-          type: "action.retried",
-          data: { action: name, attempt, after },
-          cause: id,
-        },
-      });
-    }
+    const record = attempting(asked, { id, attempt, after }, inputHash, parent);
     let pending = true;
     // Held transactions that already carry `started` in their first request.
     const carrying = new Set<string>();
+    const used: UsageEntry[] = [];
+    // What code left running says once the call has ended is its caller's.
+    let over = false;
     const reach: Reach = {
       ...job,
+      use: (entry) => over ? job.use(entry) : void used.push(entry),
       async send(request) {
         const tx = "tx" in request ? request.tx : undefined;
         const end = "end" in request ? request.end : undefined;
-        // A cancel stops other work, a disconnect ends browsers: neither writes this call's.
         const writes = tx !== undefined ||
-          request.ops.some((op) => !isRead(op) && op.op !== "cancel" && op.op !== "disconnect");
+          request.ops.some((op) => !isRead(op) && !ALONE.has(op.op));
         const carry = pending && writes && (tx === undefined || !carrying.has(tx));
         if (carry && tx !== undefined) carrying.add(tx);
         try {
           const value = await job.send(
-            carry ? { ...request, ops: [...marks, ...request.ops] } : request,
+            carry ? { ...request, ops: [...record.marks, ...request.ops] } : request,
           );
           // Committed: a single write at once; a held transaction when it commits.
           if (tx === undefined ? carry : end === "commit" && carrying.has(tx)) pending = false;
@@ -943,65 +1023,37 @@ export function createExecutor(
         }
       },
     };
-    const elapsed = () => Math.round((performance.now() - begun) * 100) / 100;
-    const finish = (type: string, data: Record<string, unknown>, more: Op[] = []) =>
-      reach.send({
-        ops: [{ op: "emit", event: { type, data, cause: id } }, ...more],
-        cause: id,
-        action: name,
-        ...(actor ? { actor } : {}),
-      });
+    const finish = (...ops: Op[]) => {
+      over = true;
+      return reach.send({ ops, cause: id, action: name, ...(actor ? { actor } : {}) });
+    };
 
     job.frame("action", { type: "started", id, action: name, attempt });
     try {
       const ctx = context(reach, id, undefined, given?.scheduled, id, actor, name);
       // The call starts as its caller even when its first write is made as the grant.
       if (action.as) {
-        await job.send({ ops: marks, cause: id, actor });
+        await job.send({ ops: record.marks, cause: id, actor });
         pending = false;
       }
       const result = await runAction<R>(registry, name, ctx, normalized, checkGrant);
-      // What it answers goes on record: one the owner would refuse fails the call, on record.
-      const whole = json(result) ?? null;
-      refuseBlobKeys(whole);
-      // A result with private fields is logged without them, and kept whole apart
-      // in the same commit, so a retry answers with all of it.
-      const logged = unprivate(whole, hidden);
-      const apart = logged !== whole && JSON.stringify(logged) !== JSON.stringify(whole);
-      await finish(
-        "action.completed",
-        {
-          action: name,
-          result: logged,
-          ms: elapsed(),
-          attempt,
-          ...(apart ? { private: true } : {}),
-        },
-        apart
-          ? [{
-            op: "insert",
-            collection: RESULTS,
-            docs: [{ _id: id, result: whole }],
-            ifAbsent: true,
-          }]
-          : [],
-      );
+      await finish(...record.completed(result, used));
       return result;
     } catch (error) {
-      await finish("action.failed", { action: name, error: failure(error), ms: elapsed(), attempt })
-        .catch(() => {});
-      throw error;
+      const why = job.stopped() ? cancelled() : error;
+      await finish(record.failed(why, used)).catch(() => {});
+      throw why;
     }
   };
 
   const reading = (
     run: Run,
-    record: Recorder,
+    keeps: Keeps,
     actor?: Actor,
     runAs?: RunAs,
-  ): ReadContext => readingOver(registry, run, record, metrics, outside, actor, undefined, runAs);
-  const querying = (run: Run, record: Recorder, actor?: Actor, runAs?: RunAs): Query =>
-    queryingOver(registry, run, record, metrics, outside, actor, runAs);
+  ): ReadContext => readingOver(registry, run, keeps, metrics, outside, actor, undefined, runAs);
+  const querying = (run: Run, keeps: Keeps, actor?: Actor, runAs?: RunAs): Query =>
+    queryingOver(registry, run, keeps, metrics, outside, actor, runAs);
   /**
    * How a job's read reads as someone else, for an unrecorded Action it calls that acts as them
    * (`ctx.as`): as trusted code does, not as the caller's own read.
@@ -1052,7 +1104,7 @@ export function createExecutor(
               ops: [op],
               ...(request.actor ? { actor: request.actor, outside: true } : {}),
             }),
-          job.record,
+          job,
           request.actor,
           readingAs(job),
         )(
@@ -1070,7 +1122,7 @@ export function createExecutor(
                   ops: [op],
                   ...(request.actor ? { actor: request.actor, outside: true } : {}),
                 }),
-              job.record,
+              job,
               request.actor,
               readingAs(job),
             ),
@@ -1084,6 +1136,9 @@ export function createExecutor(
   // One attempt per process: reconnects keep it, so Oxian can fence a replaced process.
   const attempt = { attemptId: crypto.randomUUID(), epoch: Date.now() };
   const remote = options.transport.type !== "in-process";
+  const workerId = options.id ?? `executor-${crypto.randomUUID()}`;
+  // The jobs it's running, by the name it gave each: what stops one.
+  const running = new Map<string, AbortController>();
 
   const worker = createWorker({
     // Over a remote transport, or wherever the owner admits others, it shows the key.
@@ -1096,20 +1151,47 @@ export function createExecutor(
         }),
       }
       : {}),
-    id: options.id ?? `executor-${crypto.randomUUID()}`,
+    id: workerId,
     transport: options.transport,
     capacity: options.capacity ?? 256,
     // A call may last as long as work sent on to a worker does; a storage op says its own deadline.
     hostCalls: { maxConcurrent: 1_024, timeoutMs: WORK_MS },
     workloads: {
+      [STOP]: async ({ input }) => {
+        running.get(await decode<string>(input))?.abort(cancelled());
+      },
       [RUN]: async ({ input, callHost, signal }) => {
         const request = await decode<Job>(input);
+        const name = crypto.randomUUID();
+        const stop = new AbortController();
+        running.set(name, stop);
         const out = output();
         const counters = new Map<string, number>();
         // Records wait for the job's next write that commits on its own, and go
         // first in it; if it fails they wait again (an id kept twice is kept
         // once). What's left goes when the job ends.
         const pending: Sent[] = [];
+        // So does what it used outside any recorded Action, on an event of its own: named as it's
+        // made up, so one sent twice (its answer lost) is there once.
+        const used: UsageEntry[] = [];
+        let waiting: Op[] = [];
+        const using = (): Op[] => {
+          if (used.length) {
+            waiting.push({
+              op: "emit",
+              event: {
+                id: crypto.randomUUID(),
+                type: JOB_USED,
+                data: workOf(request),
+                ...(request.kind === "process" ? { cause: request.event.id } : {}),
+                usage: used.splice(0),
+              },
+            });
+          }
+          const ops = waiting;
+          waiting = [];
+          return ops;
+        };
         const timed = async (body: OpRequest) => {
           const started = performance.now();
           try {
@@ -1121,15 +1203,20 @@ export function createExecutor(
           }
         };
         const send = async (body: OpRequest) => {
-          if (!pending.length || "tx" in body || body.ops.every(isRead)) return timed(body);
+          if (stop.signal.aborted && !isEnding(body)) throw cancelled();
+          if (
+            (!pending.length && !used.length && !waiting.length) || "tx" in body ||
+            body.ops.every((op) => isRead(op) || ALONE.has(op.op))
+          ) return timed(body);
           const carried = pending.splice(0);
+          const uses = using();
+          const whole: OpRequest = { ...body, ops: [...uses, ...body.ops] };
           try {
             const runs = byWho(carried);
-            const last = runs.at(-1)!;
-            const rides = alike(last.who, body);
-            if (rides) runs.pop();
+            const last = runs.at(-1);
+            const rides = last && alike(last.who, body) ? runs.pop()!.ops : [];
             for (const { ops, who } of runs) await timed({ ops, ...who });
-            return await timed(rides ? { ...body, ops: [...last.ops, ...body.ops] } : body);
+            return await timed({ ...whole, ops: [...rides, ...whole.ops] });
           } catch (error) {
             // If a refused record kept the failure receipt from committing, write the receipt
             // on its own. Other actors' records may still be accepted under their own authority.
@@ -1137,10 +1224,11 @@ export function createExecutor(
               for (const { ops, who } of byWho(carried)) {
                 await timed({ ops, ...who }).catch(() => {});
               }
-              return timed(body);
+              return timed(whole);
             }
-            // Stable record ids make replay of an already delivered group idempotent.
+            // Stable ids make replay of an already delivered group idempotent.
             pending.unshift(...carried);
+            waiting.unshift(...uses);
             throw error;
           }
         };
@@ -1149,7 +1237,8 @@ export function createExecutor(
           : request.actor;
         const flush = async () => {
           let first: unknown;
-          for (const { ops, who } of byWho(pending.splice(0))) {
+          const uses = using().map((op): Sent => ({ op, who: { actor: own } }));
+          for (const { ops, who } of byWho([...pending.splice(0), ...uses])) {
             try {
               await timed({ ops, ...who });
             } catch (error) {
@@ -1179,8 +1268,10 @@ export function createExecutor(
             }
             return id;
           },
+          use: (entry) => void used.push(entry),
           frame: (channel, data) => out.write({ frame: { channel, data } }),
-          signal,
+          signal: AbortSignal.any([signal, stop.signal]),
+          stopped: () => stop.signal.aborted,
           retry: request.kind === "call"
             ? request.attempt > 1
             : request.kind === "process" && request.retry,
@@ -1199,8 +1290,8 @@ export function createExecutor(
             await flush().catch(() => {});
             out.end({ error: failure(error) });
           },
-        ).catch((error) => out.end({ error: failure(error) }));
-        return out.readable;
+        ).catch((error) => out.end({ error: failure(error) })).finally(() => running.delete(name));
+        return { metadata: { worker: workerId, job: name } satisfies Running, body: out.readable };
       },
     },
   });

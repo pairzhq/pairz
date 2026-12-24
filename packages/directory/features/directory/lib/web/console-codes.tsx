@@ -7,19 +7,7 @@
  * claimed it; and taking back one nobody has claimed.
  */
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import {
-  Badge,
-  Button,
-  CopyButton,
-  Dialog,
-  EmptyState,
-  Field,
-  Input,
-  message,
-  Notice,
-  Skeleton,
-  Time,
-} from "pairz/web";
+import { Badge, Button, CopyButton, Dialog, Field, Input, Notice, Time } from "pairz/web";
 import {
   type ConsoleOrg,
   createGiftCode,
@@ -28,121 +16,46 @@ import {
   revokeGiftCode,
 } from "./orgs.ts";
 import { codeStatus, dayOf, dollarsOf, newCodeOf, statusOf } from "./codes.ts";
+import { ConsoleList, Failed, useAct, useAsked } from "./console-parts.tsx";
 import { say } from "./words.ts";
-
-const STYLE = `
-.console-tabs { display: flex; margin-bottom: 18px; }
-.codes { container: codes / inline-size; display: grid; gap: 14px; }
-.codes-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.codes-tools p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
-.codes-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
-.codes-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(120px, .8fr) 104px; align-items: center;
-  gap: 8px 16px; min-height: 56px; padding: 10px 14px; }
-.codes-row + .codes-row { border-top: 1px solid var(--border); }
-.codes-amount { font-family: var(--font-display); font-size: 17px; font-weight: 650; letter-spacing: -.01em;
-  font-variant-numeric: tabular-nums; }
-.codes-what { display: grid; gap: 1px; min-width: 0; font-size: 13.5px; line-height: 1.4; }
-.codes-what code { color: var(--secondary-foreground); font-size: 12px; }
-.codes-what small { color: var(--muted-foreground); font-size: 12.5px; }
-.codes-note { overflow: hidden; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
-.codes-end { display: flex; justify-content: flex-end; }
-.codes-status { display: grid; justify-items: start; gap: 2px; min-width: 0; color: var(--muted-foreground); font-size: 12.5px; }
-.codes-status span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.codes-form { display: grid; gap: 14px; }
-.codes-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
-.codes-money::before { content: "$"; color: var(--muted-foreground); font-size: 14.5px; }
-.codes-shown { display: flex; align-items: center; gap: 6px; padding: 12px 8px 12px 14px; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); background: var(--muted); }
-.codes-shown code { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 14.5px; font-weight: 600; line-height: 1.5;
-  overflow-wrap: anywhere; user-select: all; }
-.codes-once { display: grid; gap: 12px; }
-.codes-text { margin: 0; color: var(--secondary-foreground); font-size: 14px; line-height: 1.55; }
-@container codes (max-width: 620px) {
-  .codes-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
-  .codes-what { grid-column: 1 / -1; grid-row: 2; }
-  .codes-status { grid-column: 1; grid-row: 3; }
-  .codes-end { grid-column: 2; grid-row: 1; }
-}
-@media (max-width: 480px) {
-  .codes-two { grid-template-columns: minmax(0, 1fr); }
-}
-`;
+import STYLE from "./console-codes.css.ts";
 
 export function GiftCodes({ orgs, ready }: { orgs: ConsoleOrg[]; ready: boolean }): ReactNode {
-  const [codes, setCodes] = useState<GiftCode[]>();
-  const [error, setError] = useState<string>();
+  const { answer: codes, error, load } = useAsked(ready, giftCodes);
   const [making, setMaking] = useState(false);
   const [made, setMade] = useState<{ code: string; amount: number }>();
   const [revoking, setRevoking] = useState<GiftCode>();
-  const load = async () => {
-    try {
-      setCodes(await giftCodes());
-      setError(undefined);
-    } catch (e) {
-      setError(message(e));
-    }
-  };
-  useEffect(() => {
-    if (ready) void load();
-  }, [ready]);
   const orgName = (id: string) => orgs.find((o) => o.id === id)?.name ?? id;
   return (
-    <div className="codes">
+    <div className="console-tab">
       <style href="console-codes" precedence="pairz">{STYLE}</style>
-      <div className="codes-tools">
-        <p>
-          {codes ? say("codesCount", { count: codes.length }) : " "}
-        </p>
-        <Button variant="primary" icon="plus" onClick={() => setMaking(true)}>
-          {say("newGiftCode")}
-        </Button>
-      </div>
-      {error && !codes
-        ? (
-          <Notice
-            tone="destructive"
-            role="alert"
-            action={<Button size="sm" onClick={() => void load()}>{say("tryAgain")}</Button>}
-          >
-            {error}
-          </Notice>
-        )
-        : null}
-      {!codes && !error
-        ? (
-          <div className="codes-list" aria-busy="true">
-            {[0, 1, 2].map((i) => <Skeleton key={i} height={56} radius="sm" />)}
-          </div>
-        )
-        : null}
-      {codes && !codes.length
-        ? (
-          <EmptyState
-            icon="star"
-            title={say("noCodes")}
-            action={
-              <Button icon="plus" onClick={() => setMaking(true)}>{say("newGiftCode")}</Button>
-            }
-          >
-            {say("noCodesAbout")}
-          </EmptyState>
-        )
-        : null}
-      {codes?.length
-        ? (
-          <ul className="codes-list">
-            {codes.map((code) => (
-              <Row
-                key={code.id}
-                code={code}
-                orgName={orgName}
-                onRevoke={() => setRevoking(code)}
-              />
-            ))}
-          </ul>
-        )
-        : null}
+      <ConsoleList
+        rows={codes}
+        error={error}
+        load={() => void load()}
+        count={(all) => say("codesCount", { count: all.length })}
+        add={
+          <Button variant="primary" icon="plus" onClick={() => setMaking(true)}>
+            {say("newGiftCode")}
+          </Button>
+        }
+        height={56}
+        empty={{
+          icon: "star",
+          title: say("noCodes"),
+          about: say("noCodesAbout"),
+          action: <Button icon="plus" onClick={() => setMaking(true)}>{say("newGiftCode")}</Button>,
+        }}
+      >
+        {(code) => (
+          <Row
+            key={code.id}
+            code={code}
+            orgName={orgName}
+            onRevoke={() => setRevoking(code)}
+          />
+        )}
+      </ConsoleList>
       <NewCode
         open={making}
         close={() => setMaking(false)}
@@ -184,7 +97,7 @@ export function Row(
     { lapse: code.expires ? dayOf(code.expires) : "", until: claimBy ?? "" },
   );
   return (
-    <li className="codes-row">
+    <li className="console-item codes-row">
       <span className="codes-amount">{dollarsOf(code.amount)}</span>
       <span className="codes-what">
         {code.note ? <span className="codes-note" title={code.note}>{code.note}</span> : null}
@@ -228,30 +141,22 @@ export function NewCode(
   },
 ): ReactNode {
   const [form, setForm] = useState(EMPTY);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct(open);
   useEffect(() => {
-    if (!open) return;
-    setForm(EMPTY);
-    setBusy(false);
-    setError(undefined);
+    if (open) setForm(EMPTY);
   }, [open]);
   const asked = newCodeOf(form);
   const ready = !("error" in asked);
   const set = (field: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
     setForm((now) => ({ ...now, [field]: event.target.value }));
-  const go = async (event?: FormEvent) => {
+  const go = (event?: FormEvent) => {
     event?.preventDefault();
     if ("error" in asked || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      const { code } = await createGiftCode(asked);
-      onMade(code, asked.amount);
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    let code = "";
+    void act(
+      async () => void ({ code } = await createGiftCode(asked)),
+      () => onMade(code, asked.amount),
+    );
   };
   return (
     <Dialog
@@ -261,13 +166,13 @@ export function NewCode(
       footer={
         <>
           <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
-          <Button variant="primary" loading={busy} disabled={!ready} onClick={() => void go()}>
+          <Button variant="primary" loading={busy} disabled={!ready} onClick={() => go()}>
             {ready ? say("makeCode", { amount: dollarsOf(asked.amount) }) : say("makeTheCode")}
           </Button>
         </>
       }
     >
-      <form className="codes-form" onSubmit={(event) => void go(event)}>
+      <form className="console-form" onSubmit={go}>
         <Field label={say("credits")}>
           {(control) => (
             <Input
@@ -281,7 +186,7 @@ export function NewCode(
             />
           )}
         </Field>
-        <div className="codes-two">
+        <div className="console-two">
           <Field label={say("lapseOn")} hint={say("lapseHint")}>
             {(control) => (
               <Input {...control} type="date" value={form.expires} onChange={set("expires")} />
@@ -304,7 +209,7 @@ export function NewCode(
             />
           )}
         </Field>
-        {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+        <Failed error={error} />
       </form>
     </Dialog>
   );
@@ -341,12 +246,7 @@ export function ShownOnce(
 export function Revoke(
   { code, close, onDone }: { code?: GiftCode; close(): void; onDone(): void },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    setBusy(false);
-    setError(undefined);
-  }, [code]);
+  const { busy, error, act } = useAct(code);
   return (
     <Dialog
       open={!!code}
@@ -359,27 +259,15 @@ export function Revoke(
           <Button
             variant="destructive"
             loading={busy}
-            onClick={async () => {
-              if (!code) return;
-              setBusy(true);
-              try {
-                await revokeGiftCode(code.id);
-                onDone();
-              } catch (e) {
-                setError(message(e));
-                setBusy(false);
-              }
-            }}
+            onClick={() => code && void act(() => revokeGiftCode(code.id), onDone)}
           >
             {say("takeItBack")}
           </Button>
         </>
       }
     >
-      <p className="codes-text">
-        {say("takeBackAbout")}
-      </p>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      <p className="console-text">{say("takeBackAbout")}</p>
+      <Failed error={error} />
     </Dialog>
   );
 }

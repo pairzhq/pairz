@@ -33,10 +33,16 @@
  * conversation, and what its space lets its contacts read (a space it
  * draws on with `contacts: "read"`): what everyone it's shown to reaches,
  * never more. Work done as a person for them (`onBehalf`: a tool acting
- * as its agent's person, a routine as its maker) is narrowed the same way. A
+ * as its agent's person, a routine as its maker) is narrowed the same way.
+ * Work that something which happened started (the runtime's `byEvent`: a card
+ * moved, and a routine ran as its maker) reads no Personal space from
+ * elsewhere, and in its person's own it's narrowed as in any space: what
+ * starts it is anyone's to write there, and what it says is read there, so
+ * nothing written there gets a person's own notes said. A
  * person acting themselves isn't (they reach what they reach from any page),
  * nor is code acting as them for themselves, nor work that's nowhere in
- * particular.
+ * particular. Work an agent from outside is behind (outside.ts) reaches no
+ * Personal space at all, its person's nor anyone's.
  *
  * **Kept.** Reach is asked on every op an actor's work makes. It's kept in
  * the owner by everything it depends on (who, for whom, where: `reachKey`)
@@ -45,8 +51,16 @@
  * so they're worked out once for every place it works. What's kept is
  * shared: callers never change a `Reach` they're given.
  */
-import { type Actor, onBehalf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
+import {
+  type Actor,
+  byEvent,
+  onBehalf,
+  principalOf,
+  type ReadContext,
+  whereOf,
+} from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import { outsideOf } from "./outside.ts";
 import { PERSONAL } from "./personal.ts";
 
 export type Verb = "read" | "write" | "manage";
@@ -181,13 +195,28 @@ async function everything(ctx: ReadContext): Promise<Reach> {
  * never change what it answers.
  */
 export function reachOf(actor: Actor, ctx: ReadContext): Promise<Reach> {
-  return ctx.kept(`spaces.reach:${reachKey(actor)}`, (ctx) => reaching(actor, ctx));
+  return ctx.kept(`spaces.reach:${reachKey(actor)}`, async (ctx) => {
+    const reach = await reaching(actor, ctx);
+    return outsideOf(actor) ? await sharedOnly(reach, ctx) : reach;
+  });
+}
+
+/** `reach` without any Personal space, nor a document that lives in one: an outside agent's. */
+async function sharedOnly(reach: Reach, ctx: ReadContext): Promise<Reach> {
+  const at = (key: string, held: Reached) => held.on ? held.home : key;
+  const places = [...new Set([...reach].flatMap(([key, held]) => at(key, held) ?? []))];
+  const personal = new Set(
+    (await ctx.db.collection("space").find({ _id: { $in: places }, kind: PERSONAL }))
+      .map((s) => String(s._id)),
+  );
+  return new Map([...reach].filter(([key, held]) => !personal.has(at(key, held) ?? "")));
 }
 
 /**
  * What an actor's reach depends on besides what it reads: who, a key, staff,
- * for whom (as theirs), and where, for work for someone (a person's own
- * isn't narrowed, so it's the same on every page).
+ * for whom (as theirs), where, for work for someone (a person's own isn't
+ * narrowed, so it's the same on every page), and whether an agent from
+ * outside is behind it.
  */
 export function reachKey(actor: Actor): string {
   return JSON.stringify([
@@ -198,6 +227,8 @@ export function reachKey(actor: Actor): string {
     actor.for && typeof actor.for === "object" ? reachKey(actor.for as Actor) : null,
     narrows(actor) ? whereOf(actor) ?? null : null,
     narrows(actor) ? threadOf(actor) ?? null : null,
+    narrows(actor) && byEvent(actor),
+    !!outsideOf(actor),
   ]);
 }
 
@@ -271,6 +302,18 @@ const threadOf = (actor: Actor): string | undefined =>
 export const sharedWith = async (key: string, ctx: ReadContext): Promise<string[]> =>
   (await ctx.db.collection<Member>("member").find({ space: key })).filter((m) => live(m))
     .map((m) => m.member);
+
+/**
+ * Whether an actor's work stays among the org's people: a person, or work for
+ * one (or an agent's own), where only they are. Not a contact, the public,
+ * work in a conversation shared with someone outside, nor an outside agent's.
+ */
+export async function amongUs(actor: Actor, ctx: ReadContext): Promise<boolean> {
+  if (!["person", "agent"].includes(principalOf(actor)?.kind ?? actor.kind)) return false;
+  if (outsideOf(actor)) return false;
+  const thread = narrows(actor) ? threadOf(actor) : undefined;
+  return thread === undefined || !(await sharedWith(docKey(CHAT, thread), ctx)).length;
+}
 
 /** The actor a member key names (`contact:c1`, `person:ana`). */
 const actorOf = (member: string): Actor => {
@@ -354,7 +397,7 @@ export async function coverOf(target: string, ctx: ReadContext): Promise<Set<str
  * what it draws on, with at most the verbs it draws on it with (its role
  * there), documents shared on their own where they live. In the
  * principal's own Personal space, all of it: nobody else sees what's said
- * there.
+ * there (but for work an event started: see the module's header).
  */
 async function narrowed(
   reach: Reach,
@@ -363,7 +406,7 @@ async function narrowed(
   actor: Actor,
   ctx: ReadContext,
 ): Promise<Reach> {
-  if (await personalOf(space, principal, ctx)) return reach;
+  if (!byEvent(actor) && await personalOf(space, principal, ctx)) return reach;
   const drawn = await reachOf({ kind: "space", id: space }, ctx);
   // Its person's own Personal space too, read only, wherever the work is: the person it works
   // for may ask for what's theirs anywhere (what it says of it there is theirs to answer for).
@@ -389,11 +432,12 @@ async function narrowed(
 /**
  * The Personal space of the person `actor`'s work is for: an agent's, or a
  * person's done for them (`onBehalf`), never a key's (a key reaches only its
- * space). Work for them reads it wherever it is, and what it says of it
- * there needs no yes: it's their own, said where they asked.
+ * space), nor work an event started (they didn't ask). Work for them reads it
+ * wherever it is, and what it says of it there needs no yes: it's their own,
+ * said where they asked.
  */
 export async function ownPersonalOf(actor: Actor, ctx: ReadContext): Promise<string | undefined> {
-  if (keyOf(actor) !== undefined) return undefined;
+  if (keyOf(actor) !== undefined || byEvent(actor)) return undefined;
   const principal = worksFor(actor) ?? actor;
   if (principal.kind !== "person") return undefined;
   const found = await ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({

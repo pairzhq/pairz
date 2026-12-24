@@ -9,8 +9,8 @@
  * list of models moves on to its next: `["chatgpt/gpt-6.1-sol",
  * "openai/gpt-6.1-sol"]` runs on the person's plan, else the app's key.
  *
- * Its uses are still metered (the usage ledger hears them), tagged
- * `paid: "subscription"` and at no cost to the app (`cost`, the ledger's
+ * Its uses are still metered (the usage feature hears them), tagged
+ * `paid: "subscription"` and at no cost to the app (`cost`, usage's
  * rates: an app's own replace it).
  */
 import type { Caller, Provider } from "../../models/contract.ts";

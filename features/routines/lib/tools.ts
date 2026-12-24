@@ -43,23 +43,32 @@ export async function whereFor(ctx: ToolContext, there?: unknown, verb: WorkVerb
  */
 export type In = string;
 
+/** What a routine does, as an agent reads it. */
+const does = (r: Routine) =>
+  r.tool
+    ? `calls ${r.tool.name} ${JSON.stringify(r.tool.input ?? {})}`
+    : r.routine
+    ? `runs the routine [${r.routine}]`
+    : `asks @${r.agent}: "${r.text}"`;
+
 /** A routine, as an agent reads it: one line, with its id (who made it by name). */
 export const line = (r: Routine, names: Record<string, string> = {}) => {
   const zone = "timezone" in r.schedule ? r.schedule.timezone : "UTC";
   const next = r.next
     ? `next ${moment(r.next, zone, "en-US")} ${zone}`
     : r.paused
-    ? "paused"
+    ? `paused${r.pausedFor ? `: ${r.pausedFor}` : ""}`
+    : r.schedule.kind === "event"
+    ? "on"
     : "done";
   const last = r.last ? `; last ${r.last.outcome}${r.last.error ? ` (${r.last.error})` : ""}` : "";
-  return `- "${r.name}" [${r._id}]: ${describe(r.schedule, { locale: "en-US" })}, asks ` +
-    `@${r.agent}: "${r.text}" ` +
+  return `- "${r.name}" [${r._id}]: ${describe(r.schedule, { locale: "en-US" })}, ${does(r)} ` +
     `(${next}${last}; made by ${nameOf(r.by, names)})`;
 };
 
 /** Where a routine posts, as an agent tells it on; and how many chats that is, when it's a lot. */
 export function postsIn(r: Routine) {
-  if (r.post !== "new") return "Each run posts in this chat.";
+  if (r.post === "same") return "Each run posts in this chat.";
   const often = oftenPerDay(r.schedule as Schedule);
   return `Each run starts a new chat, like "${chatTitle(r)}".` +
     (often ? ` That's about ${often} new chats a day: say so.` : "");

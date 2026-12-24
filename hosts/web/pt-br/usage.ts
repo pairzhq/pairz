@@ -27,6 +27,7 @@ export const usage: Words = {
   "usage.bySpace": "espaço",
   "usage.cachingCost": "o cache custou {amount} a mais do que economizou",
   "usage.cachingSaved": "o cache economizou {amount}",
+  "usage.charges": { one: "{count} cobrança", other: "{count} cobranças" },
   "usage.calls": { one: "{calls} chamada", other: "{calls} chamadas" },
   "usage.chartKeys": "{label}: use as setas para ir de um dia a outro",
   "usage.chartLabel": "Gasto por dia em {month}, por {by}",
@@ -60,6 +61,7 @@ export const usage: Words = {
   "usage.kindAgents": "Agentes",
   "usage.kindApps": "Apps",
   "usage.kindComputers": "Computadores",
+  "usage.kindPlugins": "Plugins",
   "usage.lastsDay": "cerca de um dia",
   "usage.lastsDays": "cerca de {count} dias",
   "usage.lastsLessThanDay": "menos de um dia",
@@ -69,7 +71,20 @@ export const usage: Words = {
   "usage.marginOf": "margem de {percent}",
   "usage.meterLabel": "Gasto neste mês, em relação ao orçamento",
   "usage.meterNow": "Quanto do mês já passou",
-  "usage.meterTitle": "{meter}: {model}",
+  "usage.pricesClash": {
+    one:
+      "{rule} e {others} deram preço à mesma coisa {count} vez. Foi cobrado o de {rule}, instalado primeiro.",
+    other:
+      "{rule} e {others} deram preço à mesma coisa {count} vezes. Foi cobrado o de {rule}, instalado primeiro.",
+  },
+  "usage.pricesTitle": "Preços de plugins para conferir",
+  "usage.pricesUnpriced": {
+    one:
+      "{rule}: não deu para calcular {count} cobrança, porque um campo que o preço usa estava vazio ou não era um número. Ninguém pagou por ela.",
+    other:
+      "{rule}: não deu para calcular {count} cobranças, porque um campo que o preço usa estava vazio ou não era um número. Ninguém pagou por elas.",
+  },
+  "usage.typeTitle": "{type}: {model}",
   "usage.meterValue": "{spent} de {limit}",
   "usage.minutes": "{count} min",
   "usage.model": "Modelo",
@@ -146,9 +161,9 @@ export const usage: Words = {
   "usage.underCost": "{amount} abaixo do custo",
   "usage.unpriced": {
     one:
-      "Não sabemos quanto custou {total} uso: o modelo dele não está no catálogo de preços, e o app não define uma tarifa para ele, então o gasto pode deixá-lo de fora.",
+      "Não sabemos quanto deu {total} uso: o modelo dele não está no catálogo de preços e o app não define uma tarifa para ele, ou não deu para calcular o preço de um plugin. O gasto pode deixá-lo de fora.",
     other:
-      "Não sabemos quanto custaram {total} usos: os modelos deles não estão no catálogo de preços, e o app não define uma tarifa para eles, então o gasto pode deixá-los de fora.",
+      "Não sabemos quanto deram {total} usos: os modelos deles não estão no catálogo de preços e o app não define uma tarifa para eles, ou não deu para calcular o preço de um plugin. O gasto pode deixá-los de fora.",
   },
   "usage.upkeepDetail": "resumos, notas de memória, voz",
   "usage.upkeepOf": "Manutenção de {where}",

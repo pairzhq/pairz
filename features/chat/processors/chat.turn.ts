@@ -96,8 +96,12 @@ export default defineProcessor({
     const actor = by && told && !same ? by : ctx.actor;
     // Only someone's turn needs to know where it works.
     const where = principalOf(actor) ? await spaceOf(ctx, thread) : undefined;
-    const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved, actor);
-    return await turn(acting(), event, acting);
+    // What it is: the app's, or one people made that works where this thread is.
+    const asker = asAgent(ctx, agent, thread, where, [], actor);
+    const what = (await agentsNamed(asker, [agent]))[agent];
+    if (!what) throw new Error(`No agent "${agent}" works here`);
+    const acting: Acting = (approved) => asAgent(ctx, agent, thread, where, approved, actor, what);
+    return await turn(acting(), event, acting, what);
   },
 });
 
@@ -265,13 +269,10 @@ async function coded(
 }
 
 /** One run of an agent's turn: started by `turn.requested`, or resumed once its calls are answered. */
-const turn = async (ctx: Context, event: Event, acting: Acting) => {
+const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) => {
   const t = turnOf(event);
   // A resumed turn is the one that parked: its steps number on.
   const run = t.turn ?? event.id;
-  // What it is: the app's, or one people made that works where this thread is.
-  const agent = (await agentsNamed(ctx, [t.agent]))[t.agent];
-  if (!agent) throw new Error(`No agent "${t.agent}" works here`);
   const messages = ctx.db.collection<Message>("message");
   // Over already: answered (a Stop wrote "(stopped)" for it, queued, parked or resuming). Nothing
   // it would do now is wanted.

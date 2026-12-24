@@ -6,7 +6,8 @@ import feature from "./feature.ts";
 import resourceWords from "./resources/words.ts";
 
 /**
- * Work's words in Brazilian Portuguese (boards' and documents', `boards.*` and `documents.*`:
+ * Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`,
+ * `columnActions.*` and `documents.*`:
  * the package's WORDS.md): a feature of the page's, after `boardsWeb` and `documentsWeb` and
  * after Pairz's `ptBR`, so an app's own feature after it still has the last word.
  *

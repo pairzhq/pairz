@@ -1,23 +1,22 @@
 /**
  * What was done, as `usage.activity` answers it: the kinds of item, a turn's
- * model calls, and how the ledger's records gather into them (see
+ * model calls, and how uses gather into them (see
  * actions/usage.activity.ts).
  */
 import type { Context, Filter } from "../../../runtime/mod.ts";
 import type { UsageRecord } from "../collections/usage.ts";
-import { byMeters, type Categories } from "./categories.ts";
+import { byTypes, type Categories, UPKEEP } from "./categories.ts";
 import { named } from "./names.ts";
 import { type Quantities, round } from "./rate.ts";
 import { categoriesOf } from "./settings.ts";
-import { priceOf } from "./use.ts";
-import { sight } from "./sight.ts";
+import { pricesOnly, sight } from "./sight.ts";
 
-export type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "other";
+export type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "plugin" | "other";
 
 /** A model call in a turn. */
 export type ActivityCall = {
   _id: string;
-  meter: string;
+  type: string;
   subject: string;
   quantities: Quantities;
   price?: number;
@@ -43,13 +42,13 @@ export type ActivityItem = {
   /** Records counted, and how many of them nothing priced. */
   uses: number;
   unpriced: number;
-  /** What it was for: thread, agent, space, person, purpose, computer, session, app, paid… */
+  /** What it was for: thread, agent, space, person, purpose, computer, session, app, plugin, paid… */
   tags: Record<string, string>;
   /** A conversation's upkeep: what it was for (`history`, `memory`…). */
   purposes?: string[];
   /** A turn's main model; a session's or a day's subject (a computer's size, its disk). */
   subject?: string;
-  meter?: string;
+  type?: string;
   calls?: ActivityCall[];
 };
 
@@ -76,16 +75,12 @@ type Group = Record<string, unknown> & { _id: Record<string, unknown> };
 
 const day = { $substr: ["$at", 0, 10] } as const;
 
-/**
- * Sums of what `match` holds by `key`, and by who rated the price and what
- * went unpriced (as totals sum them), so a record from before every use had
- * a price is priced at its cost.
- */
+/** Sums of what `match` holds by `key`, and by what went unpriced (as totals sum them). */
 const pipeline = (match: Filter, key: Record<string, unknown>) => [
   { $match: match },
   {
     $group: {
-      _id: { ...key, _rated: "$rated.price", _unpriced: "$unpriced" },
+      _id: { ...key, _unpriced: "$unpriced" },
       first: { $min: "$at" },
       last: { $max: "$at" },
       cost: { $sum: "$cost" },
@@ -98,15 +93,15 @@ const pipeline = (match: Filter, key: Record<string, unknown>) => [
   },
 ];
 
-/** Groups folded into items by their key (their rating apart), each of `kind`. */
+/** Groups folded into items by their key (what went unpriced apart), each of `kind`. */
 function fold(kind: ActivityKind, groups: Group[]): ActivityItem[] {
   const out = new Map<string, ActivityItem>();
   for (const group of groups) {
-    const { _rated, _unpriced, ...key } = group._id;
+    const { _unpriced, ...key } = group._id;
     const id = `${kind}:${JSON.stringify(key)}`;
     const tags = Object.fromEntries(
       Object.entries(key).filter(([name, v]) =>
-        typeof v === "string" && !["day", "subject", "meter"].includes(name)
+        typeof v === "string" && !["day", "subject", "type"].includes(name)
       ),
     ) as Record<string, string>;
     const item = out.get(id) ?? {
@@ -121,14 +116,11 @@ function fold(kind: ActivityKind, groups: Group[]): ActivityItem[] {
       unpriced: 0,
       tags,
       ...(typeof key.subject === "string" ? { subject: key.subject } : {}),
-      ...(typeof key.meter === "string" ? { meter: key.meter } : {}),
+      ...(typeof key.type === "string" ? { type: key.type } : {}),
       cost: 0,
     };
-    const cost = Number(group.cost ?? 0);
-    item.cost = round(item.cost! + cost);
-    item.price = round(
-      item.price + Number(group.price ?? 0) + (_rated === null || _rated === undefined ? cost : 0),
-    );
+    item.cost = round(item.cost! + Number(group.cost ?? 0));
+    item.price = round(item.price + Number(group.price ?? 0));
     item.saved.price = round(item.saved.price + Number(group.savedPrice ?? 0));
     item.saved.cost = round(item.saved.cost! + Number(group.savedCost ?? 0));
     for (const unit of UNITS) {
@@ -146,13 +138,14 @@ function fold(kind: ActivityKind, groups: Group[]): ActivityItem[] {
 
 /**
  * A conversation's upkeep, one item a day: its purposes and people (grouped
- * apart) folded together, saying what it was for (`purposes`).
+ * apart) folded together, saying what it was for (`purposes`). Whoever's
+ * message set it going, it's the conversation's.
  */
 function upkeep(items: ActivityItem[]): ActivityItem[] {
   const out = new Map<string, ActivityItem>();
   for (const item of items) {
     const t = item.tags;
-    if (item.kind !== "model" || t.agent || !t.thread) {
+    if (item.kind !== "model" || !t.thread || (t.agent && !UPKEEP.includes(t.purpose))) {
       out.set(item.id, item);
       continue;
     }
@@ -160,7 +153,7 @@ function upkeep(items: ActivityItem[]): ActivityItem[] {
     const had = out.get(key);
     const purposes = t.purpose ? [t.purpose] : [];
     if (!had) {
-      const { purpose: _purpose, person, ...tags } = t;
+      const { purpose: _purpose, agent: _agent, person, ...tags } = t;
       out.set(key, {
         ...item,
         id: key,
@@ -192,9 +185,11 @@ function upkeep(items: ActivityItem[]): ActivityItem[] {
 function filled(item: ActivityItem, calls: UsageRecord[], costs: boolean): ActivityItem {
   const by = new Map<string, number>();
   for (const call of calls) {
+    // A model's: what it searched with isn't.
+    if (call.type !== "llm") continue;
     by.set(
       call.subject,
-      (by.get(call.subject) ?? 0) + (priceOf(call) ?? 0) * 1e9 +
+      (by.get(call.subject) ?? 0) + (call.price ?? 0) * 1e9 +
         (call.quantities.input ?? 0) + (call.quantities.output ?? 0),
     );
   }
@@ -216,14 +211,13 @@ function filled(item: ActivityItem, calls: UsageRecord[], costs: boolean): Activ
       ...(paid ? { paid } : {}),
     },
     calls: calls.map((r) => {
-      const price = priceOf(r);
       const saved = r.saved && (costs ? r.saved : { price: r.saved.price });
       return {
         _id: r._id,
-        meter: r.meter,
+        type: r.type,
         subject: r.subject,
         quantities: r.quantities,
-        ...(price !== undefined ? { price } : {}),
+        ...(r.price !== undefined ? { price: r.price } : {}),
         ...(costs && r.cost !== undefined ? { cost: r.cost } : {}),
         ...(saved && Object.values(saved).some((v) => v !== undefined) ? { saved } : {}),
         ...(r.unpriced?.length ? { unpriced: r.unpriced } : {}),
@@ -239,12 +233,12 @@ function kinds(base: Filter, categories: Categories) {
   const agents = categories.agents ?? [];
   const computers = categories.computers ?? [];
   const apps = categories.apps ?? [];
-  const meter = (meters: string[]) => ({ meter: { $in: meters } });
+  const type = (types: string[]) => ({ type: { $in: types } });
   const and = (...parts: Filter[]): Filter => ({ $and: [base, ...parts] });
   return {
     turn: [and({ "tags.turn": { $exists: true } }), { turn: "$tags.turn" }],
     model: [
-      and(meter(agents), { "tags.turn": { $exists: false } }),
+      and(type(agents), { "tags.turn": { $exists: false } }),
       {
         thread: "$tags.thread",
         agent: "$tags.agent",
@@ -256,7 +250,7 @@ function kinds(base: Filter, categories: Categories) {
       },
     ],
     session: [
-      and(meter(computers), { "tags.session": { $exists: true } }),
+      and(type(computers), { "tags.session": { $exists: true } }),
       {
         computer: "$tags.computer",
         session: "$tags.session",
@@ -266,7 +260,7 @@ function kinds(base: Filter, categories: Categories) {
       },
     ],
     computer: [
-      and(meter(computers), { "tags.session": { $exists: false } }),
+      and(type(computers), { "tags.session": { $exists: false } }),
       {
         computer: "$tags.computer",
         subject: "$subject",
@@ -275,15 +269,30 @@ function kinds(base: Filter, categories: Categories) {
         day,
       },
     ],
-    app: [and(meter(apps)), {
+    app: [and(type(apps)), {
       app: "$tags.app",
       space: "$tags.space",
       person: "$tags.person",
       day,
     }],
+    plugin: [
+      and({
+        type: { $nin: [...agents, ...computers, ...apps] },
+        "tags.plugin": { $exists: true },
+      }),
+      {
+        plugin: "$tags.plugin",
+        space: "$tags.space",
+        person: "$tags.person",
+        day,
+      },
+    ],
     other: [
-      and({ meter: { $nin: [...agents, ...computers, ...apps] } }),
-      { meter: "$meter", subject: "$subject", person: "$tags.person", day },
+      and({
+        type: { $nin: [...agents, ...computers, ...apps] },
+        "tags.plugin": { $exists: false },
+      }),
+      { type: "$type", subject: "$subject", person: "$tags.person", day },
     ],
   } as Record<ActivityKind, [Filter, Record<string, unknown>]>;
 }
@@ -299,15 +308,17 @@ export async function activity(
   costs: boolean;
 }> {
   const { all, costs, mine } = await sight(ctx);
+  if (!costs) pricesOnly(input);
   const limit = input.limit ?? 30;
   const categories = categoriesOf(ctx);
-  // Uses only (adjustments correct a rating; they aren't things done); yours unless you run it.
+  // Things done only, not corrections or calls that failed; yours unless you run it.
   const base: Filter = {
-    ...byMeters(input.filter ?? {}, categories),
-    kind: { $exists: false },
+    ...byTypes(input.filter ?? {}, categories),
+    corrects: { $exists: false },
+    failed: { $exists: false },
     ...mine,
   };
-  // The ledger is read as the system, within what the caller sees.
+  // Uses are read as the system, within what the caller sees.
   const usage = ctx.as().db.collection<UsageRecord>("usage");
   const found = upkeep(
     (await Promise.all(
@@ -345,6 +356,7 @@ export async function activity(
     "tags.space": items.map((item) => item.tags.space),
     "tags.computer": items.map((item) => item.tags.computer),
     "tags.app": items.map((item) => item.tags.app),
+    "tags.plugin": items.map((item) => item.tags.plugin),
   });
   return { items, more: found.length > limit, names, all, costs };
 }

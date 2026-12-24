@@ -6,13 +6,16 @@
  * caller manages it (`manage`, who installs there). Without: the caller's own,
  * wherever they work, and the org's; and `admin`, whether they install for the
  * whole org. And `callback`, the redirect URI to register an app's own client
- * with (for a server that registers none itself). Never a token or a secret.
+ * with (for a server that registers none itself). Each integration says what
+ * the caller lets agents do with it without asking (`allowed`). Never a token
+ * or a secret.
  * Unrecorded.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
 import { may, must, namesFor } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
+import { letBy } from "../lib/ask.ts";
 import { mayChange, servers } from "../lib/catalog.ts";
 import { ORG, runsTheOrg, SELF } from "../lib/policy.ts";
 import { connectionsFor, integrations } from "../lib/status.ts";
@@ -114,8 +117,12 @@ export default defineAction({
     const catalog = (await ctx.call<{ space: string }[]>("mcp.servers", {}))
       .filter((entry) => !space || entry.space === space || entry.space === ORG);
     const callback = appAddress(settingsOf(ctx), CALLBACK_PATH);
+    const lets = await letBy(ctx);
     return {
-      integrations: await integrations(ctx, space, found),
+      integrations: (await integrations(ctx, space, found)).map((row) => {
+        const allowed = lets.get(row.server ?? row.connection!);
+        return allowed ? { ...row, allowed } : row;
+      }),
       connections: rows,
       manage: space ? await may(ctx, "manage", space) : false,
       admin: await runsTheOrg(ctx),

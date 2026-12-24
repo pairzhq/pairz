@@ -286,7 +286,7 @@ async function modelsShown(
     return tokens;
   };
   const keyOf = (id: string, agent: string) => typical ? `${id} ${agent}` : id;
-  // Every model each tries that's on the app's keys, when there's a ledger, each call asked once.
+  // Every model each tries that's on the app's keys, with the usage feature, each asked once.
   const charged = lists.map((list) =>
     ctx.resources.usage ? list.filter((entry) => !known.get(entry.id)?.ownKey) : []
   );
@@ -304,7 +304,7 @@ async function modelsShown(
         const slash = id.indexOf("/");
         const from = declared[id.slice(0, slash)]?.catalog;
         return {
-          meter: "llm",
+          type: "llm",
           subject: id,
           catalog: `${typeof from === "string" ? from : id.slice(0, slash)}${id.slice(slash)}`,
           quantities: callOf(agent)!,
@@ -430,7 +430,8 @@ export async function shownAt(
       ...(kinds[kind].base ? { base: kinds[kind].base } : {}),
       agents: Object.entries(agents)
         .filter(([name, def]) =>
-          kindOf(ctx, name, def.like, kinds) === kind && agents[name].default
+          // The agent a kind of work is named for, whatever brings it to the team, and the usual ones.
+          kindOf(ctx, name, def.like, kinds) === kind && (kinds[name] || agents[name].default)
         )
         .map(([name, def]) => ({
           agent: name,

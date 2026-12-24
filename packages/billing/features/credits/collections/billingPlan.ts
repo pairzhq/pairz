@@ -34,8 +34,8 @@ interface PlanFields {
     credits?: { once?: number; monthly?: number; perSeat?: number; [field: string]: unknown };
     // The price list that applies (`resources.priceLists`); none: the app's.
     prices?: string;
-    // The month's limit it starts with, per seat; none: the app's.
-    budget?: { perSeat?: number; [field: string]: unknown };
+    // The month's limit it starts with, flat and per seat; none: the app's.
+    budget?: { monthly?: number; perSeat?: number; [field: string]: unknown };
     // Which orgs may be on it (`personal`, `team`); none: any.
     for?: "personal" | "team";
     // The model tier its agents use while the org hasn't chosen one.

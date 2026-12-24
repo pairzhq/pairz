@@ -12,7 +12,7 @@ const commands: Commands = {
       const all = rest === "all" || !thread;
       const totals = await term.runtime.query<PriceTotals[]>("usage.totals", {
         filter: all ? {} : { "tags.thread": thread },
-        by: ["meter", "subject"],
+        by: ["type", "subject"],
       });
       await term.show("usage.totals", {
         totals,

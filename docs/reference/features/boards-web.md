@@ -21,11 +21,12 @@ import { boardsWeb } from "@pairz/work/web";
   what a board is for and one made in a click. Beside a chat (the side panel), the same, compact:
   columns stacked.
 - **A board's page** (`/board/<id>`, kind `board`; `?card=` opens a card): its name renamed in
-  place, what it's for, filters (owner, label, words), "New card", and its columns side by side,
-  cards dragged within and across them by pointer (touch too) or moved by keyboard, a quick add at
-  each column's foot, columns added, renamed, moved and removed.
-- **A card's details:** a dialog (a sheet on a phone): its title, column, owner, labels, due date
-  and Markdown description, deleting it.
+  place, what it's for, its fields (set in a sheet, from its menu), filters (owner, label, field,
+  words), "New card", and its columns side by side, cards dragged within and across them by pointer
+  (touch too) or moved by keyboard, a quick add at each column's foot, columns added, renamed, moved
+  and removed, each column's menu taking what other features add (`boardColumnItems`).
+- **A card's details:** a dialog (a sheet on a phone): its title, column, owner, labels, due date,
+  the board's own fields and Markdown description, deleting it.
 - **The command palette** (the web shell's `palette`): a board to go to, a new card on the one open,
   a new board.
 - **In a conversation** (chat's `toolViews`): an agent's call to a board's tool, as what it changed,
@@ -51,11 +52,13 @@ Its Views show on the web.
 
 - **On the web:** `board`, `board.inline`, `board.step`, `boards.palette`, `boards.tab`.
 - **What it adds to resources:** `palette` (`boards`), `spaceTabs` (`board`), `toolViews`
-  (`create_board`, `create_card`, `list_boards`, `move_card`, `read_board`, `update_card`).
+  (`create_board`, `create_card`, `list_boards`, `move_card`, `read_board`, `update_board`,
+  `update_card`).
 
 ## What it needs
 
-Nothing to set. It reads `boardsText`, resource kinds the app and other features fill.
+Nothing to set. It reads `boardColumnItems` and `boardsText`, resource kinds the app and other
+features fill.
 
 ## What it requires
 

@@ -17,7 +17,7 @@ import { Avatar, go, type PaletteGroup, type PaletteItem } from "../../../../hos
 import type { Invitation, Reached } from "../../contract.ts";
 import { inviteAbout, inviteTitle } from "./invite-dialog.tsx";
 import { archiveStep, leaveStep, newSpaceStep, renameStep } from "./steps.ts";
-import { spacePath, tabsOf } from "./tabs.ts";
+import { newPath, spacePath, tabsOf } from "./tabs.ts";
 import { apart, aRole, ownersOf, spaceName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
@@ -178,7 +178,7 @@ export const spacesPaletteView = (
       label: say("newSpaceMore"),
       icon: "plus",
       keywords: keywords("keysNewSpace"),
-      step: newSpaceStep(call),
+      step: newSpaceStep(call, (space) => go(newPath(space._id, ctx.resources.spaceStarts))),
     }],
   });
   return groups;

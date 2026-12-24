@@ -7,9 +7,9 @@
  *
  * - before it's made, is refused once the line's day is spent (or closed):
  *   a turn's tool loop stops there (`contact.budget`);
- * - once made, is priced as the usage ledger prices it (`usage.quote`) and
+ * - once made, is priced as the usage feature prices it (`usage.quote`) and
  *   charged to the line's day, the visitor's hold with it (`contact.spent`).
- *   Use nothing prices (the ledger has no price for its model, or pricing
+ *   Use nothing prices (the books have no price for its model, or pricing
  *   failed) closes the line for the day, said in the log as it does: a
  *   budget that can't be counted holds nothing.
  *
@@ -35,10 +35,12 @@ function budgeted(ctx: UseContext) {
 }
 
 async function used(ctx: UseContext, use: ModelUse): Promise<void> {
+  // Nothing said how much a call that failed used: nothing to charge.
+  if (use.failed) return;
   const on = budgeted(ctx);
   if (!on) return;
   const price = await on.call<{ price: number | null }>("usage.quote", {
-    meter: use.meter,
+    type: use.type,
     subject: use.subject,
     ...(use.catalog ? { catalog: use.catalog } : {}),
     quantities: Object.fromEntries(

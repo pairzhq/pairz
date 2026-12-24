@@ -11,7 +11,7 @@ export default defineAction({
   record: false,
   run: async (ctx, input: {
     uses: {
-      meter: string;
+      type: string;
       subject: string;
       catalog?: string;
       quantities: Record<string, number>;
@@ -21,7 +21,7 @@ export default defineAction({
     const charges = await chargesOf(ctx) ?? {};
     return await Promise.all(input.uses.map(async (use) => {
       const rated = await rate(ctx, {
-        meter: use.meter,
+        type: use.type,
         subject: use.subject,
         ...(use.catalog ? { catalog: use.catalog } : {}),
         quantities: nonzero(use.quantities),

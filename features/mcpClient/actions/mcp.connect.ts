@@ -17,6 +17,7 @@ import { must } from "../../spaces/contract.ts";
 import type { McpConnected, McpPending } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import { add, modeOf, open, servers, visible } from "../lib/catalog.ts";
+import { keyOf } from "../lib/header.ts";
 import { reachable } from "../lib/http.ts";
 import { ORG, SELF } from "../lib/policy.ts";
 import { open as session, type Unauthorized } from "../lib/rpc.ts";
@@ -118,8 +119,9 @@ export default defineAction({
     };
     // The whole check, lookup and all: the org's yes was for a server, not wherever its name leads.
     await reachable(new URL(doc.url), settings);
-    const { token } = input;
+    const token = keyOf(input.token);
     if (token) {
+      if (entry.header) doc.header = entry.header;
       doc.tokens = await seal(settings.key, _id, { access: token, account: "pasted" });
     }
     // Where the person signs in. A sign-in server that registers no clients by
@@ -140,6 +142,7 @@ export default defineAction({
         url: doc.url,
         fetch: guarded(ctx, settings),
         token,
+        header: doc.header,
         maxBytes: settings.maxBytes,
       });
       const found = await listed(ctx, entry.name, opened).finally(() => opened.close());

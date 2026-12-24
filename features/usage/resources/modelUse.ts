@@ -1,7 +1,7 @@
-/** The ledger hears every model call (it plugs into the models feature's `modelUse`) and records it rated. */
+/** Every model call's use, rated and kept: usage plugs into the models feature's `modelUse`. */
 import type { UseListener } from "../../models/contract.ts";
-import { recordUse } from "../lib/use.ts";
+import { use } from "../lib/use.ts";
 
-const ledger: UseListener = { used: recordUse };
+const usage: UseListener = { used: use };
 
-export default { ledger };
+export default { usage };

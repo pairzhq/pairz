@@ -1,3 +1,360 @@
+## Unreleased
+
+### Added
+
+- **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
+  its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
+  store made before gains the column and its index as it opens. A store of your own implements both,
+  `at` on an emitted event, and `Transaction.clear(collection)`: the conformance tests in
+  `stores/tests/usage.test.ts` say what each does.
+- **Work says what it used, on its own event.**
+  `ctx.use({ type, subject, quantities, cost?, price? })` puts an entry on the event the work ends
+  with: the nearest recorded Action's `action.completed` or `action.failed`, or one `job.used` event
+  for work outside any. A transaction that rolls back keeps the entry on the event of its failure.
+  It's one line in the job's memory: no call to the owner. Entries are tagged with the agent,
+  person, space and thread from the actor. `use(ctx, …)` from `pairz/features/usage/contract` rates
+  a use first. `ctx.emit(type, data, { usage })` puts entries on an event of yours. New guide:
+  [usage and billing](docs/guides/usage-and-billing.md).
+- **A correction, or a refund:** `usage.correct { entry, price?, cost?, reason? }`, for platform
+  staff and the system, once per use. The use stays as it was, and the difference is an entry of its
+  own (`corrects`) on a `usage.corrected` event, with the use's tags.
+- **A Processor hears what's used** with `where: { usage: { $exists: true } }`.
+- **Installed plugins change, and go** (`@pairz/plugins`). `plugin.update` brings one to the version
+  the app offers: what nobody changed is replaced, what someone changed stays with the plugin's own
+  offered beside it (`take`), and one that reaches or charges more waits for a yes to that version
+  (`confirm`). `plugin.remove` takes away what it added, prices first; boards, cards, documents and
+  chats stay, and the next install finds its boards. Both have screens in a space's Toolbox. See
+  [plugins](docs/guides/plugins.md#another-version).
+- **A search belongs to its agent and turn:** it's tagged as the turn's model calls are, and shows
+  in the turn's activity.
+- **Boards have fields of their own** (`@pairz/work`). A board says what each card holds (text, a
+  number, a date, a choice, a checkbox or a link), when it's made or later, from its menu's
+  "Fields…". Cards show and edit them, two show on the board, and it filters by choices, checkboxes
+  and words. Taking a field off keeps the cards' values, and bringing it back shows them. A required
+  field is needed for a card to leave the first column. Agents name fields as they do columns, and
+  change them with a new tool, `update_board`. Boards and cards from before open as they were.
+- **Features can say what they use on a board** (`boardUses`, a resource): taking off a column or a
+  field that's in use is refused as `in_use`, naming what uses it, until it's confirmed. And they
+  can add to a column's menu on the web (`boardColumnItems`).
+- **Plugins (`@pairz/plugins`).** Things that go together (skills, agents, boards, routines,
+  integrations) are installed in a space in one step. A plugin is a folder of text: `plugin.json`,
+  its skills and its agents. An app offers it in its `plugins` resource, and those who manage a
+  space install it from Toolbox → Plugins, after seeing what it adds, reaches and charges. Each part
+  is made as that person would by hand. Everything wrong with a plugin is said before anything is
+  made, and an install, an update or a removal is all done or not at all (one transaction; the whole
+  org's, one for each space). `check(plugin, appOf(runtime.describe()))` says the same in a test.
+  See [plugins](docs/guides/plugins.md).
+- **`runtime.describe()` lists every event type** (`events`): collections' changes, calls' lifecycle
+  and features' own.
+- **`frontMatter` and `parseSkillMd`** (`pairz/features/skills/contract`) read a `SKILL.md`.
+- **Price rules: charging for what happens.** A rule is data, a filter over events with a cost and a
+  price, and the owner applies it just before an event is saved, in the same commit. It adds an
+  entry of its own to the event's usage (a card finished takes $5), or changes the price of entries
+  that match (an agent's AI is free, and still shows what it cost). `once` charges one time for each
+  value of a field, whatever happens after. A price that can't be worked out marks the entry
+  `unpriced` and stops nothing. A formula is a number, a field, or their sum or product. The usage
+  feature declares the collection, `priceRule`. A collection of your own holds rules with `prices`,
+  a grant's name: only that grant and the system write it, and only the system reads it. See
+  [charging for what happens](docs/guides/usage-and-billing.md#charge-for-what-happens).
+- **Actions that make things for people may join a transaction** (`atomic: true`): those that make,
+  change and delete an agent, a skill, a board and a routine; `mcp.add`, with `later: true` for a
+  server nobody signs in to (`mcp.refresh` asks it for its tools after), `mcp.remove`,
+  `mcp.servers`, `member.remove`, `space.agent`, `space.roster` and `models.check`.
+- **A plugin's prices install** (`@pairz/plugins`), in an app with the usage feature. A plugin the
+  app offers itself may have them. One from anywhere else needs the platform's approval of that
+  exact version (`resources.directory.pluginApproved`), or isn't installed. A board's column or
+  field that a price reads isn't taken off without asking.
+- **What plugins charge shows by plugin:** on Billing ("Reviews: 4 cards, $20.00"), and on Usage as
+  a kind of its own, in the chart and the activity. Platform staff see charges that couldn't be
+  worked out, and what two plugins both priced (`usage.prices`).
+- **A limit on what nobody is charged for** (`@pairz/billing`). `uncharged: { limit, per: "month" }`
+  in the `billing` resource: the most an org may use in a month at a price of 0, by what it cost
+  you. At the limit only that stops, and what's charged for goes on. Those who run the org see how
+  much of it is used in Billing; staff see the dollars. Pairz sets no limit. `usage.charged` says
+  whether a use would be charged for, by price rules and your prices, and the query
+  `usage.uncharged` adds up what wasn't.
+- **A plan's budget can be flat:** `budget: { monthly }`, with or without `perSeat`.
+- **Any code can ask before it spends:** `maySpend(ctx, { type, subject, tags })` from
+  `pairz/features/models/contract`, and `unfunded(error)` for whether that's why something failed.
+- **Routines start when something happens.** Beside its times, a routine can start on an event of
+  its own space: `{ kind: "event", on: "card.updated", where: { … } }`, with a Processor's filter.
+  The app names the events that may, in the `routineEvents` resource. What the routine says of the
+  event's document is filled in (`{card.title}`), and its agent reads the whole of it, marked as
+  content. The same event never runs it twice, and `post: "card"` keeps one chat for each document.
+- **A routine can call a tool with no agent, or run another routine** (`tool`, `routine`). A tool
+  that needs a yes leaves its run waiting, and it goes on once it's given.
+- **Loops stop.** Work carries every routine that led to it, and one never starts from its own work,
+  through others, agents or jobs. Five in a row is the most, and events start each routine 200 times
+  an hour at most (`resources: { routines: { runsPerHour } }`).
+- **A routine paused by something else says why** (`routine.pause { why }`, `pausedFor`).
+- **A Processor may hear the events a resource names:** `on: { resource: "routineEvents" }`.
+- `bodyOf(response, most)` reads a response within a limit, as it does a request.
+- `pairz` exports `matches`, `checkFilter` and `valueAt`: a filter's reading, as Processors do it.
+- **A board's column starts work when a card enters it** (`@pairz/work`, `columnActions` and
+  `columnActionsWeb`, beside `boards` and Pairz's `routines`). "When a card enters", in a column's
+  menu: send a message to an agent, call a tool or run another routine, with the card's parts and
+  the board's fields filled in, in one chat for each card or wherever it should post. A column may
+  have several, each on or paused, with its runs and "Run now" about a card. Each is a routine of
+  the space, set up by those who may write there. A marked column has some.
+- **Taking off a column or a field that a routine uses asks first,** naming the routine. Taken off
+  anyway, or its board archived or deleted, the routine pauses and says why, and turns on again only
+  once the column is back or it starts on something else.
+- **`read_board` tells agents which columns start work** when a card enters them, and what.
+- **For features:** a `boardUses` entry may say that a column `starts` it. A `boardColumnItems`
+  entry may mark columns (`marks`). `gone` on a `routineEvents` entry says when what a routine
+  answers to is gone, and the View `routine.form` is the form a routine is made with, where a
+  feature says what starts it (`RoutineFormHints`).
+- **An integration's tools ask first.** A tool that may change something (its server doesn't say it
+  only reads) now waits for its person's yes, on a card in the chat: once, in this conversation, for
+  this routine, always, or no. Until now the page said so and the tool ran anyway. What you let
+  agents do is listed on the integration's page, where you take it back, and is forgotten when the
+  integration is removed or moves to another address.
+- **Which integrations an agent may use.** An agent's `integrations` lists them, on its page too:
+  all when it isn't there, none when it's empty. It holds where tools are listed and where they're
+  called.
+- **Agents from outside.** An agent made with `outside: true` reads nothing of its person's Personal
+  space or personal memories, uses only the integrations on its list, gets no computers, and writes
+  only in the conversation it's in. What it hands to another agent is held to the same. A tool says
+  it's not for them with `outside: false`. See
+  [Agents](docs/guides/agents.md#an-agent-from-outside).
+- **What an integration's tools use.** `mcp.add` takes `usage`: for each tool, what it uses and
+  which numbers of its answers say how much. They go on the call's event as usage. A price its
+  server sends is ignored.
+- **`agentPanels`:** a feature adds its part to an agent's page (`@pairz/team`).
+- **What a new org starts with** (`@pairz/plugins`). `pluginDefaults: { org: "crew" }` names the
+  plugin that's installed by itself as a new org first opens. In an org made from a partner's link
+  it's the partner's plugin instead, when the app offers it and it's approved for them. The first
+  page never waits for it, and one that fails is tried again. An org from before gets none by
+  itself.
+- **A plugin for the whole org,** installed once by its owners and admins (`plugin.install` with
+  `space: "*"`, or the org's page). Its skills and integrations are kept once, and its agents work
+  in every space and in new ones. A space turns it on for a board, routines and prices of its own.
+  Another version, and taking it away, cover every space. See
+  [for the whole org](docs/guides/plugins.md#for-the-whole-org).
+- **An org's own skills.** Its owners and admins make one with `skill.create { in: "*" }`: it's kept
+  once, and the agents of every space read it. Someone from outside doesn't, nor an agent working
+  for them. For features, `org: true` in the `shared` resource does the same for a collection.
+- **An app's own team can be a plugin.** Its agents stay in code, with their ids, prompts and
+  models: the plugin only `uses` them, and each says `default: false`. The app names `plugin.adopt`
+  in its `upgrades`, and every org from before has the plugin as it is, without the agents it took
+  off its team. See [what a new org starts with](docs/guides/plugins.md#what-a-new-org-starts-with).
+- **A new space can start with a plugin.** Its page asks once it's named; "Start without one" is one
+  press. The plugin's agent then answers the space's new chats (`plugin.install` takes `answers`).
+- **The welcome has a step on what the org started with:** what it does, who came with it, what to
+  do first, and the other plugins there are. An app gives it its own title with
+  `welcome: { plugins: { title } }`.
+- **For features:** `orgTeams` names what else brings agents to the org's team, and `spaceStarts`
+  what a new space may start with.
+- **Plugins from outside** (`@pairz/plugins`). With `pluginImports: {}` in its resources, an app
+  lets those who manage a space bring a plugin written for Claude Code or Codex, a skill, or an MCP
+  server from the registry: `plugin.import` with its address. It's turned into a plugin of ours,
+  waits for the org's owners and admins, who read it whole and approve that exact copy and the tools
+  it may use, and is then installed like any other. It never has prices, and its agents are held to
+  less. A newer version waits for a yes of its own. A commit has to be in the repository's main
+  branch, since GitHub also answers for anyone's fork of it. See the guide's
+  [From outside](docs/guides/plugins.md#from-outside).
+- **A skill may have 200 files,** where it was 50 (`skill.create`, `skill.update`), and
+  `pairz/features/skills/contract` has `formatSkillMd`, which writes a SKILL.md.
+- **Finding MCP servers.** An app with many orgs keeps one copy of the MCP registry's list, read
+  again each hour (`mcpRegistry: {}` in the `directory` resource of `@pairz/directory`), and
+  `plugin.search` looks in it by words. Without one, a server is brought by its name. A server the
+  registry takes down leaves the search, isn't approved or installed any more, and the orgs that
+  have it are told.
+- **`mcp.look`** shows the tools of an MCP server to whoever decides on it: before it's installed,
+  as it tells anyone, or after, with those its entry doesn't let.
+- **An integration can say where its key goes.** `mcp.add` takes `header: { name, format }`, for an
+  MCP server that wants a key as `X-API-Key: …` or `Authorization: Token {key}`. A key pasted in
+  `mcp.connect` goes there, and nowhere else; without it, it's `Authorization: Bearer`, as before.
+  On the web, connecting one that takes a key asks for it. Another header, or none (`header: null`),
+  signs out those who gave a key for the old one. `headerProblem`, in the feature's contract, says
+  why a key can't go in one.
+- **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's
+  description, its language, whether it asks search engines not to list it (a robots meta or the
+  `X-Robots-Tag` header), its header, main and footer text, its forms with their fields and where
+  they send, its images with their descriptions, and every link with its words, its real address
+  (`tel:`, `mailto:` and `#` ones too) and where on the page it is. It comes in parts and counts
+  towards `readsPerTurn` as before.
+- **Partners and their links** (`@pairz/directory`). Staff make an org a partner in the console's
+  new Partners tab, with a link of its own, `/join/<name>`. Whoever signs up from it gets a personal
+  org that's the partner's, and so is the first team org they make. That's saved as the org is made
+  and never changes. An org's runtime asks who brought it, with the plugin to start from, the
+  plugins approved and the share agreed: `resources.directory.partner()`. An app may set the share
+  new partners start with (`directory.partners.terms`); Pairz has none of its own. New Actions:
+  `partner.create`, `partner.change`, `partner.end`, `partner.list`; `org.create` takes `partner`.
+- **Approving a plugin's prices** (`@pairz/directory`). Staff approve one exact version of a plugin
+  to set prices, by the hash of its content, in the console's new Plugins tab, and can take it back.
+  An org's runtime asks `resources.directory.pluginApproved({ plugin, version, hash })`. New
+  Actions: `pluginVersion.approve`, `pluginVersion.withdraw`, `pluginVersion.list`.
+- **A plan's refund or dispute is recorded** (`@pairz/billing`). It used to be left to staff: only
+  credits' were. The org is found by the invoice the charge paid. Each refund is a payment of its
+  own, with a negative amount, the payment it's `of` and the `part` that went back. The plan's
+  credits stay until they lapse, as when staff recorded it.
+- **A partner's share of each payment** (`payment.share`), for orgs a partner's link brought: in
+  dollars, on the terms of that moment. A refund takes back its part. The org's people never see it.
+  A refund staff record by hand says which payment it's of (`billing.pay`'s `of`), so the share goes
+  back with it.
+- **Paying partners** (`@pairz/directory`). The console's new Payouts tab shows what each month pays
+  each partner, worked out over every org it brought, less what was paid. Staff approve the exact
+  amounts, and each partner is paid once a month. Who said where a partner's money goes is on
+  record. Off until an app sets `directory.payouts` and `operations.shares`. See
+  [paying partners](docs/guides/many-orgs.md#paying-partners).
+- **`stripePayouts`** (`@pairz/billing`) sends them with Stripe's Global Payouts. It hasn't been run
+  against Stripe: it's written from the public documentation and tested with a stand-in.
+- **A Partner tab** in the settings of an org that's a partner: its link, its default plugin, its
+  customers counted, and what it earned.
+- **A section of the org's page may be for some orgs only:** `when`, on an `orgSettings` resource,
+  names the Action that says.
+- **`aggregateTenants`** (`pairz/stores/postgres`): one grouped question to many tenants of a schema
+  at once, each answered apart, for an app's own totals.
+
+### Changed
+
+- **What was used moves onto events, once,** the first time a store opens with this release: each
+  document of `usage` becomes a `usage.moved` event with its own date, in one transaction. Each
+  day's count, cost and price must come to what they were, or nothing changes and the app doesn't
+  start, with the day named. No Processor hears those events. 200,000 uses took about 6 seconds on
+  SQLite, and 300,000 about 34 on a busy PostgreSQL. **Back up first:** an earlier release opened on
+  the store afterwards finds no usage.
+- **Stopped work says how it ended.** Work stopped with `ctx.cancel` (a chat's Stop) hears it on
+  `ctx.signal`, writes nothing more, starts no other Action, and has a second to end. Its calls now
+  end on record as `action.failed` with code `cancelled`, with what they had used.
+- **A model call cut short is accounted for.** Anthropic and Gemini say what was used so far, and
+  that's charged. A call that fails, or is stopped, before its provider said leaves an entry marked
+  `failed`, with no quantities and no charge.
+- **Billing:** what's left of an org's credits and budget follows its saved events
+  (`billing.charged`, a Processor), a few milliseconds behind them. A correction gives credit back.
+- Usage rolls up by plugin too (`tags.plugin`), so closed days are closed again once, by the next
+  `usage.close`. Entries of type `plugin` are a category, `plugins`.
+- A Processor's failure (`processor.failed`, `processor.retried`) joins the log as every event does,
+  so a rule may be for it.
+- **At zero, everything that costs money stops** (`@pairz/billing`), whatever its price: summaries,
+  memory notes, transcription and embeddings too.
+  - Summaries wait and messages stay whole. The first message there's credit for has them written,
+    each once.
+  - Memory notes wait, and are written with the next message or a timer. `recall` goes by words.
+  - A voice message is sent without its text, and says why.
+  - What was finished at zero is owed, and the next credits pay it, as before.
+- **A summarizer that fails halfway** keeps the lines it wrote, so trying again doesn't pay for them
+  twice.
+- **Work an event started doesn't read its person's Personal space,** whoever's agent it is.
+- **What breaks for apps:** a routine's `text` and `agent` are optional in `routine.list` and its
+  events, since it may call a tool or run another routine instead. A run's `outcome` may also be
+  `running`, `done`, `waiting` or `refused`, and a run is written as it starts, then as it ended, so
+  `routineRun.created` no longer says how it went: listen to `routineRun.updated`.
+- **Work an event started uses no person's own app** (`mcpClient`). Whoever moves a card starts a
+  routine that runs as its maker, so it could use the maker's sign-ins. It now has only the
+  integrations with one account shared with the space, and those nobody signs in to. A routine that
+  an event starts can't be set up with a tool of anyone's own, and one that has it fails and says
+  so. Install the integration with one account for the space (`mode: "space"`) to use it there.
+  `routine.tools { event: true }` lists what one may call.
+- **A space's first channel is with whoever answers its new chats,** until someone writes in it. A
+  channel opened while its space had no agent is answered once it has one.
+- **An agent's prompt names only the agents who work where the chat is.** One that spoke in it and
+  has left the space since isn't listed as there.
+- A space's agents are listed with all of the app's before those people made.
+- **An agent of the org's team joins every space, or leaves them, in one write.** The log has a
+  `member.created` or `member.deleted` for each space, as before, and no `member.set` or
+  `member.remove` call.
+- **A payment's `amount` is what was paid**, after its coupon and before tax. A plan's was its price
+  before the coupon. Payments kept before stay as they were.
+- **A bank's inquiry about a charge takes no credits back.** It used to, for good. They go when the
+  money does.
+- **What's refunded and disputed is taken back once,** in any order, and never more than was paid. A
+  charge refunded to end an inquiry takes its credits back: it took none.
+- An org a partner brought isn't sold a plan by a Stripe seller in another currency with no `rate`,
+  as no org was sold credits: its partner's share is in dollars.
+- **Currencies with no cents, or with thousandths,** are counted as Stripe counts them. A payment of
+  1000 yen was kept as 10.
+- **A routine that others start does no more for its maker than they asked for.** A run its maker
+  didn't start, or of a routine someone else changed since, goes without the maker's Personal space
+  and own connected apps, as one an event starts does. Its page says so. An approval answered later,
+  a hand-over and the end of a job keep to the same.
+- **A card's words never become a command.** An input of a tool may be `literal`: a routine can't
+  fill it from a card (`{card.title}`). The terminal's, a job's and the browser's own are.
+- **Another version of a plugin also asks before** its routines start more often or on more, or an
+  integration goes from each person's account to one for everyone (`plugin.get`'s `asks.starts`).
+- **No space of a new org starts with nobody to answer** (`@pairz/plugins`). Where a partner's
+  plugin is only for a space, the app's own default is installed for the whole org beside it.
+
+### Fixed
+
+- **PostgreSQL loses no update to one made at the same moment.** An update no single statement makes
+  (`$setOnInsert`, `$min`, `$max`, `$mul`, a nested path such as `"by.day"`) read the document,
+  changed it and wrote it back with nothing held: of two at once, one could be lost. It now locks
+  what it reads until it commits, in the order other updates lock in. Updates made in one statement
+  are as they were.
+- **A yes for once isn't asked again** when the run it let was cut short and starts over.
+- **An ask that's taken back stays on the record**, answered no, instead of being deleted while
+  something was still waiting for it.
+- **Dropping the org's changes to one of the app's agents** (`agent.reset`) no longer takes the
+  agent out of the spaces it works in.
+- **A pasted key that can't be one is refused before it's sent,** without repeating it. One copied
+  with a line break failed with the key in the error.
+- **What a use cost is told to platform staff alone, however it's asked.** `usage.org`,
+  `usage.activity` and the `usage.totals` query took `cost`, `costs`, `saved` and `rated` to group
+  by or to filter on, from anyone: the key was the cost, or how many matched said it. They're
+  refused now to whoever sees only prices. Prices, and `saved.price`, are as they were.
+- **A use's time is kept in UTC** (`ctx.use`'s `at`), and one that's no time is refused. Another
+  clock's offset counted it on the wrong day.
+- **A page written to be slow no longer holds the process.** `read_page` took 9 seconds over 100 kB
+  of `<`, and 4 times that for each doubling, with nothing else running meanwhile, `timeout`
+  included. It now goes over a page once: about a second at most for 2 MB.
+- **`read_page` keeps what follows a plain `<`** ("if a < b" lost its text up to the next `>`), and
+  reads accented letters written as names (`&ccedil;`).
+- **PostgreSQL: commits at the same moment no longer deadlock** on the positions they save.
+- **The events that start routines show in the app's words.** Their titles, and what plugins say of
+  themselves (descriptions, first words, prices' titles), go through `sayText`: an app gives them in
+  another language as `"text.A card changes": "Um card muda"`.
+
+### What breaks for apps
+
+- `usage.record` and `ctx.record("usage", …)` are gone: say
+  `use(ctx, { type, subject, quantities })` (from `pairz/features/usage/contract`), or `ctx.use`.
+  Nothing writes `usage`.
+- `meter` is `type`: in entries, in `usage.totals`' filters and `by`, in `usage.quote`'s input, in a
+  `modelUse` listener's `use` and `may`, and in the attributes of the `pairz.usage.cost` and
+  `pairz.usage.price` metrics. Update the queries of dashboards.
+- `usage.rerate` is gone: new rates apply to new uses, and `usage.correct` puts one right. A
+  document's `kind: "adjustment"` and `adjusts` are an entry's `corrects`.
+- The `usage` resource's `spent`, and `billing.spent`, are gone: a Processor hears events with
+  usage.
+- `usage` takes no indexes: an app that adds one (`collections: { usage: { indexes } }`) doesn't
+  start until it's removed. SQL that read its rows in `nodes` finds none: read `events.usage`.
+- An entry's `_id` is `<event>#<n>`, and `usage:<old id>#0` for one that moved.
+- `usage` in a Processor's `where` is what the event used, no longer a field of its data by that
+  name.
+- New event types: `job.used`, `usage.moved` and `usage.corrected`. The types `job.*` and
+  `usage.moved` are the runtime's.
+- `failed` entries are listed by `usage.list` and heard by `modelUse` listeners (`failed: true`, no
+  quantities). Totals don't count them as uses.
+- A conversation's upkeep (summaries, memory notes, transcription) now names its agent
+  (`tags.agent`) when one's at work. Filter on `tags.purpose` to tell it apart.
+- Agents in a space are offered one more tool, `update_board`, which counts towards
+  `toolSearch.above`.
+- `free` is gone from the `billing` resource, and nothing replaces it: take it out.
+- The `spending` resource's check is told `{ type, subject, tags }` instead of `{ purpose }`, which
+  is `tags.purpose` now. It's asked before `embeddings` and `transcription` too, as are the
+  `modelUse` listeners' `may` for embeddings.
+- `chat.send` no longer fails with `transcription_failed` when the org can't spend.
+- Days of usage are rolled up again at the next `usage.close`; until then totals read the events.
+- An agent or a routine that uses an integration's tool without `readOnlyHint` now stops for a yes
+  the first time. "Yes, for this routine" or "Always" lets it go on by itself.
+- A skill in a list may have the source `"org"`, so a screen of yours that shows sources needs a
+  word for it. An agent's `default: false` now keeps it out of new spaces even when no other agent
+  is a default. With `@pairz/plugins`, a page's welcome gains its step: take it away with
+  `welcome: { plugins: null }`.
+- `App` (`@pairz/plugins/contract`, what `check` takes) has `kept`, the tools no agent from outside
+  may have: an app that writes one by hand, rather than with `appOf`, adds it.
+- `/join/…` is now the directory's, where an app with many orgs is served. A stand-in for the
+  directory passed to `directoryMember` needs `query` as well as `call` and `describe`.
+- Subscribe the Stripe webhook to two more events, `charge.dispute.funds_withdrawn` and
+  `charge.dispute.funds_reinstated`, and let each seller's restricted key read checkout sessions and
+  invoices. Without that, a refund answers 500 and Stripe sends it again for days.
+- Stop recording plans' refunds by hand: they would count twice.
+- An API key can't make, change or schedule a routine: a person does, signed in.
+- `agreed`, `hashes` and `said` of a `pluginInstall` are private: a query doesn't answer them.
+  `plugin.get` says what it charges.
+
 ## 1.0.0-rc.119 — 2026-12-23
 
 ### Added

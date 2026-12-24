@@ -3,11 +3,15 @@
 // file, and run `pairz gen --package --runtime runtime/mod.ts` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
+import resourceAgentPanels from "./resources/web/agentPanels.ts";
+import resourceAskViews from "./resources/web/askViews.ts";
 import resourceComposerNotes from "./resources/web/composerNotes.ts";
 import resourceOrgSettings from "./resources/web/orgSettings.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceUserMenu from "./resources/web/userMenu.ts";
 import viewConnectedTools from "./views/web/connected-tools.ts";
+import viewMcpAgent from "./views/web/mcp.agent.ts";
+import viewMcpAsk from "./views/web/mcp.ask.ts";
 import viewMcpComposer from "./views/web/mcp.composer.ts";
 import viewMcpOrg from "./views/web/mcp.org.ts";
 import viewMcpSpace from "./views/web/mcp.space.ts";
@@ -45,6 +49,8 @@ export const mcpClientWeb: Feature = defineFeature({
   name: "mcpClient-web",
   ...feature,
   resources: {
+    "agentPanels": resourceAgentPanels,
+    "askViews": resourceAskViews,
     "composerNotes": resourceComposerNotes,
     "orgSettings": resourceOrgSettings,
     "spaceTabs": resourceSpaceTabs,
@@ -52,6 +58,8 @@ export const mcpClientWeb: Feature = defineFeature({
   },
   views: {
     "connected-tools": viewConnectedTools,
+    "mcp.agent": viewMcpAgent,
+    "mcp.ask": viewMcpAsk,
     "mcp.composer": viewMcpComposer,
     "mcp.org": viewMcpOrg,
     "mcp.space": viewMcpSpace,

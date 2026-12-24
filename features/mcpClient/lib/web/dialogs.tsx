@@ -8,6 +8,8 @@
  *   who installs it, at the app's own sign-in page.
  * - In Profile, connecting one by its address makes it the person's own: a
  *   sign-in on the app's page, or an API key.
+ * - One that takes a key (its entry's `header`) asks for the person's, or lets
+ *   them sign in on the app's page instead.
  * - Setting one up gives its client id and secret (the secret is sealed by
  *   the server and never shown again), with the redirect URI to register.
  */
@@ -243,6 +245,56 @@ export function InstallDialog(
               ? say("installForEveryone")
               : say("install")}
           </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Connects one that takes a key with the person's own, sent once and sealed by the server. */
+export function KeyDialog(
+  { row, call, onSignIn, onClose, onDone }: {
+    row: McpIntegration;
+    call: Call;
+    onSignIn(): void;
+    onClose(): void;
+    onDone(): void;
+  },
+): ReactNode {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const token = text(new FormData(event.currentTarget), "token");
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await call("mcp.connect", { server: row.server, token });
+      onDone();
+    } catch (error) {
+      setProblem(problemOf(error, say("failedAction")));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      busy={busy}
+      title={say("keyTitle", { name: row.name })}
+      description={say("keyNote")}
+    >
+      {problem ? <Notice tone="destructive" role="alert">{problem}</Notice> : null}
+      <form className="mcp-form" onSubmit={(event) => void submit(event)}>
+        <Field label={say("apiKeyField")} hint={say("sealedHint")}>
+          {(control) => (
+            <Input {...control} name="token" type="password" required autoComplete="off" />
+          )}
+        </Field>
+        <div className="mcp-form-foot">
+          <Button variant="ghost" onClick={onSignIn}>{say("signInInstead")}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{say("connect")}</Button>
         </div>
       </form>
     </Dialog>

@@ -9,6 +9,7 @@
  */
 import { failure, type RouteContext, type Runtime, throughFront } from "pairz";
 import { baseOf, CURRENT, onBehalf, orgsOf } from "./http.ts";
+import { broughtBy } from "./partners.ts";
 import type { OrgInfo } from "./settings.ts";
 import { HANDOFF, reportDue, signHandoff } from "./state.ts";
 
@@ -100,9 +101,12 @@ export async function enter(
   return answered;
 }
 
-/** The org someone goes back to: the one they were in last (not `not`), or their own, made now. */
+/**
+ * The org someone goes back to: the one they were in last (not `not`), or their own, made now
+ * (the partner's whose link brought their browser, if one did).
+ */
 export async function landing(
-  runtime: Pick<Runtime, "call">,
+  { runtime, cookies }: Pick<RouteContext, "runtime" | "cookies">,
   person: string,
   name: string,
   not?: string,
@@ -117,6 +121,7 @@ export async function landing(
     name,
     kind: "personal",
     by: person,
+    ...broughtBy(cookies),
   });
   return org;
 }

@@ -25,11 +25,20 @@ import {
   Time,
 } from "../../../../hosts/web/mod.ts";
 import type { Team } from "../../../chat/contract.ts";
-import type { Listed } from "../../collections/routine.ts";
-import { describe, localZone, soon } from "../schedule.ts";
+import type { Listed, Starts } from "../../collections/routine.ts";
+import { localZone, soon } from "../schedule.ts";
 import { DeleteRoutine } from "./delete.tsx";
 import { NewRoutine } from "./new.tsx";
-import { type Example, EXAMPLES, routinePath, standingOf, threadPath } from "./routines.ts";
+import {
+  type Example,
+  EXAMPLES,
+  routinePath,
+  standingOf,
+  threadPath,
+  whenSaid,
+  WRONG,
+} from "./routines.ts";
+import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -47,14 +56,19 @@ export function useNow(): number {
   return now;
 }
 
+/** How a last run went, in a word. */
+const lastSaid = (outcome: NonNullable<Listed["last"]>["outcome"]) =>
+  outcome === "waiting" ? say("waiting") : WRONG.includes(outcome) ? "Failed" : "Ran";
+
 export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   const routines = ctx.db.collection("routine").query<Listed[]>("list", { in: space }).value;
   const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const compact = ctx.hints.mode === "panel";
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
-  if (!routines || !team || !places) {
+  if (!routines || !team || !places || !starts) {
     return (
       <div className="routines" aria-busy="true">
         {style}
@@ -72,6 +86,7 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         writes={!!place?.can?.includes("write") && !place.archived}
         routines={routines}
         team={team}
+        starts={starts}
         compact={compact}
         call={ctx.call}
       />
@@ -80,13 +95,14 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
 };
 
 function Routines(
-  { space, where, writes, routines, team, compact, call }: {
+  { space, where, writes, routines, team, starts, compact, call }: {
     space: string;
     where: string;
     /** Whether the person may make routines here. */
     writes: boolean;
     routines: Listed[];
     team: Team;
+    starts: Starts[];
     compact: boolean;
     call: Call;
   },
@@ -99,8 +115,10 @@ function Routines(
   const here = localZone();
   const named = (id: string) => team.agents[id]?.name || id;
   const make = (example?: Example) => setMaking({ ...(example ? { example } : {}) });
+  // Those that go on by themselves first: on time, by when; then those events start.
+  const over = (r: Listed) => !!r.paused || (!r.next && r.schedule.kind !== "event");
   const sorted = [...routines].sort((a, b) =>
-    Number(!!a.paused || !a.next) - Number(!!b.paused || !b.next) ||
+    Number(over(a)) - Number(over(b)) || Number(!a.next) - Number(!b.next) ||
     (a.next ?? "").localeCompare(b.next ?? "") || a.name.localeCompare(b.name)
   );
 
@@ -117,6 +135,8 @@ function Routines(
           <NewRoutine
             space={space}
             team={team}
+            others={routines}
+            starts={starts}
             {...(making.example ? { example: making.example } : {})}
             call={call}
             done={(routine) => {
@@ -173,6 +193,7 @@ function Routines(
     const standing = standingOf(r);
     const zone = "timezone" in r.schedule ? r.schedule.timezone : here;
     const next = r.next && !r.paused ? new Date(r.next) : undefined;
+    const byEvent = r.schedule.kind === "event";
     const quiet = standing.key === "paused" || standing.key === "done";
     const items: (MenuItem | "separator")[] = [
       { label: "Open", icon: "external", href: routinePath(r._id) },
@@ -185,11 +206,12 @@ function Routines(
         : []),
       ...(r.editable
         ? [
-          {
+          // What an event starts runs about something: again, from its page.
+          ...(byEvent ? [] : [{
             label: "Run now",
             icon: "play" as const,
             onSelect: () => void runNow(r),
-          },
+          }]),
           { label: "Edit", icon: "pencil" as const, href: routinePath(r._id, true) },
           r.paused
             ? {
@@ -221,12 +243,20 @@ function Routines(
     return (
       <li key={r._id} className="routines-item" data-fresh={fresh === r._id || undefined}>
         <div className="routines-row" data-quiet={quiet || undefined}>
-          <Avatar
-            name={named(r.agent)}
-            kind="agent"
-            icon={team.agents[r.agent]?.icon}
-            size={compact ? 28 : 34}
-          />
+          {r.agent
+            ? (
+              <Avatar
+                name={named(r.agent)}
+                kind="agent"
+                icon={team.agents[r.agent]?.icon}
+                size={compact ? 28 : 34}
+              />
+            )
+            : (
+              <span className="routines-row-mark">
+                <Icon name={r.tool ? "tool" : "refresh"} size={17} />
+              </span>
+            )}
           <span className="routines-row-text">
             <span className="routines-row-name">
               {/* The whole row opens it; what's linked inside, its chat. */}
@@ -234,7 +264,12 @@ function Routines(
               {standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
             </span>
             <span className="routines-row-when">
-              {describe(r.schedule, { here })} · asks <b>{named(r.agent)}</b>
+              {whenSaid(r.schedule, starts, { here })} ·{" "}
+              {r.tool ? say("usesTool", { tool: r.tool.name }) : r.routine ? say("runsRoutine") : (
+                <>
+                  asks <b>{named(r.agent!)}</b>
+                </>
+              )}
             </span>
             {next
               ? <span className="routines-row-soon">Next {soon(next, zone, { now })}</span>
@@ -248,7 +283,9 @@ function Routines(
                   <strong title={next.toLocaleString()}>{soon(next, zone, { now })}</strong>
                 </>
               )
-              : <span>{r.paused ? "Paused" : "Not set to run"}</span>}
+              : byEvent && !r.paused
+              ? null
+              : <span title={r.pausedFor}>{r.paused ? "Paused" : "Not set to run"}</span>}
             {r.last
               ? r.last.thread
                 ? (
@@ -258,20 +295,20 @@ function Routines(
                     href={threadPath(r.last.thread, space)}
                     title="Open the chat it posted in"
                   >
-                    {r.last.outcome === "sent" ? "Ran" : "Failed"} <Time at={r.last.at} long />
+                    {lastSaid(r.last.outcome)} <Time at={r.last.at} long />
                     <Icon name="chat" size={12} />
                   </a>
                 )
                 : (
                   <span className="routines-row-last" data-tone={r.last.outcome}>
-                    {r.last.outcome === "sent" ? "Ran" : "Failed"} <Time at={r.last.at} long />
+                    {lastSaid(r.last.outcome)} <Time at={r.last.at} long />
                   </span>
                 )
               : null}
           </span>
         </div>
         <span className="routines-row-actions">
-          {r.editable && !compact
+          {r.editable && !compact && !byEvent
             ? (
               <IconButton
                 icon="play"

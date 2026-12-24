@@ -40,9 +40,9 @@ features: [models, chat, ...access, team, app];
 
 It keeps 1 collection, on the record: every change to it is an event.
 
-| Collection | Kept as   | Fields                                                                                                     |
-| ---------- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `agent`    | documents | `at`, `by`, `description`, `effort`, `icon`, `in`, `instructions`, `like`, `model`, `name`, `off`, `tools` |
+| Collection | Kept as   | Fields                                                                                                                                |
+| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent`    | documents | `at`, `by`, `description`, `effort`, `icon`, `in`, `instructions`, `integrations`, `like`, `model`, `name`, `off`, `outside`, `tools` |
 
 The access rules cover `agent`: each document is in a space, and only those who reach the space
 reach it.
@@ -57,11 +57,12 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 8 Actions, people may call 7; agents may call 2; contacts and someone signed out may call
+Of its 9 Actions, people may call 8; agents may call 3; contacts and someone signed out may call
 none.
 
 | Action          | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                     |
 | --------------- | ------ | ----- | ------- | ------ | --- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `agent.brought` | yes    | yes   | no      | no     | yes | yes     | The app's agents on the org's team, and those it took off.                                                       |
 | `agent.create`  | yes    | no    | no      | no     | no  | no      | Makes an agent, where you say; it's called by a name made from what it's shown as.                               |
 | `agent.delete`  | yes    | no    | no      | no     | no  | no      | Removes an agent people made from everywhere it works, or takes one of the app's off the org's team.             |
 | `agent.draft`   | yes    | yes   | no      | no     | yes | yes     | Writes instructions for an agent from its name and what it should do.                                            |
@@ -81,16 +82,17 @@ Only the app's own code calls `agent.define`: its features, its schedules and th
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action          | Required              | Optional                                                                                |
-| --------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `like`, `model`, `tools` |
-| `agent.define`  | `names`               |                                                                                         |
-| `agent.delete`  | `agent`               |                                                                                         |
-| `agent.draft`   | `description`, `name` | `model`                                                                                 |
-| `agent.reset`   | `agent`               |                                                                                         |
-| `agent.restore` | `agent`               |                                                                                         |
-| `agent.sketch`  | `asked`               | `kinds`                                                                                 |
-| `agent.update`  | `agent`               | `description`, `effort`, `icon`, `instructions`, `like`, `model`, `name`, `tools`       |
+| Action          | Required              | Optional                                                                                                           |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `agent.brought` | nothing               |                                                                                                                    |
+| `agent.create`  | `name`                | `description`, `effort`, `from`, `icon`, `in`, `instructions`, `integrations`, `like`, `model`, `outside`, `tools` |
+| `agent.define`  | `names`               |                                                                                                                    |
+| `agent.delete`  | `agent`               |                                                                                                                    |
+| `agent.draft`   | `description`, `name` | `model`                                                                                                            |
+| `agent.reset`   | `agent`               |                                                                                                                    |
+| `agent.restore` | `agent`               |                                                                                                                    |
+| `agent.sketch`  | `asked`               | `kinds`                                                                                                            |
+| `agent.update`  | `agent`               | `description`, `effort`, `icon`, `instructions`, `integrations`, `like`, `model`, `name`, `tools`                  |
 
 Agents act through its tool, as whoever they work for:
 
@@ -118,8 +120,7 @@ You set it in `resources.team`.
 | ------------------------ | -------- | -------- | ----------------------------------------------------------------- |
 | `team.instructionsLimit` | `number` | no       | How long an agent's instructions may be, in characters (100,000). |
 
-It also reads `agents`, `model`, `roster` and `tools`, resource kinds the app and other features
-fill.
+It also reads `agents`, `model` and `tools`, resource kinds the app and other features fill.
 
 ## What it requires
 

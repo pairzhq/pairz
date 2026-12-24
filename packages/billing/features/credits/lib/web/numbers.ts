@@ -7,6 +7,7 @@
  * or running low; how far along the month's budget is; an amount as typed; and
  * whether what was just paid has landed. Only prices: never a cost or a fee.
  */
+import type { PluginCharges } from "../charged.ts";
 
 const MINUS = "−";
 const DAY = 86_400_000;
@@ -32,6 +33,8 @@ export type PaymentRow = {
   amount: number;
   currency: string;
   purpose: string;
+  /** The payment it takes back, or gives back. */
+  of?: string;
   credits?: number;
   note?: string;
   fee?: number;
@@ -116,11 +119,27 @@ export type BillingState = {
   debt?: number;
   waived?: boolean;
   month?: Month;
+  /** How much is used of what the org isn't charged for, 0 to 1; what it cost, to staff alone. */
+  uncharged?: { share: number; cost?: number; limit?: number };
+  /** What plugins charged this month. */
+  plugins?: PluginCharges[];
   history?: CreditRow[];
   payments?: PaymentRow[];
   pay?: Pay | null;
   plans?: Record<string, Terms>;
 };
+
+/** So many of what a plugin charged for: "4 cards", "1 card"; "4 charges" of nothing in particular. */
+export function countSaid(count: number, of = "charge"): string {
+  // A kind of document by its name in the code: `purchaseOrder` is a purchase order.
+  const one = of.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  const many = /[^aeiou]y$/.test(one)
+    ? `${one.slice(0, -1)}ies`
+    : /(s|x|z|ch|sh)$/.test(one)
+    ? `${one}es`
+    : `${one}s`;
+  return `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+}
 
 /** Dollars to the cent: "$1,234.50", "$0.00"; "<$0.01" for crumbs; a minus sign below zero. */
 export function money(n: number): string {

@@ -3,12 +3,13 @@
  * many answers them, one with one org answers none; an org changed in the
  * page asks again), the org page's sections (from the features that add them)
  * in order and for whom, someone's standing in a word, and staff's console
- * searched and filtered, with its gift codes.
+ * searched and filtered, with its gift codes and partners.
  */
 import { assert, assertEquals } from "@std/assert";
 import { orgsChanged } from "pairz/features/web-shell/contract";
 import { asStaff, currentOrg, loadOrgs, orgName, type Orgs, refreshOrgs } from "../lib/web/orgs.ts";
 import { codeStatus, newCodeOf } from "../lib/web/codes.ts";
+import { formOf, linkOf, partnerAsked, termsSaid } from "../lib/web/partners.ts";
 import {
   chosenSection,
   consoleList,
@@ -17,6 +18,7 @@ import {
   sectionsOf,
   standingName,
 } from "../lib/web/lists.ts";
+import { approvable, monthSaid } from "../lib/web/payouts.ts";
 import { test } from "pairz/testing";
 
 const SECTIONS = {
@@ -44,6 +46,41 @@ test("the org page's sections, in order, for whom they are; staff see them all",
   const shown = sectionsOf(SECTIONS, { role: "member", staff: false });
   assertEquals(chosenSection(shown, "members")?.key, "members");
   assertEquals(chosenSection(shown, "billing")?.key, "about");
+});
+
+test("a section only some orgs have shows once this one says it does, to staff too", () => {
+  const sections = {
+    about: { title: "About", view: "org.about" },
+    partner: { title: "Partner", view: "partner.org", roles: ["owner"], when: "partner.is" },
+  };
+  const keys = (has?: Record<string, boolean>, role = "owner", staff = false) =>
+    sectionsOf(sections, { role, staff }, has).map((s) => s.key);
+  assertEquals(keys(), ["about"], "not asked yet");
+  assertEquals(keys({ "partner.is": false }), ["about"]);
+  assertEquals(keys({ "partner.is": false }, "member", true), ["about"]);
+  assertEquals(keys({ "partner.is": true }), ["about", "partner"]);
+  assertEquals(keys({ "partner.is": true }, "member"), ["about"]);
+  assertEquals(keys({ "partner.is": true }, "member", true), ["about", "partner"]);
+});
+
+test("payouts in the console: what's approved is what's due to those who can be paid", () => {
+  const partner = (name: string, pays: number, can = true) => ({
+    partner: name,
+    title: name,
+    pending: pays,
+    held: 0,
+    paid: 0,
+    paying: 1,
+    pays,
+    can,
+  });
+  assertEquals(
+    approvable({
+      partners: [partner("a", 10.1), partner("b", 0), partner("c", 5, false), partner("d", 20.2)],
+    }),
+    { payouts: [{ partner: "a", amount: 10.1 }, { partner: "d", amount: 20.2 }], total: 30.3 },
+  );
+  assertEquals(monthSaid("2026-02"), "February 2026");
 });
 
 test("someone's standing in a word: their role, or staff", () => {
@@ -176,4 +213,50 @@ test("gift codes in the console: where each stands, and what's asked for", () =>
   );
   assert("error" in newCodeOf({ amount: "nope", expires: "", until: "", note: "" }));
   assert("error" in newCodeOf({ amount: "0", expires: "", until: "", note: "" }));
+});
+
+test("a partner: what's typed is what's asked for, and what it is fills the form again", () => {
+  const typed = {
+    partner: " Lee ",
+    org: "o-1",
+    title: " Lee's studio ",
+    plugins: "reviews@1.2.0\n\n notes ,",
+    plugin: "reviews",
+    percent: "12.5%",
+    keep: "$ 2",
+  };
+  const asked = {
+    partner: "lee",
+    org: "o-1",
+    title: "Lee's studio",
+    plugin: "reviews",
+    plugins: [{ name: "reviews", version: "1.2.0" }, { name: "notes" }],
+    terms: { percent: 12.5, keep: 2 },
+  };
+  assertEquals(partnerAsked(typed), asked);
+  assertEquals(partnerAsked(formOf(asked)), asked);
+  // No longer approved, it's no longer the default; nothing kept is left out.
+  assertEquals(partnerAsked({ ...typed, plugins: "notes", keep: "" }), {
+    partner: "lee",
+    org: "o-1",
+    title: "Lee's studio",
+    plugins: [{ name: "notes" }],
+    terms: { percent: 12.5 },
+  });
+  assertEquals(partnerAsked({ ...typed, percent: "0" }), {
+    ...asked,
+    terms: { percent: 0, keep: 2 },
+  });
+  for (const wrong of [{ percent: "" }, { percent: "101" }, { percent: "a" }, { keep: "x" }]) {
+    assert("error" in partnerAsked({ ...typed, ...wrong }), JSON.stringify(wrong));
+  }
+  // A new one starts from the app's own terms, when it has any.
+  assertEquals(formOf(undefined, { percent: 5 }).percent, "5");
+  assertEquals(formOf().percent, "");
+  assertEquals(linkOf("https://app.example.com", "lee"), "https://app.example.com/join/lee");
+  assertEquals(termsSaid({ percent: 12.5 }), "12.5% of what its orgs pay");
+  assertEquals(
+    termsSaid({ percent: 10, keep: 2.5 }),
+    "10% of what its orgs pay, after the first $2.50 of each payment",
+  );
 });

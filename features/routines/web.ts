@@ -6,6 +6,7 @@ import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
+import viewRoutineForm from "./views/web/routine.form.ts";
 import viewRoutineNew from "./views/web/routine.new.ts";
 import viewRoutinePalette from "./views/web/routine.palette.ts";
 import viewRoutineStep from "./views/web/routine.step.ts";
@@ -18,7 +19,8 @@ export * from "./contract.ts";
  * Routines' web front end, for the browser: a space's Routines tab
  * (spaces' `spaceTabs`: each routine who it asks, when it runs next and
  * how its last run went; "Run now", pausing and resuming from its row; a new
- * one with a friendly schedule picker, from scratch or an example), a
+ * one with a friendly schedule picker, or what starts it, from scratch or an
+ * example), a
  * routine's page (`/routine/<id>`: what it does, its next runs, its runs
  * with their chats; changed in place, taken over when its maker left), the
  * command palette's (the web shell's `palette`), and a routine an agent made
@@ -38,6 +40,7 @@ export const routinesWeb: Feature = defineFeature({
     "toolViews": resourceToolViews,
   },
   views: {
+    "routine.form": viewRoutineForm,
     "routine.new": viewRoutineNew,
     "routine.palette": viewRoutinePalette,
     "routine.step": viewRoutineStep,

@@ -28,11 +28,19 @@ export * from "./contract.ts";
  *   (Serper.dev, optional; its key is `webTools.search.apiKey`) and `fake`
  *   (offline), all through `ctx.fetch`. Another engine (Brave, Google) is
  *   one more adapter under `adapters.search`.
- * - **`read_page`** `{ url, start? }` → the page's final URL (after
+ * - **`read_page`** `{ url, start?, details? }` → the page's final URL (after
  *   redirects), title, main text (without scripts, styles or navigation) and
  *   links, up to `pageChars` characters; a longer page says the `start` to
  *   read on from. The text is marked as data from the web, never
- *   instructions.
+ *   instructions. A page that answers an error says its status (`HTTP 404`).
+ *   With `details: true`, for checking the page itself: its title,
+ *   description and language; whether it asks search engines not to list it
+ *   (a robots meta, or the X-Robots-Tag header); its header, main and footer
+ *   text; its forms, with where they send and their fields; its images, with
+ *   their descriptions; and every link (the first 1,000), with its words,
+ *   where on the page it is and where it leads, `tel:`, `mailto:` and `#`
+ *   ones too. In parts, marked and counted the same. Scripts don't run, so
+ *   what they'd draw isn't in it.
  *
  * **Safe by design.** `read_page` fetches only http(s) URLs, through
  * `ctx.fetch`, with no cookies and an honest user agent. It resolves the
@@ -46,9 +54,9 @@ export * from "./contract.ts";
  * that changes its answer between them (DNS rebinding) is not caught here:
  * an app that must be sure puts the runtime behind an egress filter.
  *
- * **Metered.** A search is a `search` use of the ledger (an `agents`
- * category meter), subject the adapter's, one `queries`; the
- * `modelUse` listeners and the `spending` check are asked before it, as
+ * **What it uses.** A search is a `search` use (in the `agents` category),
+ * its subject the adapter's, one `queries`, tagged as its turn's model calls
+ * are; the `modelUse` listeners and the `spending` check are asked before it, as
  * before a model call, and a refusal is final and stops the turn with its reason, as for a model.
  * Priced from resources: DuckDuckGo's is 0 unless the app sets it; Serper's is
  * the app's to set: `cost: { serper: { queries: 0.001, per: 1 } }`.
@@ -76,6 +84,10 @@ export const webTools: Feature = defineFeature({
         input: {
           "type": "object",
           "properties": {
+            "details": {
+              "type": "boolean",
+              "description": "To check the page itself: also its description, language, header, footer, forms, images and\nevery link."
+            },
             "start": {
               "type": "integer",
               "description": "Where in the page's text to start (default 0)."

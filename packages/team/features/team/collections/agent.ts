@@ -14,6 +14,10 @@
  * of the app's agents: it takes that one's model, where the app chooses
  * models (tiers).
  *
+ * One from outside (`outside`: installed, made by someone its people don't
+ * know) stays so for good: chat holds its work to less, and nothing here
+ * takes the mark off.
+ *
  * Its queries:
  *
  * - `known`: every agent the asker has met, to add one where they work:
@@ -24,7 +28,7 @@
  *   them: as they are, changed, or taken off), then the org's own.
  */
 import { defineCollection, people } from "pairz";
-import { type Agent, agentsOf, defaults, SEND, toolsOf } from "pairz/features/chat/contract";
+import { type Agent, agentsOf, SEND, toolsOf } from "pairz/features/chat/contract";
 import { definitionOf } from "../lib/definition.ts";
 import { ORG } from "pairz/features/spaces/contract";
 
@@ -44,6 +48,10 @@ interface AgentFields {
   // (`{ add, remove }`); a whole list there, saved before rc.83, reads as the app's plus what it
   // has beyond them, and is kept as changes when it's next saved.
   tools?: string[] | { add?: string[]; remove?: string[] };
+  // The integrations it may use, by their ids (mcpClient's); not said, all its person has.
+  integrations?: string[];
+  // It came from outside, and is held to less (chat's `Agent.outside`): said as it's made.
+  outside?: boolean;
   // An emoji it's shown with.
   icon?: string;
   // Where it was made: who manage that space change it; `*`, the org's own.
@@ -81,7 +89,11 @@ export default defineCollection<AgentFields>({
         const declared = agentsOf(ctx);
         const kept = await agents.find({ in: ORG }) as AgentDoc[];
         const mine = new Map(kept.map((doc) => [doc._id, doc]));
-        const app = defaults(declared).map((name): TeamAgent => {
+        const { agents: brought } = await ctx.call<{ agents: { agent: string; off?: boolean }[] }>(
+          "agent.brought",
+          {},
+        );
+        const app = brought.map(({ agent: name, off }): TeamAgent => {
           const doc = mine.get(name);
           const shown = doc
             ? { ...declared[name], ...definitionOf(doc, declared[name]) }
@@ -92,7 +104,7 @@ export default defineCollection<AgentFields>({
             ...(shown.icon ? { icon: shown.icon } : {}),
             ...(shown.description ? { description: shown.description } : {}),
             kind: doc ? "changed" : "app",
-            ...(doc?.off ? { off: true as const } : {}),
+            ...(off ? { off: true as const } : {}),
           };
         });
         const own = kept.filter((doc) => !declared[doc._id])

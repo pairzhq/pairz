@@ -63,16 +63,23 @@ export type {
   Projection,
   Row,
   Store,
+  UsageEntry,
 } from "./store.ts";
+export { tagsOf, type Use } from "./use.ts";
+export type { PriceRule } from "./prices.ts";
+export type { Formula } from "./formula.ts";
 export { type Maintenance, MAINTENANCE_SQL, redacted, type Written } from "./maintain.ts";
 export {
   allows,
   behalfOf,
+  byEvent,
   grant,
   inScope,
+  ledBy,
   onBehalf,
   personOf,
   principalOf,
+  routinesOf,
   type Scope,
   whereOf,
 } from "./actor.ts";
@@ -125,6 +132,10 @@ export {
   publicCallers,
 } from "./errors.ts";
 export type { Accumulator, Expr, Pipeline, Stage } from "./aggregate.ts";
+/** A filter checked as every store checks it, and whether a value matches one, as Processors' do. */
+export { check as checkFilter, get as valueAt, matches } from "./mongo.ts";
+/** The fields a filter asks about, as paths. */
+export { filterPaths } from "./ops.ts";
 export {
   type Attributes,
   BUCKETS,

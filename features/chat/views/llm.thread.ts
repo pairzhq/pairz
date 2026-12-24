@@ -13,7 +13,7 @@ import { peopleIn, SEND, type Team } from "../lib/agents.ts";
 import { ageStart } from "../lib/lineage.ts";
 import { placed } from "../lib/places.ts";
 import { sendTool, shownPeople } from "../lib/send.ts";
-import { namesIn } from "../../spaces/contract.ts";
+import { namesIn, outsideOf } from "../../spaces/contract.ts";
 import { toolsOf } from "../lib/tools.ts";
 import {
   type Agent,
@@ -109,7 +109,10 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
   });
   // A tool that decides where it's offered decides for agents that name it too (not for a contact).
   const named = (agent?.tools ?? []).filter((tool) => says(tool) !== false);
-  const listed = [...new Set([...named, ...offered])];
+  // Nor what isn't for an agent from outside, where one is behind the work.
+  const outside = !!agent?.outside || !!outsideOf(ctx.actor);
+  const listed = [...new Set([...named, ...offered])]
+    .filter((tool) => !outside || resources[tool]?.outside !== false);
   const tools: LlmTool[] = listed.filter((tool) => tool !== SEND).map((tool) => {
     if (!resources[tool]) throw new Error(`Agent "${name}" uses unknown tool "${tool}"`);
     return {
@@ -140,7 +143,7 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
       agent?.instructions ?? "",
       // The app's own instructions for its agents, then who's here, then what's information.
       ...rendered("system", true).map((c) => c.text),
-      String(ctx.show("participants", { thread, history }) ?? ""),
+      String(ctx.show("participants", { thread, history, here: team?.here }) ?? ""),
       here.line ?? "",
       ...(contexts.some(([, entry]) => !trusted(entry)) ? [DATA] : []),
       ...rendered("system").map((c) => c.text),

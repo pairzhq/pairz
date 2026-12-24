@@ -1,0 +1,17 @@
+{
+  "name": "@pairz/plugins",
+  "version": "1.0.0-rc.119",
+  "license": "MIT",
+  "exports": {
+    ".": "./mod.ts",
+    "./web": "./web.tsx",
+    "./contract": "./contract.ts",
+    "./folder": "./folder.ts"
+  },
+  "imports": {
+    "pairz": "jsr:@pairz/pairz@1.0.0-rc.119"
+  },
+  "publish": {
+    "exclude": ["**/tests/", "**/*.test.ts", "**/*.test.tsx", "package.json"]
+  }
+}

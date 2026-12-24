@@ -1,25 +1,18 @@
 /**
  * A board's head, as its page and a space's tab show it: its name, renamed
  * in place by editors; its description, written in place; its menu (rename,
- * describe, add a column, archive or restore, delete, after a question that
- * says its cards go too). And a new board, named in a small form.
+ * describe, set its cards' own fields, add a column, archive or restore,
+ * delete, after a question that says its cards go too). And a new board, in a
+ * small form: its name, what it's for, and any fields of its own.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-  Button,
-  go,
-  IconButton,
-  InlineEdit,
-  Input,
-  Kbd,
-  type MenuItem,
-  message,
-  Textarea,
-} from "pairz/web";
+import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
 import type { Board } from "../../contract.ts";
 import { boardPath, boardsTab } from "../../contract.ts";
-import { MOD, Sheet } from "./card-sheet.tsx";
+import { MOD, Sheet, SheetHead } from "./card-sheet.tsx";
+import { complete, type FieldDraft, FieldsEditor, toCreate } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -141,13 +134,14 @@ export function BoardAbout(
 
 /** A board's menu: what an editor does with it, and opening its page from elsewhere. */
 export function boardMenu(
-  { board, can, inline, onRename, onDescribe, onAddColumn, onDelete, onNewBoard, call }: {
+  { board, can, inline, onRename, onDescribe, onFields, onAddColumn, onDelete, onNewBoard, call }: {
     board: Board;
     can: boolean;
     /** Shown in a space's tab or a side panel: it offers the board's page. */
     inline?: { space: string };
     onRename(): void;
     onDescribe(): void;
+    onFields(): void;
     onAddColumn(): void;
     onDelete(): void;
     onNewBoard?(): void;
@@ -170,6 +164,7 @@ export function boardMenu(
           icon: "note" as const,
           onSelect: onDescribe,
         },
+        { label: say("fieldsMenu"), icon: "tags" as const, onSelect: onFields },
         { label: "Add a column", icon: "plus" as const, onSelect: onAddColumn },
         ...(onNewBoard
           ? [{ label: "New board…", icon: "plus" as const, onSelect: onNewBoard }]
@@ -213,15 +208,10 @@ export function DeleteBoard(
   return (
     <Sheet open onClose={onClose} label={`Delete ${board.name}`}>
       <div className="card-sheet">
-        <header className="card-sheet-head">
-          <span className="card-sheet-where">
-            <Glyph name="board" size={15} />
-            Delete “{board.name}”?
-          </span>
-          <span className="card-sheet-head-end">
-            <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
-          </span>
-        </header>
+        <SheetHead close={onClose}>
+          <Glyph name="board" size={15} />
+          Delete “{board.name}”?
+        </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
             {cards
@@ -260,7 +250,7 @@ export function DeleteBoard(
   );
 }
 
-/** A new board in a space: its name, and what it's for; then it opens. */
+/** A new board in a space: its name, what it's for, and its cards' own fields; then it opens. */
 export function NewBoard(
   { space, where, onClose, call, open = true }: {
     space: string;
@@ -274,20 +264,25 @@ export function NewBoard(
 ): ReactNode {
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
+  const [fields, setFields] = useState<FieldDraft[]>([]);
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const named = useRef<HTMLInputElement>(null);
   // Past the sheet's own first focus (its close button): the name.
   useEffect(() => void requestAnimationFrame(() => named.current?.focus()), []);
   const make = async () => {
-    if (!name.trim() || busy) return;
+    setTried(true);
+    if (!name.trim() || busy || !complete(fields)) return;
     setBusy(true);
     setError(undefined);
+    const own = toCreate(fields);
     try {
       const { board } = await call<{ board: string }>("board.create", {
         in: space,
         name: name.trim(),
         ...(about.trim() ? { description: about.trim() } : {}),
+        ...(own.length ? { fields: own } : {}),
       });
       onClose();
       if (open) go(boardPath(board, space));
@@ -305,15 +300,10 @@ export function NewBoard(
           void make();
         }}
       >
-        <header className="card-sheet-head">
-          <span className="card-sheet-where">
-            <Glyph name="board" size={15} />
-            New board in {where}
-          </span>
-          <span className="card-sheet-head-end">
-            <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
-          </span>
-        </header>
+        <SheetHead close={onClose}>
+          <Glyph name="board" size={15} />
+          New board in {where}
+        </SheetHead>
         <div className="card-sheet-body">
           <Input
             ref={named}
@@ -341,6 +331,11 @@ export function NewBoard(
           <p className="board-quick-hint card-sheet-say">
             It starts with Backlog, To do, Doing, Blocked, In review and Done; change them anytime.
           </p>
+          <section className="board-new-fields" aria-labelledby="board-new-fields">
+            <h3 id="board-new-fields">{say("fields")}</h3>
+            <p className="board-quick-hint card-sheet-say">{say("fieldsAbout")}</p>
+            <FieldsEditor fields={fields} onChange={setFields} tried={tried} />
+          </section>
           {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
         </div>
         <footer className="card-sheet-foot">

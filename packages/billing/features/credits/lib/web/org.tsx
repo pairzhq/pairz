@@ -33,9 +33,11 @@ import {
   withoutPaid,
 } from "./numbers.ts";
 import { PlanCard, PlanOffers } from "./plan.tsx";
+import { PluginsCard } from "./plugins.tsx";
 import { StaffPanel } from "./staff.tsx";
 import STYLE from "./style.css.ts";
 import { type Call, LEFT, type Org } from "./types.ts";
+import { UnchargedCard } from "./uncharged.tsx";
 
 /** How long apart it reads again, confirming a payment: about half a minute in all. */
 const TRIES = [1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000];
@@ -159,7 +161,9 @@ function Billing({ org, call }: { org?: Org; call: Call }): ReactNode {
               <Redeem call={call} onRedeemed={read} />
             </div>
             {budgetFirst ? null : planAndBudget}
+            <UnchargedCard state={state} />
             <PlanOffers state={state} personal={personal} call={call} />
+            <PluginsCard charged={state.plugins} />
             <History state={state} />
           </>
         )

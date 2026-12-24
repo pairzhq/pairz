@@ -16,7 +16,6 @@ import actionBillingPriceList from "./actions/billing.priceList.ts";
 import actionBillingRedeem from "./actions/billing.redeem.ts";
 import actionBillingSetPlan from "./actions/billing.setPlan.ts";
 import actionBillingSettle from "./actions/billing.settle.ts";
-import actionBillingSpent from "./actions/billing.spent.ts";
 import actionBillingState from "./actions/billing.state.ts";
 import actionBillingTier from "./actions/billing.tier.ts";
 import actionBillingWaive from "./actions/billing.waive.ts";
@@ -24,34 +23,47 @@ import collectionBillingPlan from "./collections/billingPlan.ts";
 import collectionBillingRoom from "./collections/billingRoom.ts";
 import collectionCredit from "./collections/credit.ts";
 import collectionPayment from "./collections/payment.ts";
+import processorBillingCharged from "./processors/billing.charged.ts";
 import resourceBilling from "./resources/billing.ts";
 import resourcePlanCredits from "./resources/planCredits.ts";
 import resourcePlanTier from "./resources/planTier.ts";
 import resourceSpending from "./resources/spending.ts";
 import resourceUsage from "./resources/usage.ts";
 import scheduleBillingSettle from "./schedules/billing.settle.ts";
+import type { JSONSchema, QueryDef } from "pairz";
 
 export * from "./contract.ts";
 
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
+
 /**
  * Credits: what an org has to spend, and the check that stops it at its limit.
- * Built on the usage ledger, whose prices it counts.
+ * Built on what events say was used (the usage feature), whose prices it counts.
  *
  * - **The org pays.** Its plan (`billingPlan`), credits (`credit`) and payments
  *   (`payment`) are its own rows. A plan's terms are data, so a contract is a
  *   record, not code. Nothing asks a payment provider what an org has.
- * - **Balance:** credits less what the ledger charged since its plan began,
+ * - **Balance:** credits less what was charged since its plan began,
  *   walked day by day (lib/walk.ts), so usage from before never counts, and
  *   credits lapse on their day. Own keys and subscriptions are charged nothing.
  * - **The check** (`billing.check`, named by the `spending` resource, which
- *   whatever spends reads): `room` is the smaller of balance and budget left,
- *   in the owner's memory, so asking costs no database read, and each use takes
- *   its price off. Memory can only say yes: before anyone's stopped, it's worked
- *   out again from what's kept.
+ *   whatever spends reads): what's left of the balance and the budget is kept
+ *   in the owner's memory, so asking costs no database read, and what each saved
+ *   event charged comes off it (`billing.charged`). Memory can only say yes:
+ *   before anyone's stopped, it's worked out again from what's kept.
  * - **By hand now, by provider later:** staff change plans, give credits, waive
  *   and record payments (`billing.setPlan`, `billing.grant`, `billing.waive`,
  *   `billing.pay`); a provider's webhook calls
  *   `billing.apply` with its own event id, which lands in the same place.
+ * - **At zero,** nothing that costs money starts, whatever its price: agents'
+ *   models, images, searches, summaries, memory notes, transcription and
+ *   embeddings. What was finished meanwhile is recorded and owed, and the
+ *   next credits pay it first. An org's own key and a person's own plan go on.
+ * - **What nobody is charged for** (a price of 0 on what costs something) can
+ *   have a limit a month (`uncharged`), one for the org, at cost. When it's
+ *   reached, only that stops.
  * - **`enforce`** off: nothing starts and nobody's stopped; staff can prepare.
  * - **Who a plan is for** (`for`: personal or team orgs): an org of the other
  *   kind isn't offered it and can't be moved to it, by anyone. A plan can name
@@ -113,7 +125,16 @@ export const credits: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
-          "purpose": {
+          "subject": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "type": {
             "type": "string"
           }
         },
@@ -186,6 +207,9 @@ export const credits: Feature = defineFeature({
             "minimum": 0
           },
           "note": {
+            "type": "string"
+          },
+          "of": {
             "type": "string"
           },
           "purpose": {
@@ -282,21 +306,6 @@ export const credits: Feature = defineFeature({
       ...actionBillingSettle,
       input: {
         "type": "object",
-        "additionalProperties": false
-      },
-    },
-    "billing.spent": {
-      ...actionBillingSpent,
-      input: {
-        "type": "object",
-        "properties": {
-          "price": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "price"
-        ],
         "additionalProperties": false
       },
     },
@@ -413,6 +422,9 @@ export const credits: Feature = defineFeature({
               "budget": {
                 "type": "object",
                 "properties": {
+                  "monthly": {
+                    "type": "number"
+                  },
                   "perSeat": {
                     "type": "number"
                   }
@@ -536,30 +548,63 @@ export const credits: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
-          "budget": {
+          "charged": {
             "type": "number"
           },
-          "credits": {
-            "type": "number"
+          "left": {
+            "type": "object",
+            "properties": {
+              "budget": {
+                "type": "number"
+              },
+              "credits": {
+                "type": "number"
+              },
+              "from": {
+                "type": "object",
+                "properties": {
+                  "charged": {
+                    "type": "number"
+                  },
+                  "uncharged": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "charged",
+                  "uncharged"
+                ],
+                "additionalProperties": false
+              },
+              "limit": {
+                "type": "number"
+              },
+              "lowBudget": {
+                "type": "number"
+              },
+              "lowCredits": {
+                "type": "number"
+              },
+              "uncharged": {
+                "type": "number"
+              },
+              "until": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "budget",
+              "credits",
+              "from",
+              "uncharged",
+              "until"
+            ],
+            "additionalProperties": false
           },
-          "limit": {
+          "uncharged": {
             "type": "number"
-          },
-          "lowBudget": {
-            "type": "number"
-          },
-          "lowCredits": {
-            "type": "number"
-          },
-          "until": {
-            "type": "string"
           }
-        },
-        "required": [
-          "budget",
-          "credits",
-          "until"
-        ]
+        }
       },
     },
     "credit": {
@@ -640,6 +685,12 @@ export const credits: Feature = defineFeature({
           "note": {
             "type": "string"
           },
+          "of": {
+            "type": "string"
+          },
+          "part": {
+            "type": "number"
+          },
           "purpose": {
             "type": "string",
             "enum": [
@@ -660,6 +711,36 @@ export const credits: Feature = defineFeature({
           },
           "seller": {
             "type": "string"
+          },
+          "share": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              },
+              "keep": {
+                "type": "number"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "percent": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "amount",
+              "at",
+              "partner",
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "undoes": {
+            "type": "string"
           }
         },
         "required": [
@@ -671,7 +752,17 @@ export const credits: Feature = defineFeature({
           "ref"
         ]
       },
+      queries: {
+        ...collectionPayment.queries,
+        "shares": withInput(collectionPayment.queries?.["shares"], {
+          "type": "object",
+          "additionalProperties": false
+        }),
+      },
     },
+  },
+  processors: {
+    "billing.charged": processorBillingCharged,
   },
   resources: {
     "billing": resourceBilling,

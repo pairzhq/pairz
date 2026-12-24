@@ -4,6 +4,7 @@ import type { Routine } from "../../collections/routine.ts";
 import { type In, offer, whereFor } from "../../lib/tools.ts";
 
 export default tool({
+  outside: false,
   offer,
   description: "Delete one of this space's routines, by its [id] (from list_routines) or its " +
     "name. Only its maker or a manager here may; the chats it posted in stay. In another " +

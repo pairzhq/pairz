@@ -1,12 +1,12 @@
 /**
- * Boards' and documents' declarations, as `describe` reads them (`pairz/describe`): their
+ * Boards', column actions' and documents' declarations, as `describe` reads them (`pairz/describe`): their
  * collections under the access rules, their Actions for people (an agent working for one too,
  * never a contact or someone signed out), their tools for agents, and the listing's rules kept.
  */
 import { assert, assertEquals } from "@std/assert";
 import { describe } from "pairz/describe";
 import { test } from "pairz/testing";
-import { boards, documents } from "../mod.ts";
+import { boards, columnActions, documents } from "../mod.ts";
 
 test("describe: boards' collections, Actions and tools; listable", async () => {
   const b = await describe(boards);
@@ -36,4 +36,11 @@ test("describe: documents' Actions are people's, and it's listable", async () =>
   assertEquals(d.requires, ["chat", "spaces"]);
   for (const a of d.actions) assertEquals([a.callers?.contact, a.callers?.anonymous], ["no", "no"]);
   assert(d.listing.listable);
+});
+
+test("describe: column actions keep nothing of their own, and are listable", async () => {
+  const c = await describe(columnActions);
+  assertEquals(c.requires, ["boards", "routines"]);
+  assertEquals([c.keeps, c.actions, c.tools], [[], [], []]);
+  assert(c.listing.listable);
 });

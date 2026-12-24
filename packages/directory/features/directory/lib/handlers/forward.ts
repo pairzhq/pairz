@@ -114,12 +114,12 @@ export const currentRoute: Route = async (request, ctx) => {
   const called = profile?.name ?? profile?.email ?? person;
   const url = new URL(request.url);
   const to = url.pathname + url.search;
-  const first = org && !info?.suspended ? org : await landing(runtime, person, called, org);
+  const first = org && !info?.suspended ? org : await landing(ctx, person, called, org);
   try {
     return await enter(request, ctx, first, { to });
   } catch (error) {
     if ((error as { code?: string }).code !== "forbidden") throw error;
-    return await enter(request, ctx, await landing(runtime, person, called, first), { to });
+    return await enter(request, ctx, await landing(ctx, person, called, first), { to });
   }
 };
 

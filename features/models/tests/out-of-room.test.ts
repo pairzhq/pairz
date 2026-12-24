@@ -30,7 +30,7 @@ async function server(answers: (() => Response)[]) {
   return { url: http.url, bodies, close: () => http.close() };
 }
 
-/** What a call reaches: providers, adapters, and a ledger that keeps every use. */
+/** What a call reaches: providers, adapters, and what hears every use. */
 const reach = (provider: Record<string, Record<string, unknown>>, uses: ModelUse[] = []) => ({
   resources: {
     provider,

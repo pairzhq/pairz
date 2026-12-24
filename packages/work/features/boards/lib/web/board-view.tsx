@@ -18,11 +18,12 @@ import {
 } from "react";
 import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep } from "pairz/web";
 import type { Board, Card, Column, Place } from "../../contract.ts";
+import { onBoard } from "../board-fields.ts";
 import { todayOf } from "../dates.ts";
 import { byOrder, indexOf, orderAt } from "../order.ts";
 import { CardSheet, Sheet } from "./card-sheet.tsx";
 import { CardTile } from "./card-tile.tsx";
-import { ColumnView, NewColumn } from "./column.tsx";
+import { type ColumnItem, ColumnView, NewColumn } from "./column.tsx";
 import { type Preview, useCardDrag } from "./drag.ts";
 import {
   byColumn,
@@ -35,9 +36,11 @@ import {
   type Pending,
   type Someone,
   someoneOf,
+  standing,
   type Team,
 } from "./shown.ts";
 import { Toolbar } from "./toolbar.tsx";
+import { useBoardUpdate } from "./update-board.tsx";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -65,6 +68,8 @@ export type BoardProps = {
   /** The board's own column to add (its menu's "Add a column"). */
   addingColumn?: boolean;
   onAddingColumn?(open: boolean): void;
+  /** What other features add to its columns' menus (`boardColumnItems`). */
+  columnItems?: ColumnItem[];
   /** What goes over the filters: the board's name, inline. */
   head?: ReactNode;
 };
@@ -73,7 +78,10 @@ export function BoardView(props: BoardProps): ReactNode {
   const { board, cards, people, team, names, me, can, mode, space, call } = props;
   const compact = mode === "panel";
   const root = useRef<HTMLDivElement>(null);
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const fields = onBoard(board);
+  const [chosen, setFilters] = useState<Filters>(NO_FILTERS);
+  const filters = standing(chosen, fields, cards);
+  const [asking, update] = useBoardUpdate(board._id, call);
   const [pending, setPending] = useState<Pending & Record<string, { since?: number }>>({});
   const [held, setHeld] = useState<Preview>();
   const [open, setOpen] = useState<string | undefined>(props.opened);
@@ -129,7 +137,7 @@ export function BoardView(props: BoardProps): ReactNode {
   const who = (key: string) => people.find((p) => p.key === key) ?? someoneOf(key, team, me, names);
   const columns = byColumn(board, cards, pending);
   const visible = (column: string) =>
-    (columns.get(column) ?? []).filter((c) => kept(c, filters, (k) => who(k).name));
+    (columns.get(column) ?? []).filter((c) => kept(c, filters, (k) => who(k).name, fields));
   const shownCount = board.columns.reduce((n, c) => n + visible(c.id).length, 0);
 
   /** Where a card dropped at `index` among a column's shown cards goes: next to its neighbours. */
@@ -340,7 +348,7 @@ export function BoardView(props: BoardProps): ReactNode {
   ];
 
   const changeColumns = (next: { id?: string; name: string }[], into?: string) =>
-    call("board.update", { board: board._id, columns: next, ...(into ? { into } : {}) });
+    update({ columns: next, ...(into ? { into } : {}) });
 
   const help = `board-help-${board._id}`;
 
@@ -354,6 +362,7 @@ export function BoardView(props: BoardProps): ReactNode {
       <CardTile
         key={card._id}
         card={card}
+        fields={fields}
         done={isDone(column)}
         today={today}
         owner={card.assignee ? who(card.assignee) : undefined}
@@ -411,6 +420,7 @@ export function BoardView(props: BoardProps): ReactNode {
       {props.head}
       <Toolbar
         cards={cards}
+        fields={fields}
         people={people}
         filters={filters}
         onFilters={setFilters}
@@ -439,6 +449,9 @@ export function BoardView(props: BoardProps): ReactNode {
           return (
             <ColumnView
               key={column.id}
+              board={board._id}
+              space={space ?? board.in}
+              more={props.columnItems ?? []}
               column={column}
               index={i}
               columns={board.columns}
@@ -483,6 +496,7 @@ export function BoardView(props: BoardProps): ReactNode {
         Enter opens it. Space picks it up to move it with the arrow keys.
       </p>
       <p className="board-sr" aria-live="assertive">{said}</p>
+      {asking}
       {openCard
         ? (
           <Sheet open onClose={() => setOpen(undefined)} label={openCard.title}>

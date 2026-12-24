@@ -25,16 +25,22 @@ export const fold = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[\s_-]+/g, " ")
     .trim();
 
-/** A new column's id, from its name, free among `taken`: `qa`, then `qa-2`. */
-export function columnId(name: string, taken: Iterable<string>): string {
+/**
+ * An id from a name, free among `taken`: `qa`, then `qa-2`; from `otherwise` when the name has
+ * nothing to make one of ("✨").
+ */
+export function idFrom(name: string, taken: Iterable<string>, otherwise: string): string {
   const used = new Set(taken);
   const base = fold(name).replace(/[^a-z0-9 ]+/g, "").trim().replace(/ +/g, "-").slice(0, 24) ||
-    "column";
+    otherwise;
   for (let n = 1;; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     if (!used.has(id)) return id;
   }
 }
+
+/** A new column's id. */
+export const columnId = (name: string, taken: Iterable<string>) => idFrom(name, taken, "column");
 
 /** Columns from their names alone (a new board's own), each with an id. */
 export function columnsNamed(names: string[]): Column[] {
@@ -65,6 +71,16 @@ export function stageOf(column: Column): Stage {
   return "todo";
 }
 
+/** The name of a column, a field or an option as it's kept: trimmed, there, and its own. */
+export function named(name: string, others: { name: string }[], what: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw invalid(`Each ${what} needs a name.`);
+  if (others.some((o) => fold(o.name) === fold(trimmed))) {
+    throw invalid(`There's already ${what === "option" ? "an" : "a"} ${what} called “${trimmed}”.`);
+  }
+  return trimmed;
+}
+
 /** What changing a board's columns does: those it keeps, adds and removes. */
 export type ColumnChange = { columns: Column[]; added: Column[]; removed: Column[] };
 
@@ -84,11 +100,7 @@ export function changeColumns(
   const columns: Column[] = [];
   const added: Column[] = [];
   for (const { id, name } of given) {
-    const trimmed = name.trim();
-    if (!trimmed) throw invalid("Each column needs a name.");
-    if (columns.some((c) => fold(c.name) === fold(trimmed))) {
-      throw invalid(`There's already a column called “${trimmed}”.`);
-    }
+    const trimmed = named(name, columns, "column");
     if (id && known.has(id) && !columns.some((c) => c.id === id)) {
       columns.push({ id, name: trimmed });
       continue;

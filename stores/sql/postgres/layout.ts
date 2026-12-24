@@ -7,8 +7,8 @@
  * must, in a transaction under a lock: tables are made when missing, and the
  * layout before tenants (one tenant per schema, no `tenant` column) migrates
  * in place: its rows become the tenant "", their keys are rebuilt to lead
- * with it, and nothing is renumbered. A log made before the retention sweep's
- * index gains it. Either way the result is the same.
+ * with it, and nothing is renumbered. A log made before events had `usage`
+ * gains the column, and its index with it. Either way the result is the same.
  */
 import type { PostgresPool } from "./pool.ts";
 
@@ -61,6 +61,7 @@ export const COLUMNS: Record<Table, { columns: [string, string][]; key: string[]
       ["cause", "text"],
       ["at", "text"],
       ["actor", "jsonb"],
+      ["usage", "jsonb"],
       ["tenant", "text"],
     ],
     key: ["seq"],
@@ -95,6 +96,13 @@ export const COLUMNS: Record<Table, { columns: [string, string][]; key: string[]
   },
 };
 
+/** An event's first entry's time, as `events_usage` holds it. */
+export const FIRST_USE = `(usage -> 0 ->> 'at') COLLATE "C"`;
+
+/** What events' usage is read by: their time and their first entry's, for those that have any. */
+const usageIndex = (s: string) =>
+  `events_usage ON ${s}.events (tenant, at COLLATE "C", (${FIRST_USE})) WHERE usage IS NOT NULL`;
+
 /** Each table's definition: its columns before `tenant`, its keys and its indexes. */
 const definition = (s: string, embedding: string): Record<
   Table,
@@ -107,9 +115,9 @@ const definition = (s: string, embedding: string): Record<
   },
   events: {
     columns: "seq bigint NOT NULL, id text NOT NULL, type text NOT NULL, data jsonb NOT NULL, " +
-      "cause text, at text NOT NULL, actor jsonb",
+      "cause text, at text NOT NULL, actor jsonb, usage jsonb",
     keys: ["events_pkey PRIMARY KEY (tenant, seq)", "events_id_key UNIQUE (tenant, id)"],
-    indexes: [`events_cause ON ${s}.events (tenant, cause)`],
+    indexes: [`events_cause ON ${s}.events (tenant, cause)`, usageIndex(s)],
   },
   nodes: {
     // `n` keeps insertion order: one sequence for the schema, as only order within a tenant counts.
@@ -161,7 +169,8 @@ const vectorType = (found: Found) => found.tables.vectors?.embedding?.startsWith
 /** Whether a schema already has the layout: nothing to make or migrate. */
 const current = (found: Found) =>
   TABLES.every((table) => found.tables[table]?.tenant) &&
-  "actor" in found.tables.events && "field" in found.tables.vectors &&
+  ["actor", "usage"].every((column) => column in found.tables.events) &&
+  "field" in found.tables.vectors &&
   (!found.vector || vectorType(found));
 
 /** What a pool knows of its schemas in this process: their layout, views and indexes. */
@@ -241,13 +250,15 @@ async function setup(pool: PostgresPool, schema: string): Promise<Layout> {
     for (const table of TABLES) {
       const def = tableDefs[table];
       const name = `${s}.${table}`;
+      // Events record who did them, and what they used, since those came in: older logs gain the
+      // columns first.
+      const added = table === "events" && tables.events
+        ? ["actor", "usage"].filter((column) => !(column in tables.events))
+        : [];
+      for (const column of added) await tx.query(`ALTER TABLE ${name} ADD COLUMN ${column} jsonb`);
       if (!tables[table]) {
         await tx.query(`CREATE TABLE ${name} (${def.columns}, tenant text NOT NULL)`);
       } else if (!tables[table].tenant) {
-        // Events record who did them since the actor came in: older logs gain the column first.
-        if (table === "events" && !("actor" in tables.events)) {
-          await tx.query(`ALTER TABLE ${name} ADD COLUMN actor jsonb`);
-        }
         await tx.query(`ALTER TABLE ${name} ADD COLUMN tenant text NOT NULL DEFAULT ''`);
         await tx.query(`ALTER TABLE ${name} ALTER COLUMN tenant DROP DEFAULT`);
         await unkey(tx, schema, table);
@@ -262,7 +273,10 @@ async function setup(pool: PostgresPool, schema: string): Promise<Layout> {
             await tx.query(`DROP SEQUENCE ${seq}`);
           }
         }
-      } else continue;
+      } else {
+        if (added.includes("usage")) await tx.query(`CREATE INDEX ${usageIndex(s)}`);
+        continue;
+      }
       await tx.query(
         `ALTER TABLE ${name} ${def.keys.map((key) => `ADD CONSTRAINT ${key}`).join(", ")}`,
       );

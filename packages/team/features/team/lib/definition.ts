@@ -37,6 +37,8 @@ export const definitionOf = (doc: AgentDoc, base?: Agent): Agent =>
     ...(base ? {} : { model: doc.model ?? "" }),
     ...(doc.effort && !base ? { effort: doc.effort as Effort } : {}),
     ...(doc.tools ? { tools: toolsOf(doc.tools, base?.tools) } : {}),
+    ...(doc.integrations ? { integrations: doc.integrations } : {}),
+    ...(doc.outside ? { outside: true } : {}),
     ...(doc.description ? { description: doc.description } : {}),
     ...(doc.name !== doc._id || base ? { name: doc.name } : {}),
     ...(doc.icon ? { icon: doc.icon } : {}),

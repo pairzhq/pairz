@@ -17,7 +17,8 @@ import {
   type Registry,
   unknown,
 } from "./registry.ts";
-import type { Actor, Edge } from "./store.ts";
+import type { Actor, Edge, UsageEntry } from "./store.ts";
+import { entryOf } from "./use.ts";
 import { presenter } from "./views.ts";
 import { forbidden } from "./errors.ts";
 import { allows, inScope, whereOf } from "./actor.ts";
@@ -45,10 +46,13 @@ export type Recorder = (
   who?: { actor?: Actor; action?: string; cause?: string },
 ) => string;
 
+/** What a reader keeps of its own: records, and what it used (see `Context.use`). */
+export type Keeps = { record: Recorder; use(entry: UsageEntry): void };
+
 export function reading(
   registry: Registry,
   run: Run,
-  record: Recorder,
+  keeps: Keeps,
   metrics: Metrics,
   fetch: typeof globalThis.fetch,
   actor?: Actor,
@@ -58,7 +62,7 @@ export function reading(
 ): ReadContext {
   const reads: Run = (op) =>
     isRead(op) ? run(op) : Promise.reject(invalid("Queries are read-only"));
-  const query = querying(registry, reads, record, metrics, fetch, actor, runAs, outsideQuery);
+  const query = querying(registry, reads, keeps, metrics, fetch, actor, runAs, outsideQuery);
   // An Action it calls, acting as someone else, reads as them: what that reader can't, fails.
   const as = runAs
     ? (who?: Actor, action?: string) => {
@@ -67,7 +71,10 @@ export function reading(
         // An ordinary reader keeps its original projection of private fields. An elevated
         // reader must identify this Action to the owner even when it inherited the grant.
         who === actor && !(who?.kind === "system" && who.via) ? reads : runAs(who, action),
-        (name, doc, origin) => record(name, doc, origin ?? { actor: who, action }),
+        {
+          ...keeps,
+          record: (name, doc, origin) => keeps.record(name, doc, origin ?? { actor: who, action }),
+        },
         metrics,
         fetch,
         who,
@@ -83,9 +90,10 @@ export function reading(
     graph: { edges: (query) => reads({ op: "edges", query }) as Promise<Edge[]> },
     render: presenter(
       registry.views,
-      () => reading(registry, reads, record, metrics, fetch, actor, unkept, runAs),
+      () => reading(registry, reads, keeps, metrics, fetch, actor, unkept, runAs),
     ),
-    record: (name, doc) => record(name, doc),
+    record: (name, doc) => keeps.record(name, doc),
+    use: (use) => keeps.use(entryOf(use, actor)),
     metrics,
     fetch,
     resources: registry.resources,
@@ -126,7 +134,7 @@ export function queryAllowed(
 export const querying = (
   registry: Registry,
   run: Run,
-  record: Recorder,
+  keeps: Keeps,
   metrics: Metrics,
   fetch: typeof globalThis.fetch,
   actor?: Actor,
@@ -136,13 +144,13 @@ export const querying = (
 async (name, queryName, params) => {
   const def = registry.collections[name]?.queries?.[queryName];
   if (!def) throw unknown("query", `${name}.${queryName}`, queriesOf(registry));
-  const ctx = reading(registry, run, record, metrics, fetch, actor, unkept, runAs);
+  const ctx = reading(registry, run, keeps, metrics, fetch, actor, unkept, runAs);
   if (
     outsideQuery && actor &&
     !await queryAllowed(def, `${name}.${queryName}`, params, actor, (who) => {
       if (who === actor) return ctx;
       if (!runAs) throw invalid("This read can't check another actor's permission");
-      return reading(registry, runAs(who), record, metrics, fetch, who, unkept, runAs);
+      return reading(registry, runAs(who), keeps, metrics, fetch, who, unkept, runAs);
     })
   ) {
     throw forbidden(`${actor.kind} ${actor.id} may not run "${name}.${queryName}".`);
@@ -172,6 +180,7 @@ export function startup(
     graph: { edges: none },
     render: none,
     record: none,
+    use: none,
     kept: none,
     metrics,
     fetch,

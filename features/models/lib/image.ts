@@ -13,7 +13,8 @@
  * - **Before** each model: the org's own key, if it has one; whoever listens
  *   to model use, and the `spending` check, may refuse it, for good.
  * - **After** each answer, images or not: its use told (`modelUse`), tokens
- *   that the catalog prices as it prices `llm`'s.
+ *   that the catalog prices as it prices `llm`'s. A call that broke before
+ *   its answer is told as `failed`: what it used isn't known.
  * - **Failures:** a call that breaks (the network, no answer for the
  *   provider's `silence`, a provider timing out or busy) is tried again for
  *   the provider's `retry` when it's the last model, and otherwise hands
@@ -35,7 +36,7 @@ import {
 import { calledBy, type Endpoint, type Usage } from "./provider.ts";
 import { awaited, backoff, RETRY, SILENCE, transient, wait } from "./retry.ts";
 import { measure } from "./telemetry.ts";
-import { keyed, mayRun, used } from "./use.ts";
+import { keyed, mayRun, tell } from "./use.ts";
 
 /** What an image model choice may set, next to `model`: anything else for the request. */
 export type ImageSettings = { options?: Record<string, unknown> };
@@ -89,13 +90,13 @@ export type Generation = {
   count?: number;
   aspectRatio?: string;
   size?: string;
-  /** What it's for (thread, space, purpose…): its usage record's tags, and its images'. */
+  /** What it's for (thread, space, purpose…): its use's tags, and its images'. */
   tags?: Record<string, string>;
 };
 
 type Reach = Pick<
   Context,
-  "db" | "resources" | "adapters" | "signal" | "as" | "actor" | "call" | "record" | "metrics"
+  "db" | "resources" | "adapters" | "signal" | "as" | "actor" | "call" | "use" | "metrics"
 >;
 
 /** Where the images made are kept, and where a reference's `id` is looked for unless it says. */
@@ -189,6 +190,7 @@ async function answered(
       return answer;
     } catch (error) {
       call.end(error);
+      await tell(ctx, m, "image", request.tags);
       if (ctx.signal.aborted) throw error;
       const pause = backoff(attempt + 1);
       if (last && transient(error) && Date.now() + pause <= until) {
@@ -261,15 +263,7 @@ export async function generateImages(ctx: Reach, request: Generation): Promise<I
       continue;
     }
     // What it used is told whatever it made: the provider bills a refusal's tokens too.
-    if (answer.usage) {
-      await used(ctx, {
-        meter: "image",
-        subject: m.id,
-        catalog: m.catalog,
-        quantities: answer.usage,
-        tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-      });
-    }
+    if (answer.usage) await tell(ctx, m, "image", request.tags, answer.usage);
     if (answer.images.length) return await kept(ctx, m, answer, request.tags);
     if (answer.refused) {
       throw Object.assign(

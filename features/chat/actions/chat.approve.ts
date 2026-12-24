@@ -95,7 +95,9 @@ export default defineAction({
           { _id: other._id, status: "pending" },
           { $set: { status: "allowed", grant: answer, decided: now } },
         );
-        if (modifiedCount) await told(ctx, other, `${said(answer, other)}: ${other.detail}`);
+        if (modifiedCount) {
+          await told(ctx, other, `${said(answer, other)}: ${other.detail}`);
+        }
       }
     }
     return { answered: true };

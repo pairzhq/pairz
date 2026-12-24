@@ -1,6 +1,6 @@
 /**
  * `models.price`: what the catalog says a model costs (per million tokens,
- * with tiers), and which catalog said it. The usage ledger rates a model's
+ * with tiers), and which catalog said it. The usage feature rates a model's
  * use with it when the app has no rate of its own.
  */
 import { defineAction } from "../../../runtime/mod.ts";

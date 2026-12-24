@@ -18,9 +18,9 @@ import {
   type PaletteItem,
   type PaletteStep,
 } from "../../../../hosts/web/mod.ts";
-import type { Listed, Routine } from "../../collections/routine.ts";
-import { describe, localZone } from "../schedule.ts";
-import { routinePath, routinesTab, threadPath } from "./routines.ts";
+import type { Listed, Routine, Starts } from "../../collections/routine.ts";
+import { localZone } from "../schedule.ts";
+import { routinePath, routinesTab, threadPath, whenSaid } from "./routines.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
@@ -64,7 +64,8 @@ export const routinePaletteView = (
   const listed = here
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: here }).value
     : [];
-  if (opened === undefined || !places || !listed) return null;
+  const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
+  if (opened === undefined || !places || !listed || !starts) return null;
   const place = places.find((p) => p._id === here);
   const zone = localZone();
   const groups: PaletteGroup[] = [];
@@ -72,13 +73,16 @@ export const routinePaletteView = (
   if (open) {
     const items: PaletteItem[] = [];
     if (open.editable) {
-      items.push({
-        key: "routine:run",
-        label: `Run “${open.name}” now`,
-        icon: "play",
-        keywords: ["run", "now", "send"],
-        run: () => ctx.call("routine.run", { routine: open._id }),
-      });
+      // What an event starts runs about something: from its page.
+      if (open.schedule.kind !== "event") {
+        items.push({
+          key: "routine:run",
+          label: `Run “${open.name}” now`,
+          icon: "play",
+          keywords: ["run", "now", "send"],
+          run: () => ctx.call("routine.run", { routine: open._id }),
+        });
+      }
       items.push(
         open.paused
           ? {
@@ -143,8 +147,8 @@ export const routinePaletteView = (
         key: `routine:${r._id}`,
         label: r.name,
         icon: "refresh" as const,
-        description: describe(r.schedule, { here: zone }),
-        keywords: [r.text, r.agent],
+        description: whenSaid(r.schedule, starts, { here: zone }),
+        keywords: [r.text, r.agent, r.tool?.name].filter((word) => word !== undefined),
         href: routinePath(r._id),
       })),
     });

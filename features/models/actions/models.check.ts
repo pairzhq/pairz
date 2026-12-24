@@ -18,6 +18,7 @@ import { transcribers } from "../lib/transcribe.ts";
 export default defineAction({
   description: "Throws what's wrong with a model for a port; for llm, the models it would try",
   record: false,
+  atomic: true,
   run: async (ctx, input: {
     model: ModelInput;
     port: "llm" | "embeddings" | "transcription" | "image";

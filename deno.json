@@ -112,6 +112,7 @@
     "./packages/work",
     "./packages/directory",
     "./packages/billing",
+    "./packages/plugins",
     "./packages/team"
   ],
   "tasks": {

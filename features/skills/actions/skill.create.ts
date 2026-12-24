@@ -11,6 +11,7 @@ export default defineAction({
   description: "Makes a skill in a space: know-how its agents read when a task needs it",
   allow: people,
   // Its limits are `LIMITS`, written out.
+  atomic: true,
   run: async (ctx, input: {
     /** @minLength 1 */
     in: string;
@@ -29,7 +30,7 @@ export default defineAction({
      * @maxLength 100000
      */
     instructions: string;
-    /** @maxItems 50 */
+    /** @maxItems 200 */
     files?: FileInput[];
   }) => {
     const files = input.files ?? [];

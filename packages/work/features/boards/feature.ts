@@ -5,13 +5,18 @@
  *
  * - **Boards** (`board`) live in a space, with their columns in order (a new
  *   one starts with Backlog, To do, Doing, Blocked, In review and Done);
- *   **cards** (`card`) are on a board, in a column, at an order there. Both
+ *   **cards** (`card`) are on a board, in a column, at an order there. A
+ *   board may have fields of its own (text, a number, a date, a choice, a
+ *   checkbox, a link), which its cards hold values for: a price, a page
+ *   count, the site to look at. One marked required is needed to leave the
+ *   first column. One taken off leaves its values on the cards, and shows
+ *   them again once it's back. Both
  *   are shared in spaces, so the spaces feature's rules keep every read and
  *   write to what the actor reaches: everyone there reads them, its editors
  *   change them.
  * - **People** use the Actions: `board.create`, `board.update` (its name,
  *   description and columns: added, renamed, reordered, removed when empty
- *   or with their cards moved elsewhere), `board.delete` (with its cards),
+ *   or with their cards moved elsewhere; and its fields), `board.delete` (with its cards),
  *   `card.create`, `card.update` (`null` clears a field), `card.move` (to a
  *   column, before or after a card, or at its top or bottom) and
  *   `card.delete`. What several documents must agree on commits together.
@@ -19,8 +24,13 @@
  *   socket): only these Actions keep a board's columns and its cards' order
  *   agreeing.
  * - **Agents** get tools wherever their conversation is in a space:
- *   `list_boards`, `read_board`, `create_board`, `create_card`,
- *   `update_card`, `move_card`, naming people and agents as people do.
+ *   `list_boards`, `read_board`, `create_board`, `update_board`,
+ *   `create_card`, `update_card`, `move_card`, naming people, agents and
+ *   fields as people do.
+ * - **Other features** may use a board's columns and fields (a routine that
+ *   starts when a card enters one): each says so in `boardUses`, so taking
+ *   one off asks first, and adds its settings to a column's menu on the web
+ *   in `boardColumnItems` (both in the contract).
  *
  * Its front end is `boardsWeb` (`@pairz/work/web`).
  *

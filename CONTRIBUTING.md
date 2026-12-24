@@ -60,8 +60,9 @@ The models feature has 2 suites of its own:
 
 ```
 runtime/        the engine and its ports (Store, Blobs, Exporter, Transport, Clock): define, owner,
-                executor, ops, wire, collection, mongo, the in-memory store; kept (the reach
-                cache); describe (a feature's declaration, as data); its HTTP (fetch, routes,
+                executor, ops, wire, collection, mongo, the in-memory store; use, prices and formula
+                (what an event says was used, and price rules on it); kept (the reach cache);
+                describe (a feature's declaration, as data); its HTTP (fetch, routes,
                 cookies, site, tickets, api for the REST API, rest and client for scripts);
                 runtimes (the pool); tests/
 stores/         where the runtime keeps things: the Store port's implementations (memory, sql/
@@ -73,7 +74,7 @@ features/       the features, one per folder (features/<name>/), each with its o
                 memory-extraction, skills, routines, webTools, mcpClient, openapi (a function
                 that makes one per API); spaces (members, reach, rules), identity, contacts,
                 google-sign-in, email, email-sign-in, password-sign-in, dev-sign-in, accounts;
-                usage (the ledger); computers (desks per space, agents' tools, approvals;
+                usage (what's used, rated); computers (desks per space, agents' tools, approvals;
                 lib/program/, the computer program); web-shell, web-lines, chat-channels and
                 chat-channels-pt-br, terminal, terminal-shell, the developer API (api), mcp,
                 whatsapp, voice, push and maintenance
@@ -100,7 +101,10 @@ examples/       terminal-agent (an app: its features and resources, run in the t
                 another brand, gallery.tsx the logo, type and toolkit, orgs.ts many orgs on
                 Postgres);
                 web-node (a web app on Node, routes.ts an app of routes alone, and orgs.ts, many
-                orgs behind one address)
+                orgs behind one address); plugins (a plugin's folder, an app that offers it, and
+                the tests of @pairz/plugins with the packages it installs from: a package's own
+                tests can't import another package); partners (paying partners, tested whole:
+                billing in each org, the directory, a stand-in for Stripe)
 ```
 
 ## The layers' import rules

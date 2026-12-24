@@ -13,7 +13,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Badge, Icon, NavItem, RailItem, Time } from "../../../../hosts/web/mod.ts";
 import type { Approval } from "../../collections/approval.ts";
 import { agentsShown } from "../agents.ts";
-import { asking, sentence } from "../asked.ts";
+import { askerName, asking, sentence } from "../asked.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
@@ -41,7 +41,6 @@ export const waitingView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode 
   const waiting = waitingOn(ctx);
   if (!waiting.length) return null;
   const agents = agentsShown(ctx, waiting.map(([first]) => first.agent));
-  const named = (agent: string) => agents?.[agent]?.name || agent;
   const more = waiting.length - LISTED;
   return (
     <>
@@ -66,9 +65,9 @@ export const waitingView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode 
                     </Badge>
                   )
                   : <Time at={first.at} />}
-                title={sentence(first, named(first.agent))}
+                title={sentence(first, askerName(first, agents))}
               >
-                {say("needsYourOk", { agent: named(first.agent) })}
+                {say("needsYourOk", { agent: askerName(first, agents) })}
               </NavItem>
             </li>
           );
@@ -86,7 +85,7 @@ export const waitingRailView = (_: unknown, ctx: ViewContext<ReactNode>): ReactN
   const waiting = waitingOn(ctx);
   if (!waiting.length) return null;
   const [first] = waiting[0];
-  const agent = agentsShown(ctx, [first.agent])?.[first.agent]?.name || first.agent;
+  const agent = askerName(first, agentsShown(ctx, [first.agent]));
   return (
     <RailItem
       href={hrefOf(first)}

@@ -15,6 +15,7 @@ import type { Quantities } from "../rate.ts";
 import type { PriceTotals } from "../totals.ts";
 import { formatDate, formatNumber } from "../../../../hosts/web/words.ts";
 import { say } from "./words.ts";
+import { UPKEEP } from "../categories.ts";
 
 /** A total as the page gets it: its price; for platform staff, its cost too. */
 export type Total = PriceTotals & {
@@ -176,7 +177,7 @@ const DAY = 86_400_000;
 /** A UTC day, `2026-10-29`. */
 export const dayOf = (at: Date | number): string => new Date(at).toISOString().slice(0, 10);
 
-/** A month (`2026-11`): its first day and the next month's (`end`), as the ledger's days are UTC. */
+/** A month (`2026-11`): its first day and the next month's (`end`), as uses' days are UTC. */
 export function monthOf(month: string): { start: string; end: string } {
   const [y, m] = month.split("-").map(Number);
   return {
@@ -265,7 +266,8 @@ export const DIMENSIONS: Record<Dimension, { by: string[] }> = {
   kind: { by: ["category"] },
   space: { by: ["tags.space"] },
   person: { by: ["tags.person"] },
-  // An agent's, else (a model's without one) what it was for, else the kind.
+  // A conversation's upkeep apart, an agent's, else (a model's without one) what it was for, else
+  // the kind.
   agent: { by: ["tags.agent", "category", "tags.purpose"] },
   // A model's, for agents; computers' and apps' as their kind.
   model: { by: ["subject", "category"] },
@@ -283,9 +285,6 @@ export const dimensionIn = (d: Dimension): string =>
       model: "byModel",
     } as const)[d],
   );
-
-/** What a conversation pays for without an agent: its summaries, memory notes, voice transcribed. */
-export const UPKEEP = ["history", "memory", "transcription"];
 
 /** A model use's purpose, in words. */
 export const purposeSaid = (purpose: string): string => {
@@ -322,15 +321,20 @@ export function rowOf(dimension: Dimension, key: Record<string, unknown>): {
     }
     case "agent": {
       const agent = key["tags.agent"];
+      const purpose = typeof key["tags.purpose"] === "string" ? key["tags.purpose"] as string : "";
+      // The conversation's, whoever's message set it going.
+      if (category === "agents" && UPKEEP.includes(purpose)) {
+        return { key: "upkeep", filter: { category, "tags.purpose": { $in: UPKEEP } } };
+      }
       if (typeof agent === "string" && agent) {
-        return { key: `agent:${agent}`, filter: { "tags.agent": agent } };
+        return {
+          key: `agent:${agent}`,
+          filter: { "tags.agent": agent, "tags.purpose": { $nin: UPKEEP } },
+        };
       }
       if (category !== "agents") return { key: `category:${category}`, filter: { category } };
-      const purpose = typeof key["tags.purpose"] === "string" ? key["tags.purpose"] as string : "";
-      const base = { "tags.agent": NONE, category: "agents" };
-      return UPKEEP.includes(purpose)
-        ? { key: "upkeep", filter: { ...base, "tags.purpose": { $in: UPKEEP } } }
-        : purpose
+      const base = { "tags.agent": NONE, category };
+      return purpose
         ? { key: `purpose:${purpose}`, filter: { ...base, "tags.purpose": purpose } }
         : { key: "model", filter: { ...base, "tags.purpose": NONE } };
     }

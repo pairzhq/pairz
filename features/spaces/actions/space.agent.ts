@@ -9,6 +9,7 @@ import { must } from "../lib/can.ts";
 export default defineAction({
   description: "Chooses the agent that answers a space's new chats: one working there",
   allow: people,
+  atomic: true,
   run: async (ctx, input: { space: string; agent: string }) => {
     await must(ctx, "manage", input.space, `You don't manage "${input.space}".`);
     const system = ctx.as();

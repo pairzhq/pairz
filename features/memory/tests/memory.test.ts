@@ -4,7 +4,8 @@
  * own (for what the conversation is about, saying where they were learned),
  * recall searches by meaning and words and opens where a memory was learned,
  * forget hides, and an extractor writes memories down every few messages or
- * once a conversation is quiet. Embeddings are the offline `hash` adapter
+ * once a conversation is quiet. While the org can't spend, notes wait and
+ * memories are found by words, until it can. Embeddings are the offline `hash` adapter
  * (word overlap), so similarity is predictable.
  */
 import { assert, assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
@@ -12,6 +13,7 @@ import {
   type Actor,
   type Clock,
   createRuntime,
+  defineAction,
   defineFeature,
   manualClock,
   type Store,
@@ -52,10 +54,11 @@ const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
 async function start(
   make: () => Store | Promise<Store>,
   embedder = "hash/words",
-  o: { clock?: Clock; quiet?: number } = {},
+  o: { clock?: Clock; quiet?: number; purse?: { empty: boolean } } = {},
 ) {
   const tools: string[] = [];
   const extractor: string[] = [];
+  const failures: number[] = [];
   const script: LlmAdapter = {
     async *generate({ connection, messages }) {
       // What was said last: the turn's context blocks come after it.
@@ -97,7 +100,11 @@ async function start(
   const app = defineFeature({
     name: "app",
     resources: {
-      provider: { script: { adapter: "script" }, down: { adapter: "down" } },
+      provider: {
+        script: { adapter: "script" },
+        down: { adapter: "down" },
+        picky: { adapter: "picky" },
+      },
       agents: { agent: { instructions: "Help.", model: "script/main" } },
       memory: {
         embedder,
@@ -105,12 +112,40 @@ async function start(
         every: 4,
         ...(o.quiet !== undefined ? { quiet: o.quiet } : {}),
       },
+      ...(o.purse ? { spending: { check: "test.check" } } : {}),
     },
+    actions: {
+      // Its own upkeep waits; the agent answers all the same (on a person's plan, say).
+      "test.check": defineAction({
+        input: { type: "object" },
+        record: false,
+        run: (_ctx, { tags }) =>
+          o.purse!.empty && (tags as { purpose?: string }).purpose === "memory"
+            ? { ok: false, why: "credits", message: "Out of credits." }
+            : { ok: true },
+      }),
+      "test.memories": defineAction({
+        input: { type: "object" },
+        run: (ctx) => ctx.db.collection("memory").find({}, { sort: { at: 1 } }),
+      }),
+      "test.waiting": defineAction({
+        input: { type: "object" },
+        run: (ctx) => ctx.db.collection("memoryProgress").find({}),
+      }),
+    },
+    processors: { failures: { on: "processor.failed", run: () => void failures.push(1) } },
     adapters: {
       llm: { script },
       // An embedding provider that refuses every call (a revoked key).
       embeddings: {
         down: { embed: () => Promise.reject(new Error("401 Unauthorized")) },
+        // One that refuses a text it finds too long, and all that come with it.
+        picky: {
+          embed: ({ input }: { input: string[] }) =>
+            input.some((text) => text.includes("endless"))
+              ? Promise.reject(new Error("400 Too long"))
+              : Promise.resolve({ vectors: input.map((text) => [text.length, 1]) }),
+        },
       },
     },
   });
@@ -136,7 +171,7 @@ async function start(
       thread: "",
       people: ["ana", "bob"],
     });
-  return { runtime, tools, extractor, say, prompt, memories };
+  return { runtime, tools, extractor, failures, say, prompt, memories };
 }
 
 each("remembering writes a memory about the person, and updates what it repeats", async (make) => {
@@ -357,3 +392,118 @@ each("a quiet conversation is read for memories without waiting for more", async
   assertEquals(extractor.length, 1);
   await runtime.close();
 });
+
+each(
+  "while the org can't spend, notes wait: until a message there's credit for, once",
+  async (make) => {
+    const purse = { empty: true };
+    const { runtime, extractor, failures, say, memories } = await start(make, "hash/words", {
+      purse,
+      quiet: 0,
+    });
+    try {
+      const thread = await say("I live in Lisbon");
+      // 24 exchanges, 48 messages: tried every few of them, and none is lost.
+      for (let n = 0; n < 23; n++) await say(`hello ${n}`, thread);
+      assertEquals([extractor.length, failures.length, (await memories()).length], [0, 0, 0]);
+      const [waiting] = await runtime.call<{ pending: string[] }[]>("test.waiting", {});
+      assertEquals(waiting.pending.length, 48);
+      purse.empty = false;
+      await say("and now?", thread);
+      // All that waited, in two parts at most this long; then as many as ever.
+      assertStringIncludes(extractor[0], "I live in Lisbon");
+      assertStringIncludes(extractor[1], "and now?");
+      assertEquals(extractor.length, 2);
+      assertEquals((await memories()).map((m) => m.text), ["Ana lives in Lisbon."]);
+      const read = extractor.join("\n").match(/hello \d+/g)!;
+      assertEquals([read.length, new Set(read).size], [23, 23], "each read once");
+      await say("fine", thread);
+      assertEquals(extractor.length, 2);
+    } finally {
+      await runtime.close();
+    }
+  },
+);
+
+each("a conversation gone quiet is tried again, twice as long after each time", async (make) => {
+  const purse = { empty: true };
+  const clock = manualClock(Date.now());
+  const { runtime, extractor, say, memories } = await start(make, "hash/words", {
+    purse,
+    clock,
+    quiet: 60_000,
+  });
+  const held = async () => (await runtime.call<{ held?: number }[]>("test.waiting", {}))[0].held;
+  const pass = async (ms: number) => {
+    clock.advance(ms);
+    await runtime.idle();
+  };
+  try {
+    await say("I live in Lisbon");
+    assertEquals(await held(), undefined);
+    // Timers are set by the time of day, which stands still here: the first try, at a minute, sets
+    // another a minute from then, due already.
+    await pass(61_000);
+    assertEquals(await held(), 120_000);
+    await pass(60_000);
+    assertEquals(await held(), 240_000);
+    purse.empty = false;
+    await pass(60_000);
+    assertEquals(extractor.length, 0, "not yet");
+    await pass(60_000);
+    assertEquals(extractor.length, 1);
+    assertEquals((await memories()).map((m) => m.text), ["Ana lives in Lisbon."]);
+    assertEquals(await held(), undefined);
+    await pass(600_000);
+    assertEquals(extractor.length, 1, "once");
+  } finally {
+    await runtime.close();
+  }
+});
+
+each(
+  "while the org can't spend, memories are kept and found by words, and by meaning after",
+  async (make) => {
+    const purse = { empty: false };
+    const { runtime, tools, failures, say } = await start(make, "hash/words", { purse });
+    type Kept = Memory & { unembedded?: boolean };
+    const kept = () => runtime.call<Kept[]>("test.memories", {});
+    try {
+      await say("remember Ana prefers venues with a garden");
+      purse.empty = true;
+      await say("remember the budget is five hundred euros");
+      assertEquals((await kept()).map((m) => m.unembedded), [undefined, true]);
+      await say("recall garden venues please");
+      assertStringIncludes(tools.at(-1)!, "a garden");
+      await say("recall what budget");
+      assertStringIncludes(tools.at(-1)!, "five hundred euros");
+      // With credit again, the next one kept brings the vectors of those that had none.
+      purse.empty = false;
+      await say("remember Bob arrives on Tuesday");
+      assertEquals((await kept()).map((m) => m.unembedded), [undefined, undefined, undefined]);
+      await say("recall the budget in euros");
+      assertStringIncludes(tools.at(-1)!, "five hundred euros");
+      assertEquals(failures, []);
+    } finally {
+      await runtime.close();
+    }
+  },
+);
+
+each(
+  "a memory kept without credit that can't have a vector doesn't fail the next ones",
+  async (make) => {
+    const purse = { empty: true };
+    const { runtime, tools, say } = await start(make, "picky/m", { purse });
+    try {
+      await say("remember the endless list of venues");
+      purse.empty = false;
+      await say("remember Bob arrives on Tuesday");
+      assertMatch(tools.at(-1)!, /^Remembered/);
+      const kept = await runtime.call<{ unembedded?: boolean }[]>("test.memories", {});
+      assertEquals(kept.map((m) => m.unembedded), [true, undefined]);
+    } finally {
+      await runtime.close();
+    }
+  },
+);

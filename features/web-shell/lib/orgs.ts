@@ -89,7 +89,9 @@ export const seesOrgUsage = (standing: Standing | undefined): boolean =>
  * An `orgSettings` resource: a section of the org's page, from the feature it
  * belongs to. Its View gets item `{ _id }` (the org's id) and hints `{ org,
  * role, staff, mode: "page" }`. `roles`: the org roles it shows to (every
- * one, unless given); platform staff see every section.
+ * one, unless given); platform staff see every section. `when`: an Action
+ * that says whether this org has it at all (`{}` → true), asked once as the
+ * page opens; a section it says no to shows to nobody, staff included.
  */
 export type OrgSection = {
   title: string;
@@ -97,6 +99,7 @@ export type OrgSection = {
   icon?: IconName;
   order?: number;
   roles?: string[];
+  when?: string;
 };
 
 /** How the shell calls Actions. */

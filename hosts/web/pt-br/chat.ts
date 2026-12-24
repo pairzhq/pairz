@@ -331,6 +331,11 @@ export const chat: Words = {
   "chat.transcribingRecording": "Transcrevendo sua gravação…",
   "chat.transcript": "Transcrição",
   "chat.tryAgain": "Tentar de novo",
+  "chat.untranscribed": "Não transcrito: os agentes não conseguem ler o que ele diz.",
+  "chat.untranscribedBudget":
+    "Não transcrito: esta organização atingiu o orçamento do mês. Os agentes não conseguem ler o que ele diz.",
+  "chat.untranscribedCredits":
+    "Não transcrito: esta organização está sem créditos. Os agentes não conseguem ler o que ele diz.",
   "chat.uploading": "Enviando…",
   "chat.used": "Usou {names}",
   "chat.showWork": {

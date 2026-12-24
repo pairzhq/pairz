@@ -1,14 +1,16 @@
 /**
  * When a routine runs, as people say it: every day at a time, on weekdays,
  * on some days of the week, every few hours, once, or by a cron expression
- * for experts; each at a time in a timezone. From it: the runtime's timer
- * (`whenOf`), the next runs (`nextRuns`, by the runtime's own cron library,
- * so the preview is what will happen), and the words for it (`describe`:
- * "Weekdays at 9:00 AM"). Pure, for the Actions, the tools and the browser.
+ * for experts; each at a time in a timezone. Or not by time at all: when
+ * something happens in its space (`event`: a card moved). From it: the
+ * runtime's timer (`whenOf`), the next runs (`nextRuns`, by the runtime's own
+ * cron library, so the preview is what will happen), and the words for it
+ * (`describe`: "Weekdays at 9:00 AM"). Pure, for the Actions, the tools and
+ * the browser.
  */
 import { Cron } from "croner";
-import type { When } from "../../../runtime/mod.ts";
-import { failure } from "../../../runtime/mod.ts";
+import type { Filter, When } from "../../../runtime/mod.ts";
+import { checkFilter, failure } from "../../../runtime/mod.ts";
 
 /** A schedule refused, in words for whoever gave it, a model included. */
 const invalid = (message: string) => failure("invalid", message, { public: true });
@@ -22,7 +24,14 @@ export type Schedule =
   | { kind: "hours"; every: number }
   /** `at`: the instant (ISO); `timezone`, how it's shown. */
   | { kind: "once"; at: string; timezone: string }
-  | { kind: "cron"; cron: string; timezone: string };
+  | { kind: "cron"; cron: string; timezone: string }
+  /**
+   * When one of these events happens in its space, and its data matches `where` (a filter, as a
+   * Processor's). Which events may, the app says (`routineEvents`).
+   */
+  | { kind: "event"; on: string[]; where?: Filter };
+/** One that time runs. */
+export type Timed = Exclude<Schedule, { kind: "event" }>;
 
 export type Kind = Schedule["kind"];
 // A tuple, so that `Infer<typeof scheduleSchema>` reads the schema as it is written.
@@ -33,6 +42,7 @@ export const KINDS = [
   "hours",
   "once",
   "cron",
+  "event",
 ] as const satisfies readonly Kind[];
 
 /** A schedule, as Actions and tools take it (`normalize` makes it a `Schedule`). */
@@ -52,6 +62,15 @@ export const scheduleSchema = {
     cron: { type: "string", maxLength: 120 },
     /** An IANA timezone ("Europe/Lisbon"); UTC when none is given. */
     timezone: { type: "string" },
+    /** For event: the event types that start it ("card.updated"), one or several. */
+    on: {
+      anyOf: [
+        { type: "string", minLength: 1 },
+        { type: "array", items: { type: "string", minLength: 1 }, minItems: 1, maxItems: 20 },
+      ],
+    },
+    /** For event: only those whose data matches, as a filter ({ "doc.column": "done" }). */
+    where: { type: "object" },
   },
   required: ["kind"],
   additionalProperties: false,
@@ -66,9 +85,13 @@ export type Given = {
   at?: string;
   cron?: string;
   timezone?: string;
+  on?: string | string[];
+  where?: Filter;
 };
 
 const HOUR = 3_600_000;
+/** The longest filter an event schedule takes, as JSON. */
+const FILTER = 4_000;
 
 /** Whether a timezone is one this platform knows. */
 export function knownZone(zone: string): boolean {
@@ -142,7 +165,7 @@ export function localOf(at: string | number, zone: string): string {
 }
 
 /** The cron expression a schedule that keeps a time is (all but `hours` and `once`). */
-export function cronOf(s: Schedule): string | undefined {
+export function cronOf(s: Timed): string | undefined {
   if (s.kind === "cron") return s.cron;
   if (s.kind === "hours" || s.kind === "once") return undefined;
   const { hour, minute } = clockOf(s.time)!;
@@ -158,7 +181,7 @@ const cronIn = (expression: string, zone: string) =>
  * is given), its time as "09:00", its days in order, a once's time as an
  * instant. Throws `invalid` saying what's wrong; `now` says what's past.
  */
-export function normalize(given: Given, now = Date.now()): Schedule {
+export function normalize(given: Given, now: number = Date.now()): Schedule {
   const zone = given.timezone?.trim() || "UTC";
   if (!knownZone(zone)) throw invalid(`"${zone}" isn't a timezone (try "Europe/Lisbon").`);
   const time = () => {
@@ -168,6 +191,22 @@ export function normalize(given: Given, now = Date.now()): Schedule {
     return tidy(given.time);
   };
   switch (given.kind) {
+    case "event": {
+      const on = [...new Set([given.on ?? []].flat().map((type) => type.trim()).filter(Boolean))];
+      if (!on.length) throw invalid("Say what starts it: at least one event (on).");
+      const where = given.where && Object.keys(given.where).length ? given.where : undefined;
+      if (where) {
+        if (JSON.stringify(where).length > FILTER) {
+          throw invalid("That filter is too long (where).");
+        }
+        try {
+          checkFilter(where);
+        } catch (error) {
+          throw invalid(`That filter doesn't read (where): ${(error as Error).message}`);
+        }
+      }
+      return { kind: "event", on, ...(where ? { where } : {}) };
+    }
     case "daily":
     case "weekdays":
       return { kind: given.kind, time: time(), timezone: zone };
@@ -214,8 +253,8 @@ export function normalize(given: Given, now = Date.now()): Schedule {
   }
 }
 
-/** The runtime's timer for a schedule (`ctx.schedule`). */
-export function whenOf(s: Schedule): When {
+/** The runtime's timer for a schedule (`ctx.schedule`); an event's has none. */
+export function whenOf(s: Timed): When {
   if (s.kind === "hours") return { every: s.every * HOUR };
   if (s.kind === "once") return { at: s.at };
   return { cron: cronOf(s)!, timezone: s.timezone };
@@ -223,12 +262,14 @@ export function whenOf(s: Schedule): When {
 
 /**
  * The next `count` runs after `from`. An `hours` schedule keeps the beat it
- * started on (`since`, when it was set); a `once` has one run, until it's past.
+ * started on (`since`, when it was set); a `once` has one run, until it's past;
+ * an event's, none anyone knows.
  */
 export function nextRuns(
   s: Schedule,
   { from = Date.now(), count = 3, since }: { from?: number; count?: number; since?: string } = {},
 ): Date[] {
+  if (s.kind === "event") return [];
   if (s.kind === "once") {
     const at = Date.parse(s.at);
     return at > from ? [new Date(at)] : [];
@@ -312,7 +353,8 @@ export function friendlier(cron: string, timezone: string): Schedule | undefined
 /**
  * A schedule in words: "Every day at 9:00 AM", "Weekdays at 9:00 AM",
  * "Mondays and Thursdays at 5:30 PM", "Every 3 hours", "Once, on Mon, Nov
- * 3, 9:00 AM". The timezone is named unless it's the reader's (`here`).
+ * 3, 9:00 AM"; an event's, by its types (a front end says them by name). The
+ * timezone is named unless it's the reader's (`here`).
  */
 export function describe(
   s: Schedule,
@@ -339,6 +381,8 @@ export function describe(
       const friendly = friendlier(s.cron, s.timezone);
       return friendly ? describe(friendly, { locale, here }) : `On a custom schedule${zone}`;
     }
+    case "event":
+      return `On ${listed(s.on)}${s.where ? ", when it matches" : ""}`;
   }
 }
 

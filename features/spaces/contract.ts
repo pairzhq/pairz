@@ -7,7 +7,8 @@
  * adds their face, `picturesIn`), and whether what an agent's work writes
  * somewhere goes beyond what everyone there reaches (`beyond`: an answer
  * handed back) and who'd see it there (`audience`: a share's ask); who
- * reaches what (`reachOf`, `orgRoleOf`, `memberKey`, the roles), the shape
+ * reaches what (`reachOf`, `orgRoleOf`, `memberKey`, the roles), whether work
+ * is an outside agent's, held to less (`outsideOf`), the shape
  * of the `shared` resource and of the `directory` port. They
  * reach the rest by name: its collections (`space`, `member`, `request`,
  * `invitation`, `profile`), its queries `space.reached` (each space with what the asker
@@ -49,6 +50,10 @@
  *   for members of a kind this feature doesn't show itself (developer keys,
  *   `key:<id>`): a View with item `{ _id }` (the space) and the same hints;
  *   nothing when it has nothing to show.
+ * - `spaceStarts`: what a new space may start with, asked right after its
+ *   name, over its page (`/space/<id>?new=1`): a View with item `{ _id }` and
+ *   hints `{ in, done }`, a dialog that closes with `done()` (the space's
+ *   page) or goes elsewhere itself; nothing when it has nothing to offer.
  *
  * ```ts
  * resources: {
@@ -60,8 +65,13 @@
  *   spaceInvite: { agents: { title: "Agents", view: "agent.add", personal: true } },
  *   spaceAgents: { tiers: { view: "tiers.space", row: "tiers.agent" } },
  *   spaceMembers: { keys: { view: "api.members" } },
+ *   spaceStarts: { plugins: { view: "plugins.start" } },
  * }
  * ```
+ *
+ * The agents that join new spaces are the org's team: the app's defaults, and
+ * those the `orgTeams` resource's collections say (`OrgTeam`), but the ones
+ * the org took off (`broughtTo`).
  */
 import type { IconName } from "../../hosts/web/mod.ts";
 
@@ -84,6 +94,7 @@ export {
   PROFILE,
   withNames,
 } from "./lib/names.ts";
+export { type Outside, outsideOf } from "./lib/outside.ts";
 export { audience, beyond, may, must, mustOwnOr, present, sharedWith } from "./lib/can.ts";
 export type { Beyond } from "./lib/audience.ts";
 export {
@@ -99,6 +110,8 @@ export {
   runsOrg,
   seesOrgUsage,
 } from "./lib/reach.ts";
+export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
+export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL } from "./lib/personal.ts";
@@ -162,3 +175,6 @@ export type SpaceInvite = {
   /** Whether it's added to a Personal space too. */
   personal?: boolean;
 };
+
+/** A `spaceStarts` resource: what a new space is offered after its name, item `{ _id }`, hints `{ in, done }`. */
+export type SpaceStart = { view: string; order?: number };

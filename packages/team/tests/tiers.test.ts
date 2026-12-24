@@ -22,7 +22,7 @@ import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models, { type LlmAdapter, type ModelUse } from "pairz/features/models";
 import type { PlansConnected } from "pairz/features/models/contract";
-import { chat, type Message } from "pairz/features/chat";
+import { chat, type Message, type Team } from "pairz/features/chat";
 import { team } from "../features/team/mod.ts";
 import { type AgentNow, type HarnessShown, type Shown, tiers } from "../features/tiers/mod.ts";
 import { plansFor } from "../features/tiers/lib/plans.ts";
@@ -110,6 +110,8 @@ async function start(
     prices?: boolean;
     store?: Store;
     tiers?: Record<string, unknown>;
+    /** Its agents are brought by something else (a plugin), not by themselves. */
+    brought?: boolean;
     joined?: boolean;
     plans?: boolean;
   } = {},
@@ -177,8 +179,8 @@ async function start(
           },
           ...(more.plans ? { connectedPlans: { test: { action: "test.plans" } } } : {}),
           agents: {
-            north: { instructions: "I lead.", model: "s/own-north", default: true },
-            east: { instructions: "I build.", model: "s/own-east", default: true },
+            north: { instructions: "I lead.", model: "s/own-north", default: !more.brought },
+            east: { instructions: "I build.", model: "s/own-east", default: !more.brought },
           },
           tiers: more.tiers ?? TIERS,
           planTier: { action: "test.planTier" },
@@ -937,4 +939,21 @@ test("a tier with a model the app can't call stops the app starting", async () =
     Error,
     `Tier "odd", fallbacks: No plan of the app's runs s/x`,
   );
+});
+
+test("agents that something else brings are still the app's: their kinds of work, and as the org changes them", async () => {
+  const rt = await start({ brought: true });
+  try {
+    const { kinds } = await rt.query<Shown>("modelChoice.offered", {}, { actor: ana });
+    assertEquals(kinds.map((k) => [k.kind, k.agents.map((a) => a.agent)]), [
+      ["north", ["north"]],
+      ["east", ["east"]],
+    ]);
+    await rt.call("agent.update", { agent: "east", description: "Builds it" }, { actor: ana });
+    const { agents } = await rt.query<Team>("thread.agents", { names: ["east"] }, { actor: ana });
+    // Its page tells one of the app's by this.
+    assertEquals([agents.east.in, agents.east.default], ["*", false]);
+  } finally {
+    await rt.close();
+  }
 });

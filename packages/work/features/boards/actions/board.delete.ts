@@ -10,6 +10,7 @@ import { boardOf } from "../lib/load.ts";
 export default defineAction({
   description: "Deletes a board, with its cards",
   allow: people,
+  atomic: true,
   run: async (ctx, input: {
     /** @minLength 1 */
     board: string;

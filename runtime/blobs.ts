@@ -87,7 +87,8 @@ export function refuseBlobKeys(value: unknown): void {
   large(value, Infinity, true);
 }
 
-function holdsRef(value: unknown): boolean {
+/** Whether a value as stored has a blob reference anywhere in it. */
+export function holdsRef(value: unknown): boolean {
   if (value === null || typeof value !== "object") return false;
   if (isBlobRef(value)) return true;
   return (Array.isArray(value) ? value : Object.values(value)).some(holdsRef);

@@ -1,6 +1,6 @@
 /**
  * A web line's budget for the day (UTC), kept with its counters, in memory:
- * what its visitors' model use was charged (`spent`, as the usage ledger
+ * what its visitors' model use was charged (`spent`, as the usage feature
  * prices it), and what's held for messages let in whose turns haven't been
  * charged yet (`holds`, each a visitor's).
  *
@@ -13,7 +13,7 @@
  *   with it. A hold not charged in two minutes lapses (its turn failed).
  * - **Before each call** (`left`), a visitor's turn goes on only while the
  *   day isn't spent: a tool loop stops there.
- * - **Use nothing prices** (a model the ledger has no price for) closes the
+ * - **Use nothing prices** (a model nothing has a price for) closes the
  *   line for the day (`close`): a budget that can't be counted holds nothing.
  *
  * Each change is one write that applies only to the day as it was read (its

@@ -1,6 +1,6 @@
 ---
 title: "Agents: their settings, tools and prompt"
-description: "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+description: "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
 section: Guides
 order: 12
 ---
@@ -43,9 +43,15 @@ export const desk: Feature = defineFeature({
   agents in the conversation. `skills` names the skills it may read (all, when not said).
 - **`description`** says what it does, for other agents deciding whom to message.
 - **`default: true`** joins new conversations and, with the access feature, answers new spaces' new
-  chats. When no agent says so, the first declared does.
+  chats. When no agent says so, the first declared does. `default: false` keeps one out of new
+  spaces, for agents a [plugin](plugins.md#an-apps-own-team-as-a-plugin) brings.
 - **`history: { maxAge }`** (ms) keeps what's older than that, back from the newest message, out of
   its prompt (and in the chat).
+- **`integrations`** lists the outside apps it may use, by id (`mcpClient`'s: an integration's own
+  id, or the server's name for one the app declares). Not said, all that its person can use; empty,
+  none. It's checked where its tools are listed and again when one is called.
+- **`outside: true`** says it was written by someone else and brought in, so it's held to less
+  ([an agent from outside](#an-agent-from-outside)).
 - `name` and `icon` are how people see it; `in` and `like` are for agents people make (the team
   feature).
 
@@ -132,7 +138,20 @@ offered to contacts or the public goes past no one's reach unless it says so wit
 A tool's other fields: **`offer`** gives it to agents that don't list it (`true`, a list of agents,
 or a function of the agent and the chat that decides, for those that list it too); **`title`** is
 what people see it called; **`annotations`** (`readOnly`, `destructive`, `idempotent`, `openWorld`)
-are hints for whoever calls it, MCP's clients included.
+are hints for whoever calls it, MCP's clients included; **`outside: false`** keeps it from
+[agents from outside](#an-agent-from-outside).
+
+**An integration's tool asks first.** The tools of the MCP servers people connect (`mcpClient`) come
+with their servers' own hints. One its server says only reads (`readOnlyHint`) runs. Any other may
+change something, so the turn asks its person on a card before it runs: yes once, yes in this
+conversation, yes for this routine (in one's run), always, or no. A yes covers that tool of that
+integration, for that agent. It's forgotten when the integration is removed or moves to another
+address, and people take it back where they gave it, on the integration's page. A tool a person
+calls themselves isn't asked about. Work an event started (a
+[routine](#routines-an-agent-asked-by-itself) that runs when a card moves) has none of its person's
+own sign-ins: only an integration with one account shared with the space, or one nobody signs in to.
+An assistant outside, calling over MCP with their key, is: with no turn to wait, it's told what it
+waits for, and calls again once they've answered in the app.
 
 ## What a model reads of a call
 
@@ -190,6 +209,22 @@ reads only spaces that have it as a viewer, and writes nothing.
 
 [spaces](../reference/features/spaces.md) keeps the rule; [chat](../reference/features/chat.md) asks
 the person.
+
+## An agent from outside
+
+An agent with `outside: true` works with what it's given and no more, whoever asks it:
+
+- it reads nothing of its person's Personal space, nor their personal memories, not even in a chat
+  there;
+- it uses only the integrations on its list, and with no list, none;
+- it can't call a tool marked `outside: false`: the computers' (a computer holds its person's files
+  and sign-ins), scheduling a routine, making an agent, asking for access to a space. Mark your own
+  tools so when what they do is too much for instructions you didn't write;
+- it works in the conversation it's in, and sends to no other.
+
+It's a fact about the work, not about one agent: what it hands to another agent is held to the same,
+so it can't ask one that may. The mark is set when the agent is made and never comes off, and such
+an agent works in spaces, never across an org or in someone's Personal space.
 
 ## The prompt is a View
 
@@ -293,6 +328,88 @@ const prompt = await runtime.query<{ system: string[] }>("thread.prompt", {
 }, { actor: here });
 assert.match(prompt.system[1], /^# How we work/); // the rules, right after its instructions
 ```
+
+## Routines: an agent asked by itself
+
+A **routine** does one thing by itself in a space, as whoever made it. It runs at a time, or when
+something happens there. The app names the events that may start one, in the `routineEvents`
+resource, with how people read each:
+
+```ts
+resources: {
+  routineEvents: {
+    "card.created": { title: "A card is added" },
+    "card.updated": { title: "A card changes" },
+    // Not a shared collection's change: where its data says the space.
+    "order.paid": { title: "An order is paid", space: "order.in" },
+  },
+},
+```
+
+`routine.create` then takes a schedule of the kind `event`: the types (`on`), and a filter on the
+event's data (`where`), as a Processor's. This one starts when a card enters a column, moved or made
+there:
+
+```ts
+await runtime.call("routine.create", {
+  in: space,
+  name: "Read the draft",
+  schedule: {
+    kind: "event",
+    on: ["card.created", "card.updated"],
+    where: {
+      "doc.board": board,
+      "doc.column": "reading",
+      $or: [{ changed: { $exists: false } }, { changed: "column" }],
+    },
+  },
+  text: "Read {card.fields.link} and say what is unclear.",
+  agent: "reader",
+  post: "card",
+}, { actor: ana });
+```
+
+- **What it does** is one of three: `text` to an `agent`; a `tool` (`{ name, input }`), called with
+  no agent, one that an agent of the space has; or another `routine` of the space, by its id.
+- **What started it** is filled in where the routine names it: `{card.title}`, by its collection, or
+  `{doc.title}`. In a tool's input, a field that's one part alone keeps its value's type. An agent
+  also reads the whole document after what it's asked, as a `<context>`. What a tool runs as it's
+  written (`literal: ["command"]` on the tool, as the terminal's is) isn't filled in: whoever writes
+  the document would choose what runs.
+- **Where it posts** (`post`): always the `same` chat, a `new` one each run, or one for each
+  document (`card`).
+- **Only its own space's events start it.** A shared collection's change happened where its document
+  lives. Any other event says where in its entry (`space`); without it, the app doesn't start.
+- **It runs as its maker, in its space.** Its maker must be able to read the document. Work an event
+  started doesn't read its maker's Personal space, nor use the apps they connected with their own
+  sign-in, since they didn't ask and others write what starts it. It uses the integrations that have
+  one account shared with the space, and those nobody signs in to. The same goes for a run someone
+  else started, and for a routine someone else had do something else (`changedBy`), until its maker
+  saves it. A person's key makes and changes none.
+- **An agent from outside stays held.** What its work sets off uses no more than it may.
+- **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
+  tools and jobs. A routine already there doesn't start, and nor does a sixth in a row. Events and
+  other routines start each one 200 times an hour at most
+  (`resources: { routines: { runsPerHour: 200 } }`). What didn't start shows among its runs.
+- **One run per event.** The run's id is the routine and the event, so an event delivered again
+  repeats nothing.
+- **A yes.** A tool that needs one leaves the run `waiting`, and it goes on once it's given: this
+  once, or for the routine, until what it does or what starts it changes.
+- **Paused by something else,** a routine says why:
+  `ctx.as().call("routine.pause", { routine, why:
+  "Its column was removed." })`.
+
+Boards have this built in: with `@pairz/work`'s
+[`columnActions`](../reference/features/column-actions.md), the card events are named already, and a
+column's menu says what happens when a card enters it.
+
+A feature whose routines answer to something of its own (a column) says when that's gone, on the
+event's entry: `gone: (routine, ctx) => "Its column was removed."`. One isn't made or turned on
+again until it says nothing. On the web, its page can show routines' own form, the View
+`routine.form`, with what starts one already said (`RoutineFormHints`, in the contract).
+
+`routine.run` runs one now. One that events start takes what to run it about:
+`{ routine, about: { collection: "card", id } }`.
 
 ## Related
 

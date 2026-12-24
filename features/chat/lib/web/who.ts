@@ -5,9 +5,13 @@
 import type { Message } from "../../collections/message.ts";
 import { say } from "./words.ts";
 
-/** An agent wrote it: its turn did (a reply, a step), or it's a hop from one (what it sent). */
+/**
+ * An agent wrote it: its turn did (a reply, a step), or it's a hop from one (what it sent). A tool
+ * a person's routine called with no agent (`via`) is theirs.
+ */
 export const byAgent = (m: Message): boolean =>
-  m.turn !== undefined || (m.hops ?? 0) > 0 || m.toolCalls !== undefined;
+  m.turn !== undefined || (m.hops ?? 0) > 0 ||
+  (m.toolCalls !== undefined && m.via?.kind !== "routine");
 
 /** Names as a sentence says them: "ana", "ana and bob", "ana, bob and cy". */
 export const names = (list: string[]): string =>

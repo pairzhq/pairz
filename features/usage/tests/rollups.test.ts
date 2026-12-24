@@ -20,7 +20,7 @@ import { merge } from "../../../runtime/registry.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
-import usage, { type Totals, totals, type UsageRecord, type Use } from "../mod.ts";
+import usage, { type Totals, totals, type UsageRecord, type Use, use } from "../mod.ts";
 import { env, tempFile, temporary, test } from "../../../testing/mod.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
@@ -49,7 +49,7 @@ function uses(count: number, days: number[], seed: number): Use[] {
     const at = new Date(Date.UTC(2026, 9, day) + Math.floor(random() * 86_400_000)).toISOString();
     const kind = random();
     return {
-      meter: kind < 0.6 ? "llm" : kind < 0.8 ? "computer" : "tool",
+      type: kind < 0.6 ? "llm" : kind < 0.8 ? "computer" : "tool",
       // m/b has no cost: its uses are unpriced.
       subject: random() < 0.7 ? "m/a" : "m/b",
       quantities: {
@@ -64,6 +64,9 @@ function uses(count: number, days: number[], seed: number): Use[] {
         ...(random() < 0.7 ? { space: random() < 0.5 ? "s1" : "s2" } : {}),
       },
       at,
+      // Some failed saying nothing of what they used, and some put another right.
+      ...(kind > 0.97 ? { failed: true, quantities: {} } : {}),
+      ...(kind < 0.03 ? { corrects: `e#${kind}`, quantities: {} } : {}),
     };
   });
 }
@@ -78,7 +81,7 @@ const app = defineFeature({
     "seed.uses": defineAction({
       input: { type: "object", properties: { uses: { type: "array" } }, required: ["uses"] },
       run: async (ctx, input) => {
-        for (const use of input.uses as Use[]) await ctx.call("usage.record", use);
+        for (const one of input.uses as Use[]) await use(ctx, one);
       },
     }),
     // Changes one rollup, to see which totals read them.
@@ -86,7 +89,7 @@ const app = defineFeature({
       input: { type: "object" },
       run: (ctx) =>
         ctx.db.collection("usageRollup").updateOne(
-          { day: "2026-10-13", meter: "llm" },
+          { day: "2026-10-13", type: "llm" },
           { $inc: { "quantities.input": 1_000_000 } },
         ),
     }),
@@ -109,15 +112,15 @@ const settled = (list: Totals[]) =>
 const CASES: { filter?: Filter; by?: string[]; units?: string[] }[] = [
   {},
   { by: ["day"] },
-  { by: ["month", "meter"] },
-  { filter: { meter: "llm" }, by: ["tags.agent"] },
+  { by: ["month", "type"] },
+  { filter: { type: "llm" }, by: ["tags.agent"] },
   // Bounds inside days: their parts come from the records.
   {
     filter: { at: { $gte: "2026-10-12T13:00:00.000Z", $lt: "2026-10-16T05:00:00.000Z" } },
     by: ["day", "subject"],
   },
   { filter: { at: { $gt: "2026-10-12", $lte: "2026-10-17" } }, by: ["tags.purpose"] },
-  { filter: { "tags.agent": "a1", subject: { $in: ["m/a"] } }, by: ["day", "kind"] },
+  { filter: { "tags.agent": "a1", subject: { $in: ["m/a"] } }, by: ["day", "type"] },
   { filter: { at: { $gte: "2026-10-14", $lt: "2026-10-15" } }, units: ["input"] },
   // By category, and space: as rollups keep them.
   { by: ["category"] },
@@ -172,7 +175,7 @@ each("the daily close catches up, and closes again a day whose records came late
   const runtime = await createRuntime({ store, features: [usage, app], clock });
   try {
     await runtime.call("seed.uses", { uses: uses(300, [10, 11, 12, 13, 14, 15], 7) });
-    // 00:10 UTC: every day through yesterday closes, from the ledger's first.
+    // 00:10 UTC: every day through yesterday closes, from the first use's.
     clock.set("2026-10-16T00:10:00.000Z");
     await runtime.idle();
     const days = async () =>

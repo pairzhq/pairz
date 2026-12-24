@@ -15,6 +15,9 @@ import actionInviteCancel from "./actions/invite.cancel.ts";
 import actionInviteMine from "./actions/invite.mine.ts";
 import actionInviteOrg from "./actions/invite.org.ts";
 import actionInviteSend from "./actions/invite.send.ts";
+import actionMcpListingGone from "./actions/mcpListing.gone.ts";
+import actionMcpListingRefresh from "./actions/mcpListing.refresh.ts";
+import actionMcpListingSearch from "./actions/mcpListing.search.ts";
 import actionOrgCreate from "./actions/org.create.ts";
 import actionOrgDelete from "./actions/org.delete.ts";
 import actionOrgEnter from "./actions/org.enter.ts";
@@ -25,15 +28,47 @@ import actionOrgPlace from "./actions/org.place.ts";
 import actionOrgRename from "./actions/org.rename.ts";
 import actionOrgReport from "./actions/org.report.ts";
 import actionOrgSuspend from "./actions/org.suspend.ts";
+import actionPartnerChange from "./actions/partner.change.ts";
+import actionPartnerChoose from "./actions/partner.choose.ts";
+import actionPartnerCreate from "./actions/partner.create.ts";
+import actionPartnerEnd from "./actions/partner.end.ts";
+import actionPartnerList from "./actions/partner.list.ts";
+import actionPartnerPayee from "./actions/partner.payee.ts";
+import actionPartnerStanding from "./actions/partner.standing.ts";
+import actionPayoutApprove from "./actions/payout.approve.ts";
+import actionPayoutCheck from "./actions/payout.check.ts";
+import actionPayoutList from "./actions/payout.list.ts";
+import actionPayoutPrepare from "./actions/payout.prepare.ts";
+import actionPayoutSend from "./actions/payout.send.ts";
+import actionPayoutSettle from "./actions/payout.settle.ts";
+import actionPluginVersionApprove from "./actions/pluginVersion.approve.ts";
+import actionPluginVersionList from "./actions/pluginVersion.list.ts";
+import actionPluginVersionWithdraw from "./actions/pluginVersion.withdraw.ts";
+import collectionClosedOrg from "./collections/closedOrg.ts";
 import collectionCreditCode from "./collections/creditCode.ts";
 import collectionInvite from "./collections/invite.ts";
+import collectionMcpListing from "./collections/mcpListing.ts";
+import collectionMcpListingSync from "./collections/mcpListingSync.ts";
 import collectionMembership from "./collections/membership.ts";
 import collectionOrg from "./collections/org.ts";
 import collectionOrgHost from "./collections/orgHost.ts";
+import collectionPartner from "./collections/partner.ts";
+import collectionPartnerPayout from "./collections/partnerPayout.ts";
+import collectionPluginVersion from "./collections/pluginVersion.ts";
 import collectionStaff from "./collections/staff.ts";
+import eventPayoutReady from "./events/payout.ready.ts";
+import processorPayoutApproved from "./processors/payout.approved.ts";
 import resourceCookies from "./resources/cookies.ts";
+import scheduleMcpListingRefresh from "./schedules/mcpListing.refresh.ts";
+import schedulePayoutCheck from "./schedules/payout.check.ts";
+import schedulePayoutPrepare from "./schedules/payout.prepare.ts";
+import type { JSONSchema, QueryDef } from "pairz";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * The directory (`@pairz/directory`), for apps that serve many orgs behind
@@ -43,7 +78,10 @@ export * from "./contract.ts";
  * invitations to orgs by email, where each org lives, the hosts orgs claimed
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
- * platform staff.
+ * platform staff; the partners whose links bring people to the app, and what
+ * they were paid (lib/payouts.ts); the plugin versions staff approved to
+ * set prices; and a copy of the MCP registry's list, for people to search
+ * (lib/listings.ts).
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
@@ -64,11 +102,16 @@ export * from "./contract.ts";
  *
  * Its own: `GET /orgs`, `POST /orgs`, `POST /orgs/enter`, `POST
  * /orgs/invites/answer` (lib/handlers/orgs.ts), `POST /signout` out of every
- * org (lib/handlers/signout.ts), and staff's download of an org's rows, `GET
+ * org (lib/handlers/signout.ts), a partner's link, `GET /join/<partner>`,
+ * which remembers who brought someone until they make an org
+ * (lib/handlers/join.ts), and staff's download of an org's rows, `GET
  * /console/orgs/<id>/export` (lib/handlers/console.ts). Staff's console calls
  * the rest as the staff member, over the directory's REST API (`org.list`,
  * `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
- * `code.create`, `code.revoke`: see lib/staff.ts). People sign in at the
+ * `code.create`, `code.revoke`, `partner.list`, `partner.create`,
+ * `partner.change`, `partner.end`, `payout.list`, `payout.approve`,
+ * `payout.check`, `payout.settle`, `pluginVersion.list`,
+ * `pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
  * directory, with its features' routes (`/signin/google`, `/signin/dev`); its
  * session is identity's, in the `dir` cookie (`__Host-dir` wherever it's
  * Secure); which org a browser is in, `org`; each org's session, `s_<org>`.
@@ -353,6 +396,49 @@ export const directory: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "mcpListing.gone": {
+      ...actionMcpListingGone,
+      input: {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcpListing.refresh": {
+      ...actionMcpListingRefresh,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "mcpListing.search": {
+      ...actionMcpListingSearch,
+      input: {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "words"
+        ],
+        "additionalProperties": false
+      },
+    },
     "org.create": {
       ...actionOrgCreate,
       input: {
@@ -372,6 +458,9 @@ export const directory: Feature = defineFeature({
             ]
           },
           "name": {
+            "type": "string"
+          },
+          "partner": {
             "type": "string"
           }
         },
@@ -568,8 +657,438 @@ export const directory: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "partner.change": {
+      ...actionPartnerChange,
+      input: {
+        "type": "object",
+        "properties": {
+          "partner": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "number",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "partner",
+          "terms",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.choose": {
+      ...actionPartnerChoose,
+      input: {
+        "type": "object",
+        "properties": {
+          "org": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "org",
+          "plugin"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.create": {
+      ...actionPartnerCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "org": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "number",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "org",
+          "partner",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.end": {
+      ...actionPartnerEnd,
+      input: {
+        "type": "object",
+        "properties": {
+          "ended": {
+            "type": "boolean"
+          },
+          "partner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ended",
+          "partner"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.list": {
+      ...actionPartnerList,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "partner.payee": {
+      ...actionPartnerPayee,
+      input: {
+        "type": "object",
+        "properties": {
+          "back": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "company",
+              "individual"
+            ]
+          },
+          "org": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "back",
+          "org"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.standing": {
+      ...actionPartnerStanding,
+      input: {
+        "type": "object",
+        "properties": {
+          "org": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "org"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "payout.approve": {
+      ...actionPayoutApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "partner": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "amount",
+                "partner"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "month",
+          "payouts"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "payout.check": {
+      ...actionPayoutCheck,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "payout.list": {
+      ...actionPayoutList,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "payout.prepare": {
+      ...actionPayoutPrepare,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "payout.send": {
+      ...actionPayoutSend,
+      input: {
+        "type": "object",
+        "properties": {
+          "payout": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payout"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "payout.settle": {
+      ...actionPayoutSettle,
+      input: {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "month",
+          "paid",
+          "partner"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "pluginVersion.approve": {
+      ...actionPluginVersionApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z:_+/=-]{31,199}$"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+          }
+        },
+        "required": [
+          "hash",
+          "plugin",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "Plugins, as the directory knows them: by name, exact version and content,\nall just text to it. What one holds and what installing it does are the\napp's (its orgs' runtimes')."
+      },
+    },
+    "pluginVersion.list": {
+      ...actionPluginVersionList,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "pluginVersion.withdraw": {
+      ...actionPluginVersionWithdraw,
+      input: {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hash"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
+    "closedOrg": {
+      ...collectionClosedOrg,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number"
+                },
+                "day": {
+                  "type": "string",
+                  "description": "`YYYY-MM-DD` (UTC): when they were paid; their refunds are taken off that day's."
+                },
+                "org": {
+                  "type": "string"
+                },
+                "partner": {
+                  "type": "string"
+                },
+                "sandbox": {
+                  "const": true,
+                  "description": "From a test mode: no real money."
+                }
+              },
+              "required": [
+                "amount",
+                "day",
+                "org",
+                "partner"
+              ],
+              "additionalProperties": false,
+              "description": "What an org's payments of a day gave a partner, in dollars, as the app adds them up."
+            }
+          }
+        },
+        "required": [
+          "at",
+          "partner",
+          "shares"
+        ],
+        "additionalProperties": false
+      },
+    },
     "creditCode": {
       ...collectionCreditCode,
       schema: {
@@ -652,6 +1171,79 @@ export const directory: Feature = defineFeature({
         ]
       },
     },
+    "mcpListing": {
+      ...collectionMcpListing,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "called": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "find": {
+            "type": "string"
+          },
+          "gone": {
+            "type": "string"
+          },
+          "long": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "off": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcpListingSync": {
+      ...collectionMcpListingSync,
+      schema: {
+        "type": "object",
+        "properties": {
+          "began": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "string"
+          },
+          "whole": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "began",
+          "whole"
+        ]
+      },
+    },
     "membership": {
       ...collectionMembership,
       schema: {
@@ -699,6 +1291,12 @@ export const directory: Feature = defineFeature({
             ]
           },
           "name": {
+            "type": "string"
+          },
+          "own": {
+            "const": true
+          },
+          "partner": {
             "type": "string"
           },
           "placement": {
@@ -766,6 +1364,250 @@ export const directory: Feature = defineFeature({
         ]
       },
     },
+    "partner": {
+      ...collectionPartner,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "ended": {
+            "type": "string"
+          },
+          "org": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "object",
+            "properties": {
+              "account": {
+                "type": "string"
+              },
+              "adapter": {
+                "type": "string"
+              },
+              "sandbox": {
+                "const": true
+              }
+            },
+            "required": [
+              "account",
+              "adapter"
+            ],
+            "additionalProperties": false
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "number",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "org",
+          "plugins",
+          "terms",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      queries: {
+        ...collectionPartner.queries,
+        "has": withInput(collectionPartner.queries?.["has"], {
+          "type": "object",
+          "properties": {
+            "org": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "org"
+          ],
+          "additionalProperties": false
+        }),
+        "joinable": withInput(collectionPartner.queries?.["joinable"], {
+          "type": "object",
+          "properties": {
+            "partner": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "partner"
+          ],
+          "additionalProperties": false
+        }),
+      },
+    },
+    "partnerPayout": {
+      ...collectionPartnerPayout,
+      schema: {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "adapter": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "sandbox": {
+            "const": true
+          },
+          "sent": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "failed",
+              "paid",
+              "returned",
+              "sending"
+            ]
+          },
+          "to": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "at",
+          "by",
+          "month",
+          "partner",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "pluginVersion": {
+      ...collectionPluginVersion,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "withdrawn": {
+            "type": "string"
+          },
+          "withdrawnBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "plugin",
+          "version"
+        ]
+      },
+      queries: {
+        ...collectionPluginVersion.queries,
+        "approved": withInput(collectionPluginVersion.queries?.["approved"], {
+          "type": "object",
+          "properties": {
+            "hash": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z:_+/=-]{31,199}$"
+            },
+            "plugin": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+            }
+          },
+          "required": [
+            "hash",
+            "plugin",
+            "version"
+          ],
+          "additionalProperties": false,
+          "description": "Plugins, as the directory knows them: by name, exact version and content,\nall just text to it. What one holds and what installing it does are the\napp's (its orgs' runtimes')."
+        }),
+      },
+    },
     "staff": {
       ...collectionStaff,
       schema: {
@@ -781,8 +1623,41 @@ export const directory: Feature = defineFeature({
       },
     },
   },
+  events: {
+    "payout.ready": {
+      ...eventPayoutReady,
+      schema: {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "partners": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "amount",
+          "month",
+          "partners"
+        ],
+        "additionalProperties": false
+      },
+    },
+  },
+  processors: {
+    "payout.approved": processorPayoutApproved,
+  },
   resources: {
     "cookies": resourceCookies,
+  },
+  schedules: {
+    "mcpListing.refresh": scheduleMcpListingRefresh,
+    "payout.check": schedulePayoutCheck,
+    "payout.prepare": schedulePayoutPrepare,
   },
 });
 

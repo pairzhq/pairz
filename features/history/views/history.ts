@@ -16,7 +16,8 @@ const HEADER = "Earlier in this conversation, summarized, oldest first. Each lin
 /**
  * The conversation an agent is sent: the outline's lines with its own steps'
  * among them, then the messages still whole, each through its View. Without
- * an outline, every message. With `from` (where the agent's window by age
+ * an outline, every message. Those that wait for credit to be summarized, and
+ * would be too much for a prompt, are counted in their place. With `from` (where the agent's window by age
  * starts), only lines whose newest message is that new.
  */
 export default function historyView(
@@ -27,8 +28,10 @@ export default function historyView(
     list.flatMap((m) => (ctx.show("llm.message", m) ?? []) as LlmMessage[]);
   if (!thread.outlined) return whole(messages);
   const state = ctx.db.collection<Outline>("outline").findOne({ _id: thread._id });
-  if (state.status !== "ready" || !hasLines(state.value)) return whole(messages);
-  const since = state.value.since ?? "";
+  if (state.status !== "ready" || !state.value) return whole(messages);
+  const waiting = state.value.waiting;
+  if (!waiting && !hasLines(state.value)) return whole(messages);
+  const since = waiting?.from ?? state.value.since ?? "";
   // A model's state from before the last cut is bound to how the conversation began then (a
   // provider may refuse it): it goes, and the model thinks afresh.
   const cutAt = state.value.cutAt ?? "";
@@ -45,7 +48,8 @@ export default function historyView(
     within(state.value.lines as Line[]).map((line) => [line, node(thread._id, line[0], line[1])]),
     within(mine?.lines ?? []).map((line) => [line, node(thread._id, line[0], line[1], name)]),
   );
-  if (!ids.length) return whole(recent);
+  const gap: LlmMessage[] = waiting ? [{ role: "user", text: waitingSaid(waiting.messages) }] : [];
+  if (!ids.length) return [...gap, ...whole(recent)];
   const found = ctx.db.collection<Summary>("summary").find({ _id: { $in: ids } });
   if (found.status !== "ready") return [];
   const byId = new Map(found.value.map((s) => [s._id, s]));
@@ -56,8 +60,13 @@ export default function historyView(
   // Lines kept before names were known say people's ids: each by name now.
   const outline = lines.join("\n");
   const named = withNames(outline, namesIn(ctx, idsIn(outline)));
-  return [{ role: "user", text: `${HEADER}\n<chat>\n${named}\n</chat>` }, ...whole(recent)];
+  return [{ role: "user", text: `${HEADER}\n<chat>\n${named}\n</chat>` }, ...gap, ...whole(recent)];
 }
+
+/** Said in the place of messages that wait to be summarized: an agent asks, rather than guess. */
+const waitingSaid = (n: number) =>
+  `[${n === 1 ? "1 earlier message isn't" : `${n} earlier messages aren't`} shown here: ` +
+  "summarizing them waits until this org has credit. Ask when you need something from them.]";
 
 /** Two runs of lines, each in order, as one in order of `until` (lines without one first). */
 function interleave(a: [Line, string][], b: [Line, string][]): string[] {

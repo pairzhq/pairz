@@ -302,6 +302,27 @@ other than `$each`, the positional `$`, `arrayFilters`.
 - **Strings beyond U+FFFF** sort by UTF-16 code unit in memory and by code point in SQL. The orders
   differ only against characters from U+E000 to U+FFFF.
 
+## Usage
+
+What the work an event records used (`Event.usage`, a column of `events`) reads as documents of the
+collection `sys.usage`, one an entry: `{ _id, event, ...entry }`, where `event` is the event's id
+and `_id` is that id, `#` and the entry's place in it. `find`, `findOne`, `countDocuments` and
+`aggregate` take the filters, sorts and groups any collection takes, through the same translation
+(`sql/shared/usage.ts` has what differs). Nothing writes to it: entries appear as their event
+commits, which is also when a transaction starts to see them.
+
+- **By time:** a filter that keeps `at` to a range (at its top, or in an `$and`) reads the index
+  `events_usage`, never the log: each entry's time is between its event's first entry's and its
+  event's, and the index holds both. The store sees to it as it commits: an entry dated after its
+  event gets the event's time, and entries are kept in order of theirs.
+- **By `_id`, or by `event`:** equal to a string or `$in` strings, the event is looked up by its id.
+- **Any other filter** reads every event that has usage: give it a time. So does a sort by `at` with
+  no range, however few it keeps.
+
+`clear(collection)`, in a transaction, empties a collection of documents and their vectors without
+reading them, for a move: no event records it. `append(events)`, in one too, writes events at once
+and answers them, so a move of very many holds only the ones it's making.
+
 ## Vectors
 
 A collection declares its vector fields: `defineCollection({ schema, vectors: ["embedding"] })`.

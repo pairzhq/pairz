@@ -2,10 +2,20 @@
  * Boards' pure parts: where a card goes in a column (midpoints, the ends,
  * numbering again when there's no room), columns (ids from names, found as
  * people name them, their stage of work, changed as a whole list), due
- * dates against today, who a typed name is, and answers read back.
+ * dates against today, who a typed name is, and answers read back; and a
+ * board's own fields as a list given whole (whose each one is), links that
+ * are only the web's, and values as they're said.
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
+import type { BoardField } from "../../features/boards/contract.ts";
+import {
+  changeFields,
+  fieldSaid,
+  isLink,
+  MOST_FIELDS,
+  valueSaid,
+} from "../../features/boards/lib/board-fields.ts";
 import {
   changeColumns,
   columnId,
@@ -161,4 +171,79 @@ test("answers read back: what happened, the boards named, the card", () => {
     [{ name: "A", id: "a" }, { name: "B", id: "b" }],
   );
   assert.deepEqual(heard(undefined), { ok: false, head: "", boards: [] });
+});
+
+test("a board's fields, given whole: whose each one is, by its id, then by its name", () => {
+  const was: BoardField[] = [
+    { id: "a", name: "A", type: "text" },
+    { id: "b", name: "B", type: "number", required: true },
+    { id: "old", name: "Old", type: "date", removed: true },
+  ];
+  const ids = (given: Parameters<typeof changeFields>[1]) =>
+    changeFields(was, given).fields.filter((f) => !f.removed).map((f) => f.id);
+  // With no id, the field of that name, so a list of names alone loses nothing…
+  assert.deepEqual(ids([{ name: "b" }, { name: "A" }, { name: "Old" }]), ["b", "a", "old"]);
+  // …but not one another is given by its id: that one was renamed, and this is a new one.
+  assert.deepEqual(ids([{ name: "A", type: "text" }, { id: "a", name: "First" }]), ["a-2", "a"]);
+  // An id it doesn't know is a new field.
+  assert.deepEqual(ids([{ id: "zz", name: "New", type: "link" }]), ["new"]);
+  assert.deepEqual(ids([{ name: "✨", type: "text" }, { name: "Constructor", type: "text" }]), [
+    "field",
+    "constructor-2",
+  ]);
+  const { fields, removed, retyped } = changeFields(was, [{ id: "b", name: "B", type: "text" }]);
+  assert.deepEqual(fields, [
+    { id: "b", name: "B", type: "text", required: true },
+    { id: "a", name: "A", type: "text", removed: true },
+    { id: "old", name: "Old", type: "date", removed: true },
+  ]);
+  assert.deepEqual(removed.map((f) => f.id), ["a"]);
+  assert.deepEqual(retyped.map((r) => [r.was.type, r.now.type]), [["number", "text"]]);
+  // What's required stops being so when it's said.
+  const [b] = changeFields(was, [{ id: "b", name: "B", required: false }]).fields;
+  assert.equal(b.required, undefined);
+  assert.throws(() => changeFields(was, [{ name: "New" }]), /Say what “New” holds: text, number/);
+  assert.throws(() => changeFields(was, [{ id: "a", name: " " }]), /Each field needs a name/);
+  assert.throws(
+    () =>
+      changeFields(
+        [],
+        Array.from({ length: MOST_FIELDS + 1 }, (_, i) => ({ name: `F${i}`, type: "text" })),
+      ),
+    /at most 30 fields/,
+  );
+});
+
+test("a link is the web's: http or https, whole", () => {
+  for (const ok of ["https://example.com", "http://localhost:80/a?b=c#d", "HTTPS://EXAMPLE.COM"]) {
+    assert.ok(isLink(ok), ok);
+  }
+  for (
+    const no of [
+      "example.com",
+      "//example.com",
+      "https://",
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "mailto:a@example.com",
+      "https://a b.example",
+      "java\tscript:alert(1)",
+      "",
+    ]
+  ) assert.ok(!isLink(no), no);
+});
+
+test("fields and values, as an agent reads them", () => {
+  const size: BoardField = {
+    id: "size",
+    name: "Size",
+    type: "choice",
+    required: true,
+    options: [{ id: "s", name: "Small" }, { id: "l", name: "Large", removed: true }],
+  };
+  assert.equal(fieldSaid(size), "Size (choice: Small; required)");
+  assert.equal(valueSaid(size, "s"), "Small");
+  assert.equal(valueSaid(size, "l"), "Large (an old choice)");
+  assert.equal(valueSaid({ id: "ok", name: "OK", type: "checkbox" }, false), "no");
+  assert.equal(valueSaid({ id: "n", name: "N", type: "number" }, 0), "0");
 });

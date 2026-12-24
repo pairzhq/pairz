@@ -101,6 +101,29 @@ export const mcpClient: Words = {
     "O endereço ou o cliente de {name} mudou. Entre de novo para continuar usando.",
   "mcpClient.reasonSignedOut": "{name} quer um login antes que os agentes possam usá-lo.",
 
+  "mcpClient.allowedTitle": "O que você deixa os agentes fazerem sem perguntar",
+  "mcpClient.allowedUse": "{agent} pode usar {tool}",
+  "mcpClient.allowedAlways": "em qualquer conversa",
+  "mcpClient.allowedThread": "em uma conversa",
+  "mcpClient.allowedRoutine": "quando a sua rotina roda",
+  "mcpClient.takeBack": "Retirar",
+  "mcpClient.wantsToUse": "{agent} quer usar {tool} em {app}",
+  "mcpClient.inSideThread": "em uma conversa paralela",
+  "mcpClient.wouldGive": "O que enviaria",
+
+  "mcpClient.agentApps": "Integrações",
+  "mcpClient.agentAppsChange": "Mudar",
+  "mcpClient.agentAppsAll": "Todas as que a pessoa para quem ele trabalha conectou",
+  "mcpClient.agentAppsListed": "Só estas",
+  "mcpClient.agentAppsNone": "Nenhuma: ele não usa integrações.",
+  "mcpClient.agentAppsNothing": "Nada instalado aqui ainda.",
+  "mcpClient.agentAppsElsewhere": {
+    one: "E {count} que você não vê.",
+    other: "E {count} que você não vê.",
+  },
+  "mcpClient.agentOutside":
+    "Este agente veio de fora: usa só o que está listado aqui e não alcança o espaço Pessoal de ninguém nem computador algum.",
+
   "mcpClient.connected": "Conectado",
   "mcpClient.connectedNote":
     "Os agentes já podem usar as ferramentas dele. Desative as que você prefere que não usem.",
@@ -124,6 +147,9 @@ export const mcpClient: Words = {
   "mcpClient.nameHint": "Como você e seus agentes a chamam. Opcional.",
   "mcpClient.apiKey": "Usa uma chave de API em vez de login",
   "mcpClient.apiKeyField": "Chave de API",
+  "mcpClient.keyTitle": "Conectar {name} com sua chave",
+  "mcpClient.keyNote": "Ele usa uma chave de API. Crie uma no app e cole aqui.",
+  "mcpClient.signInInstead": "Entrar com a conta",
   "mcpClient.sealedHint": "Guardada lacrada; ninguém a vê de novo, nem os agentes.",
   "mcpClient.continueSignIn": "Continuar para entrar",
   "mcpClient.advanced": "Avançado: seu próprio cliente OAuth",

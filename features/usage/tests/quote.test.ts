@@ -32,7 +32,7 @@ test("a quote prices a use by the books in force, without recording it", async (
     ],
   });
   try {
-    const hour = { meter: "computer", subject: "cloud/small", quantities: { seconds: 3600 } };
+    const hour = { type: "computer", subject: "cloud/small", quantities: { seconds: 3600 } };
     const priced = await runtime.call<{ price: number; cost?: number }>("usage.quote", hour, {
       actor: ana,
     });
@@ -43,7 +43,7 @@ test("a quote prices a use by the books in force, without recording it", async (
     });
     assertAlmostEquals(told.cost, 0.0385, 1e-9);
     const month = await runtime.call<{ price: number }>("usage.quote", {
-      meter: "computer",
+      type: "computer",
       subject: "cloud/disk",
       quantities: { gbHours: 730 },
     }, { actor: ana });
@@ -51,7 +51,7 @@ test("a quote prices a use by the books in force, without recording it", async (
     // Nothing prices it: null.
     assertEquals(
       await runtime.call("usage.quote", {
-        meter: "computer",
+        type: "computer",
         subject: "cloud/huge",
         quantities: { seconds: 1 },
       }, { actor: ana }),

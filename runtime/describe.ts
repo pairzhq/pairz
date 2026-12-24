@@ -131,8 +131,11 @@ export type CollectionDeclaration = {
   name: string;
   /** Its schema's `description`, when it has one. */
   summary: string;
-  /** `documents` change; `records` are appended and never change (a ledger); `live` is memory only. */
-  kind: "documents" | "records" | "live";
+  /**
+   * `documents` change; `records` are appended and never change (a ledger); `live` is memory only;
+   * `usage` is what events used, read and never written.
+   */
+  kind: "documents" | "records" | "live" | "usage";
   /** Its schema's top-level properties. */
   fields: string[];
   schema: JSONSchema;
@@ -636,15 +639,16 @@ function keepsOf(feature: Feature, shared: Set<string>) {
       continue;
     }
     const durable = def.durable !== false;
+    const stored = def.from === undefined;
     const schema = json(def.schema) as Record<string, unknown>;
     keeps.push({
       name,
       summary: words(schema.description),
-      kind: !durable ? "live" : def.records === true ? "records" : "documents",
+      kind: def.from ?? (!durable ? "live" : def.records === true ? "records" : "documents"),
       fields: plain(schema.properties) ? Object.keys(schema.properties) : [],
       schema: schema as JSONSchema,
       durable,
-      recorded: durable && def.events !== false && def.records !== true,
+      recorded: stored && durable && def.events !== false && def.records !== true,
       private: sorted(def.private ?? []),
       shared: shared.has(name),
       vectors: sorted(def.vectors ?? []),
@@ -721,7 +725,10 @@ function emitsOf(feature: Feature): EventDeclaration[] {
 const processorsOf = (feature: Feature): ProcessorDeclaration[] =>
   Object.entries(feature.processors ?? {}).map(([name, def]: [string, ProcessorDef]) => ({
     name,
-    on: sorted(typeof def.on === "string" ? [def.on] : def.on),
+    // What a resource names is the app's: the resource, by its name.
+    on: sorted(
+      typeof def.on === "string" ? [def.on] : Array.isArray(def.on) ? def.on : [def.on.resource],
+    ),
     ...(def.where ? { where: json(def.where) } : {}),
     keyed: typeof def.key === "function",
     ...(def.as ? { as: def.as } : {}),

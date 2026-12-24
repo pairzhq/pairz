@@ -5,13 +5,21 @@
  * in that space. An agent only where it works, and not one it's off for. An
  * integration nobody signs in to (`none`) has no connection: `usableServer`
  * says who uses its entry, the same way.
+ *
+ * Work an event started (`byEvent`: a card moved into a column) uses only what's
+ * the space's or the org's: one account a space's manager shared, or an
+ * integration nobody signs in to. Whoever moved the card isn't whose sign-in
+ * it would be, so no person's own is used, wherever it was installed.
  */
-import { type Context, personOf } from "../../../runtime/mod.ts";
+import { byEvent, type Context, personOf } from "../../../runtime/mod.ts";
 import { may } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import { modeOf, open, servers, visible } from "./catalog.ts";
 import { inTheOrg, ORG, policyOf, SELF } from "./policy.ts";
+
+/** Which integration a connection is to: its catalog entry, or itself (one from before the catalog). */
+export const appOf = (doc: Connection): string => doc.server ?? doc._id;
 
 /** `entry`: the connection's, when the caller has it already (`null`: missing). */
 export async function usable(
@@ -21,6 +29,7 @@ export async function usable(
 ): Promise<boolean> {
   const actor = ctx.actor;
   if (!actor || (actor.kind !== "person" && actor.kind !== "agent")) return false;
+  if (byEvent(actor) && !doc.shared) return false;
   // Someone else's: only one its space's manager shared, and only in that space.
   if (personOf(actor) !== doc.person) {
     const lent = doc.shared && doc.in !== ORG && doc.in !== SELF && ctx.in === doc.in;
@@ -53,10 +62,10 @@ export async function usableServer(
   const actor = ctx.actor;
   if (!entry || !actor || (actor.kind !== "person" && actor.kind !== "agent")) return false;
   if (modeOf(entry) !== "none" || !entry.listed || entry.problem) return false;
-  if (actor.kind === "agent" && (!ctx.in || entry.off?.includes(actor.id))) return false;
+  if (actor.kind === "agent" && !ctx.in) return false;
   if (ctx.in && !await may(ctx, "write", ctx.in)) return false;
   if (!await open(ctx, entry)) return false;
-  if (entry.in === SELF) return entry.by === personOf(actor);
+  if (entry.in === SELF) return entry.by === personOf(actor) && !byEvent(actor);
   if (entry.in === ORG) return await inTheOrg(ctx);
   if (actor.kind === "agent" && ctx.in !== entry.in) return false;
   return await may(ctx, "read", entry.in);

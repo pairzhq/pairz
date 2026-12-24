@@ -9,9 +9,8 @@
  * price list (`resources.priceLists`). A use on the org's own key is the org's
  * to pay its provider, so it costs the app nothing and is charged nothing.
  */
-import type { Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Context, ReadContext, Use } from "../../../runtime/mod.ts";
 import type { Cost, Prices } from "../../models/contract.ts";
-import type { Use } from "./use.ts";
 
 /** What a use is measured in: tokens (`input`, `output`, …), `seconds`, `calls`, or units of your own. */
 export type Quantities = Record<string, number | undefined>;
@@ -52,6 +51,23 @@ function named<R>(book: Record<string, unknown> | undefined, subject: string) {
     | R
     | R[]
     | undefined;
+}
+
+/** What's charged for a subject at `at`: its own entry's, its provider's, else everyone's (`*`). */
+const chargeFor = (charges: Record<string, unknown> | undefined, subject: string, at: string) =>
+  inForce(named<PriceRate>(charges, subject), at) ??
+    inForce(charges?.["*"] as PriceRate | PriceRate[] | undefined, at);
+
+/** Whether the prices ask nothing for a subject: a rate of its own with every unit at 0. */
+export function asksNothing(
+  charges: Record<string, unknown> | undefined,
+  subject: string,
+  at: string,
+): boolean {
+  const charge = chargeFor(charges, subject, at);
+  if (!charge || "margin" in charge || charge.tiers) return false;
+  const units = Object.entries(charge).filter(([unit]) => unit !== "since" && unit !== "per");
+  return units.length > 0 && units.every(([, price]) => price === 0);
 }
 
 /**
@@ -171,8 +187,7 @@ export async function rate(
   const costs = costRate && partsOf(use.quantities, costRate);
   const cost = costs && sum(costs);
   // The app's price, or a margin on the cost: none is a margin of 0, the cost itself.
-  const charge = inForce(named<PriceRate>(charges, use.subject), use.at) ??
-    inForce(charges?.["*"] as PriceRate | PriceRate[] | undefined, use.at);
+  const charge = chargeFor(charges, use.subject, use.at);
   const margin = !charge ? 0 : "margin" in charge ? charge.margin as number : undefined;
   const markup = margin !== undefined && margin >= 0 && margin < 1 ? 1 / (1 - margin) : undefined;
   const prices = margin === undefined

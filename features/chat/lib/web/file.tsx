@@ -20,6 +20,7 @@ type Entry = {
   size: number;
   voice?: { duration: number; peaks?: number[] };
   transcript?: string;
+  untranscribed?: string;
 };
 
 export const fileView = (f: Entry, ctx: ViewContext<ReactNode>): ReactNode => {
@@ -35,6 +36,7 @@ export const fileView = (f: Entry, ctx: ViewContext<ReactNode>): ReactNode => {
         size={size(f.size)}
         voice={f.voice}
         transcript={f.transcript}
+        untranscribed={f.untranscribed}
         mine={ctx.hints.mine === true}
       />
     );

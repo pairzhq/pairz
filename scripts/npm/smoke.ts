@@ -18,7 +18,7 @@
  * - **The product packages** built beside it (`dist/packages/<name>/`, by
  *   `npm run build`), when there are: packed and installed with it, together,
  *   from their tarballs; an org's runtime with a feature of each (a board, an
- *   agent made there, the org's credits) and a directory's beside it; their
+ *   agent made there, the org's credits, a plugin) and a directory's beside it; their
  *   entry points loaded and type-checked with Pairz's, and their front ends
  *   bundled in the same page. One `pairz` is installed, theirs and the app's.
  *
@@ -68,7 +68,13 @@ const packages = (existsSync(BUILT) ? readdirSync(BUILT) : [])
     manifest: JSON.parse(readFileSync(join(BUILT, name, "package.json"), "utf8")) as Manifest,
   }));
 /** Those the app below uses, one feature of each. */
-const PRODUCTS = ["@pairz/billing", "@pairz/directory", "@pairz/team", "@pairz/work"];
+const PRODUCTS = [
+  "@pairz/billing",
+  "@pairz/directory",
+  "@pairz/plugins",
+  "@pairz/team",
+  "@pairz/work",
+];
 if (packages.length) {
   const names = packages.map((p) => p.manifest.name);
   const missing = PRODUCTS.filter((name) => !names.includes(name));
@@ -132,6 +138,7 @@ ${
     ? `import { boardsWeb, documentsWeb } from "@pairz/work/web";
 import { directoryWeb } from "@pairz/directory/web";
 import { creditsWeb } from "@pairz/billing/web";
+import { pluginsWeb } from "@pairz/plugins/web";
 import { teamWeb, tiersWeb } from "@pairz/team/web";
 `
     : ""
@@ -139,14 +146,17 @@ import { teamWeb, tiersWeb } from "@pairz/team/web";
 await web({
   root: document.getElementById("app")!,
   features: [webShell, chatWeb, spacesWeb, memoryWeb, computersWeb${
-  packages.length ? ", boardsWeb, documentsWeb, directoryWeb, creditsWeb, teamWeb, tiersWeb" : ""
+  packages.length
+    ? ", boardsWeb, documentsWeb, directoryWeb, creditsWeb, pluginsWeb, teamWeb, tiersWeb"
+    : ""
 }],
 });
 `;
 
 /**
  * An org's runtime with a feature of each product package, and a directory's: a board in Ana's
- * space, an agent she makes there, her org's credits, and a team org in the directory.
+ * space, an agent she makes there, a plugin (one more agent) she installs there, her org's credits,
+ * and a team org in the directory.
  */
 const PRODUCTS_APP = `import { type Actor, createRuntime, defineFeature } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
@@ -159,18 +169,33 @@ import { usage } from "pairz/features/usage";
 import { boards, documents } from "@pairz/work";
 import { team, tiers } from "@pairz/team";
 import { credits } from "@pairz/billing";
+import { plugins } from "@pairz/plugins";
+import { pluginOf } from "@pairz/plugins/contract";
 import { directory } from "@pairz/directory";
 
+const reviews = pluginOf({
+  "plugin.json": JSON.stringify({
+    format: 1,
+    name: "reviews",
+    version: "1.0.0",
+    title: "Reviews",
+    where: ["space"],
+    agents: ["reader"],
+    boards: [{ key: "jobs", name: "Jobs", columns: ["To do", "Done"] }],
+  }),
+  "agents/reader.md": "---\\nname: Reader\\n---\\nAdd what you read to {{board.jobs}}.",
+});
 const app = defineFeature({
   name: "app",
   resources: {
     agents: { assistant: { default: true, instructions: "Be brief.", model: "fake/echo" } },
     billing: { plans: { free: { title: "Free" } } },
+    plugins: { reviews },
   },
 });
 const org = await createRuntime({
   store: memoryStore(),
-  features: [models, chat, spaces, identity, contacts, usage, credits, team, tiers, boards, documents, app],
+  features: [models, chat, spaces, identity, contacts, usage, credits, team, tiers, boards, documents, plugins, app],
 });
 const ana: Actor = { kind: "person", id: "ana" };
 const { space } = await org.call<{ space: string }>("space.personal", {}, { actor: ana });
@@ -182,15 +207,20 @@ const { agent } = await org.call<{ agent: string }>("agent.create", {
   name: "Maya",
   instructions: "I write.",
 }, { actor: ana });
+const installed = await org.call<{ state: string; parts: { agents: { reader: string } } }>(
+  "plugin.install",
+  { plugin: "reviews", space },
+  { actor: ana },
+);
 const spend = await org.call<{ ok: boolean }>("billing.check", {});
 await org.close();
 const dir = await createRuntime({ store: memoryStore(), features: [identity, directory] });
 const made = await dir.call<{ org: string }>("org.create", { name: "Acme", by: "ana" });
 await dir.close();
-if (!board || agent !== "maya" || typeof spend.ok !== "boolean" || !made.org) {
-  throw new Error(\`not as made: \${JSON.stringify({ board, agent, spend, made })}\`);
+if (!board || agent !== "maya" || installed.parts.agents.reader !== "reader" || typeof spend.ok !== "boolean" || !made.org) {
+  throw new Error(\`not as made: \${JSON.stringify({ board, agent, installed, spend, made })}\`);
 }
-console.log(\`  a board, an agent (@\${agent}), the org's credits (ok: \${spend.ok}), an org (\${made.org})\`);
+console.log(\`  a board, an agent (@\${agent}), a plugin (\${installed.state}), the org's credits (ok: \${spend.ok}), an org (\${made.org})\`);
 `;
 
 const BUNDLE = `import { bundle } from "pairz/web/node";

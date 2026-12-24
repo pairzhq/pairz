@@ -13,6 +13,7 @@ import { present } from "../lib/can.ts";
 export default defineAction({
   description: "Who works in a space: its agents, and the one answering its new chats",
   record: false,
+  atomic: true,
   run: async (ctx, input: { space: string }) => {
     let reader: Context = ctx;
     const find = () =>

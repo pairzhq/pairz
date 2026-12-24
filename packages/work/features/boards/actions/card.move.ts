@@ -4,10 +4,12 @@
  * another card (whose column it then joins), or at the top or bottom (the
  * bottom, unless given). It takes the midpoint of its new neighbours'
  * orders; when there's no room left between them, the column is numbered
- * again. The board and the column are read in the same commit as the move.
+ * again. The board and the column are read in the same commit as the move. A
+ * card leaves the board's first column only with what the board requires.
  */
 import { defineAction, type Infer, people } from "pairz";
 import type { Board, Card, Place } from "../contract.ts";
+import { leaves } from "../lib/board-fields.ts";
 import { invalid, notFound, readOnly, said } from "../lib/errors.ts";
 import { keyOf, type POSITION } from "../lib/fields.ts";
 import { byOrder, indexOf, orderAt } from "../lib/order.ts";
@@ -58,6 +60,8 @@ export default defineAction({
       }
       const column = board.columns.find((c) => c.id === target);
       if (!column) throw invalid(`“${board.name}” has no column “${target}”.`);
+      const first = board.columns[0].id;
+      if (card.column === first && column.id !== first) leaves(board, card);
       const others = byOrder(
         await cards.find({ in: board.in, board: board._id, column: column.id }),
       ).filter((c) => c._id !== card._id);

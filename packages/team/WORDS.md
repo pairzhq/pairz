@@ -81,6 +81,7 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.findAgent` | Find an agent |
 | `team.findAgentKnown` | Find an agent you know |
 | `team.findSpace` | Find a space |
+| `team.fromOutside` | From outside |
 | `team.goHome` | Go home |
 | `team.instructions` | Instructions |
 | `team.instructionsEmptyHint` | Say its name and what it should do, and it can write them for you. |

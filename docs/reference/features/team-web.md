@@ -48,7 +48,8 @@ Its Views show on the web.
 
 ## What it needs
 
-Nothing to set. It reads `agentKinds`, resource kinds the app and other features fill.
+Nothing to set. It reads `agentKinds` and `agentPanels`, resource kinds the app and other features
+fill.
 
 ## What it requires
 

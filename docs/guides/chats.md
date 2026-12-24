@@ -152,7 +152,8 @@ chat, kept once as a blob.
 - **Voice messages are transcribed before they're sent.** `chat.send` transcribes an audio file
   first (the chat's `transcriber` setting, by default the `transcribe` model alias), and agents read
   the transcript (`transcript`). If it fails, nothing is sent and the call fails with
-  `transcription_failed`; `transcribe: false` sends the audio as it is. A voice message may say
+  `transcription_failed`. While the org can't spend, the audio goes without its text and its file
+  says why (`untranscribed`). `transcribe: false` sends the audio as it is. A voice message may say
   nothing else, and its file carries `voice` (its duration and loudness over time) for its player.
 
 ## Known limits

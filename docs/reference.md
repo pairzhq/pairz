@@ -98,7 +98,8 @@ that feature and what it imports, and nothing else. By what they're for:
 - **Ways in:** `web-shell` (the web's root View), `chat-channels` and `chat-channels-pt-br` (a
   space's chats as channels), `terminal` (the terminal's data) and `terminal-shell` (its root View),
   `api`, `mcp`, `whatsapp`, `voice`, `web-lines` (site chats), `push` (Web Push) and `maintenance`.
-- **Usage:** `usage` (the ledger, and the port an app's pricing plugs into, `spending`).
+- **Usage:** `usage` (what's used, rated and totaled, and the port an app's pricing plugs into,
+  `spending`).
 - **Computers:** `computers` (people's machines, where agents work), with `computerDownloads` (the
   computer program's release, served by the app) and `startPool` (its pool mode, in a process of the
   app's own) in its contract.
@@ -110,12 +111,13 @@ with Pairz at its version: `@pairz/work@1.0.0-rc.119` goes with `pairz@1.0.0-rc.
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
-| Package            | What it has                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `@pairz/work`      | `boards` (kanban) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `documentsWeb`    |
-| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console |
-| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`; `creditsWeb`                                 |
-| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`          |
+| Package            | What it has                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/work`      | `boards` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `columnActionsWeb`, `documentsWeb` |
+| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                          |
+| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                         |
+| `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                              |
+| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                   |
 
 They import Pairz by its entry points alone, as an app's own features would. Their collections,
 Actions, events, Views and resources keep the names they had inside Pairz, so an app's data stays as
@@ -335,26 +337,26 @@ treats them all alike.
 
 A feature is a plain object. `defineFeature` only types it.
 
-| Field         | What it declares                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| `name`        | its name                                                                                     |
-| `requires`    | the features it builds on, by name: the runtime doesn't start without them                   |
-| `collections` | its collections, and indexes it adds to another's (`{ usage: { indexes: [["tags.app"]] } }`) |
-| `defaults`    | `{ allow }` supplies the rule for this feature's Actions and named queries that omit one     |
-| `actions`     | what can be done                                                                             |
-| `events`      | the events it emits, beyond its collections' changes and its Actions' lifecycle              |
-| `processors`  | what happens when events happen                                                              |
-| `views`       | how its data shows, by name; `null` removes an earlier feature's View                        |
-| `resources`   | configuration, by kind and name                                                              |
-| `adapters`    | implementations of a port, by port and name                                                  |
-| `schedules`   | Actions time calls (see [Schedules](#schedules))                                             |
-| `upgrades`    | Actions that move its data once per store, before anything runs (see [Upgrades](#upgrades))  |
-| `check`       | a startup check of the merged configuration it understands                                   |
-| `guard`       | the rules: who reaches which documents                                                       |
-| `labels`      | what reads reveal, carried to what the same job writes                                       |
-| `workers`     | kinds of worker: programs that do its work but aren't feature code (a computer)              |
-| `routes`      | its HTTP, by `URLPattern` pathname                                                           |
-| `who`         | who a request is, by a credential it knows                                                   |
+| Field         | What it declares                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `name`        | its name                                                                                    |
+| `requires`    | the features it builds on, by name: the runtime doesn't start without them                  |
+| `collections` | its collections, and indexes it adds to another's (`{ message: { indexes: [["app"]] } }`)   |
+| `defaults`    | `{ allow }` supplies the rule for this feature's Actions and named queries that omit one    |
+| `actions`     | what can be done                                                                            |
+| `events`      | the events it emits, beyond its collections' changes and its Actions' lifecycle             |
+| `processors`  | what happens when events happen                                                             |
+| `views`       | how its data shows, by name; `null` removes an earlier feature's View                       |
+| `resources`   | configuration, by kind and name                                                             |
+| `adapters`    | implementations of a port, by port and name                                                 |
+| `schedules`   | Actions time calls (see [Schedules](#schedules))                                            |
+| `upgrades`    | Actions that move its data once per store, before anything runs (see [Upgrades](#upgrades)) |
+| `check`       | a startup check of the merged configuration it understands                                  |
+| `guard`       | the rules: who reaches which documents                                                      |
+| `labels`      | what reads reveal, carried to what the same job writes                                      |
+| `workers`     | kinds of worker: programs that do its work but aren't feature code (a computer)             |
+| `routes`      | its HTTP, by `URLPattern` pathname                                                          |
+| `who`         | who a request is, by a credential it knows                                                  |
 
 Features merge in order. Collections, Actions, events, Processors and kinds of worker are unique: a
 second of one name stops the runtime from starting. Resources and schedules patch: a later feature's
@@ -398,6 +400,8 @@ One written by hand names each field and its type, says what's required, and clo
 | `records` | `true`: a ledger, appended to and never changed, whose documents are their own record       |
 | `durable` | `false`: kept in the owner's memory, never in the store, with no events                     |
 | `events`  | `false`: its writes record no events                                                        |
+| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it    |
+| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved     |
 
 `ctx.db.collection(name)` has `insertOne`, `insertMany`, `find` (a cursor), `findOne`,
 `countDocuments`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`, `aggregate`,
@@ -724,8 +728,8 @@ once and in order, and runs as their actor. A collection's `<name>.updated` even
 
 | Field   | What it does                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------- |
-| `on`    | the event types it handles                                                                      |
-| `where` | a MongoDB filter on the event's data: the owner never dispatches the events it skips            |
+| `on`    | the event types it handles, or `{ resource: "<kind>" }`: those that resource names, by key      |
+| `where` | a MongoDB filter on the event's data (`usage`: on what it used): the owner skips the rest       |
 | `key`   | `(event) => key`: events of one key run in order, and different keys run at once                |
 | `as`    | a named grant it runs as, on its own authority, instead of as the event's actor                 |
 | `start` | `"now"`: new, it starts at the log's end. Without it, a new Processor starts at the first event |
@@ -853,7 +857,7 @@ views: { "context:today": () => `Today is ${new Date().toISOString().slice(0, 10
 ### Tools
 
 Agents act through the `tools` resource, which chat reads: each entry a tool, by name.
-`tool({ description, input?, run, offer?, title?, annotations?, aside? })`, from
+`tool({ description, input?, run, offer?, title?, annotations?, outside?, aside? })`, from
 `pairz/features/chat`, types one from its JSON Schema. Its `run` is `(input, ctx)`, the other way
 round from an Action's. Without `input`, the type of `run`'s first parameter is its input: in a file
 of its own, `resources/tools/<name>.ts`, `pairz gen` writes `input` from it
@@ -893,6 +897,8 @@ const tasks = defineFeature({
 - **`offer`** gives a tool to agents that don't list it in their `tools`: `true`, a list of names,
   or a function of the agent and the chat. **`annotations`** say what it does to the world
   (`readOnly`, `destructive`, `idempotent`, `openWorld`), for whoever decides how to call it.
+  **`outside: false`** keeps it from agents that came from outside
+  ([an agent from outside](guides/agents.md#an-agent-from-outside)).
 - **`ctx.callId`** is the call's idempotency key for what it does outside: a retried turn runs a
   call that returned never again, and one cut short again as itself.
 
@@ -937,12 +943,13 @@ REST API at `/api/`) and features' routes. Hosts only listen: `Deno.serve(runtim
 
 - **`shared` first.** Name a collection in the access feature's `shared` resource, and its rules
   cover it: each document lives `in` a space (`field` says where else), `part` ties one to another
-  shared document (a booking to its chat, `{ booking: { part: "thread" } }`), and `write: "manage"`
-  keeps writes to the space's managers. What `shared` can't say goes in the feature's `guard` (in
-  `feature.ts`): `byCollection({ sale: …, item: … })`, a rule for each collection it rules and none
-  for any other, its larger rules in `lib/guards/<collection>.ts`. Don't filter by who's asking
-  inside an Action (`find({ owner: ctx.actor.id })`): it holds on that one path only, and for an
-  agent `ctx.actor.id` is the agent's.
+  shared document (a booking to its chat, `{ booking: { part: "thread" } }`), `write: "manage"`
+  keeps writes to the space's managers, and with `org: true` a document kept in `"*"` is read in
+  every space by the org's own people and agents. What `shared` can't say goes in the feature's
+  `guard` (in `feature.ts`): `byCollection({ sale: …, item: … })`, a rule for each collection it
+  rules and none for any other, its larger rules in `lib/guards/<collection>.ts`. Don't filter by
+  who's asking inside an Action (`find({ owner: ctx.actor.id })`): it holds on that one path only,
+  and for an agent `ctx.actor.id` is the agent's.
 - **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
   filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
   what updates leave, must match it. An upsert's new document takes its filter's equalities and the
@@ -1015,9 +1022,10 @@ What feature code gets. `Context` is an Action's, a Processor's and a tool's.
 | `call(action, input)`                   | calls an Action as `actor`, asking its `allow`                                                              |
 | `as(actor?)`                            | this context acting as someone else, or as the system (`as()`), or as a grant. Trusted code only            |
 | `transaction(tx => …)`                  | several writes, events and timers, atomic; `tx.call(action, input)` runs an atomic Action in it             |
-| `emit(type, data, { id? })`             | commits a declared event                                                                                    |
+| `emit(type, data, { id?, usage? })`     | commits a declared event, with what it used, or gives back                                                  |
 | `schedule(action, input, when)`         | has time call an Action, and returns the timer's id; `unschedule(id)` removes it                            |
 | `record(collection, doc)`               | appends to a ledger with the job's next write, kept even if the job fails                                   |
+| `use({ type, subject, quantities, … })` | says what the work used: it goes on the event the work ends with, even if it fails                          |
 | `stream(channel)`                       | live frames for subscribers, never stored (tokens being written)                                            |
 | `render(name, item)`                    | renders a View                                                                                              |
 | `graph`                                 | `link`, `unlink` and `edges` between documents                                                              |
@@ -1153,6 +1161,8 @@ The rest of `pairz`:
   default histogram buckets.
 - **Time:** `manualClock`, `systemClock`.
 - **Checks:** `validator(schema)`, a JSON Schema check as the runtime runs them; `checkBlobId`.
+- **Price rules:** `PriceRule` and `Formula`, their shapes
+  ([charging for what happens](guides/usage-and-billing.md#charge-for-what-happens)).
 - **Names the runtime keeps:** `TIMERS` (`sys.timers`), and `MAINTENANCE_SQL` (`maintenance.sql`),
   the event a maintenance write records.
 
@@ -1500,12 +1510,15 @@ From the [product packages](#product-packages):
   ([web](reference/features/documents-web.md)).
 - **`@pairz/team`:** [`team`](reference/features/team.md) ([web](reference/features/team-web.md)),
   [`tiers`](reference/features/tiers.md) ([web](reference/features/tiers-web.md)).
+- **`@pairz/plugins`:** [`plugins`](reference/features/plugins.md)
+  ([web](reference/features/plugins-web.md)); the format is in [plugins](guides/plugins.md).
 - **`@pairz/directory`:** [`directory`](reference/features/directory.md)
   ([web](reference/features/directory-web.md)) and what each org gets of it,
   [`directoryMember`](reference/features/directory-member.md).
 - **`@pairz/billing`:** [`credits`](reference/features/credits.md)
   ([web](reference/features/credits-web.md)), [`stripe`](reference/features/stripe.md),
-  [`stripeWebhook`](reference/features/stripe-webhook.md).
+  [`stripeWebhook`](reference/features/stripe-webhook.md),
+  [`stripePayouts`](reference/features/stripe-payouts.md).
 
 [Installing a computer](guides/installing-a-computer.md) covers what an app serves for computers.
 

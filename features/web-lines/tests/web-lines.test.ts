@@ -6,7 +6,7 @@
  * can't fill them (their networks' limits stop them first), visitors who
  * spoke before keep a share of the line's minute, and a newcomer still
  * speaks after hundreds have come. A line may have a budget (what its
- * visitors' turns cost a day, as the usage ledger prices them) and a
+ * visitors' turns cost a day, as the usage feature prices them) and a
  * challenge (an Action of the app's, a CAPTCHA's check). An erased visitor
  * stays erased, pruned or not.
  */
@@ -302,7 +302,7 @@ const prices = {
   price: { "dollar/*": { input: 1 } },
 };
 
-test("a line's budget: what its visitors' turns cost today, as the ledger prices them; past it, tomorrow", async () => {
+test("a line's budget: what its visitors' turns cost today, as usage prices them; past it, tomorrow", async () => {
   await setup(async ({ runtime, visitor, send }) => {
     const carla = await visitor("198.51.100.30");
     const dani = await visitor("198.51.100.31");

@@ -20,7 +20,7 @@
  * entries, and what the asker's plan lists that's no maker's model).
  *
  * A model's `price` is what this org would be charged (`usage.quotes`, when
- * there's a ledger). One that runs on the org's own key (`ownKey`) is its
+ * there's the usage feature). One that runs on the org's own key (`ownKey`) is its
  * provider's to charge, so it shows the catalog's.
  *
  * Only what an agent can use is offered: it answers in text, calls tools, and
@@ -274,7 +274,7 @@ const SAMPLE = 1000;
 
 /**
  * Models at what the org is charged for them: those on the app's keys as the
- * ledger would rate them, those on the org's own at their provider's prices.
+ * usage feature would rate them, those on the org's own at their provider's prices.
  */
 async function atPrices(
   ctx: Context,
@@ -298,7 +298,7 @@ async function atPrices(
         }`;
         // A short prompt's price: a million tokens at once would be charged at a long prompt's.
         return [{ input: SAMPLE }, { output: SAMPLE }].map((quantities) => ({
-          meter: "llm",
+          type: "llm",
           subject: m.id,
           catalog: entry,
           quantities,

@@ -112,7 +112,7 @@ const skillPaletteView = (
         key: `skill:${s._id}`,
         label: s.name,
         icon: "tool" as const,
-        description: s.source === "app" ? "The app's" : "Made here",
+        description: { app: "The app's", org: "The org's", space: "Made here" }[s.source],
         keywords: [s.description],
         href: skillPath(s._id, here),
       })),

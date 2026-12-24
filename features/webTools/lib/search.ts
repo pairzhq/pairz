@@ -1,18 +1,23 @@
 /**
- * Searching, metered like a model call: the listeners of `modelUse` may
- * refuse it first (a budget spent), then the `spending` check, and its use
- * (one `search` query) is told to the ledger, which prices it from the app's
- * `cost` and `price` resources by subject (`"serper": { queries: 0.001, per: 1 }`).
+ * Searching, its use told like a model call's: the listeners of `modelUse`
+ * may refuse it first (a budget spent), then the `spending` check, and what
+ * it used (one `search` query) is priced from the app's `cost` and `price`
+ * resources by subject (`"serper": { queries: 0.001, per: 1 }`), and tagged as
+ * its agent's model calls are, its turn included (`tags`).
  */
 import type { Context } from "../../../runtime/mod.ts";
 import { refused } from "./refused.ts";
-import { mayUse, used } from "../../models/contract.ts";
+import { maySpend, mayUse, unasked, used } from "../../models/contract.ts";
 import type { SearchAdapter, SearchResult } from "../contract.ts";
 import { settingsOf } from "./settings.ts";
 
 export type Ask = { query: string; count?: number; language?: string; country?: string };
 
-export async function search(ctx: Context, ask: Ask): Promise<SearchResult[]> {
+export async function search(
+  ctx: Context,
+  ask: Ask,
+  whose: Record<string, string> = {},
+): Promise<SearchResult[]> {
   const s = settingsOf(ctx);
   const query = ask.query.trim();
   if (!query) throw refused("invalid", "A search needs a query");
@@ -20,21 +25,9 @@ export async function search(ctx: Context, ask: Ask): Promise<SearchResult[]> {
   if (!adapter) throw refused("invalid", `No search adapter "${s.search.adapter}"`);
   const subject = adapter.subject ?? s.search.adapter;
 
-  const tags = { purpose: "search" };
-  await mayUse(ctx, { meter: "search", subject, tags });
-  const spending = ctx.resources.spending as { check?: string } | undefined;
-  if (spending?.check) {
-    const verdict = await ctx.as().call<{ ok: boolean; why?: string; message?: string }>(
-      spending.check,
-      { purpose: "search" },
-    );
-    if (!verdict.ok) {
-      throw Object.assign(
-        refused(verdict.why ?? "spending", verdict.message ?? "This org can't spend right now."),
-        { final: true },
-      );
-    }
-  }
+  const tags = { ...whose, purpose: "search" };
+  await mayUse(ctx, { type: "search", subject, tags });
+  await maySpend(ctx, { type: "search", subject, tags });
 
   const stop = AbortSignal.any([ctx.signal, AbortSignal.timeout(s.timeout)]);
   let results: SearchResult[];
@@ -53,10 +46,14 @@ export async function search(ctx: Context, ask: Ask): Promise<SearchResult[]> {
       signal: stop,
     });
   } catch (error) {
+    // Whether the engine counted it isn't known.
+    if (!unasked(error)) {
+      await used(ctx, { type: "search", subject, quantities: {}, failed: true, tags });
+    }
     if (ctx.signal.aborted) throw ctx.signal.reason ?? error;
     if (stop.aborted) throw refused("timeout", "The search engine didn't answer in time");
     throw error;
   }
-  await used(ctx, { meter: "search", subject, quantities: { queries: 1 }, tags });
+  await used(ctx, { type: "search", subject, quantities: { queries: 1 }, tags });
   return results;
 }

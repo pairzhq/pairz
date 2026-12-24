@@ -1,4 +1,7 @@
-/** `update_card`, for agents: a card's title, description, assignee, labels or due date. */
+/**
+ * `update_card`, for agents: a card's title, description, assignee, labels, due date or its
+ * board's own fields, by name.
+ */
 import { tool, workIn } from "pairz/features/chat/contract";
 import { peopleIn, shown } from "../../lib/people.ts";
 import { cardNamed, onBoard } from "../../lib/said.ts";
@@ -10,6 +13,8 @@ import {
   type In,
   inSpace,
   someoneNamed,
+  type Values,
+  valuesNamed,
 } from "../../lib/tools.ts";
 
 /** @maxLength 32 */
@@ -19,8 +24,8 @@ export default tool({
   code: true,
   offer: inSpace,
   description: "Change a card in this space (by its id from read_board, or its title): its " +
-    "title, description, assignee, labels (the whole set) or due date. An empty value, or " +
-    "null, clears one. Moving it is move_card." + ELSEWHERE,
+    "title, description, assignee, labels (the whole set), due date or the board's own fields. " +
+    "An empty value, or null, clears one. Moving it is move_card." + ELSEWHERE,
   run: async (input: {
     in?: In;
     /** Its id, or its title. */
@@ -39,6 +44,8 @@ export default tool({
     labels?: Label[] | null;
     /** YYYY-MM-DD; empty to clear. */
     due?: string | null;
+    /** The board's own fields to change, by name: {"Pages": 12}. The others stay as they are. */
+    fields?: Values;
   }, ctx) => {
     const where = await workIn(ctx, input.in, "write");
     if (typeof where === "string") return where;
@@ -75,6 +82,12 @@ export default tool({
     if (input.due !== undefined) {
       change.due = clears(input.due) ? null : input.due;
       said.push(change.due === null ? "due date cleared" : `due ${input.due}`);
+    }
+    const values = valuesNamed(found.board, input.fields);
+    if (typeof values === "string") return values;
+    if (values.said.length) {
+      change.fields = values.fields;
+      said.push(...values.said);
     }
     if (!said.length) return `Nothing to change on ${cardNamed(found.card)}.`;
     await ctx.call("card.update", { card: found.card._id, ...change });

@@ -5,7 +5,13 @@
  * So OpenAI keeps nothing (`store: false`): each call brings what it needs.
  */
 import { alive, post, sse, usageOf } from "../../lib/provider.ts";
-import { answerable, type LlmAdapter, type LlmFile, type LlmMessage } from "../../lib/types.ts";
+import {
+  answerable,
+  type LlmAdapter,
+  type LlmChunk,
+  type LlmFile,
+  type LlmMessage,
+} from "../../lib/types.ts";
 import { OPENAI } from "../../lib/endpoints.ts";
 import type { Endpoint } from "../../lib/provider.ts";
 
@@ -154,6 +160,20 @@ const routed = (connection: Endpoint, key: string): Endpoint => ({
   }),
 });
 
+/** What a response says it used. */
+// deno-lint-ignore no-explicit-any
+const usedBy = (usage: any): LlmChunk => ({
+  type: "usage",
+  ...usageOf({
+    input: usage.input_tokens ?? 0,
+    output: usage.output_tokens ?? 0,
+    cached: usage.input_tokens_details?.cached_tokens,
+    // Billed apart (at a premium) by the models that report it.
+    cacheWrite: usage.input_tokens_details?.cache_write_tokens,
+    reasoning: usage.output_tokens_details?.reasoning_tokens,
+  }),
+});
+
 /** What's asked to come back with the answer: its reasoning, encrypted, to go back to it. */
 const REASONING = ["reasoning.encrypted_content"];
 
@@ -284,20 +304,10 @@ const openaiResponses: LlmAdapter = {
         if (kept.some((item) => item.type === "reasoning")) {
           yield { type: "state", state: { data: kept, ...(tokens ? { tokens } : {}) } };
         }
-        if (usage) {
-          yield {
-            type: "usage",
-            ...usageOf({
-              input: usage.input_tokens ?? 0,
-              output: usage.output_tokens ?? 0,
-              cached: usage.input_tokens_details?.cached_tokens,
-              // Billed apart (at a premium) by the models that report it.
-              cacheWrite: usage.input_tokens_details?.cache_write_tokens,
-              reasoning: usage.output_tokens_details?.reasoning_tokens,
-            }),
-          };
-        }
+        if (usage) yield usedBy(usage);
       } else if (event.type === "error" || event.type === "response.failed") {
+        // One that failed may say what it had used by then.
+        if (event.response?.usage) yield usedBy(event.response.usage);
         throw new Error(
           `OpenAI: ${
             event.error?.message ?? event.response?.error?.message ?? "the response failed"

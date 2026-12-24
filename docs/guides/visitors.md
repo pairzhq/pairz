@@ -110,8 +110,8 @@ proxy's, the runtime warns once.
 
 ## Budget and challenge
 
-A site may have a `budget`: what its visitors' turns may be charged in a day, in the usage ledger's
-prices. It needs the usage feature. Past it, visitors wait for the next day.
+A site may have a `budget`: what its visitors' turns may be charged in a day, at the usage feature's
+prices, which it needs. Past it, visitors wait for the next day.
 
 Pricing a visitor's use is the site's own bookkeeping, not something the visitor may do. So the site
 charges it under a named grant, `web.budget`, on the record and counted in

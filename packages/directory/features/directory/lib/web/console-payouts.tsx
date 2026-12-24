@@ -1,0 +1,315 @@
+/**
+ * Paying partners, in staff's console (at `/console?tab=payouts`): what this
+ * month pays each partner, worked out now, with what's held and what was paid
+ * before; approving it, once the total and every amount have been read; and
+ * the payouts there were, with how each stands. Amounts that changed since
+ * they were shown aren't approved: they're shown again. A payout made by hand,
+ * or that its provider never answered about, is said here to have been paid,
+ * or not.
+ */
+import { type ReactNode, useEffect, useState } from "react";
+import { Badge, Button, Dialog, EmptyState, Field, Input, message, Notice, Time } from "pairz/web";
+import { dollarsOf } from "./codes.ts";
+import { Failed, Retry, useAct, useAsked, Waiting } from "./console-parts.tsx";
+import {
+  approvePayouts,
+  checkPayouts,
+  type ConsolePayout,
+  type ConsolePayouts,
+  payouts as askPayouts,
+  settlePayout,
+} from "./orgs.ts";
+import { approvable, monthSaid, payoutSaid } from "./payouts.ts";
+import { say } from "./words.ts";
+import STYLE from "./console-payouts.css.ts";
+
+export function Payouts({ ready }: { ready: boolean }): ReactNode {
+  const { answer: list, error, load, setError } = useAsked(ready, askPayouts);
+  const [busy, setBusy] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [settling, setSettling] = useState<ConsolePayout>();
+  const check = async () => {
+    setBusy(true);
+    try {
+      await checkPayouts();
+      await load();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (list && !list.on) {
+    return <EmptyState icon="users" title={say("payoutsOff")}>{say("payoutsOffAbout")}</EmptyState>;
+  }
+  return (
+    <div className="console-tab">
+      <style href="console-payouts" precedence="pairz">{STYLE}</style>
+      <Retry error={error} load={() => void load()} />
+      {!list && !error ? <Waiting height={58} /> : null}
+      {list?.on
+        ? (
+          <PayoutsShown
+            list={list}
+            busy={busy}
+            onApprove={() => setApproving(true)}
+            onCheck={() => void check()}
+            onSettle={setSettling}
+          />
+        )
+        : null}
+      {list?.on
+        ? (
+          <ApprovePayouts
+            open={approving}
+            list={list}
+            close={() => setApproving(false)}
+            onDone={() => {
+              setApproving(false);
+              void load();
+            }}
+            onChanged={load}
+          />
+        )
+        : null}
+      <SettlePayout
+        payout={settling}
+        title={list?.on ? titleIn(list, settling?.partner) : undefined}
+        close={() => setSettling(undefined)}
+        onDone={() => {
+          setSettling(undefined);
+          void load();
+        }}
+      />
+    </div>
+  );
+}
+
+/** What a partner is called. */
+const titleIn = (list: ConsolePayouts, partner?: string): string | undefined =>
+  list.partners.find((p) => p.partner === partner)?.title ?? partner;
+
+/** This month's amounts, and the payouts there were. */
+export function PayoutsShown(
+  { list, busy, onApprove, onCheck, onSettle }: {
+    list: ConsolePayouts;
+    busy: boolean;
+    onApprove(): void;
+    onCheck(): void;
+    onSettle(payout: ConsolePayout): void;
+  },
+): ReactNode {
+  const { payouts, total } = approvable(list);
+  const month = monthSaid(list.month);
+  return (
+    <>
+      <div className="console-tab-tools">
+        <div>
+          <h2 className="payouts-head">{say("payoutsOf", { month })}</h2>
+          <p>
+            {say("payoutsAbout", { days: list.hold })}
+            {list.minimum ? ` ${say("payoutsLeast", { amount: dollarsOf(list.minimum) })}` : ""}
+          </p>
+        </div>
+        <Button variant="primary" disabled={!payouts.length} onClick={onApprove}>
+          {payouts.length ? say("approveTotal", { amount: dollarsOf(total) }) : say("nothingDue")}
+        </Button>
+      </div>
+      {list.sandbox ? <Notice tone="info">{say("payoutsSandbox")}</Notice> : null}
+      {list.partners.length
+        ? (
+          <ul className="console-items">
+            {list.partners.map((p) => (
+              <li key={p.partner} className="console-item payouts-row">
+                <span className="payouts-who">
+                  <b className="console-item-name">{p.title}</b>
+                  <small>{say("payingOrgs", { count: p.paying })}</small>
+                </span>
+                <span className="payouts-amount">{dollarsOf(p.pays || p.pending)}</span>
+                <span className="payouts-about">
+                  <small>
+                    {say("heldAndPaid", { held: dollarsOf(p.held), paid: dollarsOf(p.paid) })}
+                  </small>
+                </span>
+                <span>
+                  {p.pays > 0
+                    ? p.can
+                      ? <Badge tone="primary">{say("toApprove")}</Badge>
+                      : <Badge tone="warning">{say("noPayee")}</Badge>
+                    : <Badge>{say(p.pending < 0 ? "carriesOver" : "waitsNext")}</Badge>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+        : <EmptyState icon="users" title={say("noPartners")}>{say("noPartnersAbout")}</EmptyState>}
+      {list.payouts.length
+        ? (
+          <>
+            <div className="console-tab-tools">
+              <h2 className="payouts-head">{say("payoutsMade")}</h2>
+              <Button size="sm" loading={busy} onClick={onCheck}>{say("checkPayouts")}</Button>
+            </div>
+            <ul className="console-items">
+              {list.payouts.map((p) => (
+                <PayoutRow
+                  key={`${p.partner} ${p.at}`}
+                  payout={p}
+                  title={titleIn(list, p.partner)!}
+                  onSettle={() => onSettle(p)}
+                />
+              ))}
+            </ul>
+          </>
+        )
+        : null}
+    </>
+  );
+}
+
+function PayoutRow(
+  { payout, title, onSettle }: { payout: ConsolePayout; title: string; onSettle(): void },
+): ReactNode {
+  const { label, tone } = payoutSaid(payout.state);
+  return (
+    <li className="console-item payouts-row">
+      <span className="payouts-who">
+        <b className="console-item-name">{title}</b>
+        <small>
+          {say.nodes("approvedByAt", {
+            month: monthSaid(payout.month),
+            who: payout.by,
+            time: <Time at={payout.at} />,
+          })}
+        </small>
+      </span>
+      <span className="payouts-amount">{dollarsOf(payout.amount)}</span>
+      <span className="payouts-about">
+        <Badge tone={tone}>{label}</Badge> <small>{payout.why ?? payout.ref}</small>
+      </span>
+      <span>
+        {payout.byHand ? <Button size="sm" onClick={onSettle}>{say("settlePayout")}</Button> : null}
+      </span>
+    </li>
+  );
+}
+
+/** Every amount and the total, read once more before they go. */
+export function ApprovePayouts(
+  { open, list, close, onDone, onChanged }: {
+    open: boolean;
+    list: ConsolePayouts;
+    close(): void;
+    onDone(): void;
+    /** They changed since: ask again, and show them as they are. */
+    onChanged(): Promise<void>;
+  },
+): ReactNode {
+  const { busy, error, act } = useAct(open);
+  const { payouts, total } = approvable(list);
+  const go = async () => {
+    try {
+      await approvePayouts({ month: list.month, payouts });
+    } catch (e) {
+      await onChanged();
+      throw e;
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      title={say("approvePayoutsTitle", { month: monthSaid(list.month) })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!payouts.length}
+            onClick={() => void act(go, onDone)}
+          >
+            {say(list.byHand ? "approveTotal" : "payTotal", { amount: dollarsOf(total) })}
+          </Button>
+        </>
+      }
+    >
+      <p className="console-dialog-text">
+        {say(list.byHand ? "approveByHandAbout" : "approvePayoutsAbout")}
+      </p>
+      <dl className="payouts-sum">
+        {payouts.map(({ partner, amount }) => (
+          <div key={partner}>
+            <dt>{titleIn(list, partner)}</dt>
+            <dd>{dollarsOf(amount)}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>{say("payoutsTotal")}</dt>
+          <dd>{dollarsOf(total)}</dd>
+        </div>
+      </dl>
+      <Failed error={error} />
+    </Dialog>
+  );
+}
+
+/** What became of a payout nobody else will say: it was paid, or it never went. */
+export function SettlePayout(
+  { payout, title, close, onDone }: {
+    payout?: ConsolePayout;
+    /** What its partner is called. */
+    title?: string;
+    close(): void;
+    onDone(): void;
+  },
+): ReactNode {
+  const [ref, setRef] = useState("");
+  const { busy, error, act } = useAct(payout);
+  useEffect(() => setRef(""), [payout]);
+  const go = (paid: boolean) => {
+    if (!payout) return;
+    const { partner, month } = payout;
+    const said = { partner, month, paid, ...(ref.trim() ? { ref: ref.trim() } : {}) };
+    void act(() => settlePayout(said), onDone);
+  };
+  return (
+    <Dialog
+      open={!!payout}
+      onClose={close}
+      size="sm"
+      title={say("settleTitle")}
+      footer={
+        <>
+          <Button disabled={busy} onClick={() => go(false)}>{say("neverPaid")}</Button>
+          <Button variant="primary" loading={busy} onClick={() => go(true)}>
+            {say("wasPaid")}
+          </Button>
+        </>
+      }
+    >
+      {payout
+        ? (
+          <dl className="payouts-sum">
+            <div>
+              <dt>{title ?? payout.partner} · {monthSaid(payout.month)}</dt>
+              <dd>{dollarsOf(payout.amount)}</dd>
+            </div>
+          </dl>
+        )
+        : null}
+      <p className="console-dialog-text">{say("settleAbout")}</p>
+      <Field label={say("payoutRef")} hint={say("payoutRefHint")}>
+        {(control) => (
+          <Input
+            {...control}
+            maxLength={200}
+            value={ref}
+            onChange={(event) => setRef(event.target.value)}
+          />
+        )}
+      </Field>
+      <Failed error={error} />
+    </Dialog>
+  );
+}

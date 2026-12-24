@@ -1,5 +1,5 @@
 /**
- * Boards' and cards' fields as the Actions take them (JSON Schema, which
+ * What boards and cards hold as the Actions take it (JSON Schema, which
  * their input types embed: `Infer<typeof TITLE>`), and what's kept of what's
  * given: names and titles trimmed, labels trimmed and
  * once each, due dates real days. Who did something, as documents say it
@@ -7,6 +7,7 @@
  * and links carry them easily.
  */
 import type { Actor } from "pairz";
+import { isDay } from "./dates.ts";
 import { invalid } from "./errors.ts";
 
 export const LIMITS = {
@@ -16,12 +17,16 @@ export const LIMITS = {
   labels: 12,
   label: 32,
   column: 40,
+  field: 60,
+  option: 60,
 } as const;
 
 export const NAME = { type: "string", minLength: 1, maxLength: LIMITS.name } as const;
 export const TITLE = { type: "string", minLength: 1, maxLength: LIMITS.title } as const;
 export const DESCRIPTION = { type: "string", maxLength: LIMITS.description } as const;
 export const COLUMN_NAME = { type: "string", minLength: 1, maxLength: LIMITS.column } as const;
+export const FIELD_NAME = { type: "string", minLength: 1, maxLength: LIMITS.field } as const;
+export const OPTION_NAME = { type: "string", minLength: 1, maxLength: LIMITS.option } as const;
 /** Who a card is for: a person (`person:<id>`) or an agent (`agent:<name>`). */
 export const ASSIGNEE = { type: "string", pattern: "^(person|agent):.+$", maxLength: 200 } as const;
 export const LABELS = {
@@ -44,10 +49,7 @@ export function labelsOf(given: string[]): string[] {
 
 /** A due date, checked to be a real day (`2026-02-30` isn't). */
 export function dueOf(given: string): string {
-  const day = new Date(`${given}T00:00:00Z`);
-  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== given) {
-    throw invalid(`“${given}” isn't a day: give it as YYYY-MM-DD.`);
-  }
+  if (!isDay(given)) throw invalid(`“${given}” isn't a day: give it as YYYY-MM-DD.`);
   return given;
 }
 

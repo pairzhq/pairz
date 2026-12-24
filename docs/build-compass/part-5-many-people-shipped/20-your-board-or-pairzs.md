@@ -56,9 +56,9 @@ export function features(settings: Settings = {}, board: Feature = compassBoard)
 ```
 
 and lists `board` where the board was. The two boards have the same collections, `board` and `card`.
-They have the same six tools, because chapter 5 took `@pairz/work`'s names, and the same `card.move`
-with the same input, because chapter 3 did. So the agents, the charter, the scripts and the key's
-scope don't change.
+They have the same six tools, because chapter 5 took `@pairz/work`'s names (Pairz's has one more,
+`update_board`), and the same `card.move` with the same input, because chapter 3 did. So the agents,
+the charter, the scripts and the key's scope don't change.
 
 - **The host passes it on.** `host/compass.ts` gains `board?: Feature` in its config and calls
   `features(config.settings, config.board)` for every org. `server.ts` reads `COMPASS_BOARDS=pairz`

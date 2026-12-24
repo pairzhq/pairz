@@ -11,6 +11,7 @@ import actionMcpConnect from "./actions/mcp.connect.ts";
 import actionMcpDisconnect from "./actions/mcp.disconnect.ts";
 import actionMcpEdit from "./actions/mcp.edit.ts";
 import actionMcpHere from "./actions/mcp.here.ts";
+import actionMcpLook from "./actions/mcp.look.ts";
 import actionMcpPending from "./actions/mcp.pending.ts";
 import actionMcpPolicy from "./actions/mcp.policy.ts";
 import actionMcpRefresh from "./actions/mcp.refresh.ts";
@@ -41,6 +42,16 @@ export * from "./contract.ts";
  * The app is the client: tokens stay here, never on a computer, and every
  * engine gets the tools through chat's one tool path.
  *
+ * A tool its server doesn't say only reads asks its person first (lib/ask.ts).
+ * An agent uses the integrations its settings list (`integrations`; all, when
+ * absent; none, for one from outside that lists none), checked where tools are
+ * listed and where they're called (lib/apps.ts). Work an event started uses no
+ * person's own sign-in, only what's the space's or the org's (lib/usable.ts).
+ * An entry may say what its
+ * tools use that's paid for (`mcp.add`'s `usage`): each call that did has it
+ * on its event, as `ctx.use` puts it there (lib/usage.ts), and never at a
+ * price its server names.
+ *
  *   features: [models, chat, ...access, accounts, webTools, mcpClient, defineFeature({
  *     name: "app",
  *     resources: { mcpClient: { url: "https://app.example", key: secrets.mcpKey } },
@@ -62,6 +73,35 @@ export const mcpClient: Feature = defineFeature({
           "clientSecret": {
             "type": "string",
             "maxLength": 2000
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "later": {
+            "const": true
           },
           "mode": {
             "type": "string",
@@ -91,6 +131,40 @@ export const mcpClient: Feature = defineFeature({
           "url": {
             "type": "string",
             "maxLength": 2000
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cost": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "quantities": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "tool": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "type": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "quantities",
+                "tool",
+                "type"
+              ],
+              "additionalProperties": false,
+              "description": "What an integration's tool uses that its people pay for (an outside\nservice's own meter), and where its answer says how much: each quantity's\nfield in the structured part (`pages`, or `usage.pages`), and its cost's\n(USD). Each call is then on the record as a use of that `type`. A tool\nreports; what's charged for it is never the tool's to say.\n\n  { tool: \"audit_site\", type: \"audit\", quantities: { pages: \"pages\" }, cost: \"cost\" }"
+            },
+            "maxItems": 50
           }
         },
         "required": [
@@ -279,6 +353,23 @@ export const mcpClient: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "mcp.look": {
+      ...actionMcpLook,
+      input: {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "mcp.pending": {
       ...actionMcpPending,
       input: {
@@ -428,6 +519,25 @@ export const mcpClient: Feature = defineFeature({
           },
           "expires": {
             "type": "string"
+          },
+          "header": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
           },
           "in": {
             "type": "string"
@@ -674,6 +784,25 @@ export const mcpClient: Feature = defineFeature({
           "clientId": {
             "type": "string"
           },
+          "header": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
+          },
           "in": {
             "type": "string"
           },
@@ -708,6 +837,39 @@ export const mcpClient: Feature = defineFeature({
           },
           "url": {
             "type": "string"
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cost": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "quantities": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "tool": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "type": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "quantities",
+                "tool",
+                "type"
+              ],
+              "additionalProperties": false,
+              "description": "What an integration's tool uses that its people pay for (an outside\nservice's own meter), and where its answer says how much: each quantity's\nfield in the structured part (`pages`, or `usage.pages`), and its cost's\n(USD). Each call is then on the record as a use of that `type`. A tool\nreports; what's charged for it is never the tool's to say.\n\n  { tool: \"audit_site\", type: \"audit\", quantities: { pages: \"pages\" }, cost: \"cost\" }"
+            }
           }
         },
         "required": [

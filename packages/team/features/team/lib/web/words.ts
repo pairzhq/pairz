@@ -15,6 +15,7 @@ const team = {
   partOfApp: "Part of the app",
   madeIn: "Made in {place}",
   madeElsewhere: "Made elsewhere",
+  fromOutside: "From outside",
   answersNewChatsHere: "Answers new chats here",
   askAgent: "Ask {name}",
   edit: "Edit",

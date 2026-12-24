@@ -1,16 +1,18 @@
 /**
- * The usage ledger: every model call is metered and rated as it's recorded
- * (cost from the app's rates or the catalog, price from the app's only), an
- * app records its own uses (usage.record), totals group by any field or tag,
- * and re-rating appends adjustments.
+ * Usage: what every model call used is on its step's event, rated as it's
+ * said (cost from the app's rates or the catalog, price from the app's only),
+ * a failed step's and an app's own uses too (`use`); totals group by any field
+ * or tag and come to what the events say; and a use is corrected, or refunded,
+ * once, with an entry of its own.
  */
-import { assertAlmostEquals, assertEquals } from "@std/assert";
+import { assert, assertAlmostEquals, assertEquals } from "@std/assert";
 import {
   createRuntime,
   defineAction,
   defineFeature,
   type Feature,
   type Store,
+  type Use,
 } from "../../../runtime/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type ImageAdapter, type LlmAdapter } from "../../models/mod.ts";
@@ -18,7 +20,7 @@ import { chat } from "../../chat/mod.ts";
 import { history } from "../../history/mod.ts";
 import { memory } from "../../memory/mod.ts";
 import { memoryExtraction } from "../../memory-extraction/mod.ts";
-import usage, { rate, type UsageRecord } from "../mod.ts";
+import usage, { type ActivityItem, rate, type UsageRecord, use as used } from "../mod.ts";
 import { catalog, loadCatalog, lookup } from "../../models/lib/choice.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
@@ -33,7 +35,7 @@ const books = (cost?: Record<string, unknown>, price?: Record<string, unknown>) 
     Promise.resolve(models.actions![action].run({} as never, input) as R),
 });
 const use = (subject: string, quantities: Record<string, number>, catalogId?: string) => ({
-  meter: "llm",
+  type: "llm",
   subject,
   quantities,
   ...(catalogId ? { catalog: catalogId } : {}),
@@ -126,7 +128,7 @@ test("price: the cost, a margin on it, or the app's own rates; what nothing pric
   assertEquals(marked.prices, { input: 0.9375 });
   const cloud = await rate(books({ "cloud/*": { seconds: 0.36, per: 3600 } }, price), {
     ...use("cloud/small", { seconds: 600 }),
-    meter: "compute",
+    type: "compute",
   });
   assertEquals([cloud.cost, cloud.price], [0.06, 0.6]);
   // Nothing in the price book for it: at cost.
@@ -146,7 +148,7 @@ test("price: the cost, a margin on it, or the app's own rates; what nothing pric
   );
   const terminal = await rate(books({ "compute/*": { seconds: 0.06, per: 60 } }, price), {
     ...use("compute/terminal", { seconds: 60 }),
-    meter: "compute",
+    type: "compute",
   });
   assertEquals([terminal.cost, terminal.price], [0.06, 0.12]);
   // No rate and no catalog entry: recorded, flagged.
@@ -186,7 +188,7 @@ async function started(store: Store, more: Feature[] = []) {
   return await createRuntime({ store, features: [models, chat, usage, app, ...more] });
 }
 
-test("a chat turn's model calls are metered, tagged with its thread, agent and turn", async () => {
+test("a chat turn's model calls are kept, tagged with its thread, agent and turn", async () => {
   const runtime = await started(await sqliteStore({ path: tempFile() }));
   try {
     const { thread } = await runtime.call<{ thread: string }>("chat.send", {
@@ -198,7 +200,7 @@ test("a chat turn's model calls are metered, tagged with its thread, agent and t
     // Two calls: the step with the tool, then the answer.
     assertEquals(records.length, 2);
     const [first] = records;
-    assertEquals([first.meter, first.subject, first.quantities], [
+    assertEquals([first.type, first.subject, first.quantities], [
       "llm",
       "script/lead",
       { input: 1000, output: 100, cached: 600 },
@@ -267,8 +269,22 @@ test("a conversation's upkeep (its summaries, its memory notes) is charged to it
       ["history", "memory"],
     );
     for (const r of upkeep) {
-      assertEquals([r.tags?.thread, r.tags?.space, r.tags?.agent], [thread, "research", undefined]);
+      assertEquals([r.tags?.thread, r.tags?.space], [thread, "research"]);
+      // Tagged with whose message set it going, as anything used is: Ana's, or her agent's.
+      assert([undefined, "lead"].includes(r.tags?.agent));
+      assertEquals(r.tags?.person, "ana");
     }
+    // What was done shows it as the conversation's, whoever set it going: one item a day.
+    const { items } = await runtime.call<{ items: ActivityItem[] }>("usage.activity", {}, {
+      actor: ana,
+    });
+    const [item, ...more] = items.filter((i) => i.kind === "model");
+    assertEquals(more, []);
+    assertEquals([item.purposes, item.uses, item.tags.agent], [
+      ["history", "memory"],
+      upkeep.length,
+      undefined,
+    ]);
   } finally {
     await runtime.close();
   }
@@ -300,21 +316,20 @@ test("each person sees their own usage; the system, everyone's", async () => {
   }
 });
 
-test("an app records its own uses, priced by its own rates", async () => {
+test("an app says its own uses, priced by its own rates", async () => {
   const machines = defineFeature({
     name: "machines",
     resources: { cost: { "compute/small": { seconds: 0.001, per: 1 } } },
     actions: {
       "tool.used": defineAction({
         input: { type: "object" },
-        run: (ctx) =>
-          ctx.call("usage.record", { meter: "tool", subject: "search", quantities: { calls: 1 } }),
+        run: (ctx) => used(ctx, { type: "tool", subject: "search", quantities: { calls: 1 } }),
       }),
       "machine.ran": defineAction({
         input: { type: "object", properties: { seconds: { type: "number" } } },
         run: (ctx, input) =>
-          ctx.call("usage.record", {
-            meter: "compute",
+          used(ctx, {
+            type: "compute",
             subject: "compute/small",
             quantities: { seconds: input.seconds },
             tags: { space: "s1" },
@@ -328,23 +343,23 @@ test("an app records its own uses, priced by its own rates", async () => {
     await runtime.call("machine.ran", { seconds: 30 });
     await runtime.call("machine.ran", { seconds: 15 });
     const records = await runtime.query<UsageRecord[]>("usage.list", {
-      filter: { meter: { $in: ["tool", "compute"] } },
+      filter: { type: { $in: ["tool", "compute"] } },
     });
-    const compute = records.filter((r) => r.meter === "compute");
+    const compute = records.filter((r) => r.type === "compute");
     assertEquals(compute.map((r) => r.quantities.seconds).sort(), [15, 30]);
     assertEquals(compute.map((r) => r.cost).sort(), [0.015, 0.03]);
     assertEquals(compute[0].tags, { space: "s1" });
     // Nothing prices a tool call: flagged, and counted as such.
-    const [tool] = records.filter((r) => r.meter === "tool");
+    const [tool] = records.filter((r) => r.type === "tool");
     assertEquals(tool.unpriced, ["cost", "price"]);
     const totals = await runtime.query<
-      { key: { meter: string }; uses: number; unpriced: number }[]
+      { key: { type: string }; uses: number; unpriced: number }[]
     >(
       "usage.totals",
-      { by: ["meter"] },
+      { by: ["type"] },
     );
     assertEquals(
-      totals.map((t) => [t.key.meter, t.uses, t.unpriced]).sort(),
+      totals.map((t) => [t.key.type, t.uses, t.unpriced]).sort(),
       [["compute", 2, 0], ["tool", 1, 1]],
     );
   } finally {
@@ -375,7 +390,7 @@ test("an image's use is priced from the catalog as a chat's is, and counted as a
       tags: { space: "s1", purpose: "post" },
     });
     const [record] = await runtime.query<UsageRecord[]>("usage.list", {
-      filter: { meter: "image" },
+      filter: { type: "image" },
     });
     assertEquals([record.subject, record.catalog, record.quantities, record.tags], [
       "drawn/gemini-3-pro-image",
@@ -390,80 +405,9 @@ test("an image's use is priced from the catalog as a chat's is, and counted as a
     assertAlmostEquals(record.price!, 2 * record.cost!);
     const [agents] = await runtime.query<{ key: { category: string }; uses: number }[]>(
       "usage.totals",
-      { filter: { meter: "image" }, by: ["category"] },
+      { filter: { type: "image" }, by: ["category"] },
     );
     assertEquals([agents.key.category, agents.uses], ["agents", 1]);
-  } finally {
-    await runtime.close();
-  }
-});
-
-test("re-rating appends adjustments, so totals follow new rates", async () => {
-  const path = tempFile();
-  const first = await started(await sqliteStore({ path }));
-  await first.call("chat.send", { text: "roll", from: "ana" });
-  await first.idle();
-  await first.close();
-  // Later, the provider's rates turn out to be half.
-  const half = defineFeature({
-    name: "half",
-    resources: { cost: { "script/*": { input: 0.5, cached: 0.05, output: 1 } } },
-  });
-  const second = await started(await sqliteStore({ path }), [half]);
-  try {
-    assertEquals(await second.call("usage.rerate", { filter: { meter: "llm" } }), { adjusted: 2 });
-    // Again: nothing more to adjust.
-    assertEquals(await second.call("usage.rerate", { filter: { meter: "llm" } }), { adjusted: 0 });
-    const [total] = await second.query<{ cost: number; price: number; uses: number }[]>(
-      "usage.totals",
-      { filter: { meter: "llm" } },
-    );
-    assertEquals(total.uses, 2);
-    assertAlmostEquals(total.cost, 660 / MILLION);
-    assertAlmostEquals(total.price, 1320 / MILLION);
-    const records = await second.query<UsageRecord[]>("usage.list");
-    assertEquals(records.filter((r) => r.adjusts).length, 2);
-  } finally {
-    await second.close();
-  }
-});
-
-test("a use recorded before every use had a price is priced at its cost, and re-rated as such", async () => {
-  const path = tempFile();
-  // As the ledger kept one before: a cost, no price, nothing rated its price.
-  const old = defineFeature({
-    name: "old",
-    actions: {
-      "old.add": defineAction({
-        input: { type: "object" },
-        run: (ctx) =>
-          ctx.record("usage", {
-            meter: "llm",
-            subject: "script/lead",
-            quantities: { input: 1000, output: 100, cached: 600 },
-            cost: 660 / MILLION,
-            rated: { cost: "app" },
-            at: "2026-10-29T12:00:00.000Z",
-          }),
-      }),
-    },
-  });
-  const runtime = await started(await sqliteStore({ path }), [old]);
-  try {
-    await runtime.call("old.add", {});
-    const [total] = await runtime.query<{ cost: number; price: number; uses: number }[]>(
-      "usage.totals",
-      { filter: { meter: "llm" } },
-    );
-    assertEquals(total.uses, 1);
-    assertAlmostEquals(total.price, total.cost);
-    // Re-rated, it's at the app's price now (twice its cost), and once.
-    assertEquals(await runtime.call("usage.rerate", { filter: { meter: "llm" } }), { adjusted: 1 });
-    const [after] = await runtime.query<{ cost: number; price: number }[]>("usage.totals", {
-      filter: { meter: "llm" },
-    });
-    assertAlmostEquals(after.cost, 660 / MILLION);
-    assertAlmostEquals(after.price, 1320 / MILLION);
   } finally {
     await runtime.close();
   }
@@ -505,7 +449,7 @@ test("totals sum cost and price by part, and what caching saved; people see pric
   }
 });
 
-test("a use on the org's own key costs the app nothing and is charged nothing, even when re-rated", async () => {
+test("a use on the org's own key costs the app nothing and is charged nothing", async () => {
   const rated = await rate(
     books(undefined, { "*": { margin: 0.2 } }),
     {
@@ -527,7 +471,7 @@ test("a use on the org's own key costs the app nothing and is charged nothing, e
         actions: {
           "test.use": defineAction({
             input: { type: "object" },
-            run: (ctx, input) => ctx.call("usage.record", input),
+            run: (ctx, input) => used(ctx, input as unknown as Use),
           }),
           "test.all": defineAction({
             input: { type: "object" },
@@ -539,13 +483,12 @@ test("a use on the org's own key costs the app nothing and is charged nothing, e
   });
   try {
     await rt.call("test.use", {
-      meter: "llm",
+      type: "llm",
       subject: "openai/gpt-5.4-mini",
       catalog: "openai/gpt-5.4-mini",
       quantities: { input: MILLION },
       tags: { paid: "own-key" },
     });
-    assertEquals(await rt.call("usage.rerate", {}), { adjusted: 0 });
     const [record] = await rt.call<UsageRecord[]>("test.all", {});
     assertEquals([record.cost, record.price, record.quantities.input], [0, 0, MILLION]);
   } finally {

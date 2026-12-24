@@ -1,6 +1,6 @@
 /**
  * An agent's call to a board's tool, in a conversation (kind `board.step`,
- * chat's `toolViews` for the six tools): one compact line, what happened
+ * chat's `toolViews` for its tools): one compact line, what happened
  * ("Created “Ship pricing page” in To do", "Moved “Ship pricing page” from
  * To do to Doing"), and the board as a link (to the card, when there's
  * one); "Moving a card…" while it runs; what went wrong, plainly, when it
@@ -15,16 +15,18 @@ import { boardPath } from "../../contract.ts";
 import { heard } from "../said.ts";
 import { Glyph } from "./glyphs.tsx";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 /** What each tool says while it runs. */
-const RUNNING: Record<string, string> = {
-  list_boards: "Looking at the boards…",
-  read_board: "Reading the board…",
-  create_board: "Making a board…",
-  create_card: "Adding a card…",
-  update_card: "Changing a card…",
-  move_card: "Moving a card…",
-};
+const RUNNING = {
+  list_boards: "lookingAtBoards",
+  read_board: "readingBoard",
+  create_board: "makingBoard",
+  update_board: "changingBoard",
+  create_card: "addingCard",
+  update_card: "changingCard",
+  move_card: "movingCard",
+} as const;
 
 /** A line with what's in quotes in bold: the titles and names it mentions. */
 function said(text: string): ReactNode[] {
@@ -41,7 +43,7 @@ export const boardStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): Rea
       <span className="board-step">
         {style}
         <Spinner size={14} />
-        <span>{RUNNING[call.name] ?? "Working on a board…"}</span>
+        <span>{say(RUNNING[call.name as keyof typeof RUNNING] ?? "workingOnBoard")}</span>
       </span>
     );
   }

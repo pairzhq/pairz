@@ -20,7 +20,12 @@
  *   and `deleteOrg(id, name)` (its exact name, which the console asks for,
  *   confirms it). An app that doesn't do one says so (`unsupported`). Gift
  *   codes: `giftCodes()`, `createGiftCode(...)` (the code itself, this once)
- *   and `revokeGiftCode(id)`. Someone who isn't platform staff is refused
+ *   and `revokeGiftCode(id)`. Partners: `partners()`, `createPartner(...)`,
+ *   `changePartner(...)` and `endPartner(partner, ended)`. Paying them:
+ *   `payouts()`, `approvePayouts(...)`, `checkPayouts()` and
+ *   `settlePayout(...)`. Plugin versions
+ *   approved to set prices: `approvedPlugins()`, `approvePlugin(...)` and
+ *   `withdrawPlugin(hash)`. Someone who isn't platform staff is refused
  *   (`forbidden`).
  *
  * It's the page's own HTTP, same origin, with the cookies the directory set:
@@ -32,7 +37,12 @@
 import { useSyncExternalStore } from "react";
 import { onOrgsChanged } from "pairz/features/web-shell/contract";
 import type { Client } from "pairz/web";
+import type { PartnerPayout } from "../../collections/partnerPayout.ts";
+import type { PartnerPlugin, PartnerSaid, PartnerTerms } from "../partners.ts";
+import type { ExactPlugin } from "../plugins.ts";
 import { sayOrg } from "./words.ts";
+
+export type { ExactPlugin, PartnerPlugin, PartnerSaid, PartnerTerms };
 
 export type Org = { id: string; name: string; kind: "personal" | "team"; suspended?: true };
 
@@ -66,6 +76,8 @@ export type ConsoleOrg = Org & {
   members: number;
   placement: { schema: string };
   summary?: { people?: number; spaces?: number; active?: string; at?: string };
+  /** The partner whose link brought it (its link's name). */
+  partner?: string;
   at: string;
 };
 
@@ -311,7 +323,7 @@ let directory: Promise<Client> | undefined;
  * client this is, loads on the first call: the rest of this file runs without
  * it (Node's tests load it, and can't load the host's .tsx).
  */
-async function ask<T>(action: string, input: Record<string, unknown> = {}): Promise<T> {
+async function ask<T>(action: string, input: object = {}): Promise<T> {
   directory ??= import("pairz/web").then(({ connect }) =>
     connect(location.origin, { over: "http" })
   );
@@ -403,4 +415,137 @@ export async function createGiftCode(
 /** Takes back a gift code nobody has claimed. */
 export async function revokeGiftCode(id: string): Promise<void> {
   await ask("code.revoke", { id });
+}
+
+/** A partner as staff's console lists it. */
+export type ConsolePartner = {
+  /** Its link's name: `/join/<partner>`. */
+  partner: string;
+  /** The org that's the partner, and its name while there's one. */
+  org: string;
+  orgName?: string;
+  title: string;
+  plugin?: string;
+  plugins: PartnerPlugin[];
+  terms: PartnerTerms;
+  /** How many orgs its link brought. */
+  brought: number;
+  /** When its link ended; none: it works. */
+  ended?: string;
+  by: string;
+  at: string;
+};
+
+/** How a payout to a partner stands. */
+export type PayoutState = PartnerPayout["state"];
+
+/** A payout to a partner, as staff's console lists it. */
+export type ConsolePayout = {
+  partner: string;
+  /** `YYYY-MM`. */
+  month: string;
+  amount: number;
+  state: PayoutState;
+  /** The provider's id for it, and why it isn't paid. */
+  ref?: string;
+  why?: string;
+  sandbox?: boolean;
+  /** Staff say what became of it (`settlePayout`). */
+  byHand?: boolean;
+  by: string;
+  at: string;
+  sent?: string;
+};
+
+/** What this month pays partners, and the payouts there were. */
+export type ConsolePayouts = {
+  on: true;
+  month: string;
+  hold: number;
+  minimum?: number;
+  sandbox?: boolean;
+  /** Staff pay outside the app, and say so (`settlePayout`): approving sends nothing. */
+  byHand?: boolean;
+  partners: {
+    partner: string;
+    title: string;
+    pending: number;
+    held: number;
+    paid: number;
+    paying: number;
+    /** What staff approve this month; 0: nothing. `can`: there's an account to pay it to. */
+    pays: number;
+    can: boolean;
+  }[];
+  payouts: ConsolePayout[];
+};
+
+/** What this month pays partners, worked out now; `{ on: false }` where the app pays none. */
+export const payouts = (): Promise<ConsolePayouts | { on: false }> => ask("payout.list");
+
+/** Approves what the month pays, exactly as it was shown; refused when it changed since. */
+export async function approvePayouts(
+  shown: { month: string; payouts: { partner: string; amount: number }[] },
+): Promise<void> {
+  await ask("payout.approve", shown);
+}
+
+/** Sends what's approved and not sent yet, and asks after what was sent. */
+export async function checkPayouts(): Promise<void> {
+  await ask("payout.check");
+}
+
+/** Says what became of a payout made by hand. */
+export async function settlePayout(
+  said: { partner: string; month: string; paid: boolean; ref?: string },
+): Promise<void> {
+  await ask("payout.settle", said);
+}
+
+/** Every partner, newest first, and the app's own terms a new one starts from, if it has any. */
+export function partners(): Promise<{ partners: ConsolePartner[]; terms?: PartnerTerms }> {
+  return ask("partner.list");
+}
+
+/** Makes an org a partner, with its link; no `terms`: the app's own. */
+export async function createPartner(
+  partner: PartnerSaid & { partner: string; org: string; terms?: PartnerTerms },
+): Promise<void> {
+  await ask("partner.create", partner);
+}
+
+/** What a partner is from now on, whole; its link's name and its org never change. */
+export async function changePartner(
+  partner: PartnerSaid & { partner: string; terms: PartnerTerms },
+): Promise<void> {
+  await ask("partner.change", partner);
+}
+
+/** Ends a partner's link, or opens it again; the orgs it brought stay its orgs. */
+export async function endPartner(partner: string, ended: boolean): Promise<void> {
+  await ask("partner.end", { partner, ended });
+}
+
+/** An exact version of a plugin staff approved to set prices, as their console lists it. */
+export type ApprovedPlugin = ExactPlugin & {
+  by: string;
+  at: string;
+  /** Who took the approval back, and when; none: it stands. */
+  withdrawn?: string;
+  withdrawnBy?: string;
+};
+
+/** The plugin versions approved to set prices, newest first, those taken back too. */
+export async function approvedPlugins(): Promise<ApprovedPlugin[]> {
+  return (await ask<{ versions: ApprovedPlugin[] }>("pluginVersion.list")).versions;
+}
+
+/** Approves an exact version of a plugin to set prices. */
+export async function approvePlugin(version: ExactPlugin): Promise<void> {
+  await ask("pluginVersion.approve", version);
+}
+
+/** Takes an approval back, by the version's hash. */
+export async function withdrawPlugin(hash: string): Promise<void> {
+  await ask("pluginVersion.withdraw", { hash });
 }

@@ -4,7 +4,7 @@
  * and what the board is filtered by (owners, labels: several at once). Each
  * list is a popover's items: arrows move, Enter chooses, Escape closes.
  */
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode, useState } from "react";
 import { Avatar, Icon, Input, Popover, type PopoverTrigger } from "pairz/web";
 import { fold } from "../columns.ts";
 import { hueOf, type Someone } from "./shown.ts";
@@ -192,11 +192,14 @@ export function LabelPicker(
   );
 }
 
-/** Several of a list at once (a filter's owners or labels), each with how many cards have it. */
+/**
+ * Several of a list at once (a filter's owners or labels), each with how many cards have it; under
+ * their groups' names, when they have them (the options of each of the board's fields).
+ */
 export function ManyPicker<T extends string>(
   { label, options, value, onChange, trigger, search }: {
     label: string;
-    options: { value: T; label: string; leading?: ReactNode; count?: number }[];
+    options: { value: T; label: string; leading?: ReactNode; count?: number; group?: string }[];
     value: T[];
     onChange(value: T[]): void;
     trigger(props: PopoverTrigger): ReactNode;
@@ -205,7 +208,7 @@ export function ManyPicker<T extends string>(
   },
 ): ReactNode {
   const [typed, setTyped] = useState("");
-  const shown = options.filter((o) => fold(o.label).includes(fold(typed)));
+  const shown = options.filter((o) => fold(`${o.group ?? ""} ${o.label}`).includes(fold(typed)));
   return (
     <Popover label={label} trigger={trigger} width={280}>
       <div role="menu" aria-label={label}>
@@ -227,14 +230,15 @@ export function ManyPicker<T extends string>(
           )
           : null}
         <div className="board-options">
-          {shown.map((o) => {
+          {shown.map((o, i) => {
             const on = value.includes(o.value);
-            return (
+            const item = (
               <button
                 key={o.value}
                 type="button"
                 role="menuitemcheckbox"
                 aria-checked={on}
+                aria-label={o.group ? `${o.group}: ${o.label}` : undefined}
                 className="board-option"
                 data-popover-item
                 onClick={() =>
@@ -249,6 +253,13 @@ export function ManyPicker<T extends string>(
                   : null}
                 <Icon name="check" size={16} className="board-option-check" />
               </button>
+            );
+            if (!o.group || o.group === shown[i - 1]?.group) return item;
+            return (
+              <Fragment key={o.value}>
+                <p className="board-options-head">{o.group}</p>
+                {item}
+              </Fragment>
             );
           })}
           {!shown.length ? <p className="board-option-none">Nothing matches.</p> : null}

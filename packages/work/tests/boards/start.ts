@@ -12,6 +12,7 @@ import {
   createRuntime,
   defineAction,
   defineFeature,
+  type Feature,
   type Runtime,
   type Store,
 } from "pairz";
@@ -78,7 +79,11 @@ const peek = defineAction({
   }),
 });
 
-export async function start(make: () => Store | Promise<Store>): Promise<Runtime> {
+/** The runtime, with `more` features of a test's own after the app's. */
+export async function start(
+  make: () => Store | Promise<Store>,
+  more: Feature[] = [],
+): Promise<Runtime> {
   outputs.length = 0;
   const agent = (name: string, isDefault: boolean) => ({
     name,
@@ -110,8 +115,29 @@ export async function start(make: () => Store | Promise<Store>): Promise<Runtime
         },
         adapters: { llm: { s: script } },
       }),
+      ...more,
     ],
   });
+}
+
+/** Has the conversation's agent call `name` with `input`; what it answered. */
+export async function ask(
+  rt: Runtime,
+  at: { in?: string; thread?: string },
+  name: string,
+  input = {},
+) {
+  const sent = await rt.call<{ thread: string }>(
+    "chat.send",
+    { ...at, text: `tool ${name} ${JSON.stringify(input)}` },
+    { actor: ana },
+  );
+  await rt.idle();
+  at.thread = sent.thread;
+  delete at.in;
+  const said = outputs.splice(0);
+  if (said.length !== 1) throw new Error(`${said.length} answers from ${name}, not one`);
+  return said[0];
 }
 
 /** What `actor` sees of boards and cards (in `space`, or everywhere). */

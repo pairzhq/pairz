@@ -2,7 +2,8 @@
  * What crosses between the owner and its executors, all JSON:
  * - a job (`core.run` work): run an Action, a Processor delivery or a query;
  * - its output: live frames as they happen, then one result or error;
- * - ops (`core.op` host call): storage operations, alone or in a held transaction.
+ * - ops (`core.op` host call): storage operations, alone or in a held transaction;
+ * - a stop (`core.stop` work): the job named ends where it is.
  */
 import type { Actor, Event } from "./store.ts";
 import type { Op } from "./ops.ts";
@@ -10,6 +11,15 @@ import type { Scheduled } from "./schedules.ts";
 import { httpError } from "./errors.ts";
 
 export const RUN = "core.run";
+/**
+ * Stops a job on the executor that runs it (its body: `Running["job"]`). Its code hears it on
+ * `ctx.signal`, writes nothing more, and says how it ended, with what it had used. One that
+ * hasn't within `STOP_MS` is cut off.
+ */
+export const STOP = "core.stop";
+export const STOP_MS = 1_000;
+/** What an executor answers a job with first: who runs it, and what it calls it (see `STOP`). */
+export type Running = { worker: string; job: string };
 export const OP = "core.op";
 /**
  * A job's work sent on to a worker of a feature's kind (a computer): the

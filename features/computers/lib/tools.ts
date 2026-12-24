@@ -1,6 +1,8 @@
 /**
  * The computer's tools, by the names agents list them under, each its own
- * file in resources/tools/ (what they share is lib/on.ts):
+ * file in resources/tools/ (what they share is lib/on.ts), none of them for an
+ * agent from outside (chat's `outside: false`: a computer has the space's files
+ * and secrets):
  * the terminal (their
  * own shell), background jobs, files, the browser, web search, files between
  * the chat and the computer, previews and publishing. For what tells an agent

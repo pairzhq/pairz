@@ -1,5 +1,5 @@
 /**
- * Days, as the ledger's times name them: the first ten characters of an ISO
+ * Days, as uses' times name them: the first ten characters of an ISO
  * time (`2026-10-27`), so a day is a UTC day.
  */
 

@@ -4,6 +4,12 @@
  * clock for agents). Pure.
  */
 
+/** Whether text is a real day, as `YYYY-MM-DD` (`2026-02-30` isn't). */
+export function isDay(text: string): boolean {
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === text;
+}
+
 /** Today, as `YYYY-MM-DD`, in the local zone. */
 export const todayOf = (now = new Date()) =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${

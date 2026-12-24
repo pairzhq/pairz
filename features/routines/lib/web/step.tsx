@@ -10,9 +10,9 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Badge, Button, Icon, Spinner } from "../../../../hosts/web/mod.ts";
 import type { ShownCall } from "../../../chat/contract.ts";
-import type { Routine } from "../../collections/routine.ts";
-import { describe, localZone } from "../schedule.ts";
-import { routinePath } from "./routines.ts";
+import type { Routine, Starts } from "../../collections/routine.ts";
+import { localZone } from "../schedule.ts";
+import { routinePath, whenSaid } from "./routines.ts";
 import STYLE from "./style.css.ts";
 import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
@@ -47,6 +47,7 @@ export const routineStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): R
   }
   const me = ctx.viewer?.name;
   const names = namesIn(ctx, [routine.by]);
+  const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value ?? [];
   return (
     <div className="routine-step">
       {style}
@@ -58,7 +59,7 @@ export const routineStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): R
           {routine.name} {routine.paused ? <Badge>Paused</Badge> : null}
         </b>
         <span>
-          {describe(routine.schedule, { here: localZone() })} · runs as{" "}
+          {whenSaid(routine.schedule, starts, { here: localZone() })} · runs as{" "}
           {routine.by === me ? "you" : nameOf(routine.by, names)}
         </span>
       </span>

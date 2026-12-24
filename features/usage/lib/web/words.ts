@@ -40,9 +40,9 @@ export const say = defineWords("usage", {
   emptyOwn: "As agents answer and computers run for you, what each was charged shows here.",
   unpriced: {
     one:
-      "We don't know what {total} use cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out.",
+      "We don't know what {total} use comes to: its model isn't in the price catalog and the app sets no rate for it, or a plugin's price couldn't be worked out. The spend may leave it out.",
     other:
-      "We don't know what {total} uses cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out.",
+      "We don't know what {total} uses come to: their models aren't in the price catalog and the app sets no rate for them, or a plugin's price couldn't be worked out. The spend may leave them out.",
   },
 
   // The headline
@@ -110,6 +110,7 @@ export const say = defineWords("usage", {
   kindAgents: "Agents",
   kindComputers: "Computers",
   kindApps: "Apps",
+  kindPlugins: "Plugins",
   purposeHistory: "Summaries",
   purposeMemory: "Memory notes",
   purposeTranscription: "Voice transcribed",
@@ -177,10 +178,26 @@ export const say = defineWords("usage", {
   appTitle: "App {app}",
   requests: "{requests} requests",
   buildMinutes: { one: "{minutes} build minute", other: "{minutes} build minutes" },
-  meterTitle: "{meter}: {model}",
+  typeTitle: "{type}: {model}",
   uses: { one: "{count} use", other: "{count} uses" },
+  charges: { one: "{count} charge", other: "{count} charges" },
   hideModelCalls: "Hide its model calls",
   showModelCalls: { one: "Show its {count} model call", other: "Show its {count} model calls" },
+
+  // Plugins' prices that need a look, for staff
+  pricesTitle: "Plugins' prices to look at",
+  pricesUnpriced: {
+    one:
+      "{rule}: {count} charge couldn't be worked out, because a field its price reads was empty or not a number. Nobody was charged for it.",
+    other:
+      "{rule}: {count} charges couldn't be worked out, because a field its price reads was empty or not a number. Nobody was charged for them.",
+  },
+  pricesClash: {
+    one:
+      "{rule} and {others} both priced the same thing {count} time. {rule}, installed first, was charged.",
+    other:
+      "{rule} and {others} both priced the same thing {count} times. {rule}, installed first, was charged.",
+  },
 
   // A turn's model calls
   time: "Time",

@@ -1,5 +1,5 @@
 /**
- * `usage.quote` `{ meter, subject, quantities, catalog? }`: what a use would
+ * `usage.quote` `{ type, subject, quantities, catalog? }`: what a use would
  * be charged, rated by the books in force now, as a recorded use would be
  * (`rate`), without recording anything: for showing prices before use (a
  * cloud computer's size an hour). Answers `{ price }` (null when nothing
@@ -15,13 +15,13 @@ export default defineAction({
   record: false,
   allow: people,
   run: async (ctx, input: {
-    meter: string;
+    type: string;
     subject: string;
     catalog?: string;
     quantities: Record<string, number>;
   }) => {
     const rated = await rate(ctx, {
-      meter: input.meter,
+      type: input.type,
       subject: input.subject,
       ...(input.catalog ? { catalog: input.catalog } : {}),
       quantities: nonzero(input.quantities),

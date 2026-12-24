@@ -8,6 +8,7 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import { spawnSync } from "node:child_process";
 import { plan } from "../../runtime/aggregate.ts";
 import {
+  aggregateTenants,
   copyTenant,
   dropTenant,
   exportTenant,
@@ -35,6 +36,16 @@ const SAME = `sha256-${"a".repeat(64)}`;
 const B_ONLY = `sha256-${"b".repeat(64)}`;
 const BYTES = `sha256-${"c".repeat(64)}`;
 
+/** What a tenant's `e1` used. */
+const used = (who: string) => ({
+  type: "llm",
+  subject: who,
+  quantities: { input: 1 },
+  cost: who === "a" ? 1 : 100,
+  at: "2026-10-01T00:00:00.000Z",
+});
+const usageOf = (who: string) => [{ ...used(who), _id: "e1#0", event: "e1" }];
+
 /** One tenant's data, the same for every tenant but for `who`: the same ids everywhere. */
 async function fill(store: PgStore, who: string) {
   const { epoch } = await store.open();
@@ -53,7 +64,13 @@ async function fill(store: PgStore, who: string) {
       field: "e",
       embedding: who === "a" ? [1, 0] : [0, 1],
     });
-    tx.emit({ id: "e1", type: "made", data: { who } });
+    tx.emit({
+      id: "e1",
+      type: "made",
+      data: { who },
+      at: "2026-10-01T00:00:00.000Z",
+      usage: [used(who)],
+    });
     tx.emit({ type: "made", data: { who }, cause: "e1" });
   }, { positions: { p: who === "a" ? 5 : 1 } });
   return epoch;
@@ -78,6 +95,39 @@ const dropSchemas = async (pool: PostgresPool, ...schemas: string[]) => {
 };
 
 for (const [name, url] of Object.entries(databases)) {
+  test(`${name}: many tenants' groups in one statement, each its own`, async () => {
+    const pool = await postgresPool({ url });
+    const schema = schemaName();
+    try {
+      for (const tenant of ["a", "b", "c"]) {
+        await fill(await postgresStore({ pool, schema, tenant }), tenant);
+      }
+      const ask = (tenants: string[], pipeline: Parameters<typeof plan>[0]) =>
+        aggregateTenants({ pool, schema, tenants, collection: "things", pipeline })
+          .then((found) => found.sort((x, y) => x.tenant < y.tenant ? -1 : 1));
+      // The same documents in each: neither added together, nor another's (c isn't asked for).
+      assertEquals(
+        await ask(["a", "b", "nobody"], [
+          { $match: { n: { $gte: 2 } } },
+          { $group: { _id: "$who", n: { $sum: "$n" }, docs: { $count: {} } } },
+        ]),
+        ["a", "b"].map((who) => ({ tenant: who, row: { _id: who, n: 5, docs: 2 } })),
+      );
+      // One group each, and none for a tenant with nothing that matches.
+      const all = { $group: { _id: null, n: { $sum: "$n" } } } as const;
+      assertEquals(await ask(["a", "c"], [all]), [
+        { tenant: "a", row: { _id: null, n: 6 } },
+        { tenant: "c", row: { _id: null, n: 6 } },
+      ]);
+      assertEquals(await ask(["a"], [{ $match: { n: 9 } }, all]), []);
+      assertEquals(await ask([], [all]), []);
+      await assertRejects(() => ask(["a"], [{ $match: {} }]), Error, "$group");
+    } finally {
+      await dropSchemas(pool, schema);
+      await pool.close();
+    }
+  });
+
   test(`${name}: two tenants of one schema never reach each other's rows`, async () => {
     const pool = await postgresPool({ url });
     const schema = schemaName();
@@ -119,6 +169,18 @@ for (const [name, url] of Object.entries(databases)) {
       ]);
       assertEquals((await store.related("e1", ["made"])).map((e) => e.data.who), [who, who]);
       assertEquals(await store.positions(), { p: who === "a" ? 5 : 1 });
+      // Its usage too, however it's asked for: by id, by time, in all, in sums.
+      for (const filter of [{}, { _id: "e1#0" }, { at: { $gte: "2026-10-01" } }, { event: "e1" }]) {
+        assertEquals(await store.find("sys.usage", filter), usageOf(who));
+        assertEquals(await store.count("sys.usage", filter), 1);
+      }
+      assertEquals(
+        await store.aggregate(
+          "sys.usage",
+          plan([{ $group: { _id: "$subject", cost: { $sum: "$cost" } } }]),
+        ),
+        [{ _id: who, cost: who === "a" ? 1 : 100 }],
+      );
     }
 
     // Every write of b's, in a transaction and in a command, leaves a's rows as they were.
@@ -288,6 +350,7 @@ for (const [name, url] of Object.entries(databases)) {
         assertEquals(next, epoch + 1);
         assertEquals(await moved.find("things"), await org.find("things"));
         assertEquals(await moved.events(0), await org.events(0));
+        assertEquals(await moved.find("sys.usage"), usageOf("org"));
         assertEquals(await moved.positions(), { p: 1, q: 3 });
         assertEquals(text((await moved.blob(SAME))!.data), "org");
         assertEquals((await moved.blob(SAME))!.type, "text/plain");
@@ -420,6 +483,7 @@ for (const [name, url] of Object.entries(databases)) {
       const restored = await postgresStore({ pool, schema: into, tenant: "org" });
       assertEquals(await restored.find("things"), await org.find("things"));
       assertEquals(await restored.events(0), await org.events(0));
+      assertEquals(await restored.find("sys.usage"), usageOf("org"));
       assertEquals(await restored.positions(), await org.positions());
       assertEquals(
         Array.from((await restored.blob(BYTES))!.data),

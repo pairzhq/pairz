@@ -7,8 +7,12 @@ export type PlanTerms = {
   seat?: { price: number; currency: string };
   credits?: { once?: number; monthly?: number; perSeat?: number };
   prices?: string;
-  /** The month's limit it starts with, per seat; none: the app's `budget`. */
-  budget?: { perSeat: number };
+  /**
+   * The month's limit it starts with (USD), flat and per seat; none: the app's `budget`. A plan
+   * whose credits come each month needs one no lower than they are, or it stops before they're
+   * used.
+   */
+  budget?: { monthly?: number; perSeat?: number };
   /** Which orgs may be on it: a person's own, or a team's; none: any. */
   for?: "personal" | "team";
   /** The model tier its orgs' agents use while the org hasn't chosen one (`billing.tier`). */
@@ -49,10 +53,11 @@ export type CreditsSettings = {
    */
   warnAt?: number;
   /**
-   * What's never stopped, by a call's `purpose` (`["history", "memory"]` unless said): the app's own
-   * upkeep, which follows turns.
+   * The most an org may use in a month that costs something and isn't charged for, as a price of 0
+   * makes it (USD, at cost); none: no limit. When it's reached, only what wouldn't be charged for
+   * stops.
    */
-  free?: string[];
+  uncharged?: { limit: number; per: "month" };
   /** Amounts offered for buying credits, in USD (`[10, 25, 50, 100]` unless said). */
   topUps?: number[];
   /** The least one can buy, in USD (5 unless said). */
@@ -70,14 +75,15 @@ export type CreditsSettings = {
 };
 
 /** What's set unless the app says. */
-export type CreditsDefaults = Required<Omit<CreditsSettings, "budget" | "pay" | "live">>;
+export type CreditsDefaults = Required<
+  Omit<CreditsSettings, "budget" | "uncharged" | "pay" | "live">
+>;
 
 export const DEFAULTS: CreditsDefaults = {
   enforce: true,
   plans: { free: { title: "Free", credits: { once: 5 } } },
   start: "free",
   warnAt: 0.8,
-  free: ["history", "memory"],
   topUps: [10, 25, 50, 100],
   topUpMin: 5,
   topUpMax: 2000,

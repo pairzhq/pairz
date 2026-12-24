@@ -7,8 +7,11 @@
  * from its menu renaming it, suspending it (nobody but staff goes in) or
  * lifting that, moving its rows to a schema of its own, downloading them as
  * SQL, and deleting it for good, which its exact name confirms. The console
- * reads no org's content: only what the directory keeps. Its other tab (`?tab=codes`,
- * console-codes.tsx): gift codes of credits, made, listed and taken back.
+ * reads no org's content: only what the directory keeps. Its other tabs: gift codes of
+ * credits, made, listed and taken back (`?tab=codes`, console-codes.tsx); partners, whose links
+ * bring people to the app (`?tab=partners`, console-partners.tsx); what the month pays them, to
+ * approve (`?tab=payouts`, console-payouts.tsx); and the plugin versions
+ * approved to set prices (`?tab=plugins`, console-plugins.tsx).
  */
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ViewContext } from "pairz";
@@ -45,6 +48,10 @@ import {
 } from "./orgs.ts";
 import { type ConsoleFilter, consoleList, consoleTotals, SCHEMA } from "./lists.ts";
 import { GiftCodes } from "./console-codes.tsx";
+import { Failed, useAct, useAsked } from "./console-parts.tsx";
+import { Partners } from "./console-partners.tsx";
+import { Payouts } from "./console-payouts.tsx";
+import { Plugins } from "./console-plugins.tsx";
 import { style } from "./switcher.tsx";
 import { say } from "./words.ts";
 
@@ -70,32 +77,19 @@ const consoleTabs = () =>
   [
     { value: "orgs", label: say("organizations"), icon: "building", href: "/console" },
     { value: "codes", label: say("giftCodes"), icon: "star", href: "/console?tab=codes" },
+    { value: "partners", label: say("partners"), icon: "users", href: "/console?tab=partners" },
+    { value: "payouts", label: say("payouts"), icon: "check", href: "/console?tab=payouts" },
+    { value: "plugins", label: say("plugins"), icon: "shield", href: "/console?tab=plugins" },
   ] as const;
 
 function Console({ tab }: { tab?: string }): ReactNode {
   const orgs = useOrgs();
   const staff = orgs.status === "ready" && orgs.value.staff;
-  const [list, setList] = useState<ConsoleOrg[]>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(false);
+  const { answer: list, error, loading, load } = useAsked(staff, consoleOrgs);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ConsoleFilter>("all");
   const [doing, setDoing] = useState<Doing>();
   const [done, setDone] = useState<string>();
-  const load = async () => {
-    setLoading(true);
-    try {
-      setList(await consoleOrgs());
-      setError(undefined);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    if (staff) void load();
-  }, [staff]);
   useEffect(() => {
     if (!done) return;
     const gone = setTimeout(() => setDone(undefined), 4000);
@@ -129,29 +123,52 @@ function Console({ tab }: { tab?: string }): ReactNode {
     setDone(note);
     void load();
   };
+  const at = consoleTabs().find((t) => t.value === tab)?.value ?? "orgs";
   const tabs = (
     <Tabs
       label={say("consoleShows")}
       variant="line"
       className="console-tabs"
-      value={tab === "codes" ? "codes" : "orgs"}
-      onChange={(next) => go(next === "codes" ? "/console?tab=codes" : "/console")}
+      value={at}
+      onChange={(next) => go(next === "orgs" ? "/console" : `/console?tab=${next}`)}
       tabs={[...consoleTabs()]}
     />
   );
-  if (tab === "codes") {
+  if (at !== "orgs") {
+    const { title, about, shown } = {
+      codes: {
+        title: say("giftCodes"),
+        about: say("giftCodesAbout"),
+        shown: <GiftCodes orgs={list ?? []} ready={staff} />,
+      },
+      partners: {
+        title: say("partners"),
+        about: say("partnersAbout"),
+        shown: <Partners orgs={list ?? []} ready={staff} />,
+      },
+      payouts: {
+        title: say("payouts"),
+        about: say("payoutsPage"),
+        shown: <Payouts ready={staff} />,
+      },
+      plugins: {
+        title: say("plugins"),
+        about: say("pluginsAbout"),
+        shown: <Plugins ready={staff} />,
+      },
+    }[at];
     return (
       <Page
-        title={say("giftCodes")}
+        title={title}
         icon="server"
         width="full"
         className="console"
         badges={<Badge tone="warning">{say("staff")}</Badge>}
-        description={say("giftCodesAbout")}
+        description={about}
       >
-        <Title text={say("giftCodes")} />
+        <Title text={title} />
         {tabs}
-        <GiftCodes orgs={list ?? []} ready={staff} />
+        {shown}
       </Page>
     );
   }
@@ -322,6 +339,13 @@ export function Row(
             <span aria-hidden="true">·</span>
             <code title={org.id}>{org.id}</code>
             <CopyButton text={org.id} label={say("copyOrgId")} />
+            {org.partner
+              ? (
+                <span title={say("broughtByAbout")}>
+                  {say("broughtBy", { partner: org.partner })}
+                </span>
+              )
+              : null}
           </span>
           {error ? <span className="console-error">{error}</span> : null}
         </span>
@@ -382,36 +406,17 @@ export function Row(
 
 export type DialogProps = { doing?: Doing; close(): void; finished(note: string): void };
 
-/** Doing something to an org in a dialog: busy while it goes, and why it failed if it does. */
-function useAct(doing?: Doing) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    setBusy(false);
-    setError(undefined);
-  }, [doing]);
-  const act = async (run: () => Promise<unknown>, then: () => void) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await run();
-      then();
-    } catch (e) {
-      const code = (e as { code?: string }).code;
-      setError(
-        code === "unsupported" ? say("unsupported", { reason: message(e) }) : message(e),
-      );
-      setBusy(false);
-    }
-  };
-  return { busy, error, act };
-}
+/** Why it couldn't be done to an org: an app may not do some of it. */
+const refusal = (error: unknown): string =>
+  (error as { code?: string }).code === "unsupported"
+    ? say("unsupported", { reason: message(error) })
+    : message(error);
 
 export function RenameDialog({ doing, close, finished }: DialogProps): ReactNode {
   const open = doing?.what === "rename";
   const org = doing?.org;
   const [name, setName] = useState("");
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   useEffect(() => setName(org?.name ?? ""), [doing]);
   const typed = name.trim();
   const save = (event?: FormEvent) => {
@@ -464,7 +469,7 @@ export function SuspendDialog({ doing, close, finished }: DialogProps): ReactNod
   const open = doing?.what === "suspend";
   const org = doing?.org;
   const lifting = !!org?.suspended;
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   return (
     <Dialog
       open={open}
@@ -495,7 +500,7 @@ export function SuspendDialog({ doing, close, finished }: DialogProps): ReactNod
       <p className="console-dialog-text">
         {lifting ? say("liftAbout") : say("suspendAbout")}
       </p>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      <Failed error={error} />
     </Dialog>
   );
 }
@@ -504,7 +509,7 @@ export function MoveDialog({ doing, close, finished }: DialogProps): ReactNode {
   const open = doing?.what === "move";
   const org = doing?.org;
   const [schema, setSchema] = useState("");
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   useEffect(() => setSchema(org ? `org_${org.id.replace(/[^a-z0-9]/gi, "_").toLowerCase()}` : ""), [
     doing,
   ]);
@@ -573,7 +578,7 @@ export function DeleteDialog({ doing, close, finished }: DialogProps): ReactNode
   const open = doing?.what === "delete";
   const org = doing?.org;
   const [typed, setTyped] = useState("");
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   useEffect(() => setTyped(""), [doing]);
   const matches = !!org && typed === org.name;
   const remove = (event?: FormEvent) => {

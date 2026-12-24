@@ -1,10 +1,10 @@
 /**
- * `usage.close`: rolls up whole days of the ledger, so totals over them read
+ * `usage.close`: rolls up whole days of use, so totals over them read
  * a day's groups instead of its records. A declared schedule calls it each
  * day (00:10 UTC); it closes every day not yet closed through the day before
  * the one it was called for (or `through`).
  *
- * The ledger only grows, so a closed day's record count tells whether
+ * Uses are only added, so a closed day's record count tells whether
  * records came late: each close counts the last `recheck` closed days again
  * (one indexed pass) and closes again from the first that changed. `from`
  * closes again from a day on, for records older than that. A day rolled up
@@ -17,6 +17,7 @@ import type { UsageRecord } from "../collections/usage.ts";
 import { addDays, dayOf } from "../lib/days.ts";
 import { rollupsOf } from "../lib/settings.ts";
 import { type Rollups, shapeOf, summing } from "../lib/totals.ts";
+import { UNCHARGED } from "../lib/uncharged.ts";
 
 /** Days aggregated in one pass, and rollups written in one transaction (whole days each). */
 const WINDOW_DAYS = 31;
@@ -78,7 +79,7 @@ async function close(
   if (!from || from > through) return { days: 0, rollups: 0 };
   const key: Record<string, Expr> = {
     day: { $substr: ["$at", 0, 10] },
-    meter: "$meter",
+    type: "$type",
     subject: "$subject",
     ...Object.fromEntries(rollups.dimensions.map((d, i) => [`d${i}`, `$${d}`])),
   };
@@ -88,18 +89,27 @@ async function close(
   let written = 0;
   for (let window = from; window <= through; window = addDays(window, WINDOW_DAYS)) {
     const end = [addDays(window, WINDOW_DAYS - 1), through].sort()[0];
-    const groups = await ctx.db.collection("usage").aggregate<Group>(
-      summing({ at: { $gte: window, $lt: addDays(end, 1) } }, key, rollups.units, { $count: {} }),
-    );
+    const at = { $gte: window, $lt: addDays(end, 1) };
+    const [groups, free] = await Promise.all([
+      ctx.db.collection("usage").aggregate<Group>(
+        summing({ at }, key, rollups.units, { $count: {} }),
+      ),
+      ctx.db.collection("usage").aggregate<{ _id: string; cost: number }>([
+        { $match: { ...UNCHARGED, at } },
+        { $group: { _id: { $substr: ["$at", 0, 10] }, cost: { $sum: "$cost" } } },
+      ]),
+    ]);
+    const uncharged = new Map(free.map((day) => [day._id, day.cost]));
     // Each day's rollups, as the records hold their fields.
     const byDay = new Map<string, Doc[]>();
     for (const group of groups) {
-      const { day, meter, subject, _kind, _unpriced, _rated, ...dims } = group._id;
-      const doc: Doc = { _id: "", day, meter, subject, quantities: {}, n: group.n };
+      const { day, type, subject, _corrects, _failed, _unpriced, ...dims } = group._id;
+      const doc: Doc = { _id: "", day, type, subject, quantities: {}, n: group.n };
       rollups.dimensions.forEach((d, i) => {
         if (dims[`d${i}`] !== null && dims[`d${i}`] !== undefined) put(doc, d, dims[`d${i}`]);
       });
-      if (_kind !== null) doc.kind = _kind;
+      if (typeof _corrects === "string") doc.corrects = _corrects;
+      if (_failed) doc.failed = true;
       if (_unpriced !== null) doc.unpriced = _unpriced;
       const costs: Record<string, number> = {};
       const prices: Record<string, number> = {};
@@ -117,8 +127,6 @@ async function close(
         ...(group.savedPrice ? { price: group.savedPrice } : {}),
       };
       if (Object.keys(saved).length) doc.saved = saved;
-      // Who rated the price, as the records say (none: priced at cost, as they were before).
-      if (_rated !== null && _rated !== undefined) doc.rated = { price: _rated };
       const list = byDay.get(day as string) ?? [];
       doc._id = `${day}#${list.length}`;
       list.push(doc);
@@ -142,6 +150,7 @@ async function close(
             {
               records: made.reduce((n, doc) => n + (doc.n as number), 0),
               groups: made.length,
+              ...(uncharged.has(day) ? { uncharged: uncharged.get(day)! } : {}),
               shape,
               at: now,
             },
@@ -165,7 +174,7 @@ async function close(
 }
 
 export default defineAction({
-  description: "Rolls up whole days of the ledger, so totals over them read each day's groups",
+  description: "Rolls up whole days of use, so totals over them read each day's groups",
   run: (ctx, input: {
     /** @pattern ^\d{4}-\d{2}-\d{2}$ */
     from?: string;

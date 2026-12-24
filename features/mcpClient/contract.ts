@@ -1,4 +1,8 @@
-/** The MCP client feature's contract: its settings and what a connection looks like. */
+/**
+ * The MCP client feature's contract: its settings, what a connection looks like, and why a key
+ * can't go in a header (`headerProblem`), for a feature that says one.
+ */
+export { headerProblem } from "./lib/header.ts";
 
 export type PreregisteredClient = {
   clientId: string;
@@ -90,6 +94,21 @@ export type McpInstallMode = "each" | "space" | "none";
  */
 export type McpIntegrationState = "ready" | "needs_you" | "needs_setup" | "waiting";
 
+/**
+ * Where a server without a sign-in wants its key: the header's name, and how
+ * the key is written in it, `{key}` standing for it (`Token {key}`; the key
+ * alone, unless said). Without one, a key goes in as `Authorization: Bearer`.
+ */
+export type McpHeader = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string;
+  /** @maxLength 200 */
+  format?: string;
+};
+
 /** Whom an integration waits on: a space's manager, or the org's owners and admins. */
 export type McpWaitingOn = "manager" | "admin";
 
@@ -113,6 +132,44 @@ export type McpIntegration = {
   /** Its own client, for who may change it: never the secret. */
   clientId?: string;
   hasSecret?: boolean;
+  /** It takes a key, in this header: whoever connects it pastes theirs. */
+  header?: McpHeader;
+  /** What the caller lets agents do with it without asking. */
+  allowed?: McpAllowed[];
+};
+
+/**
+ * A tool the caller lets an agent use without asking again: always, in one
+ * conversation (`thread`), or whenever a routine of theirs runs (`origin`).
+ * Taken back with chat's `chat.forgetGrant`, by its `grant`.
+ */
+export type McpAllowed = {
+  grant: string;
+  tool: string;
+  /** The agent, and what it's shown as. */
+  agent: string;
+  name: string;
+  for: "always" | "thread" | "origin";
+  at: string;
+};
+
+/**
+ * What an integration's tool uses that its people pay for (an outside
+ * service's own meter), and where its answer says how much: each quantity's
+ * field in the structured part (`pages`, or `usage.pages`), and its cost's
+ * (USD). Each call is then on the record as a use of that `type`. A tool
+ * reports; what's charged for it is never the tool's to say.
+ *
+ *   { tool: "audit_site", type: "audit", quantities: { pages: "pages" }, cost: "cost" }
+ */
+export type McpUsage = {
+  /** @maxLength 500 */
+  tool: string;
+  /** @maxLength 40 */
+  type: string;
+  quantities: Record<string, string>;
+  /** @maxLength 600 */
+  cost?: string;
 };
 
 /** A catalog entry's: `pending`, waiting for the org's yes (nothing reaches it), or `approved`. */
@@ -125,6 +182,21 @@ export type McpServerStatus = "pending" | "approved";
  * Personal spaces and personal custom servers included.
  */
 export type McpSpacesPolicy = "allowed" | "approval" | "off";
+
+/** What `mcp.look` answers: a server's tools as it lists them. */
+export type McpLook = {
+  tools: {
+    name: string;
+    /** Its server's own words. */
+    description: string;
+    /** It says it changes nothing. */
+    readOnly?: true;
+    /** Of one installed, whether its entry lets agents use it. */
+    on?: boolean;
+  }[];
+  /** It tells its tools only to who signs in. */
+  signIn?: true;
+};
 
 /** What `mcp.connect` answers for a server that waits for the org's yes: nothing reached. */
 export type McpPending = { server: string; status: "pending" };

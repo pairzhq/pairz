@@ -723,6 +723,9 @@ function open(options: ClientOptions): Client {
         record: () => {
           throw invalid("A View here records nothing");
         },
+        use: () => {
+          throw invalid("A View here uses nothing");
+        },
         metrics: noMetrics,
         fetch: refuse("calling outside services") as never,
         resources: registry.resources,

@@ -187,6 +187,8 @@ test("a hand-over is logged, and the model answering instead says on its usage w
   assert(said[0].includes(", thinking (engine_lost: The session closed); key/m answers instead"));
   assert(said[0].endsWith("[thread=t1 agent=north turn=r1]"), said[0]);
   assertEquals(uses.map((u) => [u.subject, u.tags?.fallback, u.tags?.fallbackWhy]), [
+    // The one that failed is told too, with nothing it used known.
+    ["plan/m", undefined, undefined],
     ["key/m", "plan/m", "engine_lost"],
   ]);
 });

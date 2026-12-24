@@ -241,7 +241,17 @@
         {
           "title": "Agents: their settings, tools and prompt",
           "slug": "guides/agents",
-          "description": "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+          "description": "An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent."
+        },
+        {
+          "title": "Plugins",
+          "slug": "guides/plugins",
+          "description": "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, and who may; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does."
+        },
+        {
+          "title": "Usage and billing",
+          "slug": "guides/usage-and-billing",
+          "description": "What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, how a plugin's price rules charge for what happens, how it's read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release."
         }
       ]
     },
@@ -342,6 +352,16 @@
           "title": "chat-web",
           "slug": "reference/features/chat-web",
           "description": "Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one."
+        },
+        {
+          "title": "column-actions",
+          "slug": "reference/features/column-actions",
+          "description": "Column actions: what happens when a card enters a board's column."
+        },
+        {
+          "title": "column-actions-web",
+          "slug": "reference/features/column-actions-web",
+          "description": "Column actions' web front end: \"When a card enters\", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has an action, which opens the same."
         },
         {
           "title": "computers",
@@ -489,6 +509,21 @@
           "description": "Password sign-in: people sign in by an identifier (a username, a badge number, a CPF) and a password, with the identity feature."
         },
         {
+          "title": "plugins",
+          "slug": "reference/features/plugins",
+          "description": "Plugins: skills, agents, integrations, boards and routines that go together, installed in a space in one step, and what using them costs."
+        },
+        {
+          "title": "plugins-pt-br",
+          "slug": "reference/features/plugins-pt-br",
+          "description": "Plugins' words in Brazilian Portuguese (`plugins.*`."
+        },
+        {
+          "title": "plugins-web",
+          "slug": "reference/features/plugins-web",
+          "description": "Plugins' web front end, for the browser: a space's Toolbox → Plugins (spaces' `spaceTabs`, `under: \"toolbox\"`)."
+        },
+        {
           "title": "push",
           "slug": "reference/features/push",
           "description": "Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight."
@@ -501,7 +536,7 @@
         {
           "title": "routines",
           "slug": "reference/features/routines",
-          "description": "Routines: a message sent to an agent on a schedule, in a space (\"every weekday at 9:00, ask @researcher for the news on X\")."
+          "description": "Routines: something done by itself in a space, on a schedule or when something happens there (\"every weekday at 9:00, ask @researcher for the news on X\"; \"when a card is done, ask @writer for a summary\")."
         },
         {
           "title": "routines-web",
@@ -537,6 +572,11 @@
           "title": "stripe",
           "slug": "reference/features/stripe",
           "description": "Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal."
+        },
+        {
+          "title": "stripe-payouts",
+          "slug": "reference/features/stripe-payouts",
+          "description": "Paying partners with Stripe's Global Payouts: a `payouts` adapter, `stripe`, for the directory (`@pairz/directory`), which works out what each partner is owed and sends it once staff approve it."
         },
         {
           "title": "stripe-webhook",
@@ -576,7 +616,7 @@
         {
           "title": "usage",
           "slug": "reference/features/usage",
-          "description": "The usage ledger: records, rating, totals, rollups and re-rating."
+          "description": "What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections."
         },
         {
           "title": "usage-terminal",
@@ -622,6 +662,11 @@
           "title": "whatsapp-web",
           "slug": "reference/features/whatsapp-web",
           "description": "WhatsApp's web front end, for the browser."
+        },
+        {
+          "title": "work-pt-br",
+          "slug": "reference/features/work-pt-br",
+          "description": "Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`."
         }
       ]
     },

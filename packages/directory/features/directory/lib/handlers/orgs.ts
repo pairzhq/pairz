@@ -7,8 +7,9 @@
  *   they belong to (the last entered first), the invitations waiting for
  *   their email, whether they're platform staff, and whether the session
  *   they hold in the org they're in is staff's (`asStaff`);
- * - `POST /orgs` `{ name }`: makes a team org, its maker its owner, and
- *   goes into it;
+ * - `POST /orgs` `{ name }`: makes a team org, its maker its owner (the
+ *   partner's whose link brought their browser, which uses the link up: see
+ *   ../partners.ts), and goes into it;
  * - `POST /orgs/enter` `{ org, staff? }`: goes into another (staff into any,
  *   as staff when they ask: `staff: true`);
  * - `POST /orgs/invites/answer` `{ invite, accept }`: joins its org (and
@@ -19,6 +20,7 @@
 import { type Actor, jsonOf, type Route, type RouteContext } from "pairz";
 import { enter, personIn, profileOf } from "../enter.ts";
 import { CURRENT, json, orgCookie, orgsOf } from "../http.ts";
+import { broughtBy, usedUp } from "../partners.ts";
 import { infoOf } from "../state.ts";
 
 const NOT_JSON = "Send a JSON object, of 16 KiB at most";
@@ -71,7 +73,9 @@ export const orgsRoute: Route = async (request, ctx) => {
     name,
     kind: "team",
     by: person,
+    ...broughtBy(ctx.cookies),
   });
+  usedUp(ctx.cookies);
   return await enter(request, ctx, org);
 };
 

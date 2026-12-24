@@ -10,10 +10,14 @@ import { say } from "./words.ts";
 export const standingName = (standing: Standing | undefined): string =>
   !standing ? "" : standing.role ? orgRoleName(standing.role) : standing.staff ? say("staff") : "";
 
-/** The sections someone sees, in their order (lowest first), each with its key. */
+/**
+ * The sections someone sees, in their order (lowest first), each with its key. One only some orgs
+ * have (`when`) is there once its Action said this one does (`has`, by the Action's name).
+ */
 export function sectionsOf(
   given: unknown,
   standing: Standing | undefined,
+  has: Record<string, boolean> = {},
 ): (OrgSection & { key: string })[] {
   return Object.entries((given ?? {}) as Record<string, OrgSection | null>)
     .flatMap(([key, section]) => section?.view && section.title ? [{ ...section, key }] : [])
@@ -21,6 +25,7 @@ export function sectionsOf(
       standing?.staff || !section.roles ||
       (!!standing?.role && section.roles.includes(standing.role))
     )
+    .filter((section) => !section.when || has[section.when] === true)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
 }
 

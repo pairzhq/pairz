@@ -2,7 +2,7 @@
 import type { Context, ReadContext } from "../../../runtime/mod.ts";
 import type { ToolContext } from "../../chat/contract.ts";
 import type { Memory } from "../collections/memory.ts";
-import { vectors } from "./settings.ts";
+import { settingsOf, vectors } from "./settings.ts";
 import { now, overlap, readable, SAME, type Scope, shortId, words } from "./scope.ts";
 
 type Scored = Memory & { _score: number };
@@ -78,6 +78,7 @@ export async function keep(
     ...(entry.source?.thread ? { thread: entry.source.thread } : {}),
     ...(entry.in ? { space: entry.in } : {}),
   }) ?? [];
+  const embedded = embedding ? { embedding } : settingsOf(ctx).embedder ? { unembedded: true } : {};
   let existing: Memory | null = id
     ? await memories.findOne({ _id: id, forgotten: { $exists: false } })
     : null;
@@ -112,8 +113,10 @@ export async function keep(
         was: existing.text,
         updated: now(),
         ...(entry.core !== undefined ? { core: entry.core } : {}),
-        ...(embedding ? { embedding } : {}),
+        ...embedded,
       },
+      // What it said before is no longer what it's found by.
+      $unset: embedding ? { unembedded: "" } : { embedding: "" },
     });
     return `Updated [${existing._id}]; it said: "${existing.text}".`;
   }
@@ -127,7 +130,33 @@ export async function keep(
     ...(entry.source ? { source: entry.source } : {}),
     ...(entry.in ? { in: entry.in } : {}),
     at: now(),
-    ...(embedding ? { embedding } : {}),
+    ...embedded,
   } as Memory);
+  if (embedding) {
+    // This one's kept: those before it, which words find meanwhile, are tried again with the next.
+    await catchUp(ctx).catch((error) =>
+      console.error(
+        "memory: giving vectors to memories kept without:",
+        error instanceof Error ? error.message : error,
+      )
+    );
+  }
   return `Remembered [${_id}].`;
+}
+
+/** The most memories given their vectors at once. */
+const AT_ONCE = 100;
+
+/** Gives vectors to the memories kept while the org couldn't spend on them, those `ctx` reaches. */
+async function catchUp(ctx: Pick<Context, "db" | "resources" | "call">) {
+  const memories = ctx.db.collection<Memory>("memory");
+  const waiting = await memories.find({ unembedded: true, forgotten: { $exists: false } }, {
+    limit: AT_ONCE,
+  });
+  const found = waiting.length ? await vectors(ctx, waiting.map((m) => m.text)) : undefined;
+  for (const [i, embedding] of (found ?? []).entries()) {
+    // Unless it changed meanwhile: then it's another text's.
+    const { _id, text } = waiting[i];
+    await memories.updateOne({ _id, text }, { $set: { embedding }, $unset: { unembedded: "" } });
+  }
 }

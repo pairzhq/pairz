@@ -512,7 +512,7 @@ would try: in the tier's order, or their plans first where the org uses them whe
 - how long it stays awake after its last use;
 - its disk, a month;
 - how far the org plan's credits go at that, after a month's disk (`planCredits`);
-- for one of theirs, this month so far, from the usage ledger.
+- for one of theirs, this month so far, from the usage feature.
 
 The app says the prices: `computerWake.prices` names a query answering `ComputerPrices` (each size's
 hour, the disk's GB and its price a GB-month, `warmMinutes`). Nothing is priced in Pairz. The

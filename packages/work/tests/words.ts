@@ -6,16 +6,17 @@
 import { writeFileSync } from "node:fs";
 import { keyed, wordsList } from "pairz/testing/words";
 import { PHRASES as boards } from "../features/boards/lib/web/words.ts";
+import { PHRASES as columnActions } from "../features/column-actions/lib/web/words.ts";
 import { PHRASES as documents } from "../features/documents/lib/web/words.ts";
 
-export const PHRASES = { boards, documents };
+export const PHRASES = { boards, columnActions, documents };
 
 export function wordsDoc(): string {
   const words = Object.assign({}, ...Object.entries(PHRASES).map(([area, p]) => keyed(area, p)));
   return [
     "# @pairz/work's words",
     "",
-    "Every word work's web front ends show (boards', documents'), by key, with its English. An",
+    "Every word work's web front ends show (boards', column actions', documents'), by key, with its English. An",
     'app changes any of them with a `words` resource (see Pairz\'s README, "Words"). `{name}` is a',
     "blank; a phrase in braces `{one, other}` has plural forms, chosen by the `{count}` blank.",
     "Every one of them is said in Brazilian Portuguese by `workPtBr` (features/work-pt-br).",

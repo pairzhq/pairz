@@ -12,6 +12,7 @@ import { appsOwn, endAt, manages, membershipOf, type Who } from "../lib/members.
 export default defineAction({
   description: "Removes someone from a space",
   allow: inPerson,
+  atomic: true,
   run: async (ctx, input: { space: string; member: Who; on?: string }) => {
     if (input.space === ORG) throw forbidden("People leave the org with org.remove.");
     const place = await manages(ctx, input.space, input.on);

@@ -5,6 +5,8 @@
  * `note`, which changes something (it keeps a note, in `notes`). A bearer token is optional
  * and only echoed back (`whoami`), so a check can tell whose connection
  * called it. Every call is kept in `calls`, with the token it came with.
+ * `answers` gives it tools of a test's own: by name, what each answers,
+ * structured content too.
  */
 
 const VERSION = "2025-06-18";
@@ -52,14 +54,28 @@ export type PlainCall = { tool: string; key: string | null };
 
 type Rpc = { id?: number | string; method?: string; params?: Record<string, unknown> };
 
+export type PlainAnswer = { text?: string; structuredContent?: unknown; isError?: boolean };
+
+/** Tools of a test's own, by name: whether each changes something, and what it answers. */
+export type PlainAnswers = Record<
+  string,
+  { changes?: true; run(args: Record<string, unknown>): PlainAnswer | Promise<PlainAnswer> }
+>;
+
 /** A fetch-style handler, and every tool call it answered. */
-export function plainMcp(): {
+export function plainMcp(answers: PlainAnswers = {}): {
   handle: (request: Request) => Promise<Response>;
   calls: PlainCall[];
   notes: string[];
 } {
   const calls: PlainCall[] = [];
   const notes: string[] = [];
+  const more = Object.keys(answers).map((name) => ({
+    name,
+    description: `Answers as the test says (${name}).`,
+    inputSchema: { type: "object" },
+    annotations: { readOnlyHint: !answers[name].changes },
+  }));
   const handle = async (request: Request): Promise<Response> => {
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response(null, { status: 405 });
@@ -80,11 +96,18 @@ export function plainMcp(): {
       case "notifications/initialized":
         return new Response(null, { status: 202 });
       case "tools/list":
-        return answer({ tools: TOOLS });
+        return answer({ tools: [...TOOLS, ...more] });
       case "tools/call": {
         const name = String(body.params?.name);
         const args = (body.params?.arguments ?? {}) as Record<string, unknown>;
         calls.push({ tool: name, key });
+        if (Object.hasOwn(answers, name)) {
+          const { text, ...rest } = await answers[name].run(args);
+          return answer({
+            content: text === undefined ? [] : [{ type: "text", text }],
+            ...rest,
+          });
+        }
         const text = name === "whoami"
           ? `signed in with ${key ?? "no key"}`
           : name === "echo"

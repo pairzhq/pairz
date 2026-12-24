@@ -41,7 +41,7 @@
 import type { Actor, Labels, ReadContext } from "../../../runtime/mod.ts";
 import { behalfOf, whereOf } from "../../../runtime/mod.ts";
 import { audienceOf, covers } from "./audience.ts";
-import { CHAT, coverOf, docKey, narrows, sharedWith } from "./reach.ts";
+import { CHAT, coverOf, docKey, narrows, ORG, sharedWith } from "./reach.ts";
 import type { Shared } from "./rules.ts";
 
 /** The `shared` resource; an entry is a collection's own key, never what objects inherit. */
@@ -113,7 +113,8 @@ export const labels: Labels = {
     if (!shared || shared.member) return [];
     const field = shared.field ?? "in";
     return docs.flatMap((doc) => [
-      ...(typeof doc[field] === "string" ? [doc[field] as string] : []),
+      // Nor what the org keeps for all its spaces: it's in each of them.
+      ...(typeof doc[field] === "string" && doc[field] !== ORG ? [doc[field] as string] : []),
       ...(Array.isArray(doc.drew) ? doc.drew as string[] : []),
     ]);
   },

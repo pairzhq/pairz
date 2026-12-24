@@ -37,7 +37,12 @@ import { teamWeb, tiersWeb } from "@pairz/team/web";
   belong to; removed, one leaves every space it worked in. Its collection is `agent`; chat asks it
   what an agent not in the app's code is (the `agentSources` resource). The org's version of one of
   the app's agents keeps only what the org changed of its tools (`{ add, remove }`), so tools the
-  app gives its agents later reach it.
+  app gives its agents later reach it. An agent keeps which integrations it may use (`integrations`:
+  all when absent, none when empty), and whether it came from outside (`outside`, set by
+  `agent.create` and never taken off:
+  [an agent from outside](https://github.com/pairzhq/pairz/blob/main/docs/guides/agents.md#an-agent-from-outside)).
+  Another feature adds its part to an agent's page with the `agentPanels` resource (`AgentPanel`),
+  as `mcpClient` does for its integrations.
 - **`tiers`**: which model each of the app's agents thinks with, by tier ("Everyday", "Expert"): the
   first that applies of a space's pick, the space's tier, the org's pick, the org's tier and its
   plan's (the `planTier` resource, which `@pairz/billing`'s credits fill). Its collection is

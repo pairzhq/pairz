@@ -3,48 +3,103 @@
  * `agent:<name>`, with a role (never manager): an editor answers there, a
  * viewer only reads it (for chats elsewhere). A new space starts with the
  * org's team, the first answering its new chats (the space's `agent`): the
- * app's default agents (its `agents` resource's), but those the org took off
- * its team (a document of the agents' collection with that name, the org's
- * own, `in: "*"`, `off`), then the org's own agents (`in: "*"`). Agents
- * people make are documents (the `shared` resource marks their collection
- * `member: "agent"`): a manager adds one they've met (where it belongs, or
- * works in a space they reach), or one the app declares.
+ * app's default agents (its `agents` resource's), those something installed
+ * for the whole org brings (the `orgTeams` resource: a plugin), but the ones
+ * the org took off (its document of that name, `in: "*"`, `off`), then the
+ * org's own agents (`in: "*"`).
+ * Agents people make are documents (the `shared` resource marks their
+ * collection `member: "agent"`): a manager adds one they've met (where it
+ * belongs, or works in a space they reach), or one the app declares.
  */
-import type { Context, ReadContext, TransactionScope } from "../../../runtime/mod.ts";
+import {
+  type Context,
+  forbidden,
+  type ReadContext,
+  type TransactionScope,
+} from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import { PERSONAL } from "./personal.ts";
 import { ORG, rolesOf } from "./reach.ts";
 import type { Shared } from "./rules.ts";
 
-type Declared = Record<string, { default?: boolean }>;
+type Declared = Record<string, { default?: boolean; outside?: boolean }>;
 
-/** The app's agents that join new spaces: its defaults, or the first it declares. */
+/**
+ * An `orgTeams` resource: who else brings agents to the org's team, by name.
+ * `collection` keeps a document for each thing that does, the whole org's
+ * (`space: "*"`), whose `team` lists its agents, the one to answer new chats
+ * first.
+ */
+export type OrgTeam = { collection: string };
+
+/** One of the agents brought to the org's team, and whether the org took it off. */
+export type Brought = { agent: string; off: boolean };
+
+/**
+ * The app's agents that join new spaces by themselves: its defaults, or the
+ * first it declares that doesn't say `default: false`; none from outside.
+ */
 export function startingAgents(ctx: Pick<Context, "resources">): string[] {
-  const declared = (ctx.resources.agents ?? {}) as Declared;
-  const chosen = Object.keys(declared).filter((name) => declared[name].default);
-  return chosen.length ? chosen : Object.keys(declared).slice(0, 1);
+  const declared = Object.entries((ctx.resources.agents ?? {}) as Declared)
+    .filter(([, a]) => !a.outside);
+  const chosen = declared.filter(([, a]) => a.default);
+  return (chosen.length ? chosen : declared.filter(([, a]) => a.default !== false).slice(0, 1))
+    .map(([name]) => name);
 }
 
 /** An agent document the org keeps for itself (`in: "*"`): one of its own, or its version of the app's. */
-type OrgAgent = { _id: string; in?: string; off?: boolean; at?: string };
+type OrgAgent = {
+  _id: string;
+  in?: string;
+  off?: boolean;
+  outside?: boolean;
+  at?: string;
+};
 
 /**
- * The org's team: the agents that join its new spaces. The app's defaults the
- * org didn't take off, then the org's own, oldest first.
+ * The agents the app and what's installed for the whole org bring to its
+ * team, in order, those it took off among them (its own document of one says
+ * so: `in: "*"`, `off`). `db` reads as the system.
  */
+export async function broughtTo(
+  db: Pick<TransactionScope["db"], "collection">,
+  ctx: Pick<Context, "resources">,
+): Promise<Brought[]> {
+  const brought = startingAgents(ctx);
+  const others = (ctx.resources.orgTeams ?? {}) as Record<string, OrgTeam | null>;
+  for (const other of Object.values(others).filter((one) => one !== null)) {
+    const kept = await db.collection<{ team?: string[] }>(other.collection)
+      .find({ space: ORG }, { sort: { at: 1 } });
+    brought.push(...kept.flatMap((doc) => doc.team ?? []));
+  }
+  const documents = brought.length ? backing(ctx, "agent") : undefined;
+  const off = documents
+    ? (await db.collection<OrgAgent>(documents).find({ in: ORG, off: true })).map((a) => a._id)
+    : [];
+  return [...new Set(brought)].map((agent) => ({ agent, off: off.includes(agent) }));
+}
+
+/** Whether the org took one off its team. */
+export async function takenOff(ctx: Context, agent: string): Promise<boolean> {
+  const documents = backing(ctx, "agent");
+  const mine = { _id: agent, in: ORG, off: true };
+  return !!documents && !!await ctx.as().db.collection<OrgAgent>(documents).findOne(mine);
+}
+
+/** The org's team: the agents that join its new spaces, those brought first, then the org's own, oldest first. */
 export async function teamOf(
   db: TransactionScope["db"],
   ctx: Pick<Context, "resources">,
 ): Promise<string[]> {
-  const starting = startingAgents(ctx);
-  const collection = backing(ctx, "agent");
-  if (!collection) return starting;
   const declared = (ctx.resources.agents ?? {}) as Declared;
-  const kept = await db.collection<OrgAgent>(collection).find({ in: ORG });
-  const off = new Set(kept.filter((a) => a.off).map((a) => a._id));
-  const own = kept.filter((a) => !a.off && !declared[a._id])
+  const collection = backing(ctx, "agent");
+  const made = collection ? await db.collection<OrgAgent>(collection).find({ in: ORG }) : [];
+  const own = made.filter((a) => !declared[a._id])
     .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? "") || a._id.localeCompare(b._id))
     .map((a) => a._id);
-  return [...starting.filter((name) => !off.has(name)), ...own];
+  const brought = (await broughtTo(db, ctx)).filter((one) => !one.off).map((one) => one.agent)
+    .filter((agent) => declared[agent] || own.includes(agent));
+  return [...new Set([...brought, ...own])];
 }
 
 /** A new space's agents, as members (editors), and its `agent` field: who answers its new chats. */
@@ -99,6 +154,24 @@ export async function mustKnow(ctx: Context, id: string) {
 }
 
 /**
+ * Throws where an agent from outside would join a Personal space: it reaches
+ * nothing there (lib/outside.ts), so it couldn't even read what it's asked.
+ */
+export async function mustFit(
+  ctx: Context,
+  id: string,
+  space: Record<string, unknown> | null | undefined,
+) {
+  if (space?.kind !== PERSONAL) return;
+  const collection = backing(ctx, "agent");
+  const made = collection &&
+    await ctx.as().db.collection<OrgAgent>(collection).findOne({ _id: id });
+  const declared = ((ctx.resources.agents ?? {}) as Declared)[id];
+  if (!declared?.outside && !(made && made.outside)) return;
+  throw forbidden("An agent from outside doesn't work in a Personal space.");
+}
+
+/**
  * After agent `id` left `spaces` (or answers there no more): where it
  * answered new chats, the next agent answering there does (the app's
  * defaults first), or none.
@@ -122,16 +195,16 @@ export async function unseat(system: Context, id: string, spaces: string[]) {
 /**
  * The agents that answer in `space`: those whose role there lets them
  * write (editors); a viewer reads it for chats elsewhere. The app's
- * defaults first, then by name.
+ * defaults first, then its others, then those people made; each by name.
  */
 export async function rosterIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
   const roles = rolesOf(ctx);
   const starting = startingAgents(ctx);
+  const declared = (ctx.resources.agents ?? {}) as Declared;
+  const rank = (agent: string) => starting.includes(agent) ? 0 : declared[agent] ? 1 : 2;
   const members = await ctx.db.collection<Member>("member").find({ space });
   return members
     .filter((m) => !m.on && m.member.startsWith("agent:") && roles[m.role]?.includes("write"))
     .map((m) => m.member.slice("agent:".length))
-    .sort((a, b) =>
-      Number(!starting.includes(a)) - Number(!starting.includes(b)) || a.localeCompare(b)
-    );
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }

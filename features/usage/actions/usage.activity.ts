@@ -1,6 +1,6 @@
 /**
  * `usage.activity` `{ filter?, limit? }`: what was done, newest first, as
- * people recognize it rather than as the ledger keeps it, each with what it
+ * people recognize it rather than as it's kept, each with what it
  * was charged (and, for staff, what it cost). Filtered as totals are
  * (`category`, `tags.space`…); everyone's for those who see the org's (its
  * owners, admins and finance), else the caller's own (see usage.org.ts). Each item is one of:
@@ -17,9 +17,11 @@
  * - `computer`: a computer's day, for what has no session: its disk or
  *   snapshot's storage, and minutes metered before sessions were recorded;
  * - `app`: an app's day: its builds, what it ran, its requests;
- * - `other`: any other meter's, by subject and day.
+ * - `plugin`: what a plugin's own prices charged in a day (a card finished),
+ *   and how many times; its agents' calls are in their turns;
+ * - `other`: any other type's, by subject and day.
  *
- * `names`: the conversations, spaces, computers and apps they name, as the
+ * `names`: the conversations, spaces, computers, apps and plugins they name, as the
  * caller reaches them. `more`: there are older ones (ask for more).
  */
 import { defineAction, type Filter, people } from "../../../runtime/mod.ts";

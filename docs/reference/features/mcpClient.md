@@ -25,6 +25,13 @@ for each person (ready, as whom; needs them; needs its setup; waits on a manager
 rule, `mcp.here`'s. The app is the client: tokens stay here, never on a computer, and every engine
 gets the tools through chat's one tool path.
 
+A tool its server doesn't say only reads asks its person first. An agent uses the integrations its
+settings list (`integrations`; all, when absent; none, for one from outside that lists none),
+checked where tools are listed and where they're called. Work an event started uses no person's own
+sign-in, only what's the space's or the org's. An entry may say what its tools use that's paid for
+(`mcp.add`'s `usage`): each call that did has it on its event, as `ctx.use` puts it there, and never
+at a price its server names.
+
 ```ts
 features: [
   models,
@@ -44,17 +51,17 @@ features: [
 
 It keeps 5 collections.
 
-| Collection        | Kept as                    | Fields                                                                                                                                                                                                                                                                                                               |
-| ----------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcpConnection`   | documents                  | `checked`, `clientId`, `era`, `expires`, `in`, `issuer`, `name`, `notLoaded`, `off`, `person`, `problem`, `reason`, `refreshed`, `registration`, `resource`, `rev`, `scopes`, `server`, `shared`, `staleAt`, `status`, `tokenEndpoint`, `tools`, `toolsOff`, `url`, `version`, `wanted`; private: `secret`, `tokens` |
-| `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `url`, `verifier`                                                                                                                                                         |
-| `mcpPolicy`       | documents                  | `spaces`                                                                                                                                                                                                                                                                                                             |
-| `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                                                              |
-| `mcpServer`       | documents                  | `approved`, `asked`, `by`, `clientId`, `in`, `mode`, `name`, `setup`, `status`, `tools`, `url`; private: `secret`                                                                                                                                                                                                    |
+| Collection        | Kept as                    | Fields                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mcpConnection`   | documents                  | `checked`, `clientId`, `era`, `expires`, `header`, `in`, `issuer`, `name`, `notLoaded`, `off`, `person`, `problem`, `reason`, `refreshed`, `registration`, `resource`, `rev`, `scopes`, `server`, `shared`, `staleAt`, `status`, `tokenEndpoint`, `tools`, `toolsOff`, `url`, `version`, `wanted`; private: `secret`, `tokens` |
+| `mcpFlow`         | in memory, gone on restart | `clientId`, `connection`, `expires`, `issRequired`, `issuer`, `person`, `redirect`, `registration`, `resource`, `scopes`, `tokenEndpoint`, `url`, `verifier`                                                                                                                                                                   |
+| `mcpPolicy`       | documents                  | `spaces`                                                                                                                                                                                                                                                                                                                       |
+| `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                                                                        |
+| `mcpServer`       | documents                  | `approved`, `asked`, `by`, `clientId`, `header`, `in`, `mode`, `name`, `setup`, `status`, `tools`, `url`, `usage`; private: `secret`                                                                                                                                                                                           |
 
 ## What it lets callers do
 
-Of its 15 Actions, people may call all 15; agents may call 1; contacts and someone signed out may
+Of its 16 Actions, people may call all 16; agents may call 1; contacts and someone signed out may
 call none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                              |
@@ -67,6 +74,7 @@ call none.
 | `mcp.disconnect` | yes    | no    | no      | no     | no  | no      | Removes a connection and its tokens.                                                                      |
 | `mcp.edit`       | yes    | no    | no      | no     | no  | no      | Changes an MCP server's address or OAuth client; everyone connected signs in again.                       |
 | `mcp.here`       | yes    | no    | no      | no     | no  | no      | Lists the integrations a screen shows, where each stands for the caller, and the connections behind them. |
+| `mcp.look`       | yes    | no    | no      | no     | no  | no      | Shows the tools an MCP server offers, for who decides which of them agents may use.                       |
 | `mcp.pending`    | yes    | no    | no      | no     | no  | no      | Lists the spaces' MCP servers, and connections from before the catalog, that wait for the org's yes.      |
 | `mcp.policy`     | yes    | no    | no      | no     | no  | no      | Reads, or sets, whether the org's spaces may connect MCP servers.                                         |
 | `mcp.refresh`    | yes    | no    | no      | no     | no  | no      | Asks a connection's server, or an integration nobody signs in to, for its tools again.                    |
@@ -82,7 +90,7 @@ What each Action takes (`features.json` has each whole schema):
 
 | Action           | Required                        | Optional                                                                                 |
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `mode`                                                       |
+| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `header`, `later`, `mode`, `usage`                           |
 | `mcp.approve`    | `yes`                           | `connection`, `server`, `tools`                                                          |
 | `mcp.authorize`  | `connection`                    |                                                                                          |
 | `mcp.callback`   |                                 | `code`, `error`, `iss`, `state`                                                          |
@@ -90,6 +98,7 @@ What each Action takes (`features.json` has each whole schema):
 | `mcp.disconnect` | `connection`                    |                                                                                          |
 | `mcp.edit`       | `server`                        | `clientId`, `clientSecret`, `url`                                                        |
 | `mcp.here`       |                                 | `space`                                                                                  |
+| `mcp.look`       |                                 | `server`, `url`                                                                          |
 | `mcp.pending`    | nothing                         |                                                                                          |
 | `mcp.policy`     |                                 | `spaces`                                                                                 |
 | `mcp.refresh`    |                                 | `connection`, `server`                                                                   |

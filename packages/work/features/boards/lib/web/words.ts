@@ -7,6 +7,68 @@ import { defineWords } from "pairz/web/words";
 export const PHRASES = {
   // Its tab, on a space's page
   tab: "Board",
+
+  // An agent's call to a board's tool, while it runs
+  lookingAtBoards: "Looking at the boards…",
+  readingBoard: "Reading the board…",
+  makingBoard: "Making a board…",
+  changingBoard: "Changing the board…",
+  addingCard: "Adding a card…",
+  changingCard: "Changing a card…",
+  movingCard: "Moving a card…",
+  workingOnBoard: "Working on a board…",
+
+  // A board's own fields: the form that sets them
+  fields: "Fields",
+  fieldsMenu: "Fields…",
+  fieldsOf: "The fields of {board}",
+  fieldsAbout: "What each card here says, besides its title, owner, labels and due date. " +
+    "The first two a card has show on the board.",
+  addField: "Add a field",
+  fieldNumber: "Field {n}",
+  fieldName: "Its name",
+  fieldNamePlaceholder: "Pages",
+  fieldHolds: "What it holds",
+  text: "Text",
+  number: "Number",
+  date: "Date",
+  choice: "Choice",
+  checkbox: "Checkbox",
+  link: "Link",
+  fieldRequired: "Needed before a card leaves {column}",
+  fieldRequiredFirst: "Needed before a card leaves the first column",
+  options: "Its options",
+  optionNumber: "Option {n}",
+  addOption: "Add an option",
+  takeOff: "Take off {name}",
+  thisField: "this field",
+  thisOption: "this option",
+  moveUp: "Move {name} up",
+  moveDown: "Move {name} down",
+  takenOff: "Taken off",
+  takenOffAbout: "Cards keep their values, which show again if you bring it back.",
+  bringBack: "Bring back {name}",
+  nameNeeded: "Give it a name.",
+  optionNeeded: "Give it an option.",
+  save: "Save",
+  cancel: "Cancel",
+  close: "Close",
+
+  // Taking off a column or a field that something uses
+  inUse: "Take it off anyway?",
+  inUseConfirm: "Take it off",
+  inUseKeep: "Keep it",
+
+  // A card's values
+  needed: "Needed before it leaves {column}",
+  noValue: "None",
+  yes: "Yes",
+  no: "No",
+  oldChoice: "{name} (an old choice)",
+  clearValue: "Clear {name}",
+  openLink: "Open {name}",
+  notNumber: "That isn't a number.",
+  notLink: "A link starts with https:// or http://.",
 };
 
 export const say = defineWords("boards", PHRASES);

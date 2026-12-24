@@ -18,12 +18,14 @@ import resourceToolsCreateCard from "./resources/tools/create_card.ts";
 import resourceToolsListBoards from "./resources/tools/list_boards.ts";
 import resourceToolsMoveCard from "./resources/tools/move_card.ts";
 import resourceToolsReadBoard from "./resources/tools/read_board.ts";
+import resourceToolsUpdateBoard from "./resources/tools/update_board.ts";
 import resourceToolsUpdateCard from "./resources/tools/update_card.ts";
 import viewToolCreateBoard from "./views/tool/create_board.ts";
 import viewToolCreateCard from "./views/tool/create_card.ts";
 import viewToolListBoards from "./views/tool/list_boards.ts";
 import viewToolMoveCard from "./views/tool/move_card.ts";
 import viewToolReadBoard from "./views/tool/read_board.ts";
+import viewToolUpdateBoard from "./views/tool/update_board.ts";
 import viewToolUpdateCard from "./views/tool/update_card.ts";
 
 export * from "./contract.ts";
@@ -35,13 +37,18 @@ export * from "./contract.ts";
  *
  * - **Boards** (`board`) live in a space, with their columns in order (a new
  *   one starts with Backlog, To do, Doing, Blocked, In review and Done);
- *   **cards** (`card`) are on a board, in a column, at an order there. Both
+ *   **cards** (`card`) are on a board, in a column, at an order there. A
+ *   board may have fields of its own (text, a number, a date, a choice, a
+ *   checkbox, a link), which its cards hold values for: a price, a page
+ *   count, the site to look at. One marked required is needed to leave the
+ *   first column. One taken off leaves its values on the cards, and shows
+ *   them again once it's back. Both
  *   are shared in spaces, so the spaces feature's rules keep every read and
  *   write to what the actor reaches: everyone there reads them, its editors
  *   change them.
  * - **People** use the Actions: `board.create`, `board.update` (its name,
  *   description and columns: added, renamed, reordered, removed when empty
- *   or with their cards moved elsewhere), `board.delete` (with its cards),
+ *   or with their cards moved elsewhere; and its fields), `board.delete` (with its cards),
  *   `card.create`, `card.update` (`null` clears a field), `card.move` (to a
  *   column, before or after a card, or at its top or bottom) and
  *   `card.delete`. What several documents must agree on commits together.
@@ -49,8 +56,13 @@ export * from "./contract.ts";
  *   socket): only these Actions keep a board's columns and its cards' order
  *   agreeing.
  * - **Agents** get tools wherever their conversation is in a space:
- *   `list_boards`, `read_board`, `create_board`, `create_card`,
- *   `update_card`, `move_card`, naming people and agents as people do.
+ *   `list_boards`, `read_board`, `create_board`, `update_board`,
+ *   `create_card`, `update_card`, `move_card`, naming people, agents and
+ *   fields as people do.
+ * - **Other features** may use a board's columns and fields (a routine that
+ *   starts when a card enters one): each says so in `boardUses`, so taking
+ *   one off asks first, and adds its settings to a column's menu on the web
+ *   in `boardColumnItems` (both in the contract).
  *
  * Its front end is `boardsWeb` (`@pairz/work/web`).
  *
@@ -80,6 +92,49 @@ export const boards: Feature = defineFeature({
           "description": {
             "maxLength": 20000,
             "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "maxLength": 60,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "checkbox",
+                    "choice",
+                    "date",
+                    "link",
+                    "number",
+                    "text"
+                  ],
+                  "description": "What a board's own field holds."
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 30
           },
           "in": {
             "type": "string",
@@ -148,6 +203,9 @@ export const boards: Feature = defineFeature({
             "minItems": 1,
             "maxItems": 20
           },
+          "confirm": {
+            "type": "boolean"
+          },
           "description": {
             "anyOf": [
               {
@@ -158,6 +216,63 @@ export const boards: Feature = defineFeature({
                 "type": "null"
               }
             ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 60,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "maxLength": 60,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 50
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "checkbox",
+                    "choice",
+                    "date",
+                    "link",
+                    "number",
+                    "text"
+                  ],
+                  "description": "What a board's own field holds."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 30
           },
           "into": {
             "type": "string"
@@ -204,6 +319,17 @@ export const boards: Feature = defineFeature({
           "due": {
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
           },
           "labels": {
             "items": {
@@ -317,6 +443,17 @@ export const boards: Feature = defineFeature({
               }
             ]
           },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          },
           "labels": {
             "anyOf": [
               {
@@ -382,6 +519,28 @@ export const boards: Feature = defineFeature({
           "description": {
             "type": "string"
           },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type"
+              ]
+            }
+          },
           "in": {
             "type": "string"
           },
@@ -428,6 +587,16 @@ export const boards: Feature = defineFeature({
           },
           "due": {
             "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
           },
           "in": {
             "type": "string"
@@ -483,6 +652,48 @@ export const boards: Feature = defineFeature({
               "type": "string",
               "description": "What it's for, in a line or two."
             },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "A choice's options, by name."
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "description": "A card needs it filled in to leave the first column."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox",
+                      "choice",
+                      "date",
+                      "link",
+                      "number",
+                      "text"
+                    ],
+                    "description": "What it holds."
+                  }
+                },
+                "required": [
+                  "name",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              "description": "What each card holds besides its title, owner, labels and due date."
+            },
             "in": {
               "type": "string",
               "description": "Another space, by its id (your context lists them)."
@@ -531,6 +742,18 @@ export const boards: Feature = defineFeature({
             "due": {
               "type": "string",
               "description": "YYYY-MM-DD"
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              },
+              "description": "The board's own fields, by name, a choice by its option's: {\"Pages\": 12, \"Size\": \"Small\"}."
             },
             "in": {
               "type": "string",
@@ -622,6 +845,92 @@ export const boards: Feature = defineFeature({
           "additionalProperties": false
         },
       },
+      "update_board": {
+        ...resourceToolsUpdateBoard,
+        input: {
+          "type": "object",
+          "properties": {
+            "board": {
+              "type": "string",
+              "description": "Its name or id."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What it's for, in a line or two; empty to clear."
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The field's name now, or a new field's.",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "A choice's options, by name: the whole list, in order. Cards keep one you take off."
+                  },
+                  "place": {
+                    "type": "number",
+                    "description": "Its place among the fields: 1 is first, and the first two show on the cards."
+                  },
+                  "remove": {
+                    "type": "boolean",
+                    "description": "Take it off the board. Cards keep their values: name it again to bring it back."
+                  },
+                  "rename": {
+                    "type": "string",
+                    "description": "Its new name.",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "description": "A card needs it filled in to leave the first column."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox",
+                      "choice",
+                      "date",
+                      "link",
+                      "number",
+                      "text"
+                    ],
+                    "description": "What it holds: say it for a new field."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "description": "The fields to change, by name, one change each."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "name": {
+              "type": "string",
+              "description": "Its new name.",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "additionalProperties": false
+        },
+      },
       "update_card": {
         ...resourceToolsUpdateCard,
         input: {
@@ -655,6 +964,18 @@ export const boards: Feature = defineFeature({
                 "null"
               ],
               "description": "YYYY-MM-DD; empty to clear."
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              },
+              "description": "The board's own fields to change, by name: {\"Pages\": 12}. The others stay as they are."
             },
             "in": {
               "type": "string",
@@ -690,6 +1011,7 @@ export const boards: Feature = defineFeature({
     "tool:list_boards": viewToolListBoards,
     "tool:move_card": viewToolMoveCard,
     "tool:read_board": viewToolReadBoard,
+    "tool:update_board": viewToolUpdateBoard,
     "tool:update_card": viewToolUpdateCard,
   },
 });

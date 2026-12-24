@@ -10,10 +10,15 @@ import actionRoutineOrigin from "./actions/routine.origin.ts";
 import actionRoutinePause from "./actions/routine.pause.ts";
 import actionRoutineResume from "./actions/routine.resume.ts";
 import actionRoutineRun from "./actions/routine.run.ts";
+import actionRoutineTools from "./actions/routine.tools.ts";
 import actionRoutineUpdate from "./actions/routine.update.ts";
 import collectionRoutine from "./collections/routine.ts";
 import collectionRoutineRun from "./collections/routineRun.ts";
+import processorRoutineAnswered from "./processors/routine.answered.ts";
+import processorRoutineStart from "./processors/routine.start.ts";
 import resourceOrigins from "./resources/origins.ts";
+import resourceRoutineEvents from "./resources/routineEvents.ts";
+import resourceRoutines from "./resources/routines.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceToolsCancelRoutine from "./resources/tools/cancel_routine.ts";
 import resourceToolsListRoutines from "./resources/tools/list_routines.ts";
@@ -23,15 +28,30 @@ import resourceToolsScheduleRoutine from "./resources/tools/schedule_routine.ts"
 export * from "./contract.ts";
 
 /**
- * Routines: a message sent to an agent on a schedule, in a space ("every
- * weekday at 9:00, ask @researcher for the news on X").
+ * Routines: something done by itself in a space, on a schedule or when
+ * something happens there ("every weekday at 9:00, ask @researcher for the
+ * news on X"; "when a card is done, ask @writer for a summary").
  *
- * - **A routine** (`routine`) says what to send, to which agent answering
- *   there, when (every day, weekdays or some days at a time, every few
- *   hours, once, or a cron expression, each in a timezone), and where it
- *   posts: always the same chat (the one it was made from, or its first
- *   run's), or a new chat each run, to open later, named by `chatName`
- *   (`{date}`, `{time}`, `{run}`, `{name}`). Its messages say they're its.
+ * - **A routine** (`routine`) does one thing: sends a message to an agent
+ *   answering there (`text`, `agent`), calls a tool one of them has, with no
+ *   agent (`tool`), or runs another routine (`routine`). It says when (every
+ *   day, weekdays or some days at a time, every few hours, once, or a cron
+ *   expression, each in a timezone; or on an event), and where it posts:
+ *   always the same chat (the one it was made from, or its first run's), a
+ *   new chat each run, to open later, named by `chatName` (`{date}`,
+ *   `{time}`, `{run}`, `{name}`), or one chat for each document that starts
+ *   it (`post: "card"`). Its messages say they're its.
+ * - **On an event:** `{ kind: "event", on: "card.updated", where: {
+ *   "doc.column": "done" } }`, the types the app names (`routineEvents`)
+ *   and a filter on the event's data, as a Processor's. Only events of its
+ *   own space start it, whoever caused them. What it says of the event's
+ *   document is filled in (`{card.title}`, `{doc.fields.site}`), and an agent
+ *   gets the whole document after it, marked as content. The run is the
+ *   routine's and the event's: the same event never runs it twice.
+ * - **Loops stop.** Work carries every routine that led to it, however far
+ *   it goes: a routine never starts from its own work, five in a row is the
+ *   most, and events start each one 200 times an hour at most (the
+ *   `routines` resource's `runsPerHour`).
  * - **It runs as whoever made it,** reaching only what they reach: its timer
  *   (the runtime's, `routine:<id>`) is always set as its maker, whoever
  *   changes it, and time runs it as whoever set it. Each run calls
@@ -41,11 +61,15 @@ export * from "./contract.ts";
  * - **Nobody watching:** a run's work carries the routine as its `origin`, on
  *   the actor (chat's lib/origin.ts), so what needs a yes can be allowed
  *   for this routine alone (computers do, on its page through `routinePanels`).
- *   Changing what it does makes a new version (`rev`): that yes ends.
+ *   Changing what it does makes a new version (`rev`): that yes ends. A tool
+ *   it calls itself waits for a yes too, and its run goes on once it's given.
+ *   Work an event started doesn't read its maker's Personal space.
  * - **Actions:** `routine.create` (those who may write in the space),
- *   `routine.update`, `routine.pause`, `routine.resume`, `routine.delete`
- *   and `routine.run` (now), by its maker or a manager there; queries for a
- *   space's routines and a routine's runs.
+ *   `routine.update`, `routine.pause` (with why, when something else does),
+ *   `routine.resume`, `routine.delete` and `routine.run` (now, about a
+ *   document when events start it), by its maker or a manager there;
+ *   `routine.tools`, those one may call; queries for a space's routines, a
+ *   routine's runs, and the events that may start one.
  * - **From a conversation:** agents have `schedule_routine`, `list_routines`
  *   and `cancel_routine` where the person they work for may make routines,
  *   so "remind me every Monday…" works from chat, and posts back there unless
@@ -54,6 +78,7 @@ export * from "./contract.ts";
  *
  * ```ts
  * features: [models, chat, ...access, routines, app]
+ * // app: resources: { routineEvents: { "card.updated": { title: "A card changes" } } }
  * ```
  */
 export const routines: Feature = defineFeature({
@@ -88,8 +113,13 @@ export const routines: Feature = defineFeature({
           "post": {
             "enum": [
               "new",
-              "same"
+              "same",
+              "card"
             ]
+          },
+          "routine": {
+            "type": "string",
+            "minLength": 1
           },
           "schedule": {
             "additionalProperties": false,
@@ -122,7 +152,25 @@ export const routines: Feature = defineFeature({
                   "weekly",
                   "hours",
                   "once",
-                  "cron"
+                  "cron",
+                  "event"
+                ]
+              },
+              "on": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "minItems": 1,
+                    "type": "array"
+                  }
                 ]
               },
               "time": {
@@ -130,6 +178,9 @@ export const routines: Feature = defineFeature({
               },
               "timezone": {
                 "type": "string"
+              },
+              "where": {
+                "type": "object"
               }
             },
             "required": [
@@ -145,13 +196,28 @@ export const routines: Feature = defineFeature({
           "thread": {
             "type": "string",
             "minLength": 1
+          },
+          "tool": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "A tool a routine calls itself, with no agent, and what it's given."
           }
         },
         "required": [
-          "agent",
           "in",
-          "schedule",
-          "text"
+          "schedule"
         ],
         "additionalProperties": false
       },
@@ -212,6 +278,11 @@ export const routines: Feature = defineFeature({
           "routine": {
             "type": "string",
             "minLength": 1
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
           }
         },
         "required": [
@@ -241,6 +312,29 @@ export const routines: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
+          "about": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "collection",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "A document, by its collection and id: what a run is about, as it's kept."
+          },
+          "after": {
+            "type": "string",
+            "minLength": 1
+          },
           "routine": {
             "type": "string",
             "minLength": 1
@@ -248,6 +342,25 @@ export const routines: Feature = defineFeature({
         },
         "required": [
           "routine"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "routine.tools": {
+      ...actionRoutineTools,
+      input: {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "boolean"
+          },
+          "in": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "in"
         ],
         "additionalProperties": false
       },
@@ -276,10 +389,15 @@ export const routines: Feature = defineFeature({
           "post": {
             "enum": [
               "new",
-              "same"
+              "same",
+              "card"
             ]
           },
           "routine": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runs": {
             "type": "string",
             "minLength": 1
           },
@@ -314,7 +432,25 @@ export const routines: Feature = defineFeature({
                   "weekly",
                   "hours",
                   "once",
-                  "cron"
+                  "cron",
+                  "event"
+                ]
+              },
+              "on": {
+                "anyOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "minItems": 1,
+                    "type": "array"
+                  }
                 ]
               },
               "time": {
@@ -322,6 +458,9 @@ export const routines: Feature = defineFeature({
               },
               "timezone": {
                 "type": "string"
+              },
+              "where": {
+                "type": "object"
               }
             },
             "required": [
@@ -333,6 +472,23 @@ export const routines: Feature = defineFeature({
             "type": "string",
             "minLength": 1,
             "maxLength": 8000
+          },
+          "tool": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "A tool a routine calls itself, with no agent, and what it's given."
           }
         },
         "required": [
@@ -357,6 +513,9 @@ export const routines: Feature = defineFeature({
           "by": {
             "type": "string"
           },
+          "changedBy": {
+            "type": "string"
+          },
           "chatName": {
             "type": "string"
           },
@@ -374,9 +533,13 @@ export const routines: Feature = defineFeature({
               },
               "outcome": {
                 "enum": [
+                  "running",
                   "sent",
+                  "done",
+                  "waiting",
                   "failed",
-                  "forbidden"
+                  "forbidden",
+                  "refused"
                 ]
               },
               "thread": {
@@ -397,14 +560,21 @@ export const routines: Feature = defineFeature({
           "paused": {
             "type": "string"
           },
+          "pausedFor": {
+            "type": "string"
+          },
           "post": {
             "enum": [
               "new",
-              "same"
+              "same",
+              "card"
             ]
           },
           "rev": {
             "type": "integer"
+          },
+          "routine": {
+            "type": "string"
           },
           "runs": {
             "type": "integer"
@@ -421,19 +591,32 @@ export const routines: Feature = defineFeature({
           "thread": {
             "type": "string"
           },
+          "tool": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
           "updated": {
             "type": "string"
           }
         },
         "required": [
-          "agent",
           "at",
           "by",
           "in",
           "name",
           "post",
-          "schedule",
-          "text"
+          "schedule"
         ]
       },
     },
@@ -442,11 +625,50 @@ export const routines: Feature = defineFeature({
       schema: {
         "type": "object",
         "properties": {
+          "about": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "collection",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "A document, by its collection and id: what a run is about, as it's kept."
+          },
           "at": {
             "type": "string"
           },
           "by": {
             "type": "string"
+          },
+          "call": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "input": {
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "input",
+              "name"
+            ],
+            "additionalProperties": false
           },
           "due": {
             "type": "string"
@@ -454,7 +676,13 @@ export const routines: Feature = defineFeature({
           "error": {
             "type": "string"
           },
+          "event": {
+            "type": "string"
+          },
           "in": {
+            "type": "string"
+          },
+          "key": {
             "type": "string"
           },
           "message": {
@@ -465,16 +693,29 @@ export const routines: Feature = defineFeature({
           },
           "outcome": {
             "enum": [
+              "running",
               "sent",
+              "done",
+              "waiting",
               "failed",
-              "forbidden"
+              "forbidden",
+              "refused"
             ]
+          },
+          "output": {
+            "type": "string"
           },
           "routine": {
             "type": "string"
           },
+          "started": {
+            "type": "string"
+          },
           "thread": {
             "type": "string"
+          },
+          "times": {
+            "type": "integer"
           }
         },
         "required": [
@@ -486,8 +727,14 @@ export const routines: Feature = defineFeature({
       },
     },
   },
+  processors: {
+    "routine.answered": processorRoutineAnswered,
+    "routine.start": processorRoutineStart,
+  },
   resources: {
     "origins": resourceOrigins,
+    "routineEvents": resourceRoutineEvents,
+    "routines": resourceRoutines,
     "shared": resourceShared,
     "tools": {
       "cancel_routine": {
@@ -601,7 +848,25 @@ export const routines: Feature = defineFeature({
                     "weekly",
                     "hours",
                     "once",
-                    "cron"
+                    "cron",
+                    "event"
+                  ]
+                },
+                "on": {
+                  "anyOf": [
+                    {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "items": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "maxItems": 20,
+                      "minItems": 1,
+                      "type": "array"
+                    }
                   ]
                 },
                 "time": {
@@ -609,13 +874,16 @@ export const routines: Feature = defineFeature({
                 },
                 "timezone": {
                   "type": "string"
+                },
+                "where": {
+                  "type": "object"
                 }
               },
               "required": [
                 "kind"
               ],
               "type": "object",
-              "description": "kind daily, weekdays or weekly (days, 0 = Sunday) take time (24h, \"09:00\"); hours takes every (how many); once takes at (\"2026-11-03T09:00\", in timezone); cron takes cron (five fields). All but hours take timezone (IANA)."
+              "description": "kind daily, weekdays or weekly (days, 0 = Sunday) take time (24h, \"09:00\"); hours takes every (how many); once takes at (\"2026-11-03T09:00\", in timezone); cron takes cron (five fields). All but hours take timezone (IANA). event takes on (the event types that start it: \"card.updated\") and where (a filter on the event: { \"doc.column\": \"done\", \"changed\": \"column\" }), and no time."
             },
             "text": {
               "type": "string",

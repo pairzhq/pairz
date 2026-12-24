@@ -2,9 +2,10 @@
  * A space's tabs, as the front ends add them (`spaceTabs`, see contract.ts):
  * in their order, each with its sections (the tabs `under` it), which one
  * the address asks for (a section's key opens its tab there), and each one's
- * address; and the kinds of member its invite surface adds (`spaceInvite`).
+ * address; the kinds of member its invite surface adds (`spaceInvite`); and
+ * what a new space may start with (`spaceStarts`).
  */
-import type { SpaceInvite, SpaceTab } from "../../contract.ts";
+import type { SpaceInvite, SpaceStart, SpaceTab } from "../../contract.ts";
 import { say } from "./words.ts";
 
 export type ShownTab = SpaceTab & { key: string; sections: ShownTab[] };
@@ -53,6 +54,16 @@ export const spacePath = (space: string, tab?: string, chose?: boolean) =>
   `/space/${encodeURIComponent(space)}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}${
     tab && chose ? "&open=1" : ""
   }`;
+
+/** What a new space may start with (the `spaceStarts` resources), lowest `order` first. */
+export const startsOf = (given: unknown): SpaceStart[] =>
+  Object.values((given ?? {}) as Record<string, SpaceStart | null>)
+    .filter((one) => one !== null)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+/** A space just made: its page, asking what it starts with when there's something to. */
+export const newPath = (space: string, starts: unknown) =>
+  `${spacePath(space)}${startsOf(starts).length ? "?new=1" : ""}`;
 
 /** A kind of member to add: people (spaces' own), or a front end's View. */
 export type Kind = { key: string; title: string; view?: string };

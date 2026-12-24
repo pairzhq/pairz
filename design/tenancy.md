@@ -52,6 +52,10 @@ A small runtime of its own, holding only what routing needs:
 - **invitations to orgs**, by verified email, pending until accepted;
 - **where each org lives** (its placement) and a small summary it reports (members, size, last
   active, daily usage) for the platform console;
+- **partners:** orgs that bring people by a link of their own (`/join/<name>`), each with the plugin
+  its orgs start with and its share. An org keeps whose it is from the moment it's made. What a
+  partner was paid is here; what it's owed is worked out, over the payments in its orgs;
+- **plugin versions that may set prices**, each approved by staff for exactly its content;
 - **verified domains:** an org that verified `acme.com` may turn on "anyone at @acme.com can join";
 - **platform staff.**
 
@@ -105,10 +109,13 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
   domain, once its DNS proves it's the org's), so a host's claim never takes another org's name.
 - **Its own:** `GET /orgs` and `POST /orgs` (the account's orgs, a new one), `POST /orgs/enter`,
   `POST /orgs/invites/answer`, `POST /signout` out of every org it holds a session for (each ends
-  where its org is open; signing out never opens one), and staff's download of an org's rows
-  (`GET /console/orgs/<id>/export`). Staff's console calls the rest as the staff member, over the
-  directory's REST API: `org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`,
-  `code.list`, `code.create`, `code.revoke`.
+  where its org is open; signing out never opens one), a partner's link (`GET /join/<partner>`), and
+  staff's download of an org's rows (`GET /console/orgs/<id>/export`). Staff's console calls the
+  rest as the staff member, over the directory's REST API: `org.list`, `org.suspend`, `org.rename`,
+  `org.place`, `org.delete`, `code.list`, `code.create`, `code.revoke`, `partner.list`,
+  `partner.create`, `partner.change`, `partner.end`, `payout.list`, `payout.approve`,
+  `payout.check`, `payout.settle`, `pluginVersion.list`, `pluginVersion.approve`,
+  `pluginVersion.withdraw`.
 
 **Each org's runtime** is the app's features plus `directoryMember(dir, org)`, which gives it:
 
@@ -119,7 +126,8 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
 - its cookies' names (below);
 - the app's own hosts (`hosts`), so a host it claimed reaches only its host routes;
 - how it reaches the directory (`resources.directory`): invitations, leaving, renaming, claiming a
-  host or a name (one across the app: `nameFree` says before), gift codes; and its `/enter`.
+  host or a name (one across the app: `nameFree` says before), gift codes, the partner that brought
+  it, whether a plugin's exact version may set prices; and its `/enter`.
 
 **Which org a request is for** is a query (`org.info`), kept 10 seconds; hosts' claims are kept a
 minute; each is forgotten at once when the directory changes it (a name, every host it's the first
@@ -142,6 +150,7 @@ nothing of orgs: each runtime's `cookies` resource renames what its features set
 | ------------------------------------ | --------------------- | ------------------------------------------------------ |
 | the directory's session              | `__Host-dir`          | the directory feature: `{ names: { session: "dir" } }` |
 | which org the browser is in          | `__Host-org`          | the directory                                          |
+| whose link brought it, for 30 days   | `__Host-partner`      | the directory, at `/join/<partner>`                    |
 | an org's session                     | `__Host-s_<org>`      | `directoryMember`: `{ names: { session: "s_<org>" } }` |
 | an org's other cookies (a visitor's) | `__Host-<name>_<org>` | `directoryMember`: `{ suffix: "_<org>" }`              |
 

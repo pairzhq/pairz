@@ -8,6 +8,7 @@ import { type Computer, fromOf, mayOpen, previewDesk } from "../../lib/on.ts";
 import { makePreview } from "../../lib/preview.ts";
 
 export default tool({
+  outside: false,
   description: "Makes a link to what one of your background jobs serves (a dev server, a site), " +
     "for the people of this space to open in their browser: give the job (its id or name; " +
     "it's found on whichever computer runs it) or the port it serves (and the computer, when " +

@@ -93,6 +93,8 @@ function keeps(d: Declaration): string[] {
           ? "in memory, gone on restart"
           : c.kind === "records"
           ? "records, appended and never changed"
+          : c.kind === "usage"
+          ? "what events used, read and never written"
           : "documents",
         [
           c.fields.map(code).join(", ") || "none named",

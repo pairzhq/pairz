@@ -242,7 +242,7 @@ assert.match(refused.replies[0]?.text ?? "", /^This org is out of credits\./);
 - **Each org is its own runtime and store.** Nothing of one reaches another, whatever its code does.
   A person signs in once, at the directory, and moves between orgs.
 - **Usage lands where it was used.** Each model call is priced, its catalog price plus the margin,
-  in the org's own ledger, tagged with the conversation, the space and the person.
+  in the org's own store, tagged with the conversation, the space and the person.
 - **Who pays decides who runs.** With `enforce`, an org without credits or budget starts no work:
   the agent's turn fails in words, before any model is asked: "This org is out of credits. Its
   owners and admins can add more in [Billing](/org?tab=billing)."

@@ -9,7 +9,7 @@
  * for everyone (`none`).
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import type { McpInstallMode } from "../contract.ts";
+import type { McpHeader, McpInstallMode, McpUsage } from "../contract.ts";
 import { add } from "../lib/catalog.ts";
 
 /** @maxLength 500 */
@@ -21,6 +21,7 @@ export default defineAction({
   allow: inPerson,
   // The client secret is sealed by the server: never written to the record as given.
   private: ["clientSecret"],
+  atomic: true,
   run: async (ctx, input: {
     /** @maxLength 2000 */
     url: string;
@@ -32,8 +33,17 @@ export default defineAction({
     // The tools it may offer, by its server's names; ["*"]: all, those it adds later too.
     /** @maxItems 500 */
     tools: ToolName[];
+    // What its tools use that's paid for, and where their answers say how much.
+    /** @maxItems 50 */
+    usage?: McpUsage[];
     // How it's used: each person signs in (the default), one account for the space, or none.
     mode?: McpInstallMode;
+    // Where the key each person pastes goes, when that isn't `Authorization: Bearer`; null, there
+    // from now on. Unsaid, it stays where it went.
+    header?: McpHeader | null;
+    // In a transaction, which can't wait for its address: it's asked once that commits
+    // (`mcp.refresh`), for one nobody signs in to.
+    later?: true;
     /** @maxLength 500 */
     clientId?: string;
     /** @maxLength 2000 */

@@ -16,6 +16,7 @@ import {
   beforeOf,
   type BillingState,
   budgetStand,
+  countSaid,
   dayBefore,
   dayShown,
   dollars,
@@ -41,6 +42,8 @@ import {
 } from "../lib/web/numbers.ts";
 import { Balance, ForMembers } from "../lib/web/org.tsx";
 import { PlanCard, PlanOffers } from "../lib/web/plan.tsx";
+import { UnchargedCard } from "../lib/web/uncharged.tsx";
+import { PluginsCard } from "../lib/web/plugins.tsx";
 
 const MINUS = "−";
 const NOW = Date.parse("2026-11-15T12:00:00Z");
@@ -79,6 +82,46 @@ const standing = (more: Partial<BillingState> = {}): BillingState => ({
     manage: false,
   },
   ...more,
+});
+
+test("what plugins charged is said by plugin: how many of what, and their sum", () => {
+  assertEquals(
+    [
+      countSaid(1, "card"),
+      countSaid(1234, "card"),
+      countSaid(2, "purchaseOrder"),
+      countSaid(2, "entry"),
+      countSaid(2, "day"),
+      countSaid(2, "batch"),
+      countSaid(1),
+      countSaid(3),
+    ],
+    [
+      "1 card",
+      "1,234 cards",
+      "2 purchase orders",
+      "2 entries",
+      "2 days",
+      "2 batches",
+      "1 charge",
+      "3 charges",
+    ],
+  );
+  const reviews = { plugin: "reviews", title: "Reviews", price: 20, work: 0 };
+  assertEquals(
+    text(<PluginsCard charged={[{ ...reviews, counts: [{ of: "card", count: 4 }] }]} />),
+    "Plugins this month Reviews 4 cards $20.00",
+  );
+  assertEquals(
+    text(
+      <PluginsCard
+        charged={[{ ...reviews, price: 21.5, work: 1.5, counts: [{ of: "card", count: 4 }] }]}
+      />,
+    ),
+    "Plugins this month Reviews 4 cards · $1.50 of its agents' work $21.50",
+  );
+  assertEquals(text(<PluginsCard charged={[]} />), "");
+  assertEquals(text(<PluginsCard />), "");
 });
 
 test("money to the cent, cents only when there are some, and crumbs never read as none", () => {
@@ -398,6 +441,24 @@ test("the budget's card: a meter, its month's end, and a clear state at the limi
     <BudgetCard state={standing()} call={call} onChanged={() => Promise.resolve()} />,
   );
   assertStringIncludes(none, "Set a limit");
+});
+
+test("what they aren't charged for: how much of its limit, and only staff see what it cost", () => {
+  const card = (uncharged: BillingState["uncharged"], more: Partial<BillingState> = {}) =>
+    text(<UnchargedCard state={standing({ uncharged, ...more })} />);
+  assertEquals(card(undefined), "", "no limit, nothing to say");
+  assertEquals(card({ share: 0 }), "", "none used yet");
+  const some = card({ share: 0.4 });
+  assertStringIncludes(some, "Work you aren't charged for");
+  assertStringIncludes(some, "40% used this month");
+  assertStringIncludes(some, "It starts over Dec 1");
+  assert(!some.includes("$"), some);
+  assertStringIncludes(card({ share: 0.85 }), "Near the limit");
+  const at = card({ share: 1 });
+  assertStringIncludes(at, "Limit reached");
+  assertStringIncludes(at, "Everything that uses credits keeps working");
+  const staff = card({ share: 0, cost: 0, limit: 5 }, { staff: true });
+  assertStringIncludes(staff, "it cost $0.00 of $5.00");
 });
 
 test("history: newest first, and only staff see what the channel kept", () => {

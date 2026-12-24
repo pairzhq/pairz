@@ -50,10 +50,10 @@ its agents.
 
 It keeps 2 collections, 1 of them on the record.
 
-| Collection       | Kept as   | Fields                                                                                                   |
-| ---------------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| `memory`         | documents | `about`, `at`, `by`, `core`, `forgotten`, `in`, `source`, `text`, `updated`, `was`; vectors: `embedding` |
-| `memoryProgress` | documents | `pending`                                                                                                |
+| Collection       | Kept as   | Fields                                                                                                                 |
+| ---------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `memory`         | documents | `about`, `at`, `by`, `core`, `forgotten`, `in`, `source`, `text`, `unembedded`, `updated`, `was`; vectors: `embedding` |
+| `memoryProgress` | documents | `held`, `pending`                                                                                                      |
 
 The access rules cover `memory`: each document is in a space, and only those who reach the space
 reach it.

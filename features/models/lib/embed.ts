@@ -1,5 +1,5 @@
 /** Embedding: the model choice resolved (one model only), and its use told. */
-import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import { calledBy, type Endpoint, type Usage } from "./provider.ts";
 import {
   adapterFor,
@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { used } from "./use.ts";
+import { mayRun, tell, type UseContext } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What an embeddings model choice may set, next to `model`. */
@@ -31,12 +31,7 @@ export type Embedding = { vectors: number[][]; usage?: Usage & { model?: string 
 
 export type EmbeddingsAdapter = { embed(request: EmbeddingRequest): Promise<Embedding> };
 
-type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
-  actor?: Actor;
-  call?: ReadContext["call"];
-  record?: Context["record"];
-  metrics?: Context["metrics"];
-};
+type Reach = UseContext & Pick<Context, "adapters" | "signal">;
 
 /**
  * The model a choice names, checked. One model only: vectors from different
@@ -56,13 +51,14 @@ export function embedder(ctx: Pick<Context, "resources" | "adapters">, model: Mo
   return resolved[0];
 }
 
-/** One vector per input, in the same order. */
+/** One vector per input, in the same order. Refused first, as any call is, while the org can't spend. */
 export async function embed(
   ctx: Reach,
   request: { model: ModelRef; input: string[]; tags?: Record<string, string> },
 ): Promise<Embedding> {
   await loadCatalog();
   const m = embedder(ctx, request.model);
+  await mayRun(ctx, m, "embeddings", request.tags);
   const { dimensions, options } = m.settings as EmbeddingSettings;
   const call = measure(ctx.metrics, m, "embeddings");
   let embedding: Embedding;
@@ -77,17 +73,13 @@ export async function embed(
     });
   } catch (error) {
     call.end(error);
+    await tell(ctx, m, "embeddings", request.tags);
     throw error;
   }
   call.end();
   if (embedding.usage) call.usage(embedding.usage);
   if (!embedding.usage) return embedding;
-  await used(ctx, {
-    meter: "embeddings",
-    subject: m.id,
-    catalog: m.catalog,
-    quantities: { ...embedding.usage, model: undefined },
-    tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-  });
+  const { model: _, ...quantities } = embedding.usage;
+  await tell(ctx, m, "embeddings", request.tags, quantities);
   return { ...embedding, usage: { ...embedding.usage, model: m.id } };
 }

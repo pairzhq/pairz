@@ -2,11 +2,14 @@
  * `card.create`: a card on a board, by an editor of its space (the rules
  * say): its title, and maybe its column (the first, unless given), where in
  * it (the bottom, unless `at: "top"`), its description, assignee (someone in
- * the space), labels and due date. The board is read in the same commit, so
- * the card never lands in a column that was just removed.
+ * the space), labels, due date and the board's own fields (by their ids). A
+ * card made past the first column needs what the board requires, as one that
+ * leaves it does. The board is read in the same commit, so the card never
+ * lands in a column, or holds a field, that was just removed.
  */
 import { defineAction, type Infer, people } from "pairz";
 import type { Board, Card } from "../contract.ts";
+import { changeValues, leaves } from "../lib/board-fields.ts";
 import { invalid, notFound, said } from "../lib/errors.ts";
 import {
   type ASSIGNEE,
@@ -25,7 +28,7 @@ import { STEP } from "../lib/order.ts";
 
 export default defineAction({
   description: "Adds a card to a board: a title, and maybe its column, description, assignee, " +
-    "labels and due date",
+    "labels, due date and the board's own fields",
   allow: people,
   run: async (ctx, input: {
     /** @minLength 1 */
@@ -38,6 +41,8 @@ export default defineAction({
     assignee?: Infer<typeof ASSIGNEE>;
     labels?: Infer<typeof LABELS>;
     due?: Infer<typeof DUE>;
+    // The board's own fields, by their ids.
+    fields?: Record<string, string | number | boolean | null>;
   }) => {
     const title = input.title.trim();
     if (!title) throw invalid("A card needs a title.");
@@ -57,6 +62,8 @@ export default defineAction({
       if (!column) {
         throw invalid(`“${board.name}” has no column “${input.column}”.`);
       }
+      const fields = changeValues(board, input.fields ?? {}).set;
+      if (column.id !== board.columns[0].id) leaves(board, { title, fields });
       const top = input.at === "top";
       const [end] = await tx.db.collection<Card>("card").find(
         { in: board.in, board: board._id, column: column.id },
@@ -74,6 +81,7 @@ export default defineAction({
         ...(input.assignee ? { assignee: input.assignee } : {}),
         ...(labels.length ? { labels } : {}),
         ...(due ? { due } : {}),
+        ...(Object.keys(fields).length ? { fields } : {}),
         by: keyOf(ctx.actor),
         at,
       });

@@ -8,7 +8,14 @@
  * Stop the tenant's owner first: what it writes after a copy's snapshot
  * isn't in the copy. (Opening a store on the tenant fences it, and so does
  * `dropTenant`.)
+ *
+ * And one question asked of many tenants at once (`aggregateTenants`), for the
+ * app's own totals: a store only ever answers for its own.
  */
+import { type Pipeline, plan } from "../../../runtime/aggregate.ts";
+import { grouped } from "../shared/aggregate.ts";
+import { type Bind, where } from "../shared/filter.ts";
+import { postgres, postgresAggregates } from "./dialect.ts";
 import {
   COLUMNS,
   constant,
@@ -293,6 +300,48 @@ export async function dropTenant(
     return counts;
   } finally {
     if (!options.pool) await pool.close();
+  }
+}
+
+/**
+ * One aggregation over a collection, for each of `tenants` apart, in one statement: what the store
+ * of each would answer, with the tenant it's of. For the app's own totals (what every org paid),
+ * never for one org's people: nothing here asks who may see a row. A tenant with none of it, or
+ * that isn't in this schema, answers nothing. Nobody's owner is stopped or fenced.
+ *
+ * ```ts
+ * await aggregateTenants({ pool, schema: "orgs", tenants, collection: "payment", pipeline: [
+ *   { $group: { _id: "$currency", amount: { $sum: "$amount" } } },
+ * ] }); // [{ tenant: "o-1", row: { _id: "usd", amount: 40 } }, …]
+ * ```
+ */
+export async function aggregateTenants(
+  options: Location & { tenants: string[]; collection: string; pipeline: Pipeline },
+): Promise<{ tenant: string; row: Record<string, unknown> }[]> {
+  const { group, ...asked } = plan(options.pipeline);
+  if (!group) throw error("Many tenants are asked for groups ($group), not documents", "invalid");
+  if (!options.tenants.length) return [];
+  const at = await reach(options);
+  try {
+    const params: unknown[] = [];
+    const bind: Bind = (value) => `$${params.push(value)}`;
+    const query = grouped({ ...asked, group }, postgres, postgresAggregates, bind, "tenant");
+    const { rows } = await at.pool.reads.query(
+      `SELECT ${query.select}, tenant FROM ${ident(at.schema)}.nodes WHERE tenant = ANY(` +
+        `${bind(options.tenants)}::text[]) AND collection = ${bind(options.collection)} AND ` +
+        `${where(asked.match, postgres, bind)}${query.groupBy}`,
+      params,
+    );
+    const mine = new Map<string, Record<string, unknown>[]>();
+    for (const row of rows as Record<string, unknown>[]) {
+      const tenant = String(row.tenant);
+      mine.set(tenant, [...mine.get(tenant) ?? [], row]);
+    }
+    return [...mine].flatMap(([tenant, own]) =>
+      query.read(own).map((row) => ({ tenant, row: row as Record<string, unknown> }))
+    );
+  } finally {
+    await at.done();
   }
 }
 

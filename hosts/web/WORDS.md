@@ -342,6 +342,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.transcribingRecording` | Transcribing your recording… |
 | `chat.transcript` | Transcript |
 | `chat.tryAgain` | Try again |
+| `chat.untranscribed` | Not transcribed, so agents can't read what it says. |
+| `chat.untranscribedBudget` | Not transcribed: this org has reached its budget for the month. Agents can't read what it says. |
+| `chat.untranscribedCredits` | Not transcribed: this org is out of credits. Agents can't read what it says. |
 | `chat.uploading` | Uploading… |
 | `chat.used` | Used {names} |
 | `chat.using` | Using {names} |
@@ -635,6 +638,19 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.address` | Address |
 | `mcpClient.advanced` | Advanced: your own OAuth client |
 | `mcpClient.advancedNote` | For an app that registers no outside apps by itself, like Google Workspace. Create an OAuth client (a web application) in its developer console, with this redirect URI: |
+| `mcpClient.agentApps` | Integrations |
+| `mcpClient.agentAppsAll` | All those the person it works for has connected |
+| `mcpClient.agentAppsChange` | Change |
+| `mcpClient.agentAppsElsewhere` | one: And {count} you don't see. / other: And {count} you don't see. |
+| `mcpClient.agentAppsListed` | Only these |
+| `mcpClient.agentAppsNone` | None: it uses no integration. |
+| `mcpClient.agentAppsNothing` | Nothing is installed here yet. |
+| `mcpClient.agentOutside` | This agent came from outside: it uses only what's listed here, and reaches nobody's Personal space and no computer. |
+| `mcpClient.allowedAlways` | in any conversation |
+| `mcpClient.allowedRoutine` | when your routine runs |
+| `mcpClient.allowedThread` | in one conversation |
+| `mcpClient.allowedTitle` | What you let agents do without asking |
+| `mcpClient.allowedUse` | {agent} may use {tool} |
 | `mcpClient.apiKey` | It uses an API key instead of a sign-in |
 | `mcpClient.apiKeyField` | API key |
 | `mcpClient.approve` | Approve |
@@ -684,6 +700,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.failedAction` | That didn't work. Try again. |
 | `mcpClient.finishSignIn` | Finish sign-in |
 | `mcpClient.howUsed` | How it's used |
+| `mcpClient.inSideThread` | in a side thread |
 | `mcpClient.inSpace` | In {space} |
 | `mcpClient.install` | Install |
 | `mcpClient.installedNote` | {name} is installed. Everyone it's for can connect their own account now. |
@@ -694,6 +711,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.installTitle` | Install an integration |
 | `mcpClient.integrations` | Integrations |
 | `mcpClient.integrationsNote` | Apps your agents use: installed for everyone, for a space, or connected with your own account. |
+| `mcpClient.keyNote` | It takes an API key. Make one in the app, and paste it here. |
+| `mcpClient.keyTitle` | Connect {name} with your key |
 | `mcpClient.loadFailed` | Integrations couldn't load. Try again in a moment. |
 | `mcpClient.mineIntro` | Your accounts, and what's installed for everyone. Only your turns use your sign-in. |
 | `mcpClient.modeEach` | Each person signs in |
@@ -741,6 +760,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.signInAgain` | Sign in again |
 | `mcpClient.signInFailed` | That sign-in didn't finish |
 | `mcpClient.signInFailedNote` | Nothing was connected. Try again, and choose Allow on the app's page. |
+| `mcpClient.signInInstead` | Sign in instead |
 | `mcpClient.skills` | Skills |
 | `mcpClient.spaceIntro` | What agents here can use, and as whom. |
 | `mcpClient.stateNeedsSetup` | Needs setup |
@@ -751,6 +771,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.stateSignIn` | Sign in again |
 | `mcpClient.stateWaitingAdmin` | Waiting for an admin |
 | `mcpClient.stateWaitingManager` | Waiting for a manager |
+| `mcpClient.takeBack` | Take back |
 | `mcpClient.tools` | Tools |
 | `mcpClient.toolsOn` | {on} of {count} tools on |
 | `mcpClient.toolUse` | {name}: let agents use it |
@@ -765,6 +786,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.waitingAdminNote` | Your organization's admins set it up, or approve it. Until then, agents can't use it. |
 | `mcpClient.waitingManagerNote` | A manager of this space sets it up. Until then, agents can't use it. |
 | `mcpClient.waitingYes` | Waiting for your yes |
+| `mcpClient.wantsToUse` | {agent} wants to use {tool} in {app} |
+| `mcpClient.wouldGive` | What it would send |
 | `mcpClient.you` | you |
 
 ## memory
@@ -858,7 +881,64 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 
 | Key | English |
 |---|---|
+| `routines.changedKeep` | It's fine |
+| `routines.changedTheirs` | Someone else changed what it does. It runs as {name}, without their Personal space or their own apps until they say it's fine. |
+| `routines.changedYours` | {name} changed what it does. It runs as you, without your Personal space or your own apps until you say it's fine. |
+| `routines.does` | What it does |
+| `routines.doesAsk` | Ask an agent |
+| `routines.doesRoutine` | Run another routine |
+| `routines.doesTool` | Use a tool |
+| `routines.fills` | {example} is filled in from what started it. |
+| `routines.filter` | Only when |
+| `routines.filterNote` | A filter on what happened, as JSON; empty, every one. {example} is a card entering a column. |
+| `routines.filterWrong` | That filter isn't JSON: {why} |
+| `routines.formGone` | This routine was deleted. |
+| `routines.kindEvent` | When something happens |
+| `routines.offNote` | Saved paused: it runs once it's resumed. |
+| `routines.on` | On |
+| `routines.onEvent` | When: {events} |
+| `routines.onEventFiltered` | When: {events} (only those that match) |
+| `routines.onNote` | It runs from the next time that happens. |
+| `routines.or` | {one}, or {other} |
+| `routines.parts` | Fill in |
+| `routines.pausedFor` | Paused {when}: {why} |
+| `routines.postCard` | One chat for each |
+| `routines.postCardNote` | What starts it has a chat of its own, and its next runs go there. |
+| `routines.postsCard` | In one chat for each that starts it, like “{name}” |
+| `routines.postsRoutine` | Where the routine it runs posts |
+| `routines.ranRoutine` | The routine it runs started. |
+| `routines.ranTool` | Its tool ran. |
+| `routines.ranWaiting` | It waits for someone's yes, in its chat. |
+| `routines.routineLabel` | Routine |
+| `routines.routineNone` | There's no other routine in this space. |
+| `routines.routinePick` | Pick the routine. |
+| `routines.runAgain` | Run again |
+| `routines.runDone` | Done |
+| `routines.runRefused` | Didn't go |
+| `routines.runRefusedTimes` | one: Didn't start, once / other: Didn't start, {count} times |
+| `routines.runRunning` | Running |
+| `routines.runs` | Runs |
+| `routines.runsGone` | a routine that's gone |
+| `routines.runsRoutine` | runs another routine |
+| `routines.startedBy` | started by: {event} |
+| `routines.startedByRoutine` | started by another routine |
+| `routines.startsOn` | What starts it |
+| `routines.startsOnHere` | Only what happens in this space does, whoever does it. |
+| `routines.startsOnNone` | Pick at least one. |
 | `routines.tab` | Routines |
+| `routines.toolInput` | What it's given |
+| `routines.toolInputNoFields` | As JSON. |
+| `routines.toolInputNote` | As JSON. Its fields: {fields}. |
+| `routines.toolInputWrong` | What it's given isn't JSON: {why} |
+| `routines.toolLabel` | Tool |
+| `routines.toolNone` | None of this space's agents has a tool to use. |
+| `routines.toolNote` | Called as you, with no agent. One that needs a yes waits for it. |
+| `routines.toolPick` | Pick the tool. |
+| `routines.uses` | Uses |
+| `routines.usesTool` | uses {tool} |
+| `routines.waiting` | Waiting on a yes |
+| `routines.waitingNote` | Its tool needs someone's yes: the run goes on once they answer, in its chat. |
+| `routines.waitsForEvent` | It runs when that happens. |
 
 ## shell
 
@@ -1318,6 +1398,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.cachingCost` | caching cost {amount} more than it saved |
 | `usage.cachingSaved` | caching saved {amount} |
 | `usage.calls` | one: {calls} call / other: {calls} calls |
+| `usage.charges` | one: {count} charge / other: {count} charges |
 | `usage.chartKeys` | {label}: arrow keys move between days |
 | `usage.chartLabel` | Spend per day in {month}, by {by} |
 | `usage.chipWhat` | {what}: |
@@ -1348,6 +1429,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.kindAgents` | Agents |
 | `usage.kindApps` | Apps |
 | `usage.kindComputers` | Computers |
+| `usage.kindPlugins` | Plugins |
 | `usage.lastsDay` | about a day |
 | `usage.lastsDays` | about {count} days |
 | `usage.lastsLessThanDay` | less than a day |
@@ -1357,7 +1439,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.marginOf` | {percent} margin |
 | `usage.meterLabel` | Spent this month, against the budget |
 | `usage.meterNow` | How far into the month we are |
-| `usage.meterTitle` | {meter}: {model} |
 | `usage.meterValue` | {spent} of {limit} |
 | `usage.minutes` | {count} min |
 | `usage.model` | Model |
@@ -1381,6 +1462,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.plan` | Plan |
 | `usage.planTitle` | Ran on a connected plan: no credits used |
 | `usage.pointLastMonth` | this point last month |
+| `usage.pricesClash` | one: {rule} and {others} both priced the same thing {count} time. {rule}, installed first, was charged. / other: {rule} and {others} both priced the same thing {count} times. {rule}, installed first, was charged. |
+| `usage.pricesTitle` | Plugins' prices to look at |
+| `usage.pricesUnpriced` | one: {rule}: {count} charge couldn't be worked out, because a field its price reads was empty or not a number. Nobody was charged for it. / other: {rule}: {count} charges couldn't be worked out, because a field its price reads was empty or not a number. Nobody was charged for them. |
 | `usage.purposeDraft` | Drafting agents |
 | `usage.purposeHistory` | Summaries |
 | `usage.purposeMemory` | Memory notes |
@@ -1428,8 +1512,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.tokens` | {tokens} tokens |
 | `usage.tryAgain` | Try again |
 | `usage.turnTitle` | {agent} in {where} |
+| `usage.typeTitle` | {type}: {model} |
 | `usage.underCost` | {amount} under cost |
-| `usage.unpriced` | one: We don't know what {total} use cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out. / other: We don't know what {total} uses cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out. |
+| `usage.unpriced` | one: We don't know what {total} use comes to: its model isn't in the price catalog and the app sets no rate for it, or a plugin's price couldn't be worked out. The spend may leave it out. / other: We don't know what {total} uses come to: their models aren't in the price catalog and the app sets no rate for them, or a plugin's price couldn't be worked out. The spend may leave them out. |
 | `usage.upkeepDetail` | summaries, memory notes, voice |
 | `usage.upkeepOf` | Upkeep of {where} |
 | `usage.uses` | one: {count} use / other: {count} uses |

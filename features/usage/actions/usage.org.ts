@@ -21,7 +21,7 @@ import type { UsageRecord } from "../collections/usage.ts";
 import { named } from "../lib/names.ts";
 import { categoriesOf, rollupsOf } from "../lib/settings.ts";
 import { priceOnly, totals, UNITS } from "../lib/totals.ts";
-import { sight } from "../lib/sight.ts";
+import { pricesOnly, sight } from "../lib/sight.ts";
 
 export default defineAction({
   description:
@@ -34,7 +34,8 @@ export default defineAction({
     units?: string[];
   }) => {
     const { all, costs, mine } = await sight(ctx);
-    // The ledger is read as the system: everyone's once the org says they run it, else theirs.
+    if (!costs) pricesOnly(input as { filter?: Filter; by?: string[] });
+    // Uses are read as the system: everyone's once the org says they run it, else theirs.
     const system = ctx.as();
     const by = input.by ?? [];
     const found = await totals(

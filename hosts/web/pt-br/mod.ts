@@ -16,8 +16,8 @@
  * order, so what comes after it has the last word (a phrase the app says its
  * own way, its own pitch). The page's `lang` (the server's `page` resource)
  * is what dates, numbers and plurals follow. Not here: the product packages'
- * front ends (`@pairz/directory`, `@pairz/team`, `@pairz/work`, each
- * with its WORDS.md) and what the server says (emailSignIn's messages).
+ * front ends (`@pairz/directory`, `@pairz/plugins`, `@pairz/team`,
+ * `@pairz/work`, each with its WORDS.md) and what the server says (emailSignIn's messages).
  */
 import { defineFeature, type Feature } from "../../../runtime/mod.ts";
 import { about } from "./about.ts";

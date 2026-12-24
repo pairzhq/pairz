@@ -87,6 +87,7 @@ import { applyUpdate, check, matches, seedOf, sortAndPage } from "../../../runti
 import { pattern } from "../../../runtime/pattern.ts";
 import { aggregate as grouping } from "../../../runtime/aggregate.ts";
 import { checkBlobId } from "../../../runtime/blobs.ts";
+import { reachOf, stamped, USAGE } from "../../../runtime/usage-rows.ts";
 import {
   type Actor,
   type Blob,
@@ -94,6 +95,7 @@ import {
   cosine,
   type Doc,
   type Edge,
+  type Emitted,
   type Event,
   fenced,
   type Filter,
@@ -114,6 +116,7 @@ import {
 import { each, PATTERN_FUNCTION, scalar, sqlite, sqliteAggregates } from "./dialect.ts";
 import { grouped } from "../shared/aggregate.ts";
 import { statement as checked } from "../shared/statement.ts";
+import { asksOwn, USAGE_SCALARS, usageDoc } from "../shared/usage.ts";
 import { readApart } from "./apart.ts";
 import { upTo } from "../shared/rows.ts";
 import { connections } from "../shared/capped.ts";
@@ -135,7 +138,8 @@ const SCHEMA = `
     data TEXT NOT NULL,
     cause TEXT,
     at TEXT NOT NULL,
-    actor TEXT
+    actor TEXT,
+    usage TEXT
   ) STRICT;
   CREATE INDEX IF NOT EXISTS main.events_cause ON events (cause);
   CREATE TABLE IF NOT EXISTS main.nodes (
@@ -165,6 +169,11 @@ const SCHEMA = `
     type TEXT
   ) STRICT;
 `;
+
+/** What events' usage is read by: their time and their first entry's, for those that have any. */
+const FIRST_USE = "json_extract(usage, '$[0].at')";
+const INDEX_USAGE = "CREATE INDEX IF NOT EXISTS main.events_usage ON events " +
+  `(at, ${FIRST_USE}) WHERE usage IS NOT NULL`;
 
 const TABLES = new Set(["meta", "events", "nodes", "edges", "vectors", "blobs"]);
 
@@ -372,11 +381,15 @@ export async function sqliteStore(options: {
     writer.exec("DROP TABLE main.vectors");
   }
   writer.exec(SCHEMA);
-  // Events record who did them since the actor came in: older logs gain the column.
+  // Events record who did them, and what they used, since those came in: older logs gain the
+  // columns.
   const logged = writer.prepare("PRAGMA main.table_info(events)").all() as { name: string }[];
-  if (!logged.some((column) => column.name === "actor")) {
-    writer.exec("ALTER TABLE main.events ADD COLUMN actor TEXT");
+  for (const added of ["actor", "usage"]) {
+    if (!logged.some((column) => column.name === added)) {
+      writer.exec(`ALTER TABLE main.events ADD COLUMN ${added} TEXT`);
+    }
   }
+  writer.exec(INDEX_USAGE);
   writer.exec("INSERT OR IGNORE INTO main.meta (key, value) VALUES ('epoch', 0)");
   // The planner prefers the primary key (collection, id) to a collection's
   // own indexes unless statistics say how many rows a collection holds and
@@ -444,6 +457,7 @@ export async function sqliteStore(options: {
     data: JSON.parse(String(row.data)),
     ...(row.cause === null ? {} : { cause: String(row.cause) }),
     ...(row.actor == null ? {} : { actor: JSON.parse(String(row.actor)) }),
+    ...(row.usage == null ? {} : { usage: JSON.parse(String(row.usage)) }),
     at: String(row.at),
   });
 
@@ -461,17 +475,52 @@ export async function sqliteStore(options: {
     return `ix_${h.toString(36)}`;
   };
 
+  /**
+   * Where a collection's documents are read: FROM and what keeps to it, the
+   * dialect and the indexed fields its filters are written with, the columns
+   * a document is made of, and how. `own`: see ../shared/usage.ts.
+   */
+  const source = (collection: string, filter: Filter, bind: Bind, own = false) => {
+    if (collection !== USAGE) {
+      return {
+        from: `main.nodes WHERE collection = ${named(collection, bind)}`,
+        dialect: sqlite,
+        scalars: scalars.get(collection),
+        columns: "doc",
+        read: (row: Row) => JSON.parse(String(row.doc)) as Doc,
+      };
+    }
+    const { events, since = "", until } = reachOf(filter);
+    // Always from some time on: SQLite has no statistics of the log, and reads it whole rather
+    // than by an index with nothing to look up in it.
+    const reach = events
+      ? `e.id IN ${each(events, bind)}`
+      : `e.at >= ${bind(since)}${until === undefined ? "" : ` AND ${FIRST_USE} <= ${bind(until)}`}`;
+    const id = "e.id || '#' || u.key";
+    const doc = own ? `json_set(u.value, '$._id', ${id}, '$.event', e.id)` : "u.value";
+    return {
+      // The LIMIT keeps it a query of its own: each entry's JSON is written once, not each time
+      // a condition or a total reads it.
+      from: `(SELECT ${id} AS id, e.id AS event, e.seq AS seq, u.key AS i, ${doc} AS doc ` +
+        `FROM main.events e CROSS JOIN json_each(e.usage) u WHERE e.usage IS NOT NULL AND ` +
+        `${reach} LIMIT -1) WHERE TRUE`,
+      dialect: { ...sqlite, natural: "seq, i" },
+      scalars: USAGE_SCALARS,
+      columns: "id, event, doc",
+      read: (row: Row) => usageDoc(row.id, row.event, JSON.parse(String(row.doc))),
+    };
+  };
+
   const reader = (db: SqliteDatabase): Reader => {
     // Async, so a filter it can't translate rejects like any other failure.
     const find: Reader["find"] = async (collection, filter = {}, options = {}) => {
       const here = apart(filter);
       const { bind, params } = binder();
-      const sql = `SELECT doc FROM main.nodes WHERE collection = ${named(collection, bind)} AND ` +
-        `${where(here ? withoutPatterns(filter) : filter, sqlite, bind, scalars.get(collection))}` +
-        page(here ? { sort: options.sort } : options, sqlite, bind, scalars.get(collection));
-      const docs = await Promise.resolve(
-        all(db, sql, params).map((row) => JSON.parse(String(row.doc)) as Doc),
-      );
+      const at = source(collection, filter, bind, asksOwn(filter, options.sort));
+      const sql = `SELECT ${at.columns} FROM ${at.from} AND ` +
+        `${where(here ? withoutPatterns(filter) : filter, at.dialect, bind, at.scalars)}` +
+        page(here ? { sort: options.sort } : options, at.dialect, bind, at.scalars);
+      const docs = await Promise.resolve(all(db, sql, params).map(at.read));
       // Sorted in SQL; matched and paged here.
       return here
         ? sortAndPage(docs.filter((doc) => matches(doc, filter)), {
@@ -513,21 +562,17 @@ export async function sqliteStore(options: {
         }
         const { bind, params } = binder();
         const query = grouped({ ...plan, group: plan.group }, sqlite, sqliteAggregates, bind);
-        const sql =
-          `SELECT ${query.select} FROM main.nodes WHERE collection = ${
-            named(collection, bind)
-          } AND ` +
-          `${where(plan.match, sqlite, bind, scalars.get(collection))}${query.groupBy}`;
+        const at = source(collection, plan.match, bind, asksOwn(plan.match, plan.group));
+        const sql = `SELECT ${query.select} FROM ${at.from} AND ` +
+          `${where(plan.match, at.dialect, bind, at.scalars)}${query.groupBy}`;
         return await Promise.resolve(query.read(all(db, sql, params)));
       },
       async count(collection, filter = {}) {
         if (apart(filter)) return (await find(collection, filter)).length;
         const { bind, params } = binder();
-        const sql =
-          `SELECT count(*) AS n FROM main.nodes WHERE collection = ${
-            named(collection, bind)
-          } AND ` +
-          where(filter, sqlite, bind, scalars.get(collection));
+        const at = source(collection, filter, bind, asksOwn(filter));
+        const sql = `SELECT count(*) AS n FROM ${at.from} AND ` +
+          where(filter, at.dialect, bind, at.scalars);
         return await Promise.resolve(Number(one(db, sql, params)?.n ?? 0));
       },
       edges(query) {
@@ -571,8 +616,34 @@ export async function sqliteStore(options: {
     };
   };
 
+  /** Appends events to the log, as they're committed. */
+  const append = (emitted: Emitted[]): Event[] => {
+    const now = new Date().toISOString();
+    const events: Event[] = [];
+    for (const { id = crypto.randomUUID(), ...event } of emitted) {
+      const e = stamped({ ...event, id }, now);
+      // An event id already in the log was committed by an earlier attempt.
+      const inserted = run(
+        writer,
+        "INSERT OR IGNORE INTO main.events (id, type, data, cause, actor, usage, at) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [
+          e.id,
+          e.type,
+          JSON.stringify(e.data),
+          e.cause ?? null,
+          e.actor ? JSON.stringify(e.actor) : null,
+          e.usage ? JSON.stringify(e.usage) : null,
+          e.at,
+        ],
+      );
+      if (inserted.changes) events.push({ ...e, seq: Number(inserted.lastInsertRowid) });
+    }
+    return events;
+  };
+
   const transaction = (
-    emitted: Omit<Event, "seq" | "at">[],
+    emitted: Emitted[],
     maintenance: boolean,
   ): Transaction => {
     const read = reader(writer);
@@ -659,6 +730,11 @@ export async function sqliteStore(options: {
           changes: found.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      clear(collection) {
+        run(writer, "DELETE FROM main.vectors WHERE collection = ?", [collection]);
+        const gone = run(writer, "DELETE FROM main.nodes WHERE collection = ?", [collection]);
+        return Promise.resolve(Number(gone.changes));
+      },
       link(edge: Edge) {
         run(
           writer,
@@ -709,8 +785,9 @@ export async function sqliteStore(options: {
         return Promise.resolve();
       },
       emit(value) {
-        emitted.push({ ...value, id: value.id ?? crypto.randomUUID() });
+        emitted.push(value);
       },
+      append: (events) => Promise.resolve(append(events)),
       dropPayloads({ actions, before, limit }) {
         const rows = all(writer, DROP, [JSON.stringify(actions), before, limit]);
         return Promise.resolve({
@@ -823,29 +900,9 @@ export async function sqliteStore(options: {
         // The write lock is held from here to COMMIT, so the epoch can't move under us.
         const done = await atomically(async () => {
           if (epochNow() !== owner) throw fenced(which, epochNow());
-          const emitted: Omit<Event, "seq" | "at">[] = [];
+          const emitted: Emitted[] = [];
           const result = await work(transaction(emitted, options.maintenance ?? false));
-          const at = new Date().toISOString();
-          const events: Event[] = [];
-          // An event id already in the log was committed by an earlier attempt.
-          for (const e of emitted) {
-            const inserted = run(
-              writer,
-              "INSERT OR IGNORE INTO main.events (id, type, data, cause, actor, at) " +
-                "VALUES (?, ?, ?, ?, ?, ?)",
-              [
-                e.id,
-                e.type,
-                JSON.stringify(e.data),
-                e.cause ?? null,
-                e.actor ? JSON.stringify(e.actor) : null,
-                at,
-              ],
-            );
-            if (inserted.changes) {
-              events.push({ ...e, seq: Number(inserted.lastInsertRowid), at });
-            }
-          }
+          const events = append(emitted);
           for (const [name, seq] of Object.entries(options.positions ?? {})) {
             run(
               writer,

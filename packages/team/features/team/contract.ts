@@ -8,4 +8,13 @@
  */
 export type { AgentDoc } from "./collections/agent.ts";
 export type { ModelPick } from "./lib/web/model-pick.tsx";
+
+/**
+ * An `agentPanels` resource (a front end's): a View drawn on an agent's page,
+ * such as the integrations it may use. Its item is `{ _id }` (the agent), its
+ * hints `{ agent, edits, save }`: what the agent is, whether the person may
+ * change it, and `save(integrations)`, which keeps the ones it may use (null:
+ * all its person has).
+ */
+export type AgentPanel = { view: string; order?: number };
 export { INSTRUCTIONS_LIMIT, type TeamSettings } from "./lib/limits.ts";

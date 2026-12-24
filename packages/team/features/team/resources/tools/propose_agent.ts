@@ -30,6 +30,8 @@ async function mayMake(ctx: Context, person: string, where: string): Promise<boo
 
 // Agents propose agents, for their person to approve (an app gives it to those it lets).
 export default tool({
+  // The one it proposes would be the space's own, held to nothing.
+  outside: false,
   title: "Propose an agent",
   description: "Propose a new agent for a job that keeps coming back, for the person you work " +
     "for to approve (they see it and answer Allow or No; the turn waits). Give it a short name, " +

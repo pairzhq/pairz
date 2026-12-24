@@ -1,5 +1,5 @@
 /** Transcribing: the model choice resolved, fallbacks, and its use told. */
-import type { Actor, Context, ReadContext } from "../../../runtime/mod.ts";
+import type { Context } from "../../../runtime/mod.ts";
 import { calledBy, type Endpoint, type Usage } from "./provider.ts";
 import {
   adapterFor,
@@ -9,7 +9,7 @@ import {
   resolve,
   type Resolved,
 } from "./choice.ts";
-import { mayUse, used } from "./use.ts";
+import { mayRun, tell, type UseContext } from "./use.ts";
 import { measure } from "./telemetry.ts";
 
 /** What a transcription model choice may set, next to `model`. */
@@ -40,12 +40,7 @@ export type TranscriptionAdapter = {
   transcribe(request: TranscriptionRequest): Promise<Transcript>;
 };
 
-type Reach = Pick<Context, "resources" | "adapters" | "signal"> & {
-  actor?: Actor;
-  call?: ReadContext["call"];
-  record?: Context["record"];
-  metrics?: Context["metrics"];
-};
+type Reach = UseContext & Pick<Context, "adapters" | "signal">;
 
 /** The models a choice names, in order, each checked. */
 export function transcribers(
@@ -57,20 +52,26 @@ export function transcribers(
   return resolved;
 }
 
-/** Speech to text; with a list, a model that fails hands over to the next. */
+/**
+ * Speech to text; with a list, a model that fails, or that the org can't spend
+ * on, hands over to the next.
+ */
 export async function transcribe(
   ctx: Reach,
   request: { model: ModelRef; audio: Audio; tags?: Record<string, string> },
 ): Promise<Transcript> {
   await loadCatalog();
   const choices = transcribers(ctx, request.model);
+  let stopped: unknown;
   for (const [i, m] of choices.entries()) {
-    // Whoever listens to model use may refuse it first (a web line's budget, spent): for good.
-    await mayUse(ctx, {
-      meter: "transcription",
-      subject: m.id,
-      ...(request.tags ? { tags: request.tags } : {}),
-    });
+    const last = i === choices.length - 1;
+    try {
+      await mayRun(ctx, m, "transcription", request.tags);
+    } catch (error) {
+      stopped ??= error;
+      if (last) throw stopped;
+      continue;
+    }
     const call = measure(ctx.metrics, m, "transcription");
     try {
       const { options } = m.settings as TranscriptionSettings;
@@ -85,17 +86,15 @@ export async function transcribe(
       call.end();
       if (!transcript.usage) return transcript;
       call.usage(transcript.usage);
-      await used(ctx, {
-        meter: "transcription",
-        subject: m.id,
-        catalog: m.catalog,
-        quantities: { ...transcript.usage, model: undefined },
-        tags: m.tags ? { ...m.tags, ...request.tags } : request.tags,
-      });
+      const { model: _, ...quantities } = transcript.usage;
+      await tell(ctx, m, "transcription", request.tags, quantities);
       return { ...transcript, usage: { ...transcript.usage, model: m.id } };
     } catch (error) {
       call.end(error);
-      if (i === choices.length - 1 || ctx.signal.aborted) throw error;
+      await tell(ctx, m, "transcription", request.tags);
+      if (ctx.signal.aborted) throw error;
+      // The last one failed, having been stopped earlier: that's what to tell them.
+      if (last) throw stopped ?? error;
     }
   }
   throw new Error("No model chosen");

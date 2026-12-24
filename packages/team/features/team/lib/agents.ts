@@ -33,6 +33,9 @@ import {
 import { must, ORG } from "pairz/features/spaces/contract";
 import { checkInstructions } from "./limits.ts";
 
+/** @maxLength 64 */
+type IntegrationId = string;
+
 /** What an agent is made with, as people give it (`agent.create`, `agent.update`). */
 export interface AgentFields {
   /**
@@ -49,6 +52,9 @@ export interface AgentFields {
   effort?: string;
   /** @maxItems 64 */
   tools?: string[];
+  // The integrations it may use, by their ids: none when empty; null, all its person has.
+  /** @maxItems 100 */
+  integrations?: IntegrationId[] | null;
   /** @maxLength 16 */
   icon?: string;
   // One of the app's agents whose model it takes, where the app chooses; "" for its own.
@@ -107,6 +113,14 @@ export async function versionOf(
   });
 }
 
+/** Takes one of the app's agents off the org's team, on the org's document of it. */
+export async function takeOff(ctx: Context, id: string) {
+  const agents = ctx.db.collection("agent");
+  if (await agents.findOne({ _id: id })) {
+    await agents.updateOne({ _id: id }, { $set: { off: true } });
+  } else await versionOf(ctx, id, agentsOf(ctx)[id], { off: true });
+}
+
 /** The kind of work it does, by name (the tiers say which there are; an unknown one is the first). */
 export function likeOf(_ctx: Context, like?: string): string | undefined {
   if (!like) return undefined;
@@ -114,12 +128,19 @@ export function likeOf(_ctx: Context, like?: string): string | undefined {
   return like;
 }
 
-/** Throws unless every tool is the app's (or `send_message`) and the model can be called. */
-export async function checked(ctx: Context, given: AgentFields) {
+/**
+ * Throws unless every tool is the app's (or `send_message`), and one an agent `outside` may have
+ * when it's from there, and the model can be called.
+ */
+export async function checked(ctx: Context, given: AgentFields, outside = false) {
   checkInstructions(ctx.resources, given.instructions);
   const tools = (ctx.resources.tools ?? {}) as Record<string, Tool>;
   const unknown = (given.tools ?? []).filter((name) => name !== SEND && !tools[name]);
   if (unknown.length) throw invalid(`No tool ${unknown.map((t) => `"${t}"`).join(", ")}.`);
+  const kept = outside ? (given.tools ?? []).filter((name) => tools[name]?.outside === false) : [];
+  if (kept.length) {
+    throw invalid(`An agent from outside can't have ${kept.map((t) => `"${t}"`).join(", ")}.`);
+  }
   if (given.model) {
     await ctx.call("models.check", {
       model: modelOf({ instructions: "", model: given.model, effort: given.effort as never }),

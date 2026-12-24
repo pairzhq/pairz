@@ -1,9 +1,15 @@
 /**
- * A routine's runs, one each time it ran (on time, or "Run now"): when, the
- * chat it posted in, and how it went: sent, failed (and why), or forbidden
- * (its maker can no longer write where it posts). In its routine's space.
+ * A routine's runs, one each time it ran (on time, when something happened,
+ * by another routine, or "Run now"): when, what started it, the chat it
+ * posted in, and how it went (`OUTCOME`, lib/routines.ts), with why when it
+ * didn't go. In its routine's space.
+ *
+ * One an event started is `<routine>@<event>`, so the same event never runs
+ * it twice. Those that didn't start (its own work, the hour's most) are one
+ * document an hour, counting them (`times`).
  */
 import { defineCollection, type Infer } from "../../../runtime/mod.ts";
+import type { Ref } from "../lib/about.ts";
 import type { OUTCOME } from "../lib/routines.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -14,19 +20,34 @@ interface RoutineRunFields {
   at: string;
   // When it was due, for a run on time.
   due?: string;
+  // The event that started it, by its type, and the document it's about.
+  event?: string;
+  about?: Ref;
+  // Which chat it posts in, where it has one for each document: what its other runs look it up by.
+  key?: string;
   outcome: Infer<typeof OUTCOME>;
-  // The chat it posted in, and its message there.
+  // The chat it posted in, and its message there (a tool's: its call).
   thread?: string;
   message?: string;
+  // What its tool answered, shortly; and the call it's at, with its input, while it waits.
+  output?: string;
+  call?: { id: string; name: string; input: Record<string, unknown> };
+  // The run it started of another routine.
+  started?: string;
   error?: string;
+  // How many times it didn't start, for the same reason, in that hour.
+  /** @integer */
+  times?: number;
   // Something it went well despite: its chat was gone, so it started a new one.
   note?: string;
-  // Who asked for it now ("Run now"), a person's id; none when time did.
+  // Who asked for it now ("Run now"), a person's id; none when time or an event did.
   by?: string;
   // Open: a document may hold other fields.
   [field: string]: unknown;
 }
 
-export default defineCollection<RoutineRunFields>({ indexes: [["routine", "at"]] });
+export default defineCollection<RoutineRunFields>({
+  indexes: [["routine", "at"], ["routine", "key"]],
+});
 
 export type RoutineRun = RoutineRunFields & { _id: string };

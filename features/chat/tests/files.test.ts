@@ -5,7 +5,13 @@
  * audio says (transcribed as it's sent), and see the rest by name.
  */
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
-import { createRuntime, defineAction, defineFeature, type Store } from "../../../runtime/mod.ts";
+import {
+  type Actor,
+  createRuntime,
+  defineAction,
+  defineFeature,
+  type Store,
+} from "../../../runtime/mod.ts";
 import { isBlobRef } from "../../../runtime/blobs.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
@@ -439,6 +445,62 @@ test("files of about 10 MB go, several in a message: each uploaded on its own, s
       runtime.call("chat.send", { from: "ana", text: "again", files: [files[0]] })
     );
     assertEquals((again as { code?: string }).code, "not_found");
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("while the org can't spend, audio goes without its text, saying why; a contact's says no more", async () => {
+  const asked: unknown[] = [];
+  const poor = defineFeature({
+    name: "poor",
+    resources: { spending: { check: "test.check" } },
+    actions: {
+      "test.check": defineAction({
+        input: { type: "object" },
+        record: false,
+        run: (_ctx, input) => {
+          asked.push(input);
+          // The agent's own calls are paid for some other way.
+          return (input as { type: string }).type === "transcription"
+            ? { ok: false, why: "credits", message: "This org is out of credits." }
+            : { ok: true };
+        },
+      }),
+    },
+  });
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [models, chat, echoing("fake/echo"), poor],
+  });
+  try {
+    const voice = { duration: 2_400, peaks: [0.1] };
+    const recording = { name: "voice.webm", type: "audio/webm", data: b64("abc"), voice };
+    const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+      from: "ana",
+      files: await attached(runtime, [recording]),
+    });
+    const [sent] = await runtime.query<Message[]>("message.history", { thread });
+    assertEquals([sent.files![0].transcript, sent.files![0].untranscribed], [undefined, "credits"]);
+    assertEquals(asked[0], {
+      type: "transcription",
+      subject: "fake/echo",
+      tags: { thread, purpose: "transcription" },
+    });
+    // Its agent is told why, so it can ask for the words.
+    assertStringIncludes(
+      (await answer(runtime, thread)).text ?? "",
+      `[voice message, id ${sent.files![0].id}: not transcribed`,
+    );
+    const contact: Actor = { kind: "contact", id: "c-1" };
+    const [theirs] = await attached(runtime, [recording], { actor: contact });
+    const { thread: outside } = await runtime.call<{ thread: string }>(
+      "chat.send",
+      { files: [theirs] },
+      { actor: contact },
+    );
+    const [said] = await runtime.query<Message[]>("message.history", { thread: outside });
+    assertEquals(said.files![0].untranscribed, "spending");
   } finally {
     await runtime.close();
   }

@@ -5,7 +5,7 @@
  * org plan's credits go at that, and, for one of theirs, what this month
  * came to so far. Nothing is priced here: the prices are the app's (the
  * `computerWake` resource's `prices` query), the credits its plan's (the
- * `planCredits` resource), the month the usage ledger's (meter `computer`,
+ * `planCredits` resource), the month the usage records (type `computer`,
  * tagged with the computer: the records counting seconds are its time
  * awake). A new one is priced at the first size offered.
  */
@@ -40,7 +40,7 @@ export type ComputerCost = {
 /** What the org's plan gives in credits, as the `planCredits` resource's Action answers. */
 type Credits = { amount: number; every: "once" | "month" };
 
-/** A total of the ledger, as `usage.totals` answers a person. */
+/** A total of what was used, as `usage.totals` answers a person. */
 type Total = { quantities: Record<string, number>; price: number };
 
 /** About how many: exact under 20, then to the nearest 5, and the nearest 10 from 100. */
@@ -66,11 +66,11 @@ async function creditsOf(ctx: ReadContext): Promise<Credits | undefined> {
   return credits && credits.amount > 0 ? credits : undefined;
 }
 
-/** This month so far, for `computer`: its seconds awake and their price; undefined without a ledger. */
+/** This month so far, for `computer`: its seconds awake and their price; none without `usage`. */
 async function monthOf(ctx: ReadContext, computer: string) {
   const since = `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`;
   const totals = await asked<Total[]>(ctx, "usage.totals", {
-    filter: { meter: "computer", "tags.computer": computer, at: { $gte: since } },
+    filter: { type: "computer", "tags.computer": computer, at: { $gte: since } },
     by: ["subject"],
     units: ["seconds"],
   });
