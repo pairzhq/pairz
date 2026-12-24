@@ -13,7 +13,8 @@
  *   org claimed reaches only its host routes.
  * - **How it reaches the directory** (`resources.directory`): invitations,
  *   who leaves, its name, the hosts and names it claims, gift codes, the
- *   partner whose link brought it, and which plugin versions may set prices.
+ *   partner whose link brought it, which plugin versions may set prices, and
+ *   the MCP servers people may bring (`mcpServers`).
  * - **The org as a partner** (`partner.is`, `partner.mine`, `partner.choose`,
  *   `partner.payee`), for its Partner tab: what its owners and admins see of
  *   its link, its plugins and what it earned, the plugin its new orgs start
@@ -41,7 +42,7 @@ import { enterRoute } from "./handlers/enter.ts";
 import { baseOf, sessionOf } from "./http.ts";
 import type { OrgPartner } from "./partners.ts";
 import type { ExactPlugin } from "./plugins.ts";
-import type { OrgInfo } from "./settings.ts";
+import { type OrgInfo, settingsOf } from "./settings.ts";
 import { forget, HANDOFF, plainHost } from "./state.ts";
 
 /** Someone's standing in the org (spaces' `org.me`). */
@@ -201,6 +202,17 @@ export function directoryMember(
          */
         pluginApproved: ({ plugin, version, hash }: ExactPlugin) =>
           dir.query<boolean>("pluginVersion.approved", { plugin, version, hash }),
+        /**
+         * The MCP registry's servers with these words, from the directory's copy of its list,
+         * where the app keeps one.
+         */
+        ...(settingsOf({ resources }).mcpRegistry
+          ? {
+            mcpServers: (words: string) => dir.call("mcpListing.search", { words }),
+            /** Which of these servers the registry took down. */
+            mcpGone: (names: string[]) => dir.call<string[]>("mcpListing.gone", { names }),
+          }
+          : {}),
         /** A gift code's credits, for this org. */
         claimCode: (code: string, person: string) =>
           ask<{ id: string; amount: number; expires?: string; note?: string }>("code.claim", {

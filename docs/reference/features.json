@@ -10708,8 +10708,7 @@
             "ref",
             "sandbox",
             "seller",
-            "share",
-            "undoes"
+            "share"
           ],
           "schema": {
             "type": "object",
@@ -10791,9 +10790,6 @@
                   "percent"
                 ],
                 "additionalProperties": false
-              },
-              "undoes": {
-                "type": "string"
               }
             },
             "required": [
@@ -11867,6 +11863,112 @@
           "queries": []
         },
         {
+          "name": "mcpListing",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "description",
+            "find",
+            "gone",
+            "name",
+            "off",
+            "title",
+            "url",
+            "version"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "find": {
+                "type": "string"
+              },
+              "gone": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "off": {
+                "type": "boolean"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "name"
+            ]
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "gone"
+            ]
+          ],
+          "queries": []
+        },
+        {
+          "name": "mcpListingSync",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "began",
+            "cursor",
+            "failed",
+            "since",
+            "whole"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "began": {
+                "type": "string"
+              },
+              "cursor": {
+                "type": "string"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "since": {
+                "type": "string"
+              },
+              "whole": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "began",
+              "whole"
+            ]
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [],
+          "queries": []
+        },
+        {
           "name": "membership",
           "summary": "",
           "kind": "documents",
@@ -11926,7 +12028,6 @@
             "by",
             "kind",
             "name",
-            "own",
             "partner",
             "placement",
             "summary",
@@ -11950,9 +12051,6 @@
               },
               "name": {
                 "type": "string"
-              },
-              "own": {
-                "const": true
               },
               "partner": {
                 "type": "string"
@@ -12105,9 +12203,6 @@
                   },
                   "adapter": {
                     "type": "string"
-                  },
-                  "sandbox": {
-                    "const": true
                   }
                 },
                 "required": [
@@ -12755,6 +12850,61 @@
             "additionalProperties": false
           },
           "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "mcpListing.gone",
+          "summary": "Says which of these MCP servers the registry took down",
+          "input": {
+            "type": "object",
+            "properties": {
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "maxItems": 500
+              }
+            },
+            "required": [
+              "names"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "mcpListing.refresh",
+          "summary": "Brings the copy of the MCP registry's list up to date",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "mcpListing.search",
+          "summary": "Finds MCP servers by their words, in the copy of the registry's list",
+          "input": {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
           "private": [],
           "internal": true
         },
@@ -13737,6 +13887,13 @@
         },
         {
           "kind": "setting",
+          "path": "directory.mcpRegistry",
+          "summary": "Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't.",
+          "required": false,
+          "type": "RegistrySettings"
+        },
+        {
+          "kind": "setting",
           "path": "directory.operations",
           "summary": "What staff may do to an org's rows: move them to another placement, export them, drop them.",
           "required": false,
@@ -13815,6 +13972,13 @@
         }
       ],
       "schedules": [
+        {
+          "name": "mcpListing.refresh",
+          "when": "every 5m",
+          "summary": "Brings the copy of the MCP registry's list up to date",
+          "call": "mcpListing.refresh",
+          "every": "5m"
+        },
         {
           "name": "payout.check",
           "when": "cron 50 6 * * * (UTC)",
@@ -13901,6 +14065,13 @@
               "type": "object",
               "optional": true,
               "doc": "What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).",
+              "secret": false
+            },
+            {
+              "name": "mcpRegistry",
+              "type": "RegistrySettings",
+              "optional": true,
+              "doc": "Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't.",
               "secret": false
             },
             {
@@ -14069,7 +14240,64 @@
           "underName": false
         }
       ],
-      "needs": [],
+      "needs": [
+        {
+          "kind": "setting",
+          "path": "directory.pool",
+          "summary": "The schema new orgs share (`\"orgs\"` unless said): a big org is placed apart by changing its placement.",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.staff",
+          "summary": "The emails of platform staff to start with.",
+          "required": false,
+          "type": "string[]"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.partners",
+          "summary": "The share a new partner gets unless staff say another; none: staff say each one's.",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.payouts",
+          "summary": "How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).",
+          "required": false,
+          "type": "PayoutSettings"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.orgs",
+          "summary": "The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them.",
+          "required": false,
+          "type": "Runtimes"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.lobby",
+          "summary": "What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.mcpRegistry",
+          "summary": "Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't.",
+          "required": false,
+          "type": "RegistrySettings"
+        },
+        {
+          "kind": "setting",
+          "path": "directory.operations",
+          "summary": "What staff may do to an org's rows: move them to another placement, export them, drop them.",
+          "required": false,
+          "type": "Operations"
+        }
+      ],
       "emits": [],
       "changes": [],
       "listens": [],
@@ -14106,6 +14334,12 @@
         },
         "reads": [
           {
+            "kind": "directory",
+            "found": [
+              "source"
+            ]
+          },
+          {
             "kind": "hosts",
             "found": [
               "source"
@@ -14116,7 +14350,71 @@
       "adapters": {},
       "workers": [],
       "check": null,
-      "settings": [],
+      "settings": [
+        {
+          "kind": "directory",
+          "type": "DirectorySettings",
+          "inContract": true,
+          "fields": [
+            {
+              "name": "pool",
+              "type": "string",
+              "optional": true,
+              "doc": "The schema new orgs share (`\"orgs\"` unless said): a big org is placed apart by changing its placement.",
+              "secret": false
+            },
+            {
+              "name": "staff",
+              "type": "string[]",
+              "optional": true,
+              "doc": "The emails of platform staff to start with.",
+              "secret": false
+            },
+            {
+              "name": "partners",
+              "type": "object",
+              "optional": true,
+              "doc": "The share a new partner gets unless staff say another; none: staff say each one's.",
+              "secret": false
+            },
+            {
+              "name": "payouts",
+              "type": "PayoutSettings",
+              "optional": true,
+              "doc": "How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).",
+              "secret": false
+            },
+            {
+              "name": "orgs",
+              "type": "Runtimes",
+              "optional": true,
+              "doc": "The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them.",
+              "secret": false
+            },
+            {
+              "name": "lobby",
+              "type": "object",
+              "optional": true,
+              "doc": "What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).",
+              "secret": false
+            },
+            {
+              "name": "mcpRegistry",
+              "type": "RegistrySettings",
+              "optional": true,
+              "doc": "Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't.",
+              "secret": false
+            },
+            {
+              "name": "operations",
+              "type": "Operations",
+              "optional": true,
+              "doc": "What staff may do to an org's rows: move them to another placement, export them, drop them.",
+              "secret": false
+            }
+          ]
+        }
+      ],
       "listing": {
         "listable": false,
         "problems": [
@@ -17944,6 +18242,7 @@
             "clientId",
             "era",
             "expires",
+            "header",
             "in",
             "issuer",
             "name",
@@ -17986,6 +18285,25 @@
               },
               "expires": {
                 "type": "string"
+              },
+              "header": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
               },
               "in": {
                 "type": "string"
@@ -18282,6 +18600,7 @@
             "asked",
             "by",
             "clientId",
+            "header",
             "in",
             "mode",
             "name",
@@ -18318,6 +18637,25 @@
               },
               "clientId": {
                 "type": "string"
+              },
+              "header": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
               },
               "in": {
                 "type": "string"
@@ -18431,6 +18769,25 @@
               "clientSecret": {
                 "type": "string",
                 "maxLength": 2000
+              },
+              "header": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
               },
               "mode": {
                 "type": "string",
@@ -18770,6 +19127,36 @@
               "space": {
                 "type": "string",
                 "maxLength": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "mcp.look",
+          "summary": "Shows the tools an MCP server offers, for who decides which of them agents may use",
+          "input": {
+            "type": "object",
+            "properties": {
+              "server": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
               }
             },
             "additionalProperties": false
@@ -21275,6 +21662,137 @@
       "layer": "package",
       "keeps": [
         {
+          "name": "pluginCopy",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "files",
+            "import"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "import": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "files",
+              "import"
+            ],
+            "additionalProperties": false
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "import"
+            ]
+          ],
+          "queries": []
+        },
+        {
+          "name": "pluginImport",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "approved",
+            "at",
+            "by",
+            "checked",
+            "gone",
+            "plugin",
+            "problem",
+            "refused",
+            "space",
+            "title",
+            "waiting"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "approved": {
+                "type": "object"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "string"
+              },
+              "gone": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "problem": {
+                "type": "string"
+              },
+              "refused": {
+                "type": "string"
+              },
+              "space": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "waiting": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "at",
+              "by",
+              "plugin",
+              "space",
+              "title"
+            ]
+          },
+          "durable": true,
+          "recorded": false,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "space"
+            ]
+          ],
+          "queries": []
+        },
+        {
           "name": "pluginInstall",
           "summary": "",
           "kind": "documents",
@@ -21515,6 +22033,93 @@
           "internal": true
         },
         {
+          "name": "plugin.approve",
+          "summary": "Approves a plugin brought from outside, the exact copy that was read",
+          "input": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "tools": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "maxItems": 500
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "tools"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 50
+              },
+              "digest": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "import": {
+                "type": "string",
+                "minLength": 1
+              },
+              "integrations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "tools": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "maxItems": 500
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "tools"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "digest",
+              "import"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
           "name": "plugin.before",
           "summary": "Marks an org from before plugins: it starts with none by itself",
           "input": {
@@ -21524,6 +22129,35 @@
           "recorded": true,
           "private": [],
           "internal": true
+        },
+        {
+          "name": "plugin.check",
+          "summary": "Looks for a newer version of a plugin brought from outside",
+          "input": {
+            "type": "object",
+            "properties": {
+              "import": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "import"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
         },
         {
           "name": "plugin.get",
@@ -21544,6 +22178,104 @@
               "plugin",
               "space"
             ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "plugin.import",
+          "summary": "Brings a plugin, a skill or an MCP server from outside to a space, to be approved",
+          "input": {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "ref": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "space": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "address",
+              "space"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "plugin.imported",
+          "summary": "Shows a plugin brought from outside whole, to be read before it's approved",
+          "input": {
+            "type": "object",
+            "properties": {
+              "import": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "import"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "plugin.imports",
+          "summary": "Lists the plugins brought from outside, and those that wait for a yes",
+          "input": {
+            "type": "object",
+            "properties": {
+              "space": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
             "additionalProperties": false
           },
           "recorded": false,
@@ -21629,6 +22361,35 @@
           "helper": "people"
         },
         {
+          "name": "plugin.refuse",
+          "summary": "Refuses what waits of a plugin brought from outside, or forgets the plugin",
+          "input": {
+            "type": "object",
+            "properties": {
+              "import": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "import"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
           "name": "plugin.remove",
           "summary": "Takes a plugin out of a space: what it added goes; boards, cards, documents and chats stay",
           "input": {
@@ -21659,6 +22420,51 @@
             "additionalProperties": false
           },
           "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "plugin.renew",
+          "summary": "Looks for newer versions of the plugins brought from outside",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "plugin.search",
+          "summary": "Finds MCP servers in the registry, to bring one to a space",
+          "input": {
+            "type": "object",
+            "properties": {
+              "space": {
+                "type": "string",
+                "minLength": 1
+              },
+              "words": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "space",
+              "words"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
           "private": [],
           "callers": {
             "person": "yes",
@@ -21731,6 +22537,40 @@
           "recorded": true,
           "private": [],
           "internal": true
+        },
+        {
+          "name": "plugin.tools",
+          "summary": "Shows the tools a server of a plugin from outside offers, to name those let",
+          "input": {
+            "type": "object",
+            "properties": {
+              "import": {
+                "type": "string",
+                "minLength": 1
+              },
+              "integration": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "import",
+              "integration"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
         },
         {
           "name": "plugin.update",
@@ -21806,6 +22646,13 @@
       ],
       "schedules": [
         {
+          "name": "plugin.renew",
+          "when": "every 1h",
+          "summary": "Looks for newer versions of the plugins brought from outside",
+          "call": "plugin.renew",
+          "every": "1h"
+        },
+        {
           "name": "plugin.start",
           "when": "once, when the runtime first starts with it",
           "summary": "Installs the plugin a new org starts with: a partner's, or the app's",
@@ -21842,6 +22689,12 @@
             "kind": "pluginDefaults",
             "found": [
               "check",
+              "source"
+            ]
+          },
+          {
+            "kind": "pluginImports",
+            "found": [
               "source"
             ]
           },
@@ -21904,8 +22757,15 @@
       "resources": {
         "provides": {
           "words": {
+            "plugins.addTool": {},
             "plugins.adds": {},
+            "plugins.agentTools": {},
+            "plugins.agentToolsNote": {},
             "plugins.agents": {},
+            "plugins.approve": {},
+            "plugins.approveTools": {},
+            "plugins.approved": {},
+            "plugins.approvedNote": {},
             "plugins.arriving": {},
             "plugins.ask": {},
             "plugins.asksMore": {},
@@ -21914,17 +22774,24 @@
             "plugins.asksService": {},
             "plugins.asksUses": {},
             "plugins.asksUsual": {},
+            "plugins.atCommit": {},
             "plugins.atMost": {},
+            "plugins.atVersion": {},
             "plugins.boardFields": {},
             "plugins.boardHas": {},
             "plugins.boards": {},
+            "plugins.bring": {},
             "plugins.bringBack": {},
+            "plugins.bringNamed": {},
+            "plugins.bringOrFind": {},
             "plugins.brings": {},
+            "plugins.broughtBy": {},
             "plugins.by": {},
             "plugins.cantInstall": {},
             "plugins.cantUpdate": {},
             "plugins.changedHere": {},
             "plugins.changedNote": {},
+            "plugins.changesNothing": {},
             "plugins.charges": {},
             "plugins.choose": {},
             "plugins.confirmNote": {},
@@ -21952,10 +22819,16 @@
             "plugins.fieldUrl": {},
             "plugins.first": {},
             "plugins.follows": {},
+            "plugins.forget": {},
+            "plugins.foundFor": {},
+            "plugins.foundNone": {},
+            "plugins.foundServers": {},
             "plugins.free": {},
             "plugins.goOn": {},
             "plugins.goneNote": {},
+            "plugins.guardNote": {},
             "plugins.hasPrices": {},
+            "plugins.hiddenNote": {},
             "plugins.install": {},
             "plugins.installed": {},
             "plugins.installing": {},
@@ -21963,7 +22836,11 @@
             "plugins.integrations": {},
             "plugins.intro": {},
             "plugins.introOrg": {},
+            "plugins.isChanged": {},
+            "plugins.isGone": {},
+            "plugins.isNew": {},
             "plugins.keep": {},
+            "plugins.keyIn": {},
             "plugins.kindAgent": {},
             "plugins.kindBoard": {},
             "plugins.kindIntegration": {},
@@ -21972,7 +22849,30 @@
             "plugins.kindTools": {},
             "plugins.kindUses": {},
             "plugins.leaves": {},
+            "plugins.leftAddress": {},
+            "plugins.leftApps": {},
+            "plugins.leftGuard": {},
+            "plugins.leftHook": {},
+            "plugins.leftLink": {},
+            "plugins.leftLocal": {},
+            "plugins.leftNomatch": {},
+            "plugins.leftNottext": {},
+            "plugins.leftOut": {},
+            "plugins.leftPath": {},
+            "plugins.leftPrice": {},
+            "plugins.leftProgram": {},
+            "plugins.leftSetting": {},
+            "plugins.leftShortened": {},
+            "plugins.leftSize": {},
+            "plugins.leftTools": {},
+            "plugins.leftTransport": {},
+            "plugins.leftUnfit": {},
+            "plugins.leftUnused": {},
+            "plugins.license": {},
+            "plugins.licenseNone": {},
+            "plugins.licenseOther": {},
             "plugins.look": {},
+            "plugins.lookNewer": {},
             "plugins.managersInstall": {},
             "plugins.managersOrg": {},
             "plugins.managersTurnOn": {},
@@ -21980,21 +22880,36 @@
             "plugins.newerNote": {},
             "plugins.noCharge": {},
             "plugins.noMatch": {},
+            "plugins.noToolsYet": {},
             "plugins.notOffered": {},
             "plugins.notOnHere": {},
             "plugins.nothing": {},
+            "plugins.nothingNewer": {},
             "plugins.nothingReached": {},
             "plugins.offered": {},
             "plugins.onIn": {},
             "plugins.onNowhere": {},
+            "plugins.onlyAdmins": {},
             "plugins.open": {},
+            "plugins.openPage": {},
             "plugins.orgChanges": {},
             "plugins.others": {},
+            "plugins.outside": {},
+            "plugins.outsideAddress": {},
+            "plugins.outsideHint": {},
+            "plugins.outsideNote": {},
+            "plugins.outsideOpen": {},
+            "plugins.outsideOrg": {},
+            "plugins.outsideOrgNote": {},
             "plugins.perEvent": {},
             "plugins.perOnce": {},
             "plugins.perUse": {},
             "plugins.progress": {},
             "plugins.reaches": {},
+            "plugins.readIt": {},
+            "plugins.refuse": {},
+            "plugins.refuseNote": {},
+            "plugins.refuseTitle": {},
             "plugins.remove": {},
             "plugins.removeEdited": {},
             "plugins.removeNote": {},
@@ -22007,6 +22922,7 @@
             "plugins.replaces": {},
             "plugins.routinePaused": {},
             "plugins.routines": {},
+            "plugins.scriptsNote": {},
             "plugins.search": {},
             "plugins.skills": {},
             "plugins.startNote": {},
@@ -22018,8 +22934,17 @@
             "plugins.tab": {},
             "plugins.take": {},
             "plugins.takeNamed": {},
+            "plugins.takenDown": {},
+            "plugins.takenDownNote": {},
             "plugins.takes": {},
             "plugins.theirs": {},
+            "plugins.toPlugin": {},
+            "plugins.toolName": {},
+            "plugins.toolsFor": {},
+            "plugins.toolsForNote": {},
+            "plugins.toolsLook": {},
+            "plugins.toolsNone": {},
+            "plugins.toolsSignIn": {},
             "plugins.tryAgain": {},
             "plugins.turnOff": {},
             "plugins.turnOn": {},
@@ -22032,6 +22957,8 @@
             "plugins.uses": {},
             "plugins.usual": {},
             "plugins.version": {},
+            "plugins.waitsFor": {},
+            "plugins.waitsNewer": {},
             "plugins.welcomeAbout": {},
             "plugins.welcomeTitle": {},
             "plugins.whoCame": {},

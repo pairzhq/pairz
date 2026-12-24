@@ -374,7 +374,9 @@ const { import: id } = await runtime.call("plugin.import", {
   (`.codex-plugin/plugin.json`), or a folder with a `SKILL.md`. An address that holds several is
   answered with the list of them (`pick_one`).
 - **A server's name in the [MCP registry](https://registry.modelcontextprotocol.io):**
-  `com.example/tickets`.
+  `com.example/tickets`. `plugin.search` finds one by words, and the page does as you type one
+  without a slash. Anyone may list a server there, so a name says who made it and not that it's
+  good.
 
 ### What it becomes
 
@@ -439,14 +441,33 @@ whoever installs it runs the org.
 
 ### Newer versions
 
-Once a day, and when someone calls `plugin.check`, the app looks for a later commit that changed the
-folder, or a later version in the registry. It's brought and waits like the first one, with what's
-different beside it. The approved copy goes on until there's a yes, and then until someone updates
-the plugin. A version that was refused isn't brought again by itself.
+A day after the last look, while the org is open, and when someone calls `plugin.check`, the app
+looks for a later commit that changed the folder, or a later version in the registry. It's brought
+and waits like the first one, with what's different beside it. The approved copy goes on until
+there's a yes, and then until someone updates the plugin. A version that was refused isn't brought
+again by itself.
 
 One brought at a commit's own address follows nothing. A repository that isn't the same one any
 more, though it has the name, is refused. A server the registry took down says so on both pages; what
 was installed stays until someone removes it.
+
+### The registry's list, for many orgs
+
+An app with many orgs keeps one copy of the registry's list in its [directory](many-orgs.md), which
+the registry asks for and which works when the registry doesn't answer:
+
+```ts
+resources: {
+  directory: {
+    mcpRegistry: {},
+  }
+}
+```
+
+The first copy is read a minute at a time, every 5 minutes. After that, what changed is asked for
+each hour. Only servers with an https address are found. One the registry takes down leaves the
+search, and an org that has it is told within the hour it's open. Without a copy, `plugin.search`
+asks the registry, which looks at names alone.
 
 ### Reaching GitHub
 

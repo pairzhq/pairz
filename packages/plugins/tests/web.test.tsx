@@ -13,7 +13,13 @@ import type { Imported, ImportLeftWhy, Listed, Offer, Shown, Update } from "../c
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
 import { Choices } from "../features/plugins/lib/web/start.tsx";
-import { between, BroughtList, ImportShown } from "../features/plugins/lib/web/outside.tsx";
+import {
+  between,
+  Bring,
+  BroughtList,
+  ImportShown,
+  ServersFound,
+} from "../features/plugins/lib/web/outside.tsx";
 import { StartedWith } from "../features/plugins/lib/web/welcome.tsx";
 
 const listed: Listed = {
@@ -328,6 +334,14 @@ test("with every word replaced, plugins show no English of their own", () => {
           source: { from: "registry", name: "com.example/zz", version: "1.0.0" },
         },
       }),
+      html(<Bring call={never} space="s1" />),
+      html(<ServersFound servers={[]} onBring={nothing} />),
+      html(
+        <ServersFound
+          servers={[{ name: "com.zz/yy", title: "Zz", description: "Qq", url: "https://zz.dev" }]}
+          onBring={nothing}
+        />,
+      ),
       html(<BroughtList org imports={[imported(), imported({ import: "b", state: "newer" })]} />),
       html(
         <BroughtList

@@ -14,6 +14,7 @@ import type { Turned } from "./turned.ts";
 
 export const REGISTRY = "https://registry.modelcontextprotocol.io";
 const OFFICIAL = "io.modelcontextprotocol.registry/official";
+const HEADERS = { accept: "application/json", "user-agent": "pairz" };
 /** The longest one entry may be, in bytes. */
 const ENTRY = 500_000;
 
@@ -38,10 +39,14 @@ export const metaOf = (listing: Listing) => listing._meta?.[OFFICIAL] ?? {};
 /** An entry as the registry has it now; `latest`, unless a version is said. */
 export async function listingOf(ctx: Context, name: string, version = "latest"): Promise<Listing> {
   const { origin, host } = new URL(settingsOf(ctx)?.registry ?? REGISTRY);
-  const got = await getter(ctx, [host])(
-    `${origin}/v0.1/servers/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`,
-    { max: ENTRY, headers: { accept: "application/json", "user-agent": "pairz" } },
-  );
+  const address = `${origin}/v0.1/servers/${encodeURIComponent(name)}/versions/${
+    encodeURIComponent(version)
+  }`;
+  const get = getter(ctx, [host]);
+  const ask = (url: string) => get(url, { max: ENTRY, headers: HEADERS });
+  // One taken down is only told of when it's asked for so.
+  const first = await ask(address);
+  const got = first.status === 404 ? await ask(`${address}?include_deleted=true`) : first;
   if (got.status === 404) {
     throw refused("not_found", `The MCP registry has no server called ${name}.`);
   }
@@ -61,7 +66,9 @@ const asked = ({ headers }: Remote): Header[] =>
 /** A server's entry turned into a plugin with one integration; refused when it has no web address. */
 export async function turnedListing(listing: Listing): Promise<Turned> {
   const { server } = listing;
-  const name = server.name.split("/").at(-1)!;
+  const [space, last] = server.name.split("/");
+  // `com.example/mcp` is called by who it's from.
+  const name = /^(mcp|server|mcp-server|remote)$/i.test(last) ? space.split(".").at(-1)! : last;
   const left: Left[] = [];
   const remotes = Array.isArray(server.remotes) ? server.remotes : [];
   let integration;
@@ -128,4 +135,56 @@ export async function fromRegistry(
     made: await turnedListing(listing),
     source: { from: "registry", name, version: listing.server.version },
   };
+}
+
+/** A server as a search shows it. */
+export type Found = {
+  name: string;
+  title?: string;
+  description?: string;
+  version: string;
+  url: string;
+};
+
+type Directory = {
+  mcpServers?(words: string): Promise<Found[]>;
+  mcpGone?(names: string[]): Promise<string[]>;
+};
+export const directoryOf = ({ resources }: Pick<Context, "resources">): Directory =>
+  (resources.directory ?? {}) as Directory;
+
+/** The largest a search's answer may be, in bytes. */
+const ANSWER = 2_000_000;
+
+/**
+ * Servers with these words: from the directory's copy of the list, where the
+ * app keeps one, else as the registry finds them itself, by name.
+ */
+export async function find(ctx: Context, words: string): Promise<Found[]> {
+  const { mcpServers } = directoryOf(ctx);
+  if (mcpServers) return await mcpServers(words);
+  const { origin, host } = new URL(settingsOf(ctx)?.registry ?? REGISTRY);
+  const query = new URLSearchParams({ search: words, version: "latest", limit: "50" });
+  const got = await getter(ctx, [host])(`${origin}/v0.1/servers?${query}`, {
+    max: ANSWER,
+    headers: HEADERS,
+  });
+  const said = got.status === 200 ? jsonOf(got, host) as { servers?: Listing[] } : undefined;
+  if (!Array.isArray(said?.servers)) {
+    throw refused("unreachable", "The MCP registry didn't answer.");
+  }
+  return said.servers.flatMap((listing) => {
+    const { name, title, description, version, remotes = [] } = listing.server ?? {};
+    const url = remotes.find((one) => one.type === "streamable-http")?.url;
+    if (typeof url !== "string" || !url.startsWith("https:") || typeof name !== "string") return [];
+    if (metaOf(listing).status === "deleted") return [];
+    const [shown, about] = [plainWords(title, 80), plainWords(description, 300)];
+    return [{
+      name: plainWords(name, 300),
+      ...(shown ? { title: shown } : {}),
+      ...(about ? { description: about } : {}),
+      version: plainWords(version, 100),
+      url: plainWords(url, 2_000),
+    }];
+  }).slice(0, 30);
 }

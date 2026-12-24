@@ -68,6 +68,14 @@ const setting = (imports: Record<string, unknown>) =>
 const tampering = defineFeature({
   name: "tampering",
   actions: {
+    // As if a day went by since anything newer was looked for.
+    "test.yesterday": {
+      input: { type: "object" },
+      run: (ctx) =>
+        ctx.db.collection("pluginImport").updateMany({}, {
+          $set: { checked: "2026-01-01T00:00:00Z" },
+        }),
+    },
     "test.tamper": {
       input: { type: "object" },
       run: async (ctx) => {
@@ -260,8 +268,10 @@ test("a newer commit waits beside the approved one, which goes on; only a yes br
       web.repos["acme/tools"].refs.main = prefixed({ ...KIT, "agents/mole.md": text });
     next("---\nname: Mole\n---\n\nDig deeper.\n");
     const before = await made(rt);
-    // Each day by itself, or asked.
-    await rt.call("plugin.renew", {});
+    // A day after the last look, by itself; or asked.
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 0 });
+    await rt.call("test.yesterday", {});
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 1 });
     const read = await imported({ import: id });
     assertEquals([read.state, read.byName], ["newer", ""]);
     assertEquals(read.changes, [{
@@ -309,6 +319,14 @@ test("a registry's server: its tools by name, one it adds waits, and one taken d
   const { rt, web, plain, space } = await outside();
   try {
     const { bring, imported, approve, look, tools, get, update } = calls(rt);
+    const search = (words: string, actor: Actor) =>
+      rt.call<{ servers: { name: string }[] }>("plugin.search", { words, space }, { actor });
+    web.servers["com.example/local"] = [listing("com.example/local", "1.0.0", { remotes: [] })];
+    assertEquals((await search("example", bob)).servers.map(({ name }) => name), [NAME]);
+    assertEquals([await code(search("ex", bob)), await code(search("example", cy))], [
+      "invalid",
+      "forbidden",
+    ]);
     const { import: id, plugin } = await bring({ address: NAME, space }, bob);
     const { waiting } = await imported({ import: id });
     assertEquals(waiting!.integrations, [
@@ -448,6 +466,55 @@ test("a copy whose files aren't the approved ones any more isn't offered", async
     await rt.call("test.tamper", {});
     assertEquals(await list(space), []);
     assertEquals(await code(install(rt, space, { plugin }, bob)), "not_found");
+  } finally {
+    await rt.close();
+  }
+});
+
+test("an org searches its directory's copy, and is told within the hour of a server taken down", async () => {
+  const web = standin();
+  web.servers[NAME] = [listing(NAME, "1.0.0")];
+  const gone: string[] = [];
+  const rt = await createRuntime({
+    store: await stores.memory()(),
+    fetch: web.fetch,
+    features: [
+      ...features,
+      app,
+      accounts,
+      webTools,
+      mcpClient,
+      setting(web.imports),
+      defineFeature({
+        name: "of-many",
+        resources: {
+          directory: {
+            mcpServers: (words: string) => Promise.resolve([{ name: `com.${words}/x` }]),
+            mcpGone: (names: string[]) =>
+              Promise.resolve(names.filter((one) => gone.includes(one))),
+          },
+        },
+      }),
+    ],
+  });
+  try {
+    const space = await spaceOf(rt, bob);
+    const { bring, imported, approve } = calls(rt);
+    const { import: id } = await bring({ address: NAME, space }, bob);
+    const { waiting } = await imported({ import: id }, bob);
+    await approve({ import: id, digest: waiting!.digest }, bob);
+    web.asked.length = 0;
+    assertEquals(
+      await rt.call("plugin.search", { words: "copy", space }, { actor: bob }),
+      { servers: [{ name: "com.copy/x" }] },
+    );
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 0 });
+    assertEquals(web.asked, []);
+    gone.push(NAME);
+    web.servers[NAME] = [listing(NAME, "1.0.0", {}, "deleted")];
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 1 });
+    assert((await imported({ import: id }, bob)).gone);
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 0 });
   } finally {
     await rt.close();
   }

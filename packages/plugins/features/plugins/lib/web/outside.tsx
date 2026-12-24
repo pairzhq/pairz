@@ -120,46 +120,106 @@ export function BroughtList(
   );
 }
 
-/** Bringing one, by what's pasted; brought, its screen opens. */
+type Server = { name: string; title?: string; description?: string; url: string };
+
+/** Bringing one by its address, or finding a server by words; brought, its screen opens. */
 export function Bring({ call, space }: { call: Call; space: string }): ReactNode {
   const items = useItems();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string>();
   const [problem, setProblem] = useState<string>();
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const field = event.currentTarget.elements.namedItem("address") as HTMLInputElement | null;
-    const address = field?.value.trim();
-    if (!address) return;
-    setBusy(true);
+  const [servers, setServers] = useState<Server[]>();
+  const run = async (what: string, work: () => Promise<unknown>) => {
+    setBusy(what);
     setProblem(undefined);
     try {
-      const made = await call<{ import: string }>("plugin.import", { address, space });
-      items.open(itemOf(made.import));
+      await work();
     } catch (error) {
       setProblem(wordsOf(error));
     } finally {
-      setBusy(false);
+      setBusy(undefined);
     }
   };
+  const bring = async (address: string) => {
+    const made = await call<{ import: string }>("plugin.import", { address, space });
+    items.open(itemOf(made.import));
+  };
+  const find = async (words: string) => {
+    setServers(undefined);
+    setServers((await call<{ servers: Server[] }>("plugin.search", { words, space })).servers);
+  };
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const field = event.currentTarget.elements.namedItem("address") as HTMLInputElement | null;
+    const typed = field?.value.trim();
+    // Every address, and every server's name, has a slash; words have none.
+    if (typed) void run("", () => typed.includes("/") ? bring(typed) : find(typed));
+  };
   return (
-    <form className="plugins-bring" onSubmit={(event) => void submit(event)}>
-      <Field label={say("outsideAddress")} hint={say("outsideHint")}>
-        {(control) => (
-          <Input
-            {...control}
-            name="address"
-            required
-            maxLength={1000}
-            autoComplete="off"
-            spellCheck={false}
+    <>
+      <form className="plugins-bring" onSubmit={submit}>
+        <Field label={say("outsideAddress")} hint={say("outsideHint")}>
+          {(control) => (
+            <Input
+              {...control}
+              name="address"
+              required
+              maxLength={1000}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          )}
+        </Field>
+        <Button type="submit" loading={busy === ""} disabled={busy !== undefined}>
+          {say("bringOrFind")}
+        </Button>
+      </form>
+      {problem ? <Notice tone="destructive" role="alert">{problem}</Notice> : null}
+      {servers
+        ? (
+          <ServersFound
+            servers={servers}
+            {...(busy ? { busy } : {})}
+            onBring={(name) => void run(name, () => bring(name))}
           />
-        )}
-      </Field>
-      <Button type="submit" loading={busy}>{say("bring")}</Button>
-      {problem
-        ? <Notice tone="destructive" role="alert" className="plugins-said">{problem}</Notice>
+        )
         : null}
-    </form>
+    </>
+  );
+}
+
+/** What a search of the registry found, as it's drawn: each with where it is, whoever it says it's from. */
+export function ServersFound(
+  { servers, busy, onBring }: {
+    servers: Server[];
+    busy?: string;
+    onBring(name: string): void;
+  },
+): ReactNode {
+  if (!servers.length) return <p className="plugins-about" role="status">{say("foundNone")}</p>;
+  return (
+    <Card as="div" padding="none">
+      <ul className="plugins-list" aria-label={say("foundServers")}>
+        {servers.map(({ name, title, description, url }) => (
+          <li key={name} className="plugins-row">
+            <Icon name="server" size={16} />
+            <div className="plugins-text">
+              <span className="plugins-name">{title || name}</span>
+              <span className="plugins-kind">{name} · {url}</span>
+              {description ? <p className="plugins-about">{description}</p> : null}
+            </div>
+            <Button
+              size="sm"
+              aria-label={say("bringNamed", { name })}
+              loading={busy === name}
+              disabled={busy !== undefined}
+              onClick={() => onBring(name)}
+            >
+              {say("bring")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

@@ -475,6 +475,7 @@ test("one from outside: brought by its address, its tools named, and that exact 
     "plugin.list": () => ({ manage: true, plugins: [listed] }),
     "plugin.imports": () => ({ on: true, approves: true, imports: at.item ? [] : [imported] }),
     "plugin.import": () => ({ import: "kit@s1", state: "waiting" }),
+    "plugin.search": () => ({ servers: [{ name: "com.example/tickets", url: "https://t.dev" }] }),
     "plugin.imported": () => imported,
     "plugin.tools": () => ({
       tools: [{ name: "find", description: "Finds." }, { name: "drop", description: "Drops." }],
@@ -509,8 +510,16 @@ test("one from outside: brought by its address, its tools named, and that exact 
   await page(async (render) => {
     await render(drawn());
     assertStringIncludes(reads(), "Brought by Bob to Launch");
-    document.querySelector<HTMLInputElement>('input[name="address"]')!.value = " acme/kit ";
-    await press("Bring it");
+    const box = document.querySelector<HTMLInputElement>('input[name="address"]')!;
+    box.value = "tickets";
+    await press("Go");
+    assertEquals(calls.some(([action]) => action === "plugin.import"), false);
+    await press("Bring com.example/tickets");
+    assertEquals(calls.at(-1), ["plugin.import", { address: "com.example/tickets", space: "s1" }]);
+    at.item = undefined;
+    calls.length = 0;
+    box.value = " acme/kit ";
+    await press("Go");
     assertEquals(calls.find(([action]) => action === "plugin.import")![1], {
       address: "acme/kit",
       space: "s1",

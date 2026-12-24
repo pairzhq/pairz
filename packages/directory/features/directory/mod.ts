@@ -15,6 +15,9 @@ import actionInviteCancel from "./actions/invite.cancel.ts";
 import actionInviteMine from "./actions/invite.mine.ts";
 import actionInviteOrg from "./actions/invite.org.ts";
 import actionInviteSend from "./actions/invite.send.ts";
+import actionMcpListingGone from "./actions/mcpListing.gone.ts";
+import actionMcpListingRefresh from "./actions/mcpListing.refresh.ts";
+import actionMcpListingSearch from "./actions/mcpListing.search.ts";
 import actionOrgCreate from "./actions/org.create.ts";
 import actionOrgDelete from "./actions/org.delete.ts";
 import actionOrgEnter from "./actions/org.enter.ts";
@@ -44,6 +47,8 @@ import actionPluginVersionWithdraw from "./actions/pluginVersion.withdraw.ts";
 import collectionClosedOrg from "./collections/closedOrg.ts";
 import collectionCreditCode from "./collections/creditCode.ts";
 import collectionInvite from "./collections/invite.ts";
+import collectionMcpListing from "./collections/mcpListing.ts";
+import collectionMcpListingSync from "./collections/mcpListingSync.ts";
 import collectionMembership from "./collections/membership.ts";
 import collectionOrg from "./collections/org.ts";
 import collectionOrgHost from "./collections/orgHost.ts";
@@ -54,6 +59,7 @@ import collectionStaff from "./collections/staff.ts";
 import eventPayoutReady from "./events/payout.ready.ts";
 import processorPayoutApproved from "./processors/payout.approved.ts";
 import resourceCookies from "./resources/cookies.ts";
+import scheduleMcpListingRefresh from "./schedules/mcpListing.refresh.ts";
 import schedulePayoutCheck from "./schedules/payout.check.ts";
 import schedulePayoutPrepare from "./schedules/payout.prepare.ts";
 import type { JSONSchema, QueryDef } from "pairz";
@@ -73,8 +79,9 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
  * platform staff; the partners whose links bring people to the app, and what
- * they were paid (lib/payouts.ts); and the plugin versions staff approved to
- * set prices.
+ * they were paid (lib/payouts.ts); the plugin versions staff approved to
+ * set prices; and a copy of the MCP registry's list, for people to search
+ * (lib/listings.ts).
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
@@ -385,6 +392,49 @@ export const directory: Feature = defineFeature({
           "email",
           "org",
           "role"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcpListing.gone": {
+      ...actionMcpListingGone,
+      input: {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcpListing.refresh": {
+      ...actionMcpListingRefresh,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "mcpListing.search": {
+      ...actionMcpListingSearch,
+      input: {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "words"
         ],
         "additionalProperties": false
       },
@@ -1109,6 +1159,72 @@ export const directory: Feature = defineFeature({
         ]
       },
     },
+    "mcpListing": {
+      ...collectionMcpListing,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "find": {
+            "type": "string"
+          },
+          "gone": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "off": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ]
+      },
+    },
+    "mcpListingSync": {
+      ...collectionMcpListingSync,
+      schema: {
+        "type": "object",
+        "properties": {
+          "began": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "string"
+          },
+          "whole": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "began",
+          "whole"
+        ]
+      },
+    },
     "membership": {
       ...collectionMembership,
       schema: {
@@ -1518,6 +1634,7 @@ export const directory: Feature = defineFeature({
     "cookies": resourceCookies,
   },
   schedules: {
+    "mcpListing.refresh": scheduleMcpListingRefresh,
     "payout.check": schedulePayoutCheck,
     "payout.prepare": schedulePayoutPrepare,
   },

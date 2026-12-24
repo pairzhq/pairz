@@ -16,6 +16,7 @@ import actionPluginList from "./actions/plugin.list.ts";
 import actionPluginRefuse from "./actions/plugin.refuse.ts";
 import actionPluginRemove from "./actions/plugin.remove.ts";
 import actionPluginRenew from "./actions/plugin.renew.ts";
+import actionPluginSearch from "./actions/plugin.search.ts";
 import actionPluginStart from "./actions/plugin.start.ts";
 import actionPluginStarted from "./actions/plugin.started.ts";
 import actionPluginTeam from "./actions/plugin.team.ts";
@@ -362,6 +363,27 @@ export const plugins: Feature = defineFeature({
       ...actionPluginRenew,
       input: {
         "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "plugin.search": {
+      ...actionPluginSearch,
+      input: {
+        "type": "object",
+        "properties": {
+          "space": {
+            "type": "string",
+            "minLength": 1
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "space",
+          "words"
+        ],
         "additionalProperties": false
       },
     },

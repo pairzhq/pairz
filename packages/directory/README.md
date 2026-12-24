@@ -42,6 +42,9 @@ const orgs = runtimes(async (id) => {
 Deno.serve(dir.fetch);
 ```
 
+With `mcpRegistry: {}` among its settings, it keeps a copy of the MCP registry's list, read again
+each hour, for the orgs' people to search as they bring a server from outside (`@pairz/plugins`).
+
 In the browser, `directoryWeb` fills the web shell's `orgs` slot: the org switcher at the top of the
 sidebar (on the rail, the sidebar folded, the org's face under the app's mark), going between orgs,
 the org's page (`/org`, its sections the `orgSettings` resource's) and staff's console (`/console`).

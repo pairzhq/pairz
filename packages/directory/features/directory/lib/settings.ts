@@ -14,12 +14,16 @@
  *   they're told to sign in (401);
  * - `payouts`: how partners are paid (lib/payouts.ts); without it, they
  *   aren't. The app's numbers: there are none here;
+ * - `mcpRegistry`: keeps a copy of the MCP registry's list for the orgs to
+ *   search (lib/listings.ts), read again each hour; without it there's none.
+ *   `{}` is the official one's;
  * - `operations`: what staff may do to an org's rows (its stores know where
  *   they live): move them to another placement, export them, drop them (the
  *   directory closes the org first where it must); and what many orgs'
  *   payments gave their partners, added up at once.
  */
 import type { ReadContext, Runtimes } from "pairz";
+import type { RegistrySettings } from "./listings.ts";
 import type { OrgPartner, PartnerTerms } from "./partners.ts";
 import type { ReadShares } from "./payouts.ts";
 
@@ -80,6 +84,8 @@ export type DirectorySettings = {
    * or any fetch handler; without one, they're told to sign in (401).
    */
   lobby?: { fetch(request: Request): Response | Promise<Response> };
+  /** Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't. */
+  mcpRegistry?: RegistrySettings;
   /** What staff may do to an org's rows: move them to another placement, export them, drop them. */
   operations?: Operations;
 };

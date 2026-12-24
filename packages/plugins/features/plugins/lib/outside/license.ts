@@ -53,8 +53,6 @@ export function licenseOf(
   // One with terms added isn't the one it starts as.
   const more =
     /commons clause|non-?commercial|all rights reserved[\s\S]{0,200}(may not|prohibited)/i;
-  const found = more.test(file.text)
-    ? undefined
-    : KNOWN.find(([, words]) => words?.test(file.text));
+  const found = more.test(text) ? undefined : KNOWN.find(([, words]) => words?.test(text));
   return { name: found?.[0] ?? file.path, shares: found !== undefined, ...where };
 }

@@ -161,7 +161,9 @@ export async function fromGithub(
   const { nodes, truncated } = await repo.list(sha, true);
   const files = nodes.filter((node) => node.type !== "tree");
   const mine = files.some((node) => MARKS.test(node.path) || WHOLE.test(node.path));
-  if (!mine) {
+  const large = truncated || files.length > LIMITS.entries;
+  // Of one that's too much whole, a folder inside may be what's wanted.
+  if (!mine || large) {
     const folders = [
       ...new Set(files.flatMap((node) => {
         const [, folder] =
@@ -179,7 +181,7 @@ export async function fromGithub(
       );
     }
   }
-  if (truncated || files.length > LIMITS.entries) {
+  if (large) {
     throw refused("too_large", "There's too much in it to bring here: say a folder inside it.");
   }
   const entries = files.map((node): Entry => ({

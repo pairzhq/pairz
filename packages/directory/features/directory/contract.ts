@@ -20,6 +20,7 @@ export type {
   ReadShares,
 } from "./lib/payouts.ts";
 export type { OrgPartner, PartnerPlugin, PartnerTerms } from "./lib/partners.ts";
+export type { RegistrySettings } from "./lib/listings.ts";
 export type { ExactPlugin } from "./lib/plugins.ts";
 export type { CreditCode } from "./collections/creditCode.ts";
 export type { Invite } from "./collections/invite.ts";

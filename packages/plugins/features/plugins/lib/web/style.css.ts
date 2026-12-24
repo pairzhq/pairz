@@ -37,7 +37,6 @@ a.plugins-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plugins-compact .plugins-mark { display: none; }
 .plugins-bring { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
 .plugins-bring > :first-child { flex: 1 1 280px; min-width: 0; }
-.plugins-bring > .plugins-said { flex-basis: 100%; }
 .plugins-more { display: grid; gap: 8px; }
 .plugins-more > summary { cursor: pointer; }
 `;

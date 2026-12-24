@@ -150,11 +150,22 @@ export function standin() {
     }
     if (url.host === "registry.modelcontextprotocol.io") {
       const [, , name, , version] = parts.map(decodeURIComponent);
+      if (name === undefined) {
+        const words = url.searchParams.get("search") ?? "";
+        const all = Object.values(servers).map((one) => one.at(-1)!);
+        return Response.json({
+          servers: all.filter((one) => JSON.stringify(one.server).includes(words)),
+          metadata: {},
+        });
+      }
       const versions = servers[name] ?? [];
       const found = version === "latest"
         ? versions.at(-1)
         : versions.find((one) => (one.server as { version: string }).version === version);
-      return found ? Response.json(found) : Response.json({}, { status: 404 });
+      // One taken down isn't there, unless it's asked for with those that are gone.
+      const down = JSON.stringify(found?._meta ?? {}).includes('"deleted"') &&
+        !url.searchParams.has("include_deleted");
+      return found && !down ? Response.json(found) : Response.json({}, { status: 404 });
     }
     strays.push(request.url);
     throw new Error("no such address");

@@ -23,10 +23,10 @@ It knows who signs in (the identity feature's people, by their sign-in method), 
 belongs to, invitations to orgs by email, where each org lives, the hosts orgs claimed (a custom
 domain, an app's; or a name, a first label on every domain: a published app's, a preview's;
 `orgHost.resolve` says whose), and platform staff; the partners whose links bring people to the app,
-and what they were paid; and the plugin versions staff approved to set prices. An org's own data
-(its people's roles, spaces, conversations) lives in the org: each is a runtime of its own, opened
-on its first use and closed when idle (the app's `runtimes(open)`, in `directory.orgs`), with
-`directoryMember(dir, org)` among its features.
+and what they were paid; the plugin versions staff approved to set prices; and a copy of the MCP
+registry's list, for people to search. An org's own data (its people's roles, spaces, conversations)
+lives in the org: each is a runtime of its own, opened on its first use and closed when idle (the
+app's `runtimes(open)`, in `directory.orgs`), with `directoryMember(dir, org)` among its features.
 
 Its runtime is the app's `fetch`: its routes answer what's the directory's, and hand everything
 else, untouched, to the org's runtime:
@@ -82,20 +82,22 @@ Deno.serve(dir.fetch);
 
 ## What it keeps
 
-It keeps 10 collections, each on the record: every change to one is an event.
+It keeps 12 collections, 10 of them on the record.
 
-| Collection      | Kept as   | Fields                                                                                                                  |
-| --------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `closedOrg`     | documents | `at`, `partner`, `shares`                                                                                               |
-| `creditCode`    | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until`                                 |
-| `invite`        | documents | `at`, `by`, `email`, `from`, `org`, `role`                                                                              |
-| `membership`    | documents | `at`, `entered`, `org`, `person`, `role`                                                                                |
-| `org`           | documents | `at`, `by`, `kind`, `name`, `own`, `partner`, `placement`, `summary`, `suspended`                                       |
-| `orgHost`       | documents | `at`, `org`, `preview`, `target`                                                                                        |
-| `partner`       | documents | `at`, `by`, `ended`, `org`, `payee`, `plugin`, `plugins`, `terms`, `title`                                              |
-| `partnerPayout` | documents | `account`, `adapter`, `amount`, `at`, `by`, `heard`, `month`, `partner`, `ref`, `sandbox`, `sent`, `state`, `to`, `why` |
-| `pluginVersion` | documents | `at`, `by`, `plugin`, `version`, `withdrawn`, `withdrawnBy`                                                             |
-| `staff`         | documents | `at`                                                                                                                    |
+| Collection       | Kept as   | Fields                                                                                                                  |
+| ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `closedOrg`      | documents | `at`, `partner`, `shares`                                                                                               |
+| `creditCode`     | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until`                                 |
+| `invite`         | documents | `at`, `by`, `email`, `from`, `org`, `role`                                                                              |
+| `mcpListing`     | documents | `at`, `description`, `find`, `gone`, `name`, `off`, `title`, `url`, `version`                                           |
+| `mcpListingSync` | documents | `began`, `cursor`, `failed`, `since`, `whole`                                                                           |
+| `membership`     | documents | `at`, `entered`, `org`, `person`, `role`                                                                                |
+| `org`            | documents | `at`, `by`, `kind`, `name`, `partner`, `placement`, `summary`, `suspended`                                              |
+| `orgHost`        | documents | `at`, `org`, `preview`, `target`                                                                                        |
+| `partner`        | documents | `at`, `by`, `ended`, `org`, `payee`, `plugin`, `plugins`, `terms`, `title`                                              |
+| `partnerPayout`  | documents | `account`, `adapter`, `amount`, `at`, `by`, `heard`, `month`, `partner`, `ref`, `sandbox`, `sent`, `state`, `to`, `why` |
+| `pluginVersion`  | documents | `at`, `by`, `plugin`, `version`, `withdrawn`, `withdrawnBy`                                                             |
+| `staff`          | documents | `at`                                                                                                                    |
 
 Its named queries read for callers, as the rules let them:
 
@@ -109,7 +111,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 38 Actions, people may call 19; agents, contacts and someone signed out may call none.
+Of its 41 Actions, people may call 19; agents, contacts and someone signed out may call none.
 
 | Action                   | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                              |
 | ------------------------ | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------------------- |
@@ -137,9 +139,10 @@ An agent works for a person, and calls what both may. A key calls only what its 
 routine is work done for a person, which they set going.
 
 Only the app's own code calls `code.claim`, `host.claim`, `host.free`, `host.release`,
-`invite.answer`, `invite.cancel`, `invite.mine`, `invite.org`, `invite.send`, `org.create`,
-`org.enter`, `org.leave`, `org.mine`, `org.report`, `partner.choose`, `partner.payee`,
-`partner.standing`, `payout.prepare` and `payout.send`: its features, its schedules and the system.
+`invite.answer`, `invite.cancel`, `invite.mine`, `invite.org`, `invite.send`, `mcpListing.gone`,
+`mcpListing.refresh`, `mcpListing.search`, `org.create`, `org.enter`, `org.leave`, `org.mine`,
+`org.report`, `partner.choose`, `partner.payee`, `partner.standing`, `payout.prepare` and
+`payout.send`: its features, its schedules and the system.
 
 | Action the app calls | What it does                                                                                                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -152,6 +155,9 @@ Only the app's own code calls `code.claim`, `host.claim`, `host.free`, `host.rel
 | `invite.mine`        | The invitations waiting for an email, with their orgs' names.                                                                                            |
 | `invite.org`         | The invitations an org has waiting.                                                                                                                      |
 | `invite.send`        | Invites an email to an org, with a role.                                                                                                                 |
+| `mcpListing.gone`    | Says which of these MCP servers the registry took down.                                                                                                  |
+| `mcpListing.refresh` | Brings the copy of the MCP registry's list up to date.                                                                                                   |
+| `mcpListing.search`  | Finds MCP servers by their words, in the copy of the registry's list.                                                                                    |
 | `org.create`         | Makes an org (personal or a team's); its maker belongs as its owner.                                                                                     |
 | `org.enter`          | Whether someone may go into an org, and how: the role they join with, whether as staff (asked for, or staff who don't belong to it), and where it lives. |
 | `org.leave`          | Someone no longer belongs to an org.                                                                                                                     |
@@ -179,6 +185,9 @@ What each Action takes (`features.json` has each whole schema):
 | `invite.mine`            | `email`                               |                              |
 | `invite.org`             | `org`                                 |                              |
 | `invite.send`            | `by`, `email`, `org`, `role`          | `from`                       |
+| `mcpListing.gone`        | `names`                               |                              |
+| `mcpListing.refresh`     | nothing                               |                              |
+| `mcpListing.search`      | `words`                               |                              |
 | `org.create`             | `by`, `name`                          | `id`, `kind`, `partner`      |
 | `org.delete`             | `org`                                 | `confirm`                    |
 | `org.enter`              | `org`, `person`                       | `email`, `staff`             |
@@ -233,15 +242,16 @@ It has no Views of its own: its front ends show it, [`directory-web`](directory-
 
 You set it in `resources.directory`.
 
-| Setting                | Type             | Required | What it is                                                                                                                                                         |
-| ---------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `directory.pool`       | `string`         | no       | The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its placement.                                                             |
-| `directory.staff`      | `string[]`       | no       | The emails of platform staff to start with.                                                                                                                        |
-| `directory.partners`   | `object`         | no       | The share a new partner gets unless staff say another; none: staff say each one's.                                                                                 |
-| `directory.payouts`    | `PayoutSettings` | no       | How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).                                                                          |
-| `directory.orgs`       | `Runtimes`       | no       | The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them. |
-| `directory.lobby`      | `object`         | no       | What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).   |
-| `directory.operations` | `Operations`     | no       | What staff may do to an org's rows: move them to another placement, export them, drop them.                                                                        |
+| Setting                 | Type               | Required | What it is                                                                                                                                                         |
+| ----------------------- | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `directory.pool`        | `string`           | no       | The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its placement.                                                             |
+| `directory.staff`       | `string[]`         | no       | The emails of platform staff to start with.                                                                                                                        |
+| `directory.partners`    | `object`           | no       | The share a new partner gets unless staff say another; none: staff say each one's.                                                                                 |
+| `directory.payouts`     | `PayoutSettings`   | no       | How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).                                                                          |
+| `directory.orgs`        | `Runtimes`         | no       | The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them. |
+| `directory.lobby`       | `object`           | no       | What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).   |
+| `directory.mcpRegistry` | `RegistrySettings` | no       | Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't.                                                                                 |
+| `directory.operations`  | `Operations`       | no       | What staff may do to an org's rows: move them to another placement, export them, drop them.                                                                        |
 
 It also reads `caller`, resource kinds the app and other features fill.
 
@@ -257,6 +267,8 @@ install it beside `pairz`.
 Some of its work starts without a caller: an event, or the time.
 
 - `payout.approved` runs on `partnerPayout.created`.
+- `mcpListing.refresh` calls `mcpListing.refresh`, every 5m. Brings the copy of the MCP registry's
+  list up to date.
 - `payout.check` calls `payout.check`, cron 50 6 * * * (UTC). Sends what's approved and not sent
   yet, and asks after what was sent.
 - `payout.prepare` calls `payout.prepare`, cron 30 6 1 * * (UTC). Adds up what the month pays

@@ -56,13 +56,25 @@ It answers 1 route over HTTP:
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `cookies` (`names`, `suffix`), `directory` (`cancel`, `claimCode`,
-  `claimHost`, `claimName`, `invite`, `invites`, `leave`, `nameFree`, `partner`, `pluginApproved`,
-  `releaseHost`, `releaseName`, `rename`), `org` (`base`, `id`, `kind`, `name`).
+- **What it adds to resources:** `cookies` (`names`, `suffix`), `org` (`base`, `id`, `kind`,
+  `name`).
 
 ## What it needs
 
-Nothing to set. It reads `hosts`, resource kinds the app and other features fill.
+You set it in `resources.directory`.
+
+| Setting                 | Type               | Required | What it is                                                                                                                                                         |
+| ----------------------- | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `directory.pool`        | `string`           | no       | The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its placement.                                                             |
+| `directory.staff`       | `string[]`         | no       | The emails of platform staff to start with.                                                                                                                        |
+| `directory.partners`    | `object`           | no       | The share a new partner gets unless staff say another; none: staff say each one's.                                                                                 |
+| `directory.payouts`     | `PayoutSettings`   | no       | How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).                                                                          |
+| `directory.orgs`        | `Runtimes`         | no       | The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them. |
+| `directory.lobby`       | `object`           | no       | What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).   |
+| `directory.mcpRegistry` | `RegistrySettings` | no       | Keeps a copy of the MCP registry's list, for the orgs to search; none: it doesn't.                                                                                 |
+| `directory.operations`  | `Operations`       | no       | What staff may do to an org's rows: move them to another placement, export them, drop them.                                                                        |
+
+It also reads `hosts`, resource kinds the app and other features fill.
 
 ## What it requires
 

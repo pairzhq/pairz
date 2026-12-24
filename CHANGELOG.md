@@ -44,6 +44,12 @@
   [From outside](docs/guides/plugins.md#from-outside).
 - **`mcp.look`** shows the tools of an MCP server to whoever decides on it: before it's installed, as
   it tells anyone, or after, with those its entry doesn't let.
+- **Finding MCP servers.** `plugin.search` looks in the MCP registry by words. An app with many orgs
+  keeps one copy of its list, read again each hour (`mcpRegistry: {}` in the `directory` resource of
+  `@pairz/directory`). A server the registry takes down leaves the search, and the orgs that have it
+  are told.
+- **`mcp.look`** shows the tools of an MCP server to whoever decides on it: before it's installed,
+  as it tells anyone, or after, with those its entry doesn't let.
 - **An integration can say where its key goes.** `mcp.add` takes `header: { name, format }`, for an
   MCP server that wants a key as `X-API-Key: …` or `Authorization: Token {key}`. A key pasted in
   `mcp.connect` goes there, and nowhere else; without it, it's `Authorization: Bearer`, as before. On

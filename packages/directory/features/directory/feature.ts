@@ -7,8 +7,9 @@
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
  * platform staff; the partners whose links bring people to the app, and what
- * they were paid (lib/payouts.ts); and the plugin versions staff approved to
- * set prices.
+ * they were paid (lib/payouts.ts); the plugin versions staff approved to
+ * set prices; and a copy of the MCP registry's list, for people to search
+ * (lib/listings.ts).
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
