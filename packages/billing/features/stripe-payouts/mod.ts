@@ -5,8 +5,6 @@ import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.ts";
 import adapterPayoutsStripe from "./adapters/payouts/stripe.ts";
 
-export * from "./contract.ts";
-
 /**
  * Paying partners with Stripe's Global Payouts: a `payouts` adapter, `stripe`, for the directory
  * (`@pairz/directory`), which works out what each partner is owed and sends it once staff approve

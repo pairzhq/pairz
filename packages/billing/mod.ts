@@ -26,7 +26,6 @@
 export { credits } from "./features/credits/mod.ts";
 export type { Credit, CreditsSettings, Payment, Plan, PlanTerms } from "./features/credits/mod.ts";
 export { API_VERSION, stripe } from "./features/stripe/mod.ts";
-export type { Seller, StripeSettings } from "./features/stripe/mod.ts";
+export type { Seller, StripePayouts, StripeSettings } from "./features/stripe/mod.ts";
 export { EVENTS, stripeWebhook } from "./features/stripe-webhook/mod.ts";
 export { stripePayouts } from "./features/stripe-payouts/mod.ts";
-export type { StripePayouts } from "./features/stripe-payouts/mod.ts";
