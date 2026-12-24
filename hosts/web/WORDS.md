@@ -711,6 +711,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.installTitle` | Install an integration |
 | `mcpClient.integrations` | Integrations |
 | `mcpClient.integrationsNote` | Apps your agents use: installed for everyone, for a space, or connected with your own account. |
+| `mcpClient.keyNote` | It takes an API key. Make one in the app, and paste it here. |
+| `mcpClient.keyTitle` | Connect {name} with your key |
 | `mcpClient.loadFailed` | Integrations couldn't load. Try again in a moment. |
 | `mcpClient.mineIntro` | Your accounts, and what's installed for everyone. Only your turns use your sign-in. |
 | `mcpClient.modeEach` | Each person signs in |
@@ -758,6 +760,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.signInAgain` | Sign in again |
 | `mcpClient.signInFailed` | That sign-in didn't finish |
 | `mcpClient.signInFailedNote` | Nothing was connected. Try again, and choose Allow on the app's page. |
+| `mcpClient.signInInstead` | Sign in instead |
 | `mcpClient.skills` | Skills |
 | `mcpClient.spaceIntro` | What agents here can use, and as whom. |
 | `mcpClient.stateNeedsSetup` | Needs setup |
