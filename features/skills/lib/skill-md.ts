@@ -25,11 +25,14 @@ const unquote = (value: string): string => {
   return text;
 };
 
-/** Reads a SKILL.md; without a front matter, it's all instructions. */
-export function parseSkillMd(source: string): SkillMd {
+/**
+ * A Markdown file's front matter, each field as text (a list, as it's written: `[a, b]`), and what
+ * follows it, whole when it has none.
+ */
+export function frontMatter(source: string): { fields: Record<string, string>; body: string } {
   const text = source.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
   const head = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text);
-  if (!head) return { instructions: text.trim() };
+  if (!head) return { fields: {}, body: text.trim() };
   const fields: Record<string, string> = {};
   const lines = head[1].split("\n");
   for (let i = 0; i < lines.length; i++) {
@@ -52,10 +55,16 @@ export function parseSkillMd(source: string): SkillMd {
         : body.join("\n").trim().replace(/\n(?!\n)/g, " ").replace(/\n\n+/g, "\n");
     } else fields[key] = unquote(rest);
   }
+  return { fields, body: text.slice(head[0].length).trim() };
+}
+
+/** Reads a SKILL.md; without a front matter, it's all instructions. */
+export function parseSkillMd(source: string): SkillMd {
+  const { fields, body } = frontMatter(source);
   return {
     ...(fields.name ? { name: fields.name } : {}),
     ...(fields.description ? { description: fields.description } : {}),
-    instructions: text.slice(head[0].length).trim(),
+    instructions: body,
   };
 }
 

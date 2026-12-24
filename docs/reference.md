@@ -116,6 +116,7 @@ shapes, for features built on them (`@pairz/work/contract`), with the same names
 | `@pairz/work`      | `boards` (kanban) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `documentsWeb`    |
 | `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console |
 | `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`; `creditsWeb`                                 |
+| `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`     |
 | `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`          |
 
 They import Pairz by its entry points alone, as an app's own features would. Their collections,
@@ -1503,6 +1504,8 @@ From the [product packages](#product-packages):
   ([web](reference/features/documents-web.md)).
 - **`@pairz/team`:** [`team`](reference/features/team.md) ([web](reference/features/team-web.md)),
   [`tiers`](reference/features/tiers.md) ([web](reference/features/tiers-web.md)).
+- **`@pairz/plugins`:** [`plugins`](reference/features/plugins.md)
+  ([web](reference/features/plugins-web.md)); the format is in [plugins](guides/plugins.md).
 - **`@pairz/directory`:** [`directory`](reference/features/directory.md)
   ([web](reference/features/directory-web.md)) and what each org gets of it,
   [`directoryMember`](reference/features/directory-member.md).

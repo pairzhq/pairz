@@ -33,6 +33,7 @@ const standard: Placed = { layer: "standard" };
 const work: Placed = { layer: "package", package: "@pairz/work" };
 const directory: Placed = { layer: "package", package: "@pairz/directory" };
 const billing: Placed = { layer: "package", package: "@pairz/billing" };
+const plugins: Placed = { layer: "package", package: "@pairz/plugins" };
 const team: Placed = { layer: "package", package: "@pairz/team" };
 
 /** A small API, for the example `openapi` feature. */
@@ -176,6 +177,9 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   creditsWeb: billing,
   stripe: billing,
   stripeWebhook: billing,
+  plugins: plugins,
+  pluginsWeb: plugins,
+  pluginsPtBr: plugins,
   team: team,
   teamWeb: team,
   tiers: team,

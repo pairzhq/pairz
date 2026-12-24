@@ -41,10 +41,11 @@ program, its downloads and connected accounts stay, as standard features.
 | `directory`                                                                                            | `@pairz/directory` | many orgs behind one address is a hosting model; most apps serve one org                                                      |
 | `credits`, `stripe`, `stripeWebhook`                                                                   | `@pairz/billing`   | a business's pricing: plans, credits, a payment provider                                                                      |
 | `team`, `tiers`                                                                                        | `@pairz/team`      | agents people make, and model tiers sold by plan: product policy; the app's agents in code are chat's                         |
+| `plugins`                                                                                              | `@pairz/plugins`   | many things installed in one step, and their prices: a product offers them; most apps have their parts in code                |
 | `cloud`, `cloudPool`, `apps`                                                                           | Compass (private)  | computers and apps one product hosts, on Google Cloud (`*.pairz.app`), and prices                                             |
 
 Each package's front ends go with it: `boardsWeb` and `documentsWeb`, `directoryWeb`, `creditsWeb`,
-`teamWeb` and `tiersWeb`.
+`teamWeb` and `tiersWeb`, and `pluginsWeb`.
 
 **Computers people connect, the computer program, its downloads and connected accounts are
 standard;** hosting them isn't. They were marked as moving to Compass with cloud computers and apps,

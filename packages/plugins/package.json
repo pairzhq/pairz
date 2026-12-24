@@ -1,0 +1,13 @@
+{
+  "name": "@pairz/plugins",
+  "version": "1.0.0-rc.119",
+  "private": true,
+  "type": "module",
+  "description": "Plugins: a skill, agents, integrations, boards and routines, installed in a space in one step. A Pairz feature.",
+  "exports": {
+    ".": "./mod.ts",
+    "./web": "./web.tsx",
+    "./contract": "./contract.ts",
+    "./folder": "./folder.ts"
+  }
+}

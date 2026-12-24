@@ -283,7 +283,8 @@ beside it (`pairz/features/chat/web`).
   yes.
 - **Product packages,** released with Pairz at its version: `@pairz/work` has `boards` for kanban
   and `documents` for Markdown whose saves are versions that merge. `@pairz/team` lets people make
-  agents (`team`) and pick their models (`tiers`). `@pairz/directory` puts many orgs behind one
+  agents (`team`) and pick their models (`tiers`). `@pairz/plugins` installs agents, skills, boards
+  and routines in a space in one step (`plugins`). `@pairz/directory` puts many orgs behind one
   address. `@pairz/billing` stops an org at what it can spend (`credits`), and takes its payments
   (`stripe`, `stripeWebhook`).
 - **Stores:** `memoryStore`, `sqliteStore` and `postgresStore`. One conformance suite holds them to

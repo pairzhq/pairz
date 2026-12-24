@@ -606,6 +606,15 @@ export function described(registry: Registry): Description {
         ...(def.record === false ? { record: false as const } : {}),
       }]),
     ),
+    events: [
+      ...Object.entries(registry.collections).flatMap(([name, def]) =>
+        def.events === false
+          ? []
+          : ["created", "updated", "deleted"].map((change) => `${name}.${change}`)
+      ),
+      ...["started", "retried", "completed", "failed"].map((state) => `action.${state}`),
+      ...Object.keys(registry.events),
+    ],
     views: Object.keys(registry.views),
     resources: registry.resources,
   };

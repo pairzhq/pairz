@@ -1,0 +1,202 @@
+/**
+ * Installing a plugin on its page, as `pluginsWeb` draws it: opened from its
+ * row, its dialog with its prices and its routines' switch, the Action it
+ * calls, what it says once it's there, and going on after it stopped.
+ */
+import { assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
+import { Window } from "happy-dom";
+import { act, type ReactNode } from "react";
+import type { ViewContext } from "pairz";
+import { ItemsOf } from "pairz/web";
+import { test } from "pairz/testing";
+import type { Install, Listed, Shown } from "@pairz/plugins/contract";
+import { pluginsWeb } from "@pairz/plugins/web";
+
+const view = pluginsWeb.views!["plugins.space"]!;
+
+const listed: Listed = {
+  plugin: "reviews",
+  title: "Reviews",
+  version: "1.0.0",
+  state: "offered",
+  adds: { agents: 2, boards: 1, routines: 1 },
+  charges: true,
+};
+
+const shown = (more: Partial<Shown> = {}): Shown => ({
+  plugin: "reviews",
+  title: "Reviews",
+  version: "1.0.0",
+  state: "offered",
+  manage: true,
+  offered: true,
+  adds: {
+    skills: [],
+    agents: [{ name: "Reader", tools: [] }, { name: "Checker", tools: [] }],
+    boards: [{ name: "Jobs", columns: ["To do", "Done"], fields: [] }],
+    routines: [{ name: "Weekly summary" }],
+  },
+  reaches: {
+    integrations: [{ name: "search", url: "https://s.example.com/mcp", tools: ["find"] }],
+    tools: [],
+    agents: [],
+  },
+  charges: [{ name: "done", title: "A finished review", price: 5, per: "once" }],
+  parts: 5,
+  made: 0,
+  problems: [],
+  ...more,
+});
+
+const stopped: Install = {
+  _id: "reviews@s1",
+  plugin: "reviews",
+  title: "Reviews",
+  version: "1.0.0",
+  digest: "d",
+  scope: "space",
+  space: "s1",
+  by: "person:ana",
+  state: "installing",
+  problem: "No power.",
+  parts: { boards: { jobs: "b1" }, agents: { reader: "reader" } },
+  hashes: {},
+  tried: {},
+  rev: 3,
+  at: "2026-01-01T00:00:00.000Z",
+};
+
+/** Runs in a page of its own (happy-dom), with React drawing in it. */
+async function page(run: (render: (node: ReactNode) => Promise<void>) => Promise<void>) {
+  const window = new Window({ url: "http://localhost/space/s1?tab=plugins" });
+  const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value, writable: true });
+  }
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(document.body.appendChild(document.createElement("main")));
+  try {
+    await run(async (node) => await act(async () => await root.render(node)));
+  } finally {
+    await act(() => root.unmount());
+    await window.happyDOM.close();
+    for (const key of Object.keys(globals)) {
+      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+}
+
+const reads = () => document.body.textContent ?? "";
+
+const press = async (words: string) => {
+  const found = [...document.querySelectorAll("button, a, label")].filter((one) =>
+    one.textContent?.trim() === words || one.getAttribute("aria-label") === words
+  );
+  assertEquals(found.length > 0, true, `a control says "${words}": ${reads()}`);
+  await act(async () => {
+    (found.at(-1) as HTMLElement).click();
+    await Promise.resolve();
+  });
+};
+
+/** The space's plugins as its page shows them, on answers of the test's own. */
+function served(now: { shown: Shown; fails?: boolean }) {
+  const calls: [string, unknown][] = [];
+  const at: { item?: string } = {};
+  const call = <R,>(action: string, input?: unknown): Promise<R> => {
+    calls.push([action, input]);
+    if (action === "plugin.list") return Promise.resolve({ manage: true, plugins: [listed] } as R);
+    if (action === "plugin.get") return Promise.resolve(now.shown as R);
+    if (now.fails) {
+      return Promise.reject(Object.assign(new Error("It stopped."), { code: "invalid" }));
+    }
+    now.shown = shown({
+      state: "installed",
+      made: 5,
+      start: "Paste a review.",
+      answers: { id: "reader", name: "Reader" },
+    });
+    return Promise.resolve({} as R);
+  };
+  const items = {
+    href: (id: string) => `?item=${id}`,
+    open: (id: string) => void (at.item = id),
+    back: () => {},
+  };
+  const drawn = (records: Install[] = []) => {
+    const ctx = {
+      call,
+      hints: { in: "s1", ...(at.item ? { item: at.item } : {}) },
+      db: { collection: () => ({ find: () => ({ value: records }) }) },
+    } as unknown as ViewContext<ReactNode>;
+    return <ItemsOf value={items}>{view({ _id: "s1" }, ctx) as ReactNode}</ItemsOf>;
+  };
+  return { calls, at, drawn };
+}
+
+test("installing one: its row, its screen, its dialog, and what it says once it's there", () =>
+  page(async (render) => {
+    const { calls, at, drawn } = served({ shown: shown() });
+    await render(drawn());
+    assertStringIncludes(reads(), "2 agents, 1 board, and 1 routine");
+    await press("Open Reviews");
+    assertEquals(at.item, "reviews");
+    await render(drawn());
+    await press("Install");
+    // Before anything: what it brings, whom it reaches and what it charges.
+    assertStringIncludes(reads(), "Install Reviews here?");
+    assertStringIncludes(reads(), "Its agents may reach s.example.com.");
+    assertStringIncludes(reads(), "A finished review$5.00 for each one");
+    assertFalse(calls.some(([action]) => action === "plugin.install"));
+    await press("Turn its routines on now");
+    await press("Install");
+    assertEquals(calls.find(([action]) => action === "plugin.install"), ["plugin.install", {
+      plugin: "reviews",
+      space: "s1",
+      running: true,
+    }]);
+    assertStringIncludes(reads(), "Paste a review.");
+    assertStringIncludes(reads(), "Ask Reader");
+    assertFalse(reads().includes("Install Reviews here?"));
+  }));
+
+test("an install that stopped: its parts counted from the live record, why, and going on", () =>
+  page(async (render) => {
+    const now = { shown: shown({ state: "installing", problem: "No power." }), fails: true };
+    const { calls, at, drawn } = served(now);
+    at.item = "reviews";
+    await render(drawn([stopped]));
+    assertStringIncludes(reads(), "2 of 5 parts are here.");
+    assertStringIncludes(reads(), "No power.");
+    await press("Go on");
+    assertStringIncludes(reads(), "It stopped.");
+    now.fails = false;
+    await press("Go on");
+    assertEquals(calls.filter(([action]) => action === "plugin.install").length, 2);
+    assertStringIncludes(reads(), "Ask Reader");
+  }));
+
+test("with no price, nothing reached and no routine, the dialog says only what there is", () =>
+  page(async (render) => {
+    const plain = shown({
+      charges: [],
+      adds: { ...shown().adds, routines: [] },
+      reaches: { integrations: [], tools: [], agents: [] },
+    });
+    const { calls, at, drawn } = served({ shown: plain });
+    at.item = "reviews";
+    await render(drawn());
+    await press("Install");
+    assertStringIncludes(reads(), "Install Reviews here?");
+    assertStringIncludes(reads(), "Nothing of its own.");
+    assertFalse(reads().includes("Turn its routines on"));
+    assertFalse(reads().includes("may reach"));
+    await press("Install");
+    assertEquals(calls.find(([action]) => action === "plugin.install")?.[1], {
+      plugin: "reviews",
+      space: "s1",
+      running: false,
+    });
+  }));

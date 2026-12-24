@@ -127,6 +127,8 @@ export {
   publicCallers,
 } from "./errors.ts";
 export type { Accumulator, Expr, Pipeline, Stage } from "./aggregate.ts";
+/** A filter checked as every store checks it, and whether a value matches one, as Processors' do. */
+export { check as checkFilter, get as valueAt, matches } from "./mongo.ts";
 export {
   type Attributes,
   BUCKETS,

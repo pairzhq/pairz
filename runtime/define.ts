@@ -311,6 +311,8 @@ export type Description = {
   collections: Record<string, { schema: unknown }>;
   /** `record: false`: unrecorded, so nothing of its calls is in the log (a sign-in's). */
   actions: Record<string, { description?: string; input?: unknown; record?: false }>;
+  /** Every type of event there can be: collections' changes, calls' lifecycle, features' own. */
+  events: string[];
   /** The names of the Views features register. */
   views: string[];
   resources: Resources;

@@ -101,6 +101,21 @@
 **For apps:** `/join/…` is now the directory's, where an app with many orgs is served. A stand-in
 for the directory passed to `directoryMember` needs `query` as well as `call` and `describe`.
 
+## Unreleased
+
+### Added
+
+- **Plugins (`@pairz/plugins`).** Things that go together (skills, agents, boards, routines,
+  integrations) are installed in a space in one step. A plugin is a folder of text: `plugin.json`,
+  its skills and its agents. An app offers it in its `plugins` resource, and those who manage a space
+  install it from Toolbox → Plugins, after seeing what it adds, reaches and charges. Each part is
+  made as that person would by hand. Everything wrong with a plugin is said before anything is made,
+  and an install that stops goes on when it's run again. `check(plugin, appOf(runtime.describe()))`
+  says the same in a test. See [plugins](docs/guides/plugins.md).
+- **`runtime.describe()` lists every event type** (`events`): collections' changes, calls' lifecycle
+  and features' own.
+- **`frontMatter` and `parseSkillMd`** (`pairz/features/skills/contract`) read a `SKILL.md`.
+
 ## 1.0.0-rc.119 — 2026-12-23
 
 ### Added

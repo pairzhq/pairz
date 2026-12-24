@@ -1,0 +1,75 @@
+/** Every word plugins' web front end shows, to be changed by the app (`plugins.<key>`). */
+import { defineWords } from "pairz/web/words";
+
+export const PHRASES = {
+  // Its tab, in a space's Toolbox
+  tab: "Plugins",
+  // The list
+  intro: "Agents, skills and boards that go together, added to this space in one step.",
+  emptyTitle: "No plugins to install",
+  empty: "When this app offers plugins, they're listed here.",
+  open: "Open {name}",
+  search: "Search plugins",
+  noMatch: "No plugin matches “{words}”.",
+  couldntLoad: "Couldn't load the plugins",
+  tryAgain: "Try again",
+  failed: "That didn't work. Try again.",
+  // Where one stands
+  offered: "Not installed",
+  installing: "Installing",
+  stopped: "Stopped",
+  installed: "Installed",
+  removing: "Being removed",
+  hasPrices: "Has prices",
+  // What it brings, counted
+  integrations: { one: "{count} integration", other: "{count} integrations" },
+  boards: { one: "{count} board", other: "{count} boards" },
+  uses: { one: "{count} agent of the app's", other: "{count} agents of the app's" },
+  agents: { one: "{count} agent", other: "{count} agents" },
+  skills: { one: "{count} skill", other: "{count} skills" },
+  routines: { one: "{count} routine", other: "{count} routines" },
+  // Its screen
+  by: "By {maker}",
+  version: "Version {version}",
+  install: "Install",
+  goOn: "Go on",
+  progress: "{made} of {parts} parts are here.",
+  managersInstall: "Those who manage this space install plugins in it.",
+  cantInstall: "It can't be installed here",
+  notOffered: "This app doesn't offer it any more. What it added here stays.",
+  ask: "Ask {name}",
+  adds: "What it adds",
+  reaches: "What it reaches",
+  charges: "What it charges",
+  kindAgent: "Agent",
+  kindSkill: "Skill",
+  kindBoard: "Board",
+  kindRoutine: "Routine",
+  kindIntegration: "Outside service",
+  kindTools: "Tools of this app",
+  kindUses: "Agents of this app",
+  boardHas: "Columns: {columns}",
+  boardFields: "Fields: {fields}",
+  routinePaused: "Arrives paused, unless you turn it on as you install.",
+  integrationTools: "Its agents may use: {tools}",
+  connect: "Connect it in Integrations",
+  nothingReached: "Nothing outside this space.",
+  noCharge: "Nothing of its own.",
+  // Prices
+  free: "No charge",
+  perEvent: "{price} each time",
+  perOnce: "{price} for each one",
+  perUse: "{price} for each use by its agents",
+  usual: "the usual price",
+  follows: "Follows what was used",
+  atMost: "at most {max}",
+  // Before installing
+  confirmTitle: "Install {name} here?",
+  confirmNote: "It adds {parts} to this space, as you would by hand. Everyone here can use them.",
+  confirmReaches: "Its agents may reach {services}.",
+  confirmPrices: "It has prices of its own:",
+  turnOn: "Turn its routines on now",
+  turnOnNote: "They run as you.",
+} as const;
+
+export const say = defineWords("plugins", PHRASES);
