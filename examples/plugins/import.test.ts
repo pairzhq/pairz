@@ -389,6 +389,21 @@ test("a registry's server: its tools by name, one it adds waits, and one taken d
     await update({ plugin, space, confirm: "1.0.0-2" });
     assertEquals(await its(), ["echo", "add"]);
 
+    // A key goes where the version that was approved says, and in no header it doesn't.
+    const keyed = async (version: string, headers: Record<string, unknown>[]) => {
+      const url = "https://tickets.example.com/mcp";
+      web.servers[NAME].push(
+        listing(NAME, version, { remotes: [{ type: "streamable-http", url, headers }] }),
+      );
+      await look({ import: id });
+      const { digest } = (await imported({ import: id })).waiting!;
+      const { version: confirm } = await approve({ import: id, digest });
+      await update({ plugin, space, confirm });
+      return (await everything(rt, "mcpServer")).find(({ name }) => name === "tickets")!.header;
+    };
+    assertEquals(await keyed("1.0.1", [{ name: "X-Key", isRequired: true }]), { name: "X-Key" });
+    assertEquals(await keyed("1.0.2", []), undefined);
+
     // A new version at another address is another server: what was named for the old one isn't.
     web.servers[NAME].push(
       listing(NAME, "1.1.0", {

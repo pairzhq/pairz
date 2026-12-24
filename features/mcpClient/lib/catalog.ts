@@ -34,7 +34,7 @@ export type Entry = {
   tools?: string[];
   mode?: McpInstallMode;
   usage?: McpUsage[];
-  header?: McpHeader;
+  header?: McpHeader | null;
   clientId?: string;
   clientSecret?: string;
 };
@@ -90,7 +90,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   const mode = input.mode ?? (before ? modeOf(before) : "each");
   const header = input.header
     ? headerSaid(input.header)
-    : mode === "none"
+    : input.header === null || mode === "none"
     ? undefined
     : before?.header;
   const rekeyed = !!before && !sameHeader(before.header, header);

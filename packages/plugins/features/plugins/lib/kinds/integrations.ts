@@ -91,7 +91,8 @@ export const integrations: PartKind<Its> = {
   // Installed again by its name, it's changed: where the org says yes to each, it waits again.
   async update(ctx, id, part, place) {
     const { name = part.key } = await serverOf(ctx, id) ?? {};
-    await ctx.call("mcp.add", { ...input(part, place), mode: part.said.mode ?? "each", name });
+    const { mode = "each", header = null } = part.said;
+    await ctx.call("mcp.add", { ...input(part, place), mode, header, name });
   },
   remove: (ctx, id) => ctx.call("mcp.remove", { server: id }),
 };

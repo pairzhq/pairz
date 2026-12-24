@@ -37,8 +37,9 @@ export default defineAction({
     usage?: McpUsage[];
     // How it's used: each person signs in (the default), one account for the space, or none.
     mode?: McpInstallMode;
-    // Where the key each person pastes goes, when that isn't `Authorization: Bearer`.
-    header?: McpHeader;
+    // Where the key each person pastes goes, when that isn't `Authorization: Bearer`; null, there
+    // from now on. Unsaid, it stays where it went.
+    header?: McpHeader | null;
     /** @maxLength 500 */
     clientId?: string;
     /** @maxLength 2000 */
