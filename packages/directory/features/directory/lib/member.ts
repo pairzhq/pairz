@@ -12,7 +12,8 @@
  * - **The app's own hosts** (`resources.hosts`, the directory's): a host an
  *   org claimed reaches only its host routes.
  * - **How it reaches the directory** (`resources.directory`): invitations,
- *   who leaves, its name, the hosts and names it claims, and gift codes.
+ *   who leaves, its name, the hosts and names it claims, gift codes, the
+ *   partner whose link brought it, and which plugin versions may set prices.
  * - **Its `/enter`**, which only the directory's handoff opens (see
  *   handlers/enter.ts).
  */
@@ -26,12 +27,14 @@ import {
 } from "pairz";
 import { enterRoute } from "./handlers/enter.ts";
 import { baseOf, sessionOf } from "./http.ts";
+import type { OrgPartner } from "./partners.ts";
+import type { ExactPlugin } from "./plugins.ts";
 import type { OrgInfo } from "./settings.ts";
 import { forget, HANDOFF, plainHost } from "./state.ts";
 
 /** What an org's runtime is given of the directory: `dir`, the directory's runtime, and the org. */
 export function directoryMember(
-  dir: Pick<Runtime, "call" | "describe">,
+  dir: Pick<Runtime, "call" | "query" | "describe">,
   org: Pick<OrgInfo, "id" | "name" | "kind">,
 ): Feature {
   const resources = dir.describe().resources;
@@ -97,6 +100,20 @@ export function directoryMember(
         /** Whether the org may claim a name: nobody's, or its own already. */
         nameFree: (name: string) =>
           ask<{ free: boolean }>("host.free", { host: `${name}.*` }).then((r) => r.free),
+        /**
+         * The partner whose link brought this org (its name, title, default plugin, approved
+         * plugins and terms), or null. Asked of the directory each time, never kept, so a
+         * payment goes by the terms as they stand. Its terms are for the app's own code: an
+         * Action that answers people leaves them out.
+         */
+        partner: (): Promise<OrgPartner | null> =>
+          dir.query<OrgInfo | null>("org.info", { org: org.id }).then((o) => o?.partner ?? null),
+        /**
+         * Whether an exact version of a plugin is approved, to set prices: asked each time, since
+         * an approval may be taken back.
+         */
+        pluginApproved: ({ plugin, version, hash }: ExactPlugin) =>
+          dir.query<boolean>("pluginVersion.approved", { plugin, version, hash }),
         /** A gift code's credits, for this org. */
         claimCode: (code: string, person: string) =>
           ask<{ id: string; amount: number; expires?: string; note?: string }>("code.claim", {

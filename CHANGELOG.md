@@ -82,6 +82,25 @@
 - Agents in a space are offered one more tool, `update_board`, which counts towards
   `toolSearch.above`.
 
+## Unreleased
+
+### Added
+
+- **Partners and their links** (`@pairz/directory`). Staff make an org a partner in the console's
+  new Partners tab, with a link of its own, `/join/<name>`. Whoever signs up from it gets a personal
+  org that's the partner's, and so is the first team org they make. That's saved as the org is made
+  and never changes. An org's runtime asks who brought it, with the plugin to start from, the
+  plugins approved and the share agreed: `resources.directory.partner()`. An app may set the share
+  new partners start with (`directory.partners.terms`); Pairz has none of its own. New Actions:
+  `partner.create`, `partner.change`, `partner.end`, `partner.list`; `org.create` takes `partner`.
+- **Approving a plugin's prices** (`@pairz/directory`). Staff approve one exact version of a plugin
+  to set prices, by the hash of its content, in the console's new Plugins tab, and can take it back.
+  An org's runtime asks `resources.directory.pluginApproved({ plugin, version, hash })`. New
+  Actions: `pluginVersion.approve`, `pluginVersion.withdraw`, `pluginVersion.list`.
+
+**For apps:** `/join/…` is now the directory's, where an app with many orgs is served. A stand-in
+for the directory passed to `directoryMember` needs `query` as well as `call` and `describe`.
+
 ## 1.0.0-rc.119 — 2026-12-23
 
 ### Added

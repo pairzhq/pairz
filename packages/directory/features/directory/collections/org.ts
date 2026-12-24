@@ -6,6 +6,8 @@
  * `summary` is what the org last reported, for the platform console.
  */
 import { defineCollection } from "pairz";
+import { toldOf } from "../lib/partners.ts";
+import type { Partner } from "./partner.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface OrgFields {
@@ -16,6 +18,8 @@ interface OrgFields {
   placement: { schema: string; [field: string]: unknown };
   // A suspended org lets nobody in.
   suspended?: boolean;
+  // The partner whose link brought it (its link's name): said as it's made, never changed.
+  partner?: string;
   summary?: {
     people?: number;
     spaces?: number;
@@ -31,18 +35,23 @@ interface OrgFields {
 export type Org = OrgFields & { _id: string };
 
 export default defineCollection<OrgFields>({
-  indexes: [["by"]],
+  indexes: [["by"], ["partner"]],
   queries: {
     /**
-     * An org as the directory opens it (its name, kind, placement, and
-     * whether it's suspended), or null. The system's: the directory's routes
-     * ask it for every request they forward, and the app, to open an org.
+     * An org as the directory opens it (its name, kind, placement, whether
+     * it's suspended, and the partner that brought it, as that stands now),
+     * or null. The system's: the directory's routes ask it for every request
+     * they forward, and the app, to open an org.
      */
     info: {
-      description: "An org as the directory opens it: its name, kind, placement, if suspended",
+      description:
+        "An org as the directory opens it: its name, kind, placement, if suspended, its partner",
       // Its params untyped: a type would give the query an `input` it has never had.
-      run: async (orgs, params) => {
+      run: async (orgs, params, ctx) => {
         const found = await orgs.findOne({ _id: String((params as { org: string }).org ?? "") });
+        const partner = found?.partner
+          ? await ctx.db.collection<Partner>("partner").findOne({ _id: found.partner })
+          : null;
         return found
           ? {
             id: found._id,
@@ -50,6 +59,7 @@ export default defineCollection<OrgFields>({
             kind: found.kind,
             placement: found.placement,
             ...(found.suspended ? { suspended: true } : {}),
+            ...(partner ? { partner: toldOf(partner) } : {}),
           }
           : null;
       },

@@ -1,6 +1,8 @@
 /**
  * Staff's Actions (`org.list`, `org.suspend`, `org.rename`, `org.place`,
- * `org.delete`, `code.list`, `code.create`, `code.revoke`): who may ask.
+ * `org.delete`, `code.list`, `code.create`, `code.revoke`, `partner.list`,
+ * `partner.create`, `partner.change`, `partner.end`, `pluginVersion.list`,
+ * `pluginVersion.approve`, `pluginVersion.withdraw`): who may ask.
  * Staff's console calls them from the page, over the directory's REST API, as
  * the staff member signed in; trusted code (the directory's own, an org's
  * runtime, tests) calls them as the system, as before.

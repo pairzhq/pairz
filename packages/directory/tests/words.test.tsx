@@ -12,7 +12,7 @@ import { test } from "pairz/testing";
 import type { ViewContext } from "pairz";
 import { setWords } from "pairz/web/words";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
-import type { ConsoleOrg, GiftCode, Orgs } from "../web.tsx";
+import type { ApprovedPlugin, ConsoleOrg, ConsolePartner, GiftCode, Orgs } from "../web.tsx";
 import {
   codeStatus,
   dayOf,
@@ -20,6 +20,7 @@ import {
   newCodeOf,
   statusOf,
 } from "../features/directory/lib/web/codes.ts";
+import { partnerAsked, type PartnerForm } from "../features/directory/lib/web/partners.ts";
 import { standingName } from "../features/directory/lib/web/lists.ts";
 import { orgView } from "../features/directory/lib/web/org.tsx";
 import { NewOrg, orgsPalette, OrgSwitcher } from "../features/directory/lib/web/switcher.tsx";
@@ -38,6 +39,16 @@ import {
   Row as CodeRow,
   ShownOnce,
 } from "../features/directory/lib/web/console-codes.tsx";
+import {
+  EndPartner,
+  PartnerDialog,
+  PartnerRow,
+} from "../features/directory/lib/web/console-partners.tsx";
+import {
+  ApproveVersion,
+  VersionRow,
+  WithdrawVersion,
+} from "../features/directory/lib/web/console-plugins.tsx";
 import { say } from "../features/directory/lib/web/words.ts";
 import { wordsDoc } from "./words.ts";
 
@@ -101,6 +112,28 @@ const code = (more: Partial<GiftCode> = {}): GiftCode => ({
   ...more,
 } as GiftCode);
 
+const partner = (more: Partial<ConsolePartner> = {}): ConsolePartner => ({
+  partner: "lee",
+  org: "acme",
+  orgName: "Acme",
+  title: "Lee",
+  plugin: "reviews",
+  plugins: [{ name: "reviews", version: "1.0.0" }, { name: "notes" }],
+  terms: { percent: 12.5, keep: 2 },
+  brought: 2,
+  by: "sam",
+  at,
+  ...more,
+});
+
+const version: ApprovedPlugin = {
+  plugin: "reviews",
+  version: "1.0.0",
+  hash: "ab".repeat(32),
+  by: "sam",
+  at,
+};
+
 const doing = (what: Doing["what"], org = consoleOrg()): Doing => ({ what, org });
 const noop = () => {};
 
@@ -145,7 +178,9 @@ function draw(): string {
     orgView(null, ctx({}, {})),
     consoleView(null, ctx({ query: {} })),
     consoleView(null, ctx({ query: { tab: "codes" } })),
-    <Row org={consoleOrg()} here inAsStaff onDo={noop} />,
+    consoleView(null, ctx({ query: { tab: "partners" } })),
+    consoleView(null, ctx({ query: { tab: "plugins" } })),
+    <Row org={consoleOrg({ partner: "lee" })} here inAsStaff onDo={noop} />,
     <Row
       org={consoleOrg({ kind: "personal", suspended: true, summary: undefined })}
       here={false}
@@ -171,6 +206,21 @@ function draw(): string {
     <NewCode open close={noop} onMade={noop} />,
     <ShownOnce made={{ code: "ABCD-EFGH", amount: 25 }} close={noop} />,
     <Revoke code={code()} close={noop} onDone={noop} />,
+    <PartnerRow partner={partner()} origin="https://x" onChange={noop} onEnd={noop} />,
+    <PartnerRow
+      partner={partner({ ended: at, plugin: undefined, plugins: [], terms: { percent: 5 } })}
+      origin="https://x"
+      onChange={noop}
+      onEnd={noop}
+    />,
+    <PartnerDialog open orgs={[consoleOrg()]} close={noop} onDone={noop} />,
+    <PartnerDialog open partner={partner()} orgs={[]} close={noop} onDone={noop} />,
+    <VersionRow version={version} onWithdraw={noop} />,
+    <VersionRow version={{ ...version, withdrawn: at, withdrawnBy: "kim" }} onWithdraw={noop} />,
+    <ApproveVersion open close={noop} onDone={noop} />,
+    <WithdrawVersion version={version} close={noop} onDone={noop} />,
+    <EndPartner partner={partner()} close={noop} onDone={noop} />,
+    <EndPartner partner={partner({ ended: at })} close={noop} onDone={noop} />,
   );
   return parts.map((node) => renderToStaticMarkup(<>{node}</>)).join("\n")
     .replace(/<style[\s\S]*?<\/style>/g, "");
@@ -192,6 +242,18 @@ function sayings(): string {
     standingName({ role: null, staff: true }),
     (["waiting", "claimed", "revoked", "expired"] as const).map((s) => statusOf(s).label),
     newCodeOf({ amount: "nope", expires: "", until: "", note: "" }),
+    ...(["org", "partner", "title", "percent", "keep"] as const).map((wrong) => {
+      const form: PartnerForm = {
+        partner: "lee",
+        org: "acme",
+        title: "Lee",
+        plugins: "",
+        plugin: "",
+        percent: "5",
+        keep: "",
+      };
+      return partnerAsked({ ...form, [wrong]: wrong === "keep" ? "-1" : "" });
+    }),
   ], (key, value) => ["key", "keywords", "icon", "tone"].includes(key) ? undefined : value);
 }
 
@@ -208,6 +270,11 @@ test("with every word replaced, no English of the directory's front end is left"
         "deleteForGood",
         "takeItBack",
         "notShownAgain",
+        "partners",
+        "makePartner",
+        "endAbout",
+        "pluginsAbout",
+        "withdrawAbout",
       ]
     ) assert(markup.includes(`«shell.${key}»`), key);
     assertEquals(englishLeft(sayings(), "shell"), []);
@@ -230,6 +297,9 @@ test("with none given, the directory's front end says what the shell always did"
       "Take it back",
       "Delete for good",
       "Credits lapse",
+      "Make the partner",
+      "of what its orgs pay",
+      "End the link",
     ]
   ) assertStringIncludes(markup, phrase);
   for (const phrase of ["Organization settings", "About this organization", "All orgs (console)"]) {

@@ -1,6 +1,7 @@
 /**
  * `org.delete` `{ org, confirm? }`: forgets an org: it, who belonged, its
- * invitations and hosts. Platform staff, from the console (see
+ * invitations and hosts; a partner's link ends with its org, the orgs it
+ * brought keeping whose they are. Platform staff, from the console (see
  * lib/staff.ts), drop its rows first (the app's `operations.drop`, the org
  * closed): nothing of it is kept, so they type its exact name (`confirm`),
  * and any other is refused. Trusted code drops them apart.
@@ -24,6 +25,10 @@ export default defineAction({
       await tx.db.collection("membership").deleteMany({ org: input.org });
       await tx.db.collection("invite").deleteMany({ org: input.org });
       await tx.db.collection("orgHost").deleteMany({ org: input.org });
+      await tx.db.collection("partner").updateMany(
+        { org: input.org, ended: { $exists: false } },
+        { $set: { ended: new Date().toISOString() } },
+      );
       await tx.db.collection("org").deleteOne({ _id: input.org });
     });
     forget(ctx.resources, { org: input.org });

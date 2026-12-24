@@ -1,7 +1,7 @@
 /**
  * `org.list` `{ limit?, skip? }`: every org, newest first, with what each last
- * reported (its people, spaces, when it was last active), where its rows live
- * and whether it's suspended. Platform staff, for the console (see
+ * reported (its people, spaces, when it was last active), where its rows live,
+ * whether it's suspended and the partner that brought it. Platform staff, for the console (see
  * lib/staff.ts); trusted code too.
  */
 import { defineAction } from "pairz";
@@ -31,6 +31,7 @@ export default defineAction({
         placement: o.placement,
         members: members.get(o._id) ?? 0,
         ...(o.suspended ? { suspended: true } : {}),
+        ...(o.partner ? { partner: o.partner } : {}),
         ...(o.summary ? { summary: o.summary } : {}),
         at: o.at,
       })),

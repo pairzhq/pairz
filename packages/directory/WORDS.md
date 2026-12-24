@@ -23,9 +23,23 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.actions` | Actions |
 | `shell.active` | Active |
 | `shell.allOrgsConsole` | All orgs (console) |
+| `shell.approve` | Approve |
+| `shell.approveAbout` | Its prices decide what customers pay: read them first. |
+| `shell.approvedBy` | Approved by {who} {time} |
+| `shell.approvedFor` | Approved: {plugins} |
+| `shell.approvedPlugins` | Approved plugins |
+| `shell.approvedPluginsHint` | One on each line. Add @ and a version to approve only that one. |
+| `shell.approveVersion` | Approve a version |
+| `shell.appsDefault` | The app's own |
 | `shell.atMost` | At most {count} characters |
+| `shell.broughtBy` | from {partner} |
+| `shell.broughtByAbout` | The partner whose link brought this org |
 | `shell.cancel` | Cancel |
 | `shell.cantUndo` | This can't be undone |
+| `shell.changePartner` | Change |
+| `shell.changePartnerAbout` | Its link and its org stay as they are. A new share counts for payments from now on. |
+| `shell.changePartnerTitle` | Change {title} |
+| `shell.chooseAnOrg` | Choose an organization |
 | `shell.chooseOrg` | Choose one from the switcher at the top of the sidebar. |
 | `shell.claimBy` | Claim by |
 | `shell.claimedBy` | by {org}, {day} |
@@ -40,18 +54,27 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.consoleAbout` | Every org on this app: what each last reported, where its rows live, and what you can do about it. Nothing here reads an org's content. |
 | `shell.consoleShows` | What the console shows |
 | `shell.consoleTitle` | Console |
+| `shell.contentHash` | Content hash |
+| `shell.contentHashHint` | Of everything in this version, so nothing changed since passes for it. |
 | `shell.continueAs` | Continue as {role} |
 | `shell.copyCode` | Copy the code |
+| `shell.copyHash` | Copy the hash |
+| `shell.copyLink` | Copy the link |
 | `shell.copyOrgId` | Copy the org's id |
 | `shell.createNamed` | Create “{name}” |
 | `shell.createOrg` | Create organization |
 | `shell.credits` | Credits |
 | `shell.decline` | Decline |
 | `shell.declineOrgInvite` | Decline {name}'s invitation |
+| `shell.defaultPlugin` | New orgs start with |
+| `shell.defaultPluginHint` | One of the approved plugins. |
 | `shell.deleteAbout` | Everything in it goes: its people's memberships, spaces, conversations, agents, files and usage. Its people are signed out of it at once. Export its rows first if you may need them. |
 | `shell.deleteForGood` | Delete for good |
 | `shell.deleteMore` | Delete for good… |
 | `shell.deleteTitle` | Delete {name} for good? |
+| `shell.endAbout` | It brings nobody new from now: whoever follows it signs up as if there were no link. The orgs it brought stay this partner's, with the same share. |
+| `shell.endLink` | End the link |
+| `shell.endTitle` | End {title}'s link? |
 | `shell.enterAsStaff` | Enter as staff |
 | `shell.enteringAsStaff` | Entering as staff |
 | `shell.exportFirst` | Export its rows (SQL) first |
@@ -83,6 +106,8 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.join` | Join |
 | `shell.joinNamed` | Join {name} |
 | `shell.justYou` | Just you |
+| `shell.keepFirst` | Kept first |
+| `shell.keepHint` | Of each payment, before the share. Empty: nothing. |
 | `shell.keptIt` | Done, I've kept it |
 | `shell.keysAcceptOrgInvite` | invitation accept organization |
 | `shell.keysConsole` | staff console platform suspend |
@@ -97,7 +122,10 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.liftAbout` | Its people can go in again, as before. Nothing in it changed while it was suspended. |
 | `shell.liftMore` | Lift the suspension… |
 | `shell.liftTitle` | Lift the suspension of {name}? |
+| `shell.linkName` | Link |
+| `shell.linkNameHint` | Letters, digits and hyphens. It can't be changed later. |
 | `shell.makeCode` | Make a {amount} code |
+| `shell.makePartner` | Make the partner |
 | `shell.makeTheCode` | Make the code |
 | `shell.moreOf` | {name}: more |
 | `shell.moveAbout` | For big orgs: gives it a schema of its own, so its load and its rows stand apart from the shared pool. |
@@ -114,10 +142,14 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.newOrgMore` | New organization… |
 | `shell.newOrgNameHint` | Usually your team's or company's name. You can change it later. |
 | `shell.newOrgPlaceholder` | e.g. Acme |
+| `shell.newPartner` | New partner |
 | `shell.newSchema` | New schema |
 | `shell.noCodes` | No gift codes yet |
 | `shell.noCodesAbout` | A gift code gives whoever claims it credits for their org. |
 | `shell.noMatch` | No organization matches |
+| `shell.noneApproved` | No plugins approved |
+| `shell.noPartners` | No partners yet |
+| `shell.noPartnersAbout` | A partner is an org with a link. Whoever signs up from it is counted as theirs. |
 | `shell.notePlaceholder` | Conference, November |
 | `shell.nothingMatches` | Nothing matches “{search}” |
 | `shell.nothingToSet` | Nothing to set here |
@@ -127,6 +159,8 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.notShownAgain` | This won't be shown again |
 | `shell.notShownAgainAbout` | Only a fingerprint of it is kept, so nobody can look it up later. Copy it now. If it's lost, take this one back and make another. |
 | `shell.notYet` | Not yet |
+| `shell.noVersions` | No versions approved yet |
+| `shell.noVersionsAbout` | A plugin's prices count only once its exact version is approved here. |
 | `shell.nowIn` | Now in |
 | `shell.nowLivesIn` | {name} now lives in “{schema}”. |
 | `shell.oneOrg` | One organization here |
@@ -139,29 +173,58 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.orgAboutStaff` | You're here as platform staff: what you do is on {name}'s record. |
 | `shell.organization` | Organization |
 | `shell.organizations` | Organizations |
+| `shell.orgsBrought` | one: {count} org brought / other: {count} orgs brought |
 | `shell.orgSection` | {name}: {section} |
 | `shell.orgSettings` | Organization settings |
 | `shell.orgSettingsOf` | {name}'s settings |
+| `shell.partnerEnded` | Link ended |
+| `shell.partnerOrg` | The partner's org |
+| `shell.partnerOrgHint` | Its owners and admins are the partner. |
+| `shell.partners` | Partners |
+| `shell.partnersAbout` | Orgs that bring people here by a link of their own. An org made from a partner's link starts with that partner's plugin, and stays that partner's. |
+| `shell.partnersCount` | one: {count} partner, the newest first / other: {count} partners, the newest first |
+| `shell.partnerSince` | · since {time} |
+| `shell.partnerTitle` | Shown as |
+| `shell.partnerTitleHint` | What people who come from the link see it called. |
+| `shell.partnerWorks` | Link works |
 | `shell.people` | People |
+| `shell.percentHint` | Of each payment its orgs make. |
+| `shell.percentOf` | Share |
 | `shell.personal` | Personal |
 | `shell.personalOrg` | Personal org |
 | `shell.placement` | Placement |
+| `shell.pluginName` | Plugin |
+| `shell.plugins` | Plugins |
+| `shell.pluginsAbout` | The plugin versions that may set prices. Each approval is for one version exactly as it was read: anything changed in it needs another. |
 | `shell.refresh` | Refresh |
 | `shell.rename` | Rename |
 | `shell.renamedTo` | Renamed to “{name}”. |
 | `shell.renameMore` | Rename… |
 | `shell.renameOrg` | Rename organization |
 | `shell.renameOrgAbout` | Its people see the new name at once, everywhere. |
+| `shell.reopenAbout` | Whoever follows it from now is counted as this partner's again. |
+| `shell.reopenLink` | Open it again |
+| `shell.reopenTitle` | Open {title}'s link again? |
 | `shell.sameSchema` | That's where it is now. |
+| `shell.saveChanges` | Save |
 | `shell.sayDollars` | Say how many dollars of credits. |
+| `shell.sayKeep` | Say how many dollars are kept first. |
+| `shell.sayPartnerName` | Name the link. |
+| `shell.sayPartnerOrg` | Choose the partner's organization. |
+| `shell.sayPartnerTitle` | Say what it's shown as. |
+| `shell.sayPercent` | Say its share, from 0 to 100. |
 | `shell.schemaRule` | Lowercase letters, digits and _, starting with a letter. |
 | `shell.searchOrgs` | Search organizations |
 | `shell.searchPlaceholder` | Search by name, id, schema or maker |
+| `shell.share` | {percent} of what its orgs pay |
+| `shell.shareKeeping` | {percent} of what its orgs pay, after the first {keep} of each payment |
 | `shell.signedInAs` | Signed in as {who} |
 | `shell.spaces` | Spaces |
 | `shell.staff` | Staff |
 | `shell.staffAccess` | Staff access |
 | `shell.staffLine` | You're in this org as platform staff: what you do is on its record. |
+| `shell.startsWith` | Starts with {plugin} |
+| `shell.startsWithDefault` | Starts with the app's own |
 | `shell.status` | Status |
 | `shell.suspend` | Suspend |
 | `shell.suspendAbout` | Nobody but staff goes in until you lift it: its people see that it's suspended. Nothing in it is changed or deleted. |
@@ -187,9 +250,17 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.tryAgain` | Try again |
 | `shell.typeToConfirm` | Type {name} to confirm |
 | `shell.unsupported` | This app doesn't do that yet. ({reason}) |
+| `shell.version` | Version |
+| `shell.versionApproved` | Approved |
+| `shell.versionsCount` | one: {count} version, the newest first / other: {count} versions, the newest first |
+| `shell.versionWithdrawn` | Taken back |
 | `shell.whatFor` | What it's for |
 | `shell.whatForHint` | Whoever claims it sees this in their history. |
 | `shell.whichOrgs` | Which organizations |
+| `shell.withdrawAbout` | From now this version isn't approved for any organization that asks. It can be approved again later. |
+| `shell.withdrawApproval` | Take back |
+| `shell.withdrawnBy` | Taken back by {who} {time} |
+| `shell.withdrawTitle` | Take back the approval of {plugin} {version}? |
 | `shell.yourCode` | Your {amount} gift code |
 | `shell.youreHere` | You're here |
 | `shell.youreIn` | You're in {name} |

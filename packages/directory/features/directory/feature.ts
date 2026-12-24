@@ -6,7 +6,8 @@
  * invitations to orgs by email, where each org lives, the hosts orgs claimed
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
- * platform staff.
+ * platform staff; the partners whose links bring people to the app; and the
+ * plugin versions staff approved to set prices.
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
@@ -27,11 +28,15 @@
  *
  * Its own: `GET /orgs`, `POST /orgs`, `POST /orgs/enter`, `POST
  * /orgs/invites/answer` (lib/handlers/orgs.ts), `POST /signout` out of every
- * org (lib/handlers/signout.ts), and staff's download of an org's rows, `GET
+ * org (lib/handlers/signout.ts), a partner's link, `GET /join/<partner>`,
+ * which remembers who brought someone until they make an org
+ * (lib/handlers/join.ts), and staff's download of an org's rows, `GET
  * /console/orgs/<id>/export` (lib/handlers/console.ts). Staff's console calls
  * the rest as the staff member, over the directory's REST API (`org.list`,
  * `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
- * `code.create`, `code.revoke`: see lib/staff.ts). People sign in at the
+ * `code.create`, `code.revoke`, `partner.list`, `partner.create`,
+ * `partner.change`, `partner.end`, `pluginVersion.list`,
+ * `pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
  * directory, with its features' routes (`/signin/google`, `/signin/dev`); its
  * session is identity's, in the `dir` cookie (`__Host-dir` wherever it's
  * Secure); which org a browser is in, `org`; each org's session, `s_<org>`.
@@ -64,6 +69,7 @@ import {
   resolveRoute,
 } from "./lib/handlers/forward.ts";
 import { answerInviteRoute, enterOrgRoute, orgsRoute } from "./lib/handlers/orgs.ts";
+import { joinRoute } from "./lib/handlers/join.ts";
 import { signOutRoute } from "./lib/handlers/signout.ts";
 
 // Its Routes stay here, all of them: a bare `*` and a host (`*://*:*/*`) can't be file names.
@@ -73,6 +79,7 @@ export default {
     "/orgs": orgsRoute,
     "/orgs/enter": enterOrgRoute,
     "/orgs/invites/answer": answerInviteRoute,
+    "/join/*": joinRoute,
     // Out of every org, in place of identity's own.
     "/signout": signOutRoute,
     "/console/orgs/:org/export": exportRoute,

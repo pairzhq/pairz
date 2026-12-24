@@ -2,7 +2,7 @@
 
 Many orgs behind one address, for [Pairz](https://github.com/pairzhq/pairz): who signs in, which
 orgs each belongs to, invitations to orgs by email, where each org lives, the hosts orgs claimed,
-and platform staff. An app that serves one org doesn't need it.
+partners whose links bring people, and platform staff. An app that serves one org doesn't need it.
 
 ```sh
 npm install @pairz/directory pairz          # Node 24+, Bun
@@ -65,10 +65,10 @@ the rest from `@pairz/directory/contract`, which loads none of the browser's. Th
 [`themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.98/scripts/themes-to-features.ts)
 moves an app's imports of it.
 
-Its collections are `org`, `membership`, `invite`, `staff`, `orgHost` and `creditCode`; its cookies,
-`dir` (`__Host-dir`), `org` and `s_<org>`. The roles in an org (owner, admin, member, guest) are the
-spaces feature's, in each org. Its front end's words keep the keys they had in the web shell
-(`shell.<key>`): see
+Its collections are `org`, `membership`, `invite`, `staff`, `orgHost`, `creditCode`, `partner` and
+`pluginVersion`; its cookies, `dir` (`__Host-dir`), `org`, `s_<org>` and `partner`. The roles in an
+org (owner, admin, member, guest) are the spaces feature's, in each org. Its front end's words keep
+the keys they had in the web shell (`shell.<key>`): see
 [WORDS.md](https://github.com/pairzhq/pairz/blob/main/packages/directory/WORDS.md).
 
 Through 1.0.0-rc.32 this was `directory` in `pairz/plugins/access`, its browser half in
@@ -80,9 +80,20 @@ imports change, and the page adds `directoryWeb`. See
 
 Staff's console (`/console`) calls the directory's Actions over its REST API, as the staff member
 signed in (`org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
-`code.create`, `code.revoke`); only an org's rows, as SQL, download from a route
-(`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…` and `/console/codes…` were
-routes that called those Actions as the system.
+`code.create`, `code.revoke`, `partner.list`, `partner.create`, `partner.change`, `partner.end`,
+`pluginVersion.list`, `pluginVersion.approve`, `pluginVersion.withdraw`); only an org's rows, as
+SQL, download from a route (`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…`
+and `/console/codes…` were routes that called those Actions as the system.
+
+**Partners.** Staff make an org a partner, with a link, `/join/<name>`. The orgs made by whoever
+follows it are that partner's for good, and each org's runtime can ask which partner brought it and
+what it starts with. See
+[Partners and their links](https://github.com/pairzhq/pairz/blob/main/docs/guides/many-orgs.md#partners-and-their-links).
+
+**Plugin versions that may set prices.** Staff approve one exact version of a plugin at a time, by
+the hash of its content. An org's runtime asks `resources.directory.pluginApproved({ plugin,
+version, hash })` before it takes a plugin's prices. See
+[Approving a plugin's prices](https://github.com/pairzhq/pairz/blob/main/docs/guides/many-orgs.md#approving-a-plugins-prices).
 
 A limit: `org.place` and `org.delete` close the org's runtime, and forget what's cached of it, in
 the process that runs them, so run the directory's executors in-process (not remote executors) when

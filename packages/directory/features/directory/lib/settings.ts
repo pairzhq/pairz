@@ -4,6 +4,8 @@
  * - `pool`: the schema new orgs share ("orgs" by default; a big org is
  *   placed apart by changing its placement);
  * - `staff`: the emails of platform staff to start with;
+ * - `partners`: what a new partner starts from (`terms`, its share), unless
+ *   staff say otherwise. The app's: there's none here;
  * - `orgs`: the orgs' runtimes (`runtimes(open)`, the runtime's pool), the
  *   app's: each opened with the org's own store and features, and
  *   `directoryMember(dir, org)`. The directory's routes forward to them;
@@ -15,14 +17,17 @@
  *   The directory closes the org first where it must.
  */
 import type { ReadContext, Runtimes } from "pairz";
+import type { OrgPartner, PartnerTerms } from "./partners.ts";
 
-/** An org as the directory opens it: its name, its kind, where its rows live. */
+/** An org as the directory opens it: its name, its kind, where its rows live, who brought it. */
 export type OrgInfo = {
   id: string;
   name: string;
   kind: "personal" | "team";
   placement: { schema: string };
   suspended?: true;
+  /** The partner whose link brought it, as the partner stands now. */
+  partner?: OrgPartner;
 };
 
 /** What staff may do to an org's rows: the app's, as its stores know where they live. */
@@ -40,6 +45,8 @@ export type DirectorySettings = {
   pool?: string;
   /** The emails of platform staff to start with. */
   staff?: string[];
+  /** The share a new partner gets unless staff say another; none: staff say each one's. */
+  partners?: { terms?: PartnerTerms };
   /**
    * The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and
    * `directoryMember(dir, org)`: the directory's routes forward to them.

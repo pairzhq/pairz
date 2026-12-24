@@ -20,7 +20,10 @@
  *   and `deleteOrg(id, name)` (its exact name, which the console asks for,
  *   confirms it). An app that doesn't do one says so (`unsupported`). Gift
  *   codes: `giftCodes()`, `createGiftCode(...)` (the code itself, this once)
- *   and `revokeGiftCode(id)`. Someone who isn't platform staff is refused
+ *   and `revokeGiftCode(id)`. Partners: `partners()`, `createPartner(...)`,
+ *   `changePartner(...)` and `endPartner(partner, ended)`. Plugin versions
+ *   approved to set prices: `approvedPlugins()`, `approvePlugin(...)` and
+ *   `withdrawPlugin(hash)`. Someone who isn't platform staff is refused
  *   (`forbidden`).
  *
  * It's the page's own HTTP, same origin, with the cookies the directory set:
@@ -32,7 +35,11 @@
 import { useSyncExternalStore } from "react";
 import { onOrgsChanged } from "pairz/features/web-shell/contract";
 import type { Client } from "pairz/web";
+import type { PartnerPlugin, PartnerTerms } from "../partners.ts";
+import type { ExactPlugin } from "../plugins.ts";
 import { sayOrg } from "./words.ts";
+
+export type { ExactPlugin, PartnerPlugin, PartnerTerms };
 
 export type Org = { id: string; name: string; kind: "personal" | "team"; suspended?: true };
 
@@ -66,6 +73,8 @@ export type ConsoleOrg = Org & {
   members: number;
   placement: { schema: string };
   summary?: { people?: number; spaces?: number; active?: string; at?: string };
+  /** The partner whose link brought it (its link's name). */
+  partner?: string;
   at: string;
 };
 
@@ -403,4 +412,74 @@ export async function createGiftCode(
 /** Takes back a gift code nobody has claimed. */
 export async function revokeGiftCode(id: string): Promise<void> {
   await ask("code.revoke", { id });
+}
+
+/** What staff say of a partner; a default plugin is one of `plugins`. */
+export type PartnerSaid = { title: string; plugin?: string; plugins?: PartnerPlugin[] };
+
+/** A partner as staff's console lists it. */
+export type ConsolePartner = {
+  /** Its link's name: `/join/<partner>`. */
+  partner: string;
+  /** The org that's the partner, and its name while there's one. */
+  org: string;
+  orgName?: string;
+  title: string;
+  plugin?: string;
+  plugins: PartnerPlugin[];
+  terms: PartnerTerms;
+  /** How many orgs its link brought. */
+  brought: number;
+  /** When its link ended; none: it works. */
+  ended?: string;
+  by: string;
+  at: string;
+};
+
+/** Every partner, newest first, and the app's own terms a new one starts from, if it has any. */
+export function partners(): Promise<{ partners: ConsolePartner[]; terms?: PartnerTerms }> {
+  return ask("partner.list");
+}
+
+/** Makes an org a partner, with its link; no `terms`: the app's own. */
+export async function createPartner(
+  partner: PartnerSaid & { partner: string; org: string; terms?: PartnerTerms },
+): Promise<void> {
+  await ask("partner.create", partner);
+}
+
+/** What a partner is from now on, whole; its link's name and its org never change. */
+export async function changePartner(
+  partner: PartnerSaid & { partner: string; terms: PartnerTerms },
+): Promise<void> {
+  await ask("partner.change", partner);
+}
+
+/** Ends a partner's link, or opens it again; the orgs it brought stay its orgs. */
+export async function endPartner(partner: string, ended: boolean): Promise<void> {
+  await ask("partner.end", { partner, ended });
+}
+
+/** An exact version of a plugin staff approved to set prices, as their console lists it. */
+export type ApprovedPlugin = ExactPlugin & {
+  by: string;
+  at: string;
+  /** Who took the approval back, and when; none: it stands. */
+  withdrawn?: string;
+  withdrawnBy?: string;
+};
+
+/** The plugin versions approved to set prices, newest first, those taken back too. */
+export async function approvedPlugins(): Promise<ApprovedPlugin[]> {
+  return (await ask<{ versions: ApprovedPlugin[] }>("pluginVersion.list")).versions;
+}
+
+/** Approves an exact version of a plugin to set prices. */
+export async function approvePlugin(version: ExactPlugin): Promise<void> {
+  await ask("pluginVersion.approve", { ...version });
+}
+
+/** Takes an approval back, by the version's hash. */
+export async function withdrawPlugin(hash: string): Promise<void> {
+  await ask("pluginVersion.withdraw", { hash });
 }

@@ -11,15 +11,23 @@
  */
 export {
   answerOrgInvite,
+  approvedPlugins,
+  type ApprovedPlugin,
+  approvePlugin,
   arrived,
   asStaff,
+  changePartner,
   type ConsoleOrg,
   consoleOrgs,
+  type ConsolePartner,
   createGiftCode,
   createOrg,
+  createPartner,
   currentOrg,
   deleteOrg,
+  endPartner,
   enterOrg,
+  type ExactPlugin,
   exportOrgUrl,
   type GiftCode,
   giftCodes,
@@ -30,6 +38,7 @@ export {
   orgName,
   type Orgs,
   type OrgsState,
+  partners,
   reenter,
   refreshOrgs,
   revokeGiftCode,
@@ -37,5 +46,6 @@ export {
   updateOrg,
   useOrgs,
   useSwitching,
+  withdrawPlugin,
 } from "./lib/web/orgs.ts";
 export { openNewOrg, useShellOrgs } from "./lib/web/switcher.tsx";

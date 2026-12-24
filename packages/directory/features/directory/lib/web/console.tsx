@@ -7,8 +7,10 @@
  * from its menu renaming it, suspending it (nobody but staff goes in) or
  * lifting that, moving its rows to a schema of its own, downloading them as
  * SQL, and deleting it for good, which its exact name confirms. The console
- * reads no org's content: only what the directory keeps. Its other tab (`?tab=codes`,
- * console-codes.tsx): gift codes of credits, made, listed and taken back.
+ * reads no org's content: only what the directory keeps. Its other tabs: gift codes of
+ * credits, made, listed and taken back (`?tab=codes`, console-codes.tsx); partners, whose links
+ * bring people to the app (`?tab=partners`, console-partners.tsx); and the plugin versions
+ * approved to set prices (`?tab=plugins`, console-plugins.tsx).
  */
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ViewContext } from "pairz";
@@ -45,6 +47,8 @@ import {
 } from "./orgs.ts";
 import { type ConsoleFilter, consoleList, consoleTotals, SCHEMA } from "./lists.ts";
 import { GiftCodes } from "./console-codes.tsx";
+import { Partners } from "./console-partners.tsx";
+import { Plugins } from "./console-plugins.tsx";
 import { style } from "./switcher.tsx";
 import { say } from "./words.ts";
 
@@ -70,6 +74,8 @@ const consoleTabs = () =>
   [
     { value: "orgs", label: say("organizations"), icon: "building", href: "/console" },
     { value: "codes", label: say("giftCodes"), icon: "star", href: "/console?tab=codes" },
+    { value: "partners", label: say("partners"), icon: "users", href: "/console?tab=partners" },
+    { value: "plugins", label: say("plugins"), icon: "shield", href: "/console?tab=plugins" },
   ] as const;
 
 function Console({ tab }: { tab?: string }): ReactNode {
@@ -129,29 +135,47 @@ function Console({ tab }: { tab?: string }): ReactNode {
     setDone(note);
     void load();
   };
+  const at = consoleTabs().find((t) => t.value === tab)?.value ?? "orgs";
   const tabs = (
     <Tabs
       label={say("consoleShows")}
       variant="line"
       className="console-tabs"
-      value={tab === "codes" ? "codes" : "orgs"}
-      onChange={(next) => go(next === "codes" ? "/console?tab=codes" : "/console")}
+      value={at}
+      onChange={(next) => go(next === "orgs" ? "/console" : `/console?tab=${next}`)}
       tabs={[...consoleTabs()]}
     />
   );
-  if (tab === "codes") {
+  if (at !== "orgs") {
+    const { title, about, shown } = {
+      codes: {
+        title: say("giftCodes"),
+        about: say("giftCodesAbout"),
+        shown: <GiftCodes orgs={list ?? []} ready={staff} />,
+      },
+      partners: {
+        title: say("partners"),
+        about: say("partnersAbout"),
+        shown: <Partners orgs={list ?? []} ready={staff} />,
+      },
+      plugins: {
+        title: say("plugins"),
+        about: say("pluginsAbout"),
+        shown: <Plugins ready={staff} />,
+      },
+    }[at];
     return (
       <Page
-        title={say("giftCodes")}
+        title={title}
         icon="server"
         width="full"
         className="console"
         badges={<Badge tone="warning">{say("staff")}</Badge>}
-        description={say("giftCodesAbout")}
+        description={about}
       >
-        <Title text={say("giftCodes")} />
+        <Title text={title} />
         {tabs}
-        <GiftCodes orgs={list ?? []} ready={staff} />
+        {shown}
       </Page>
     );
   }
@@ -322,6 +346,13 @@ export function Row(
             <span aria-hidden="true">·</span>
             <code title={org.id}>{org.id}</code>
             <CopyButton text={org.id} label={say("copyOrgId")} />
+            {org.partner
+              ? (
+                <span title={say("broughtByAbout")}>
+                  {say("broughtBy", { partner: org.partner })}
+                </span>
+              )
+              : null}
           </span>
           {error ? <span className="console-error">{error}</span> : null}
         </span>

@@ -98,8 +98,75 @@ them, `dir.query("org.info", …)` doesn't type-check: ask the directory by a pl
 - which org it is, as `resources.org`, with its address, `/o/<org>` (where a computer reaches it);
 - its cookies' names: `s_<org>` for its session, and `<name>_<org>` for the rest;
 - the app's own hosts, as `resources.hosts`;
-- the directory's hooks for invitations, leaving, renaming, the hosts and names it claims, and gift
-  codes.
+- the directory's hooks for invitations, leaving, renaming, the hosts and names it claims, gift
+  codes, the partner that brought it, and which plugin versions may set prices.
+
+## Partners and their links
+
+A partner is an org that brings people to the app by a link of its own, `/join/<name>`. Platform
+staff make an org a partner in the console's Partners tab (`/console?tab=partners`), or trusted code
+does with `partner.create`. A partner has:
+
+- **its link's name**, which never changes: 2 to 40 letters, digits and hyphens;
+- **a title**, which people see;
+- **the plugins approved for it**, each at any version or at one exactly, and the one a new org
+  starts with. The directory only keeps their names: what they install is the app's;
+- **its share** of what its orgs pay: `{ percent, keep? }`, `keep` being dollars the app keeps of
+  each payment first. Pairz has no number of its own: set the app's as
+  `directory: { partners: { terms: { percent: 5 } } }`, or say each partner's.
+
+**Following a link** goes to the app's front page, always, and remembers the partner in a cookie for
+30 days (the last link followed counts). A name that's nobody's, or whose link ended, goes there too
+and says nothing.
+
+**Making an org** saves the partner on it, once, and nothing changes it after:
+
+- a new person's personal org, made as they sign up, and the first team org they make in that
+  browser are the partner's. The team org uses the link up, so orgs they make later for reasons of
+  their own aren't;
+- someone who already has a personal org keeps it as it is, and their next team org is the
+  partner's;
+- joining an org by invitation takes nothing from the link.
+
+The cookie isn't signed: writing one by hand does no more than following the link. What it says is
+checked when the org is made.
+
+**In the org's runtime,** the app's code asks who brought it:
+
+```ts
+const directory = ctx.resources.directory as { partner?(): Promise<OrgPartner | null> } | undefined;
+const partner = await directory?.partner?.(); // { name, title, plugin?, plugins, terms }, or null
+```
+
+It's asked of the directory each time, so changed terms count for the next payment, in orgs already
+open too. Keep `terms` out of what an Action answers people: they're between the app and the
+partner. `org.me` and `GET /orgs` say nothing of partners.
+
+**Ending a link** (`partner.end`) stops it bringing anyone; the orgs it brought stay the partner's,
+on its terms. Deleting the partner's own org ends its link too.
+
+## Approving a plugin's prices
+
+A plugin's price rules decide what people pay, so platform staff approve each version that has any,
+in the console's Plugins tab (`/console?tab=plugins`) or with `pluginVersion.approve`. An approval
+is for `{ plugin, version, hash }`, `hash` being of everything the version holds, as the app
+computes it: a price changed after the approval is other content, which nobody approved. While a
+version is approved, other content under the same name and version is refused.
+
+The org's runtime asks before it takes the prices:
+
+```ts
+const directory = ctx.resources.directory as {
+  pluginApproved(version: ExactPlugin): Promise<boolean>;
+};
+if (!await directory.pluginApproved({ plugin, version, hash })) {
+  throw forbidden(`${plugin} ${version} isn't approved to set prices.`);
+}
+```
+
+`pluginVersion.withdraw` takes an approval back, and from then the answer is no. The directory
+doesn't know which orgs installed what, so an org that has it finds out when it asks again: reaching
+each at once is the app's, whose stores know.
 
 ## When another process takes an org
 

@@ -25,15 +25,29 @@ import actionOrgPlace from "./actions/org.place.ts";
 import actionOrgRename from "./actions/org.rename.ts";
 import actionOrgReport from "./actions/org.report.ts";
 import actionOrgSuspend from "./actions/org.suspend.ts";
+import actionPartnerChange from "./actions/partner.change.ts";
+import actionPartnerCreate from "./actions/partner.create.ts";
+import actionPartnerEnd from "./actions/partner.end.ts";
+import actionPartnerList from "./actions/partner.list.ts";
+import actionPluginVersionApprove from "./actions/pluginVersion.approve.ts";
+import actionPluginVersionList from "./actions/pluginVersion.list.ts";
+import actionPluginVersionWithdraw from "./actions/pluginVersion.withdraw.ts";
 import collectionCreditCode from "./collections/creditCode.ts";
 import collectionInvite from "./collections/invite.ts";
 import collectionMembership from "./collections/membership.ts";
 import collectionOrg from "./collections/org.ts";
 import collectionOrgHost from "./collections/orgHost.ts";
+import collectionPartner from "./collections/partner.ts";
+import collectionPluginVersion from "./collections/pluginVersion.ts";
 import collectionStaff from "./collections/staff.ts";
 import resourceCookies from "./resources/cookies.ts";
+import type { JSONSchema, QueryDef } from "pairz";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * The directory (`@pairz/directory`), for apps that serve many orgs behind
@@ -43,7 +57,8 @@ export * from "./contract.ts";
  * invitations to orgs by email, where each org lives, the hosts orgs claimed
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
- * platform staff.
+ * platform staff; the partners whose links bring people to the app; and the
+ * plugin versions staff approved to set prices.
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
@@ -64,11 +79,15 @@ export * from "./contract.ts";
  *
  * Its own: `GET /orgs`, `POST /orgs`, `POST /orgs/enter`, `POST
  * /orgs/invites/answer` (lib/handlers/orgs.ts), `POST /signout` out of every
- * org (lib/handlers/signout.ts), and staff's download of an org's rows, `GET
+ * org (lib/handlers/signout.ts), a partner's link, `GET /join/<partner>`,
+ * which remembers who brought someone until they make an org
+ * (lib/handlers/join.ts), and staff's download of an org's rows, `GET
  * /console/orgs/<id>/export` (lib/handlers/console.ts). Staff's console calls
  * the rest as the staff member, over the directory's REST API (`org.list`,
  * `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
- * `code.create`, `code.revoke`: see lib/staff.ts). People sign in at the
+ * `code.create`, `code.revoke`, `partner.list`, `partner.create`,
+ * `partner.change`, `partner.end`, `pluginVersion.list`,
+ * `pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
  * directory, with its features' routes (`/signin/google`, `/signin/dev`); its
  * session is identity's, in the `dir` cookie (`__Host-dir` wherever it's
  * Secure); which org a browser is in, `org`; each org's session, `s_<org>`.
@@ -373,6 +392,9 @@ export const directory: Feature = defineFeature({
           },
           "name": {
             "type": "string"
+          },
+          "partner": {
+            "type": "string"
           }
         },
         "required": [
@@ -568,6 +590,212 @@ export const directory: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "partner.change": {
+      ...actionPartnerChange,
+      input: {
+        "type": "object",
+        "properties": {
+          "partner": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "number",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "partner",
+          "terms",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.create": {
+      ...actionPartnerCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "org": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "number",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "org",
+          "partner",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.end": {
+      ...actionPartnerEnd,
+      input: {
+        "type": "object",
+        "properties": {
+          "ended": {
+            "type": "boolean"
+          },
+          "partner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ended",
+          "partner"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.list": {
+      ...actionPartnerList,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "pluginVersion.approve": {
+      ...actionPluginVersionApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z:_+/=-]{31,199}$"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+          }
+        },
+        "required": [
+          "hash",
+          "plugin",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "Plugins, as the directory knows them: by name, exact version and content,\nall just text to it. What one holds and what installing it does are the\napp's (its orgs' runtimes')."
+      },
+    },
+    "pluginVersion.list": {
+      ...actionPluginVersionList,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "pluginVersion.withdraw": {
+      ...actionPluginVersionWithdraw,
+      input: {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hash"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "creditCode": {
@@ -701,6 +929,9 @@ export const directory: Feature = defineFeature({
           "name": {
             "type": "string"
           },
+          "partner": {
+            "type": "string"
+          },
           "placement": {
             "type": "object",
             "properties": {
@@ -764,6 +995,152 @@ export const directory: Feature = defineFeature({
           "at",
           "org"
         ]
+      },
+    },
+    "partner": {
+      ...collectionPartner,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "ended": {
+            "type": "string"
+          },
+          "org": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "number",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "org",
+          "plugins",
+          "terms",
+          "title"
+        ]
+      },
+      queries: {
+        ...collectionPartner.queries,
+        "joinable": withInput(collectionPartner.queries?.["joinable"], {
+          "type": "object",
+          "properties": {
+            "partner": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "partner"
+          ],
+          "additionalProperties": false
+        }),
+      },
+    },
+    "pluginVersion": {
+      ...collectionPluginVersion,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "withdrawn": {
+            "type": "string"
+          },
+          "withdrawnBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "plugin",
+          "version"
+        ]
+      },
+      queries: {
+        ...collectionPluginVersion.queries,
+        "approved": withInput(collectionPluginVersion.queries?.["approved"], {
+          "type": "object",
+          "properties": {
+            "hash": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z:_+/=-]{31,199}$"
+            },
+            "plugin": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+            }
+          },
+          "required": [
+            "hash",
+            "plugin",
+            "version"
+          ],
+          "additionalProperties": false,
+          "description": "Plugins, as the directory knows them: by name, exact version and content,\nall just text to it. What one holds and what installing it does are the\napp's (its orgs' runtimes')."
+        }),
       },
     },
     "staff": {

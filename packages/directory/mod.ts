@@ -9,11 +9,17 @@ export { directory, directoryMember } from "./features/directory/mod.ts";
 export type {
   CreditCode,
   DirectorySettings,
+  ExactPlugin,
   Invite,
   Membership,
   Operations,
   OrgDoc as Org,
   OrgHost,
   OrgInfo,
+  OrgPartner,
+  Partner,
+  PartnerPlugin,
+  PartnerTerms,
+  PluginVersion,
 } from "./features/directory/mod.ts";
 export { directory as default } from "./features/directory/mod.ts";
