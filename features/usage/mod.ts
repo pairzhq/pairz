@@ -277,7 +277,75 @@ export const usage: Feature = defineFeature({
     },
   },
   collections: {
-    "priceRule": collectionPriceRule,
+    "priceRule": {
+      ...collectionPriceRule,
+      schema: {
+        "type": "object",
+        "properties": {
+          "cost": {},
+          "install": {
+            "type": "string"
+          },
+          "installedAt": {
+            "type": "string"
+          },
+          "max": {
+            "type": "number",
+            "description": "The most one price may be.",
+            "minimum": 0
+          },
+          "on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "The events it's for, by type. Any that says what it used, for one with `use` alone."
+          },
+          "once": {
+            "type": "string",
+            "description": "A field of the event's data: charged one time for each of its values."
+          },
+          "order": {
+            "type": "number",
+            "description": "Its place in the plugin's list, and when the install was made: who goes first."
+          },
+          "plugin": {
+            "type": "string",
+            "description": "The plugin it came with, the install that brought it, and where (none: everywhere)."
+          },
+          "price": {},
+          "space": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "The type of the entry it adds: `plugin`, unless said."
+          },
+          "use": {
+            "type": "object",
+            "description": "Which of the event's entries it prices. None: it adds one of its own."
+          },
+          "where": {
+            "type": "object",
+            "description": "Which of them, by their data."
+          }
+        },
+        "required": [
+          "install",
+          "installedAt",
+          "order",
+          "plugin"
+        ],
+        "additionalProperties": false
+      },
+    },
     "usage": {
       ...collectionUsage,
       schema: {

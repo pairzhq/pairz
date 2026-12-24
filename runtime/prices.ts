@@ -58,7 +58,10 @@ export type PriceRule = {
   type?: string;
   cost?: Formula;
   price?: Formula;
-  /** The most one price may be. */
+  /**
+   * The most one price may be.
+   * @minimum 0
+   */
   max?: number;
 };
 
