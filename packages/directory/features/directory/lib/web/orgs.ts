@@ -37,11 +37,12 @@
 import { useSyncExternalStore } from "react";
 import { onOrgsChanged } from "pairz/features/web-shell/contract";
 import type { Client } from "pairz/web";
-import type { PartnerPlugin, PartnerTerms } from "../partners.ts";
+import type { PartnerPayout } from "../../collections/partnerPayout.ts";
+import type { PartnerPlugin, PartnerSaid, PartnerTerms } from "../partners.ts";
 import type { ExactPlugin } from "../plugins.ts";
 import { sayOrg } from "./words.ts";
 
-export type { ExactPlugin, PartnerPlugin, PartnerTerms };
+export type { ExactPlugin, PartnerPlugin, PartnerSaid, PartnerTerms };
 
 export type Org = { id: string; name: string; kind: "personal" | "team"; suspended?: true };
 
@@ -322,7 +323,7 @@ let directory: Promise<Client> | undefined;
  * client this is, loads on the first call: the rest of this file runs without
  * it (Node's tests load it, and can't load the host's .tsx).
  */
-async function ask<T>(action: string, input: Record<string, unknown> = {}): Promise<T> {
+async function ask<T>(action: string, input: object = {}): Promise<T> {
   directory ??= import("pairz/web").then(({ connect }) =>
     connect(location.origin, { over: "http" })
   );
@@ -416,9 +417,6 @@ export async function revokeGiftCode(id: string): Promise<void> {
   await ask("code.revoke", { id });
 }
 
-/** What staff say of a partner; a default plugin is one of `plugins`. */
-export type PartnerSaid = { title: string; plugin?: string; plugins?: PartnerPlugin[] };
-
 /** A partner as staff's console lists it. */
 export type ConsolePartner = {
   /** Its link's name: `/join/<partner>`. */
@@ -439,7 +437,7 @@ export type ConsolePartner = {
 };
 
 /** How a payout to a partner stands. */
-export type PayoutState = "approved" | "sending" | "paid" | "failed" | "returned";
+export type PayoutState = PartnerPayout["state"];
 
 /** A payout to a partner, as staff's console lists it. */
 export type ConsolePayout = {
@@ -544,7 +542,7 @@ export async function approvedPlugins(): Promise<ApprovedPlugin[]> {
 
 /** Approves an exact version of a plugin to set prices. */
 export async function approvePlugin(version: ExactPlugin): Promise<void> {
-  await ask("pluginVersion.approve", { ...version });
+  await ask("pluginVersion.approve", version);
 }
 
 /** Takes an approval back, by the version's hash. */

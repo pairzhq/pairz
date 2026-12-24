@@ -20,7 +20,13 @@ export const wordsOf = (error: unknown): string =>
     ? (error as { message: string }).message
     : say("failed");
 
-function useAnswer<T>(call: Call, action: string, input: Record<string, string>, stamp: string) {
+/** What an Action answers: asked as its screen opens, again as `stamp` changes, and by `load`. */
+export function useAnswer<T>(
+  call: Call,
+  action: string,
+  input: Record<string, string>,
+  stamp = "",
+) {
   const [answer, setAnswer] = useState<T>();
   const [failed, setFailed] = useState<string>();
   const key = JSON.stringify(input);

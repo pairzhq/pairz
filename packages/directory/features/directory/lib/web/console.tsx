@@ -48,6 +48,7 @@ import {
 } from "./orgs.ts";
 import { type ConsoleFilter, consoleList, consoleTotals, SCHEMA } from "./lists.ts";
 import { GiftCodes } from "./console-codes.tsx";
+import { Failed, useAct, useAsked } from "./console-parts.tsx";
 import { Partners } from "./console-partners.tsx";
 import { Payouts } from "./console-payouts.tsx";
 import { Plugins } from "./console-plugins.tsx";
@@ -84,27 +85,11 @@ const consoleTabs = () =>
 function Console({ tab }: { tab?: string }): ReactNode {
   const orgs = useOrgs();
   const staff = orgs.status === "ready" && orgs.value.staff;
-  const [list, setList] = useState<ConsoleOrg[]>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(false);
+  const { answer: list, error, loading, load } = useAsked(staff, consoleOrgs);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ConsoleFilter>("all");
   const [doing, setDoing] = useState<Doing>();
   const [done, setDone] = useState<string>();
-  const load = async () => {
-    setLoading(true);
-    try {
-      setList(await consoleOrgs());
-      setError(undefined);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    if (staff) void load();
-  }, [staff]);
   useEffect(() => {
     if (!done) return;
     const gone = setTimeout(() => setDone(undefined), 4000);
@@ -421,36 +406,17 @@ export function Row(
 
 export type DialogProps = { doing?: Doing; close(): void; finished(note: string): void };
 
-/** Doing something to an org in a dialog: busy while it goes, and why it failed if it does. */
-function useAct(doing?: Doing) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    setBusy(false);
-    setError(undefined);
-  }, [doing]);
-  const act = async (run: () => Promise<unknown>, then: () => void) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await run();
-      then();
-    } catch (e) {
-      const code = (e as { code?: string }).code;
-      setError(
-        code === "unsupported" ? say("unsupported", { reason: message(e) }) : message(e),
-      );
-      setBusy(false);
-    }
-  };
-  return { busy, error, act };
-}
+/** Why it couldn't be done to an org: an app may not do some of it. */
+const refusal = (error: unknown): string =>
+  (error as { code?: string }).code === "unsupported"
+    ? say("unsupported", { reason: message(error) })
+    : message(error);
 
 export function RenameDialog({ doing, close, finished }: DialogProps): ReactNode {
   const open = doing?.what === "rename";
   const org = doing?.org;
   const [name, setName] = useState("");
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   useEffect(() => setName(org?.name ?? ""), [doing]);
   const typed = name.trim();
   const save = (event?: FormEvent) => {
@@ -503,7 +469,7 @@ export function SuspendDialog({ doing, close, finished }: DialogProps): ReactNod
   const open = doing?.what === "suspend";
   const org = doing?.org;
   const lifting = !!org?.suspended;
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   return (
     <Dialog
       open={open}
@@ -534,7 +500,7 @@ export function SuspendDialog({ doing, close, finished }: DialogProps): ReactNod
       <p className="console-dialog-text">
         {lifting ? say("liftAbout") : say("suspendAbout")}
       </p>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      <Failed error={error} />
     </Dialog>
   );
 }
@@ -543,7 +509,7 @@ export function MoveDialog({ doing, close, finished }: DialogProps): ReactNode {
   const open = doing?.what === "move";
   const org = doing?.org;
   const [schema, setSchema] = useState("");
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   useEffect(() => setSchema(org ? `org_${org.id.replace(/[^a-z0-9]/gi, "_").toLowerCase()}` : ""), [
     doing,
   ]);
@@ -612,7 +578,7 @@ export function DeleteDialog({ doing, close, finished }: DialogProps): ReactNode
   const open = doing?.what === "delete";
   const org = doing?.org;
   const [typed, setTyped] = useState("");
-  const { busy, error, act } = useAct(doing);
+  const { busy, error, act } = useAct(doing, refusal);
   useEffect(() => setTyped(""), [doing]);
   const matches = !!org && typed === org.name;
   const remove = (event?: FormEvent) => {

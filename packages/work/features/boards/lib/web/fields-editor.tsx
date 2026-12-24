@@ -19,7 +19,7 @@ import {
 } from "pairz/web";
 import type { Board, BoardField, FieldType } from "../../contract.ts";
 import { kept, MOST_FIELDS, MOST_OPTIONS, onBoard } from "../board-fields.ts";
-import { Sheet } from "./card-sheet.tsx";
+import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { Glyph } from "./glyphs.tsx";
 import { useBoardUpdate } from "./update-board.tsx";
 import { say } from "./words.ts";
@@ -267,15 +267,10 @@ export function FieldsSheet(
   return (
     <Sheet open onClose={onClose} label={say("fieldsOf", { board: board.name })}>
       <form className="card-sheet" onSubmit={(event) => void save(event)}>
-        <header className="card-sheet-head">
-          <span className="card-sheet-where">
-            <Glyph name="board" size={15} />
-            {say("fieldsOf", { board: board.name })}
-          </span>
-          <span className="card-sheet-head-end">
-            <IconButton icon="close" label={say("close")} size="sm" onClick={onClose} />
-          </span>
-        </header>
+        <SheetHead close={onClose}>
+          <Glyph name="board" size={15} />
+          {say("fieldsOf", { board: board.name })}
+        </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">{say("fieldsAbout")}</p>
           <FieldsEditor

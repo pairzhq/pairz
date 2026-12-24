@@ -44,7 +44,6 @@ export const routines: Words = {
   "routines.uses": "Usa",
   "routines.runs": "Roda",
   "routines.runsGone": "uma rotina que não existe mais",
-  "routines.onlyWhen": "Só quando",
   "routines.waitsForEvent": "Ela roda quando isso acontece.",
   "routines.pausedFor": "Pausada {when}: {why}",
   "routines.changedYours":
