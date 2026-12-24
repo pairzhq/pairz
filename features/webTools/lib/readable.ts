@@ -16,6 +16,18 @@ const BLOCK =
 
 type Piece = string | Tag;
 
+/** The most a page's tags and texts it reads: more is no page for a reader, only memory. */
+const MOST = 200_000;
+
+/** The page's tags and texts, in order. */
+function read(html: string): Piece[] {
+  const page: Piece[] = [];
+  for (const piece of tokens(html)) {
+    if (page.push(piece) >= MOST) break;
+  }
+  return page;
+}
+
 /**
  * The page without these elements, nested ones too. A closing tag ends the last one opened, or
  * nothing: one never closed swallows nothing.
@@ -50,7 +62,7 @@ const said = (page: Piece[]) =>
   decode(page.map((p) => typeof p === "string" ? p : BLOCK.test(p.name) ? "\n" : "").join(""));
 
 export function readable(html: string, base: URL): Readable {
-  const all = [...tokens(html)];
+  const all = read(html);
   const title = all.find((p) => typeof p !== "string" && p.name === "title") as Tag | undefined;
   let page = without(all, DROP);
   const main = content(page);
