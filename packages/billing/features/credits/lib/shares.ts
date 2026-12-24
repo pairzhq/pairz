@@ -8,7 +8,7 @@
  * What partners are owed is always these added up (`sharesBy`), over every org, less what they
  * were paid, by the directory (`@pairz/directory`'s payouts). Nothing keeps the sum.
  */
-import type { Context, Pipeline } from "pairz";
+import type { Context, Pipeline, TransactionScope } from "pairz";
 import type { Payment, Share } from "../collections/payment.ts";
 import type { PaymentFact } from "./apply.ts";
 
@@ -17,24 +17,27 @@ export const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
 
 type Terms = { percent: number; keep?: number };
 /** What the directory says of the partner whose link brought this org. */
-type Brought = { partner?(): Promise<{ name: string; terms: Terms } | null> };
+type Partner = { name: string; terms: Terms };
+type Brought = { partner?(): Promise<Partner | null> };
 
 /** The partner that brought the org, as it stands now, or null. */
-export const partnerOf = async (
-  ctx: Context,
-): Promise<{ name: string; terms: Terms } | null> =>
+export const partnerOf = async (ctx: Context): Promise<Partner | null> =>
   await (ctx.resources.directory as Brought | undefined)?.partner?.() ?? null;
 
-/** The share a payment kept now has, or nothing: it's nobody's, or it isn't money paid. */
+/**
+ * The share a payment kept now has, or nothing: it's nobody's, or it isn't money paid. `partner`:
+ * who brought the org, asked before (`partnerOf`).
+ */
 export async function shareOf(
-  ctx: Context,
+  db: TransactionScope["db"],
   fact: PaymentFact,
   at: string,
+  partner: Partner | null,
 ): Promise<Share | undefined> {
   if (fact.of) {
-    const payment = await ctx.as().db.collection<Payment>("payment").findOne({ _id: fact.of });
+    const payment = await db.collection<Payment>("payment").findOne({ _id: fact.of });
     // News comes out of order: the provider says this again, by when its payment is here.
-    if (!payment && await partnerOf(ctx)) {
+    if (!payment && partner) {
       throw new Error(`${fact.of} isn't kept yet, so what of its share goes back isn't known`);
     }
     return payment?.share && fact.part !== undefined
@@ -43,7 +46,6 @@ export async function shareOf(
   }
   if (fact.purpose === "refund" || !(fact.amount > 0)) return undefined;
   const rate = fact.rate ?? (fact.currency === "usd" ? 1 : undefined);
-  const partner = await partnerOf(ctx);
   if (!partner) return undefined;
   if (rate === undefined) {
     // The money is in, and what it bought too: only the share is lost, so somebody should know.

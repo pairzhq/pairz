@@ -155,6 +155,21 @@ for (const [name, open] of Object.entries(STORES)) {
     });
   });
 
+  test(`refunds (${name}): refunded and disputed at the same moment, it's taken back once`, async () => {
+    const { rt, account, send, kept } = await billed({ store: await open() });
+    try {
+      const { paid, charge } = account.invoice("a", "org-1", { list: 2000 });
+      await send(paid);
+      await Promise.all([
+        send(refunded(charge, 2000)),
+        send(disputed(charge, "created", "needs_response", 2000)),
+      ]);
+      assertEquals((await kept()).reduce((sum, { amount }) => sum + amount, 0), 0);
+    } finally {
+      await rt.close();
+    }
+  });
+
   test(`refunds (${name}): credits' go in proportion, before tax; other charges aren't ours`, async () => {
     await withApp(async ({ account, send, kept, balance }) => {
       const { paid, charge } = account.checkout("c", "org-1", { credits: 25, tax: 500 });

@@ -8,12 +8,12 @@
  * one is its own, what's older than what it knows changes nothing (`at`), and
  * one that ended (`ended`) never comes back.
  */
-import { type Context, invalid } from "pairz";
+import { type Context, invalid, type TransactionScope } from "pairz";
 import type { Credit } from "../collections/credit.ts";
 import type { Payment } from "../collections/payment.ts";
 import type { Plan } from "../collections/billingPlan.ts";
 import { orgKind, settingsOf, unfit } from "./settings.ts";
-import { round, shareOf } from "./shares.ts";
+import { partnerOf, round, shareOf } from "./shares.ts";
 import { ensurePlan, forget, termsFor } from "./standing.ts";
 
 export type PaymentFact = {
@@ -38,8 +38,12 @@ export type PaymentFact = {
 };
 
 /** Which part of a payment (its `_id`) is still paid, whatever `but` (a payment's `_id`) took. */
-export async function partLeft(ctx: Context, of: string, but: string): Promise<number> {
-  const moved = await ctx.as().db.collection<Payment>("payment").find({ of, _id: { $ne: but } });
+export async function partLeft(
+  db: TransactionScope["db"],
+  of: string,
+  but: string,
+): Promise<number> {
+  const moved = await db.collection<Payment>("payment").find({ of, _id: { $ne: but } });
   return moved.reduce((left, { part = 0 }) => left + part, 1);
 }
 
@@ -48,16 +52,20 @@ export async function partLeft(ctx: Context, of: string, but: string): Promise<n
  * and disputed (after a refund, for more than was paid, or twice), a payment is taken back once,
  * and a dispute won gives back what that dispute took.
  */
-async function moved(ctx: Context, fact: PaymentFact, id: string): Promise<PaymentFact | null> {
+async function moved(
+  db: TransactionScope["db"],
+  fact: PaymentFact,
+  id: string,
+): Promise<PaymentFact | null> {
   if (!fact.of || !fact.part) return fact;
   const took = fact.undoes
-    ? await ctx.as().db.collection<Payment>("payment").findOne({ _id: fact.undoes })
+    ? await db.collection<Payment>("payment").findOne({ _id: fact.undoes })
     : undefined;
   // One kept before payments said their part goes by what the provider says.
   if (took && took.part === undefined) return fact;
   const part = fact.undoes
     ? -(took?.part ?? 0)
-    : Math.max(fact.part, -Math.max(await partLeft(ctx, fact.of, id), 0));
+    : Math.max(fact.part, -Math.max(await partLeft(db, fact.of, id), 0));
   if (part === fact.part) return fact;
   const amount = round(fact.amount * part / fact.part);
   if (!amount) return null;
@@ -71,24 +79,27 @@ async function moved(ctx: Context, fact: PaymentFact, id: string): Promise<Payme
 
 /**
  * Keeps a payment, with the share of it that's a partner's, and the credits it bought (taken back,
- * for a refund). Once per `channel:ref`.
+ * for a refund). Once per `channel:ref`, and all in one commit: what's left of a payment is read in
+ * the commit that takes from it, so a refund and a dispute at the same moment never both take it.
  */
 export async function pay(ctx: Context, said: PaymentFact): Promise<void> {
   const at = said.at ?? new Date().toISOString();
   const id = `${said.channel}:${said.ref}`;
-  const system = ctx.as();
-  const fact = await moved(ctx, said, id);
-  if (!fact) return;
-  const share = await shareOf(ctx, fact, at);
-  await system.db.collection<Payment>("payment").insertOne({
-    ...fact,
-    ...(share ? { share } : {}),
-    _id: id,
-    at,
-  });
-  if (fact.credits) {
+  // Asked of the directory, so before the commit, which holds the org's writes.
+  const partner = await partnerOf(ctx);
+  await ctx.as().transaction(async (tx) => {
+    const fact = await moved(tx.db, said, id);
+    if (!fact) return;
+    const share = await shareOf(tx.db, fact, at, partner);
+    await tx.db.collection<Payment>("payment").insertOne({
+      ...fact,
+      ...(share ? { share } : {}),
+      _id: id,
+      at,
+    });
+    if (!fact.credits) return;
     const back = fact.credits < 0;
-    await system.db.collection<Credit>("credit").insertOne({
+    await tx.db.collection<Credit>("credit").insertOne({
       _id: `purchase:${id}`,
       kind: back ? "adjustment" : "purchase",
       ...(back ? { takes: "purchase" } : {}),
@@ -98,7 +109,7 @@ export async function pay(ctx: Context, said: PaymentFact): Promise<void> {
       ...(fact.by ? { by: fact.by } : {}),
       ...(fact.sandbox ? { sandbox: true } : {}),
     } as Credit);
-  }
+  });
   await forget(ctx);
 }
 
