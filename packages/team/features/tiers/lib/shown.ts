@@ -430,7 +430,8 @@ export async function shownAt(
       ...(kinds[kind].base ? { base: kinds[kind].base } : {}),
       agents: Object.entries(agents)
         .filter(([name, def]) =>
-          kindOf(ctx, name, def.like, kinds) === kind && agents[name].default
+          // The agent a kind of work is named for, whatever brings it to the team, and the usual ones.
+          kindOf(ctx, name, def.like, kinds) === kind && (kinds[name] || agents[name].default)
         )
         .map(([name, def]) => ({
           agent: name,

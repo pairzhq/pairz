@@ -165,8 +165,9 @@ function AgentPage(
   const app = !agent.in;
   // The org's team: the app's agents (as they are, or the org's version) and the org's own.
   const team = app || agent.in === ORG;
-  // One of the app's, as it is or as the org changed it: its model is the tier's.
-  const appBased = app || (agent.in === ORG && agent.default === true);
+  // One of the app's, as it is or as the org changed it (only the app says a `default`, yes or no):
+  // its model is the tier's.
+  const appBased = app || (agent.in === ORG && agent.default !== undefined);
   const standing = useStanding(call, team);
   const runsTeam = !!standing && runs(standing);
   const edits = team ? runsTeam : !!home && manages(home);
