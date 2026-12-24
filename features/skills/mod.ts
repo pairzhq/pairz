@@ -80,7 +80,7 @@ export const skills: Feature = defineFeature({
               ],
               "additionalProperties": false
             },
-            "maxItems": 50
+            "maxItems": 200
           },
           "in": {
             "type": "string",
@@ -153,7 +153,7 @@ export const skills: Feature = defineFeature({
               ],
               "additionalProperties": false
             },
-            "maxItems": 50
+            "maxItems": 200
           },
           "instructions": {
             "type": "string",

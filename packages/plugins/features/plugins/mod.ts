@@ -285,14 +285,6 @@ export const plugins: Feature = defineFeature({
             "minLength": 1,
             "maxLength": 1000
           },
-          "path": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "ref": {
-            "type": "string",
-            "maxLength": 200
-          },
           "space": {
             "type": "string",
             "minLength": 1

@@ -11883,9 +11883,11 @@
           "kind": "documents",
           "fields": [
             "at",
+            "called",
             "description",
             "find",
             "gone",
+            "long",
             "name",
             "off",
             "title",
@@ -11898,6 +11900,9 @@
               "at": {
                 "type": "string"
               },
+              "called": {
+                "type": "string"
+              },
               "description": {
                 "type": "string"
               },
@@ -11906,6 +11911,9 @@
               },
               "gone": {
                 "type": "string"
+              },
+              "long": {
+                "type": "integer"
               },
               "name": {
                 "type": "string"
@@ -22301,14 +22309,6 @@
                 "minLength": 1,
                 "maxLength": 1000
               },
-              "path": {
-                "type": "string",
-                "maxLength": 500
-              },
-              "ref": {
-                "type": "string",
-                "maxLength": 200
-              },
               "space": {
                 "type": "string",
                 "minLength": 1
@@ -22921,27 +22921,21 @@
             "plugins.kindUses": {},
             "plugins.leaves": {},
             "plugins.leftAddress": {},
-            "plugins.leftApps": {},
             "plugins.leftGuard": {},
             "plugins.leftHook": {},
-            "plugins.leftLink": {},
             "plugins.leftLocal": {},
             "plugins.leftNomatch": {},
             "plugins.leftNottext": {},
             "plugins.leftOut": {},
             "plugins.leftPath": {},
             "plugins.leftPrice": {},
-            "plugins.leftProgram": {},
             "plugins.leftSetting": {},
-            "plugins.leftShortened": {},
-            "plugins.leftSize": {},
             "plugins.leftTools": {},
             "plugins.leftTransport": {},
             "plugins.leftUnfit": {},
             "plugins.leftUnused": {},
             "plugins.license": {},
             "plugins.licenseNone": {},
-            "plugins.licenseOther": {},
             "plugins.look": {},
             "plugins.lookNewer": {},
             "plugins.managersInstall": {},
@@ -25117,7 +25111,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "maxItems": 50
+                "maxItems": 200
               },
               "in": {
                 "type": "string",
@@ -25218,7 +25212,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "maxItems": 50
+                "maxItems": 200
               },
               "instructions": {
                 "type": "string",

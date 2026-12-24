@@ -129,7 +129,7 @@ What each Action takes (`features.json` has each whole schema):
 | `plugin.change`   | `plugin`, `space`, `work` | `answers`, `confirm`, `discard`, `running`, `take` |
 | `plugin.check`    | `import`                  |                                                    |
 | `plugin.get`      | `plugin`, `space`         |                                                    |
-| `plugin.import`   | `address`, `space`        | `path`, `ref`                                      |
+| `plugin.import`   | `address`, `space`        |                                                    |
 | `plugin.imported` | `import`                  |                                                    |
 | `plugin.imports`  |                           | `space`                                            |
 | `plugin.install`  | `plugin`, `space`         | `answers`, `running`                               |

@@ -1179,6 +1179,9 @@ export const directory: Feature = defineFeature({
           "at": {
             "type": "string"
           },
+          "called": {
+            "type": "string"
+          },
           "description": {
             "type": "string"
           },
@@ -1187,6 +1190,9 @@ export const directory: Feature = defineFeature({
           },
           "gone": {
             "type": "string"
+          },
+          "long": {
+            "type": "integer"
           },
           "name": {
             "type": "string"

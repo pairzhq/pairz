@@ -10141,6 +10141,15 @@ type SkillMd = {
 
 What a SKILL.md says.
 
+### formatSkillMd
+
+```ts
+import { formatSkillMd } from "pairz/features/skills/contract";
+function formatSkillMd(skill: Required<SkillMd>): string
+```
+
+Writes a SKILL.md: its front matter, then its instructions.
+
 ### frontMatter
 
 ```ts

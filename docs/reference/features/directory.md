@@ -89,7 +89,7 @@ It keeps 12 collections, 10 of them on the record.
 | `closedOrg`      | documents | `at`, `partner`, `shares`                                                                                               |
 | `creditCode`     | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until`                                 |
 | `invite`         | documents | `at`, `by`, `email`, `from`, `org`, `role`                                                                              |
-| `mcpListing`     | documents | `at`, `description`, `find`, `gone`, `name`, `off`, `title`, `url`, `version`                                           |
+| `mcpListing`     | documents | `at`, `called`, `description`, `find`, `gone`, `long`, `name`, `off`, `title`, `url`, `version`                         |
 | `mcpListingSync` | documents | `began`, `cursor`, `failed`, `since`, `whole`                                                                           |
 | `membership`     | documents | `at`, `entered`, `org`, `person`, `role`                                                                                |
 | `org`            | documents | `at`, `by`, `kind`, `name`, `own`, `partner`, `placement`, `summary`, `suspended`                                       |
