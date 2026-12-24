@@ -16,6 +16,7 @@ import {
   beforeOf,
   type BillingState,
   budgetStand,
+  countSaid,
   dayBefore,
   dayShown,
   dollars,
@@ -42,6 +43,7 @@ import {
 import { Balance, ForMembers } from "../lib/web/org.tsx";
 import { PlanCard, PlanOffers } from "../lib/web/plan.tsx";
 import { UnchargedCard } from "../lib/web/uncharged.tsx";
+import { PluginsCard } from "../lib/web/plugins.tsx";
 
 const MINUS = "−";
 const NOW = Date.parse("2026-11-15T12:00:00Z");
@@ -80,6 +82,46 @@ const standing = (more: Partial<BillingState> = {}): BillingState => ({
     manage: false,
   },
   ...more,
+});
+
+test("what plugins charged is said by plugin: how many of what, and their sum", () => {
+  assertEquals(
+    [
+      countSaid(1, "card"),
+      countSaid(1234, "card"),
+      countSaid(2, "purchaseOrder"),
+      countSaid(2, "entry"),
+      countSaid(2, "day"),
+      countSaid(2, "batch"),
+      countSaid(1),
+      countSaid(3),
+    ],
+    [
+      "1 card",
+      "1,234 cards",
+      "2 purchase orders",
+      "2 entries",
+      "2 days",
+      "2 batches",
+      "1 charge",
+      "3 charges",
+    ],
+  );
+  const reviews = { plugin: "reviews", title: "Reviews", price: 20, work: 0 };
+  assertEquals(
+    text(<PluginsCard charged={[{ ...reviews, counts: [{ of: "card", count: 4 }] }]} />),
+    "Plugins this month Reviews 4 cards $20.00",
+  );
+  assertEquals(
+    text(
+      <PluginsCard
+        charged={[{ ...reviews, price: 21.5, work: 1.5, counts: [{ of: "card", count: 4 }] }]}
+      />,
+    ),
+    "Plugins this month Reviews 4 cards · $1.50 of its agents' work $21.50",
+  );
+  assertEquals(text(<PluginsCard charged={[]} />), "");
+  assertEquals(text(<PluginsCard />), "");
 });
 
 test("money to the cent, cents only when there are some, and crumbs never read as none", () => {

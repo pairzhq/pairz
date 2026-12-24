@@ -5,7 +5,7 @@
  * a routine or a skill may hold is its own Action's to say (`check` asks
  * each Action's input too), so the two never disagree.
  */
-import type { Infer, JSONSchema } from "pairz";
+import type { Formula, Infer, JSONSchema } from "pairz";
 
 /** Names that end up in ids: lowercase words joined by dashes. */
 const NAME = { type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", maxLength: 64 } as const;
@@ -157,8 +157,7 @@ export const MANIFEST = {
   additionalProperties: false,
 } as const satisfies JSONSchema;
 
-/** A price or a cost: a number, a field (`$doc.fields.pages`), or a sum or product of those. */
-export type Formula = number | string | { $add: Formula[] } | { $multiply: Formula[] };
+export type { Formula };
 
 type Said = Infer<typeof MANIFEST>;
 type Rule = NonNullable<Said["prices"]>[number];

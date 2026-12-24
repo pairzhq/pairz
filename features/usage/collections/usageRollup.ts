@@ -44,5 +44,6 @@ export default defineCollection<RollupFields>({
     ["tags.agent", "day"],
     ["tags.purpose", "day"],
     ["tags.space", "day"],
+    ["tags.plugin", "day"],
   ],
 });

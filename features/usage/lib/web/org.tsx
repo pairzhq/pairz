@@ -80,7 +80,7 @@ import {
 } from "./numbers.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
-import { formatDate, formatNumber, formatTime } from "../../../../hosts/web/mod.ts";
+import { formatDate, formatList, formatNumber, formatTime } from "../../../../hosts/web/mod.ts";
 import { nameOf as personName } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -113,15 +113,22 @@ type Report = {
 
 export type Activity = { items: ActivityItem[]; more: boolean; names: Named };
 
+/** What `usage.prices` answers staff: charges nobody could work out, and those two plugins set. */
+export type Prices = {
+  unpriced: { rule: string; uses: number }[];
+  clashes: { rule: string; with?: string[]; uses: number }[];
+};
+
 const FIRST = 20;
 const MORE = 30;
 
 /** Kinds in the order their colours keep, whatever each spent. */
-const KINDS = ["agents", "computers", "apps"];
+const KINDS = ["agents", "computers", "apps", "plugins"];
 const KIND: Record<string, { name: () => string; icon: IconName }> = {
   agents: { name: () => say("kindAgents"), icon: "bot" },
   computers: { name: () => say("kindComputers"), icon: "computer" },
   apps: { name: () => say("kindApps"), icon: "globe" },
+  plugins: { name: () => say("kindPlugins"), icon: "gift" },
 };
 
 export const orgUsageView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
@@ -159,6 +166,7 @@ function Usage(
   const [months, setMonths] = useState<Total[]>();
   const [report, setReport] = useState<Report>();
   const [activity, setActivity] = useState<Activity>();
+  const [prices, setPrices] = useState<Prices>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const [people, setPeople] = useState<Map<string, Person>>(new Map());
@@ -233,6 +241,12 @@ function Usage(
       live = false;
     };
   }, [month, whose, chips, limit, asked]);
+
+  // How plugins' prices went, for staff.
+  useEffect(() => {
+    if (!standing.staff) return;
+    call<Prices>("usage.prices", {}).then(setPrices, () => setPrices(undefined));
+  }, [standing.staff, asked]);
 
   // Whose each person's usage is, by name and face: the org's people (for those who run it).
   useEffect(() => {
@@ -479,7 +493,37 @@ function Usage(
           </p>
         )
         : null}
+      {prices ? <PricesNotice prices={prices} /> : null}
     </div>
+  );
+}
+
+/** A rule as staff read it: its plugin and its own name (`reviews@s1/finished`, "reviews: finished"). */
+const ruleSaid = (rule: string): string => {
+  const [, plugin, name] = /^(.+?)(?:@[^/]*)?\/(.+)$/.exec(rule) ?? [];
+  return name ? `${plugin}: ${name}` : rule;
+};
+
+/** Plugins' prices that need a look, for staff: none, and there's nothing here. */
+export function PricesNotice({ prices }: { prices: Prices }): ReactNode {
+  if (!prices.unpriced.length && !prices.clashes.length) return null;
+  return (
+    <Notice tone="warning" icon="shield" title={say("pricesTitle")}>
+      <ul className="usage-prices">
+        {prices.unpriced.map(({ rule, uses }) => (
+          <li key={rule}>{say("pricesUnpriced", { rule: ruleSaid(rule), count: uses })}</li>
+        ))}
+        {prices.clashes.map(({ rule, uses, with: others = [] }) => (
+          <li key={`${rule} ${others}`}>
+            {say("pricesClash", {
+              rule: ruleSaid(rule),
+              others: formatList(others.map(ruleSaid)),
+              count: uses,
+            })}
+          </li>
+        ))}
+      </ul>
+    </Notice>
   );
 }
 
@@ -1164,6 +1208,20 @@ function Item(
       details = [
         q.requests ? say("requests", { requests: compact(q.requests) }) : null,
         q.minutes ? say("buildMinutes", { count: q.minutes, minutes: compact(q.minutes) }) : null,
+        say("onDay", { day: dayShort(item.first) }),
+      ];
+      break;
+    }
+    case "plugin": {
+      const plugin = t.plugin ?? "";
+      icon = (
+        <span className="usage-face">
+          <Icon name="gift" size={14} />
+        </span>
+      );
+      title = nameIn(namer.names, "tags.plugin", plugin)?.name ?? agentName(plugin);
+      details = [
+        say("charges", { count: item.uses }),
         say("onDay", { day: dayShort(item.first) }),
       ];
       break;

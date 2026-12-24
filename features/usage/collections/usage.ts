@@ -35,12 +35,14 @@ interface UsageFields {
   prices?: Record<string, number>;
   // What caching saved (USD), less what writing the cache cost more.
   saved?: { cost?: number; price?: number; [field: string]: unknown };
-  // Who rated each: `app`, or the catalog and its date; `cost` for a price at cost; `correction`.
+  // Who rated each: `app`, or the catalog and its date; `cost` for a price at cost; `rule`;
+  // `correction`.
   rated?: Record<string, unknown>;
   // What nothing priced: `cost`, `price`.
   unpriced?: string[];
-  // The rule that set its price, when one did.
+  // The rule that set its price, when one did, and those of other plugins that matched it too.
   rule?: string;
+  clashes?: string[];
   // A correction: the entry whose cost and price it puts right (its quantities are none).
   corrects?: string;
   // A call that failed or was stopped before anything said how much it used.

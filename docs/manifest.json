@@ -251,7 +251,7 @@
         {
           "title": "Usage and billing",
           "slug": "guides/usage-and-billing",
-          "description": "What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release."
+          "description": "What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, how a plugin's price rules charge for what happens, how it's read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release."
         }
       ]
     },

@@ -237,9 +237,9 @@ After that, the parts are the space's: its people change them as any other board
 
 ## Prices
 
-A plugin may say what its work takes from an org's credits, where the app has a feature that prices
-events as they're saved (it declares the `priceRule` collection). In an app without one, a plugin
-with prices isn't installed.
+A plugin may say what its work takes from an org's credits, in an app that has the
+[usage feature](usage-and-billing.md#charge-for-what-happens). In an app without it, a plugin with
+prices isn't installed.
 
 A price is a rule over events, in data:
 
@@ -249,16 +249,19 @@ A price is a rule over events, in data:
     {
       "name": "done",
       "title": "A finished review",
-      "on": "card.updated",
-      "where": { "doc.board": "{{board.jobs}}", "doc.column": "done" },
+      "on": ["card.created", "card.updated"],
+      "where": {
+        "doc.board": "{{board.jobs}}",
+        "doc.column": "done",
+        "$or": [{ "changed": { "$exists": false } }, { "changed": "column" }]
+      },
       "once": "doc._id",
-      "type": "review",
       "price": 5
     },
     {
       "name": "ai",
       "title": "Its agents' AI",
-      "use": { "tags.agent": { "$in": "{{agents}}" }, "type": "tokens" },
+      "use": { "tags.agent": { "$in": "{{agents}}" }, "type": "llm" },
       "price": { "$multiply": ["$price", 0.5] }
     }
   ]
@@ -271,7 +274,7 @@ A price is a rule over events, in data:
 | `on`, `where`   | which events it adds a price to: their type, or several, and a filter over their data     |
 | `use`           | or which usage it prices: a filter over each entry an event has                           |
 | `once`          | charge one time for each value of this field of the event's data, however often it's seen |
-| `type`          | the type of the entry it adds                                                             |
+| `type`          | the type of the entry it adds: `plugin`, unless said                                      |
 | `cost`, `price` | what it costs the business, and what it takes from the credits                            |
 | `max`           | the most one price may be                                                                 |
 
@@ -282,6 +285,16 @@ and then has a `max`.
 
 A rule is tied to the plugin: to one of its boards (`doc.board`), or to its own agents
 (`tags.agent`). Nobody installs a plugin that prices the rest of their work.
+
+**Who may charge.** The plugins an app offers in its own `plugins` resource may set prices. One
+brought from anywhere else may only when the platform has approved that exact version, by the hash
+of its files. With
+[`@pairz/directory`](https://github.com/pairzhq/pairz/tree/main/packages/directory), staff do that
+in the console (`pluginApproved`). When nobody can say, it isn't installed.
+
+**On its board.** A column or a field that a price reads isn't taken off without asking: whoever
+does it is told which plugin's prices use it. Renaming one changes nothing, since a price holds its
+id.
 
 People see each price before they install, by its `title`. A `cost` is the business's own, and is
 never shown; a price that follows it says only that it does.

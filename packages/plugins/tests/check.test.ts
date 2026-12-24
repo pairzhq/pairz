@@ -360,6 +360,14 @@ test("prices that can't work are told: events, filters, what ties them, formulas
     '.price: "$price": only a rule with `use` reads what an entry has',
   ]);
   assertEquals(formula("$changed").length, 1);
+  // What it adds is an entry of the plugin's own: not where it prices others', nor called as they are.
+  assertEquals(wrong({ use: { "tags.agent": { $in: "{{agents}}" } }, price: 0, once: "action" }), [
+    ": it prices what others used (use), one by one: once and type are for an entry it adds",
+  ]);
+  assertEquals(wrong({ ...base, price: 1, type: "llm" }), [
+    '.type: "llm" is what a use of the app\'s own is called',
+  ]);
+  assertEquals(wrong({ ...base, price: 1, type: "plugin" }), []);
   // What a tool reports can't charge more than the plugin says.
   const use = { "tags.agent": { $in: "{{agents}}" } };
   assertEquals(wrong({ use, price: "$use.quantities.pages" }), [

@@ -1,8 +1,8 @@
 /**
  * `billing.state` `{}`: where the org stands, for the Billing section. Its
  * people see whether work can go on and why not; its owners and admins, the
- * plan, balance, month, credits and payments, and the plans it can move to
- * (`pay.plans`: those for its kind of org that its way of paying sells it
+ * plan, balance, month, what plugins charged in it (`plugins`), credits and
+ * payments, and the plans it can move to (`pay.plans`: those for its kind of org that its way of paying sells it
  * now, its own kind's first; `pay.elsewhere`, those only another kind of org
  * can have); platform staff, also the plans there are to set. Where what
  * nobody is charged for has a limit (`uncharged`), those who run the org see
@@ -13,6 +13,7 @@
 import { defineAction, people } from "pairz";
 import { billableSeats } from "../contract.ts";
 import type { Payment } from "../collections/payment.ts";
+import { chargedByPlugins } from "../lib/charged.ts";
 import { settingsOf } from "../lib/settings.ts";
 import { offersOf, sight, withoutWhy } from "../lib/state.ts";
 import { refresh, seatsOf, standingOf, verdictOf } from "../lib/standing.ts";
@@ -75,6 +76,7 @@ export default defineAction({
       ...(s.uncharged
         ? { uncharged: { ...shareOf(s.uncharged), ...(staff ? s.uncharged : {}) } }
         : {}),
+      plugins: s.plan ? await chargedByPlugins(ctx, [s.month.start, s.plan.since].sort()[1]) : [],
       // Why it was given, and by whom, for staff; those who run the org, what it is.
       history: s.history.slice(0, 100).map(({ by: who, reason, ...credit }) =>
         staff

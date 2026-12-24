@@ -2,8 +2,9 @@
  * Categories: what people read a use as, by its type. Agents' are the
  * models' types (`llm`, `embeddings`, `transcription`, `image`) and the web search's
  * (`search`), computers' the
- * cloud's (`computer`), apps' theirs (`app`). A type in none is a category
- * of its own, by its name (an app's `tool`).
+ * cloud's (`computer`), apps' theirs (`app`), plugins' what their prices add
+ * (`plugin`: see runtime/prices.ts). A type in none is a category of its own,
+ * by its name (an app's `tool`).
  *
  * Totals group by `category` and filter by it (`{ category: "agents" }`) as
  * by any field: it reads as the types it holds, so rollups serve it as they
@@ -18,6 +19,7 @@ export const CATEGORIES: Categories = {
   agents: ["llm", "embeddings", "transcription", "image", "search"],
   computers: ["computer"],
   apps: ["app"],
+  plugins: ["plugin"],
 };
 
 /** What a conversation pays for whoever talks in it: summaries, memory notes, transcription. */

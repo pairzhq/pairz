@@ -11,7 +11,7 @@ import { type Quantities, round } from "./rate.ts";
 import { categoriesOf } from "./settings.ts";
 import { sight } from "./sight.ts";
 
-export type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "other";
+export type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "plugin" | "other";
 
 /** A model call in a turn. */
 export type ActivityCall = {
@@ -42,7 +42,7 @@ export type ActivityItem = {
   /** Records counted, and how many of them nothing priced. */
   uses: number;
   unpriced: number;
-  /** What it was for: thread, agent, space, person, purpose, computer, session, app, paid… */
+  /** What it was for: thread, agent, space, person, purpose, computer, session, app, plugin, paid… */
   tags: Record<string, string>;
   /** A conversation's upkeep: what it was for (`history`, `memory`…). */
   purposes?: string[];
@@ -275,8 +275,23 @@ function kinds(base: Filter, categories: Categories) {
       person: "$tags.person",
       day,
     }],
+    plugin: [
+      and({
+        type: { $nin: [...agents, ...computers, ...apps] },
+        "tags.plugin": { $exists: true },
+      }),
+      {
+        plugin: "$tags.plugin",
+        space: "$tags.space",
+        person: "$tags.person",
+        day,
+      },
+    ],
     other: [
-      and({ type: { $nin: [...agents, ...computers, ...apps] } }),
+      and({
+        type: { $nin: [...agents, ...computers, ...apps] },
+        "tags.plugin": { $exists: false },
+      }),
       { type: "$type", subject: "$subject", person: "$tags.person", day },
     ],
   } as Record<ActivityKind, [Filter, Record<string, unknown>]>;
@@ -340,6 +355,7 @@ export async function activity(
     "tags.space": items.map((item) => item.tags.space),
     "tags.computer": items.map((item) => item.tags.computer),
     "tags.app": items.map((item) => item.tags.app),
+    "tags.plugin": items.map((item) => item.tags.plugin),
   });
   return { items, more: found.length > limit, names, all, costs };
 }

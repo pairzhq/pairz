@@ -8,8 +8,8 @@ export type UsageSettings = {
    * How whole days are rolled up, so totals over many days read each day's
    * groups rather than its records. Totals are the same either way. The
    * `usage.close` schedule (00:10 UTC) closes each day; `schedules:
-   * { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and
-   * `tags.space` unless said.
+   * { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`,
+   * `tags.space` and `tags.plugin` unless said.
    */
   rollups?: Rollups;
   /** What each category holds, by name: its types (`CATEGORIES` unless said). */
@@ -23,7 +23,7 @@ export type UsageSettings = {
 
 export const DEFAULTS: Required<Pick<UsageSettings, "rollups" | "categories">> = {
   rollups: {
-    dimensions: ["tags.agent", "tags.purpose", "tags.person", "tags.space"],
+    dimensions: ["tags.agent", "tags.purpose", "tags.person", "tags.space", "tags.plugin"],
     units: UNITS,
     recheck: 7,
   },

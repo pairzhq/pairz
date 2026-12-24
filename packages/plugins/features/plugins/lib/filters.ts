@@ -48,6 +48,19 @@ export function boardsHeld(filter: unknown): string[] {
   return keys.every((key) => key !== undefined) ? keys as string[] : [];
 }
 
+/** The columns and the fields of a card's own a filter names, by id, each once. */
+export const columnsHeld = (filter: unknown): string[] => [
+  ...new Set(
+    conditions(filter).filter(([path]) => path === "doc.column")
+      .flatMap(([, condition]) => valuesOf(condition)).map(String),
+  ),
+];
+export const fieldsHeld = (filter: unknown): string[] => [
+  ...new Set(
+    conditions(filter).flatMap(([path]) => /^doc\.fields\.([^.]+)/.exec(path)?.[1] ?? []),
+  ),
+];
+
 /** Tells what a filter can't do or names wrongly. `names`: any that fill its braces. */
 export function lookAt(filter: unknown, boards: BoardSaid[], names: Names, tell: Tell): void {
   if (filter === undefined) return;

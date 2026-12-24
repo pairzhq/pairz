@@ -1,15 +1,5 @@
 ## Unreleased
 
-### Fixed
-
-- **PostgreSQL loses no update to one made at the same moment.** An update no single statement makes
-  (`$setOnInsert`, `$min`, `$max`, `$mul`, a nested path such as `"by.day"`) read the document,
-  changed it and wrote it back with nothing held: of two at once, one could be lost. It now locks
-  what it reads until it commits, in the order other updates lock in. Updates made in one statement
-  are as they were.
-
-## Unreleased
-
 ### Added
 
 - **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's
@@ -59,6 +49,42 @@
   `modelUse` listeners' `may` for embeddings.
 - `chat.send` no longer fails with `transcription_failed` when the org can't spend.
 - Days of usage are rolled up again at the next `usage.close`; until then totals read the events.
+
+## Unreleased
+
+### Added
+
+- **Price rules: charging for what happens.** A rule is data, a filter over events with a cost and a
+  price, and the owner applies it just before an event is saved, in the same commit. It adds an
+  entry of its own to the event's usage (a card finished takes $5), or changes the price of entries
+  that match (an agent's AI is free, and still shows what it cost). `once` charges one time for each
+  value of a field, whatever happens after. A price that can't be worked out marks the entry
+  `unpriced` and stops nothing. Formulas are a number, a field, `$add`and`$multiply`. The usage
+  feature declares the collection,`priceRule`. A collection of your own holds rules with`prices:
+  "<grant>"`, and only that grant and the system write or read it. See
+  [charging for what happens](docs/guides/usage-and-billing.md#charge-for-what-happens).
+- **A plugin's prices install** (`@pairz/plugins`), in an app with the usage feature. A plugin the
+  app offers itself may have them. One from anywhere else needs the platform's approval of that
+  exact version (`resources.directory.pluginApproved`), or isn't installed. A board's column or
+  field that a price reads isn't taken off without asking.
+- **What plugins charge shows by plugin:** on Billing ("Reviews: 4 cards, $20.00"), and on Usage as
+  a kind of its own, in the chart and the activity. Platform staff see charges that couldn't be
+  worked out, and what two plugins both priced (`usage.prices`).
+
+### Changed
+
+- Usage rolls up by plugin too (`tags.plugin`), so closed days are closed again once, by the next
+  `usage.close`. Entries of type `plugin` are a category, `plugins`.
+- A Processor's failure (`processor.failed`, `processor.retried`) joins the log as every event does,
+  so a rule may be for it.
+
+### Fixed
+
+- **PostgreSQL loses no update to one made at the same moment.** An update no single statement makes
+  (`$setOnInsert`, `$min`, `$max`, `$mul`, a nested path such as `"by.day"`) read the document,
+  changed it and wrote it back with nothing held: of two at once, one could be lost. It now locks
+  what it reads until it commits, in the order other updates lock in. Updates made in one statement
+  are as they were.
 
 ## Unreleased
 

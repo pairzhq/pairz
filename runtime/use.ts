@@ -21,6 +21,9 @@ export const JOB_USED = "job.used";
 /** The event the owner makes of each use kept as a document before (see usage-migration.ts). */
 export const MOVED = "usage.moved";
 
+/** The event that puts right what one use was charged or cost: a price rule never prices it. */
+export const CORRECTED = "usage.corrected";
+
 /** A use, as code says it: what and how much. The runtime adds whose it was, and when. */
 export type Use = {
   /** What kind of use: `llm`, `embeddings`, `search`, `computer`. */

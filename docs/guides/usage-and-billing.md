@@ -1,6 +1,6 @@
 ---
 title: "Usage and billing"
-description: "What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release."
+description: "What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, how a plugin's price rules charge for what happens, how it's read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release."
 section: Guides
 order: 13
 ---
@@ -76,6 +76,75 @@ resources: {
 
 An entry keeps the rates that applied when it was made. New rates apply to new uses.
 
+## Charge for what happens
+
+A price rule charges for an event: a card finished, or what one agent used. It's data, not code. The
+usage feature keeps rules in the `priceRule` collection, and the owner applies them to each event
+just before it's saved. [Plugins](plugins.md#prices) bring them. This one charges $5 for each card
+that gets to Done:
+
+```json
+{
+  "on": ["card.created", "card.updated"],
+  "where": {
+    "doc.board": "b5f…",
+    "doc.column": "done",
+    "$or": [{ "changed": { "$exists": false } }, { "changed": "column" }]
+  },
+  "once": "doc._id",
+  "price": 5
+}
+```
+
+A card moved is `card.updated`, with `column` in `changed`. One made in Done is `card.created`, with
+no `changed`. So the filter has both.
+
+- **It's on the event itself.** The charge is an entry of the event's `usage`, of type `plugin`,
+  saved in the same commit. If the commit fails, the charge goes with it.
+- **Or it prices what was used.** A rule with `use` changes the price of each entry that matches,
+  one by one. The cost stays, so an agent's AI at a price of 0 still shows what it cost.
+- **Once is once.** With `once`, each value of that field is charged for one time: a card moved out
+  of Done and back, in one transaction or in a year, costs nothing more. That holds after a restart,
+  and when the plugin is installed again in the same place. A refund doesn't undo it: the card stays
+  charged for. Each rule counts for itself, so two for the same card (a large job, a small one) may
+  each charge it, when it's changed and finished again in between. One formula over a field charges
+  it once whatever its size.
+- **It never stops the work.** When a price can't be worked out (a field it reads is empty, text or
+  negative), the event is saved with an entry marked `unpriced`, and nobody is charged. It claims
+  nothing either, so the same card with its field filled in is charged when it's finished again.
+- **A price applies from the moment it's saved,** in the same transaction too. What's saved already
+  keeps the price it had.
+- **When two match,** one wins, once for the event and once for each entry: the first installed,
+  then the first in its plugin's list. So a rule for large jobs goes above the general one. A rule
+  of another plugin that matched too is named on the entry, in `clashes`.
+- **What a rule reads** is the event's data as it was given, texts of any size included. A
+  collection's private fields aren't in it.
+- **Some things have no price:** a correction, uses moved from an earlier release, and a call that
+  failed before anyone said how much it used.
+
+Platform staff see on the Usage page which charges couldn't be worked out, and which two plugins
+both priced. In code, that's `usage.prices`.
+
+Nobody writes a rule by hand. Only the grant that installs plugins and the system may, whatever an
+app's guards say: REST, a browser and a feature that writes on someone's behalf are refused, and so
+are their reads, since a rule says what things cost. A collection of your own can hold rules too:
+declare it with `prices: "<grant>"`.
+
+An event that a rule is for is saved in a transaction rather than one statement. An org with no
+rules pays nothing for this but a look at a list in memory, and events that no rule is for are saved
+as they always were.
+
+Looking at one event, measured on one machine:
+
+| Rules in the org | A document moved | A model call | An event no rule is for |
+| ---------------- | ---------------- | ------------ | ----------------------- |
+| 2                | 0.005 ms         | 0.004 ms     | under 0.0001 ms         |
+| 20               | 0.02 ms          | 0.02 ms      | under 0.0001 ms         |
+| 200              | 0.1 ms           | 0.1 ms       | under 0.0001 ms         |
+| 2,000            | 0.6 ms           | 1.7 ms       | under 0.0001 ms         |
+
+On PostgreSQL, a write to a collection that a rule listens to makes 3 round trips rather than 1.
+
 ## Read it
 
 `usage` reads as a collection, one document an entry. Nothing writes it, and it takes no indexes.
@@ -85,6 +154,9 @@ An entry keeps the rates that applied when it was made. New rates apply to new u
   same result.
 - `runtime.query("usage.list", { filter })`: the entries.
 - `usage.quote`: what a use would be charged now, recorded nowhere.
+
+A priced entry names its rule (`rule`) and its plugin (`tags.plugin`), so
+`usage.totals { by: ["tags.plugin"] }` says what each plugin charged.
 
 A Processor hears events that used something with `where: { usage: { $exists: true } }`, and reads
 `event.usage`.
@@ -118,6 +190,9 @@ the owner's memory, so the check before each model call reads no database.
   few milliseconds after the commit. A step that starts in that moment sees the balance before it,
   and so do steps that start together: each is let through on what was left when it began. The next
   one sees them all.
+- **A plugin's charge is one like any other.** It comes off the same credits and counts in the same
+  budget. A card finished with no credits left still moves, and what it costs is owed. The Billing
+  page says what each plugin charged this month: "Reviews: 4 cards, $20.00".
 - **Memory only says yes.** Before anyone is stopped, and at least every hour, it's worked out again
   from the events.
 

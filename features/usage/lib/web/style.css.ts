@@ -162,6 +162,7 @@ export default `
 .usage-unpriced { display: flex; align-items: flex-start; gap: 7px; margin: 0 2px; color: var(--muted-foreground);
   font-size: 12.5px; line-height: 1.5; }
 .usage-unpriced .pairz-icon { margin-top: 2px; }
+.usage-prices { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
 
 @container usage (max-width: 560px) {
   .usage-filters { flex-wrap: nowrap; }

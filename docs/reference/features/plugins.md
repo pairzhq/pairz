@@ -80,10 +80,12 @@ It also adds rules every read and write keeps to (`guard`).
 
 It has no Views of its own: its front ends show it, [`plugins-web`](plugins-web.md).
 
+- **What it adds to resources:** `boardUses` (`prices`), `usageNames` (`plugin`).
+
 ## What it needs
 
-Nothing to set. It reads `plugins` and `routineEvents`, resource kinds the app and other features
-fill.
+Nothing to set. It reads `directory`, `plugins` and `routineEvents`, resource kinds the app and
+other features fill.
 
 ## What it requires
 

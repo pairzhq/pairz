@@ -14,7 +14,7 @@ export {
   type Rate,
   rate,
 } from "./lib/rate.ts";
-export { type Rollups, type Totals, totals, UNITS } from "./lib/totals.ts";
+export { type PriceTotals, type Rollups, type Totals, totals, UNITS } from "./lib/totals.ts";
 export { unchargedIn } from "./lib/uncharged.ts";
 export { CATEGORIES, type Categories } from "./lib/categories.ts";
 export type { ActivityCall, ActivityItem, ActivityKind } from "./lib/activity.ts";

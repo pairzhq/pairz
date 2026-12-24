@@ -9,7 +9,6 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import {
   type Actor,
   createRuntime,
-  defineCollection,
   defineFeature,
   type Feature,
   type Runtime,
@@ -17,6 +16,7 @@ import {
 } from "../../runtime/mod.ts";
 import { accounts } from "../../features/accounts/mod.ts";
 import { mcpClient } from "../../features/mcpClient/mod.ts";
+import { usage } from "../../features/usage/mod.ts";
 import { webTools } from "../../features/webTools/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
@@ -430,11 +430,6 @@ test("a bad plugin lists everything wrong with it, and makes nothing", async () 
 });
 
 test("a part already there is used as it is; prices are kept where it takes them", async () => {
-  // The rules' collection, as the feature that prices events declares it.
-  const pricing = defineFeature({
-    name: "pricing",
-    collections: { priceRule: defineCollection({ schema: { type: "object" } }) },
-  });
   const search = { url: "https://search.example.com/mcp", tools: ["search"] };
   const more = changed({}, {
     name: "more",
@@ -474,7 +469,7 @@ test("a part already there is used as it is; prices are kept where it takes them
     accounts,
     webTools,
     mcpClient,
-    pricing,
+    usage,
     helper,
     offering(more),
   ]);
@@ -512,7 +507,7 @@ test("a part already there is used as it is; prices are kept where it takes them
     const [ai, extra, finished] = (await everything(rt, "priceRule")).sort((a, b) =>
       a._id < b._id ? -1 : 1
     );
-    const its = { plugin: "more", install: `more@${space}`, installedAt: record.at };
+    const its = { plugin: "more", install: `more@${space}`, space, installedAt: record.at };
     assertEquals(finished, {
       _id: `more@${space}/finished`,
       ...its,

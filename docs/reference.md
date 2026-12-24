@@ -401,6 +401,7 @@ One written by hand names each field and its type, says what's required, and clo
 | `durable` | `false`: kept in the owner's memory, never in the store, with no events                     |
 | `events`  | `false`: its writes record no events                                                        |
 | `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it    |
+| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved     |
 
 `ctx.db.collection(name)` has `insertOne`, `insertMany`, `find` (a cursor), `findOne`,
 `countDocuments`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`, `aggregate`,
@@ -1159,6 +1160,8 @@ The rest of `pairz`:
   default histogram buckets.
 - **Time:** `manualClock`, `systemClock`.
 - **Checks:** `validator(schema)`, a JSON Schema check as the runtime runs them; `checkBlobId`.
+- **Price rules:** `PriceRule` and `Formula`, their shapes
+  ([charging for what happens](guides/usage-and-billing.md#charge-for-what-happens)).
 - **Names the runtime keeps:** `TIMERS` (`sys.timers`), and `MAINTENANCE_SQL` (`maintenance.sql`),
   the event a maintenance write records.
 

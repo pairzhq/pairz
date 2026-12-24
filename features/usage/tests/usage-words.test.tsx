@@ -9,7 +9,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "../../../testing/mod.ts";
 import { setWords } from "../../../hosts/web/words.ts";
 import { englishLeft, pseudoWords } from "../../../testing/words.ts";
-import { ActivityCard, Breakdown, Calls, Headline, paidBy, type Sayers } from "../lib/web/org.tsx";
+import {
+  ActivityCard,
+  Breakdown,
+  Calls,
+  Headline,
+  paidBy,
+  PricesNotice,
+  type Sayers,
+} from "../lib/web/org.tsx";
 import { StackedChart } from "../lib/web/chart.tsx";
 import {
   columnsOf,
@@ -103,12 +111,14 @@ const items: ActivityItem[] = [
     uses: 1,
     tags: { paid: "own-key" },
   }),
+  item({ id: "i8", kind: "plugin", type: undefined, uses: 4, tags: { plugin: "9" } }),
 ];
 
 const kinds = [
   total({ day: "2026-11-01", category: "agents" }, 3, 2),
   total({ day: "2026-11-02", category: "computers" }, 1, 0.5),
   total({ day: "2026-11-03", category: "apps" }, 0.5, 0.2),
+  total({ day: "2026-11-03", category: "plugins" }, 0.4, 0.2),
 ];
 const models = [
   total({ day: "2026-11-01", category: "agents", subject: "acme/lyra-1" }, 3, 2),
@@ -202,6 +212,14 @@ function everything(): ReactNode[] {
       filtered={false}
     />,
   );
+  parts.push(
+    <PricesNotice
+      prices={{
+        unpriced: [{ rule: "7@1/8", uses: 1 }, { rule: "7@1/9", uses: 2 }],
+        clashes: [{ rule: "7@1/8", with: ["6@1/5"], uses: 3 }],
+      }}
+    />,
+  );
   parts.push(<Calls calls={items[0].calls!} staff namer={names} />);
   parts.push(
     <StackedChart
@@ -278,6 +296,9 @@ test("with none given, the Usage page says what it always did", () => {
       "1.2K requests",
       "1 build minute",
       "Show its 1 model call",
+      "4 charges",
+      "7: 8: 1 charge couldn&#x27;t be worked out",
+      "7: 8 and 6: 5 both priced the same thing 3 times. 7: 8, installed first, was charged.",
     ]
   ) assertStringIncludes(markup, phrase);
   assertEquals(savedSaid(1.234), "$1.23 saved");

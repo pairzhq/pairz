@@ -475,6 +475,14 @@ export type CollectionDef = {
    * says: its queries and the app's Actions decide what of it goes out.
    */
   from?: "usage";
+  /**
+   * Its documents are price rules (`PriceRule`): the owner applies them to
+   * each event as it's saved (see prices.ts). The name is the grant that
+   * writes them (`ctx.as(grant("plugins"))`): nobody else does but the system
+   * itself, and nobody reads them but as the system, whatever a rule of the
+   * access's says, since they hold what things cost.
+   */
+  prices?: string;
   /** Record `<name>.created/updated/deleted` events for its writes (default true). */
   events?: boolean;
   /**

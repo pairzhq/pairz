@@ -331,6 +331,18 @@ function derived(name: string, def: CollectionDef) {
   }
 }
 
+/** Checks a collection of price rules (`prices`): stored documents, which a grant writes. */
+function pricing(name: string, def: CollectionDef) {
+  if (typeof def.prices !== "string" || !def.prices.trim()) {
+    throw invalid(
+      `Collection "${name}" holds price rules: \`prices\` names the grant writing them`,
+    );
+  }
+  if (def.from !== undefined || def.records || def.durable === false) {
+    throw invalid(`Collection "${name}" holds price rules: they're documents, stored and changed`);
+  }
+}
+
 /** Every named query, as `collection.query`. */
 export const queriesOf = (registry: Pick<Registry, "collections">): string[] =>
   Object.entries(registry.collections).flatMap(([name, def]) =>
@@ -428,6 +440,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
           );
         }
         if (def.from !== undefined) derived(name, def);
+        if (def.prices !== undefined) pricing(name, def);
         const allow = feature.defaults?.allow;
         const queries = allow && def.queries && Object.fromEntries(
           Object.entries(def.queries).map(([key, q]) => [

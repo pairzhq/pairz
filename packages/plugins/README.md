@@ -51,6 +51,11 @@ an app that offers it.
   when it's run again, and makes no part twice. Routines arrive paused, unless `running`.
 - **`plugin.list`** `{ space }` and **`plugin.get`** `{ plugin, space }`, for whoever reads the
   space: what there is, what each adds, reaches and charges, and where it stands there.
+- **Prices** are rules the usage feature keeps (`priceRule`) and the runtime applies as each event
+  is saved: a card finished takes $5, an agent's AI is free. Only an install writes them. A plugin
+  the app doesn't offer itself may have them only when the platform approved that exact version
+  (`resources.directory.pluginApproved`). A board's column or field that a price reads isn't taken
+  off without asking, where the app has boards.
 - **The record,** in the collection `pluginInstall`: the version, a hash of its files, who installed
   it, and each part's id and hash. It's read where its space is read, and only an install writes it.
 

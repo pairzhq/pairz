@@ -8,8 +8,10 @@ import actionUsageCharged from "./actions/usage.charged.ts";
 import actionUsageClose from "./actions/usage.close.ts";
 import actionUsageCorrect from "./actions/usage.correct.ts";
 import actionUsageOrg from "./actions/usage.org.ts";
+import actionUsagePrices from "./actions/usage.prices.ts";
 import actionUsageQuote from "./actions/usage.quote.ts";
 import actionUsageQuotes from "./actions/usage.quotes.ts";
+import collectionPriceRule from "./collections/priceRule.ts";
 import collectionUsage from "./collections/usage.ts";
 import collectionUsageClosed from "./collections/usageClosed.ts";
 import collectionUsageRollup from "./collections/usageRollup.ts";
@@ -190,6 +192,19 @@ export const usage: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "usage.prices": {
+      ...actionUsagePrices,
+      input: {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "usage.quote": {
       ...actionUsageQuote,
       input: {
@@ -262,6 +277,7 @@ export const usage: Feature = defineFeature({
     },
   },
   collections: {
+    "priceRule": collectionPriceRule,
     "usage": {
       ...collectionUsage,
       schema: {
@@ -272,6 +288,12 @@ export const usage: Feature = defineFeature({
           },
           "catalog": {
             "type": "string"
+          },
+          "clashes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "corrects": {
             "type": "string"

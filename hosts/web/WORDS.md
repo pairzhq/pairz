@@ -1388,6 +1388,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.cachingCost` | caching cost {amount} more than it saved |
 | `usage.cachingSaved` | caching saved {amount} |
 | `usage.calls` | one: {calls} call / other: {calls} calls |
+| `usage.charges` | one: {count} charge / other: {count} charges |
 | `usage.chartKeys` | {label}: arrow keys move between days |
 | `usage.chartLabel` | Spend per day in {month}, by {by} |
 | `usage.chipWhat` | {what}: |
@@ -1418,6 +1419,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.kindAgents` | Agents |
 | `usage.kindApps` | Apps |
 | `usage.kindComputers` | Computers |
+| `usage.kindPlugins` | Plugins |
 | `usage.lastsDay` | about a day |
 | `usage.lastsDays` | about {count} days |
 | `usage.lastsLessThanDay` | less than a day |
@@ -1450,6 +1452,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.plan` | Plan |
 | `usage.planTitle` | Ran on a connected plan: no credits used |
 | `usage.pointLastMonth` | this point last month |
+| `usage.pricesClash` | one: {rule} and {others} both priced the same thing {count} time. {rule}, installed first, was charged. / other: {rule} and {others} both priced the same thing {count} times. {rule}, installed first, was charged. |
+| `usage.pricesTitle` | Plugins' prices to look at |
+| `usage.pricesUnpriced` | one: {rule}: {count} charge couldn't be worked out, because a field its price reads was empty or not a number. Nobody was charged for it. / other: {rule}: {count} charges couldn't be worked out, because a field its price reads was empty or not a number. Nobody was charged for them. |
 | `usage.purposeDraft` | Drafting agents |
 | `usage.purposeHistory` | Summaries |
 | `usage.purposeMemory` | Memory notes |
@@ -1499,7 +1504,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.turnTitle` | {agent} in {where} |
 | `usage.typeTitle` | {type}: {model} |
 | `usage.underCost` | {amount} under cost |
-| `usage.unpriced` | one: We don't know what {total} use cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out. / other: We don't know what {total} uses cost: their models aren't in the price catalog, and the app sets no rate for them, so the spend may leave them out. |
+| `usage.unpriced` | one: We don't know what {total} use comes to: its model isn't in the price catalog and the app sets no rate for it, or a plugin's price couldn't be worked out. The spend may leave it out. / other: We don't know what {total} uses come to: their models aren't in the price catalog and the app sets no rate for them, or a plugin's price couldn't be worked out. The spend may leave them out. |
 | `usage.upkeepDetail` | summaries, memory notes, voice |
 | `usage.upkeepOf` | Upkeep of {where} |
 | `usage.uses` | one: {count} use / other: {count} uses |

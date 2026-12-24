@@ -7,7 +7,9 @@ import actionPluginGet from "./actions/plugin.get.ts";
 import actionPluginInstall from "./actions/plugin.install.ts";
 import actionPluginList from "./actions/plugin.list.ts";
 import collectionPluginInstall from "./collections/pluginInstall.ts";
+import resourceBoardUses from "./resources/boardUses.ts";
 import resourceShared from "./resources/shared.ts";
+import resourceUsageNames from "./resources/usageNames.ts";
 
 export * from "./contract.ts";
 
@@ -188,7 +190,9 @@ export const plugins: Feature = defineFeature({
     },
   },
   resources: {
+    "boardUses": resourceBoardUses,
     "shared": resourceShared,
+    "usageNames": resourceUsageNames,
   },
 });
 

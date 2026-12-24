@@ -409,6 +409,8 @@ type CollectionDef = {
   schema: JSONSchema;
   /** Where its documents come from, for one that isn't stored: `"usage"`, what events used (`Context.use`), each entry a document, with its event's id (`event`). It's read as any collection, and nothing writes it. It holds what things cost, so nobody outside reads it directly, whatever a rule says: its queries and the app's Actions decide what of it goes out. */
   from?: "usage";
+  /** Its documents are price rules (`PriceRule`): the owner applies them to each event as it's saved (see prices.ts). The name is the grant that writes them (`ctx.as(grant("plugins"))`): nobody else does but the system itself, and nobody reads them but as the system, whatever a rule of the access's says, since they hold what things cost. */
+  prices?: string;
   /** Record `<name>.created/updated/deleted` events for its writes (default true). */
   events?: boolean;
   /** A ledger: documents are appended (`ctx.record`, or inserts), never changed or deleted, and are their own record (no lifecycle events). An `_id` sent again is the record already kept, so sending twice is safe. */
@@ -839,6 +841,15 @@ type FindOptions = {
 }
 ```
 
+### Formula
+
+```ts
+import type { Formula } from "pairz";
+type Formula = number | string | { $add: Formula[] } | { $multiply: Formula[] }
+```
+
+What a rule charges, or says it cost (USD).
+
 ### Gauge
 
 ```ts
@@ -1223,6 +1234,38 @@ type Point = {
 ```
 
 One point: a sum, a gauge's value, or a histogram's buckets.
+
+### PriceRule
+
+```ts
+import type { PriceRule } from "pairz";
+type PriceRule = {
+  _id: string;
+  /** The plugin it came with, the install that brought it, and where (none: everywhere). */
+  plugin: string;
+  install: string;
+  space?: string;
+  /** Its place in the plugin's list, and when the install was made: who goes first. */
+  order: number;
+  installedAt: string;
+  /** The events it's for, by type. Any that says what it used, for one with `use` alone. */
+  on?: string | string[];
+  /** Which of them, by their data. */
+  where?: Filter;
+  /** Which of the event's entries it prices. None: it adds one of its own. */
+  use?: Filter;
+  /** A field of the event's data: charged one time for each of its values. */
+  once?: string;
+  /** The type of the entry it adds: `plugin`, unless said. */
+  type?: string;
+  cost?: Formula;
+  price?: Formula;
+  /** The most one price may be. */
+  max?: number;
+}
+```
+
+A price rule, as its collection holds it.
 
 ### ProcessorDef
 
@@ -1820,8 +1863,10 @@ type UsageEntry = {
   rated?: Record<string, unknown>;
   /** What nothing could rate: `cost`, `price`. */
   unpriced?: string[];
-  /** The price rule that set its price, when one did. */
+  /** The price rule that set its price, when one did (see prices.ts). */
   rule?: string;
+  /** Rules of other installs that matched it too, and gave way to the first installed. */
+  clashes?: string[];
   /** On a correction: the `_id` of the entry it corrects. */
   corrects?: string;
   /** The use failed: nothing says how much of it there was. */
@@ -11016,7 +11061,7 @@ type ActivityItem = {
   /** Records counted, and how many of them nothing priced. */
   uses: number;
   unpriced: number;
-  /** What it was for: thread, agent, space, person, purpose, computer, session, app, paid… */
+  /** What it was for: thread, agent, space, person, purpose, computer, session, app, plugin, paid… */
   tags: Record<string, string>;
   /** A conversation's upkeep: what it was for (`history`, `memory`…). */
   purposes?: string[];
@@ -11031,7 +11076,7 @@ type ActivityItem = {
 
 ```ts
 import type { ActivityKind } from "pairz/features/usage/contract";
-type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "other"
+type ActivityKind = "turn" | "model" | "session" | "computer" | "app" | "plugin" | "other"
 ```
 
 ### CATEGORIES
@@ -11068,6 +11113,19 @@ type PriceRate = Rate | { margin: number; since?: string }
 
 A price: rates of its own, or a gross margin on the cost (the share of the
 price that isn't cost: 0.9 is ten times the cost, 0.2 a quarter more).
+
+### PriceTotals
+
+```ts
+import type { PriceTotals } from "pairz/features/usage/contract";
+type PriceTotals = Omit<Totals, "cost" | "costs" | "saved"> & {
+  saved: {
+    price: number;
+  };
+}
+```
+
+Totals as people see them: what they're charged (the price), not what it cost.
 
 ### Quantities
 
@@ -11177,7 +11235,7 @@ type UsageRecord = UsageFields & {
 ```ts
 import type { UsageSettings } from "pairz/features/usage/contract";
 type UsageSettings = {
-  /** How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said. */
+  /** How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`, `tags.space` and `tags.plugin` unless said. */
   rollups?: Rollups;
   /** What each category holds, by name: its types (`CATEGORIES` unless said). */
   categories?: Categories;

@@ -83,12 +83,12 @@ call's by `error.type` too.
 
 Pairz's standard features:
 
-| Metric                         | Kind, unit   | What it measures                                                               |
-| ------------------------------ | ------------ | ------------------------------------------------------------------------------ |
-| `pairz.usage.cost`             | counter, USD | the cost of uses, as the usage feature rates them, by `type` and `subject`     |
-| `pairz.usage.price`            | counter, USD | the price of uses, as the usage feature rates them, by `type` and `subject`    |
-| `pairz.memory.recall_failures` | counter      | turns that went on without recalled memories because recall failed             |
-| `pairz.engine.refused`         | counter      | tools of its own a plan's CLI asked to use, refused on a computer, by `engine` |
+| Metric                         | Kind, unit   | What it measures                                                                                   |
+| ------------------------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| `pairz.usage.cost`             | counter, USD | the cost of uses, as the usage feature rates them, by `type` and `subject`                         |
+| `pairz.usage.price`            | counter, USD | the price of uses, as the usage feature rates them, before any price rule, by `type` and `subject` |
+| `pairz.memory.recall_failures` | counter      | turns that went on without recalled memories because recall failed                                 |
+| `pairz.engine.refused`         | counter      | tools of its own a plan's CLI asked to use, refused on a computer, by `engine`                     |
 
 `pairz.engine.refused` is new in 1.0.0-rc.83. A plan's CLI has its own tools off and the agent's
 allowed in its settings, so it never asks: a count above zero means a CLI's version asks anyway (see

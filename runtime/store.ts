@@ -100,8 +100,10 @@ export type UsageEntry = {
   rated?: Record<string, unknown>;
   /** What nothing could rate: `cost`, `price`. */
   unpriced?: string[];
-  /** The price rule that set its price, when one did. */
+  /** The price rule that set its price, when one did (see prices.ts). */
   rule?: string;
+  /** Rules of other installs that matched it too, and gave way to the first installed. */
+  clashes?: string[];
   /** On a correction: the `_id` of the entry it corrects. */
   corrects?: string;
   /** The use failed: nothing says how much of it there was. */

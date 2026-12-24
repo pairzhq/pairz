@@ -187,7 +187,7 @@ function refs(value: unknown, into: string[]): string[] {
 }
 
 /** The field paths a filter names: its keys, through `$and`, `$or` and `$nor`, and its references. */
-function filterPaths(filter: unknown, into: string[] = []): string[] {
+export function filterPaths(filter: unknown, into: string[] = []): string[] {
   if (!filter || typeof filter !== "object") return into;
   for (const [key, value] of Object.entries(filter)) {
     if (key === "$and" || key === "$or" || key === "$nor") {
@@ -281,10 +281,10 @@ export type Hooks = {
   checkResult(collection: string, changes: Change[]): Promise<void>;
   /** Moves large values out to blobs, within the same transaction. */
   offload<T>(value: T): Promise<T>;
-  /** Adds an event to the log, its large values already moved out. */
-  log(event: Emitted): void;
+  /** Adds an event to the log, its data as given: its large values go where `offload` puts them. */
+  log(event: Emitted): Promise<void>;
   /** Hears which documents a write changed, to record them as events. */
-  changed(collection: string, changes: Change[]): void;
+  changed(collection: string, changes: Change[]): Promise<void>;
   /** A collection's vector fields: kept as the store's vectors, not in documents. */
   vectors(collection: string): string[];
 };
@@ -342,7 +342,7 @@ export async function perform(tx: Transaction, op: StoreOp, hooks: Hooks): Promi
       for (const [i, { vectors }] of parts.entries()) {
         await store(tx, op.collection, docs[i]._id, vectors.filter(([, v]) => v));
       }
-      hooks.changed(op.collection, changes);
+      await hooks.changed(op.collection, changes);
       return undefined;
     }
     case "update": {
@@ -350,7 +350,7 @@ export async function perform(tx: Transaction, op: StoreOp, hooks: Hooks): Promi
       // What the update left is checked before it's heard of, so a refusal undoes it all.
       const updated = async (changes: Change[]) => {
         await hooks.checkResult(op.collection, changes);
-        hooks.changed(op.collection, changes);
+        await hooks.changed(op.collection, changes);
       };
       const fields = hooks.vectors(op.collection);
       const replacing = !Object.keys(op.update).some((key) => key.startsWith("$"));
@@ -415,7 +415,7 @@ export async function perform(tx: Transaction, op: StoreOp, hooks: Hooks): Promi
         await hooks.offload(rest),
         op.options,
       );
-      hooks.changed(op.collection, changes);
+      await hooks.changed(op.collection, changes);
       if (fields.length) {
         const doc = result.upsertedId ?? changes[0]?._id ??
           (await tx.findOne(op.collection, op.filter))?._id;
@@ -433,7 +433,7 @@ export async function perform(tx: Transaction, op: StoreOp, hooks: Hooks): Promi
       if (changes.length && hooks.vectors(op.collection).length) {
         await tx.deleteVectors(op.collection, changes.map((change) => change._id));
       }
-      hooks.changed(op.collection, changes);
+      await hooks.changed(op.collection, changes);
       return deleted;
     }
     case "link":
@@ -441,7 +441,7 @@ export async function perform(tx: Transaction, op: StoreOp, hooks: Hooks): Promi
     case "unlink":
       return tx.unlink(op.edge);
     case "emit":
-      hooks.log({ ...op.event, data: await hooks.offload(op.event.data) });
+      await hooks.log(op.event);
       return undefined;
     default:
       return read(tx, op);

@@ -14,6 +14,7 @@
 import { type Context, failure, isPublic } from "pairz";
 import type { ByPart, Install } from "../contract.ts";
 import { appOf } from "./app.ts";
+import { unapproved } from "./approved.ts";
 import { check, problemsSaid } from "./check.ts";
 import { KINDS } from "./kinds.ts";
 import type { KindName, Part, PartKind, Place } from "./kinds/kind.ts";
@@ -40,9 +41,15 @@ export async function hashOf(value: unknown): Promise<string> {
     .map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** What's wrong with a plugin here: with its files, for this app, and with the models it names. */
-export async function problemsOf(ctx: Pick<Context, "describe" | "call">, plugin: Plugin) {
-  const problems = check(plugin, appOf(ctx.describe()));
+/**
+ * What's wrong with a plugin here: with its files, for this app, with prices nobody approved, and
+ * with the models it names.
+ */
+export async function problemsOf(
+  ctx: Pick<Context, "describe" | "call" | "resources">,
+  plugin: Plugin,
+) {
+  const problems = [...check(plugin, appOf(ctx.describe())), ...await unapproved(ctx, plugin)];
   for (const [name, { model }] of Object.entries(plugin.agents)) {
     if (!model) continue;
     await ctx.call("models.check", { model, port: "llm" }).catch((error: Error) => {

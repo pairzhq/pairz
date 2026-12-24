@@ -20673,11 +20673,23 @@
       ],
       "resources": {
         "provides": {
+          "boardUses": {
+            "prices": {}
+          },
           "shared": {
             "pluginInstall": {}
+          },
+          "usageNames": {
+            "plugin": {}
           }
         },
         "reads": [
+          {
+            "kind": "directory",
+            "found": [
+              "source"
+            ]
+          },
           {
             "kind": "plugins",
             "found": [
@@ -26888,12 +26900,96 @@
       "layer": "standard",
       "keeps": [
         {
+          "name": "priceRule",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "plugin",
+            "install",
+            "space",
+            "order",
+            "installedAt",
+            "on",
+            "where",
+            "use",
+            "once",
+            "type",
+            "cost",
+            "price",
+            "max"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "plugin": {
+                "type": "string"
+              },
+              "install": {
+                "type": "string"
+              },
+              "space": {
+                "type": "string"
+              },
+              "order": {
+                "type": "number"
+              },
+              "installedAt": {
+                "type": "string"
+              },
+              "on": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "where": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "use": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "once": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "cost": {},
+              "price": {},
+              "max": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "plugin",
+              "install",
+              "order",
+              "installedAt"
+            ],
+            "additionalProperties": false
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [],
+          "queries": []
+        },
+        {
           "name": "usage",
           "summary": "",
           "kind": "usage",
           "fields": [
             "at",
             "catalog",
+            "clashes",
             "corrects",
             "cost",
             "costs",
@@ -26918,6 +27014,12 @@
               },
               "catalog": {
                 "type": "string"
+              },
+              "clashes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "corrects": {
                 "type": "string"
@@ -27202,6 +27304,10 @@
             [
               "tags.space",
               "day"
+            ],
+            [
+              "tags.plugin",
+              "day"
             ]
           ],
           "queries": []
@@ -27369,6 +27475,32 @@
           "helper": "people"
         },
         {
+          "name": "usage.prices",
+          "summary": "Plugins' prices that couldn't be worked out, or that two plugins set, for staff",
+          "input": {
+            "type": "object",
+            "properties": {
+              "since": {
+                "type": "string",
+                "minLength": 10
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
           "name": "usage.quote",
           "summary": "What a use would be charged now (its price), without recording it",
           "input": {
@@ -27463,7 +27595,7 @@
         {
           "kind": "setting",
           "path": "usage.rollups",
-          "summary": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said.",
+          "summary": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`, `tags.space` and `tags.plugin` unless said.",
           "required": false,
           "type": "Rollups"
         },
@@ -27504,7 +27636,11 @@
           "internal": true
         }
       ],
-      "changes": [],
+      "changes": [
+        "priceRule.created",
+        "priceRule.updated",
+        "priceRule.deleted"
+      ],
       "listens": [],
       "processors": [],
       "schedules": [
@@ -27581,7 +27717,7 @@
               "name": "rollups",
               "type": "Rollups",
               "optional": true,
-              "doc": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said.",
+              "doc": "How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { \"usage.close\": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`, `tags.space` and `tags.plugin` unless said.",
               "secret": false
             },
             {

@@ -63,25 +63,25 @@ date.
 
 ## What it keeps
 
-It keeps 3 collections.
+It keeps 4 collections, 1 of them on the record.
 
-| Collection    | Kept as                                  | Fields                                                                                                                                                            |
-| ------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usage`       | what events used, read and never written | `at`, `catalog`, `corrects`, `cost`, `costs`, `event`, `failed`, `price`, `prices`, `quantities`, `rated`, `rule`, `saved`, `subject`, `tags`, `type`, `unpriced` |
-| `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`, `uncharged`                                                                                                                   |
-| `usageRollup` | documents                                | `catalog`, `corrects`, `cost`, `costs`, `day`, `failed`, `n`, `price`, `prices`, `quantities`, `saved`, `subject`, `tags`, `type`, `unpriced`                     |
+| Collection    | Kept as                                  | Fields                                                                                                                                                                       |
+| ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priceRule`   | documents                                | `plugin`, `install`, `space`, `order`, `installedAt`, `on`, `where`, `use`, `once`, `type`, `cost`, `price`, `max`                                                           |
+| `usage`       | what events used, read and never written | `at`, `catalog`, `clashes`, `corrects`, `cost`, `costs`, `event`, `failed`, `price`, `prices`, `quantities`, `rated`, `rule`, `saved`, `subject`, `tags`, `type`, `unpriced` |
+| `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`                                                                                                                                           |
+| `usageRollup` | documents                                | `catalog`, `corrects`, `cost`, `costs`, `day`, `failed`, `n`, `price`, `prices`, `quantities`, `saved`, `subject`, `tags`, `type`, `unpriced`                                |
 
 Its named queries read for callers, as the rules let them:
 
-| Query             | Who outside runs it                            |
-| ----------------- | ---------------------------------------------- |
-| `usage.list`      | the app's code                                 |
-| `usage.totals`    | people, agents for a person, keys and routines |
-| `usage.uncharged` | the app's code                                 |
+| Query          | Who outside runs it                            |
+| -------------- | ---------------------------------------------- |
+| `usage.list`   | the app's code                                 |
+| `usage.totals` | people, agents for a person, keys and routines |
 
 ## What it lets callers do
 
-Of its 7 Actions, people may call 4; agents may call 3; contacts and someone signed out may call
+Of its 7 Actions, people may call 5; agents may call 4; contacts and someone signed out may call
 none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                                                                                        |
@@ -89,17 +89,17 @@ none.
 | `usage.activity` | yes    | yes   | no      | no     | yes | yes     | What was done, newest first (agents' turns, computers' sessions, apps' days), with what each was charged: everyone's for the org's owners, admins and finance, your own for others. |
 | `usage.correct`  | yes    | no    | no      | no     | no  | no      | Puts right what one use was charged or cost (a refund: charged nothing), once.                                                                                                      |
 | `usage.org`      | yes    | yes   | no      | no     | yes | yes     | Usage totals across the whole org, for its owners, admins and finance; your own for others.                                                                                         |
+| `usage.prices`   | yes    | yes   | no      | no     | yes | yes     | Plugins' prices that couldn't be worked out, or that two plugins set, for staff.                                                                                                    |
 | `usage.quote`    | yes    | yes   | no      | no     | yes | yes     | What a use would be charged now (its price), without recording it.                                                                                                                  |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `usage.charged`, `usage.close` and `usage.quotes`: its features, its
-schedules and the system.
+Only the app's own code calls `usage.close` and `usage.quotes`: its features, its schedules and the
+system.
 
 | Action the app calls | What it does                                                            |
 | -------------------- | ----------------------------------------------------------------------- |
-| `usage.charged`      | Whether a use like this one would be charged for.                       |
 | `usage.close`        | Rolls up whole days of use, so totals over them read each day's groups. |
 | `usage.quotes`       | What many uses would be charged now, without recording them.            |
 
@@ -108,10 +108,10 @@ What each Action takes (`features.json` has each whole schema):
 | Action           | Required                        | Optional                  |
 | ---------------- | ------------------------------- | ------------------------- |
 | `usage.activity` |                                 | `filter`, `limit`         |
-| `usage.charged`  | `subject`, `type`               | `tags`                    |
 | `usage.close`    |                                 | `from`, `through`         |
 | `usage.correct`  | `entry`                         | `cost`, `price`, `reason` |
 | `usage.org`      |                                 | `by`, `filter`, `units`   |
+| `usage.prices`   |                                 | `since`                   |
 | `usage.quote`    | `quantities`, `subject`, `type` | `catalog`                 |
 | `usage.quotes`   | `uses`                          |                           |
 
@@ -126,11 +126,11 @@ It has no Views of its own: its front ends show it, [`usage-terminal`](usage-ter
 
 You set it in `resources.usage`.
 
-| Setting            | Type         | Required | What it is                                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usage.rollups`    | `Rollups`    | no       | How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person` and `tags.space` unless said. |
-| `usage.categories` | `Categories` | no       | What each category holds, by name: its types (`CATEGORIES` unless said).                                                                                                                                                                                                                                                            |
-| `usage.priceList`  | `string`     | no       | Whoever keeps an org's plan: the Action naming its price list among `resources.priceLists` (none: `resources.price`). Answers its name or null.                                                                                                                                                                                     |
+| Setting            | Type         | Required | What it is                                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | ------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usage.rollups`    | `Rollups`    | no       | How whole days are rolled up, so totals over many days read each day's groups rather than its records. Totals are the same either way. The `usage.close` schedule (00:10 UTC) closes each day; `schedules: { "usage.close": null }` turns rollups off. By `tags.agent`, `tags.purpose`, `tags.person`, `tags.space` and `tags.plugin` unless said. |
+| `usage.categories` | `Categories` | no       | What each category holds, by name: its types (`CATEGORIES` unless said).                                                                                                                                                                                                                                                                           |
+| `usage.priceList`  | `string`     | no       | Whoever keeps an org's plan: the Action naming its price list among `resources.priceLists` (none: `resources.price`). Answers its name or null.                                                                                                                                                                                                    |
 
 It also reads `cost`, `price`, `priceLists` and `usageNames`, resource kinds the app and other
 features fill.

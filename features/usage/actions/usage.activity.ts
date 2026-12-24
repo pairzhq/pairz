@@ -17,9 +17,11 @@
  * - `computer`: a computer's day, for what has no session: its disk or
  *   snapshot's storage, and minutes metered before sessions were recorded;
  * - `app`: an app's day: its builds, what it ran, its requests;
+ * - `plugin`: what a plugin's own prices charged in a day (a card finished),
+ *   and how many times; its agents' calls are in their turns;
  * - `other`: any other type's, by subject and day.
  *
- * `names`: the conversations, spaces, computers and apps they name, as the
+ * `names`: the conversations, spaces, computers, apps and plugins they name, as the
  * caller reaches them. `more`: there are older ones (ask for more).
  */
 import { defineAction, type Filter, people } from "../../../runtime/mod.ts";

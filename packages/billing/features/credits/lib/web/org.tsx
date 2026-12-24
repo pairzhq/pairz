@@ -33,6 +33,7 @@ import {
   withoutPaid,
 } from "./numbers.ts";
 import { PlanCard, PlanOffers } from "./plan.tsx";
+import { PluginsCard } from "./plugins.tsx";
 import { StaffPanel } from "./staff.tsx";
 import STYLE from "./style.css.ts";
 import { type Call, LEFT, type Org } from "./types.ts";
@@ -162,6 +163,7 @@ function Billing({ org, call }: { org?: Org; call: Call }): ReactNode {
             {budgetFirst ? null : planAndBudget}
             <UnchargedCard state={state} />
             <PlanOffers state={state} personal={personal} call={call} />
+            <PluginsCard charged={state.plugins} />
             <History state={state} />
           </>
         )
