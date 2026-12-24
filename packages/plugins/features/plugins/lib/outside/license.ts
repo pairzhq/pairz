@@ -50,6 +50,8 @@ export function licenseOf(
   const where = file ? { file: file.path } : {};
   if (name) return { name: known(name) ?? name, shares: known(name) !== undefined, ...where };
   if (!file) return undefined;
+  // What tells one is at its start: a text made long is only slow to read.
+  const text = file.text.slice(0, 20_000);
   // One with terms added isn't the one it starts as.
   const more =
     /commons clause|non-?commercial|all rights reserved[\s\S]{0,200}(may not|prohibited)/i;
