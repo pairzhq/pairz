@@ -4,9 +4,9 @@
  * it, and a field, what's worked out from it.
  */
 import { type Context, grant, type PriceRule } from "pairz";
-import type { Install } from "../contract.ts";
 import { columnsHeld, fieldIn, fieldsHeld, heldTo } from "./filters.ts";
 import { fieldsOf } from "./formula.ts";
+import { installsOf } from "./record.ts";
 
 /** What uses a board, as the boards feature asks it (its `BoardUse`). */
 type Use = { name: string; column?: string; field?: string };
@@ -18,7 +18,7 @@ export async function usesOnBoard(board: { _id: string }, ctx: Context): Promise
   const rules = (await system.db.collection<Omit<PriceRule, "_id">>("priceRule").find({}))
     .filter(({ where }) => heldTo(where, "doc.board").includes(board._id));
   if (!rules.length) return [];
-  const installs = await system.db.collection<Install>("pluginInstall").find({
+  const installs = await installsOf(system).find({
     _id: { $in: [...new Set(rules.map(({ install }) => install))] },
   });
   return rules.flatMap(({ install, plugin, where, once, cost, price }): Use[] => {

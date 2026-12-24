@@ -9,9 +9,9 @@ import {
   ORG,
   seatsOf,
 } from "pairz/features/spaces/contract";
-import type { Install } from "../../contract.ts";
 import { agentsOf } from "pairz/features/chat/contract";
 import type { Context } from "pairz";
+import { installsIn, installsOf } from "../record.ts";
 import type { Part, PartKind } from "./kind.ts";
 
 const seated = async (ctx: Context, space: string, agent: string) =>
@@ -24,14 +24,13 @@ export const seat = async (ctx: Context, space: string, agent: string): Promise<
 
 /** The spaces where a plugin of their own uses the agent. */
 const usedIn = async (ctx: Context, agent: string): Promise<string[]> =>
-  (await ctx.db.collection<Install>("pluginInstall").find({ scope: "space" }) as Install[])
-    .filter(({ state, parts }) =>
-      state !== "removed" && Object.values(parts.uses ?? {}).includes(agent)
-    ).map(({ space }) => space);
+  (await installsIn(ctx, { scope: "space" }))
+    .filter(({ parts }) => Object.values(parts.uses ?? {}).includes(agent))
+    .map(({ space }) => space);
 
 /** Whether the org took the agent off its team since the plugin brought it. */
 const takenOff = async (ctx: Context, install: string, agent: string) => {
-  const record = await ctx.db.collection<Install>("pluginInstall").findOne({ _id: install });
+  const record = await installsOf(ctx).findOne({ _id: install });
   return !!record?.team?.some((one) => one.agent === agent && one.off);
 };
 

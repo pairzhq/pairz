@@ -17,7 +17,7 @@ import { filled } from "./names.ts";
 import { held } from "./outside/held.ts";
 import { answersIn, byOf, inSpaces, orgWide, teamFrom } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
-import { digestOf, installId, installsOf, save } from "./record.ts";
+import { digestOf, installId, installsIn, installsOf, save } from "./record.ts";
 import { namesOf, partsThere, settle } from "./settle.ts";
 import { termsOf } from "./terms.ts";
 
@@ -90,8 +90,7 @@ async function hangsFrom(ctx: Context, plugin: Plugin, own: Install | null, dige
 
 /** Throws where spaces have the plugin by themselves: the whole org's agents would double theirs. */
 async function noneOfTheirOwn(ctx: Context, { manifest: { name, title } }: Plugin) {
-  const own = (await installsOf(ctx).find({ plugin: name, scope: "space" }) as Install[])
-    .filter((one) => one.state !== "removed" && !one.under);
+  const own = (await installsIn(ctx, { plugin: name, scope: "space" })).filter((one) => !one.under);
   if (!own.length) return;
   const spaces = await ctx.db.collection<{ name: string }>("space").find({
     _id: { $in: own.map((one) => one.space) },

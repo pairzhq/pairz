@@ -6,16 +6,16 @@
  */
 import type { Context } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { may, ORG } from "pairz/features/spaces/contract";
+import { ORG } from "pairz/features/spaces/contract";
 import type { Install, Listed, Shown, State } from "../contract.ts";
 import { idsOf } from "./ids.ts";
 import { problemsOf, startOf } from "./install.ts";
 import { KINDS } from "./kinds.ts";
-import { notThere, pluginsIn } from "./offered.ts";
+import { changes, notThere, pluginsIn } from "./offered.ts";
 import { inSpaces, spacesOf } from "./org.ts";
 import { brought } from "./outside/imports.ts";
 import type { Plugin } from "./plugin.ts";
-import { digestOf, installId, installsOf } from "./record.ts";
+import { digestOf, installId, installsIn } from "./record.ts";
 import { editedOf } from "./remove.ts";
 import { partsOf } from "./settle.ts";
 import { chargesOf, toolsUsed } from "./terms.ts";
@@ -44,11 +44,11 @@ type Here = { own?: Install; org?: Install };
 
 /** Where each plugin stands in a space, or in the whole org (`*`), by name. */
 async function standingIn(ctx: Context, space: string): Promise<Map<string, Here>> {
-  const own = await installsOf(ctx).find({ space }) as Install[];
-  const org = space === ORG ? own : await installsOf(ctx.as()).find({ space: ORG }) as Install[];
+  const own = await installsIn(ctx, { space });
+  const org = space === ORG ? own : await installsIn(ctx.as(), { space: ORG });
   const all = new Map<string, Here>();
   const keep = (records: Install[], as: keyof Here) => {
-    for (const record of records.filter((one) => one.state !== "removed")) {
+    for (const record of records) {
       all.set(record.plugin, { ...all.get(record.plugin), [as]: record });
     }
   };
@@ -133,8 +133,7 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
     .find(({ manifest }) => manifest.name === name) ?? (await brought(ctx, space, name))[0];
   const record = sayingSo(plugin, here);
   // Of the whole org's, a space changes only what's its own.
-  const manage = (!record || record === here?.own) && await may(ctx, "manage", space) &&
-    await may(ctx, "write", space);
+  const manage = (!record || record === here?.own) && await changes(ctx, space);
   const made = madeOf(record);
   const newer = !!plugin && !!installed(record) && await newerHere(plugin, record!, here);
   const edited = manage && installed(record) ? await editedOf(ctx, record!) : [];

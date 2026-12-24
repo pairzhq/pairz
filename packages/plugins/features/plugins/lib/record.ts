@@ -3,7 +3,7 @@
  * another, and the one way it's changed: from what it says now, so of two
  * runs at once neither writes over the other.
  */
-import { type Context, failure } from "pairz";
+import { type Context, failure, type Filter, type FindOptions } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import type { KindName } from "./kinds/kind.ts";
@@ -14,6 +14,14 @@ export const installId = (plugin: string, space: string): string =>
   `${plugin}@${space === ORG ? "org" : space}`;
 
 export const installsOf = (ctx: Pick<Context, "db">) => ctx.db.collection<Install>("pluginInstall");
+
+/** The installs there are, whole or on their way: not what one that was removed left. */
+export const installsIn = async (
+  ctx: Pick<Context, "db">,
+  where: Filter,
+  options?: FindOptions,
+): Promise<Install[]> =>
+  await installsOf(ctx).find({ ...where, state: { $ne: "removed" } }, options);
 
 /** JSON with its keys in one order, so equal values read the same. */
 export const plain = (value: unknown): string =>

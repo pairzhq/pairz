@@ -38,6 +38,10 @@ export async function offered(ctx: Context, name: string, space: string): Promis
   );
 }
 
+/** Whether the caller may change a space's plugins, or the org's (`*`). */
+export const changes = async (ctx: Context, space: string): Promise<boolean> =>
+  await may(ctx, "manage", space) && await may(ctx, "write", space);
+
 /** Throws unless the caller may change a space's plugins: they manage it, and it's in use; in the org (`*`), they run it. */
 export async function mayChange(ctx: Context, space: string): Promise<void> {
   if (space === ORG) {

@@ -9,7 +9,8 @@ import type { Team } from "pairz/features/chat/contract";
 import { may, ORG } from "pairz/features/spaces/contract";
 import type { Install, Started } from "../contract.ts";
 import { startOf } from "./install.ts";
-import { pluginsOf } from "./offered.ts";
+import { changes, pluginsOf } from "./offered.ts";
+import { installsIn } from "./record.ts";
 import { headOf, listed } from "./shown.ts";
 import { startsOf } from "./start.ts";
 
@@ -21,14 +22,13 @@ const broughtBy = ({ team, parts }: Install): string[] => [
 
 export async function started(ctx: Context, space?: string): Promise<Started> {
   const system = ctx.as();
-  const installs = system.db.collection<Install>("pluginInstall");
   const began = await startsOf(system).findOne({ _id: "org" });
   const there = began?.space && await may(ctx, "read", began.space) ? began.space : undefined;
   // The one it started with where they are, first: it's what they came for.
   const records = [
-    ...(there ? await installs.find({ space: there, plugin: began!.plugin }) : []),
-    ...await installs.find({ space: ORG }, { sort: { at: 1 } }),
-  ].filter((one) => one.state !== "removed" && !one.under) as Install[];
+    ...(there ? await installsIn(system, { space: there, plugin: began!.plugin }) : []),
+    ...await installsIn(system, { space: ORG }, { sort: { at: 1 } }),
+  ].filter((one) => !one.under);
   const names = [...new Set(records.flatMap(broughtBy))];
   const { agents } = await ctx.db.collection("thread").query<Team>("agents", { names });
   const plugins = await Promise.all(records.map(async (record) => {
@@ -47,9 +47,7 @@ export async function started(ctx: Context, space?: string): Promise<Started> {
       ...(start ? { start } : {}),
     };
   }));
-  const manage = space !== undefined && await may(ctx, "manage", space) &&
-    await may(ctx, "write", space);
-  const others = manage ? await listed(ctx, space) : [];
+  const others = space !== undefined && await changes(ctx, space) ? await listed(ctx, space) : [];
   return {
     plugins,
     others: others.filter(({ plugin, state }) =>
