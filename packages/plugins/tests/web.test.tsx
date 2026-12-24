@@ -9,10 +9,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { setWords } from "pairz/web";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import { test } from "pairz/testing";
-import type { Listed, Offer, Shown, Update } from "../contract.ts";
+import type { Imported, ImportLeftWhy, Listed, Offer, Shown, Update } from "../contract.ts";
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
 import { Choices } from "../features/plugins/lib/web/start.tsx";
+import { between, BroughtList, ImportShown } from "../features/plugins/lib/web/outside.tsx";
 import { StartedWith } from "../features/plugins/lib/web/welcome.tsx";
 
 const listed: Listed = {
@@ -123,6 +124,152 @@ const OFFERS: Offer[] = [
   { part: "agents/rex", kind: "agents", name: "Rex", gone: true, differences: [] },
 ];
 
+const WHYS: ImportLeftWhy[] = [
+  "local",
+  "transport",
+  "address",
+  "setting",
+  "hook",
+  "guard",
+  "program",
+  "nomatch",
+  "apps",
+  "price",
+  "tools",
+  "nottext",
+  "link",
+  "path",
+  "size",
+  "unfit",
+  "shortened",
+  "unused",
+];
+const COPY = {
+  digest: "d1",
+  version: "1.0.0-0123456789ab",
+  source: {
+    from: "github" as const,
+    repo: "qed/vv",
+    path: "zz",
+    id: 1,
+    commit: "0123456789abcdef",
+    tree: "t",
+  },
+  page: "https://github.com/qed/vv",
+  left: WHYS.map((why) => ({ what: "Zz", why, detail: "Yy" })),
+  scripts: ["zz.py"],
+  at: "2026-12-01T09:00:00Z",
+  byName: "Bo",
+  maker: "Qed",
+  files: [
+    { path: "skills/zz/SKILL.md", text: "Zz\u27e6U+200B\u27e7 <b>yy</b>", hidden: { "U+200B": 1 } },
+    { path: "agents/new.md", text: "Nn" },
+    { path: "agents/zz.md", text: "Aa\nXx\nBb" },
+  ],
+  agents: [{ key: "zz", name: "Rex" }],
+  integrations: [{
+    name: "zz",
+    url: "https://zz.example.com/mcp",
+    tools: [],
+    header: { name: "X-Zz" },
+  }],
+  problems: [],
+};
+const imported = (more: Partial<Imported> = {}): Imported => ({
+  import: "zz@s1",
+  plugin: "zz",
+  title: "Nora",
+  space: "s1",
+  where: "Kk",
+  by: "person:bo",
+  byName: "Bo",
+  at: "2026-12-01T09:00:00Z",
+  page: COPY.page,
+  state: "waiting",
+  version: "1.0.0",
+  approves: true,
+  manage: true,
+  waiting: COPY,
+  tools: ["peek"],
+  ...more,
+});
+const APPROVED = {
+  ...COPY,
+  license: { name: "Mm", shares: false },
+  picks: {
+    integrations: [{ name: "zz", tools: ["find"] }],
+    agents: [{ name: "zz", tools: ["peek"] }],
+    times: 1,
+  },
+  yesName: "Bo",
+  yesAt: "2026-12-01T09:00:00Z",
+};
+const outside = (more: Partial<Imported> = {}, said?: { words: string; bad?: true }) =>
+  html(
+    <ImportShown
+      shown={imported(more)}
+      look={never}
+      onApprove={nothing}
+      onRefuse={nothing}
+      onCheck={nothing}
+      {...(said ? { said } : {})}
+    />,
+  );
+const CHANGES: Imported["changes"] = [
+  { path: "agents/new.md", is: "new" },
+  { path: "agents/old.md", is: "gone", was: "Oo" },
+  { path: "agents/zz.md", is: "changed", was: "Aa\nYy\nBb" },
+];
+
+test("one from outside is read whole before a yes, as text, with what nobody sees in sight", () => {
+  const first = outside();
+  for (
+    const words of [
+      "Zz\u27e6U+200B\u27e7 &lt;b&gt;yy&lt;/b&gt;",
+      "https://zz.example.com/mcp",
+      "X-Zz",
+      "Commit 0123456789ab of qed/vv/zz",
+      "No license was found",
+      "that protection is gone",
+      "characters nobody sees",
+      "zz.py",
+      ">Approve<",
+      ">Refuse<",
+    ]
+  ) assertStringIncludes(first, words);
+  assertStringIncludes(outside({ waiting: { ...COPY, problems: ["Zz"] } }), "disabled");
+  const manager = outside({ approves: false });
+  assertFalse(manager.includes(">Approve<"));
+  assertStringIncludes(manager, "An owner or admin of the org approves it.");
+  // Another version, beside the one that goes on: what's different, and the tools named before.
+  const newer = outside({ state: "newer", approved: APPROVED, changes: CHANGES });
+  for (const words of ["agents/new.md (new)", "agents/old.md (gone)", "agents/zz.md (changed)"]) {
+    assertStringIncludes(newer, words);
+  }
+  assertStringIncludes(newer, 'data-tone="removed"');
+  assertStringIncludes(newer, "find");
+  const { waiting: _, ...rest } = imported({ state: "approved", approved: APPROVED });
+  const done = html(
+    <ImportShown
+      shown={rest}
+      look={never}
+      onApprove={nothing}
+      onRefuse={nothing}
+      onCheck={nothing}
+    />,
+  );
+  assertStringIncludes(done, "Approved by Bo.");
+  assertStringIncludes(done, "Its license may not let copies be shared.");
+  assertStringIncludes(done, ">Save the tools<");
+  assertEquals(between("a\nb\nc", "a\nx\ny\nc"), [
+    { text: "a\n" },
+    { text: "b\n", tone: "removed" },
+    { text: "x\ny\n", tone: "added" },
+    { text: "c" },
+  ]);
+  assertEquals(between("a", "a"), [{ text: "a" }]);
+});
+
 test("with every word replaced, plugins show no English of their own", () => {
   const restore = setWords(pseudoWords("plugins"));
   try {
@@ -163,6 +310,31 @@ test("with every word replaced, plugins show no English of their own", () => {
           records={[]}
         />,
       ),
+      screen({ outside: "zz@s1" }),
+      screen({
+        reaches: {
+          integrations: [{ name: "s", url: "https://s.example.com/mcp", tools: [] }],
+          tools: [],
+          agents: [],
+        },
+      }),
+      outside(),
+      outside({ approves: false, byName: "" }, { words: "X" }),
+      outside({ state: "newer", approved: APPROVED, changes: CHANGES, gone: "2026-12-02" }),
+      outside({ problem: "X", waiting: { ...COPY, problems: ["X"] } }, { words: "X", bad: true }),
+      outside({
+        waiting: {
+          ...COPY,
+          source: { from: "registry", name: "com.example/zz", version: "1.0.0" },
+        },
+      }),
+      html(<BroughtList org imports={[imported(), imported({ import: "b", state: "newer" })]} />),
+      html(
+        <BroughtList
+          org={false}
+          imports={[imported({ gone: "2026-12-02" }), imported({ import: "b", state: "approved" })]}
+        />,
+      ),
       screen({ charges: [], reaches: { integrations: [], tools: [], agents: [] } }),
       screen({ ...THERE, everywhere: true }),
       screen({ ...THERE, everywhere: true, manage: false }),
@@ -187,7 +359,9 @@ test("with every word replaced, plugins show no English of their own", () => {
         />,
       ),
     ];
-    all.forEach((markup, i) => assertEquals(englishLeft(markup, "plugins"), [], `output ${i}`));
+    // Where a file is isn't words.
+    all.map((markup) => markup.replace(/(skills|agents)\//g, ""))
+      .forEach((markup, i) => assertEquals(englishLeft(markup, "plugins"), [], `output ${i}`));
     for (
       const key of [
         "install",

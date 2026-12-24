@@ -10,7 +10,7 @@ import { act, type ReactNode } from "react";
 import type { ViewContext } from "../../runtime/mod.ts";
 import { ItemsOf } from "../../hosts/web/mod.ts";
 import { test } from "../../testing/mod.ts";
-import type { Install, Listed, Shown, Started } from "../../packages/plugins/contract.ts";
+import type { Imported, Install, Listed, Shown, Started } from "../../packages/plugins/contract.ts";
 import { pluginsWeb } from "../../packages/plugins/web.tsx";
 
 const view = pluginsWeb.views!["plugins.space"]!;
@@ -437,3 +437,97 @@ test("the welcome says what the org started with, who came with it, and what els
     await render(drawn({ plugins: [], others: [] }));
     assertStringIncludes(reads(), "Nothing is installed yet.");
   }));
+
+test("one from outside: brought by its address, its tools named, and that exact copy approved", async () => {
+  const calls: [string, unknown][] = [];
+  const at: { item?: string } = {};
+  let imported = {
+    import: "kit@s1",
+    plugin: "kit",
+    title: "Kit",
+    space: "s1",
+    where: "Launch",
+    by: "person:bob",
+    byName: "Bob",
+    at: "2026-12-01T09:00:00Z",
+    page: "https://github.com/acme/kit",
+    state: "waiting",
+    version: "1.0.0",
+    approves: true,
+    manage: true,
+    tools: ["look"],
+    waiting: {
+      digest: "d1",
+      version: "1.0.0",
+      source: { from: "github", repo: "acme/kit", path: "", id: 1, commit: "c1", tree: "t" },
+      page: "https://github.com/acme/kit",
+      left: [],
+      scripts: [],
+      at: "2026-12-01T09:00:00Z",
+      byName: "Bob",
+      files: [{ path: "agents/mole.md", text: "Dig." }],
+      agents: [{ key: "mole", name: "Mole" }],
+      integrations: [{ name: "tickets", url: "https://t.example.com/mcp", tools: [] }],
+      problems: [],
+    },
+  } as unknown as Imported;
+  const answers: Record<string, () => unknown> = {
+    "plugin.list": () => ({ manage: true, plugins: [listed] }),
+    "plugin.imports": () => ({ on: true, approves: true, imports: at.item ? [] : [imported] }),
+    "plugin.import": () => ({ import: "kit@s1", state: "waiting" }),
+    "plugin.imported": () => imported,
+    "plugin.tools": () => ({
+      tools: [{ name: "find", description: "Finds." }, { name: "drop", description: "Drops." }],
+    }),
+    "plugin.approve": () => {
+      const { waiting, ...rest } = imported;
+      const picks = { integrations: [], agents: [], times: 1 };
+      imported = {
+        ...rest,
+        state: "approved",
+        approved: { ...waiting!, picks, yesName: "Ana", yesAt: waiting!.at },
+      };
+    },
+  };
+  const call = (action: string, input?: unknown) => {
+    calls.push([action, input]);
+    return Promise.resolve(answers[action]());
+  };
+  const items = {
+    href: (id: string) => `?item=${id}`,
+    open: (id: string) => void (at.item = id),
+    back: () => {},
+  };
+  const drawn = () => {
+    const ctx = {
+      call,
+      hints: { in: "s1", ...(at.item ? { item: at.item } : {}) },
+      db: { collection: () => ({ find: () => ({ value: [] }) }) },
+    } as unknown as ViewContext<ReactNode>;
+    return <ItemsOf value={items}>{view({ _id: "s1" }, ctx) as ReactNode}</ItemsOf>;
+  };
+  await page(async (render) => {
+    await render(drawn());
+    assertStringIncludes(reads(), "Brought by Bob to Launch");
+    document.querySelector<HTMLInputElement>('input[name="address"]')!.value = " acme/kit ";
+    await press("Bring it");
+    assertEquals(calls.find(([action]) => action === "plugin.import")![1], {
+      address: "acme/kit",
+      space: "s1",
+    });
+    assertEquals(at.item, "outside:kit@s1");
+    await render(drawn());
+    assertStringIncludes(reads(), "Dig.");
+    await press("See its tools");
+    assertStringIncludes(reads(), "Finds.");
+    await press("find");
+    await press("Approve");
+    assertEquals(calls.find(([action]) => action === "plugin.approve")![1], {
+      import: "kit@s1",
+      digest: "d1",
+      integrations: [{ name: "tickets", tools: ["find"] }],
+      agents: [{ name: "mole", tools: [] }],
+    });
+    assertStringIncludes(reads(), "Approved by Ana.");
+  });
+});

@@ -6,7 +6,10 @@
  * (`Install`), and what screens show of a plugin (`Listed`, `Shown`). The
  * rest is reached by name: its collection (`pluginInstall`) and its Actions
  * (`plugin.install`, `plugin.update`, `plugin.remove`, `plugin.list`,
- * `plugin.get`, and `plugin.adopt`, for an app's `upgrades`). An app offers
+ * `plugin.get`, and `plugin.adopt`, for an app's `upgrades`; for those from
+ * outside `plugin.import`, `plugin.imports`, `plugin.imported`,
+ * `plugin.approve`, `plugin.refuse`, `plugin.check` and `plugin.tools`, which
+ * an app turns on in `pluginImports`). An app offers
  * its plugins in the `plugins` resource, each by its name, and says which one
  * new orgs start with in `pluginDefaults`.
  */

@@ -35,14 +35,30 @@
 
 ### Added
 
+- **Plugins from outside** (`@pairz/plugins`). With `pluginImports: {}` in its resources, an app lets
+  those who manage a space bring a plugin written for Claude Code or Codex, a skill, or an MCP server
+  from the registry: `plugin.import` with its address. It's turned into a plugin of ours, waits for
+  the org's owners and admins, who read it whole and approve that exact copy and the tools it may
+  use, and is then installed like any other. It never has prices, and its agents are held to less.
+  A newer version waits for a yes of its own. See the guide's
+  [From outside](docs/guides/plugins.md#from-outside).
+- **`mcp.look`** shows the tools of an MCP server to whoever decides on it: before it's installed, as
+  it tells anyone, or after, with those its entry doesn't let.
 - **An integration can say where its key goes.** `mcp.add` takes `header: { name, format }`, for an
   MCP server that wants a key as `X-API-Key: …` or `Authorization: Token {key}`. A key pasted in
   `mcp.connect` goes there, and nowhere else; without it, it's `Authorization: Bearer`, as before. On
   the web, connecting one that takes a key asks for it. Another header signs out those who gave a key
   for the old one.
 
+### What breaks for apps
+
+- `App` (`@pairz/plugins/contract`, what `check` takes) has `kept`, the tools no agent from outside
+  may have: an app that writes one by hand, rather than with `appOf`, adds it.
+
 ### Fixed
 
+- **A new version of a plugin that reaches another server always asks,** even when it names no tools
+  of it.
 - **A pasted key that can't be one is refused before it's sent,** without repeating it. One copied
   with a line break failed with the key in the error.
 

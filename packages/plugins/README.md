@@ -62,6 +62,12 @@ an app that offers it.
 - **What a new org starts with:** `pluginDefaults: { org: "reviews" }` names it, a partner's link
   says another, and it's installed by itself as the org first opens. `plugin.adopt`, in an app's
   `upgrades`, gives the orgs from before an app's own agents as a plugin.
+- **From outside:** with `pluginImports: {}` in its resources, an app lets those who manage a space
+  bring a plugin, a skill or an MCP server from GitHub or the MCP registry (`plugin.import`). It
+  waits until an owner or admin of the org has read that exact copy and approved it
+  (`plugin.approve`), and is then installed like any other. It never has prices, and its agents
+  reach only its own servers, by the tools somebody named.
+  [How it works](https://github.com/pairzhq/pairz/blob/main/docs/guides/plugins.md#from-outside).
 - **`plugin.list`** `{ space }` and **`plugin.get`** `{ plugin, space }`, for whoever reads the
   space: what there is, what each adds, reaches and charges, and where it stands there.
 - **Prices** are rules the usage feature keeps (`priceRule`) and the runtime applies as each event

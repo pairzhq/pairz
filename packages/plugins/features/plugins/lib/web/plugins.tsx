@@ -32,6 +32,7 @@ import type { Install, Listed, Shown, State } from "../../contract.ts";
 import { actsSaid, chargeSaid, counted, type Where, whereOf } from "./said.ts";
 import { Offers, RemoveDialog, UpdateDialog } from "./changing.tsx";
 import { type Call, stampOf, useList, useOne, wordsOf } from "./load.ts";
+import { Brought, importIn, ImportScreen, itemOf } from "./outside.tsx";
 import { say } from "./words.ts";
 
 /** Past this many, a search shows. */
@@ -78,7 +79,9 @@ export function Plugins(
   const stamp = stampOf(records);
   return (
     <div className={className}>
-      {item
+      {item && importIn(item) !== undefined
+        ? <ImportScreen key={item} call={call} id={importIn(item)!} />
+        : item
         ? (
           <Opened
             key={item}
@@ -121,7 +124,12 @@ function All(
   const { answer, failed, load } = useList(call, space, stamp);
   if (failed && !answer) return <Failed words={failed} again={() => void load()} />;
   return answer
-    ? <PluginList plugins={answer.plugins} space={space} records={records} />
+    ? (
+      <>
+        <PluginList plugins={answer.plugins} space={space} records={records} />
+        <Brought call={call} space={space} />
+      </>
+    )
     : <Waiting />;
 }
 
@@ -430,6 +438,13 @@ export function PluginScreen(
           : null}
       </header>
       {offered ? null : <Notice tone="neutral">{say("notOffered")}</Notice>}
+      {shown.outside && manage
+        ? (
+          <Notice tone="neutral" icon="globe">
+            {say("outside")}. <ItemLink item={itemOf(shown.outside)}>{say("outsideOpen")}</ItemLink>
+          </Notice>
+        )
+        : null}
       {offered && !manage && state === "offered"
         ? <Notice tone="neutral" icon="lock">{acts.managers}</Notice>
         : null}
@@ -567,7 +582,9 @@ export function PluginScreen(
                   kind={say("kindIntegration")}
                   icon="globe"
                   name={hostOf(one.url)}
-                  about={say("integrationTools", { tools: formatList(one.tools) })}
+                  about={one.tools.length
+                    ? say("integrationTools", { tools: formatList(one.tools) })
+                    : say("noToolsYet")}
                   {...(one.id ? { more: say("connect") } : {})}
                   {...(one.id ? { href: `${toolbox}&item=${one.id}` } : {})}
                 />

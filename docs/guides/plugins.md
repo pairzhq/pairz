@@ -1,6 +1,6 @@
 ---
 title: "Plugins"
-description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; what a new org starts with; and prices for the work it does."
+description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does."
 section: Guides
 order: 13
 ---
@@ -64,7 +64,7 @@ reviews/
 | `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-the-whole-org))                          |
 | `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                              |
 | `uses`                         | agents the app has already, by name: they join the space                                                     |
-| `integrations`                 | MCP servers: `name`, `url` (https), `tools`, and `mode`, who signs in (`each`, the default, `space`, `none`) |
+| `integrations`                 | MCP servers: `name`, `url` (https), `tools`, `mode`, who signs in (`each`, the default, `space`, `none`), and `header`, where a key goes when it isn't `Authorization: Bearer` |
 | `boards`                       | `key`, `name`, `description`, `columns`, and `fields` where boards have them                                 |
 | `routines`                     | what `routine.create` takes, and `key`                                                                       |
 | `answers`                      | the agent to talk to first: one of its own, or of `uses`                                                     |
@@ -346,6 +346,123 @@ The record says which agents are on the org's team (`team`). When the org's owne
 (`agent.delete`), that's kept there, and `agent.restore` puts it back.
 
 In a front end, `pluginsWeb` adds Plugins to the org's page, for its owners and admins.
+
+## From outside
+
+Many plugins, skills and MCP servers are published already, for other apps. An app lets its people
+bring them with one resource:
+
+```ts
+resources: {
+  pluginImports: {},
+}
+```
+
+Those who manage a space then have "From outside" on its Plugins page. In code:
+
+```ts
+const { import: id } = await runtime.call("plugin.import", {
+  address: "https://github.com/acme/tools/tree/main/plugins/review-kit",
+  space,
+}, { actor: ana });
+```
+
+`address` is one of these:
+
+- **A folder of a public repository on GitHub:** its page, or `owner/repository` with `path` and
+  `ref` beside it. A plugin written for Claude Code (`.claude-plugin/plugin.json`) or Codex
+  (`.codex-plugin/plugin.json`), or a folder with a `SKILL.md`. An address that holds several is
+  answered with the list of them (`pick_one`).
+- **A server's name in the [MCP registry](https://registry.modelcontextprotocol.io):**
+  `com.example/tickets`.
+
+### What it becomes
+
+It's turned into a plugin like any other, with nothing run and no AI. What has no place here is left
+out, and said:
+
+| In the folder                                               | Here                                                                                         |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `skills/<name>/`, `.agents/skills/<name>/`                  | the same skill, with its text files. Its scripts can be read, and nothing runs them          |
+| `commands/*.md`                                             | a skill                                                                                      |
+| `agents/*.md`                                               | an agent, without its tools and model, which are another app's                               |
+| an MCP server with an https address                         | an integration, with the name of the header its key goes in and never a key                  |
+| an MCP server that runs as a command                        | left out                                                                                     |
+| hooks                                                       | left out. If one could stop something, it's said that the protection is gone                 |
+| `bin/`, themes, monitors, language servers, `.app.json`     | left out                                                                                     |
+| pictures, links to other files, files over 500 kB           | left out                                                                                     |
+| `prices`, `boards`, `routines`, `uses`                      | left out: one from outside has none                                                          |
+
+Its name gets the hash of where it's from (`review-kit-3f9a1c2b`), so two sources can't pass for
+each other, nor for a plugin of the app's. Its version gets the commit.
+
+### A yes to one exact copy
+
+What was brought waits, and nothing of it is offered or used. The org's owners and admins find it on
+the org's Plugins page. Where nobody runs the org, those who manage the space decide.
+`plugin.imported` shows it whole: every text its agents will read, the commit, the license, the
+addresses it reaches, what was left out. A character nobody would see, such as one that turns the
+text around, is written where it is: `⟦U+202E⟧`.
+
+```ts
+const { waiting } = await runtime.call("plugin.imported", { import: id }, { actor: owner });
+await runtime.call("plugin.approve", {
+  import: id,
+  digest: waiting.digest,
+  integrations: [{ name: "tickets", tools: ["find"] }],
+  agents: [{ name: "checker", tools: ["read_board"] }],
+}, { actor: owner });
+```
+
+- **`digest` is the copy they read.** When another came meanwhile, the yes is refused (`changed`).
+- **Each tool of a server is named.** `*` isn't taken, so one the server adds later does nothing
+  until somebody names it: approve the same `digest` again, and update the plugin. `plugin.tools`
+  says what a server offers: asked with no key before it's installed, and after that, what it listed
+  to whoever connected it.
+- **Its agents get none of the app's tools** but those named here.
+
+After the yes it's a plugin of that space, for `plugin.install`, `plugin.update` and
+`plugin.remove`. An org that approves its spaces' integrations still approves the server too, unless
+whoever installs it runs the org.
+
+`plugin.refuse` says no to what waits, or forgets a plugin that isn't installed.
+
+### What it's held to
+
+- **Its agents are from outside, for good.** They reach no Personal space, no tool that's kept from
+  such agents (a computer's, a routine's), and no integration but the plugin's own. It gets an entry
+  of its own even where the space has that server already.
+- **It has no prices,** whatever its files say. That's asked again as it's installed. Its agents' AI
+  costs the usual.
+- **One space only,** and not a Personal one when it has agents.
+- **A skill is read by every agent of its space,** those of your own too. That's what the yes is for.
+
+### Newer versions
+
+Once a day, and when someone calls `plugin.check`, the app looks for a later commit that changed the
+folder, or a later version in the registry. It's brought and waits like the first one, with what's
+different beside it. The approved copy goes on until there's a yes, and then until someone updates
+the plugin. A version that was refused isn't brought again by itself.
+
+One brought at a commit's own address follows nothing. A repository that isn't the same one any
+more, though it has the name, is refused. A server the registry took down says so on both pages; what
+was installed stays until someone removes it.
+
+### Reaching GitHub
+
+Only `api.github.com`, `raw.githubusercontent.com` and the registry are reached, over https and never
+at a private address. Files are read one by one, each held to the hash the commit has of it, up to
+2,000 in a folder and 4 MB in all. GitHub answers 60 requests an hour from an address that gives no
+token, and an import takes about 5 and one for each file. A token raises that to 5,000. It needs no
+permission, and private repositories are refused even when the token could read them:
+
+```ts
+pluginImports: {
+  github: {
+    token: env.GITHUB_TOKEN;
+  }
+}
+```
 
 ## What a new org starts with
 
