@@ -323,10 +323,10 @@
 - Days of usage are rolled up again at the next `usage.close`; until then totals read the events.
 - An agent or a routine that uses an integration's tool without `readOnlyHint` now stops for a yes
   the first time. "Yes, for this routine" or "Always" lets it go on by itself.
-- nothing breaks. A skill in a list may have the source `"org"`, so a screen of yours that shows
-  sources needs a word for it. An agent's `default: false` now keeps it out of new spaces even when
-  no other agent is a default. With `@pairz/plugins`, a page's welcome gains its step: take it away
-  with `welcome: { plugins: null }`.
+- A skill in a list may have the source `"org"`, so a screen of yours that shows sources needs a
+  word for it. An agent's `default: false` now keeps it out of new spaces even when no other agent
+  is a default. With `@pairz/plugins`, a page's welcome gains its step: take it away with
+  `welcome: { plugins: null }`.
 - `App` (`@pairz/plugins/contract`, what `check` takes) has `kept`, the tools no agent from outside
   may have: an app that writes one by hand, rather than with `appOf`, adds it.
 - `/join/…` is now the directory's, where an app with many orgs is served. A stand-in for the
