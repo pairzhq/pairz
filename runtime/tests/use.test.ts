@@ -398,9 +398,19 @@ test("nothing writes it: say what was used instead; and a bad use fails where it
         [{ type: "llm", subject: "x", quantities: { input: "12" } }, "quantities are numbers"],
         [{ type: "llm", subject: "x", quantities: {}, price: "7" }, "price is a number"],
         [{ type: "llm", subject: "x", quantities: {}, tags: { agent: 7 } }, "tags are strings"],
+        [{ type: "llm", subject: "x", quantities: {}, at: "yesterday" }, "at is a time"],
+        [{ type: "llm", subject: "x", quantities: {}, at: 7 }, "at is a time"],
       ] as const
     ) await assertRejects(() => runtime.call("bad", use), Error, why);
     assertEquals(await rows(runtime), []);
+    // Said by another clock, it's kept by UTC's, whose days it's counted in.
+    await runtime.call("bad", {
+      type: "llm",
+      subject: "x",
+      quantities: {},
+      at: "2026-10-01T22:30:00-03:00",
+    });
+    assertEquals((await rows(runtime)).map((row) => row.at), ["2026-10-02T01:30:00.000Z"]);
   } finally {
     await runtime.close();
   }

@@ -48,7 +48,7 @@ export type Use = {
   failed?: true;
   /** The `_id` of the entry whose cost and price it puts right: no tags are filled in. */
   corrects?: string;
-  /** When (now, by default). */
+  /** When, as an ISO time (now, by default). */
   at?: string;
   /** Anything else about it: what rated it (`rated`), what caching saved… */
   [field: string]: unknown;
@@ -95,6 +95,9 @@ export function entryOf(use: Use, actor: Actor | undefined): UsageEntry {
   if (tags !== undefined && Object.values(tags).some((tag) => typeof tag !== "string")) {
     throw wrong("tags are strings, by name");
   }
+  // Days, months and what's read since a time go by it as text: a UTC one, as `toISOString` has it.
+  const when = at === undefined ? new Date() : new Date(typeof at === "string" ? at : NaN);
+  if (Number.isNaN(when.getTime())) throw wrong("at is a time");
   refuseBlobKeys(given);
   // A correction is of someone's use: theirs, not that of who corrects it.
   const whose = { ...(given.corrects === undefined ? tagsOf(actor) : {}), ...tags };
@@ -102,6 +105,6 @@ export function entryOf(use: Use, actor: Actor | undefined): UsageEntry {
     ...entry,
     quantities: entry.quantities as Record<string, number>,
     ...(Object.keys(whose).length ? { tags: whose } : {}),
-    at: at ?? new Date().toISOString(),
+    at: when.toISOString(),
   } as UsageEntry;
 }
