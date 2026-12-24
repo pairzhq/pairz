@@ -11,6 +11,7 @@
  * since then has a time since then, and with one until then has a first entry
  * until then. The filter itself still decides, on each entry's `at`.
  */
+import { equalTo } from "./mongo.ts";
 import type { Doc, Emitted, Event, Filter, UsageEntry } from "./store.ts";
 
 /** The collection events' usage is read as. */
@@ -69,11 +70,8 @@ function* conditions(filter: Filter, field: string): Generator<unknown> {
  */
 export function pinned(filter: Filter, field: string): string[] | undefined {
   for (const condition of conditions(filter, field)) {
-    if (typeof condition === "string") return [condition];
-    if (!operators(condition)) continue;
-    if (typeof condition.$eq === "string") return [condition.$eq];
-    const list = condition.$in;
-    if (Array.isArray(list) && list.every((value) => typeof value === "string")) return list;
+    const values = equalTo(condition);
+    if (values) return values;
   }
   return undefined;
 }

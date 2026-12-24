@@ -311,13 +311,13 @@ export function check(filter: Filter): void {
 }
 
 /**
- * The strings a condition equals (a string, `$eq`, `$in` of strings): a
- * document it matches has one of them in that field, or in an array there.
+ * The strings a condition equals (a string, `$eq`, `$in` of strings),
+ * whatever else it asks: a document it matches has one of them in that
+ * field, or in an array there.
  */
-const equalTo = (condition: unknown): string[] | undefined => {
+export const equalTo = (condition: unknown): string[] | undefined => {
   if (typeof condition === "string") return [condition];
   if (!condition || typeof condition !== "object" || Array.isArray(condition)) return undefined;
-  if (Object.keys(condition).length !== 1) return undefined;
   const { $eq, $in } = condition as { $eq?: unknown; $in?: unknown };
   if (typeof $eq === "string") return [$eq];
   return Array.isArray($in) && $in.every((v) => typeof v === "string") ? $in : undefined;
