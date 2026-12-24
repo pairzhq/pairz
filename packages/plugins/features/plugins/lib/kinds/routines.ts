@@ -21,6 +21,13 @@ const input = ({ said: { key: _, chatKey, agent, routine, ...said } }: Its, { na
   ...(routine === undefined ? {} : { routine: names.routine[routine] ?? routine }),
 });
 
+/** As it's made. */
+const made = (part: Its, place: Place) => ({
+  ...input(part, place),
+  in: place.space,
+  paused: !place.running,
+});
+
 /** One a stopped attempt made: a routine's maker is kept as a bare id. */
 const stray = (ctx: Context, space: string, tried: Attempt) =>
   madeSince(ctx, "routine", space, { ...tried, by: tried.by.replace(/^person:/, "") });
@@ -53,11 +60,7 @@ export const routines: PartKind<Its> = {
       said,
     })).sort((a, b) => chained(routines, a.said) < chained(routines, b.said) ? -1 : 1),
   action: "routine.create",
-  input: (part, place) => ({
-    ...input(part, place),
-    in: place.space,
-    paused: !place.running,
-  }),
+  input: made,
   check({ said }, { plugin: { manifest }, names }, app, tell) {
     const all = manifest.routines ?? [];
     const known = [...manifest.agents ?? [], ...manifest.uses ?? []];
@@ -106,13 +109,9 @@ export const routines: PartKind<Its> = {
   },
   stray: (ctx, { space }, tried) => stray(ctx, space, tried),
   async create(ctx, part, place, tried) {
-    const made = tried && await stray(ctx, place.space, tried);
+    const id = tried && await stray(ctx, place.space, tried);
     return {
-      id: made ?? (await ctx.call<{ routine: string }>("routine.create", {
-        ...input(part, place),
-        in: place.space,
-        paused: !place.running,
-      })).routine,
+      id: id ?? (await ctx.call<{ routine: string }>("routine.create", made(part, place))).routine,
     };
   },
   read: async (ctx, id) =>

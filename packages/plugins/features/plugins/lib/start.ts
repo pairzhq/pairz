@@ -22,9 +22,9 @@
  * before the timer runs. To have the app's own agents be a plugin that they
  * have too, the app upgrades them with `plugin.adopt`.
  */
-import { type Context, isPublic } from "pairz";
+import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
-import type { Install, PluginDefaults } from "../contract.ts";
+import type { PluginDefaults } from "../contract.ts";
 import type { Start } from "../collections/pluginStart.ts";
 import { install, problemsOf } from "./install.ts";
 import { pluginsOf } from "./offered.ts";

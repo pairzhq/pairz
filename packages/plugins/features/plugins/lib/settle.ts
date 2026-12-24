@@ -26,6 +26,7 @@ import type { Plugin } from "./plugin.ts";
 import {
   forgotten,
   hashOf,
+  installsIn,
   installsOf,
   plain,
   save,
@@ -306,11 +307,11 @@ export async function takeAway(ctx: Context, kind: PartKind, key: string, record
   const found = record.found[name]?.[key];
   if (found === true || kind.lasting || !kind.remove) return;
   const id = record.parts[name]![key];
-  const others = await installsOf(ctx).find({
+  const others = await installsIn(ctx, {
     ...(space === ORG ? {} : { space }),
     _id: { $ne: record._id },
-  }) as Install[];
-  for (const other of others.filter((one) => one.state !== "removed")) {
+  });
+  for (const other of others) {
     const [theirs] = Object.entries(other.parts[name] ?? {}).find(([, one]) => one === id) ?? [];
     if (theirs === undefined) continue;
     if (other.space === space) {

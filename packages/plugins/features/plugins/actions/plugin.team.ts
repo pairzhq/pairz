@@ -7,8 +7,7 @@
  */
 import { defineAction } from "pairz";
 import { must, ORG } from "pairz/features/spaces/contract";
-import type { Install } from "../contract.ts";
-import { save } from "../lib/record.ts";
+import { installsOf, save } from "../lib/record.ts";
 
 export default defineAction({
   description: "Takes an agent a plugin brought off the org's team, or puts it back",
@@ -19,7 +18,7 @@ export default defineAction({
   }) => {
     await must(ctx, "manage", ORG, "Only the org's owners and admins change its team.");
     const system = ctx.as();
-    const all = await system.db.collection<Install>("pluginInstall").find({ space: ORG });
+    const all = await installsOf(system).find({ space: ORG });
     for (const { _id } of all) {
       await save(
         system,

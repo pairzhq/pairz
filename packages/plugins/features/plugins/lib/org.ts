@@ -16,7 +16,7 @@ import { ORG, type Teammate } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import { KINDS } from "./kinds.ts";
 import type { Plugin } from "./plugin.ts";
-import { installsOf } from "./record.ts";
+import { installsIn } from "./record.ts";
 
 type Space = { _id: string; agent?: string; archived?: string };
 
@@ -26,8 +26,7 @@ export const byOf = ({ actor }: Pick<Context, "actor">): string =>
 
 /** A plugin's install for the whole org, whole or on its way: known to whoever asks. */
 export async function orgWide(ctx: Context, plugin: string): Promise<Install | null> {
-  const found = await installsOf(ctx.as()).findOne({ plugin, space: ORG }) as Install | null;
-  return found?.state === "removed" ? null : found;
+  return (await installsIn(ctx.as(), { plugin, space: ORG }))[0] ?? null;
 }
 
 /** Whether a plugin has parts each space has its own of, once it's the whole org's. */
@@ -36,8 +35,7 @@ export const inSpaces = (plugin: Plugin): boolean =>
 
 /** The installs of the spaces that use one of the whole org's. */
 export const spacesOf = async (ctx: Context, org: string): Promise<Install[]> =>
-  (await installsOf(ctx).find({ under: org }) as Install[])
-    .filter((one) => one.state !== "removed");
+  await installsIn(ctx, { under: org });
 
 /** Those of `spaces` that are put away: nothing is written there until they're brought back. */
 export async function putAway(ctx: Context, spaces: string[]): Promise<Set<string>> {

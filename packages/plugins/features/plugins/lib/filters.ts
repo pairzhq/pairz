@@ -48,6 +48,10 @@ export function boardsHeld(filter: unknown): string[] {
   return keys.every((key) => key !== undefined) ? keys as string[] : [];
 }
 
+/** The field of a card's own a path reads, if it's one: `doc.fields.pages` reads `pages`. */
+export const fieldIn = (path: string): string | undefined =>
+  /^\$?doc\.fields\.([^.]+)/.exec(path)?.[1];
+
 /** The columns and the fields of a card's own a filter names, by id, each once. */
 export const columnsHeld = (filter: unknown): string[] => [
   ...new Set(
@@ -56,9 +60,7 @@ export const columnsHeld = (filter: unknown): string[] => [
   ),
 ];
 export const fieldsHeld = (filter: unknown): string[] => [
-  ...new Set(
-    conditions(filter).flatMap(([path]) => /^doc\.fields\.([^.]+)/.exec(path)?.[1] ?? []),
-  ),
+  ...new Set(conditions(filter).flatMap(([path]) => fieldIn(path) ?? [])),
 ];
 
 /** Tells what a filter can't do or names wrongly. `names`: any that fill its braces. */
@@ -86,7 +88,7 @@ export function lookAt(filter: unknown, boards: BoardSaid[], names: Names, tell:
         );
       }
     }
-    const [, field] = /^doc\.fields\.([^.]+)/.exec(path) ?? [];
+    const field = fieldIn(path);
     if (field && !fields.includes(field)) {
       tell(
         `[${JSON.stringify(path)}]`,
