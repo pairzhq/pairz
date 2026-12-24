@@ -121,8 +121,10 @@ export async function updateOf(
 
 /**
  * Brings what's installed in `space` to the version offered, as the caller;
- * the whole org's, in `*`, with every space that uses it. A space that was
- * put away then is brought up to date by those who manage it, once it's back:
+ * the whole org's, in `*`, then in every space that uses it, each in a
+ * transaction of its own: chats go on meanwhile, and one that's cut short
+ * goes on with the spaces left when it's asked again. A space that was put
+ * away then is brought up to date by those who manage it, once it's back:
  * what the version asks was agreed to for the org.
  */
 export async function update(
@@ -133,11 +135,18 @@ export async function update(
 ): Promise<Install> {
   const { name } = plugin.manifest;
   const before = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
-  if (
-    before?.state === "installed" && before.digest === await digestOf(plugin) && !how.take?.length
-  ) return before;
-  await mustWork(ctx, plugin);
-  return await change(ctx, plugin, { work: "update", space, ...how });
+  const digest = await digestOf(plugin);
+  let record = before;
+  if (record?.state !== "installed" || record.digest !== digest || how.take?.length) {
+    await mustWork(ctx, plugin);
+    record = await change(ctx, plugin, { work: "update", space, ...how });
+  }
+  for (const one of await inUse(ctx, record)) {
+    if (one.digest !== digest) {
+      await change(ctx, plugin, { work: "update", space: one.space });
+    }
+  }
+  return record;
 }
 
 /** Updating it, in `plugin.change`'s transaction. */
@@ -180,11 +189,5 @@ export async function updating(
   const now = { version, title, digest, agreed, updated: new Date().toISOString() };
   if (record.team) record.team = teamFrom(plugin);
   await settle(ctx, plugin, Object.assign(record, now), { take });
-  await save(ctx, record);
-  for (const one of await inUse(ctx, record)) {
-    if (one.digest === digest) continue;
-    await settle(ctx, plugin, Object.assign(one, now));
-    await save(ctx, one);
-  }
-  return record;
+  return await save(ctx, record);
 }

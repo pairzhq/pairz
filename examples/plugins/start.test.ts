@@ -436,6 +436,7 @@ for (const [name, make] of Object.entries(stores)) {
       try {
         await until(async () => (await record(rt))[0]?.state === "installed");
         assertEquals((await record(rt)).map((one) => one._id), ["crew@org"]);
+        await rt.idle();
         assertEquals(await roster(rt, "early"), EVERYONE);
       } finally {
         await rt.close();
@@ -668,6 +669,7 @@ test("the page never waits for it, and shows it once it's there", async () => {
     goOn();
     const now = await shown.until((now) => now?.plugins.length === 1);
     assertEquals(now!.plugins[0].agents.map((one) => one.id), ["zoe", "abe", "kit"]);
+    await rt.idle();
     assertEquals(await roster(rt, space), EVERYONE);
     // What it started with is asked, never read as it's kept.
     const refused = await page.fetch("/api/collections/pluginStart");

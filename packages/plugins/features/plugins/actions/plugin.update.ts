@@ -4,7 +4,8 @@
  * replaced; what someone changed stays, and `take` names those to have as
  * the plugin says them all the same (`agents/checker`). One that reaches or
  * charges more than what was agreed to is refused (`needs_confirm`), saying
- * what, until `confirm` names its version. All of it is done, or nothing.
+ * what, until `confirm` names its version. All of it is done, or nothing;
+ * the whole org's, a space at a time.
  * Routines it brings arrive paused.
  */
 import { defineAction, inPerson } from "pairz";

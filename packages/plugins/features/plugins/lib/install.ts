@@ -113,9 +113,16 @@ export async function install(
 ): Promise<Install> {
   const { name } = plugin.manifest;
   const before = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
-  if (before?.state !== "installed") await mustWork(ctx, plugin);
-  else if (before.digest === await digestOf(plugin)) return before;
-  return await change(ctx, plugin, { work: "install", space, ...how });
+  let record = before;
+  if (record?.state !== "installed" || record.digest !== await digestOf(plugin)) {
+    if (record?.state !== "installed") await mustWork(ctx, plugin);
+    record = await change(ctx, plugin, { work: "install", space, ...how });
+  }
+  // The whole org's, a space at a time: chats go on meanwhile.
+  if (space === ORG) {
+    await answersIn(ctx, plugin, { space, parts: await partsThere(ctx, record) }, false);
+  }
+  return record;
 }
 
 /**
@@ -177,8 +184,9 @@ export async function installing(
     installed: at,
   };
   await settle(ctx, plugin, record, { running });
-  const place = { space, parts: await partsThere(ctx, record) };
-  await answersIn(ctx, plugin, place, !!answers && space !== ORG);
+  if (space !== ORG) {
+    await answersIn(ctx, plugin, { space, parts: await partsThere(ctx, record) }, !!answers);
+  }
   return await save(ctx, record);
 }
 

@@ -41,9 +41,9 @@
   its skills and its agents. An app offers it in its `plugins` resource, and those who manage a
   space install it from Toolbox → Plugins, after seeing what it adds, reaches and charges. Each part
   is made as that person would by hand. Everything wrong with a plugin is said before anything is
-  made, and an install, an update or a removal is all done or not at all (one transaction).
-  `check(plugin, appOf(runtime.describe()))` says the same in a test. See
-  [plugins](docs/guides/plugins.md).
+  made, and an install, an update or a removal is all done or not at all (one transaction; the whole
+  org's, one for each space). `check(plugin, appOf(runtime.describe()))` says the same in a test.
+  See [plugins](docs/guides/plugins.md).
 - **`runtime.describe()` lists every event type** (`events`): collections' changes, calls' lifecycle
   and features' own.
 - **`frontMatter` and `parseSkillMd`** (`pairz/features/skills/contract`) read a `SKILL.md`.

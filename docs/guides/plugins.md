@@ -227,7 +227,9 @@ const { state, parts, start, answers } = await runtime.call("plugin.install", {
   They run as that person.
 - **All of it, or nothing.** An install is one transaction: when a server restarts or an Action
   refuses halfway, nothing of it is there. So are an update and a removal, and two at once are one
-  after the other.
+  after the other. The whole org's is changed a space at a time, each in a transaction of its own,
+  so chats go on meanwhile. One that stops halfway leaves every space whole, on one version or the
+  other, and goes on when it's asked again.
 - **An integration nobody signs in to** (`"mode": "none"`) is asked for its tools right after. One
   that doesn't answer, or asks for a sign-in after all, is installed and says so in Integrations.
 - **What was there is used as it is.** An integration the space has already, or an agent that works

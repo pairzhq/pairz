@@ -7,6 +7,7 @@
  * record stays, saying which boards it left, for the next install to find.
  */
 import { type Context, failure } from "pairz";
+import { ORG } from "pairz/features/spaces/contract";
 import type { Install, Named } from "../contract.ts";
 import type { PartKind } from "./kinds/kind.ts";
 import { putAway, spacesOf } from "./org.ts";
@@ -47,8 +48,33 @@ async function clear(ctx: Context, record: Install, discard: string[] = []): Pro
   return kept;
 }
 
+type Removed = { record: Install; kept: Named[] };
+
 /**
- * Takes the plugin out of `space`, as the caller, in `plugin.change`'s
+ * Takes the plugin out of `space`, as the caller; the whole org's, in `*`,
+ * out of each space that uses it first, each in a transaction of its own:
+ * chats go on meanwhile, and one that's cut short goes on when it's asked
+ * again.
+ */
+export async function remove(
+  ctx: Context,
+  input: { plugin: string; space: string; discard?: string[] },
+): Promise<Removed> {
+  const change = (how: typeof input) =>
+    ctx.call<Removed>("plugin.change", { work: "remove", ...how });
+  if (input.space === ORG) {
+    const spaces = (await spacesOf(ctx, installId(input.plugin, ORG)))
+      .filter((one) => one.state === "installed").map((one) => one.space);
+    const away = await putAway(ctx, spaces);
+    for (const space of spaces) {
+      if (!away.has(space)) await change({ plugin: input.plugin, space });
+    }
+  }
+  return await change(input);
+}
+
+/**
+ * Taking it out, in `plugin.change`'s
  * transaction; `discard`: what they changed and don't keep. The whole org's,
  * in `*`, goes from every space that uses it first. Nothing but prices is
  * taken from a space that was put away: those who manage it finish once
@@ -59,7 +85,7 @@ export async function removing(
   name: string,
   space: string,
   { discard }: { discard?: string[] },
-): Promise<{ record: Install; kept: Named[] }> {
+): Promise<Removed> {
   const record = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
   if (!record || record.state === "removed") {
     throw failure("not_found", `No plugin called "${name}" is installed here.`, { public: true });
