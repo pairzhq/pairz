@@ -109,7 +109,7 @@ const asPartner = (
     },
     run: async (ctx, input: { country?: string; kind?: string }) => {
       await runsIt(ctx);
-      const me = await ctx.as().db.collection("person").findOne({ _id: personOf(ctx.actor)! });
+      const me = await ctx.db.collection("person").findOne({ _id: personOf(ctx.actor)! });
       return await ask("partner.payee", {
         ...input,
         ...(typeof me?.email === "string" ? { email: me.email } : {}),
