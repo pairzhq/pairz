@@ -443,7 +443,13 @@ test("where nobody runs the org, who manages the space decides; off, nothing is 
       (await failed(bring({ address: "acme/kit", space: personal }, bob))).message,
       "Personal space",
     );
-    // Nor do agents come later, in a newer version of one that had none.
+    // What was lost that could stop something is said, however many files are left out before it.
+    const pile = Array.from({ length: 400 }, (_, i) => [`a${i}.md`, { link: "x" }]);
+    web.repos["acme/pile"] = { id: 3, refs: { main: { ...Object.fromEntries(pile), ...KIT } } };
+    const { import: piled } = await bring({ address: "acme/pile", space }, bob);
+    const { left } = (await imported({ import: piled }, bob)).waiting!;
+    assertEquals([left.length, left[0].why], [300, "guard"]);
+    // Agents don't come to a Personal space later, either, in a newer version of one that had none.
     const skill = KIT["skills/triage/SKILL.md"];
     web.repos["acme/skill"] = { id: 2, refs: { main: { "skills/triage/SKILL.md": skill } } };
     const { import: own } = await bring({ address: "acme/skill", space: personal }, bob);

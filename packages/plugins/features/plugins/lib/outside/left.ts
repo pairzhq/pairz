@@ -49,4 +49,10 @@ export type LeftWhy =
   | "unused";
 
 /** Those that say something was lost which someone might count on. */
-export const WARNS: readonly LeftWhy[] = ["guard"];
+const WARNS: readonly LeftWhy[] = ["guard"];
+
+/** What was left out, that which warns before the rest, so no pile of files hides it. */
+export const warnsFirst = (left: Left[]): Left[] => {
+  const warns = ({ why }: Left) => WARNS.includes(why);
+  return [...left.filter(warns), ...left.filter((one) => !warns(one))];
+};

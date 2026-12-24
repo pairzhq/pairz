@@ -11,13 +11,14 @@ import type { Address } from "./address.ts";
 import { refused, settingsOf } from "./get.ts";
 import { fromGithub, newerOnGithub } from "./github.ts";
 import { filesIn, importsOf, keep, sameFiles, tidy } from "./imports.ts";
+import { warnsFirst } from "./left.ts";
 import { fromRegistry, listingOf, metaOf } from "./registry.ts";
 import { filesOf, nameFor, sameSource, type Source } from "./source.ts";
 import { type Turned, turned } from "./turned.ts";
 
 /** The most plugins from outside one space keeps. */
 const MOST = 100;
-/** The most of what's left out that's kept: the rest is more of the same. */
+/** The most of what's left out that's kept: what warns of something, whatever else there is. */
 const LEFT = 300;
 
 /** Throws where the app doesn't bring plugins from outside. */
@@ -88,7 +89,7 @@ async function wait(
     version,
     source,
     ...(made.license ? { license: made.license } : {}),
-    left: made.left.slice(0, LEFT),
+    left: warnsFirst(made.left).slice(0, LEFT),
     scripts: made.scripts,
     by,
     at: checked,
