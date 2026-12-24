@@ -64,8 +64,8 @@ asks, takes nothing.
 - A plan's credits stay: they lapse with the period, as when staff record a refund by hand. Take
   them away with `billing.grant` (a negative amount), and end the subscription in Stripe if that's
   meant.
-- A refund made outside Stripe: `billing.pay` with `purpose: "refund"`, a negative `amount` and
-  `of`.
+- A refund made outside Stripe: staff record it in Billing, saying which payment it's of
+  (`billing.pay` with `purpose: "refund"`, a negative `amount` and `of`).
 
 **In Stripe,** send the webhook the events in `EVENTS`, and let the seller's restricted key read
 charges, checkout sessions and invoices (invoice payments with them): a refund names only its

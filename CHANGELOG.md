@@ -186,7 +186,8 @@
   credits stay until they lapse, as when staff recorded it.
 - **A partner's share of each payment** (`payment.share`), for orgs a partner's link brought: in
   dollars, on the terms of that moment. A refund takes back its part. The org's people never see it.
-  `billing.pay` takes `of`, for a refund made by hand.
+  A refund staff record by hand says which payment it's of (`billing.pay`'s `of`), so the share goes
+  back with it.
 - **Paying partners** (`@pairz/directory`). The console's new Payouts tab shows what each month pays
   each partner, worked out over every org it brought, less what was paid. Staff approve the exact
   amounts, and each partner is paid once a month. Off until an app sets `directory.payouts` and

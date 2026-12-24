@@ -26,8 +26,8 @@ import {
   amountOf,
   type BillingState,
   dayShown,
-  dollars,
   includes,
+  inCurrency,
   money,
   seatsSaid,
   slug,
@@ -607,11 +607,15 @@ const PURPOSES = [
   { value: "refund", label: "Refund" },
 ];
 
-function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
+/** A refund of money that isn't among the org's payments here. */
+const UNKEPT = "none";
+
+function PayDialog({ open, state, org, call, close, onChanged }: Shared): ReactNode {
   const [ref, setRef] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("usd");
   const [purpose, setPurpose] = useState("credits");
+  const [of, setOf] = useState("");
   const [credits, setCredits] = useState("");
   const [rate, setRate] = useState("");
   const [fee, setFee] = useState("");
@@ -623,6 +627,7 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
     setAmount("");
     setCurrency("usd");
     setPurpose("credits");
+    setOf("");
     setCredits("");
     setRate("");
     setFee("");
@@ -633,13 +638,17 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
   const bought = amountOf(credits);
   const rated = amountOf(rate);
   const kept = amountOf(fee);
-  const usd = currency.trim().toLowerCase() === "usd";
-  const codeWrong = !/^[a-zA-Z]{3}$/.test(currency.trim());
-  const bad = (text: string, parsed: number | undefined) => !!text.trim() && parsed === undefined;
   const refund = purpose === "refund";
+  const payments = (state.payments ?? []).filter((one) => one.amount > 0);
+  // What it's a refund of: it goes back as it came, and so does what a partner had of it.
+  const its = refund ? payments.find((one) => one._id === of) : undefined;
+  const code = its?.currency ?? currency.trim().toLowerCase();
+  const usd = code === "usd";
+  const codeWrong = !/^[a-z]{3}$/.test(code);
+  const bad = (text: string, parsed: number | undefined) => !!text.trim() && parsed === undefined;
   const ready = !!ref.trim() && !!paid && !codeWrong && !bad(credits, bought) &&
     !bad(rate, rated) &&
-    !bad(fee, kept) && (usd || !!rated);
+    !bad(fee, kept) && (usd || !!its || !!rated) && (!refund || !payments.length || !!of);
   const go = (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready || busy) return;
@@ -647,10 +656,11 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
       await call("billing.pay", {
         ref: ref.trim(),
         amount: refund ? -paid! : paid!,
-        currency: currency.trim().toLowerCase(),
+        currency: code,
         purpose,
+        ...(its ? { of: its._id } : {}),
         ...(bought ? { credits: refund ? -bought : bought } : {}),
-        ...(rated && !usd ? { rate: rated } : {}),
+        ...(its?.rate ? { rate: its.rate } : rated && !usd ? { rate: rated } : {}),
         ...(kept ? { fee: kept } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       });
@@ -702,6 +712,29 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
               </Select>
             )}
           </Field>
+          {refund && payments.length
+            ? (
+              <Field label="Which payment" hint="A partner's share of it goes back too.">
+                {(control) => (
+                  <Select
+                    {...control}
+                    value={of}
+                    onChange={(event) => setOf(event.target.value)}
+                  >
+                    <option value="">Choose one…</option>
+                    {payments.map((one) => (
+                      <option key={one._id} value={one._id}>
+                        {`${inCurrency(one.amount, one.currency)}, ${
+                          dayShown(one.at)
+                        } (${one.ref})`}
+                      </option>
+                    ))}
+                    <option value={UNKEPT}>One that isn't here</option>
+                  </Select>
+                )}
+              </Field>
+            )
+            : null}
           <Field
             label={refund ? "Amount refunded" : "Amount paid"}
             error={bad(amount, paid) ? "That isn't an amount." : undefined}
@@ -716,23 +749,26 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
               />
             )}
           </Field>
-          <Field
-            label="Currency"
-            error={currency.trim() && codeWrong ? "Three letters: usd, brl…" : undefined}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                value={currency}
-                maxLength={3}
-                spellCheck={false}
-                onChange={(event) => setCurrency(event.target.value)}
-              />
-            )}
-          </Field>
+          {its ? null : (
+            <Field
+              label="Currency"
+              error={currency.trim() && codeWrong ? "Three letters: usd, brl…" : undefined}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  value={currency}
+                  maxLength={3}
+                  spellCheck={false}
+                  onChange={(event) => setCurrency(event.target.value)}
+                />
+              )}
+            </Field>
+          )}
           <Field
             label={refund ? "Credits to take back" : "Credits it buys"}
             error={bad(credits, bought) ? "That isn't an amount." : undefined}
+            {...(its?.credits ? { hint: `It bought ${money(its.credits)} of credits.` } : {})}
           >
             {(control) => (
               <Input
@@ -759,7 +795,7 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
               />
             )}
           </Field>
-          {usd ? null : (
+          {usd || its ? null : (
             <Field
               label="USD per unit"
               error={bad(rate, rated) ? "That isn't an amount." : undefined}
@@ -788,7 +824,7 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
         </Field>
         <p className="billing-text">
           {paid
-            ? `This keeps ${dollarsIn(paid, currency, usd)} for ${org} and ${adds}.`
+            ? `This keeps ${inCurrency(paid, code)} for ${org} and ${adds}.`
             : `This keeps the payment for ${org}.`} It can't be edited after: a refund corrects it.
         </p>
         {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
@@ -796,6 +832,3 @@ function PayDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
     </Dialog>
   );
 }
-
-const dollarsIn = (amount: number, currency: string, usd: boolean) =>
-  usd ? dollars(amount) : `${amount} ${currency.trim().toUpperCase()}`;
