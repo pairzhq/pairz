@@ -4,7 +4,8 @@
  * `routineEvents` resource (an event that may start one), of the
  * `routines` one (its settings) and of the `routineChecks` one (what a
  * routine answers to of another feature's, and whether it's still there);
- * and a routine's page (`routinePath`). The rest is reached by
+ * a routine's page (`routinePath`); and a schedule as given, checked
+ * (`normalize`: it throws what's wrong with one). The rest is reached by
  * name: its queries (`routine.list`, `routine.runs`, `routine.starts`), its Actions
  * (`routine.create`, `routine.update`, `routine.pause`, `routine.resume`,
  * `routine.delete`, `routine.run`, `routine.tools`) and the tools agents use
@@ -18,6 +19,7 @@ export type { RoutineRun } from "./collections/routineRun.ts";
 import type { Schedule } from "./lib/schedule.ts";
 export type { Schedule };
 export type { Ref, RoutineEvent } from "./lib/about.ts";
+export { type Given as GivenSchedule, normalize } from "./lib/schedule.ts";
 export { type Call, type RoutineCheck, routinePath, type RoutineSettings } from "./lib/routines.ts";
 
 /** A `routinePanels` resource: a View drawn on a routine's page. */

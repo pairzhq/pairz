@@ -131,7 +131,7 @@ const MANIFEST = {
     post: "card",
   }, {
     name: "Every day",
-    schedule: { kind: "daily" },
+    schedule: { kind: "daily", time: "09:00" },
     routine: "read-it",
   }],
   answers: "reader",
@@ -288,6 +288,9 @@ test("everything wrong is told together, each thing once, with where it is", () 
       "plugin.json: routines[3]: it does one thing: text to an agent, a tool, or another of its " +
       "routines",
       "plugin.json: routines[4]: say what it asks (text), and whom (agent)",
+      ...[0, 2, 3, 4].map((i) =>
+        `plugin.json: routines[${i}].schedule: Say at what time, as "09:00" (24-hour clock)`
+      ),
       'plugin.json: routines[4]: two are called "a"',
       "plugin.json: start: nothing in the plugin is called {{hello}}",
       'plugin.json: uses[0]: this app has no agent "nobody"',
@@ -297,6 +300,45 @@ test("everything wrong is told together, each thing once, with where it is", () 
       "skills/triage/SKILL.md: nothing in the plugin is called {{agent.checker}}",
     ].sort(),
   );
+});
+
+test("names every object has, and paths out of a skill, change nothing but what they're told", () => {
+  const text = "---\nname: Constructor\n---\nBuild.";
+  const plugin = made({
+    skills: ["triage", "constructor"],
+    agents: ["reader", "checker", "constructor"],
+    boards: [...MANIFEST.boards, { key: "constructor", name: "Built", columns: ["One"] }],
+  }, {
+    "skills/__proto__/keys": "x",
+    "skills/__proto__/SKILL.md": "x",
+    "skills/constructor/keys": "x",
+    "skills/constructor/SKILL.md": "---\ndescription: Building\n---\nBuild.",
+    "skills/triage/../../../etc/hosts": "x",
+    "agents/constructor.md": text,
+  });
+  // Reading it touched no object but its own.
+  assertEquals("keys" in {}, false);
+  assertEquals(typeof Object.keys, "function");
+  assertEquals(plugin.agents.constructor.instructions, "Build.");
+  assertEquals(plugin.skills.constructor.files, { keys: "x" });
+  const no = '"constructor" can\'t be a name: pick another';
+  assertEquals(said(check(plugin, app)), [
+    "skills/__proto__/SKILL.md: plugin.json doesn't name it in skills",
+    `plugin.json: boards[1]: ${no}`,
+    'skills/triage/SKILL.md: files: "../../../etc/hosts" isn\'t a plain path inside the skill ' +
+    "(folders/name.md)",
+    `skills/constructor/SKILL.md: ${no}`,
+    `agents/constructor.md: ${no}`,
+  ]);
+});
+
+test("a manifest that goes on and on is one thing wrong, whatever reads it", () => {
+  const nest = (deep: number) => `${'{"$and":['.repeat(deep)}{}${"]}".repeat(deep)}`;
+  const plugin = pluginOf({
+    ...FILES,
+    "plugin.json": `{"name":"reviews","prices":[{"name":"a","where":${nest(20_000)}}]}`,
+  });
+  assertEquals(said(check(plugin, app)), ["plugin.json: it's nested more than 20 deep"]);
 });
 
 test("prices that can't work are told: events, filters, what ties them, formulas", () => {

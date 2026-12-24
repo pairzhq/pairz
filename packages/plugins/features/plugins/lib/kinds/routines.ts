@@ -3,6 +3,7 @@
  * arrive paused, unless that person turns them on as they install.
  */
 import type { Context } from "pairz";
+import { type GivenSchedule, normalize } from "pairz/features/routines/contract";
 import type { RoutineSaid } from "../manifest.ts";
 import { keyFrom } from "../ids.ts";
 import { filled } from "../names.ts";
@@ -74,7 +75,14 @@ export const routines: PartKind<Its> = {
       tell(".routine", `the plugin has no routine "${said.routine}"`);
     } else if (chained(all, said) === Infinity) tell(".routine", "it ends up running itself");
     const { kind, on, where } = said.schedule as Event;
-    if (kind !== "event") return;
+    if (kind !== "event") {
+      try {
+        normalize(said.schedule as GivenSchedule);
+      } catch (error) {
+        tell(".schedule", (error as Error).message.replace(/\.$/, ""));
+      }
+      return;
+    }
     const types = [on ?? []].flat() as string[];
     if (!types.length) tell(".schedule.on", "say which events start it");
     for (const type of types.filter((one) => !app.starts.includes(one))) {

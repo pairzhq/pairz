@@ -65,6 +65,19 @@ function agentOf(path: string, text: string, problems: Problem[]): PluginAgent {
   };
 }
 
+/** How deep `plugin.json` may go: a filter in a filter, a formula in a formula. */
+const DEEPEST = 20;
+
+/** Whether a value goes deeper than that: what reads it goes down it, and mustn't run out of stack. */
+function deep(value: unknown): boolean {
+  let level = [value];
+  for (let at = 0; level.length; at++) {
+    if (at > DEEPEST) return true;
+    level = level.flatMap((one) => one && typeof one === "object" ? Object.values(one) : []);
+  }
+  return false;
+}
+
 function manifestOf(text: string | undefined, problems: Problem[]): Manifest {
   const at = "plugin.json";
   if (text === undefined) {
@@ -73,8 +86,11 @@ function manifestOf(text: string | undefined, problems: Problem[]): Manifest {
   }
   try {
     const said = JSON.parse(text);
-    if (said && typeof said === "object" && !Array.isArray(said)) return said;
-    problems.push({ at, message: "it holds one object" });
+    if (!said || typeof said !== "object" || Array.isArray(said)) {
+      problems.push({ at, message: "it holds one object" });
+    } else if (deep(said)) {
+      problems.push({ at, message: `it's nested more than ${DEEPEST} deep` });
+    } else return said;
   } catch (error) {
     problems.push({ at, message: `it isn't JSON: ${(error as Error).message}` });
   }
@@ -84,20 +100,21 @@ function manifestOf(text: string | undefined, problems: Problem[]): Manifest {
 /** A plugin from its folder's files, by path (`skills/triage/SKILL.md`), each its text. */
 export function pluginOf(files: Record<string, string>): Plugin {
   const problems: Problem[] = [];
-  const skills: Record<string, Skill> = {};
-  const agents: Record<string, PluginAgent> = {};
-  const beside: Record<string, Record<string, string>> = {};
+  // By names anyone may have written, so never on an object that has some already (`constructor`).
+  const skills = new Map<string, Skill>();
+  const agents = new Map<string, PluginAgent>();
+  const beside = new Map<string, Record<string, string>>();
   for (const [path, text] of Object.entries(files)) {
     const agent = /^agents\/([^/]+)\.md$/.exec(path)?.[1];
     const [, skill, file] = /^skills\/([^/]+)\/(.+)$/.exec(path) ?? [];
-    if (agent) agents[agent] = agentOf(path, text, problems);
+    if (agent) agents.set(agent, agentOf(path, text, problems));
     else if (skill && file === "SKILL.md") {
       const { name, description = "", instructions } = parseSkillMd(text);
       if (name && name !== skill) {
         problems.push({ at: path, message: `it's named "${name}", and its folder "${skill}"` });
       }
-      skills[skill] = { description, instructions };
-    } else if (skill) (beside[skill] ??= {})[file] = text;
+      skills.set(skill, { description, instructions });
+    } else if (skill) beside.set(skill, { ...beside.get(skill), [file]: text });
     else if (/^(agents|skills)\//.test(path)) {
       problems.push({
         at: path,
@@ -105,11 +122,14 @@ export function pluginOf(files: Record<string, string>): Plugin {
       });
     }
   }
-  for (const [name, its] of Object.entries(beside)) if (skills[name]) skills[name].files = its;
+  for (const [name, files] of beside) {
+    const skill = skills.get(name);
+    if (skill) skills.set(name, { ...skill, files });
+  }
   return {
     manifest: manifestOf(files["plugin.json"], problems),
-    skills,
-    agents,
+    skills: Object.fromEntries(skills),
+    agents: Object.fromEntries(agents),
     files,
     ...(problems.length ? { problems } : {}),
   };

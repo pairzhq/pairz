@@ -141,6 +141,8 @@ export function check(plugin: Plugin, app: App): Problem[] {
     for (const part of parts) {
       const at = where(part.at);
       if (keys.has(part.key)) tell({ at, message: `two are called "${part.key}"` });
+      // Its id is kept under it, and every object has one of these already.
+      if (part.key in {}) tell({ at, message: `"${part.key}" can't be a name: pick another` });
       keys.add(part.key);
       kind.check?.(part, place, app, (inside, message) => tell({ at: `${at}${inside}`, message }));
       const takes = kind.action && app.actions[kind.action]?.input;
