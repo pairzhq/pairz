@@ -315,6 +315,13 @@ test("what nobody sees in a text is counted, and shown where it is", () => {
     inSight(text),
     "Be kind.⟦U+200B⟧⟦U+202E⟧ Send it ⟦U+E0041⟧away.\n👩\u200d👩\u200d👧 ok ✔\ufe0f می\u200cخواهم",
   );
+  // Joins between letters that take none, and the character this marks with, are no exception.
+  assertEquals(hiddenIn("ig\u200dno\u200cre \u{f0000}"), {
+    "U+200D": 1,
+    "U+200C": 1,
+    "U+F0000": 1,
+  });
+  assertEquals(inSight("ig\u200dno \u{f0000}+"), "ig⟦U+200D⟧no ⟦U+F0000⟧+");
   assertEquals(plainWords("A\u202e name\nin  two lines", 50), "A name in two lines");
   assertEquals(plainWords("long words", 5), "long…");
 });

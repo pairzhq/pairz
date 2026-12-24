@@ -4,19 +4,24 @@
  * say, and whoever approves it doesn't, so they're shown where they are.
  */
 
-/** Joins and widths emoji and some scripts are written with, which are no trick beside a letter or a picture. */
+/**
+ * Joins and widths emoji and some scripts are written with, which are no trick beside a letter of
+ * theirs or a picture. Those of Europe and East Asia are written without: between two of their
+ * letters one only hides something.
+ */
 const JOINED =
-  /(?<=[\p{L}\p{M}\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}\ufe0f])[\u200c\u200d](?=[\p{L}\p{M}\p{Extended_Pictographic}])/gu;
+  /(?<=[\p{L}\p{M}\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}\ufe0f])[\u200c\u200d](?![\p{sc=Latn}\p{sc=Grek}\p{sc=Cyrl}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}\p{sc=Hang}])(?=[\p{L}\p{M}\p{Extended_Pictographic}])/gu;
 
-// Controls, halves of characters, soft hyphens, blanks with no width, directions, fillers, tags, and
-// selectors after what has none.
+// Controls, halves of characters, soft hyphens, blanks with no width, directions, fillers, tags, the one
+// KEPT is, and selectors after what has none.
 const HIDDEN =
   // deno-lint-ignore no-control-regex
-  /[\p{Cs}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0000}-\u{e0fff}]|(?<![\p{Extended_Pictographic}#*0-9])[\ufe00-\ufe0f]/gu;
+  /[\p{Cs}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0000}-\u{e0fff}\u{f0000}]|(?<![\p{Extended_Pictographic}#*0-9])[\ufe00-\ufe0f]/gu;
 
 const named = (character: string) =>
   `U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`;
 
+/** Stands for a join that's kept, while the rest is marked: one in the text itself is marked first. */
 const KEPT = "\u{f0000}";
 
 /** Each hidden character there is, and how often: `{ "U+202E": 2 }`. */
@@ -29,11 +34,13 @@ export function hiddenIn(text: string): Record<string, number> {
   return found;
 }
 
+const marked = (character: string) => `\u27e6${named(character)}\u27e7`;
+
 /** A text with what's hidden in it in sight: `Pay\u27e6U+200B\u27e7 me`. */
 export const inSight = (text: string): string =>
-  text.replace(/^\ufeff/, "").replaceAll(KEPT, "")
+  text.replace(/^\ufeff/, "").replaceAll(KEPT, marked)
     .replace(JOINED, (one) => KEPT + (one === "\u200d" ? "+" : "-"))
-    .replace(HIDDEN, (one) => `\u27e6${named(one)}\u27e7`)
+    .replace(HIDDEN, (one) => one === KEPT ? one : marked(one))
     .replace(new RegExp(`${KEPT}([+-])`, "gu"), (_, one) => one === "+" ? "\u200d" : "\u200c");
 
 /** A text without what can't be kept in one: controls, and halves of a character. */
