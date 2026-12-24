@@ -54,30 +54,31 @@
  * features: [models, chat, ...access, skills, routines, team, boards, plugins, app]
  * ```
  */
-import { failure, type Feature } from "pairz";
+import { byCollection, type Feature, forbidden, type Guard } from "pairz";
 import type { PluginDefaults, Plugins } from "./contract.ts";
+
+/** Nobody reads or writes it from outside: Actions do, and say how to ask. */
+const actionsOnly = (why: string): Guard => (_actor, { direct }) => {
+  if (direct) throw forbidden(why);
+  return undefined;
+};
 
 export default {
   requires: ["chat", "spaces"],
-  // A record says what an install made: only the install writes it.
-  guard: (_actor, { collection, access, direct }) => {
-    if (collection === "pluginInstall" && direct && access === "write") {
-      throw failure("forbidden", "Plugins change with plugin.install, update and remove.", {
-        public: true,
-      });
-    }
+  guard: byCollection({
+    // A record says what an install made: only the install writes it.
+    pluginInstall: (_actor, { access, direct }) => {
+      if (direct && access === "write") {
+        throw forbidden("Plugins change with plugin.install, update and remove.");
+      }
+      return undefined;
+    },
     // An import holds what somebody outside wrote, for those who decide on it.
-    if ((collection === "pluginImport" || collection === "pluginCopy") && direct) {
-      throw failure("forbidden", "Ask plugin.imports what was brought from outside.", {
-        public: true,
-      });
-    }
+    pluginImport: actionsOnly("Ask plugin.imports what was brought from outside."),
+    pluginCopy: actionsOnly("Ask plugin.imports what was brought from outside."),
     // What the org started with is asked through its query.
-    if (collection === "pluginStart" && direct) {
-      throw failure("forbidden", "Ask plugin.started what the org started with.", { public: true });
-    }
-    return undefined;
-  },
+    pluginStart: actionsOnly("Ask plugin.started what the org started with."),
+  }),
   // Before a new org's timer: one with something on its record isn't new.
   upgrades: ["plugin.before"],
   // Offered by the name it's known by everywhere, so it's found by it.
