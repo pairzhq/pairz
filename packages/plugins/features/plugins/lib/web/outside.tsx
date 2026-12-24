@@ -8,7 +8,7 @@
  * meanwhile is refused, and shown. Every word of it is somebody else's, so
  * it's drawn as text, never as a page.
  */
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import {
   Badge,
   Button,
@@ -34,7 +34,7 @@ import type {
   ImportListed,
   ImportRead,
 } from "../../contract.ts";
-import { type Call, wordsOf } from "./load.ts";
+import { type Call, useAnswer, wordsOf } from "./load.ts";
 import { say } from "./words.ts";
 
 /** An import's item in the list's place (`?item=`), beside the plugins'. */
@@ -47,15 +47,9 @@ type Answer = { on: boolean; approves: boolean; imports: ImportListed[] };
 
 /** What was brought to a space, and bringing more; on the org's page, all that waits. */
 export function Brought({ call, space }: { call: Call; space: string }): ReactNode {
-  const [answer, setAnswer] = useState<Answer>();
   const org = space === ORG;
-  useEffect(() => {
-    let here = true;
-    // Who may see none of it gets none of it.
-    call<Answer>("plugin.imports", org ? {} : { space })
-      .then((now) => here && setAnswer(now), () => {});
-    return () => void (here = false);
-  }, [call, space]);
+  // Who may see none of it gets none of it.
+  const { answer } = useAnswer<Answer>(call, "plugin.imports", org ? {} : { space });
   const imports = answer?.imports ?? [];
   if (!answer?.on || org && !imports.length) return null;
   return (
@@ -225,21 +219,11 @@ export function ServersFound(
 
 /** One brought from outside, by its import's id. */
 export function ImportScreen({ call, id }: { call: Call; id: string }): ReactNode {
-  const [answer, setAnswer] = useState<Imported>();
-  const [failed, setFailed] = useState<string>();
+  const { answer, failed, load } = useAnswer<Imported>(call, "plugin.imported", { import: id });
   const [said, setSaid] = useState<{ words: string; bad?: true }>();
   const [busy, setBusy] = useState<string>();
   const [asking, setAsking] = useState(false);
   const items = useItems();
-  const load = useCallback(
-    () =>
-      call<Imported>("plugin.imported", { import: id }).then(
-        (now) => (setAnswer(now), setFailed(undefined)),
-        (error) => setFailed(wordsOf(error)),
-      ),
-    [call, id],
-  );
-  useEffect(() => void load(), [load]);
   if (!answer) {
     return failed
       ? <Notice tone="destructive">{failed}</Notice>

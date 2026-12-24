@@ -38,12 +38,12 @@ import { say } from "./words.ts";
 /** Past this many, a search shows. */
 const SEARCHED = 8;
 
-const STATES: Record<State, { tone: Tone; word: State }> = {
-  offered: { tone: "neutral", word: "offered" },
-  installing: { tone: "info", word: "installing" },
-  installed: { tone: "success", word: "installed" },
-  updating: { tone: "info", word: "updating" },
-  removing: { tone: "neutral", word: "removing" },
+const TONES: Record<State, Tone> = {
+  offered: "neutral",
+  installing: "info",
+  installed: "success",
+  updating: "info",
+  removing: "neutral",
 };
 
 function StateBadge(
@@ -52,9 +52,11 @@ function StateBadge(
   if (problem) return <Badge tone="warning">{say("stopped")}</Badge>;
   // The whole org's, which this space hasn't turned on.
   if (everywhere && state === "offered") return <Badge tone="info">{say("notOnHere")}</Badge>;
-  const { tone, word } = STATES[state];
-  return <Badge tone={tone}>{say(everywhere && state === "installed" ? "everywhere" : word)}
-  </Badge>;
+  return (
+    <Badge tone={TONES[state]}>
+      {say(everywhere && state === "installed" ? "everywhere" : state)}
+    </Badge>
+  );
 }
 
 /** What a plugin is shown with: its own emoji, or the usual mark. */
