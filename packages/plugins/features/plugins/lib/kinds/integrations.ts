@@ -1,7 +1,9 @@
 /**
  * Integrations (`mcp.add`): outside MCP servers, installed in the space under
  * the org's policy, so one may wait for its yes. One the space or the org has
- * already, by its address, is used as it is.
+ * already, by its address, is used as it is; but not by a plugin from
+ * outside, which gets one of its own: its agents may use the tools approved
+ * for it, not all that the other one lets.
  */
 import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
@@ -49,6 +51,8 @@ export const integrations: PartKind<Its> = {
     if (!URL.canParse(said.url) || new URL(said.url).protocol !== "https:") {
       tell(".url", "it's an https address");
     }
+    // Whoever approves one from outside names its tools, some of them maybe later.
+    if (!said.tools.length && !plugin.outside) tell(".tools", "name the tools it needs");
   },
   // Its name may get a number, and one the space had may be called the same: its address tells it.
   as: ({ said }) => addressOf(said.url),
@@ -60,7 +64,9 @@ export const integrations: PartKind<Its> = {
     (await serversIn(ctx, place.space)).filter((one) => sameAs(one, part)).map((one) => one.server),
   async create(ctx, part, place) {
     const here = await serversIn(ctx, place.space);
-    const same = here.find((one) => sameAs(one, part));
+    const same = here.find((one) =>
+      sameAs(one, part) && !(place.plugin.outside && place.there.includes(one.server))
+    );
     if (same) {
       const { server: id } = same;
       return { id, ...(place.there.includes(id) ? { found: true as const } : {}) };

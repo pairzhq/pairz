@@ -11,7 +11,17 @@ import { joinAll, seat } from "./uses.ts";
 
 type Its = Part & { said: PluginAgent };
 
-const input = ({ said }: Its, { names }: Place) => filled({ ...said }, names);
+const input = ({ said }: Its, { names, plugin, apps }: Place) => ({
+  ...filled({ ...said }, names),
+  ...(plugin.outside ? { integrations: apps } : {}),
+});
+
+/** As it's made: one from outside says so then, for good. */
+const made = (part: Its, place: Place) => ({
+  ...input(part, place),
+  ...(place.plugin.outside ? { outside: true } : {}),
+  in: place.space,
+});
 
 /** As its file says it now: what an earlier version said and this one doesn't is cleared. */
 const whole = (part: Its, place: Place) => ({
@@ -27,14 +37,25 @@ export const agents: PartKind<Its> = {
   kind: "agents",
   org: true,
   on: (app) => !!app.actions["agent.create"],
-  parts: ({ manifest, agents }) =>
-    (manifest.agents ?? []).flatMap((key) =>
+  parts: ({ manifest, agents, outside }) => {
+    // Which integrations one from outside has is part of what's said of it: another, and it's
+    // written again.
+    const its = outside
+      ? { integrations: (manifest.integrations ?? []).map(({ name }) => name) }
+      : {};
+    return (manifest.agents ?? []).flatMap((key) =>
       Object.hasOwn(agents, key)
-        ? [{ key, title: agents[key].name || key, at: `agents/${key}.md`, said: agents[key] }]
+        ? [{
+          key,
+          title: agents[key].name || key,
+          at: `agents/${key}.md`,
+          said: { ...agents[key], ...its },
+        }]
         : []
-    ),
+    );
+  },
   action: "agent.create",
-  input: (part, place) => ({ ...input(part, place), in: place.space }),
+  input: made,
   check({ said }, _place, app, tell) {
     for (const tool of said.tools ?? []) {
       if (!app.tools.includes(tool)) tell("", `this app has no tool "${tool}"`);
@@ -44,10 +65,7 @@ export const agents: PartKind<Its> = {
   stray: (ctx, { space }, tried) => madeSince(ctx, "agent", space, tried),
   async create(ctx, part, place, tried) {
     const id = tried && await madeSince(ctx, "agent", place.space, tried) ||
-      (await ctx.call<{ agent: string }>("agent.create", {
-        ...input(part, place),
-        in: place.space,
-      })).agent;
+      (await ctx.call<{ agent: string }>("agent.create", made(part, place))).agent;
     if (place.space === ORG) await joinAll(ctx, place.install, id);
     else await seat(ctx, place.space, id);
     return { id };
@@ -62,6 +80,7 @@ export const agents: PartKind<Its> = {
       "model",
       "effort",
       "like",
+      "integrations",
     ]),
   would: whole,
   update: (ctx, id, part, place) => ctx.call("agent.update", { ...whole(part, place), agent: id }),

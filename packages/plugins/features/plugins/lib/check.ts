@@ -11,7 +11,7 @@ import type { App } from "./app.ts";
 import { KINDS } from "./kinds.ts";
 import type { Place } from "./kinds/kind.ts";
 import { MANIFEST, type Manifest } from "./manifest.ts";
-import { isName, named, type Names, namesIn, texts } from "./names.ts";
+import { isName, named, type Names, namesIn, NONE, texts } from "./names.ts";
 import { keyFrom } from "./ids.ts";
 import type { Plugin, Problem } from "./plugin.ts";
 import { NO_FIELD, type Unfit, unfit } from "./unfit.ts";
@@ -110,9 +110,10 @@ export function check(plugin: Plugin, app: App): Problem[] {
     at.startsWith("plugin.json")
       ? at.replace(/(\w+)\[(\d+)\]/, (_, list, i) => `${list}[${was[list][i]}]`)
       : `${at}: `;
-  const names = standing(manifest);
+  // In one from outside, braces are always its own: nothing in it is called by them.
+  const names = plugin.outside ? NONE : standing(manifest);
   files(manifest, plugin, tell);
-  braces(plugin.manifest, plugin, names, tell);
+  if (!plugin.outside) braces(plugin.manifest, plugin, names, tell);
   const { answers } = manifest;
   if (typeof answers === "string" && !Object.hasOwn(names.agent, answers)) {
     tell({
@@ -129,6 +130,7 @@ export function check(plugin: Plugin, app: App): Problem[] {
     names,
     running: false,
     shared: false,
+    apps: [],
     there: [],
   };
   for (const kind of KINDS) {

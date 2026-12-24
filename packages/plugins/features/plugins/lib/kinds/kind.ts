@@ -43,6 +43,8 @@ export type Place = {
   running: boolean;
   /** Whether its agents are the whole org's, and this space only uses the plugin. */
   shared: boolean;
+  /** The ids of its integrations that are there: all an agent from outside may use. */
+  apps: string[];
   /** Of the part being made, what was there before anything was made of it (`PartKind.there`). */
   there: string[];
 };

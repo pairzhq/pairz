@@ -49,9 +49,19 @@ export const MANIFEST = {
           name: { type: "string", pattern: "^[a-z][a-z0-9-]{0,23}$" },
           url: { type: "string", minLength: 1, maxLength: 2000 },
           /** The tools it needs, by the server's names. */
-          tools: { type: "array", items: TEXT, minItems: 1, maxItems: 500 },
+          tools: { type: "array", items: TEXT, maxItems: 500 },
           /** Who signs in: each person (the default), one account for the space, or nobody. */
           mode: { enum: ["each", "space", "none"] },
+          /** Where a key goes, for one that takes it otherwise than as `Authorization: Bearer`. */
+          header: {
+            type: "object",
+            properties: {
+              name: { type: "string", minLength: 1, maxLength: 100 },
+              format: { type: "string", maxLength: 200 },
+            },
+            required: ["name"],
+            additionalProperties: false,
+          },
         },
         required: ["name", "url", "tools"],
         additionalProperties: false,

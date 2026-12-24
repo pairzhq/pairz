@@ -5,7 +5,7 @@
  * `{{skill.triage}}` says which one it got.
  */
 import type { Context } from "pairz";
-import { pathProblem, type Skill } from "pairz/features/skills/contract";
+import { type Skill, skillPathProblem } from "pairz/features/skills/contract";
 import { ORG } from "pairz/features/spaces/contract";
 import { filled } from "../names.ts";
 import { type Attempt, madeBy, type Part, type PartKind, type Place } from "./kind.ts";
@@ -46,7 +46,7 @@ export const skills: PartKind<Its> = {
   input: (part, place) => ({ ...input(part, place), in: place.space }),
   check({ said }, _place, _app, tell) {
     for (const path of Object.keys(said.files ?? {})) {
-      const wrong = pathProblem(path);
+      const wrong = skillPathProblem(path);
       if (wrong) tell("files", wrong.replace(/\.$/, ""));
     }
   },

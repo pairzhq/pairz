@@ -1,0 +1,47 @@
+/**
+ * A folder from outside, before anything of it is ours: what's in it, by
+ * path, and each file's text as it's asked for, so only what's used is
+ * downloaded. Where it comes from (a repository: ./github.ts; a test's plain
+ * data) is whoever makes it's business.
+ */
+
+/** Something in a folder: a file, or what isn't one (a link to another file, another repository). */
+export type Entry = { path: string; size?: number; is: "file" | "link" | "module" };
+
+export type OutsideFolder = {
+  /** What it's called where it is: what a plugin that doesn't say its name is named after. */
+  name: string;
+  entries: Entry[];
+  /** A file's text; undefined when it isn't text. */
+  text(path: string): Promise<string | undefined>;
+  /** The license's text, from this folder or the repository it's in. */
+  license?: { path: string; text: string };
+};
+
+/** What an import takes, at most: a folder past any of these is refused before it's downloaded. */
+export const LIMITS = {
+  /** Things in the folder. */
+  entries: 2_000,
+  /** One file, in bytes: as long as a skill's file may be. */
+  file: 500_000,
+  /** Everything that's read of it, in bytes. */
+  total: 4_000_000,
+} as const;
+
+/**
+ * A path as it's safe to use: inside its folder, plain, with no link's or
+ * another system's tricks in it; undefined for any other.
+ */
+export function inside(path: string): string | undefined {
+  const parts = path.replace(/^\.\//, "").replace(/\/+$/, "").split("/");
+  const odd = parts.some((part) => part === "" || part === "." || part === "..");
+  // deno-lint-ignore no-control-regex
+  return odd || /[\\\x00-\x1f\x7f]/.test(path) ? undefined : parts.join("/");
+}
+
+/** A folder held in memory, each file its text. */
+export const folderOf = (name: string, files: Record<string, string>): OutsideFolder => ({
+  name,
+  entries: Object.entries(files).map(([path, text]) => ({ path, size: text.length, is: "file" })),
+  text: (path) => Promise.resolve(Object.hasOwn(files, path) ? files[path] : undefined),
+});

@@ -24,6 +24,7 @@ const text = { type: "string" };
 const texts = { type: "array", items: text };
 
 const app: App = {
+  kept: [],
   actions: {
     "skill.create": {
       input: closed(

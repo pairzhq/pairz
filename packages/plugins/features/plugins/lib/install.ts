@@ -14,6 +14,7 @@ import { unapproved } from "./approved.ts";
 import { check, problemsSaid } from "./check.ts";
 import { KINDS } from "./kinds.ts";
 import { filled } from "./names.ts";
+import { held } from "./outside/held.ts";
 import { answersIn, byOf, inSpaces, orgWide, teamFrom } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
 import { digestOf, installId, installsOf, save } from "./record.ts";
@@ -28,7 +29,12 @@ export async function problemsOf(
   ctx: Pick<Context, "describe" | "call" | "resources">,
   plugin: Plugin,
 ) {
-  const problems = [...check(plugin, appOf(ctx.describe())), ...await unapproved(ctx, plugin)];
+  const app = appOf(ctx.describe());
+  const problems = [
+    ...check(plugin, app),
+    ...held(plugin, app),
+    ...await unapproved(ctx, plugin),
+  ];
   for (const [name, { model }] of Object.entries(plugin.agents)) {
     if (!model) continue;
     await ctx.call("models.check", { model, port: "llm" }).catch((error: Error) => {

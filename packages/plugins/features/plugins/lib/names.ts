@@ -18,6 +18,9 @@ export type Names = {
   agents?: string[];
 };
 
+/** No names at all. */
+export const NONE: Names = { board: {}, agent: {}, skill: {}, routine: {}, agents: undefined };
+
 const BRACES = /\{\{\s*([^{}]*?)\s*\}\}/g;
 
 /** The names in a text, as they're written between the braces: `board.jobs`. */

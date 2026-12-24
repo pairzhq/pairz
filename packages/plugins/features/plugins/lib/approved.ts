@@ -22,7 +22,7 @@ export async function unapproved(
   plugin: Plugin,
 ): Promise<Problem[]> {
   const { name, version, prices } = plugin.manifest;
-  if (!prices?.length) return [];
+  if (!prices?.length || plugin.outside) return [];
   const hash = await digestOf(plugin);
   const own = pluginsOf(ctx).find(({ manifest }) => manifest.name === name);
   if (own && await digestOf(own) === hash) return [];

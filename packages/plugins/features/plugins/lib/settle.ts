@@ -21,7 +21,7 @@ import { KINDS } from "./kinds.ts";
 import type { Its, KindName, Part, PartKind, Place } from "./kinds/kind.ts";
 import { ORG } from "pairz/features/spaces/contract";
 import { keyFrom } from "./ids.ts";
-import { filled, type Names } from "./names.ts";
+import { filled, type Names, NONE } from "./names.ts";
 import type { Plugin } from "./plugin.ts";
 import {
   forgotten,
@@ -72,6 +72,8 @@ export async function namesOf(
   plugin: Plugin,
   record: Where & Pick<Install, "parts">,
 ): Promise<Names> {
+  // Braces in one from outside are its own.
+  if (plugin.outside) return NONE;
   const parts = await partsThere(ctx, record);
   const called = async (kind: KindName) => {
     const how = KINDS.find((k) => k.kind === kind)?.called;
@@ -112,6 +114,8 @@ export const placeOf = async (
   names: await namesOf(ctx, plugin, record),
   running,
   shared: !!record.under,
+  apps: (plugin.manifest.integrations ?? [])
+    .flatMap(({ name }) => record.parts.integrations?.[name] ?? []),
   there: [],
 });
 

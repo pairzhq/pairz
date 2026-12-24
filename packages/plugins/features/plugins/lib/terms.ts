@@ -77,7 +77,7 @@ export function asksOf(agreed: Terms, now: Terms): Asks | undefined {
     const before = agreed.integrations.find((one) => one.url === url);
     // One account for everyone, where each person had their own, reaches more with every tool.
     const added = mode && mode !== before?.mode ? tools : more(before?.tools ?? [], tools);
-    return added.length ? [{ name, url, tools: added, ...(mode ? { mode } : {}) }] : [];
+    return added.length || !before ? [{ name, url, tools: added, ...(mode ? { mode } : {}) }] : [];
   });
   // One that's on would run more often, or on more than it did; a new one arrives paused.
   const starts = now.starts.filter((one) =>
@@ -123,7 +123,9 @@ export function asksSaid(asks: Asks): string {
   return [
     ...asks.tools.map((tool) => `it uses the tool ${tool}`),
     ...asks.agents.map((agent) => `it brings the agent ${agent}`),
-    ...asks.integrations.map(({ url, tools }) => `it reaches ${url} (${tools.join(", ")})`),
+    ...asks.integrations.map(({ url, tools }) =>
+      `it reaches ${url}${tools.length ? ` (${tools.join(", ")})` : ""}`
+    ),
     ...asks.events.map((event) => `${event} starts a routine of its`),
     ...asks.starts.map((name) => `its routine “${name}” starts at other times, or on other things`),
     ...asks.charges.map(({ now, before }) =>

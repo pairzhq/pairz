@@ -17,6 +17,8 @@ export type App = {
   /** The tools agents may be given, and the agents the app declares, by name. */
   tools: readonly string[];
   agents: readonly string[];
+  /** Those of its tools that no agent from outside may have. */
+  kept: readonly string[];
 };
 
 export const appOf = (described: Description): App => ({
@@ -28,4 +30,7 @@ export const appOf = (described: Description): App => ({
   ),
   tools: [...Object.keys(toolsOf(described)), SEND],
   agents: Object.keys(agentsOf(described)),
+  kept: Object.entries(toolsOf(described)).flatMap(([name, tool]) =>
+    tool.outside === false ? [name] : []
+  ),
 });

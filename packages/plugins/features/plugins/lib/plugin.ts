@@ -25,6 +25,8 @@ export type PluginAgent = {
   model?: string;
   effort?: string;
   like?: string;
+  /** Of a plugin from outside: its integrations, by the plugin's names, and no others. */
+  integrations?: string[];
 };
 
 /** A plugin's folder, read: what an app offers in its `plugins` resource. */
@@ -38,6 +40,11 @@ export type Plugin = {
   files: Record<string, string>;
   /** What couldn't be read. */
   problems?: Problem[];
+  /**
+   * It was brought from outside (./outside/): its agents are held to less
+   * (chat's `Agent.outside`), and it has no prices, boards or routines.
+   */
+  outside?: true;
 };
 
 const AGENT = ["name", "description", "tools", "icon", "model", "effort", "like"];
