@@ -42,7 +42,7 @@ const RANK: Record<string, number> = {
 };
 
 /** USD to a millionth of a cent, as uses keep it. */
-const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
+export const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
 
 const order = (a: Bucket, b: Bucket) =>
   (a.expires ?? "9999").localeCompare(b.expires ?? "9999") ||

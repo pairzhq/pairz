@@ -12,7 +12,7 @@ import type { Credit } from "../collections/credit.ts";
 import type { Plan } from "../collections/billingPlan.ts";
 import type { Left, Room } from "../collections/billingRoom.ts";
 import { type PlanTerms, settingsOf } from "./settings.ts";
-import { monthOf, periodOf, walk, type Walked } from "./walk.ts";
+import { monthOf, periodOf, round, walk, type Walked } from "./walk.ts";
 
 /** What stands for "no limit" in what's left: taking prices off it never gets near zero. */
 export const NO_LIMIT = 1e15;
@@ -105,7 +105,7 @@ export async function endWaiver(ctx: Context, plan: Plan, at: string): Promise<v
     await credits(ctx).insertOne({
       _id: `waived:${waived.from}`,
       kind: "waived",
-      amount: Math.round(amount * 1e8) / 1e8,
+      amount: round(amount),
       at,
       note: "Usage waived",
       reason: waived.reason,
