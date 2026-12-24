@@ -5,11 +5,14 @@
  */
 
 /**
- * A request's body, `most` bytes at most: undefined past it, said by its
+ * A request's body, or a response's, `most` bytes at most: undefined past it, said by its
  * `content-length` before anything is read, or found while reading, which
  * stops there (the rest is never read).
  */
-export async function bodyOf(request: Request, most: number): Promise<Uint8Array | undefined> {
+export async function bodyOf(
+  request: Pick<Request, "body" | "headers">,
+  most: number,
+): Promise<Uint8Array | undefined> {
   if (!request.body) return new Uint8Array();
   if (Number(request.headers.get("content-length") ?? 0) > most) {
     await request.body.cancel().catch(() => {});

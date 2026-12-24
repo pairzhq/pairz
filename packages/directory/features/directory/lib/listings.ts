@@ -9,7 +9,7 @@
  * What a listing says is somebody else's: it's kept as plain words, short,
  * and whoever brings one reads the registry's own entry then, not this.
  */
-import { type Context, failure } from "pairz";
+import { bodyOf, type Context, failure } from "pairz";
 import { allowed, type Resolve } from "pairz/features/webTools/contract";
 import type { McpListing } from "../collections/mcpListing.ts";
 import type { McpListingSync } from "../collections/mcpListingSync.ts";
@@ -93,15 +93,9 @@ async function pageOf(
     await response.body?.cancel();
     throw failure("unreachable", `The registry answered ${response.status}`);
   }
-  const parts: string[] = [];
-  const decoder = new TextDecoder();
-  let size = 0;
-  for await (const part of response.body as unknown as AsyncIterable<Uint8Array>) {
-    size += part.byteLength;
-    if (size > LARGEST) throw failure("too_large", "The registry's page is too large");
-    parts.push(decoder.decode(part, { stream: true }));
-  }
-  const said = JSON.parse(parts.join("")) as {
+  const body = await bodyOf(response, LARGEST);
+  if (!body) throw failure("too_large", "The registry's page is too large");
+  const said = JSON.parse(new TextDecoder().decode(body)) as {
     servers?: ({ server?: Entry["server"]; _meta?: Record<string, Entry["meta"]> } | null)[];
     metadata?: { nextCursor?: string };
   } | null;

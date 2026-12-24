@@ -3,6 +3,7 @@
  * (redirects are followed one at a time, each address checked again), within
  * a time, a size and a kind of content.
  */
+import { bodyOf } from "../../../runtime/mod.ts";
 import { refused } from "./refused.ts";
 import type { WebToolsContext } from "../contract.ts";
 import { allowed } from "./address.ts";
@@ -21,33 +22,6 @@ export type Page = {
 
 const HTML = /^(text\/html|application\/xhtml\+xml)$/i;
 const PLAIN = /^(text\/(plain|markdown|csv|xml)|application\/(json|xml|[a-z.+-]+\+(json|xml)))$/i;
-
-/** Reads at most `max` bytes; more is an error rather than a cut page. */
-async function bytesOf(response: Response, max: number): Promise<Uint8Array> {
-  const declared = Number(response.headers.get("content-length"));
-  const tooBig = () =>
-    refused("too_large", `The page is larger than ${(max / 1e6).toFixed(0)} MB; it isn't read`);
-  if (declared > max) throw tooBig();
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array();
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > max) throw tooBig();
-      parts.push(value);
-    }
-  } finally {
-    reader.cancel().catch(() => {});
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const part of parts) all.set(part, at), at += part.byteLength;
-  return all;
-}
 
 export async function fetchPage(
   ctx: WebToolsContext & Pick<WebToolsContext, "signal">,
@@ -113,7 +87,13 @@ export async function fetchPage(
       }
       const charset = /charset=["']?([\w-]+)/i.exec(response.headers.get("content-type") ?? "")
         ?.[1];
-      const bytes = await bytesOf(response, s.maxBytes);
+      const bytes = await bodyOf(response, s.maxBytes);
+      if (!bytes) {
+        throw refused(
+          "too_large",
+          `The page is larger than ${(s.maxBytes / 1e6).toFixed(0)} MB; it isn't read`,
+        );
+      }
       let text: string;
       try {
         text = new TextDecoder(charset ?? "utf-8").decode(bytes);

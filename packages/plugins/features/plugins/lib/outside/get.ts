@@ -5,7 +5,7 @@
  * counted as it arrives and once it's unpacked, whatever its sender said it
  * would be, so nothing small on the way turns out large here.
  */
-import { type Context, failure } from "pairz";
+import { bodyOf, type Context, failure } from "pairz";
 import { allowed, type Resolve } from "pairz/features/webTools/contract";
 
 /** The `pluginImports` resource: importing plugins from outside, which an app turns on by saying it. */
@@ -65,7 +65,9 @@ export function getter(
       const { status } = response;
       const to = status >= 300 && status < 400 ? response.headers.get("location") : null;
       if (to === null) {
-        return { status, headers: response.headers, body: await bytesOf(response, max, host) };
+        const body = await bodyOf(response, max);
+        if (!body) throw refused("too_large", `What ${host} sent is too large to bring here.`);
+        return { status, headers: response.headers, body };
       }
       await response.body?.cancel();
       const next = new URL(to, url);
@@ -75,35 +77,6 @@ export function getter(
     }
     throw refused("unreachable", `${url.host} redirects too many times.`);
   };
-}
-
-async function bytesOf(response: Response, max: number, host: string): Promise<Uint8Array> {
-  const large = () => refused("too_large", `What ${host} sent is too large to bring here.`);
-  if (Number(response.headers.get("content-length") ?? 0) > max) {
-    await response.body?.cancel();
-    throw large();
-  }
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  const reader = response.body?.getReader();
-  try {
-    while (reader) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > max) throw large();
-      parts.push(value);
-    }
-  } finally {
-    await reader?.cancel().catch(() => {});
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const part of parts) {
-    all.set(part, at);
-    at += part.byteLength;
-  }
-  return all;
 }
 
 /** Bytes as text; undefined when they aren't. */
