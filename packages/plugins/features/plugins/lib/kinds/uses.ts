@@ -62,6 +62,8 @@ export const uses: PartKind<Part> = {
     const seats = await seatsOf(ctx, key);
     return space === ORG ? seats : seats.filter((one) => one === space);
   },
+  stray: async (ctx, { space, key }) =>
+    space === ORG || await seated(ctx, space, key) ? key : undefined,
   async create(ctx, { key }, { space, install, there }) {
     if (space === ORG) await joinAll(ctx, install, key);
     else await seat(ctx, space, key);

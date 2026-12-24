@@ -145,7 +145,7 @@ export const boards: PartKind<Its> = {
       return true;
     },
   },
-  stray: (ctx, space, tried) => madeSince(ctx, "board", space, tried),
+  stray: (ctx, { space }, tried) => madeSince(ctx, "board", space, tried),
   async create(ctx, part, place, tried) {
     const made = tried && await madeSince(ctx, "board", place.space, tried);
     return {

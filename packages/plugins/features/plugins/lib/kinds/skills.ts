@@ -51,7 +51,7 @@ export const skills: PartKind<Its> = {
     }
   },
   authored: true,
-  stray,
+  stray: (ctx, { space }, tried) => stray(ctx, space, tried),
   async create(ctx, part, place, tried) {
     const made = tried && await stray(ctx, place.space, tried);
     if (made) return { id: made };

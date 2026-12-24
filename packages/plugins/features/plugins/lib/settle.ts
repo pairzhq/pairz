@@ -346,7 +346,7 @@ async function make(
   const mine = {
     by,
     at: new Date().toISOString(),
-    as: part.title.trim(),
+    as: kind.as?.(part) ?? part.title.trim(),
     there: await kind.there?.(ctx, part, place) ?? [],
   };
   const begun = await save(

@@ -35,6 +35,7 @@ import {
   mine,
   offering,
   reading,
+  remove,
   spaceOf,
   start,
   stopping,
@@ -326,6 +327,92 @@ test("what one run made and couldn't say so stays for another that came upon it"
     assertEquals((await everything(rt, "board"))[0]._id, record.parts.boards!.jobs);
   } finally {
     await rt.close();
+  }
+});
+
+test("what an install made and couldn't say so goes too, once it's removed: nothing charges on", async () => {
+  const more = changed({}, {
+    name: "more",
+    uses: ["assistant", "helper"],
+    integrations: [{ name: "files", url: "https://files.example.com/mcp", tools: ["read"] }],
+    prices: [{ name: "ai", use: { "tags.agent": { $in: "{{agents}}" } }, price: 1 }],
+  });
+  const helper = defineFeature({
+    name: "helper",
+    resources: {
+      agents: {
+        helper: { name: "Helper", instructions: "Help.", model: "fake/echo", default: false },
+      },
+      mcpClient: { url: "https://app.example.com", key: "k".repeat(32) },
+    },
+  });
+  for (
+    const [kind, key] of [
+      ["integrations", "files"],
+      ["uses", "helper"],
+      ["agents", "reader"],
+      [
+        "skills",
+        "triage",
+      ],
+      ["routines", "weekly-summary"],
+      ["prices", "ai"],
+    ] as const
+  ) {
+    for (const scope of ["space", "org"]) {
+      if (scope === "org" && ["routines", "prices"].includes(kind)) continue;
+      const store = memoryStore();
+      // The record can't be written once the part is there.
+      const failing: Store = {
+        ...store,
+        transaction: (epoch, work, options) =>
+          store.transaction(epoch, (tx) =>
+            work({
+              ...tx,
+              update: (collection, filter, update, more) => {
+                const { parts } = (update as { $set?: Partial<Install> }).$set ?? {};
+                if (collection === "pluginInstall" && parts?.[kind]?.[key]) {
+                  throw new Error("the power went");
+                }
+                return tx.update(collection, filter, update, more);
+              },
+            }), options),
+      };
+      const plugin = changed({}, { ...more.manifest, where: ["org", "space"] });
+      const rt = await start(failing, [
+        reading,
+        accounts,
+        webTools,
+        mcpClient,
+        usage,
+        helper,
+        offering(plugin),
+      ]);
+      try {
+        await rt.call("org.join", { person: "ana", role: "owner" });
+        const mine = await spaceOf(rt, ana);
+        const space = scope === "org" ? "*" : mine;
+        const error = await failed(install(rt, space, { plugin: "more" }));
+        assertStringIncludes(error.message, "stopped at", `${kind} ${scope}`);
+        const it: Record<string, string> = {
+          integrations: "mcpServer",
+          uses: "member",
+          agents: "agent",
+          skills: "skill",
+          routines: "routine",
+          prices: "priceRule",
+        };
+        const left = async () =>
+          (await everything(rt, it[kind])).filter((one) =>
+            kind !== "uses" || one.member === "agent:helper"
+          ).length;
+        assertEquals(await left() > 0, true, `${kind} ${scope}: made`);
+        await remove(rt, space, { plugin: "more" });
+        assertEquals(await left(), 0, `${kind} ${scope}: left`);
+      } finally {
+        await rt.close();
+      }
+    }
   }
 });
 

@@ -84,8 +84,14 @@ export type PartKind<P extends Part = Part> = {
   };
   /** What's there already that it would use as it is: a server, by its id; an agent, the spaces it works in. */
   there?(ctx: Context, part: P, place: Omit<Place, "there">): Promise<string[]>;
-  /** One an attempt made and stopped before its id was kept, if it did. */
-  stray?(ctx: Context, space: string, tried: Attempt): Promise<string | undefined>;
+  /** What an attempt calls it, to be found by; its title, unless said. */
+  as?(part: P): string;
+  /** One an attempt made and stopped before its id was kept, if it did: `key`, as the plugin calls it. */
+  stray(
+    ctx: Context,
+    place: Pick<Place, "space" | "install"> & { key: string },
+    tried: Attempt,
+  ): Promise<string | undefined>;
   /** Makes it. `tried`: an earlier attempt may have made it, so it's looked for first. */
   create(ctx: Context, part: P, place: Place, tried?: Attempt): Promise<Made>;
   /** What the plugin's text calls it (`{{skill.triage}}`), when that isn't its id. */

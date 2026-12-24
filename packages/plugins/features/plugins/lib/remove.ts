@@ -12,7 +12,7 @@ import type { Install, Named } from "../contract.ts";
 import { KINDS } from "./kinds.ts";
 import type { PartKind } from "./kinds/kind.ts";
 import { putAway, spacesOf } from "./org.ts";
-import { forgotten, installId, installsOf, save, without } from "./record.ts";
+import { forgotten, installId, installsOf, save, withPart } from "./record.ts";
 import { changedSince, nameOf, recorded, takeAway, working } from "./settle.ts";
 
 /** What someone wrote in what the plugin added: theirs to keep when it goes. */
@@ -45,27 +45,29 @@ async function clear(
   const kept: Named[] = [];
   let record = await save(ctx, _id, () => ({ state: "removing", problem: "" }));
   await working(ctx, record, "removing", async (at) => {
-    for (const [kind, key] of recorded(record)) {
-      if (kind.lasting || !only(kind)) continue;
-      const part = nameOf(kind.kind, key);
-      at(part);
-      if (!discard.includes(part) && await keeps(ctx, kind, key, record)) {
-        kept.push({ part, kind: kind.kind, name: key });
-      } else await takeAway(ctx, kind, key, record);
-      record = await save(ctx, _id, (now) => forgotten(now, kind.kind, key), "removing");
-    }
-    // What an install that stopped had made, and hadn't said so.
-    for (const kind of KINDS.filter((one) => !one.lasting && only(one))) {
-      for (const [key, tried] of Object.entries(record.tried[kind.kind] ?? {})) {
-        at(nameOf(kind.kind, key));
-        const id = await kind.stray?.(ctx, space, tried);
-        if (id !== undefined) await kind.remove?.(ctx, id, space);
-        record = await save(
-          ctx,
-          _id,
-          (now) => ({ tried: without(now.tried, kind.kind, key) }),
-          "removing",
-        );
+    for (const kind of [...KINDS].reverse().filter((one) => !one.lasting && only(one))) {
+      const { kind: name } = kind;
+      for (const key of Object.keys(record.parts[name] ?? {})) {
+        const part = nameOf(name, key);
+        at(part);
+        if (!discard.includes(part) && await keeps(ctx, kind, key, record)) {
+          kept.push({ part, kind: name, name: key });
+        } else await takeAway(ctx, kind, key, record);
+        record = await save(ctx, _id, (now) => forgotten(now, name, key), "removing");
+      }
+      // What an install that stopped had made, and hadn't said so.
+      for (const [key, tried] of Object.entries(record.tried[name] ?? {})) {
+        at(nameOf(name, key));
+        const id = await kind.stray?.(ctx, { space, install: _id, key }, tried);
+        if (id !== undefined) {
+          const found = space === ORG ? tried.there : true;
+          await takeAway(ctx, kind, key, {
+            ...record,
+            parts: withPart(record.parts, name, key, id),
+            ...(tried.there.length ? { found: withPart(record.found, name, key, found) } : {}),
+          });
+        }
+        record = await save(ctx, _id, (now) => forgotten(now, name, key), "removing");
       }
     }
   });

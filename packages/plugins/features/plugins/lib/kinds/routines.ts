@@ -104,7 +104,7 @@ export const routines: PartKind<Its> = {
       tell(".schedule.where", 'say which board: "doc.board": "{{board.<key>}}"');
     }
   },
-  stray,
+  stray: (ctx, { space }, tried) => stray(ctx, space, tried),
   async create(ctx, part, place, tried) {
     const made = tried && await stray(ctx, place.space, tried);
     return {

@@ -41,7 +41,7 @@ export const agents: PartKind<Its> = {
     }
   },
   authored: true,
-  stray: (ctx, space, tried) => madeSince(ctx, "agent", space, tried),
+  stray: (ctx, { space }, tried) => madeSince(ctx, "agent", space, tried),
   async create(ctx, part, place, tried) {
     const id = tried && await madeSince(ctx, "agent", place.space, tried) ||
       (await ctx.call<{ agent: string }>("agent.create", {

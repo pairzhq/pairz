@@ -50,6 +50,12 @@ export const integrations: PartKind<Its> = {
       tell(".url", "it's an https address");
     }
   },
+  // Its name may get a number, and one the space had may be called the same: its address tells it.
+  as: ({ said }) => addressOf(said.url),
+  stray: async (ctx, { space }, { as, there }) =>
+    (await serversIn(ctx, space)).find((one) =>
+      one.space === space && addressOf(one.url) === as && !there.includes(one.server)
+    )?.server,
   there: async (ctx, part, place) =>
     (await serversIn(ctx, place.space)).filter((one) => sameAs(one, part)).map((one) => one.server),
   async create(ctx, part, place) {
