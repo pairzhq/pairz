@@ -76,13 +76,15 @@ const ALONE = new Set<Op["op"]>(["cancel", "disconnect"]);
 /** What work stopped where it was fails with (see `Owner.cancel`). */
 const cancelled = () => Object.assign(new Error("Cancelled"), { code: "cancelled" });
 
-/** All that a stopped job may still say: how what it was doing ended, and what it had used. */
+/**
+ * All that a stopped job may still do: say how what it was doing ended, and what it had used; and
+ * read, since what that costs is worked out from what's kept (an org's own price list).
+ */
 const isEnding = (request: OpRequest) =>
-  "tx" in request
-    ? request.end === "abort"
-    : request.ops.every((op) =>
-      op.op === "emit" && (op.event.type.startsWith("action.") || op.event.type === JOB_USED)
-    );
+  "tx" in request ? request.end === "abort" : request.ops.every((op) =>
+    isRead(op) ||
+    op.op === "emit" && (op.event.type.startsWith("action.") || op.event.type === JOB_USED)
+  );
 
 /** Which work a job is, as its `job.used` event says it. */
 const workOf = (job: Job): Record<string, unknown> => {

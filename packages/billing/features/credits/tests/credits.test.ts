@@ -443,6 +443,38 @@ test("a contract is a record: its own terms, seats and price list", async () => 
   );
 });
 
+test("work that's stopped is charged by the org's own price list, as any", async () => {
+  const begun = Promise.withResolvers<void>();
+  const slow = defineFeature({
+    name: "slow",
+    actions: {
+      // Its provider says what it used as it's cut short.
+      "slow.answer": defineAction({
+        run: async (ctx) => {
+          begun.resolve();
+          await new Promise((heard) => ctx.signal.addEventListener("abort", heard, { once: true }));
+          await use(ctx, { type: "llm", subject: "script/m", quantities: { input: 1_000_000 } });
+          ctx.signal.throwIfAborted();
+        },
+      }),
+    },
+  });
+  await setup(
+    async (rt) => {
+      const terms = { title: "Acme", credits: { monthly: 100 }, prices: "acme" };
+      await rt.call("billing.setPlan", { name: "acme", terms }, { actor: staff });
+      const call = assertRejects(() => rt.call("slow.answer", {}, { id: "slow" }), Error);
+      await begun.promise;
+      await rt.cancel({ call: "slow" });
+      await call;
+      const [used] = await rt.call<UsageRecord[]>("test.all", { collection: "usage" });
+      assertEquals([used.cost, used.price], [1, 2]);
+    },
+    {},
+    { features: [slow], resources: { priceLists: { acme: { "*": { margin: 0.5 } } } } },
+  );
+});
+
 test("a payment lands once, however often it's told; a refund takes its credits back", async () => {
   await setup(async (rt) => {
     await stateOf(rt);
