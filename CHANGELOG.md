@@ -52,9 +52,9 @@
   entry of its own to the event's usage (a card finished takes $5), or changes the price of entries
   that match (an agent's AI is free, and still shows what it cost). `once` charges one time for each
   value of a field, whatever happens after. A price that can't be worked out marks the entry
-  `unpriced` and stops nothing. Formulas are a number, a field, `$add`and`$multiply`. The usage
-  feature declares the collection,`priceRule`. A collection of your own holds rules with`prices:
-  "<grant>"`: only that grant and the system write it, and only the system reads it. See
+  `unpriced` and stops nothing. A formula is a number, a field, or their sum or product. The usage
+  feature declares the collection, `priceRule`. A collection of your own holds rules with `prices`,
+  a grant's name: only that grant and the system write it, and only the system reads it. See
   [charging for what happens](docs/guides/usage-and-billing.md#charge-for-what-happens).
 - **A plugin's prices install** (`@pairz/plugins`), in an app with the usage feature. A plugin the
   app offers itself may have them. One from anywhere else needs the platform's approval of that

@@ -353,18 +353,18 @@ there:
 ```ts
 await runtime.call("routine.create", {
   in: space,
-  name: "Check the site",
+  name: "Read the draft",
   schedule: {
     kind: "event",
     on: ["card.created", "card.updated"],
     where: {
       "doc.board": board,
-      "doc.column": "checking",
+      "doc.column": "reading",
       $or: [{ changed: { $exists: false } }, { changed: "column" }],
     },
   },
-  text: "Check {card.fields.site} and list what you find.",
-  agent: "inspector",
+  text: "Read {card.fields.link} and say what is unclear.",
+  agent: "reader",
   post: "card",
 }, { actor: ana });
 ```

@@ -102,7 +102,7 @@ export type Place =
 
 /** Something that uses a board's column or field, by its id, named as a question about it says. */
 export type BoardUse = {
-  /** What uses it, as a sentence names it: `the routine “Check the site”`. */
+  /** What uses it, as a sentence names it: `the routine “Read the draft”`. */
   name: string;
   field?: string;
   column?: string;
