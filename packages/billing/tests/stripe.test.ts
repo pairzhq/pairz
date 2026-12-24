@@ -20,26 +20,10 @@ import { unitsOf } from "../features/stripe/lib/money.ts";
 import { verified } from "../features/stripe-webhook/lib/events.ts";
 import { sellerFor, type StripeSettings } from "../features/stripe/lib/settings.ts";
 import { tempFile, test } from "pairz/testing";
+import { sign } from "./stripe-served.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
-
-const sign = async (secret: string, payload: string, at = Math.floor(Date.now() / 1000)) => {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(`${at}.${payload}`),
-  );
-  const hex = [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `t=${at},v1=${hex}`;
-};
 
 const asked: { url: string; body: string; headers: Record<string, string> }[] = [];
 const fakeFetch = ((url: string, init: RequestInit) => {

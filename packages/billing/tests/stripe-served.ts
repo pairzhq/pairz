@@ -60,14 +60,16 @@ export const SETTINGS: StripeSettings = {
   },
 };
 
-/** A request, signed as Stripe signs what it sends to a seller's webhook. */
-export async function signed(event: unknown, seller = "main"): Promise<Request> {
-  const payload = JSON.stringify(event);
-  const at = Math.floor(Date.now() / 1000);
+/** What Stripe says of a text it sends (`Stripe-Signature`): when, and its signature. */
+export async function sign(
+  secret: string,
+  payload: string,
+  at = Math.floor(Date.now() / 1000),
+): Promise<string> {
   const text = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    text.encode(SETTINGS.sellers[seller].webhookSecret),
+    text.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -75,11 +77,16 @@ export async function signed(event: unknown, seller = "main"): Promise<Request> 
   const signature = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, text.encode(`${at}.${payload}`)),
   );
-  const hex = [...signature].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `t=${at},v1=${[...signature].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** A request, signed as Stripe signs what it sends to a seller's webhook. */
+export async function signed(event: unknown, seller = "main"): Promise<Request> {
+  const body = JSON.stringify(event);
   return new Request(`https://app.test/__stripe/${seller}`, {
     method: "POST",
-    body: payload,
-    headers: { "stripe-signature": `t=${at},v1=${hex}` },
+    body,
+    headers: { "stripe-signature": await sign(SETTINGS.sellers[seller].webhookSecret, body) },
   });
 }
 
