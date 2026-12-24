@@ -193,7 +193,7 @@ const imported = (more: Partial<Imported> = {}): Imported => ({
 });
 const APPROVED = {
   ...COPY,
-  license: { name: "Mm", shares: false },
+  license: "Mm",
   picks: {
     integrations: [{ name: "zz", tools: ["find"] }],
     agents: [{ name: "zz", tools: ["peek"] }],
@@ -270,7 +270,7 @@ test("one from outside is read whole before a yes, as text, with what nobody see
     />,
   );
   assertStringIncludes(done, "Approved by Bo.");
-  assertStringIncludes(done, "Its license may not let copies be shared.");
+  assertStringIncludes(done, "Its license says whether you may share a copy: Mm");
   assertStringIncludes(done, ">Save the tools<");
   assertEquals(between("a\nb\nc", "a\nx\ny\nc"), [
     { text: "a\n" },

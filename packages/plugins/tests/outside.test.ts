@@ -12,13 +12,13 @@ import {
   type OutsideFolder,
 } from "../features/plugins/lib/outside/folder.ts";
 import { hiddenIn, inSight, plainWords } from "../features/plugins/lib/outside/hidden.ts";
-import { licenseOf } from "../features/plugins/lib/outside/license.ts";
 import { filesOf, outsidePlugin, type Source } from "../features/plugins/lib/outside/source.ts";
 import { type Turned, turned } from "../features/plugins/lib/outside/turned.ts";
 
 const MIT =
   "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a " +
   "copy, to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies.";
+const MIT_BEGINS = `MIT License, ${MIT.split("\n\n")[1]}`;
 const source: Source = {
   from: "github",
   repo: "acme/tools",
@@ -105,7 +105,7 @@ test("a plugin written for Claude Code: what's ours comes, and all the rest is s
     { name: "tickets", url: "https://tickets.example.com/mcp", tools: [] },
   ]);
   assertEquals([manifest.prices, plugin.outside], [undefined, true]);
-  assertEquals(made.license, { name: "MIT", shares: true });
+  assertEquals(made.license, "MIT");
   assertEquals(made.scripts, ["skills/review/run.py"]);
   assertEquals(why(made), [
     "LICENSE: unused",
@@ -169,10 +169,7 @@ test("a skill's folder by itself, with what's beside it", async () => {
   assertEquals(plugin.manifest.description, "Reads PDFs");
   assertEquals(Object.keys(plugin.skills.pdf.files!), ["forms.md", "scripts/fill.py"]);
   // What it says of itself comes before the license of what it's in.
-  assertEquals([made.license!.name, made.license!.shares], [
-    "Proprietary. See LICENSE.txt",
-    false,
-  ]);
+  assertEquals(made.license, "Proprietary. See LICENSE.txt");
   assertEquals(made.left, []);
 });
 
@@ -332,17 +329,18 @@ test("what nobody sees in a text is counted, and shown where it is", () => {
   assertEquals(plainWords("long words", 5), "long…");
 });
 
-test("a license lets copies be shared only when it's known to", () => {
-  const file = (text: string) => ({ path: "LICENSE", text });
-  assertEquals(licenseOf("Apache-2.0"), { name: "Apache-2.0", shares: true });
-  assertEquals(licenseOf("gpl-3.0-or-later")!.shares, true);
-  assertEquals(licenseOf("SEE LICENSE IN x")!.shares, false);
-  assertEquals(licenseOf(undefined, file(MIT)), { name: "MIT", shares: true, file: "LICENSE" });
-  assertEquals(licenseOf(undefined, file("Copyright Acme. All rights reserved.")), {
-    name: "LICENSE",
-    shares: false,
-    file: "LICENSE",
-  });
-  assertEquals(licenseOf(undefined, file(`Commons Clause\n\n${MIT}`))!.shares, false);
-  assertEquals(licenseOf(undefined, undefined), undefined);
+test("a license is what the folder says it is, or how its file begins", async () => {
+  const licensed = async (license: unknown, text?: string) =>
+    (await turned({
+      ...folderOf("a", {
+        ".claude-plugin/plugin.json": JSON.stringify({ name: "a", license }),
+        "skills/a/SKILL.md": skill("a"),
+      }),
+      ...(text ? { license: { path: "LICENSE", text } } : {}),
+    })).license;
+  assertEquals(await licensed("MIT", MIT), "MIT");
+  assertEquals(await licensed({ type: "ISC" }), "ISC");
+  assertEquals(await licensed(undefined), undefined);
+  assertEquals(await licensed(undefined, `# ${MIT}`), MIT_BEGINS);
+  assertEquals(await licensed("See LICENSE", MIT), `See LICENSE: ${MIT_BEGINS}`);
 });

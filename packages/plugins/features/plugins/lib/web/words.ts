@@ -156,9 +156,8 @@ export const PHRASES = {
   outsideOpen: "What it is, and where it's from",
   atCommit: "Commit {commit} of {repo}",
   atVersion: "Version {version} of {name}, from the MCP registry",
-  license: "License: {name}",
+  license: "Its license says whether you may share a copy: {name}",
   licenseNone: "No license was found: ask who made it before you share a copy.",
-  licenseOther: "Its license may not let copies be shared.",
   takenDownNote: "Its source took it down, often because something was wrong with it. What's " +
     "installed goes on until someone removes it.",
   guardNote: "It had hooks that could stop its app from doing something. They don't run here, so " +

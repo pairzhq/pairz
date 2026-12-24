@@ -116,9 +116,8 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.leftTransport` | a server that speaks an older kind of connection |
 | `plugins.leftUnfit` | it doesn't fit here as it is |
 | `plugins.leftUnused` | it's in none of its skills and agents, so nothing here reads it |
-| `plugins.license` | License: {name} |
+| `plugins.license` | Its license says whether you may share a copy: {name} |
 | `plugins.licenseNone` | No license was found: ask who made it before you share a copy. |
-| `plugins.licenseOther` | Its license may not let copies be shared. |
 | `plugins.look` | See it |
 | `plugins.lookNewer` | Look for a newer version |
 | `plugins.managersInstall` | Those who manage this space install plugins in it. |

@@ -315,13 +315,6 @@ const fromSaid = ({ source }: ImportRead) =>
     })
     : say("atVersion", { version: source.version, name: source.name });
 
-const licenseSaid = ({ license }: ImportRead) =>
-  !license
-    ? say("licenseNone")
-    : `${say("license", { name: license.name })}${
-      license.shares ? "" : `. ${say("licenseOther")}`
-    }`;
-
 /** One import's screen, as it's drawn. */
 export function ImportShown(
   { shown, busy, said, look, onApprove, onRefuse, onCheck }: {
@@ -433,7 +426,9 @@ export function ImportShown(
         <p className="plugins-about">
           <a href={copy.page} target="_blank" rel="noreferrer noopener">{say("openPage")}</a>
         </p>
-        <p className="plugins-about">{licenseSaid(copy)}</p>
+        <p className="plugins-about">
+          {copy.license ? say("license", { name: copy.license }) : say("licenseNone")}
+        </p>
         {scripts.length
           ? <p className="plugins-about">{say("scriptsNote", { files: formatList(scripts) })}</p>
           : null}

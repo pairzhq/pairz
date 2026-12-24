@@ -23,7 +23,6 @@ import type { IntegrationSaid } from "../manifest.ts";
 import { inside, LIMITS, type OutsideFolder } from "./folder.ts";
 import { plainWords, storable } from "./hidden.ts";
 import type { Left } from "./left.ts";
-import { type License, licenseOf } from "./license.ts";
 import { integrationOf, type ServerSaid } from "./servers.ts";
 
 /** A plugin made from a folder: the files of ours it is, and what a person is told of it. */
@@ -42,7 +41,8 @@ export type Turned = {
     agents: string[];
     integrations: IntegrationSaid[];
   };
-  license?: License;
+  /** What its license is, as its files say it; none, nothing says. */
+  license?: string;
   left: Left[];
   /** Files of its skills that are programs: agents read them, and nothing runs them. */
   scripts: string[];
@@ -449,6 +449,16 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
     left,
     scripts,
   };
+}
+
+/** The license a folder names; where it names only a file, or nothing, how the license's file begins too. */
+function licenseOf(said: unknown, file: OutsideFolder["license"]): string {
+  const name = plainWords(object(said)?.type ?? said, 80);
+  const names = file && name.split(/[\s,:;]+|\.$/).includes(file.path);
+  if (!file || name && !names) return name;
+  const begins = file.text.slice(0, 2_000).split("\n").map((line) => line.replace(/^[\s#*=-]+/, ""))
+    .filter((line) => line.trim()).slice(0, 2).join(", ");
+  return plainWords([name, begins].filter(Boolean).join(": "), 200);
 }
 
 /** What a skill by itself says its license is, in its own front matter. */

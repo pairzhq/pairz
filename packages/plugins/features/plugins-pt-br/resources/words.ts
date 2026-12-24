@@ -165,10 +165,9 @@ export default {
   "plugins.outsideOpen": "O que é e de onde vem",
   "plugins.atCommit": "Commit {commit} de {repo}",
   "plugins.atVersion": "Versão {version} de {name}, do registro MCP",
-  "plugins.license": "Licença: {name}",
+  "plugins.license": "A licença diz se você pode compartilhar uma cópia: {name}",
   "plugins.licenseNone":
     "Nenhuma licença encontrada: pergunte a quem fez antes de compartilhar uma cópia.",
-  "plugins.licenseOther": "A licença pode não permitir compartilhar cópias.",
   "plugins.takenDownNote":
     "A origem tirou do ar, muitas vezes porque havia algo errado. O que está instalado continua até alguém remover.",
   "plugins.guardNote":

@@ -87,7 +87,7 @@ test("an address says a repository, a folder and a branch, or a server in the re
 test("a folder at one exact commit, only what's in it, its license wherever it is", async () => {
   const { web, ctx } = setup();
   const files = {
-    LICENSE: "Permission is hereby granted, free of charge, to use and sublicense it",
+    LICENSE: "\n  Do as you like.\n",
     "plugins/kit/skills/triage/SKILL.md": SKILL,
     "plugins/kit/skills/triage/link.md": { link: "../../../../secret.md" },
     "plugins/kit/logo.png": new Uint8Array([137, 80, 78, 71, 0]),
@@ -110,7 +110,7 @@ test("a folder at one exact commit, only what's in it, its license wherever it i
   assertEquals([folder.name, folder.license?.path], ["kit", "LICENSE"]);
   const made = await turned(folder);
   assertEquals(made.manifest.skills, ["triage"]);
-  assertEquals(made.license, { name: "MIT", shares: true, file: "LICENSE" });
+  assertEquals(made.license, "Do as you like.");
   assertEquals(made.left.map(({ what, why }) => `${what}: ${why}`).sort(), [
     "logo.png: nottext",
     "skills/triage/link.md: path",

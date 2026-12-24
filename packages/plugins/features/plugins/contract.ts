@@ -19,7 +19,6 @@ import type { Plugin } from "./lib/plugin.ts";
 import type { Difference } from "./lib/differ.ts";
 import type { IntegrationSaid } from "./lib/manifest.ts";
 import type { Left } from "./lib/outside/left.ts";
-import type { License } from "./lib/outside/license.ts";
 import type { Source } from "./lib/outside/source.ts";
 
 export { type App, appOf } from "./lib/app.ts";
@@ -28,7 +27,6 @@ export { type Formula, MANIFEST, type Manifest } from "./lib/manifest.ts";
 export { type Plugin, type PluginAgent, pluginOf, type Problem } from "./lib/plugin.ts";
 export type { PluginImports } from "./lib/outside/get.ts";
 export type { Left as ImportLeft, LeftWhy as ImportLeftWhy } from "./lib/outside/left.ts";
-export type { License as ImportLicense } from "./lib/outside/license.ts";
 export type { Source as ImportSource } from "./lib/outside/source.ts";
 export type { KindName as PluginPart } from "./lib/kinds/kind.ts";
 
@@ -90,7 +88,8 @@ export type ImportCopy = {
   digest: string;
   version: string;
   source: Source;
-  license?: License;
+  /** What its license is, as its files say it; none, nothing says. */
+  license?: string;
   /** What was left out of it, and why. */
   left: Left[];
   /** Files of its skills that are programs, which nothing runs. */

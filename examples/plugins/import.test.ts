@@ -175,7 +175,7 @@ for (const [store, make] of Object.entries(stores)) {
     const { waiting } = read;
     const commit = await web.commitOf(web.repos["acme/tools"].refs.main);
     assertEquals(waiting!.page, `https://github.com/acme/tools/tree/${commit}/plugins/kit`);
-    assertEquals(waiting!.license, { name: "MIT", shares: true });
+    assertEquals(waiting!.license, "MIT");
     assertEquals(waiting!.left.map(({ what, why }) => `${what}: ${why}`).sort(), [
       "agents/mole.md: tools",
       "hooks: guard",
