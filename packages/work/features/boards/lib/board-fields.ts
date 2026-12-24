@@ -6,7 +6,7 @@
  * `removed`, and cards keep their values. Pure.
  */
 import type { Board, BoardField, Card, FieldOption, FieldType, FieldValue } from "../contract.ts";
-import { fold, idFrom } from "./columns.ts";
+import { fold, idFrom, named } from "./columns.ts";
 import { isDay } from "./dates.ts";
 import { invalid } from "./errors.ts";
 
@@ -48,16 +48,6 @@ export type GivenField = {
   required?: boolean;
   options?: { id?: string; name: string }[];
 };
-
-/** Names as they're kept: trimmed, there, and each its own. */
-function named<T extends { name: string }>(name: string, others: T[], what: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) throw invalid(`Each ${what} needs a name.`);
-  if (others.some((o) => fold(o.name) === fold(trimmed))) {
-    throw invalid(`There's already ${what === "option" ? "an" : "a"} ${what} called “${trimmed}”.`);
-  }
-  return trimmed;
-}
 
 /**
  * What was there before that one of `given` is: by its id, or, with none, by its name: one that's

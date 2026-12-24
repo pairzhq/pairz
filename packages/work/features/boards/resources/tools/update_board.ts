@@ -54,21 +54,13 @@ function changed(
     return `“${board.name}” has no field “${change.name}”. To add it, say its type: text, ` +
       "number, date, choice, checkbox or link.";
   }
-  const before = (board.fields ?? []).find((f) => f.id === (now?.id ?? off?.id));
   const next: GivenField = {
     ...(now ?? { ...(off ? { id: off.id } : {}), name: off?.name ?? change.name }),
     ...(change.rename ? { name: change.rename } : {}),
     ...(change.type ? { type: change.type } : {}),
     ...(change.required === undefined ? {} : { required: change.required }),
-    ...(change.options
-      ? {
-        // An option it has, by its name, is that one: its cards' too.
-        options: change.options.map((name) => {
-          const had = before?.options?.find((o) => fold(o.name) === fold(name));
-          return { ...(had ? { id: had.id } : {}), name };
-        }),
-      }
-      : {}),
+    // An option it has, by its name, is that one (changeFields): its cards' too.
+    ...(change.options ? { options: change.options.map((name) => ({ name })) } : {}),
   };
   const others = fields.filter((f) => f !== now);
   const at = change.place ? change.place - 1 : now ? fields.indexOf(now) : others.length;

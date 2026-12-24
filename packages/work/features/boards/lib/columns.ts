@@ -71,6 +71,16 @@ export function stageOf(column: Column): Stage {
   return "todo";
 }
 
+/** The name of a column, a field or an option as it's kept: trimmed, there, and its own. */
+export function named(name: string, others: { name: string }[], what: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw invalid(`Each ${what} needs a name.`);
+  if (others.some((o) => fold(o.name) === fold(trimmed))) {
+    throw invalid(`There's already ${what === "option" ? "an" : "a"} ${what} called “${trimmed}”.`);
+  }
+  return trimmed;
+}
+
 /** What changing a board's columns does: those it keeps, adds and removes. */
 export type ColumnChange = { columns: Column[]; added: Column[]; removed: Column[] };
 
@@ -90,11 +100,7 @@ export function changeColumns(
   const columns: Column[] = [];
   const added: Column[] = [];
   for (const { id, name } of given) {
-    const trimmed = name.trim();
-    if (!trimmed) throw invalid("Each column needs a name.");
-    if (columns.some((c) => fold(c.name) === fold(trimmed))) {
-      throw invalid(`There's already a column called “${trimmed}”.`);
-    }
+    const trimmed = named(name, columns, "column");
     if (id && known.has(id) && !columns.some((c) => c.id === id)) {
       columns.push({ id, name: trimmed });
       continue;
