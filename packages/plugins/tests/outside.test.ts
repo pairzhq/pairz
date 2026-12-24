@@ -136,6 +136,8 @@ test("a plugin written for Codex, and skills where its app keeps them", async ()
       skills: "./skills/",
       mcpServers: "./servers.json",
       apps: "./.app.json",
+      hooks: {},
+      dependencies: [],
       interface: { displayName: "Box", shortDescription: "Finds files.", developerName: "Box" },
     }),
     ".app.json": JSON.stringify({ apps: { box: { id: "connector_1" } } }),

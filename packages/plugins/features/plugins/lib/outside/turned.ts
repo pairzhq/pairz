@@ -101,6 +101,9 @@ const NOMATCH: Record<string, string[]> = {
   uses: [],
 };
 
+/** Whether a manifest says something of a part: `"hooks": {}` says there's none. */
+const says = (part: unknown) => Object.keys(Object(part ?? {})).length > 0;
+
 /** Each path a manifest gives, whether one, several, or none; what isn't a path aside. */
 const pathsIn = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value]).filter((one) => typeof one === "string");
@@ -283,7 +286,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const more = { ...object(said.experimental), ...said };
   for (const [part, its] of Object.entries(NOMATCH)) {
     const there = [
-      ...(more[part] === undefined ? [] : [part]),
+      ...(says(more[part]) ? [part] : []),
       ...its.filter((path) =>
         path.endsWith("/") ? under(path.slice(0, -1)).length : files.has(path)
       ),
@@ -408,7 +411,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const hookFiles = ["hooks/hooks.json", "hooks.json"].filter((path) => files.has(path));
   for (const path of hookFiles) await hooksOf(path);
   await hooksOf(said.hooks);
-  if (events.size || hookFiles.length || said.hooks !== undefined || under("hooks").length) {
+  if (events.size || hookFiles.length || says(said.hooks) || under("hooks").length) {
     hooked("hooks", [...events]);
     for (const path of under("hooks")) told.add(path);
   }
