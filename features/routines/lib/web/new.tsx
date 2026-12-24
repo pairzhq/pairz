@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { go, Notice, Skeleton } from "../../../../hosts/web/mod.ts";
 import type { Team } from "../../../chat/contract.ts";
+import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import { localZone } from "../schedule.ts";
 import { type Pickable, RoutineForm } from "./form.tsx";
 import { type Example, picking, routinePath } from "./routines.ts";
@@ -24,9 +25,11 @@ export const pickable = (team: Team): Pickable[] =>
   }));
 
 export function NewRoutine(
-  { space, team, example, call, done }: {
+  { space, team, others, starts, example, call, done }: {
     space: string;
     team: Team;
+    others: Pick<Routine, "_id" | "name">[];
+    starts: Starts[];
     example?: Example;
     call: Call;
     done(routine: string): void;
@@ -39,12 +42,18 @@ export function NewRoutine(
       space={space}
       was={{
         name: example?.name ?? "",
+        does: "ask",
         text: example?.text ?? "",
         agent: team.default.find((a) => team.here.includes(a)) ?? agents[0]?.id ?? "",
+        tool: "",
+        input: "",
+        routine: "",
         post: "same",
       }}
       when={{ ...picking(zone), ...example?.when }}
       agents={agents}
+      others={others}
+      starts={starts}
       call={call}
       done={done}
     />
@@ -55,8 +64,10 @@ export function NewRoutine(
 export const newRoutineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
+  const others = ctx.db.collection("routine").query<Listed[]>("list", { in: space }).value;
+  const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
-  if (!team) return <Skeleton height={360} radius="xl" />;
+  if (!team || !others || !starts) return <Skeleton height={360} radius="xl" />;
   if (!team.here.length) {
     return <Notice tone="neutral">No agent answers in this space yet: add one first.</Notice>;
   }
@@ -66,6 +77,8 @@ export const newRoutineView = (item: { _id?: string }, ctx: ViewContext<ReactNod
       <NewRoutine
         space={space}
         team={team}
+        others={others}
+        starts={starts}
         call={ctx.call}
         done={(routine) => {
           document.querySelector<HTMLDialogElement>("dialog[open]")?.close();

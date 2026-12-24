@@ -587,8 +587,11 @@ export type ActionDef = {
 };
 
 export type ProcessorDef = {
-  /** Event types handled, or "*". */
-  on: string | string[];
+  /**
+   * Event types handled, or "*"; or the types a resource names (`{ resource: "routineEvents" }`:
+   * its keys), for what only the app knows. None named, it hears nothing.
+   */
+  on: string | string[] | { resource: string };
   /**
    * Only events whose data matches this MongoDB filter. The owner skips the rest.
    * `usage` in it is what the event used, not a field of its data:

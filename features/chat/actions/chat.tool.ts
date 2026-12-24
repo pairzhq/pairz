@@ -11,12 +11,16 @@
  * It answers what the record keeps of the call (`Ran`): its output, a
  * failure's words, a write refused as a share (its person is asked first),
  * and what it sent: a message, a question to its person (`question`), and the
- * replies its step waits for. A tool that's an Action (`{ action }`) is
+ * replies its step waits for. Called by a run with no agent (`run`: a routine
+ * that calls a tool itself), it answers whether it waits for someone's yes
+ * (`waiting`): it's called again, as `<callId>:again`, once they answer. A
+ * tool that's an Action (`{ action }`) is
  * called as that Action, on the record too, under this call.
  *
  * Internal: no `allow`, so only code calls it.
  */
 import { type Context, defineAction } from "../../../runtime/mod.ts";
+import type { Approval } from "../collections/approval.ts";
 import type { Posted } from "./chat.post.ts";
 import { SEND } from "../lib/agents.ts";
 import { posting, type Ran, ranOf, runTool } from "../lib/tools.ts";
@@ -42,6 +46,8 @@ type At = {
   retry?: boolean;
   // Where its person said yes to this call writing, beyond what the work's bound shows.
   approved?: string[];
+  // Called by a run with no agent, which goes on once a yes is given: its id.
+  run?: string;
   // Called from run_code's code: what would ask its person fails instead.
   code?: boolean;
 };
@@ -56,9 +62,14 @@ export default defineAction({
     if (name === SEND) return await sent(ctx, input.input ?? {}, at);
     // What it sends as it runs (a question to its person) goes with what it returns.
     const posts: Posted[] = [];
-    return ranOf(await runTool(posting(ctx, posts), name, input.input ?? {}, at), posts);
+    const ran = ranOf(await runTool(posting(ctx, posts), name, input.input ?? {}, at), posts);
+    return at.run && await waits(ctx, at.callId) ? { ...ran, waiting: true } : ran;
   },
 });
+
+/** Whether a call asked for a yes that nobody has given yet (chat's `ask`). */
+const waits = async (ctx: Context, call: string) =>
+  !!await ctx.as().db.collection<Approval>("approval").findOne({ call, status: "pending" });
 
 /** A `send_message` call: its message, sent as `chat.post` sends what a run sends. */
 async function sent(ctx: Context, message: Record<string, unknown>, at: At): Promise<Ran> {

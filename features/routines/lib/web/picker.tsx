@@ -1,14 +1,14 @@
 /**
  * A schedule, picked: how often (every day, weekdays, some days, every few
- * hours, once, or cron for experts), at what time, on which days, in which
- * timezone (the person's own first), and under it what that says ("Weekdays
+ * hours, once, cron for experts, or when something happens, with a filter),
+ * at what time, on which days, in which timezone (the person's own first), and under it what that says ("Weekdays
  * at 9:00 AM") and when the next three runs are, from the same arithmetic
  * that will run it; what's wrong instead, when something is.
  */
 import { type ReactNode, useId, useMemo } from "react";
-import { Icon, Input, Select } from "../../../../hosts/web/mod.ts";
+import { Checkbox, Icon, Input, Select, Textarea } from "../../../../hosts/web/mod.ts";
+import type { Starts } from "../../collections/routine.ts";
 import {
-  describe,
   KINDS,
   localZone,
   moment,
@@ -18,10 +18,12 @@ import {
   zoneName,
   zones,
 } from "../schedule.ts";
-import { DAYS, EVERY, givenOf, KIND_NAMES, type Picking } from "./routines.ts";
+import { DAYS, EVERY, givenOf, KIND_NAMES, type Picking, whenSaid } from "./routines.ts";
+import { say } from "./words.ts";
 
 /** What the picker says now: the schedule it makes, or what's wrong. */
 export function scheduleOf(p: Picking, now = Date.now()): Schedule | { problem: string } {
+  if (p.kind === "event" && !p.on.length) return { problem: say("startsOnNone") };
   try {
     return normalize(givenOf(p), now);
   } catch (error) {
@@ -30,8 +32,10 @@ export function scheduleOf(p: Picking, now = Date.now()): Schedule | { problem: 
 }
 
 export function SchedulePicker(
-  { value, onChange, disabled }: {
+  { value, starts, onChange, disabled }: {
     value: Picking;
+    /** The events that may start it: none, and it's only on time. */
+    starts: Starts[];
     onChange(patch: Partial<Picking>): void;
     disabled?: boolean;
   },
@@ -43,12 +47,14 @@ export function SchedulePicker(
   const bad = "problem" in made;
   const runs = bad ? [] : nextRuns(made, { count: 3 });
   const timed = value.kind === "daily" || value.kind === "weekdays" || value.kind === "weekly";
-  const zoned = value.kind !== "hours";
+  const zoned = value.kind !== "hours" && value.kind !== "event";
   return (
     <div className="picker" role="group" aria-labelledby={`${id}-when`}>
       <span id={`${id}-when`} className="routine-label">When</span>
       <div className="picker-kinds" role="radiogroup" aria-label="How often">
-        {KINDS.map((kind) => (
+        {KINDS.filter((kind) => kind !== "event" || starts.length || value.kind === kind).map((
+          kind,
+        ) => (
           <button
             key={kind}
             type="button"
@@ -89,6 +95,9 @@ export function SchedulePicker(
             })}
           </div>
         )
+        : null}
+      {value.kind === "event"
+        ? <Events id={id} value={value} starts={starts} disabled={disabled} onChange={onChange} />
         : null}
       <div className="picker-row">
         {timed
@@ -181,7 +190,7 @@ export function SchedulePicker(
       <div className="picker-says" data-bad={bad || undefined} aria-live="polite">
         <p className="picker-says-what">
           <Icon name={bad ? "alert" : "refresh"} size={15} />
-          {bad ? made.problem : describe(made, { here })}
+          {bad ? made.problem : whenSaid(made, starts, { here })}
         </p>
         {runs.length
           ? (
@@ -204,5 +213,55 @@ export function SchedulePicker(
           : null}
       </div>
     </div>
+  );
+}
+
+/** What starts it: which of the app's events, and a filter on what happened, for experts. */
+function Events(
+  { id, value, starts, onChange, disabled }: {
+    id: string;
+    value: Picking;
+    starts: Starts[];
+    onChange(patch: Partial<Picking>): void;
+    disabled?: boolean;
+  },
+): ReactNode {
+  return (
+    <>
+      <div className="picker-events" role="group" aria-label={say("startsOn")}>
+        {starts.map(({ type, title }) => (
+          <Checkbox
+            key={type}
+            label={title}
+            checked={value.on.includes(type)}
+            disabled={disabled}
+            onChange={(event) =>
+              onChange({
+                on: event.target.checked
+                  ? [...value.on, type]
+                  : value.on.filter((one) => one !== type),
+              })}
+          />
+        ))}
+        <p className="picker-help">{say("startsOnHere")}</p>
+      </div>
+      <div className="routine-field">
+        <label className="routine-label" htmlFor={`${id}-where`}>{say("filter")}</label>
+        <Textarea
+          id={`${id}-where`}
+          className="routine-json"
+          autoGrow
+          rows={2}
+          spellCheck={false}
+          value={value.where}
+          disabled={disabled}
+          aria-describedby={`${id}-where-note`}
+          onChange={(event) => onChange({ where: event.target.value })}
+        />
+        <p id={`${id}-where-note`} className="picker-help">
+          {say("filterNote", { example: '{ "doc.column": "done", "changed": "column" }' })}
+        </p>
+      </div>
+    </>
   );
 }

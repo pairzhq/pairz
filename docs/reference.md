@@ -727,7 +727,7 @@ once and in order, and runs as their actor. A collection's `<name>.updated` even
 
 | Field   | What it does                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------- |
-| `on`    | the event types it handles                                                                      |
+| `on`    | the event types it handles, or `{ resource: "<kind>" }`: those that resource names, by key      |
 | `where` | a MongoDB filter on the event's data (`usage`: on what it used): the owner skips the rest        |
 | `key`   | `(event) => key`: events of one key run in order, and different keys run at once                |
 | `as`    | a named grant it runs as, on its own authority, instead of as the event's actor                 |

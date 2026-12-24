@@ -35,7 +35,7 @@ import { agentsShown } from "../agents.ts";
 import { BACK } from "../delivery.ts";
 import { SHARE } from "../share.ts";
 import type { AskView } from "../types.ts";
-import { asking, choices, covering, seenOf, sentence, toContacts } from "../asked.ts";
+import { askerName, asking, choices, covering, seenOf, sentence, toContacts } from "../asked.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
@@ -59,7 +59,7 @@ export const asksView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => 
     <div className="asks" role="region" aria-label={say("waitingOnYou")}>
       <style href="chat-web" precedence="pairz">{STYLE}</style>
       {here.map((a) => {
-        const agent = agents[a.agent]?.name || a.agent;
+        const agent = askerName(a, agents);
         const aside = a.thread !== thread;
         // A kind a front end shows itself (a computer's command); else chat's own words for it.
         const kind = Object.hasOwn(views, a.work) ? views[a.work] : undefined;

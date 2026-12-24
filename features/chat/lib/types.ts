@@ -177,6 +177,12 @@ export type ToolContext = Context & {
   step?: string;
   chat?: string;
   /**
+   * No agent's turn, but a run that goes on once a yes is given (a routine that calls a tool
+   * itself): its id. A call that needs one asks with chat's `ask`, and runs again, the same
+   * input, as `<callId>:again`, once `approval.answered` says it was let.
+   */
+  run?: string;
+  /**
    * Called from `run_code`'s code, which waits on nobody: what would ask its person (a yes, a
    * question) fails instead, before doing anything, telling its agent to use `call_tool`.
    */

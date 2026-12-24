@@ -725,7 +725,10 @@ function emitsOf(feature: Feature): EventDeclaration[] {
 const processorsOf = (feature: Feature): ProcessorDeclaration[] =>
   Object.entries(feature.processors ?? {}).map(([name, def]: [string, ProcessorDef]) => ({
     name,
-    on: sorted(typeof def.on === "string" ? [def.on] : def.on),
+    // What a resource names is the app's: the resource, by its name.
+    on: sorted(
+      typeof def.on === "string" ? [def.on] : Array.isArray(def.on) ? def.on : [def.on.resource],
+    ),
     ...(def.where ? { where: json(def.where) } : {}),
     keyed: typeof def.key === "function",
     ...(def.as ? { as: def.as } : {}),

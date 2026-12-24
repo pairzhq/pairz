@@ -2,11 +2,13 @@
  * Routines as their web front end says them: each one's page and its
  * space's tab, how it stands (set to run, paused, done, failing, or unable
  * to run as its maker), what a schedule picker starts with and keeps, the
- * examples an empty tab teaches with, and a routine as a form holds it.
- * Pure, so tested.
+ * examples an empty tab teaches with, what it does and what starts it in
+ * words, and a routine as a form holds it. Pure, so tested.
  */
-import type { Listed } from "../../collections/routine.ts";
-import { type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
+import type { Listed, Routine, Starts } from "../../collections/routine.ts";
+import type { RoutineRun } from "../../collections/routineRun.ts";
+import { describe, type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
+import { say } from "./words.ts";
 
 /** A routine's page, where the person is; `edit`, open to change it. */
 export { routinePath } from "../routines.ts";
@@ -20,19 +22,45 @@ export const routinesTab = (space: string) => `/space/${encodeURIComponent(space
 
 /** How a routine stands, said in a word, with a tone. */
 export type Standing = {
-  key: "left" | "paused" | "done" | "failing" | "set";
+  key: "left" | "paused" | "done" | "waiting" | "failing" | "set";
   label: string;
   tone: "neutral" | "success" | "warning" | "destructive" | "info";
 };
 
-export function standingOf(r: Pick<Listed, "left" | "paused" | "next" | "last">): Standing {
+/** The outcomes of a run that didn't go. */
+export const WRONG: RoutineRun["outcome"][] = ["failed", "forbidden", "refused"];
+
+export function standingOf(
+  r: Pick<Listed, "left" | "paused" | "next" | "last" | "schedule">,
+): Standing {
   if (r.left) return { key: "left", label: "Can't run", tone: "destructive" };
   if (r.paused) return { key: "paused", label: "Paused", tone: "neutral" };
-  if (!r.next) return { key: "done", label: "Done", tone: "neutral" };
-  if (r.last && r.last.outcome !== "sent") {
+  if (!r.next && r.schedule.kind !== "event") {
+    return { key: "done", label: "Done", tone: "neutral" };
+  }
+  if (r.last?.outcome === "waiting") {
+    return { key: "waiting", label: say("waiting"), tone: "warning" };
+  }
+  if (r.last && WRONG.includes(r.last.outcome)) {
     return { key: "failing", label: "Last run failed", tone: "warning" };
   }
   return { key: "set", label: "On", tone: "success" };
+}
+
+/** An event that starts routines, as people read it: by its title, else its type. */
+export const eventSaid = (type: string, starts: Starts[]): string =>
+  starts.find((e) => e.type === type)?.title ?? type;
+
+/** When a routine runs, in words: its schedule's (`describe`), or what starts it, by its title. */
+export function whenSaid(
+  schedule: Schedule,
+  starts: Starts[],
+  options: { locale?: string; here?: string } = {},
+): string {
+  if (schedule.kind !== "event") return describe(schedule, options);
+  const events = schedule.on.map((type) => eventSaid(type, starts))
+    .reduce((one, other) => say("or", { one, other }));
+  return say(schedule.where ? "onEventFiltered" : "onEvent", { events });
 }
 
 /** A schedule as the picker holds it: every field any kind takes, so switching kinds keeps them. */
@@ -45,7 +73,29 @@ export type Picking = {
   at: string;
   cron: string;
   timezone: string;
+  /** The events that start it, and the filter they match, as it's typed (JSON). */
+  on: string[];
+  where: string;
 };
+
+/** What was typed as JSON: an object, nothing when it's empty; else why it isn't (`wrong`). */
+export function jsonOf(
+  text: string,
+  wrong: "filterWrong" | "toolInputWrong",
+): Record<string, unknown> | undefined {
+  if (!text.trim()) return undefined;
+  try {
+    const value = JSON.parse(text);
+    if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("{ }");
+    return value;
+  } catch (error) {
+    throw new Error(say(wrong, { why: (error as Error).message }));
+  }
+}
+
+/** A JSON object, as a field shows it to change. */
+export const typed = (value?: Record<string, unknown>): string =>
+  value && Object.keys(value).length ? JSON.stringify(value, null, 2) : "";
 
 /** Tomorrow at nine, where the person is: what a once starts with. */
 const tomorrowAtNine = (zone: string, now: number) =>
@@ -61,6 +111,8 @@ export function picking(zone: string, from?: Schedule, now = Date.now()): Pickin
     at: tomorrowAtNine(zone, now),
     cron: "0 9 * * 1-5",
     timezone: zone,
+    on: [],
+    where: "",
   };
   if (!from) return base;
   switch (from.kind) {
@@ -80,6 +132,8 @@ export function picking(zone: string, from?: Schedule, now = Date.now()): Pickin
       };
     case "cron":
       return { ...base, kind: "cron", cron: from.cron, timezone: from.timezone };
+    case "event":
+      return { ...base, kind: "event", on: from.on, where: typed(from.where) };
   }
 }
 
@@ -97,17 +151,40 @@ export function givenOf(p: Picking): Given {
       return { kind: "once", at: p.at, timezone: p.timezone };
     case "cron":
       return { kind: "cron", cron: p.cron, timezone: p.timezone };
+    case "event": {
+      const where = jsonOf(p.where, "filterWrong");
+      return { kind: "event", on: p.on, ...(where ? { where } : {}) };
+    }
   }
 }
 
 /** A routine as a form holds it. */
 export type Draft = {
   name: string;
+  /** Which of the three it does; what each takes is kept while they choose. */
+  does: "ask" | "tool" | "routine";
   text: string;
   agent: string;
-  post: "new" | "same";
+  tool: string;
+  /** The tool's input, as it's typed (JSON). */
+  input: string;
+  routine: string;
+  post: Routine["post"];
   chatName?: string;
 };
+
+/** A routine, as its form starts from it. */
+export const draftOf = (r: Routine): Draft => ({
+  name: r.name,
+  does: r.tool ? "tool" : r.routine ? "routine" : "ask",
+  text: r.text ?? "",
+  agent: r.agent ?? "",
+  tool: r.tool?.name ?? "",
+  input: typed(r.tool?.input),
+  routine: r.routine ?? "",
+  post: r.post,
+  ...(r.chatName ? { chatName: r.chatName } : {}),
+});
 
 /** An example an empty tab offers: what it would send, when. */
 export type Example = {
@@ -154,11 +231,14 @@ export const DAYS = [
 export const EVERY = [1, 2, 3, 4, 6, 8, 12, 24];
 
 /** The kinds, as the picker names them. */
-export const KIND_NAMES: Record<Kind, string> = {
+export const KIND_NAMES: Readonly<Record<Kind, string>> = {
   daily: "Daily",
   weekdays: "Weekdays",
   weekly: "Some days",
   hours: "Every few hours",
   once: "Once",
   cron: "Cron",
+  get event() {
+    return say("kindEvent");
+  },
 };

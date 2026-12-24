@@ -512,6 +512,14 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
       registry.upgrades.push(name);
     }
   }
+  // What a Processor hears by a resource: its keys, once every feature has had its say.
+  for (const [name, def] of Object.entries(registry.processors)) {
+    if (typeof def.on === "string" || Array.isArray(def.on)) continue;
+    registry.processors[name] = {
+      ...def,
+      on: Object.keys(registry.resources[def.on.resource] ?? {}),
+    };
+  }
   // The runtime's own events aren't anyone's to declare.
   for (const type of Object.keys(registry.events)) {
     const [owner, change] = [

@@ -116,6 +116,32 @@ for the directory passed to `directoryMember` needs `query` as well as `call` an
   and features' own.
 - **`frontMatter` and `parseSkillMd`** (`pairz/features/skills/contract`) read a `SKILL.md`.
 
+## Unreleased
+
+### Added
+
+- **Routines start when something happens.** Beside its times, a routine can start on an event of
+  its own space: `{ kind: "event", on: "card.updated", where: { … } }`, with a Processor's filter.
+  The app names the events that may, in the `routineEvents` resource. What the routine says of the
+  event's document is filled in (`{card.title}`), and its agent reads the whole of it, marked as
+  content. The same event never runs it twice, and `post: "card"` keeps one chat for each document.
+- **A routine can call a tool with no agent, or run another routine** (`tool`, `routine`). A tool
+  that needs a yes leaves its run waiting, and it goes on once it's given.
+- **Loops stop.** Work carries every routine that led to it, and one never starts from its own work,
+  through others, agents or jobs. Five in a row is the most, and events start each routine 200 times
+  an hour at most (`resources: { routines: { runsPerHour } }`).
+- **A routine paused by something else says why** (`routine.pause { why }`, `pausedFor`).
+- **A Processor may hear the events a resource names:** `on: { resource: "routineEvents" }`.
+- `pairz` exports `matches`, `checkFilter` and `valueAt`: a filter's reading, as Processors do it.
+
+### Changed
+
+- **Work an event started doesn't read its person's Personal space,** whoever's agent it is.
+- **What breaks for apps:** a routine's `text` and `agent` are optional in `routine.list` and its
+  events, since it may call a tool or run another routine instead. A run's `outcome` may also be
+  `running`, `done`, `waiting` or `refused`, and a run is written as it starts, then as it ended, so
+  `routineRun.created` no longer says how it went: listen to `routineRun.updated`.
+
 ## 1.0.0-rc.119 — 2026-12-23
 
 ### Added

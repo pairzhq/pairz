@@ -15,6 +15,9 @@ export default `
   text-decoration: none; transition: background-color .12s; }
 .routines-row:hover { background: var(--accent); cursor: pointer; }
 .routines-row[data-quiet] .routines-row-link, .routines-row[data-quiet] .pairz-avatar { opacity: .62; }
+.routines-row-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md);
+  background: var(--muted); color: var(--secondary-foreground); }
+.routines-row[data-quiet] .routines-row-mark { opacity: .62; }
 .routines-row-text { display: grid; gap: 3px; min-width: 0; }
 .routines-row-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
 .routines-row-link { overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
@@ -32,6 +35,7 @@ export default `
 a.routines-row-last:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
 .routines-row-last .pairz-icon { opacity: .7; }
 .routines-row-last[data-tone=failed] { color: var(--warning-text); }
+.routines-row-last:is([data-tone=waiting], [data-tone=refused]) { color: var(--warning-text); }
 .routines-row-last[data-tone=forbidden] { color: var(--destructive-text); }
 .routines-row-soon { display: none; color: var(--secondary-foreground); font-size: 12.5px; }
 .routines-row-actions { position: absolute; top: 50%; right: 8px; display: flex; gap: 2px; transform: translateY(-50%); }
@@ -52,7 +56,8 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routines-example span:last-child { color: var(--muted-foreground); font-size: 13px; line-height: 1.45; }
 .routines-compact { gap: 12px; }
 .routines-compact .routines-row { grid-template-columns: minmax(0, 1fr); min-height: 56px; padding: 8px 76px 8px 10px; }
-.routines-compact .routines-row > .pairz-avatar, .routines-compact .routines-row-next { display: none; }
+.routines-compact .routines-row > .pairz-avatar, .routines-compact .routines-row-mark,
+.routines-compact .routines-row-next { display: none; }
 .routines-compact .routines-examples { grid-template-columns: 1fr; }
 @container routines (max-width: 560px) {
   .routines-row { grid-template-columns: 32px minmax(0, 1fr); padding-right: 84px; }
@@ -69,6 +74,7 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routine-warning { margin: 2px 0 0; color: var(--warning-text); font-size: 12.5px; line-height: 1.45; }
 .routine-note { margin: 0; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; }
 .routine-error { margin: 0; color: var(--destructive-text); font-size: 12.5px; line-height: 1.45; }
+.routine-json { font: 500 13px/1.5 var(--font-mono); }
 .routine-agents { display: flex; flex-wrap: wrap; gap: 6px; }
 .routine-agent { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 12px 4px 5px;
   border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--card); color: inherit;
@@ -119,6 +125,7 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .picker-day:hover { background: var(--accent); }
 .picker-day[aria-pressed=true] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
 .picker-day:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.picker-events { display: grid; gap: 8px; }
 .picker-every { display: inline-flex; align-items: center; gap: 8px; color: var(--secondary-foreground); font-size: 14px; }
 .picker-every .pairz-select { width: 84px; }
 .picker-help { margin: 0; color: var(--muted-foreground); font-size: 12.5px; }
@@ -143,6 +150,8 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routine-said { margin: 0; padding: 10px 14px; border-left: 3px solid var(--primary-border); border-radius: var(--radius-sm);
   background: color-mix(in oklab, var(--muted) 50%, var(--card)); line-height: 1.55; white-space: pre-wrap;
   overflow-wrap: anywhere; }
+.routine-data { margin: 0; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--muted);
+  font: 500 12.5px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .routine-who { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
 .routine-who:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .routine-who small { color: var(--muted-foreground); font: 500 12px var(--font-mono); }
@@ -160,8 +169,10 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routine-run + .routine-run { border-top: 1px solid var(--border); }
 .routine-run-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full);
   background: var(--success-soft); color: var(--success-text); }
-.routine-run-mark[data-outcome=failed] { background: var(--warning-soft); color: var(--warning-text); }
+.routine-run-mark:is([data-outcome=failed], [data-outcome=waiting], [data-outcome=refused]) { background: var(--warning-soft); color: var(--warning-text); }
 .routine-run-mark[data-outcome=forbidden] { background: var(--destructive-soft); color: var(--destructive-text); }
+.routine-run-mark[data-outcome=running] { background: var(--muted); color: var(--muted-foreground); }
+.routine-run-ways { display: inline-flex; align-items: center; gap: 2px; }
 .routine-run-text { display: grid; gap: 2px; min-width: 0; font-size: 13.5px; }
 .routine-run-text span { color: var(--muted-foreground); font-size: 12.5px; overflow-wrap: anywhere; }
 .routine-run-text .pairz-time { font-size: 12.5px; }

@@ -165,7 +165,7 @@ export type ToolRun = { output: string; error?: unknown; unchecked?: true };
  * own `retry`. `approved`: the places its person said yes to sharing into,
  * which its agent's work carries for this call. `in`: its thread's space,
  * where what it sends is written (the tool itself works where its agent's
- * work is: `ctx.in`).
+ * work is: `ctx.in`). `run`: a run with no agent, instead of a turn.
  */
 export type ToolAt = Omit<ToolContext, keyof Context> & {
   retry?: boolean;
@@ -245,8 +245,8 @@ export const unfit = (name: string, tool: Tool, input: unknown): Ran | undefined
  * for anyone (`public`); input that didn't fit (`unchecked`); a write refused
  * as a share, where it would go (`share`, which its person is asked about);
  * and what it sent through `chat.post`: its message (`send_message`'s,
- * `sent`), its question (`asked`), and the replies its step waits for
- * (`awaits`).
+ * `sent`), its question (`asked`), the replies its step waits for
+ * (`awaits`), and that it waits for a yes, where no turn does (`waiting`).
  */
 export type Ran = {
   output: string;
@@ -256,6 +256,7 @@ export type Ran = {
   sent?: string;
   asked?: string;
   awaits?: string[];
+  waiting?: true;
 };
 
 /** A run, as the record keeps it, with what it sent (`posts`: `chat.post`'s answers). */

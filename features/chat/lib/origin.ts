@@ -4,8 +4,13 @@
  * claim it from outside, as they could a message's `via`. Other features scope
  * what they let by it (computers: a yes for this routine). `rev` is which
  * version of it: what's let for one doesn't cover it once it's changed.
+ *
+ * It says which one a yes is for, and no more. How the work got there (every
+ * routine whose run led to it, and whether an event started it) goes on with
+ * the actor by itself (the runtime's `ledBy`), and what outlives an actor
+ * keeps it too (`workingFor`): an answer, a job's end, go on as the same run.
  */
-import { type Actor, principalOf } from "../../../runtime/mod.ts";
+import { type Actor, ledBy, principalOf } from "../../../runtime/mod.ts";
 
 export type Origin = {
   /** What it is: `routine`. */
@@ -34,7 +39,8 @@ export const originKey = (origin: Pick<Origin, "kind" | "id">) => `${origin.kind
  * Whom an agent's run works for, as what comes back to it works for them
  * again (a reply that resumes it, a notification, a job's end): the person
  * as they are (staff, a key's limit), with what set the work going (a
- * routine's run), never where they asked from nor who acted before them.
+ * routine's run) and what led to it, never where they asked from nor who
+ * acted before them.
  * None when the run works for nobody (it runs as the system).
  */
 export function workingFor(actor: Actor | undefined): Actor | undefined {
@@ -42,5 +48,5 @@ export function workingFor(actor: Actor | undefined): Actor | undefined {
   if (!principal) return undefined;
   const origin = originOf(actor);
   const { in: _in, via: _via, behalf: _behalf, for: _for, thread: _thread, ...who } = principal;
-  return { ...who, ...(origin ? { origin } : {}) } as Actor;
+  return { ...who, ...(origin ? { origin } : {}), ...ledBy(actor) } as Actor;
 }

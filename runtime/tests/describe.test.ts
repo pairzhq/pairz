@@ -458,7 +458,7 @@ test("describe: Pairz's chat, mcp, identity, google sign-in, maintenance and api
     ["chat.unmark", "once, when the runtime first starts with it"],
   ]);
   assert(c.listens.includes("turn.requested"));
-  assertEquals(c.emits.map((e) => e.type), ["turn.requested"]);
+  assertEquals(c.emits.map((e) => e.type), ["approval.answered", "turn.requested"]);
   assertEquals(c.keeps.find((k) => k.name === "live")!.kind, "live");
   assert(c.listing.problems.includes(`Route "/files/*" isn't under /chat.`));
 

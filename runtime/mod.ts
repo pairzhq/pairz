@@ -70,11 +70,14 @@ export { type Maintenance, MAINTENANCE_SQL, redacted, type Written } from "./mai
 export {
   allows,
   behalfOf,
+  byEvent,
   grant,
   inScope,
+  ledBy,
   onBehalf,
   personOf,
   principalOf,
+  routinesOf,
   type Scope,
   whereOf,
 } from "./actor.ts";

@@ -200,6 +200,40 @@ test("a yes for a routine lets its runs go on their own, and nothing else", asyn
   });
 });
 
+test("a tool a routine calls itself waits for the same yes, and goes on with it", async () => {
+  await setup(async (s) => {
+    const { space, computer } = await connected(s);
+    const id = await s.routine({
+      in: space,
+      name: "Disk",
+      agent: undefined,
+      tool: { name: "terminal", input: { command: "df" } },
+    });
+    await s.run(id);
+    assertEquals(s.ran(computer), []);
+    const [asked] = await s.pending();
+    assertEquals([asked.detail, asked.agent, asked.answers], [
+      "df",
+      `routine:${id}`,
+      ["once", "origin", "deny"],
+    ]);
+    await s.rt.call("chat.approve", { approval: asked._id, answer: "origin" }, { actor: ana });
+    await s.rt.idle();
+    assertEquals(s.ran(computer), ["df"]);
+    // Its next run doesn't ask; one that runs something else does.
+    await s.run(id);
+    assertEquals(s.ran(computer), ["df", "df"]);
+    await s.rt.call("routine.update", {
+      routine: id,
+      tool: { name: "terminal", input: { command: "uptime" } },
+    }, { actor: ana });
+    await s.run(id);
+    assertEquals(s.ran(computer), ["df", "df"]);
+    assertEquals((await s.pending()).map((a) => a.detail), ["uptime"]);
+    await computer.worker.stop();
+  });
+});
+
 test("every run stopped on the same thing carries on when it's allowed", async () => {
   await setup(async (s) => {
     const { space, computer } = await connected(s);

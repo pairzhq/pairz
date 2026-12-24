@@ -51,13 +51,19 @@
  * - Whose work it is (`principalOf`): its own, a person's or a contact's; whom
  *   it works for (`for`); else that of who it came via, which `via` keeps
  *   (as whom it works for, or `principal`).
+ * - What led to it, however far its code went on: the routines whose runs did
+ *   (`routines`, by id, the first one first), so none starts again from its
+ *   own work (`routinesOf`); and that something that happened started it,
+ *   not a person (`byEvent`: a card moved), for the rules that then let it
+ *   read less (the access feature).
  * - `root`: the job it was made in, a digest of that job's actor, for the
  *   owner to hold a job's code to its job. An actor code makes in a job has
  *   it (so `ctx.actor` there does, and what app code keeps of it); the owner
  *   takes it off what it keeps (the record, timers) and off the actor a job
  *   starts as (`rootless`).
  *
- * `behalf`, `principal` and `root` are Pairz's: an app never sets them.
+ * `behalf`, `principal`, `routines`, `byEvent` and `root` are Pairz's: an app
+ * never sets them.
  *
  * So an actor is as large however much work came before it: the record keeps
  * the rest, each event naming what caused it (`cause`). Actors stored before
@@ -140,6 +146,39 @@ export function behalfOf(actor: Actor | undefined): Actor | undefined {
   if (unmigrated(actor)) throw unknown();
   return objectOf(actor.behalf) ??
     (typeof actor.key === "string" || actor.origin ? own(actor) : undefined);
+}
+
+/**
+ * The routines whose runs led to an actor's work, by id: those it keeps
+ * (`routines`), and the one that set it, or whom it works for, going
+ * (`origin`). Read from `origin` too, so an actor stored before actors kept
+ * them says the one it had.
+ */
+export function routinesOf(actor: Actor | undefined): string[] {
+  const found = new Set<string>();
+  for (let at = actor; at; at = objectOf(at.for)) {
+    for (const id of Array.isArray(at.routines) ? at.routines : []) found.add(String(id));
+    const origin = objectOf(at.origin);
+    if (origin?.kind === "routine") found.add(String(origin.id));
+  }
+  return [...found];
+}
+
+/** Whether something that happened started an actor's work, not a person (`byEvent`). */
+export function byEvent(actor: Actor | undefined): boolean {
+  for (let at = actor; at; at = objectOf(at.for)) if (at.byEvent === true) return true;
+  return false;
+}
+
+/** What led to the work of an actor made from `actors`, as it keeps it: nothing, most often. */
+export function ledBy(
+  ...actors: (Actor | undefined)[]
+): { routines?: string[]; byEvent?: true } {
+  const routines = [...new Set(actors.flatMap(routinesOf))];
+  return {
+    ...(routines.length ? { routines } : {}),
+    ...(actors.some(byEvent) ? { byEvent: true } : {}),
+  };
 }
 
 /** Where an actor's work is (`in`), if it's anywhere. */
@@ -307,7 +346,8 @@ export function callIdOf(actor: Actor, given: string): string {
  * where the work is unless it says where, and (as someone else) in its
  * conversation, with what its person approved: a tool acting as its agent's
  * person is bound as the agent is. None: the system, via `actor`. With
- * nobody acting (`actor`), `other` as it is.
+ * nobody acting (`actor`), `other` as it is. What led to either's work goes
+ * on with it (`ledBy`).
  *
  * It keeps `actor`, and whom `other` works for, as they are (`kept`), with
  * the facts the rules read worked out from them (see the module's header),
@@ -332,6 +372,7 @@ export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefin
     : { kind: "system", id: "system", ...(where !== undefined ? { in: where } : {}) };
   return {
     ...made,
+    ...ledBy(actor, other),
     via: kept(actor),
     behalf: behalfOf(actor) ?? null,
     root: typeof actor.root === "string" ? actor.root : rootOf(actor),
@@ -339,7 +380,7 @@ export const acting = (actor: Actor | undefined, other?: Actor): Actor | undefin
 };
 
 /** Fields an actor has from who acted before it, or for whom, not from who it is. */
-const PAST = new Set(["via", "for", "behalf", "principal", "root"]);
+const PAST = new Set(["via", "for", "behalf", "principal", "routines", "byEvent", "root"]);
 
 /** Who an actor is, alone: without who acted before it, whom it works for, or what follows. */
 export function own(actor: Actor): Actor {

@@ -3,11 +3,15 @@
  * an agent works for), whether they may change a routine (its maker, or a
  * manager of its space), its timer (`routine:<id>`, always set as its maker,
  * so time runs it as them whoever changed it), and its fields as Actions
- * take them.
+ * take them: when it runs, and the one thing it does (ask an agent, call a
+ * tool, or run another routine), checked against what's there (`worked`,
+ * `started`).
  */
 import type { Context, Infer } from "../../../runtime/mod.ts";
-import { failure, personOf } from "../../../runtime/mod.ts";
+import { byEvent, failure, personOf, valueAt } from "../../../runtime/mod.ts";
+import { SEND, sourcedTools, type Team, type Tool, toolsOf } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
+import { type About, calledOf, eventsOf, filled } from "./about.ts";
 import { localOf, nextRuns, type Schedule, type scheduleSchema, whenOf } from "./schedule.ts";
 import { may, nameOf, namesFor } from "../../spaces/contract.ts";
 
@@ -17,12 +21,33 @@ export const forbidden = (message: string) => failure("forbidden", message, { pu
 
 // Where a routine posts, and how a run went: bare enums, as routines' schemas have always said
 // them (a type would add `type: "string"`), for the types to name (`Infer<typeof POST>`).
-export const POST = { enum: ["new", "same"] } as const;
-export const OUTCOME = { enum: ["sent", "failed", "forbidden"] } as const;
+// `card` is one chat for each document that starts it (or each value of `key`).
+export const POST = { enum: ["new", "same", "card"] } as const;
+// `sent`: its message went; `done`: its tool ran, or the routine it runs started; `waiting`: its
+// tool waits for someone's yes; `refused`: it didn't start (a loop, the hour's most), or its tool
+// was told no.
+export const OUTCOME = {
+  enum: ["running", "sent", "done", "waiting", "failed", "forbidden", "refused"],
+} as const;
+export type Outcome = typeof OUTCOME.enum[number];
+
+/** The most routines in a row, each started by the one before's work. */
+export const CHAIN = 5;
+
+/** The `routines` resource: the most times an hour events and other routines start each one. */
+export type RoutineSettings = { runsPerHour?: number };
+
+/** A tool a routine calls itself, with no agent, and what it's given. */
+export type Call = {
+  /** @minLength 1 */
+  name: string;
+  input?: Record<string, unknown>;
+};
 
 /**
  * A routine's fields, as `routine.create` takes them (`routine.update`: each optional). A schedule
- * is as the tools take it too (`scheduleSchema`).
+ * is as the tools take it too (`scheduleSchema`). What it does is one of three: `text` to an
+ * `agent`, a `tool`, or another `routine` of its space.
  */
 export type RoutineInput = {
   /**
@@ -34,11 +59,16 @@ export type RoutineInput = {
    * @minLength 1
    * @maxLength 8000
    */
-  text: string;
+  text?: string;
   /** @minLength 1 */
-  agent: string;
+  agent?: string;
+  tool?: Call;
   schedule: Infer<typeof scheduleSchema>;
   post?: Infer<typeof POST>;
+  // With `post: "card"`: a path in its event's data, for one chat each value rather than each
+  // document (`doc.customer`).
+  /** @maxLength 120 */
+  key?: string;
   /** @maxLength 120 */
   chatName?: string;
 };
@@ -47,31 +77,41 @@ export type RoutineInput = {
 export const routinePath = (id: string, edit = false) =>
   `/routine/${encodeURIComponent(id)}${edit ? "?edit=1" : ""}`;
 
-/** A new chat's name, unless the routine says: its name and the day, the time too if it runs more often. */
-export const defaultChatName = (schedule: Schedule) =>
-  schedule.kind === "hours" || schedule.kind === "cron"
+/**
+ * A new chat's name, unless the routine says: its name and what it's about, for a chat of that;
+ * else the day, the time too if it runs more often.
+ */
+export const defaultChatName = (schedule: Schedule, post: Routine["post"] = "new") =>
+  post === "card"
+    ? "{name} · {title}"
+    : schedule.kind === "hours" || schedule.kind === "cron" || schedule.kind === "event"
     ? "{name} · {date} {time}"
     : "{name} · {date}";
 
 /**
  * What a run's new chat is called: `chatName` (or the default) with `{name}`,
  * `{date}` (2026-11-02), `{time}` (09:00, in the routine's timezone) and
- * `{run}` (its number) filled in.
+ * `{run}` (its number) filled in; and, of what started it (`about`),
+ * `{title}` and any part of it (`{card.fields.site}`).
  */
 export function chatTitle(
-  routine: Pick<Routine, "name" | "chatName" | "schedule" | "runs">,
+  routine:
+    & Pick<Routine, "name" | "chatName" | "schedule" | "runs">
+    & Partial<Pick<Routine, "post">>,
   at: string | number = Date.now(),
+  about?: About,
 ): string {
   const zone = "timezone" in routine.schedule ? routine.schedule.timezone : "UTC";
   const [date, time] = localOf(at, zone).split("T");
-  const filled: Record<string, string> = {
+  const says: Record<string, string> = {
     name: routine.name,
     date,
     time,
     run: String((routine.runs ?? 0) + 1),
+    ...(about ? { title: calledOf(about) } : {}),
   };
-  return (routine.chatName?.trim() || defaultChatName(routine.schedule))
-    .replace(/\{(name|date|time|run)\}/g, (_, token: string) => filled[token])
+  return filled(routine.chatName?.trim() || defaultChatName(routine.schedule, routine.post), about)
+    .replace(/\{(name|date|time|run|title)\}/g, (written, token: string) => says[token] ?? written)
     .replace(/\s+/g, " ").trim().slice(0, 120);
 }
 
@@ -81,6 +121,13 @@ export type ById = {
   /** @minLength 1 */
   routine: string;
 };
+
+/** Which chat a run about something posts in, where there's one for each: its document's, or its value at `key`. */
+export function keyOf(routine: Pick<Routine, "post" | "key">, about: About): string | undefined {
+  if (routine.post !== "card") return undefined;
+  const value = routine.key ? valueAt(about.data, routine.key) : about.ref?.id;
+  return value === undefined || value === null ? undefined : String(value);
+}
 
 /** The timer that runs a routine. */
 export const timerOf = (routine: string) => `routine:${routine}`;
@@ -107,14 +154,105 @@ export async function editable(ctx: Context, id: string): Promise<Routine> {
   return found;
 }
 
-/** Throws unless `agent` answers where the routine posts. */
-export async function answersIn(ctx: Context, space: string, agent: string) {
-  const team = await ctx.db.collection("thread").query<{ here: string[] }>("agents", { in: space });
-  if (!team.here.includes(agent)) {
+const teamIn = (ctx: Pick<Context, "db">, space: string) =>
+  ctx.db.collection("thread").query<Team>("agents", { in: space });
+
+/**
+ * The tools a routine may call in a space, as whoever sets it up could have an
+ * agent do: those of the agents that answer there, and those the person's
+ * connected servers offer (`ctx` acts as them, there). Never `send_message`,
+ * which only a turn sends with.
+ */
+export async function toolsIn(ctx: Context, space: string): Promise<Record<string, Tool>> {
+  const team = await teamIn(ctx, space);
+  const listed = new Set(team.here.flatMap((agent) => team.agents[agent]?.tools ?? []));
+  const offered = (tool: Tool, name: string) =>
+    Array.isArray(tool.offer)
+      ? tool.offer.some((agent) => team.here.includes(agent))
+      : !!tool.offer || listed.has(name);
+  const there = ctx.actor ? ctx.as({ ...ctx.actor, in: space }) : ctx;
+  return {
+    ...await sourcedTools(there, { agent: "routine", thread: "" }),
+    ...Object.fromEntries(
+      Object.entries(toolsOf(ctx)).filter(([name, tool]) => name !== SEND && offered(tool, name)),
+    ),
+  };
+}
+
+/** What a routine does: exactly one of a message to an agent, a tool, another routine. */
+export type Work = Pick<Routine, "text" | "agent" | "tool" | "routine">;
+
+/** What a routine does, checked against what's in its space (`self`: the routine itself). */
+export async function worked(
+  ctx: Context,
+  space: string,
+  work: Work,
+  self?: string,
+): Promise<Work> {
+  const asks = work.text !== undefined || work.agent !== undefined;
+  if ([asks, !!work.tool, !!work.routine].filter(Boolean).length !== 1) {
     throw invalid(
-      `${agent} doesn't answer in this space: add it as an editor first, or pick another.`,
+      "A routine does one thing: text to an agent, a tool, or another routine. Give one of them.",
     );
   }
+  if (work.tool) {
+    const { name, input = {} } = work.tool;
+    if (!Object.hasOwn(await toolsIn(ctx, space), name)) {
+      throw invalid(`No tool "${name}" here: none of this space's agents has it.`);
+    }
+    if (JSON.stringify(input).length > 8_000) throw invalid("That tool's input is too long.");
+    return { tool: { name, input } };
+  }
+  if (work.routine) {
+    if (work.routine === self) throw invalid("A routine doesn't run itself.");
+    const other = await ctx.db.collection<Routine>("routine").findOne({ _id: work.routine });
+    if (other?.in !== space) throw invalid("No such routine in this space to run.");
+    return { routine: work.routine };
+  }
+  if (!work.text?.trim() || !work.agent) {
+    throw invalid("Say what it asks (text), and whom (agent).");
+  }
+  const { here } = await teamIn(ctx, space);
+  if (!here.includes(work.agent)) {
+    throw invalid(
+      `${work.agent} doesn't answer in this space: add it as an editor first, or pick another.`,
+    );
+  }
+  return { text: work.text.trim(), agent: work.agent };
+}
+
+/** Throws unless the app lets each event a schedule names start a routine (`routineEvents`). */
+export function started(ctx: Pick<Context, "resources">, schedule: Schedule): Schedule {
+  if (schedule.kind !== "event") return schedule;
+  const known = Object.entries(eventsOf(ctx.resources)).flatMap(([type, e]) => e ? [type] : []);
+  const other = schedule.on.find((type) => !known.includes(type));
+  if (other !== undefined) {
+    throw invalid(
+      known.length
+        ? `"${other}" doesn't start routines here: these do: ${known.join(", ")}.`
+        : "No event starts routines in this app.",
+    );
+  }
+  return schedule;
+}
+
+/**
+ * Refuses setting routines up, or taking them away, in work an event started:
+ * what's written in a space would then decide what runs there by itself, with
+ * nobody asking for it. Trusted code, as the system, may.
+ */
+export function asked(ctx: Pick<Context, "actor">): void {
+  if (ctx.actor?.kind !== "system" && byEvent(ctx.actor)) {
+    throw forbidden("Work that an event started doesn't set up, change or delete routines.");
+  }
+}
+
+/** Where a routine posts, checked: a chat for each document takes a document. */
+export function posted(post: Routine["post"], schedule: Schedule): Routine["post"] {
+  if (post === "card" && schedule.kind !== "event") {
+    throw invalid("One chat for each document is for a routine that an event starts.");
+  }
+  return post;
 }
 
 /** When it runs next, and where an `hours` beat starts, from now. */
@@ -124,12 +262,14 @@ export function timing(schedule: Schedule, now = Date.now(), since?: string) {
   return { ...(next ? { next: next.toISOString() } : {}), ...(start ? { since: start } : {}) };
 }
 
-/** Sets its timer, as its maker: time calls `routine.fire`. */
+/** Sets its timer, as its maker: time calls `routine.fire`. One an event starts has none. */
 export const arm = (ctx: Context, routine: Pick<Routine, "_id" | "by" | "schedule">) =>
-  asMaker(ctx, routine.by).schedule("routine.fire", { routine: routine._id }, {
-    ...whenOf(routine.schedule),
-    id: timerOf(routine._id),
-  });
+  routine.schedule.kind === "event"
+    ? disarm(ctx, routine._id)
+    : asMaker(ctx, routine.by).schedule("routine.fire", { routine: routine._id }, {
+      ...whenOf(routine.schedule),
+      id: timerOf(routine._id),
+    });
 
 /** Takes its timer away. */
 export const disarm = (ctx: Context, routine: string) => ctx.unschedule(timerOf(routine));

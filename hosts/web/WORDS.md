@@ -858,7 +858,57 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 
 | Key | English |
 |---|---|
+| `routines.does` | What it does |
+| `routines.doesAsk` | Ask an agent |
+| `routines.doesRoutine` | Run another routine |
+| `routines.doesTool` | Use a tool |
+| `routines.fills` | {example} is filled in from what started it. |
+| `routines.filter` | Only when |
+| `routines.filterNote` | A filter on what happened, as JSON; empty, every one. {example} is a card entering a column. |
+| `routines.filterWrong` | That filter isn't JSON: {why} |
+| `routines.kindEvent` | When something happens |
+| `routines.onEvent` | When: {events} |
+| `routines.onEventFiltered` | When: {events} (only those that match) |
+| `routines.onlyWhen` | Only when |
+| `routines.or` | {one}, or {other} |
+| `routines.pausedFor` | Paused {when}: {why} |
+| `routines.postCard` | One chat for each |
+| `routines.postCardNote` | What starts it has a chat of its own, and its next runs go there. |
+| `routines.postsCard` | In one chat for each that starts it, like “{name}” |
+| `routines.postsRoutine` | Where the routine it runs posts |
+| `routines.ranRoutine` | The routine it runs started. |
+| `routines.ranTool` | Its tool ran. |
+| `routines.ranWaiting` | It waits for someone's yes, in its chat. |
+| `routines.routineLabel` | Routine |
+| `routines.routineNone` | There's no other routine in this space. |
+| `routines.routinePick` | Pick the routine. |
+| `routines.runAgain` | Run again |
+| `routines.runDone` | Done |
+| `routines.runRefused` | Didn't go |
+| `routines.runRefusedTimes` | one: Didn't start, once / other: Didn't start, {count} times |
+| `routines.runRunning` | Running |
+| `routines.runs` | Runs |
+| `routines.runsGone` | a routine that's gone |
+| `routines.runsRoutine` | runs another routine |
+| `routines.startedBy` | started by: {event} |
+| `routines.startedByRoutine` | started by another routine |
+| `routines.startsOn` | What starts it |
+| `routines.startsOnHere` | Only what happens in this space does, whoever does it. |
+| `routines.startsOnNone` | Pick at least one. |
 | `routines.tab` | Routines |
+| `routines.toolInput` | What it's given |
+| `routines.toolInputNoFields` | As JSON. |
+| `routines.toolInputNote` | As JSON. Its fields: {fields}. |
+| `routines.toolInputWrong` | What it's given isn't JSON: {why} |
+| `routines.toolLabel` | Tool |
+| `routines.toolNone` | None of this space's agents has a tool to use. |
+| `routines.toolNote` | Called as you, with no agent. One that needs a yes waits for it. |
+| `routines.toolPick` | Pick the tool. |
+| `routines.uses` | Uses |
+| `routines.usesTool` | uses {tool} |
+| `routines.waiting` | Waiting on a yes |
+| `routines.waitingNote` | Its tool needs someone's yes: the run goes on once they answer, in its chat. |
+| `routines.waitsForEvent` | It runs when that happens. |
 
 ## shell
 

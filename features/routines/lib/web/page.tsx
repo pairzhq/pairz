@@ -1,9 +1,11 @@
 /**
  * A routine's page (kind `routine`, at `/routine/<id>`): what it does (what
- * it asks, whom, when, with its next runs, where it posts, who made it), how
- * it stands (paused, done, failing, or unable to run because its maker left
+ * it asks and whom, the tool it uses, or the routine it runs; when, with its
+ * next runs, or what starts it; where it posts, who made it), how
+ * it stands (paused, and why when something else did; done, waiting on a yes, failing, or unable to run because its maker left
  * the space: then those who manage it take it over), and its runs, newest
- * first, each with how it went and its chat. What other features say about it
+ * first, each with what started it, how it went and its chat, and a way to
+ * run one that something started again, about the same thing. What other features say about it
  * shows between (`routinePanels`: a computer's, what it may do on its own). Its maker and those who manage
  * the space run it now, pause or resume it, change it in place (`?edit=1`)
  * and delete it.
@@ -19,6 +21,7 @@ import {
   go,
   Icon,
   IconButton,
+  type IconName,
   LazyView,
   Menu,
   type MenuItem,
@@ -30,16 +33,28 @@ import {
   Title,
 } from "../../../../hosts/web/mod.ts";
 import type { Team, Thread } from "../../../chat/contract.ts";
-import type { Listed, Routine } from "../../collections/routine.ts";
+import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
 import { chatTitle } from "../routines.ts";
 import type { RoutinePanel } from "../../contract.ts";
-import { describe, localZone, moment, nextRuns, soon } from "../schedule.ts";
+import { localZone, moment, nextRuns, soon } from "../schedule.ts";
 import { DeleteRoutine } from "./delete.tsx";
 import { RoutineForm } from "./form.tsx";
 import { useNow } from "./list.tsx";
 import { pickable } from "./new.tsx";
-import { picking, routinePath, routinesTab, standingOf, threadPath } from "./routines.ts";
+import {
+  draftOf,
+  eventSaid,
+  picking,
+  routinePath,
+  routinesTab,
+  standingOf,
+  threadPath,
+  typed,
+  whenSaid,
+  WRONG,
+} from "./routines.ts";
+import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
 import { nameOf, namesIn } from "../../../spaces/contract.ts";
 
@@ -62,6 +77,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
     ? ctx.db.collection("thread").query<Team>("agents", { in: space }).value
     : undefined;
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
   if (found === null) {
     return (
@@ -80,7 +96,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
     );
   }
   const routine = listed?.find((r) => r._id === id);
-  if (!found || !routine || !runs || !team || !places) {
+  if (!found || !listed || !routine || !runs || !team || !places || !starts) {
     return (
       <Page title={<Skeleton width={240} height={30} />} icon="refresh">
         {style}
@@ -96,7 +112,9 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   // Who made it, and who started its runs, by name.
   const names = namesIn(ctx, [routine.by, ...runs.flatMap((run) => run.by ? [run.by] : [])]);
   // What each run's own chat is called now: its agent may have named it for what it found.
-  const chats = routine.post === "new" ? runs.flatMap((run) => run.thread ? [run.thread] : []) : [];
+  const chats = routine.post !== "same"
+    ? runs.flatMap((run) => run.thread ? [run.thread] : [])
+    : [];
   const named = chats.length
     ? ctx.db.collection<Thread>("thread").find({ _id: { $in: chats } }).value ?? []
     : [];
@@ -110,6 +128,8 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
         runs={runs}
         titles={titles}
         team={team}
+        others={listed.filter((r) => r._id !== id)}
+        starts={starts}
         place={place}
         manages={!!place?.can?.includes("manage")}
         me={ctx.viewer?.name}
@@ -122,6 +142,41 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   );
 };
 
+/** Each run's mark, by how it went. */
+const MARKS: Record<RoutineRun["outcome"], IconName> = {
+  running: "activity",
+  sent: "check",
+  done: "check",
+  waiting: "pause",
+  failed: "alert",
+  forbidden: "lock",
+  refused: "stop",
+};
+
+/** How a run went, in a word: a chat of its own says what's in it (`title`). */
+function wentSaid(run: RoutineRun, title?: string): string {
+  switch (run.outcome) {
+    case "sent":
+      return title || "Sent";
+    case "done":
+      return title || say("runDone");
+    case "running":
+      return say("runRunning");
+    case "waiting":
+      return say("waiting");
+    case "refused":
+      return run.times ? say("runRefusedTimes", { count: run.times }) : say("runRefused");
+    case "failed":
+      return "Failed";
+    default:
+      return "Couldn't run";
+  }
+}
+
+/** Data as it is: a tool's input, a filter. */
+const Json = ({ value }: { value?: Record<string, unknown> }): ReactNode =>
+  value && Object.keys(value).length ? <pre className="routine-data">{typed(value)}</pre> : null;
+
 /** The Views a `routinePanels` resource draws on a routine's page, in order. */
 const panelsOf = (given: unknown) =>
   Object.entries((given ?? {}) as Record<string, RoutinePanel | null>)
@@ -129,12 +184,29 @@ const panelsOf = (given: unknown) =>
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
 
 function RoutinePage(
-  { routine: r, runs, titles, team, place, manages, me, editing, call, names, panels }: {
+  {
+    routine: r,
+    runs,
+    titles,
+    team,
+    others,
+    starts,
+    place,
+    manages,
+    me,
+    editing,
+    call,
+    names,
+    panels,
+  }: {
     routine: Listed;
     runs: RoutineRun[];
     /** The names of its runs' own chats, by chat. */
     titles: Record<string, string>;
     team: Team;
+    /** The space's other routines. */
+    others: Listed[];
+    starts: Starts[];
     place?: Place;
     manages: boolean;
     me?: string;
@@ -154,9 +226,13 @@ function RoutinePage(
   const zone = "timezone" in r.schedule ? r.schedule.timezone : here;
   const where = place ? placeName(place) : "its space";
   const standing = standingOf(r);
-  const agent = team.agents[r.agent];
+  const agent = r.agent ? team.agents[r.agent] : undefined;
   const agentName = agent?.name || r.agent;
+  // What an event starts runs about something: there's no "now" without it.
+  const byEvent = r.schedule.kind === "event";
+  const when = whenSaid(r.schedule, starts, { here });
   const next = r.paused ? [] : nextRuns(r.schedule, { from: now, count: 3, since: r.since });
+  const runsNow = others.find((other) => other._id === r.routine);
   const maker = r.by === me ? "you" : nameOf(r.by, names);
   const act = async (what: string, action: string, input: Record<string, unknown>) => {
     setBusy(what);
@@ -166,8 +242,14 @@ function RoutinePage(
       if (action === "routine.run") {
         setSaid(
           done.error ? { tone: "warning", text: done.error } : {
-            tone: "success",
-            text: `Sent to ${agentName}: the answer comes in its chat.`,
+            tone: done.outcome === "waiting" ? "warning" : "success",
+            text: done.outcome === "waiting"
+              ? say("ranWaiting")
+              : r.tool
+              ? say("ranTool")
+              : r.routine
+              ? say("ranRoutine")
+              : `Sent to ${agentName}: the answer comes in its chat.`,
             ...(done.thread ? { thread: done.thread } : {}),
           },
         );
@@ -213,26 +295,30 @@ function RoutinePage(
       title={r.name}
       back={{ href: routinesTab(r.in), label: `${where} · Routines` }}
       badges={standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
-      description={describe(r.schedule, { here })}
+      description={when}
       actions={editing || !r.editable ? null : (
         <>
-          <Button
-            variant="primary"
-            icon="play"
-            className="routine-wide"
-            loading={busy === "run"}
-            onClick={() => void act("run", "routine.run", { routine: r._id })}
-          >
-            Run now
-          </Button>
-          <IconButton
-            icon="play"
-            label="Run now"
-            variant="primary"
-            className="routine-narrow"
-            loading={busy === "run"}
-            onClick={() => void act("run", "routine.run", { routine: r._id })}
-          />
+          {byEvent ? null : (
+            <>
+              <Button
+                variant="primary"
+                icon="play"
+                className="routine-wide"
+                loading={busy === "run"}
+                onClick={() => void act("run", "routine.run", { routine: r._id })}
+              >
+                Run now
+              </Button>
+              <IconButton
+                icon="play"
+                label="Run now"
+                variant="primary"
+                className="routine-narrow"
+                loading={busy === "run"}
+                onClick={() => void act("run", "routine.run", { routine: r._id })}
+              />
+            </>
+          )}
           <Button icon="pencil" className="routine-wide" href={routinePath(r._id, true)}>
             Edit
           </Button>
@@ -254,15 +340,11 @@ function RoutinePage(
             <RoutineForm
               space={r.in}
               routine={r._id}
-              was={{
-                name: r.name,
-                text: r.text,
-                agent: r.agent,
-                post: r.post,
-                ...(r.chatName ? { chatName: r.chatName } : {}),
-              }}
+              was={draftOf(r)}
               when={picking(zone, r.schedule)}
               agents={pickable(team)}
+              others={others}
+              starts={starts}
               call={call}
               done={() => go(routinePath(r._id))}
               cancel={() => go(routinePath(r._id))}
@@ -311,7 +393,23 @@ function RoutinePage(
                     : "Someone who manages this space can take it over."}
                 </Notice>
               )
-              : r.last && r.last.outcome !== "sent"
+              : r.last?.outcome === "waiting"
+              ? (
+                <Notice
+                  tone="warning"
+                  title={say("waiting")}
+                  action={r.last.thread
+                    ? (
+                      <Button size="sm" icon="chat" href={threadPath(r.last.thread, r.in)}>
+                        Open the chat
+                      </Button>
+                    )
+                    : null}
+                >
+                  {say("waitingNote")}
+                </Notice>
+              )
+              : r.last && WRONG.includes(r.last.outcome)
               ? (
                 <Notice tone="warning" title="Its last run didn't go">
                   {r.last.error ?? "It couldn't send its message."}
@@ -336,27 +434,64 @@ function RoutinePage(
                     )
                     : null}
                 >
-                  Paused <Time at={r.paused} long />: it won't run until it's resumed.
+                  {r.pausedFor
+                    ? say.nodes("pausedFor", {
+                      when: <Time at={r.paused} long />,
+                      why: r.pausedFor,
+                    })
+                    : (
+                      <>
+                        Paused <Time at={r.paused} long />: it won't run until it's resumed.
+                      </>
+                    )}
                 </Notice>
               )
               : null}
             <Card padding="none">
               <dl className="routine-facts">
-                <dt>Asks</dt>
-                <dd>
-                  <p className="routine-said">{r.text}</p>
-                </dd>
-                <dt>Whom</dt>
-                <dd>
-                  <a className="routine-who" href={`/agent/${encodeURIComponent(r.agent)}`}>
-                    <Avatar name={agentName} kind="agent" icon={agent?.icon} size={26} />
-                    <span>{agentName}</span>
-                    {agentName !== r.agent ? <small>@{r.agent}</small> : null}
-                  </a>
-                </dd>
+                {r.agent && agentName
+                  ? (
+                    <>
+                      <dt>Asks</dt>
+                      <dd>
+                        <p className="routine-said">{r.text}</p>
+                      </dd>
+                      <dt>Whom</dt>
+                      <dd>
+                        <a className="routine-who" href={`/agent/${encodeURIComponent(r.agent)}`}>
+                          <Avatar name={agentName} kind="agent" icon={agent?.icon} size={26} />
+                          <span>{agentName}</span>
+                          {agentName !== r.agent ? <small>@{r.agent}</small> : null}
+                        </a>
+                      </dd>
+                    </>
+                  )
+                  : r.tool
+                  ? (
+                    <>
+                      <dt>{say("uses")}</dt>
+                      <dd>
+                        <span>{r.tool.name}</span>
+                        <Json value={r.tool.input} />
+                      </dd>
+                    </>
+                  )
+                  : (
+                    <>
+                      <dt>{say("runs")}</dt>
+                      <dd>
+                        {runsNow
+                          ? <a href={routinePath(runsNow._id)}>{runsNow.name}</a>
+                          : <span>{say("runsGone")}</span>}
+                      </dd>
+                    </>
+                  )}
                 <dt>When</dt>
                 <dd>
-                  <span>{describe(r.schedule, { here })}</span>
+                  <span>{when}</span>
+                  {r.schedule.kind === "event" && r.schedule.where
+                    ? <Json value={r.schedule.where} />
+                    : null}
                   {next.length
                     ? (
                       <ul className="routine-next" aria-label="Its next runs">
@@ -371,13 +506,17 @@ function RoutinePage(
                       <span className="routine-note">
                         {r.paused
                           ? "Paused."
+                          : byEvent
+                          ? say("waitsForEvent")
                           : "Nothing more to run: give it a new time to run again."}
                       </span>
                     )}
                 </dd>
                 <dt>Posts</dt>
                 <dd>
-                  {r.post === "same"
+                  {r.routine
+                    ? <span>{say("postsRoutine")}</span>
+                    : r.post === "same"
                     ? (
                       <span>
                         Always in the same chat
@@ -391,6 +530,8 @@ function RoutinePage(
                           : ", made on its first run"}
                       </span>
                     )
+                    : r.post === "card"
+                    ? <span>{say("postsCard", { name: chatTitle(r) })}</span>
                     : <span>In a new chat each run, like “{chatTitle(r)}”</span>}
                 </dd>
                 <dt>Made by</dt>
@@ -412,45 +553,57 @@ function RoutinePage(
                     {runs.map((run) => (
                       <li key={run._id} className="routine-run">
                         <span className="routine-run-mark" data-outcome={run.outcome}>
-                          <Icon
-                            name={run.outcome === "sent"
-                              ? "check"
-                              : run.outcome === "failed"
-                              ? "alert"
-                              : "lock"}
-                            size={14}
-                          />
+                          <Icon name={MARKS[run.outcome]} size={14} />
                         </span>
                         <span className="routine-run-text">
                           <b>
-                            {run.outcome === "sent"
-                              // A chat of its own says what's in it.
-                              ? (r.post === "new" && run.thread && titles[run.thread]) || "Sent"
-                              : run.outcome === "failed"
-                              ? "Failed"
-                              : "Couldn't run"}
+                            {wentSaid(run, run.thread ? titles[run.thread] : undefined)}
                           </b>
                           <span>
                             <Time at={run.at} long />
                             {run.by
                               ? ` · started by ${run.by === me ? "you" : nameOf(run.by, names)}`
-                              : " · on schedule"}
+                              : run.event
+                              ? ` · ${say("startedBy", { event: eventSaid(run.event, starts) })}`
+                              : run.due
+                              ? " · on schedule"
+                              : run.outcome === "refused"
+                              ? ""
+                              : ` · ${say("startedByRoutine")}`}
                             {run.error ? ` · ${run.error}` : ""}
                             {run.note ? ` · ${run.note}` : ""}
+                            {run.outcome === "done" && run.output ? ` · ${run.output}` : ""}
                           </span>
                         </span>
-                        {run.thread
-                          ? (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              iconEnd="chevron"
-                              href={threadPath(run.thread, r.in)}
-                            >
-                              Chat
-                            </Button>
-                          )
-                          : <span />}
+                        <span className="routine-run-ways">
+                          {run.about && r.editable
+                            ? (
+                              <IconButton
+                                size="sm"
+                                icon="retry"
+                                label={say("runAgain")}
+                                loading={busy === run._id}
+                                onClick={() =>
+                                  void act(run._id, "routine.run", {
+                                    routine: r._id,
+                                    about: run.about,
+                                  })}
+                              />
+                            )
+                            : null}
+                          {run.thread
+                            ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                iconEnd="chevron"
+                                href={threadPath(run.thread, r.in)}
+                              >
+                                Chat
+                              </Button>
+                            )
+                            : null}
+                        </span>
                       </li>
                     ))}
                   </ul>

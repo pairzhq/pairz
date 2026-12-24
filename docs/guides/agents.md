@@ -294,6 +294,72 @@ const prompt = await runtime.query<{ system: string[] }>("thread.prompt", {
 assert.match(prompt.system[1], /^# How we work/); // the rules, right after its instructions
 ```
 
+## Routines: an agent asked by itself
+
+A **routine** does one thing by itself in a space, as whoever made it. It runs at a time, or when
+something happens there. The app names the events that may start one, in the `routineEvents`
+resource, with how people read each:
+
+```ts
+resources: {
+  routineEvents: {
+    "card.created": { title: "A card is added" },
+    "card.updated": { title: "A card changes" },
+    // Not a shared collection's change: where its data says the space.
+    "order.paid": { title: "An order is paid", space: "order.in" },
+  },
+},
+```
+
+`routine.create` then takes a schedule of the kind `event`: the types (`on`), and a filter on the
+event's data (`where`), as a Processor's. This one starts when a card enters a column, moved or made
+there:
+
+```ts
+await runtime.call("routine.create", {
+  in: space,
+  name: "Check the site",
+  schedule: {
+    kind: "event",
+    on: ["card.created", "card.updated"],
+    where: {
+      "doc.board": board,
+      "doc.column": "checking",
+      $or: [{ changed: { $exists: false } }, { changed: "column" }],
+    },
+  },
+  text: "Check {card.fields.site} and list what you find.",
+  agent: "inspector",
+  post: "card",
+}, { actor: ana });
+```
+
+- **What it does** is one of three: `text` to an `agent`; a `tool` (`{ name, input }`), called with
+  no agent, one that an agent of the space has; or another `routine` of the space, by its id.
+- **What started it** is filled in where the routine names it: `{card.title}`, by its collection, or
+  `{doc.title}`. In a tool's input, a field that's one part alone keeps its value's type. An agent
+  also reads the whole document after what it's asked, as a `<context>`.
+- **Where it posts** (`post`): always the `same` chat, a `new` one each run, or one for each
+  document (`card`; `key` names another path in the event's data, such as `doc.customer`).
+- **Only its own space's events start it.** A shared collection's change happened where its document
+  lives. Any other event says where in its entry (`space`); without it, the app doesn't start.
+- **It runs as its maker, in its space.** Its maker must be able to read the document. Work an event
+  started doesn't read its maker's Personal space, since they didn't ask and others write what
+  starts it.
+- **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
+  tools and jobs. A routine already there doesn't start, and nor does a sixth in a row. Events and
+  other routines start each one 200 times an hour at most
+  (`resources: { routines: { runsPerHour: 200 } }`). What didn't start shows among its runs.
+- **One run per event.** The run's id is the routine and the event, so an event delivered again
+  repeats nothing.
+- **A yes.** A tool that needs one leaves the run `waiting`, and it goes on once it's given: this
+  once, or for the routine, until what it does or what starts it changes.
+- **Paused by something else,** a routine says why: `ctx.as().call("routine.pause", { routine, why:
+  "Its column was removed." })`.
+
+`routine.run` runs one now. One that events start takes what to run it about:
+`{ routine, about: { collection: "card", id } }`.
+
 ## Related
 
 - [Models and providers](../reference.md#models-and-providers): providers, aliases, lists and

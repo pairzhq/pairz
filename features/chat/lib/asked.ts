@@ -13,12 +13,18 @@ import { BACK } from "./delivery.ts";
 import { SHARE } from "./share.ts";
 import { say } from "./web/words.ts";
 
+/** Who asks, by name: the agent, as it's named (`agents`), or the routine whose run has none. */
+export const askerName = (
+  a: Pick<Approval, "agent" | "run" | "origin">,
+  agents?: Record<string, { name?: string }>,
+): string => a.run && a.origin ? a.origin.name : agents?.[a.agent]?.name || a.agent;
+
 /** Who asks, as the one answering reads it: "assistant", or "assistant (for Bob)". */
 export const asker = (
-  a: Pick<Approval, "agent" | "for">,
+  a: Pick<Approval, "agent" | "for" | "run" | "origin">,
   me: string | undefined,
   names: Record<string, string> = {},
-  agent = a.agent,
+  agent = askerName(a),
 ): string => a.for && a.for !== me ? say("askerFor", { agent, name: nameOf(a.for, names) }) : agent;
 
 /** Whether what's asked goes to people outside the org: a conversation shared with contacts. */

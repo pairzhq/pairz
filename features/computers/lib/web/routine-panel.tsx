@@ -6,7 +6,9 @@
  * stop to ask. Over it, what this routine's runs wait on the viewer for, with
  * the way to their chats. A change to what the routine does ends these yeses:
  * then it says so, and they can be given again at once. Those who answer for
- * nothing here see nothing, but its maker, who's told who does.
+ * nothing here see nothing, but its maker, who's told who does. One with no
+ * agent (it calls a tool itself, or runs another routine) has none to let: it
+ * shows what waits, and its tool is let from there.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -46,19 +48,22 @@ export const routinePanelView = (item: Routine, ctx: ViewContext<ReactNode>): Re
   const owners = (desks ?? []).map((d) => d.owner);
   const names = namesIn(ctx, [...owners]);
   const waiting = (pending ?? []).filter((a) => a.origin && originKey(a.origin) === key);
-  const agents = agentsShown(ctx, [item.agent, ...waiting.map((a) => a.agent)]);
+  const own = item.agent;
+  const agents = agentsShown(ctx, [...own ? [own] : [], ...waiting.map((a) => a.agent)]);
   if (!desks || !grants || !pending || !agents) return null;
-  const named = (agent: string) => agents[agent]?.name || agent;
+  // What a routine's own tool asks, it asks by the routine's key.
+  const named = (agent: string) => agent === key ? item.name : agents[agent]?.name || agent;
   // Whom a computer's asks go to, when this routine runs: its maker, unless its owner keeps that.
   const answers = (d: Desk) => answererOf(d, item.by);
-  const mine = desks.filter((d) => answers(d) === me);
-  const others = item.by === me ? desks.filter((d) => answers(d) !== me) : [];
+  const mine = own ? desks.filter((d) => answers(d) === me) : [];
+  const others = own && item.by === me ? desks.filter((d) => answers(d) !== me) : [];
   if (!mine.length && !others.length && !waiting.length) return null;
   return (
     <>
       <style href="computers-web" precedence="pairz">{STYLE}</style>
       <Allowed
         routine={item}
+        agent={own ?? key}
         desks={mine}
         others={others.map((d) => ({
           id: d._id,
@@ -75,8 +80,10 @@ export const routinePanelView = (item: Routine, ctx: ViewContext<ReactNode>): Re
 };
 
 function Allowed(
-  { routine: r, desks, others, grants, waiting, named, call }: {
+  { routine: r, agent: own, desks, others, grants, waiting, named, call }: {
     routine: Routine;
+    /** Its agent, or its own key when it has none. */
+    agent: string;
     desks: Desk[];
     others: { id: string; computer: string; answers: string }[];
     grants: Grant[];
@@ -94,9 +101,9 @@ function Allowed(
     now.some((g) => g.on === desk && g.agent === agent && g.work === work);
   // Its own agent on each computer, and any other it has let (an agent its agent asked).
   const rows = [
-    ...desks.map((d) => ({ desk: d, agent: r.agent })),
+    ...desks.map((d) => ({ desk: d, agent: own })),
     ...desks.flatMap((d) =>
-      [...new Set(now.filter((g) => g.on === d._id && g.agent !== r.agent).map((g) => g.agent))]
+      [...new Set(now.filter((g) => g.on === d._id && g.agent !== own).map((g) => g.agent))]
         .map((agent) => ({ desk: d, agent }))
     ),
   ];
@@ -171,7 +178,7 @@ function Allowed(
               <fieldset key={`${desk._id}:${agent}`} className="routine-allowed-row">
                 <legend>
                   {desk.name ?? desk.computer}
-                  {agent === r.agent ? null : <small>{named(agent)}</small>}
+                  {agent === own ? null : <small>{named(agent)}</small>}
                 </legend>
                 <div className="routine-allowed-work">
                   {WORK.filter(({ work }) =>

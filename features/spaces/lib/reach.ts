@@ -33,7 +33,12 @@
  * conversation, and what its space lets its contacts read (a space it
  * draws on with `contacts: "read"`): what everyone it's shown to reaches,
  * never more. Work done as a person for them (`onBehalf`: a tool acting
- * as its agent's person, a routine as its maker) is narrowed the same way. A
+ * as its agent's person, a routine as its maker) is narrowed the same way.
+ * Work that something which happened started (the runtime's `byEvent`: a card
+ * moved, and a routine ran as its maker) reads no Personal space from
+ * elsewhere, and in its person's own it's narrowed as in any space: what
+ * starts it is anyone's to write there, and what it says is read there, so
+ * nothing written there gets a person's own notes said. A
  * person acting themselves isn't (they reach what they reach from any page),
  * nor is code acting as them for themselves, nor work that's nowhere in
  * particular.
@@ -45,7 +50,13 @@
  * so they're worked out once for every place it works. What's kept is
  * shared: callers never change a `Reach` they're given.
  */
-import { type Actor, onBehalf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
+import {
+  type Actor,
+  byEvent,
+  onBehalf,
+  type ReadContext,
+  whereOf,
+} from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { PERSONAL } from "./personal.ts";
 
@@ -198,6 +209,7 @@ export function reachKey(actor: Actor): string {
     actor.for && typeof actor.for === "object" ? reachKey(actor.for as Actor) : null,
     narrows(actor) ? whereOf(actor) ?? null : null,
     narrows(actor) ? threadOf(actor) ?? null : null,
+    narrows(actor) && byEvent(actor),
   ]);
 }
 
@@ -354,7 +366,7 @@ export async function coverOf(target: string, ctx: ReadContext): Promise<Set<str
  * what it draws on, with at most the verbs it draws on it with (its role
  * there), documents shared on their own where they live. In the
  * principal's own Personal space, all of it: nobody else sees what's said
- * there.
+ * there (but for work an event started: see the module's header).
  */
 async function narrowed(
   reach: Reach,
@@ -363,7 +375,7 @@ async function narrowed(
   actor: Actor,
   ctx: ReadContext,
 ): Promise<Reach> {
-  if (await personalOf(space, principal, ctx)) return reach;
+  if (!byEvent(actor) && await personalOf(space, principal, ctx)) return reach;
   const drawn = await reachOf({ kind: "space", id: space }, ctx);
   // Its person's own Personal space too, read only, wherever the work is: the person it works
   // for may ask for what's theirs anywhere (what it says of it there is theirs to answer for).
@@ -389,11 +401,12 @@ async function narrowed(
 /**
  * The Personal space of the person `actor`'s work is for: an agent's, or a
  * person's done for them (`onBehalf`), never a key's (a key reaches only its
- * space). Work for them reads it wherever it is, and what it says of it
- * there needs no yes: it's their own, said where they asked.
+ * space), nor work an event started (they didn't ask). Work for them reads it
+ * wherever it is, and what it says of it there needs no yes: it's their own,
+ * said where they asked.
  */
 export async function ownPersonalOf(actor: Actor, ctx: ReadContext): Promise<string | undefined> {
-  if (keyOf(actor) !== undefined) return undefined;
+  if (keyOf(actor) !== undefined || byEvent(actor)) return undefined;
   const principal = worksFor(actor) ?? actor;
   if (principal.kind !== "person") return undefined;
   const found = await ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({
