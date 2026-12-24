@@ -180,7 +180,7 @@ const started = (rt: Runtime, by: Actor, place?: string) =>
   rt.query<Started>("pluginStart.mine", place ? { in: place } : {}, { actor: by });
 
 const EVERYONE = { agents: ["abe", "kit", "zoe"], default: "zoe" };
-const TEAM = [{ agent: "zoe" }, { agent: "abe" }, { agent: "kit" }];
+const TEAM = ["zoe", "abe", "kit"];
 
 /** These features, where a space nobody works in is there before the plugin's record. */
 const early = (features: Feature[]) =>
@@ -266,7 +266,7 @@ for (const [name, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${name}: who runs the org takes a plugin's agent off its team and back, on the record`, async () => {
+  test(`${name}: who runs the org takes a plugin's agent off its team and back`, async () => {
     const rt = await open(make()(true), AFTER);
     try {
       await until(async () => (await record(rt))[0]?.state === "installed");
@@ -276,13 +276,7 @@ for (const [name, make] of Object.entries(stores)) {
       const refused = await rt.call("agent.delete", { agent: "abe" }, { actor: bob })
         .catch((error) => (error as { code?: string }).code);
       assertEquals(refused, "forbidden");
-      const alone = await rt.call("plugin.team", { agent: "abe", off: true }, { actor: ana })
-        .catch((error) => (error as { code?: string }).code);
-      assertEquals(alone, "forbidden", "only through the team's own Actions");
-
       await rt.call("agent.delete", { agent: "zoe" }, { actor: ana });
-      assertEquals((await record(rt))[0].team, [{ agent: "zoe", off: true }, ...TEAM.slice(1)]);
-      assertEquals(await all(rt, "agent"), [], "said in one place");
       const later = await spaceOf(rt, bob, "Later");
       for (const space of [launch, later]) {
         assertEquals(await roster(rt, space), { agents: ["abe", "kit"], default: "abe" });
@@ -292,14 +286,19 @@ for (const [name, make] of Object.entries(stores)) {
         (await rt.query<TeamPage>("agent.team", {}, { actor: bob })).agents
           .map(({ id, kind, off }) => [id, kind, off ?? false]);
       assertEquals(await page(), [
-        ["zoe", "app", true],
+        ["zoe", "changed", true],
         ["abe", "app", false],
         ["kit", "app", false],
       ]);
       assertEquals((await started(rt, bob)).plugins[0].agents.map((a) => a.id), ["abe", "kit"]);
 
+      // Whatever becomes of the plugin.
+      for (const action of ["plugin.remove", "plugin.install"]) {
+        await rt.call(action, { plugin: "crew", space: "*" }, { actor: ana });
+      }
+      assertEquals(await roster(rt, launch), { agents: ["abe", "kit"], default: "abe" });
+
       await rt.call("agent.restore", { agent: "zoe" }, { actor: ana });
-      assertEquals((await record(rt))[0].team, TEAM);
       assertEquals((await roster(rt, launch)).agents, EVERYONE.agents);
       assertEquals(await roster(rt, await spaceOf(rt, bob, "Latest")), EVERYONE);
       // The org's own version of it goes, and it works where it did.
@@ -341,15 +340,14 @@ for (const [name, make] of Object.entries(stores)) {
     rt = await open(store(), AFTER);
     try {
       await rt.idle();
-      const team = [...TEAM.slice(0, 2), { agent: "kit", off: true }];
       assertEquals(await record(rt), [
-        { _id: "crew@org", state: "installed", team, space: "*", by: "system" },
+        { _id: "crew@org", state: "installed", team: TEAM, space: "*", by: "system" },
       ]);
       assertEquals(await seen(), was, "not a space, a member, a chat or a message changed");
       const kept = await all(rt, "agent");
       assertEquals(
         kept.map((doc) => [doc._id, doc.description, doc.off]).sort(),
-        [["abe", "Ours.", undefined], ["kit", "Ask Kit.", undefined]],
+        [["abe", "Ours.", undefined], ["kit", "Ask Kit.", true]],
       );
       const now = { agents: ["abe", "zoe"], default: "zoe" };
       assertEquals([await roster(rt, launch), await roster(rt, mine)], [now, now]);
@@ -394,10 +392,6 @@ for (const [name, make] of Object.entries(stores)) {
     rt = await open(store(true), [...base, plugins, both]);
     try {
       await rt.idle();
-      assertEquals((await record(rt))[0].team!.filter((one) => one.off), [{
-        agent: "kit",
-        off: true,
-      }]);
       assertEquals((await roster(rt, await spaceOf(rt, ana))).agents, ["abe", "zoe"]);
       await rt.call("agent.restore", { agent: "kit" }, { actor: ana });
       assertEquals(await roster(rt, await spaceOf(rt, ana, "Next")), EVERYONE);

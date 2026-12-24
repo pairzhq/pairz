@@ -14,7 +14,6 @@
  * new orgs start with in `pluginDefaults`.
  */
 import type { Formula } from "./lib/manifest.ts";
-import type { Teammate } from "pairz/features/spaces/contract";
 import type { KindName } from "./lib/kinds/kind.ts";
 import type { Plugin } from "./lib/plugin.ts";
 import type { Difference } from "./lib/differ.ts";
@@ -77,9 +76,9 @@ export type Install = {
   under?: string;
   /**
    * The whole org's: the app's agents it brings to every space, the one to
-   * talk to first first, and those the org took off its team.
+   * talk to first first.
    */
-  team?: Teammate[];
+  team?: string[];
   at: string;
   installed?: string;
   updated?: string;

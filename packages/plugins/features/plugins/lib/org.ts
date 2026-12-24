@@ -6,13 +6,12 @@
  * space's that hangs from the org's (`under`).
  *
  * The agents it brings work in every space, and join new ones. Its record's
- * `team` says which of the app's, in order, and those the org took off;
- * spaces reads it as it makes a space (its `orgTeams` resource), so an
+ * `team` says which of the app's, in order; spaces reads it as it makes a space (its `orgTeams` resource), so an
  * install only brings the spaces there are up to it (kinds/uses.ts). And,
  * wherever a plugin is, who answers new chats.
  */
 import type { Context } from "pairz";
-import { ORG, type Teammate } from "pairz/features/spaces/contract";
+import { ORG } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import { KINDS } from "./kinds.ts";
 import type { Plugin } from "./plugin.ts";
@@ -43,15 +42,9 @@ export async function putAway(ctx: Context, spaces: string[]): Promise<Set<strin
   return new Set(found.filter((space) => space.archived).map((space) => space._id));
 }
 
-/** The app's agents it brings to every space, the one to talk to first first; `before`: as the org had them. */
-export function teamFrom(
-  { manifest: { uses = [], answers } }: Plugin,
-  before: Teammate[] = [],
-): Teammate[] {
-  const first = uses.filter((agent) => agent === answers);
-  return [...first, ...uses.filter((agent) => agent !== answers)]
-    .map((agent) => before.find((one) => one.agent === agent) ?? { agent });
-}
+/** The app's agents it brings to every space, the one to talk to first first. */
+export const teamFrom = ({ manifest: { uses = [], answers } }: Plugin): string[] =>
+  [...uses].sort((a, b) => Number(b === answers) - Number(a === answers));
 
 /**
  * The agent the plugin says to talk to first (`answers`) answers new chats

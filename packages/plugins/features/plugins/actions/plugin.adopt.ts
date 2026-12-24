@@ -5,18 +5,13 @@
  * the release that makes the app's own agents a plugin (its `uses`): the app
  * lists it in its `upgrades`, so it runs once in each org from before, and
  * never in a new one, which starts with the plugin by itself.
- *
- * What says an agent is off moves with it, from the org's document of it to
- * the record: one place says so, whatever the agent. One the app still brings
- * by itself too (a default of its) is off where both say it is: its document
- * goes on saying so.
  */
-import { type Context, defineAction, invalid } from "pairz";
-import { broughtTo, ORG } from "pairz/features/spaces/contract";
-import type { Install, PluginDefaults } from "../contract.ts";
+import { defineAction, invalid } from "pairz";
+import { ORG } from "pairz/features/spaces/contract";
+import type { PluginDefaults } from "../contract.ts";
 import { pluginsOf } from "../lib/offered.ts";
 import { byOf, teamFrom } from "../lib/org.ts";
-import { digestOf, hashOf, installId } from "../lib/record.ts";
+import { digestOf, hashOf, installId, installsOf } from "../lib/record.ts";
 import { before } from "../lib/start.ts";
 import { termsOf } from "../lib/terms.ts";
 
@@ -52,12 +47,8 @@ export default defineAction({
     };
     const digest = await digestOf(plugin);
     const at = new Date().toISOString();
-    const off = await system.transaction(async (tx) => {
-      const installs = tx.db.collection<Install>("pluginInstall");
-      if (await installs.findOne({ _id })) return [];
-      const documents = agentsIn(system) ? tx.db.collection("agent") : undefined;
-      const mine = { _id: { $in: uses }, in: ORG, off: true };
-      const off = (await documents?.find(mine) ?? []).map((doc) => String(doc._id));
+    const installs = installsOf(system);
+    if (!await installs.findOne({ _id })) {
       await installs.insertOne({
         _id,
         plugin: manifest.name,
@@ -71,22 +62,12 @@ export default defineAction({
         parts: { uses: Object.fromEntries(uses.map((agent) => [agent, agent])) },
         ...written,
         found: {},
-        team: teamFrom(plugin).map((one) => off.includes(one.agent) ? { ...one, off: true } : one),
+        team: teamFrom(plugin),
         at,
         installed: at,
       });
-      const still = (await broughtTo(tx.db, ctx)).filter((one) => one.document)
-        .map((one) => one.agent);
-      await documents?.updateMany(
-        { ...mine, _id: { $in: uses.filter((agent) => !still.includes(agent)) } },
-        { $unset: { off: "" } },
-      );
-      return off;
-    });
+    }
     await before(ctx);
-    return { install: _id, off };
+    return { install: _id };
   },
 });
-
-/** Whether people make agents here (`@pairz/team`), so an org may have taken one of the app's off. */
-const agentsIn = (ctx: Context): boolean => !!ctx.describe().collections.agent;

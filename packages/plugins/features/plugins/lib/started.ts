@@ -6,7 +6,7 @@
  */
 import type { Context } from "pairz";
 import type { Team } from "pairz/features/chat/contract";
-import { may, ORG } from "pairz/features/spaces/contract";
+import { broughtTo, may, ORG } from "pairz/features/spaces/contract";
 import type { Install, Started } from "../contract.ts";
 import { startOf } from "./install.ts";
 import { changes, pluginsOf } from "./offered.ts";
@@ -14,9 +14,9 @@ import { installsIn } from "./record.ts";
 import { headOf, listed } from "./shown.ts";
 import { startsOf } from "./start.ts";
 
-/** The agents a plugin brought, by their ids, but those the org took off. */
+/** The agents a plugin brought, by their ids. */
 const broughtBy = ({ team, parts }: Install): string[] => [
-  ...(team?.filter((one) => !one.off).map((one) => one.agent) ?? Object.values(parts.uses ?? {})),
+  ...(team ?? Object.values(parts.uses ?? {})),
   ...Object.values(parts.agents ?? {}),
 ];
 
@@ -29,6 +29,7 @@ export async function started(ctx: Context, space?: string): Promise<Started> {
     ...(there ? await installsIn(system, { space: there, plugin: began!.plugin }) : []),
     ...await installsIn(system, { space: ORG }, { sort: { at: 1 } }),
   ].filter((one) => !one.under);
+  const off = (await broughtTo(system.db, ctx)).flatMap((one) => one.off ? [one.agent] : []);
   const names = [...new Set(records.flatMap(broughtBy))];
   const { agents } = await ctx.db.collection("thread").query<Team>("agents", { names });
   const plugins: Started["plugins"] = await Promise.all(records.map(async (record) => {
@@ -39,7 +40,7 @@ export async function started(ctx: Context, space?: string): Promise<Started> {
       title: record.title,
       ...(plugin ? headOf(plugin) : {}),
       ...(began?.plugin === record.plugin && began.partner ? { from: began.partner } : {}),
-      agents: broughtBy(record).filter((id) => agents[id]).map((id) => {
+      agents: broughtBy(record).filter((id) => agents[id] && !off.includes(id)).map((id) => {
         const { name = id[0].toUpperCase() + id.slice(1), icon, description } = agents[id];
         return { id, name, ...(icon ? { icon } : {}), ...(description ? { description } : {}) };
       }),

@@ -5,9 +5,8 @@
  * org's team, the first answering its new chats (the space's `agent`): the
  * app's default agents (its `agents` resource's), those something installed
  * for the whole org brings (the `orgTeams` resource: a plugin), but the ones
- * the org took off, then the org's own agents (`in: "*"`). Which are off is
- * kept with what brings them: for a default agent, on the org's document of
- * that name (`in: "*"`, `off`); for a plugin's, on its install record.
+ * the org took off (its document of that name, `in: "*"`, `off`), then the
+ * org's own agents (`in: "*"`).
  * Agents people make are documents (the `shared` resource marks their
  * collection `member: "agent"`): a manager adds one they've met (where it
  * belongs, or works in a space they reach), or one the app declares.
@@ -29,21 +28,12 @@ type Declared = Record<string, { default?: boolean; outside?: boolean }>;
  * An `orgTeams` resource: who else brings agents to the org's team, by name.
  * `collection` keeps a document for each thing that does, the whole org's
  * (`space: "*"`), whose `team` lists its agents, the one to answer new chats
- * first. `set` is the Action that takes one off or puts it back
- * (`{ agent, off }`), for who runs the org: it writes that list and nothing
- * else.
+ * first.
  */
-export type OrgTeam = { collection: string; set: string };
+export type OrgTeam = { collection: string };
 
-/** An agent on the org's team, as what brings it says; `off`, the org took it off. */
-export type Teammate = { agent: string; off?: boolean };
-
-/**
- * One of the agents brought to the org's team: whether it's off it, and what
- * says so, everything that brings it: the org's own document of an app's
- * default agent (`document`), and the `set` Actions of the rest.
- */
-export type Brought = { agent: string; off: boolean; document?: true; set: string[] };
+/** One of the agents brought to the org's team, and whether the org took it off. */
+export type Brought = { agent: string; off: boolean };
 
 /**
  * The app's agents that join new spaces by themselves: its defaults, or the
@@ -68,37 +58,32 @@ type OrgAgent = {
 
 /**
  * The agents the app and what's installed for the whole org bring to its
- * team, in order, those it took off among them. One that several bring is on
- * the team while any of them has it there. `db` reads as the system.
+ * team, in order, those it took off among them (its own document of one says
+ * so: `in: "*"`, `off`). `db` reads as the system.
  */
 export async function broughtTo(
   db: Pick<TransactionScope["db"], "collection">,
   ctx: Pick<Context, "resources">,
 ): Promise<Brought[]> {
-  const team = new Map<string, Brought>();
-  const bring = ({ agent, off = false }: Teammate, set?: string) => {
-    const before = team.get(agent);
-    const sets = [...before?.set ?? [], ...(set ? [set] : [])];
-    team.set(agent, {
-      agent,
-      off: off && (before?.off ?? true),
-      ...(before?.document || !set ? { document: true as const } : {}),
-      set: [...new Set(sets)],
-    });
-  };
-  const starting = startingAgents(ctx);
-  const documents = backing(ctx, "agent");
-  const off = starting.length && documents
-    ? (await db.collection<OrgAgent>(documents).find({ in: ORG, off: true })).map((a) => a._id)
-    : [];
-  for (const agent of starting) bring({ agent, off: off.includes(agent) });
+  const brought = startingAgents(ctx);
   const others = (ctx.resources.orgTeams ?? {}) as Record<string, OrgTeam | null>;
   for (const other of Object.values(others).filter((one) => one !== null)) {
-    const kept = await db.collection<{ team?: Teammate[] }>(other.collection)
+    const kept = await db.collection<{ team?: string[] }>(other.collection)
       .find({ space: ORG }, { sort: { at: 1 } });
-    for (const one of kept.flatMap((doc) => doc.team ?? [])) bring(one, other.set);
+    brought.push(...kept.flatMap((doc) => doc.team ?? []));
   }
-  return [...team.values()];
+  const documents = brought.length ? backing(ctx, "agent") : undefined;
+  const off = documents
+    ? (await db.collection<OrgAgent>(documents).find({ in: ORG, off: true })).map((a) => a._id)
+    : [];
+  return [...new Set(brought)].map((agent) => ({ agent, off: off.includes(agent) }));
+}
+
+/** Whether the org took one off its team. */
+export async function takenOff(ctx: Context, agent: string): Promise<boolean> {
+  const documents = backing(ctx, "agent");
+  const mine = { _id: agent, in: ORG, off: true };
+  return !!documents && !!await ctx.as().db.collection<OrgAgent>(documents).findOne(mine);
 }
 
 /** The org's team: the agents that join its new spaces, those brought first, then the org's own, oldest first. */

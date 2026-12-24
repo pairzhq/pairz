@@ -6,7 +6,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
-import { mustFit, unseat } from "./agents.ts";
+import { mustFit, takenOff, unseat } from "./agents.ts";
 import { must } from "./can.ts";
 import { appsOwn, endAt } from "./members.ts";
 import { PERSONAL } from "./personal.ts";
@@ -26,12 +26,14 @@ export const joinSpace = (ctx: Context, space: string, agent: string): Promise<u
     });
 
 /**
- * The agent joins every space in use it isn't in, in one write: whether they
- * run the org, and so manage each, is asked once.
+ * The agent joins every space in use it isn't in, in one write, but one the
+ * org took off its team: whether they run the org, and so manage each, is
+ * asked once.
  */
 export async function joinEverywhere(ctx: Context, agent: string): Promise<void> {
   if (!ctx.resources.roster) return;
   await must(ctx, "manage", ORG, "Only the org's owners and admins change its team.");
+  if (await takenOff(ctx, agent)) return;
   const spaces = await ctx.db.collection("space").find({ archived: { $exists: false } });
   await mustFit(ctx, agent, spaces.find(({ kind }) => kind === PERSONAL));
   const member = `agent:${agent}`;

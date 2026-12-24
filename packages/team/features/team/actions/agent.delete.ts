@@ -8,7 +8,7 @@ import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
 import { leaveEverywhere, ORG } from "pairz/features/spaces/contract";
 import type { AgentDoc } from "../collections/agent.ts";
-import { forbidden, runsTeam, setOff } from "../lib/agents.ts";
+import { forbidden, runsTeam, takeOff } from "../lib/agents.ts";
 
 export default defineAction({
   description:
@@ -19,7 +19,7 @@ export default defineAction({
     if (agentsOf(ctx)[input.agent]) {
       // One of the app's: off the org's team, as the org had it.
       await runsTeam(ctx);
-      await setOff(ctx, input.agent, true);
+      await takeOff(ctx, input.agent);
       await leaveEverywhere(ctx, input.agent);
       return { off: input.agent };
     }

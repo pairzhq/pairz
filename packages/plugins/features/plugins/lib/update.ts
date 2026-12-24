@@ -178,7 +178,7 @@ export async function updating(
     );
   }
   const now = { version, title, digest, agreed, updated: new Date().toISOString() };
-  if (record.team) record.team = teamFrom(plugin, record.team);
+  if (record.team) record.team = teamFrom(plugin);
   await settle(ctx, plugin, Object.assign(record, now), { take });
   await save(ctx, record);
   for (const one of await inUse(ctx, record)) {

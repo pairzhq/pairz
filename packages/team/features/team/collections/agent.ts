@@ -10,8 +10,7 @@
  * one with the name of one of the app's agents is the org's version of it
  * (what the org changed of it: of its tools, only those added and taken
  * away, `{ add, remove }`, so tools the app adds later reach it), and `off`
- * there, the org took it off its team (one of the app's defaults: one a
- * plugin brought is off on its install record). One the org made can work `like` one
+ * there, the org took it off its team. One the org made can work `like` one
  * of the app's agents: it takes that one's model, where the app chooses
  * models (tiers).
  *
@@ -57,7 +56,7 @@ interface AgentFields {
   icon?: string;
   // Where it was made: who manage that space change it; `*`, the org's own.
   in?: string;
-  // One of the app's defaults the org took off its team (on the org's version of it).
+  // One of the app's the org took off its team (on the org's version of it).
   off?: boolean;
   // One of the app's agents whose model it takes, where the app chooses models.
   like?: string;

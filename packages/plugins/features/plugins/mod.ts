@@ -20,7 +20,6 @@ import actionPluginRenew from "./actions/plugin.renew.ts";
 import actionPluginSearch from "./actions/plugin.search.ts";
 import actionPluginStart from "./actions/plugin.start.ts";
 import actionPluginStarted from "./actions/plugin.started.ts";
-import actionPluginTeam from "./actions/plugin.team.ts";
 import actionPluginTools from "./actions/plugin.tools.ts";
 import actionPluginUpdate from "./actions/plugin.update.ts";
 import collectionPluginCopy from "./collections/pluginCopy.ts";
@@ -472,26 +471,6 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "plugin.team": {
-      ...actionPluginTeam,
-      input: {
-        "type": "object",
-        "properties": {
-          "agent": {
-            "type": "string",
-            "minLength": 1
-          },
-          "off": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "agent",
-          "off"
-        ],
-        "additionalProperties": false
-      },
-    },
     "plugin.tools": {
       ...actionPluginTools,
       input: {
@@ -689,18 +668,7 @@ export const plugins: Feature = defineFeature({
           "team": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "agent": {
-                  "type": "string"
-                },
-                "off": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "agent"
-              ]
+              "type": "string"
             }
           },
           "title": {

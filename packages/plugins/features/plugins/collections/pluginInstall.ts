@@ -9,7 +9,7 @@
  * only these Actions read: a hash of a price that says what it costs the
  * business tells it to whoever tries enough of them. The whole org's
  * say which agents join its new spaces (`team`, which spaces reads: its
- * `orgTeams` resource), and which of them the org took off.
+ * `orgTeams` resource).
  */
 import { defineCollection, type Infer } from "pairz";
 import type { SCOPE, STATE } from "../lib/state.ts";
@@ -39,8 +39,8 @@ interface InstallFields {
   found: Record<string, unknown>;
   // A space's, of a plugin the whole org has: that install, which keeps what's kept once.
   under?: string;
-  // The whole org's: the agents it brings to every space, `{ agent, off? }`, in order.
-  team?: { agent: string; off?: boolean; [field: string]: unknown }[];
+  // The whole org's: the agents it brings to every space, in order.
+  team?: string[];
   at: string;
   installed?: string;
   updated?: string;

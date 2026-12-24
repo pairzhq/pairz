@@ -346,8 +346,10 @@ agents still work there, at the usual price.
   itself, the org's install is refused, and says which. Once the org has it, a space turns on the
   org's.
 
-The record says which agents are on the org's team (`team`). When the org's owners take one off
-(`agent.delete`), that's kept there, and `agent.restore` puts it back.
+The record says which of the app's agents the plugin brings to the org's team (`team`). When the
+org's owners take one off (`agent.delete`), the org's own document of that agent says so, as for any
+agent of the app's. It stays off if the plugin is taken away and installed again, until
+`agent.restore` or `agent.reset` puts it back.
 
 In a front end, `pluginsWeb` adds Plugins to the org's page, for its owners and admins.
 
