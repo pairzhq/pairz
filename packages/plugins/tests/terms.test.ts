@@ -58,9 +58,32 @@ test("another version asks for what it reaches past the last one, and for nothin
       { name: "t", url: "https://t.example.com", tools: ["ask"] },
     ],
     events: ["card.deleted"],
+    starts: ["Go"],
     charges: [],
     usual: [],
   });
+});
+
+test("a routine that starts more often, or on more, asks; so does one account for everyone", async () => {
+  const daily = { name: "Sum up", schedule: { kind: "daily", time: "09:00" } };
+  const had = saying({ routines: [daily] });
+  assertEquals(await asks(saying({ routines: [{ ...daily, text: "Shorter." }] }), had), undefined);
+  assertEquals(await asks(saying({ routines: [] }), had), undefined);
+  const hourly = { ...daily, schedule: { kind: "hours", every: 1 } };
+  assertEquals((await asks(saying({ routines: [hourly] }), had))!.starts, ["Sum up"]);
+  // The same event, of any column now and not of one.
+  const entering = (where: unknown) => ({
+    name: "Go",
+    schedule: { kind: "event", on: "card.updated", where },
+  });
+  const one = saying({ routines: [entering({ "doc.board": "b", "doc.column": "done" })] });
+  const any = await asks(saying({ routines: [entering({ "doc.board": "b" })] }), one);
+  assertEquals([any!.events, any!.starts], [[], ["Go"]]);
+
+  const reached = { name: "s", url: "https://s.example.com", tools: ["find"] };
+  const shared = await asks(saying({ integrations: [{ ...reached, mode: "space" }] }));
+  assertEquals(shared!.integrations, [{ ...reached, mode: "space" }]);
+  assertEquals(await asks(saying({ integrations: [{ ...reached, mode: "each" }] })), undefined);
 });
 
 test("a price asks when it's new, higher, another formula, for other things, or moved", async () => {

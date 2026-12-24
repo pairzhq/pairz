@@ -116,7 +116,13 @@ export type Charge = {
 };
 
 /** An outside service a plugin reaches: its address, and the tools it's asked for. */
-export type Reached = { name: string; url: string; tools: string[] };
+export type Reached = {
+  name: string;
+  url: string;
+  tools: string[];
+  /** Who signs in: one account for everyone (`space`), or nobody (`none`); each person, unless said. */
+  mode?: "each" | "space" | "none";
+};
 
 /** What a plugin reaches and charges, as someone says yes to it. */
 export type Terms = {
@@ -126,12 +132,16 @@ export type Terms = {
   integrations: Reached[];
   /** The events that start its routines. */
   events: string[];
+  /** Its routines, each with a hash of when it starts. */
+  starts: { name: string; when: string }[];
   /** `rule`: a hash of all else that says what it's for, and how much. */
   charges: (Charge & { rule: string })[];
 };
 
 /** What another version reaches or charges past what was agreed to: someone says yes to it. */
-export type Asks = Omit<Terms, "charges"> & {
+export type Asks = Omit<Terms, "charges" | "starts"> & {
+  /** Its routines, by name, that would start at other times or on other things. */
+  starts: string[];
   /** Prices that are new, or not what they were. */
   charges: { now: Charge; before?: Charge }[];
   /** Prices of its agents' work that go, which leaves it at the usual price. */

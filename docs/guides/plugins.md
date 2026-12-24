@@ -256,9 +256,9 @@ await runtime.call("plugin.update", { plugin: "reviews", space }, { actor: ana }
 - **A board only gains.** New columns, fields and options are added where the plugin says, whoever
   changed the board. Nothing is taken off it, and one its people took off stays off.
 - **More access, or a price, asks first.** A version that uses another tool, brings another of the
-  app's agents, reaches another service or more of its tools, starts routines on another event, or
-  has a price that's new or higher, is refused with the code `needs_confirm` and a list of what it
-  asks. Nothing changes until someone says yes to that version by its number:
+  app's agents, reaches another service, more of its tools or with one account for everyone, starts a
+  routine on another event or at other times, or has a price that's new or higher, is refused with
+  the code `needs_confirm` and a list of what it asks. Nothing changes until someone says yes to that version by its number:
   `{ plugin, space, confirm: "2.0.0" }`. A lower price asks nothing. One that drops the price of its
   agents' work does ask: the usual price is what's left.
 - **Prices change for what happens from then on.** What was charged isn't changed, and a rule keeps

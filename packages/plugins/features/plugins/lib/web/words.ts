@@ -101,6 +101,7 @@ export const PHRASES = {
   asksMore: "It asks for more than before",
   asksService: "{service}: {tools}",
   asksUses: "It uses {things}",
+  asksStarts: "Its routine “{name}” starts at other times, or on other things",
   asksPrice: "{name}: {price}. It was {before}",
   asksNewPrice: "{name}: {price}. It's new",
   asksUsual: "{name}: the usual price from now on",

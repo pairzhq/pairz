@@ -44,9 +44,17 @@ export async function termsOf(plugin: Plugin): Promise<Terms> {
   return {
     tools: toolsUsed(plugin),
     agents: each(uses),
-    integrations: integrations.map(({ name, url, tools }) => ({ name, url, tools })),
+    integrations: integrations.map(({ name, url, tools, mode }) => ({
+      name,
+      url,
+      tools,
+      ...(mode && mode !== "each" ? { mode } : {}),
+    })),
     events: each(
       routines.flatMap(({ schedule }) => [schedule.on ?? []].flat() as string[]),
+    ),
+    starts: await Promise.all(
+      routines.map(async ({ name, schedule }) => ({ name, when: await hashOf(schedule) })),
     ),
     charges: await Promise.all(
       prices.filter(charging).map(async (rule) => {
@@ -65,11 +73,16 @@ export async function termsOf(plugin: Plugin): Promise<Terms> {
 /** What `now` reaches or charges past what was agreed; none when there's nothing to ask. */
 export function asksOf(agreed: Terms, now: Terms): Asks | undefined {
   const more = (had: string[], has: string[]) => has.filter((one) => !had.includes(one));
-  const integrations = now.integrations.flatMap(({ name, url, tools }) => {
+  const integrations = now.integrations.flatMap(({ name, url, tools, mode }) => {
     const before = agreed.integrations.find((one) => one.url === url);
-    const added = more(before?.tools ?? [], tools);
-    return added.length ? [{ name, url, tools: added }] : [];
+    // One account for everyone, where each person had their own, reaches more with every tool.
+    const added = mode && mode !== before?.mode ? tools : more(before?.tools ?? [], tools);
+    return added.length ? [{ name, url, tools: added, ...(mode ? { mode } : {}) }] : [];
   });
+  // One that's on would run more often, or on more than it did; a new one arrives paused.
+  const starts = now.starts.filter((one) =>
+    agreed.starts.some((had) => had.name === one.name && had.when !== one.when)
+  ).map(({ name }) => name);
 
   const bare = ({ rule: _, ...charge }: Terms["charges"][number]): Charge => charge;
   const kept = now.charges.filter((one) => agreed.charges.some((had) => had.name === one.name));
@@ -96,6 +109,7 @@ export function asksOf(agreed: Terms, now: Terms): Asks | undefined {
     agents: more(agreed.agents, now.agents),
     integrations,
     events: more(agreed.events, now.events),
+    starts,
     charges,
     usual,
   };
@@ -111,6 +125,7 @@ export function asksSaid(asks: Asks): string {
     ...asks.agents.map((agent) => `it brings the agent ${agent}`),
     ...asks.integrations.map(({ url, tools }) => `it reaches ${url} (${tools.join(", ")})`),
     ...asks.events.map((event) => `${event} starts a routine of its`),
+    ...asks.starts.map((name) => `its routine “${name}” starts at other times, or on other things`),
     ...asks.charges.map(({ now, before }) =>
       `${before ? "it changes a price" : "it has a new price"}: ${priced(now)}`
     ),

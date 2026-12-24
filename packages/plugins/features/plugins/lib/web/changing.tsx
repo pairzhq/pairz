@@ -33,6 +33,7 @@ function Asked({ asks, shown }: { asks: Asks; shown: Shown }): ReactNode {
           <li key={url}>{say("asksService", { service: url, tools: formatList(tools) })}</li>
         ))}
         {more.length ? <li>{say("asksUses", { things: formatList(more) })}</li> : null}
+        {asks.starts.map((name) => <li key={name}>{say("asksStarts", { name })}</li>)}
         {asks.charges.map(({ now, before }) => (
           <li key={now.name}>
             {before

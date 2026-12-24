@@ -20,6 +20,7 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.asksNewPrice` | {name}: {price}. It's new |
 | `plugins.asksPrice` | {name}: {price}. It was {before} |
 | `plugins.asksService` | {service}: {tools} |
+| `plugins.asksStarts` | Its routine “{name}” starts at other times, or on other things |
 | `plugins.asksUses` | It uses {things} |
 | `plugins.asksUsual` | {name}: the usual price from now on |
 | `plugins.atMost` | at most {max} |

@@ -102,6 +102,7 @@ const UPDATE: Update = {
     agents: [],
     integrations: [{ name: "s", url: "https://s.example.com/mcp", tools: ["find"] }],
     events: [],
+    starts: [],
     charges: [
       { now: { name: "d", title: "Dd", price: 2, per: "event" }, before: charge(1) },
       { now: { name: "n", title: "Nn", price: 3, per: "once" } },

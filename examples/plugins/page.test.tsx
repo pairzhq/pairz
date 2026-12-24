@@ -65,7 +65,7 @@ const stopped: Install = {
   parts: { boards: { jobs: "b1" }, agents: { reader: "reader" } },
   hashes: {},
   said: {},
-  agreed: { tools: [], agents: [], integrations: [], events: [], charges: [] },
+  agreed: { tools: [], agents: [], integrations: [], events: [], starts: [], charges: [] },
   found: {},
   tried: {},
   rev: 3,
@@ -208,6 +208,7 @@ test("another version: what it asks past the last one, a yes by its number, and 
             agents: [],
             integrations: [],
             events: [],
+            starts: [],
             charges: [{
               now: { name: "done", title: "A finished review", price: 6, per: "once" },
               before: { name: "done", title: "A finished review", price: 5, per: "once" },

@@ -100,6 +100,7 @@ export default {
   "plugins.asksMore": "Pede mais do que antes",
   "plugins.asksService": "{service}: {tools}",
   "plugins.asksUses": "Usa {things}",
+  "plugins.asksStarts": "A rotina “{name}” começa em outros horários, ou por outros motivos",
   "plugins.asksPrice": "{name}: {price}. Era {before}",
   "plugins.asksNewPrice": "{name}: {price}. É novo",
   "plugins.asksUsual": "{name}: o preço normal a partir de agora",
