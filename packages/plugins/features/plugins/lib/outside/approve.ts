@@ -13,6 +13,7 @@ import { problemsSaid } from "../check.ts";
 import { problemsOf } from "../install.ts";
 import { notThere } from "../offered.ts";
 import { byOf } from "../org.ts";
+import { mustBeOn } from "./bring.ts";
 import { refused } from "./get.ts";
 import { filesIn, importsOf, picked, tidy } from "./imports.ts";
 import { outsidePlugin } from "./source.ts";
@@ -53,6 +54,7 @@ export async function importFor(ctx: Context, id: string): Promise<{
 
 /** The same, for a step only those who decide take. */
 export async function deciding(ctx: Context, id: string): Promise<Import> {
+  mustBeOn(ctx);
   const { record, approves } = await importFor(ctx, id);
   if (!approves) {
     throw forbidden("Only the org's owners and admins approve plugins from outside.");

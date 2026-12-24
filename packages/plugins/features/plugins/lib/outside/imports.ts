@@ -11,6 +11,7 @@ import { ORG } from "pairz/features/spaces/contract";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
 import type { Plugin } from "../plugin.ts";
 import { hashOf, installsOf } from "../record.ts";
+import { settingsOf } from "./get.ts";
 import { outsidePlugin } from "./source.ts";
 
 type Files = Record<string, string>;
@@ -113,7 +114,8 @@ export async function pluginFrom(
  * One its source took down goes on where it's installed, and isn't installed any more.
  */
 export async function brought(ctx: Context, space: string, name?: string): Promise<Plugin[]> {
-  if (space === ORG) return [];
+  // Turned off, none is offered: those that are installed only go.
+  if (space === ORG || !settingsOf(ctx)) return [];
   const records = await importsOf(ctx).find({ space, ...(name ? { plugin: name } : {}) });
   const there = records.some((one) => one.gone)
     ? (await installsOf(ctx.as()).find({ space, state: { $ne: "removed" } })).map(({ _id }) => _id)

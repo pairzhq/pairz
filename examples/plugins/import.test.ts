@@ -418,18 +418,21 @@ test("a registry's server: its tools by name, one it adds waits, and one taken d
 test("where nobody runs the org, who manages the space decides; off, nothing is brought", async () => {
   const web = standin();
   web.repos["acme/kit"] = { id: 1, refs: { main: KIT } };
-  const run = (imports?: Record<string, unknown>) =>
-    createRuntime({
-      store: stores.memory()() as never,
+  const open = stores.sqlite();
+  const run = async (imports?: Record<string, unknown>) =>
+    await createRuntime({
+      store: await open("again"),
       fetch: web.fetch,
       features: [...features, app, reading, ...(imports ? [setting(imports)] : [])],
     });
   const rt = await run(web.imports);
+  let there!: { id: string; digest: string; plugin: string; space: string };
   try {
     const space = await spaceOf(rt, bob);
     const { bring, imported, approve } = calls(rt);
-    const { import: id } = await bring({ address: "acme/kit", space }, bob);
+    const { import: id, plugin } = await bring({ address: "acme/kit", space }, bob);
     const { waiting, approves } = await imported({ import: id }, bob);
+    there = { id, digest: waiting!.digest, plugin, space };
     assertEquals(approves, true);
     await approve({ import: id, digest: waiting!.digest }, bob);
     assertEquals(await code(bring({ address: "acme/kit", space: "*" }, bob)), "invalid");
@@ -463,6 +466,11 @@ test("where nobody runs the org, who manages the space decides; off, nothing is 
       approves: true,
       imports: [],
     });
+    // Turned off later, what was approved before isn't there to install, nor approved again.
+    const { id, digest, plugin, space: old } = there;
+    assertEquals(await calls(off).list(old, bob), []);
+    assertEquals(await code(install(off, old, { plugin }, bob)), "not_found");
+    assertEquals(await code(calls(off).approve({ import: id, digest }, bob)), "off");
   } finally {
     await off.close();
   }
