@@ -1,5 +1,38 @@
 ## Unreleased
 
+### Changed
+
+- **A routine that others start does no more for its maker than they asked for.** A run its maker
+  didn't start, or of a routine someone else changed since, goes without the maker's Personal space
+  and own connected apps, as one an event starts does. Its page says so. An approval answered later,
+  a hand-over and the end of a job keep to the same.
+- **A card's words never become a command.** An input of a tool may be `literal`: a routine can't
+  fill it from a card (`{card.title}`). The terminal's, a job's and the browser's own are.
+- **Another version of a plugin also asks before** its routines start more often or on more, or an
+  integration goes from each person's account to one for everyone (`plugin.get`'s `asks.starts`).
+- **No space of a new org starts with nobody to answer** (`@pairz/plugins`). Where a partner's
+  plugin is only for a space, the app's own default is installed for the whole org beside it.
+
+### Fixed
+
+- **Removing a plugin takes everything an install that stopped had made,** its prices first. A price
+  rule made just before it stopped stayed, and went on charging. Two people installing, updating or
+  removing at once take nothing away from each other.
+- **Reading a plugin's files touches no object but its own.** A folder called `__proto__` or
+  `constructor` changed the process's own objects. Nesting has a limit, and a name that can't be
+  used or a schedule that can't be is said before anything is made.
+- **An agent the org took off its team stays off** when `plugin.adopt` runs and the app still brings
+  it by itself.
+- **PostgreSQL: commits at the same moment no longer deadlock** on the positions they save.
+
+### What breaks for apps
+
+- An API key can't make, change or schedule a routine: a person does, signed in.
+- `agreed`, `hashes`, `said` and `tried` of a `pluginInstall` are private: a query doesn't answer
+  them. `plugin.get` says what it charges.
+
+## Unreleased
+
 ### Added
 
 - **`read_page` can check a page, not only read it.** With `details: true` it also gives the page's

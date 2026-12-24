@@ -58,7 +58,7 @@ async function clear(
       // What an install that stopped had made, and hadn't said so.
       for (const [key, tried] of Object.entries(record.tried[name] ?? {})) {
         at(nameOf(name, key));
-        const id = await kind.stray?.(ctx, { space, install: _id, key }, tried);
+        const id = await kind.stray(ctx, { space, install: _id, key }, tried);
         if (id !== undefined) {
           const found = space === ORG ? tried.there : true;
           await takeAway(ctx, kind, key, {

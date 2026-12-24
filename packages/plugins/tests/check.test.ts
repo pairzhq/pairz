@@ -319,8 +319,8 @@ test("names every object has, and paths out of a skill, change nothing but what 
   // Reading it touched no object but its own.
   assertEquals("keys" in {}, false);
   assertEquals(typeof Object.keys, "function");
-  assertEquals(plugin.agents.constructor.instructions, "Build.");
-  assertEquals(plugin.skills.constructor.files, { keys: "x" });
+  assertEquals(plugin.agents["constructor"].instructions, "Build.");
+  assertEquals(plugin.skills["constructor"].files, { keys: "x" });
   const no = '"constructor" can\'t be a name: pick another';
   assertEquals(said(check(plugin, app)), [
     "skills/__proto__/SKILL.md: plugin.json doesn't name it in skills",

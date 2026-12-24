@@ -159,7 +159,7 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
 }
 
 /** What an actor's work is held to when an agent from outside is behind it, for what it sets off. */
-export function heldBy(actor: Actor | undefined): Pick<Actor, "outside"> {
+export function heldBy(actor: Actor | undefined): Partial<Pick<Actor, "outside">> {
   const outside = outsideOf(actor);
   return outside ? { outside } : {};
 }
