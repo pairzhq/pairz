@@ -29,6 +29,15 @@ const WHOLE = /^(skills|agents|commands|\.agents\/skills|\.claude\/skills)\/|^\.
 
 const isCommit = (ref: string) => /^[0-9a-f]{40}$/.test(ref);
 
+/** Throws where GitHub says it's asked too much: by the hour, or at once. */
+const notBusy = ({ status, headers }: Got) => {
+  if (
+    status === 429 ||
+    (status === 403 &&
+      (headers.get("x-ratelimit-remaining") === "0" || headers.has("retry-after")))
+  ) throw refused("busy", "GitHub is being asked too much right now. Try again in a while.");
+};
+
 /** GitHub, for one repository: what an import asks it. */
 function repository(ctx: Context, repo: string) {
   const get: Get = getter(ctx, [API, RAW]);
@@ -44,10 +53,7 @@ function repository(ctx: Context, repo: string) {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
     });
-    const { status, headers } = got;
-    if (status === 429 || (status === 403 && headers.get("x-ratelimit-remaining") === "0")) {
-      throw refused("busy", "GitHub is being asked too much right now. Try again in a while.");
-    }
+    notBusy(got);
     return got;
   };
   const commitAt = async (name: string) => {
@@ -120,7 +126,9 @@ function repository(ctx: Context, repo: string) {
     /** A file's text at a commit; undefined when it isn't text. */
     async text(commit: string, { path, sha }: Pick<Node, "path" | "sha">, max: number) {
       const where = path.split("/").map(encodeURIComponent).join("/");
-      const { status, body } = await get(`https://${RAW}/${repo}/${commit}/${where}`, { max });
+      const got = await get(`https://${RAW}/${repo}/${commit}/${where}`, { max });
+      notBusy(got);
+      const { status, body } = got;
       if (status !== 200) throw refused("unreachable", `GitHub didn't send ${path}.`);
       if (await blobOf(body) !== sha) {
         throw refused("unreachable", `${path} isn't the file that commit has.`);

@@ -6,7 +6,7 @@
 import type { Context } from "pairz";
 import { headerProblem } from "pairz/features/mcpClient/contract";
 import type { Address } from "./address.ts";
-import { getter, jsonOf, refused, settingsOf } from "./get.ts";
+import { getter, type Got, jsonOf, refused, settingsOf } from "./get.ts";
 import { plainWords } from "./hidden.ts";
 import type { Left } from "./left.ts";
 import { headerOf, integrationName, integrationOf } from "./servers.ts";
@@ -37,6 +37,14 @@ export type Listing = {
 
 export const metaOf = (listing: Listing) => listing._meta?.[OFFICIAL] ?? {};
 
+/** Throws where the registry has no answer. */
+const answered = ({ status }: Got) => {
+  if (status === 200) return;
+  throw status === 429
+    ? refused("busy", "The MCP registry is being asked too much right now. Try again in a while.")
+    : refused("unreachable", "The MCP registry didn't answer.");
+};
+
 /** An entry as the registry has it now; `latest`, unless a version is said. */
 export async function listingOf(ctx: Context, name: string, version = "latest"): Promise<Listing> {
   const { origin, host } = new URL(settingsOf(ctx)?.registry ?? REGISTRY);
@@ -51,7 +59,7 @@ export async function listingOf(ctx: Context, name: string, version = "latest"):
   if (got.status === 404) {
     throw refused("not_found", `The MCP registry has no server called ${name}.`);
   }
-  if (got.status !== 200) throw refused("unreachable", "The MCP registry didn't answer.");
+  answered(got);
   const listing = jsonOf(got, host) as Listing;
   const { name: its, version: at } = listing?.server ?? {};
   if (its !== name || typeof at !== "string") {
@@ -170,7 +178,8 @@ export async function find(ctx: Context, words: string): Promise<Found[]> {
     max: ANSWER,
     headers: HEADERS,
   });
-  const said = got.status === 200 ? jsonOf(got, host) as { servers?: Listing[] } : undefined;
+  answered(got);
+  const said = jsonOf(got, host) as { servers?: Listing[] } | null;
   if (!Array.isArray(said?.servers)) {
     throw refused("unreachable", "The MCP registry didn't answer.");
   }

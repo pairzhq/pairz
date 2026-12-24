@@ -114,7 +114,11 @@ export async function bring(
   return await wait(ctx, await read(ctx, address), where);
 }
 
-/** Looks for something newer than the copy there is: found, it waits; the record as it is then. */
+/**
+ * Looks for something newer than the copy there is: found, it waits; the record as it is then.
+ * What's wrong with its source is kept on it, for someone to see; one that's asked too much
+ * right now (`busy`) is thrown.
+ */
 export async function renew(ctx: Context, record: Import, by: string): Promise<Import> {
   mustBeOn(ctx);
   const imports = importsOf(ctx);
@@ -146,7 +150,8 @@ export async function renew(ctx: Context, record: Import, by: string): Promise<I
     return await wait(ctx, await read(ctx, address), { space, plugin, by });
   } catch (error) {
     const { code, message } = error as { code?: string; message: string };
-    // Busy, or not answering: asked again later. Anything else is for someone to see.
+    // It wasn't looked for at all: nothing is known of it, and whoever asks waits.
+    if (code === "busy") throw error;
     return await say({ problem: code ? message : "It couldn't be looked for." });
   }
 }

@@ -203,6 +203,8 @@ test("what isn't the commit's, is too much, or isn't public is refused", async (
   web.answers[raw] = () =>
     new Response(new Blob([small]).stream().pipeThrough(new DecompressionStream("gzip")));
   assertEquals(await code(get()), "too_large");
+  web.answers[raw] = () => new Response("", { status: 429 });
+  assertEquals(await code(get()), "busy");
   delete web.answers[raw];
 
   // 100 MB said beforehand is never asked for; nor is a folder with too many files.

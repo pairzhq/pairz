@@ -497,6 +497,36 @@ test("where nobody runs the org, who manages the space decides; off, nothing is 
   }
 });
 
+test("a place that's asked too much isn't asked for the rest, which are looked for later", async () => {
+  const { rt, web, space } = await outside();
+  try {
+    const { bring, imported, approve, look } = calls(rt);
+    web.repos["acme/more"] = { id: 9, refs: { main: KIT } };
+    const all: string[] = [];
+    for (const address of [at.address, "acme/more", NAME]) {
+      const { import: id } = await bring({ address, space });
+      await approve({ import: id, digest: (await imported({ import: id })).waiting!.digest });
+      all.push(id);
+    }
+    await rt.call("test.yesterday", {});
+    const api = ["tools", "more"].map((name) => `https://api.github.com/repos/acme/${name}`);
+    for (const url of api) {
+      web.answers[url] = () =>
+        new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+    }
+    web.asked.length = 0;
+    // Only the registry's was looked for, and GitHub was asked once.
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 1 });
+    assertEquals(web.asked.filter((url) => url.startsWith("https://api.github.com")).length, 1);
+    assertEquals(await code(look({ import: all[0] })), "busy");
+    assertEquals((await imported({ import: all[0] })).problem, undefined);
+    for (const url of api) delete web.answers[url];
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 2 });
+  } finally {
+    await rt.close();
+  }
+});
+
 test("a copy whose files aren't the approved ones any more isn't offered", async () => {
   const { rt, space } = await outside();
   try {

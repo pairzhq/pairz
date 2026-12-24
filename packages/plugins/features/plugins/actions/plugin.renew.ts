@@ -21,8 +21,9 @@ export default defineAction({
   run: async (ctx, _: Record<string, never>) => {
     if (!settingsOf(ctx)) return { looked: 0 };
     const all = (await importsOf(ctx).find({})).filter((one) => !one.gone);
-    const nameOf = ({ waiting, approved }: Import) => {
-      const { source } = (waiting ?? approved)!;
+    const sourceOf = ({ waiting, approved }: Import) => (waiting ?? approved)!.source;
+    const nameOf = (one: Import) => {
+      const source = sourceOf(one);
       return source.from === "registry" ? source.name : "";
     };
     const names = [...new Set(all.map(nameOf).filter(Boolean))];
@@ -34,7 +35,20 @@ export default defineAction({
       gone.includes(nameOf(one)) ||
       (one.approved && now - Date.parse(one.checked ?? "1970-01-01") >= DAY)
     );
-    for (const record of due) await renew(ctx, record, "system");
-    return { looked: due.length };
+    // One place that's asked too much isn't asked for the rest: they're due still, the next hour.
+    const busy = new Set<string>();
+    let looked = 0;
+    for (const record of due) {
+      const { from } = sourceOf(record);
+      if (busy.has(from)) continue;
+      try {
+        await renew(ctx, record, "system");
+        looked++;
+      } catch (error) {
+        if ((error as { code?: string }).code !== "busy") throw error;
+        busy.add(from);
+      }
+    }
+    return { looked };
   },
 });
