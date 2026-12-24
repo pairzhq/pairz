@@ -12,6 +12,7 @@
  */
 import { failure } from "pairz";
 import {
+  formatSkillMd,
   frontMatter,
   parseSkillMd,
   SKILL_LIMITS,
@@ -104,16 +105,9 @@ const NOMATCH: Record<string, string[]> = {
 const pathsIn = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value]).filter((one) => typeof one === "string");
 
-const yaml = (value: string) =>
-  JSON.stringify(storable(value)).replace(
-    /[\u2028\u2029]/g,
-    (one) => one === "\u2028" ? "\\u2028" : "\\u2029",
-  );
-/** A Markdown file of ours: its name and what it's for, quoted, then what it says. */
-const written = (name: string, description: string | undefined, body: string) =>
-  `---\nname: ${yaml(name)}\n${
-    description ? `description: ${yaml(description)}\n` : ""
-  }---\n\n${body.trim()}\n`;
+/** A Markdown file of ours: its name and what it's for, then what it says. */
+const written = (name: string, description = "", instructions: string) =>
+  storable(formatSkillMd({ name, description, instructions }));
 
 /** The first words of a text that say something: past its headings. */
 const firstWords = (body: string) =>

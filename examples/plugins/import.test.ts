@@ -298,7 +298,7 @@ test("a newer commit waits beside the approved one, which goes on; only a yes br
     assertEquals(read.changes, [{
       path: "agents/mole.md",
       is: "changed",
-      was: '---\nname: "Mole"\ndescription: "Digs"\n---\n\nDig.\n',
+      was: "---\nname: Mole\ndescription: Digs\n---\n\nDig.\n",
     }]);
     assertEquals([await made(rt), (await get({ plugin, space })).update], [before, undefined]);
     assertEquals(
