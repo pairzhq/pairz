@@ -168,19 +168,6 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const at = MANIFESTS.find((path) => files.has(path));
   const said = object(parsed(at && await read(at))) ?? {};
   for (const other of MANIFESTS) told.add(other);
-  if (said.prices !== undefined) leave("prices", "price");
-  const more = { ...object(said.experimental), ...said };
-  for (const [part, its] of Object.entries(NOMATCH)) {
-    const there = [
-      ...(more[part] === undefined ? [] : [part]),
-      ...its.filter((path) =>
-        path.endsWith("/") ? under(path.slice(0, -1)).length : files.has(path)
-      ),
-    ];
-    if (there.length) leave(part, "nomatch");
-    for (const path of files.keys()) if (its.some((one) => path.startsWith(one))) told.add(path);
-  }
-
   const out: Record<string, string> = {};
   const skills: string[] = [];
   const agents: string[] = [];
@@ -272,6 +259,25 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const others = named(said.skills, "skills");
   const alone = files.has("SKILL.md") && !under("skills").length &&
     (said.skills === undefined || others.includes(""));
+  if (alone && !at) {
+    // With no manifest it's a skill and no plugin: its `agents/` or `themes/` are its own to read.
+    await skillAt("");
+    for (const path of told) files.delete(path);
+  }
+
+  if (said.prices !== undefined) leave("prices", "price");
+  const more = { ...object(said.experimental), ...said };
+  for (const [part, its] of Object.entries(NOMATCH)) {
+    const there = [
+      ...(more[part] === undefined ? [] : [part]),
+      ...its.filter((path) =>
+        path.endsWith("/") ? under(path.slice(0, -1)).length : files.has(path)
+      ),
+    ];
+    if (there.length) leave(part, "nomatch");
+    for (const path of files.keys()) if (its.some((one) => path.startsWith(one))) told.add(path);
+  }
+
   for (const root of [...SKILLS, ...others]) {
     const start = root && `${root}/`;
     if (files.has(`${start}SKILL.md`)) {

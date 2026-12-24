@@ -162,12 +162,21 @@ test("a skill's folder by itself, with what's beside it", async () => {
         "---\n\nRead forms.md.\n",
       "forms.md": "Forms",
       "scripts/fill.py": "print(1)",
+      // Named as a plugin's parts are, and this skill's own.
+      "agents/checker.md": "---\nname: Checker\n---\n\nCheck it.",
+      "themes/dark.md": "Dark",
     }),
     license: { path: "LICENSE", text: MIT },
   });
   assertEquals(plugin.manifest.skills, ["pdf"]);
   assertEquals(plugin.manifest.description, "Reads PDFs");
-  assertEquals(Object.keys(plugin.skills.pdf.files!), ["forms.md", "scripts/fill.py"]);
+  assertEquals(Object.keys(plugin.skills.pdf.files!), [
+    "forms.md",
+    "scripts/fill.py",
+    "agents/checker.md",
+    "themes/dark.md",
+  ]);
+  assertEquals(plugin.manifest.agents, undefined);
   // What it says of itself comes before the license of what it's in.
   assertEquals(made.license, "Proprietary. See LICENSE.txt");
   assertEquals(made.left, []);
